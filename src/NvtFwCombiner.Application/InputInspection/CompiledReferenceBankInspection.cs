@@ -25,7 +25,7 @@ internal static class CompiledReferenceBankInspection
             VerifiedBankReferenceInputs.Add(composition, slices, issues);
             if (issues.Count != 0)
             {
-                return PublishSummary(inspection with
+                return CompiledInputArtifactInspectionService.PublishSummary(inspection with
                 {
                     BlocksBuild = true,
                     Severity = CompiledInputArtifactInspectionSeverity.Blocking,
@@ -70,7 +70,8 @@ internal static class CompiledReferenceBankInspection
             DiagnosticEvidence = VerifiedBankReferenceInputs.ProjectDiagnostic(bank, local.DiagnosticEvidence, referenceLength),
             AdmissionIssue = VerifiedBankReferenceInputs.ProjectIssue(bank, local.AdmissionIssue),
         };
-        return PublishSummary(ProjectFindings(bank, local, projected, referenceLength));
+        return CompiledInputArtifactInspectionService.PublishSummary(
+            ProjectFindings(bank, local, projected, referenceLength));
     }
 
     private static CompiledInputArtifactInspectionResult ProjectFindings(CompiledReferenceBank bank,
@@ -90,7 +91,8 @@ internal static class CompiledReferenceBankInspection
                         Identity = finding.Identity with
                         {
                             SlotId = inspection.SlotId,
-                            SourceRange = evidence?.SourceRange ?? finding.Identity.SourceRange,
+                            SourceRange = evidence?.SourceRange ?? VerifiedBankReferenceInputs.ProjectSourceRange(
+                                bank, finding.Identity.AddressSpaceId, finding.Identity.SourceRange),
                             SubjectId = VerifiedBankReferenceInputs.ProjectOperationId(bank,
                                 finding.MatchesSummary(local) ? local.IssueOperationId : finding.Identity.SubjectId),
                         },
@@ -100,17 +102,6 @@ internal static class CompiledReferenceBankInspection
                 }),
             ]),
         };
-    }
-
-    private static CompiledInputArtifactInspectionResult PublishSummary(CompiledInputArtifactInspectionResult inspection)
-    {
-        return inspection.Findings.Any(finding => finding.MatchesSummary(inspection))
-            ? inspection
-            : inspection with
-            {
-                Findings = Array.AsReadOnly<CompiledInputArtifactInspectionFinding>(
-                    [.. inspection.Findings, CompiledInputArtifactInspectionFinding.FromSummary(inspection)]),
-            };
     }
 
     internal static CompiledInputArtifactObservationResult Observe(CompiledComposition composition,
