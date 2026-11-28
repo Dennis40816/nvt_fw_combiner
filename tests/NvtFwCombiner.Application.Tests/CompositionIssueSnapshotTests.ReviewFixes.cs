@@ -6,7 +6,6 @@ using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Tests.Authoring;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Tests;
 
@@ -82,17 +81,11 @@ public sealed partial class CompositionIssueSnapshotTests
             IssueOperationId = operationId,
             AdmissionIssue = issue,
         };
-        CompositionPlan plan = new(ImageInitialization.Reference("output", "reference", 6),
-            [new AddressSpace("reference", 6, AddressSpaceMutability.Immutable),
-                new AddressSpace("output", 6, AddressSpaceMutability.Mutable)], []);
-        CompiledComposition composition = CompiledCompositionTestFactory.Create(plan,
-            new TestCompiledCompositionIdentity("synthetic", "1.0.0", "NT-SYNTHETIC", ExperienceIds.CtrlRamReplace,
-                ExperienceIds.CtrlRamReplace, CompositionKind.Replace), "test.bin");
-        CompiledReferenceBank bank = new("b-bank", "bank-work", new ByteRange(6, 6),
-            new FirmwareArtifactPayload("ab-replace/b/reference", new byte[6]).Identity, composition);
+        local = local with { Findings = [CompiledInputArtifactInspectionFinding.FromSummary(local)] };
+        CompiledReferenceBank bank = SyntheticReferenceBank();
 
         CompiledInputArtifactInspectionResult projected = CompiledReferenceBankInspection.ProjectFinding(
-            bank, local, original.Inspection!, 12);
+            bank, local, original.Inspection! with { Findings = [] }, 12);
         CompositionIssue projectedIssue = Assert.IsType<CompositionIssue>(projected.AdmissionIssue);
         AuthoringInputSlotStatus slot = new(Route, Token, Identity.Revision, Hash, Hash,
             original.SelectionReadiness, original.AddressSpaceId, original.InspectionLifecycle, null, projected);
