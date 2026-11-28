@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
 using static NvtFwCombiner.UiSmoke.Tests.ReportControlTestHost;
 
@@ -48,9 +49,14 @@ public sealed class CtrlRamMemoryDisplayFailureTests
             Assert.False(shell.Replace.ReplaceBaseSlot.IsSemanticStateError);
             Assert.True(shell.Replace.CanBuildReplace, shell.Replace.ReplaceReadinessStatus);
             AssertPreviewUnavailable(shell.Replace);
-            Border warning = Assert.Single(window.GetVisualDescendants().OfType<Border>(),
-                control => control.Name == "ReplaceMemoryDisplayWarning");
+            OutputLayoutPanel panel = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(),
+                static control => control.IsEffectivelyVisible);
+            StackPanel warning = panel.FindControl<StackPanel>("LayoutNotice")!;
             Assert.True(warning.IsEffectivelyVisible);
+            Assert.Contains(warning.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.IsEffectivelyVisible && text.Text == shell.Replace.Text.MemoryLayoutUnavailableTitle);
+            Assert.Contains(warning.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.IsEffectivelyVisible && text.Text == shell.Replace.Text.MemoryLayoutUnavailableDetail);
             Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(warning));
             await CtrlRamCascadeMemoryLayoutTests.CaptureAsync(window, "preview-unavailable-" + (dark ? "dark" : "light"));
             Assert.True(warning.Bounds.Width > 200);
@@ -66,7 +72,7 @@ public sealed class CtrlRamMemoryDisplayFailureTests
                 .ToDictionary(slot => slot.SlotId, slot => slot.FilePath!);
             failDisplay = false;
             await shell.WorkflowSession.SetSlotFileAsync("replace-base", basePath, TestContext.Current.CancellationToken);
-            Assert.False(shell.Replace.HasMemoryLayoutDisplayError);
+            Assert.NotEqual(OutputLayoutNoticeKind.Unavailable, shell.Replace.OutputLayout.Current.Panel?.Notice?.Kind);
             Assert.NotEmpty(shell.Replace.CtrlRamFocusLanes);
             Assert.True(shell.Replace.CanBuildReplace);
 
@@ -75,7 +81,7 @@ public sealed class CtrlRamMemoryDisplayFailureTests
             AssertPreviewUnavailable(shell.Replace);
             Assert.True(shell.Replace.CanBuildReplace);
             await shell.WorkflowSession.ClearSlotFileAsync("replace-base", TestContext.Current.CancellationToken);
-            Assert.False(shell.Replace.HasMemoryLayoutDisplayError);
+            Assert.NotEqual(OutputLayoutNoticeKind.Unavailable, shell.Replace.OutputLayout.Current.Panel?.Notice?.Kind);
             Assert.False(shell.Replace.CanBuildReplace);
 
             await shell.WorkflowSession.SetSlotFileAsync("replace-base", workspace.Write("invalid-base.bin", new byte[8]),
@@ -105,11 +111,11 @@ public sealed class CtrlRamMemoryDisplayFailureTests
                 Assert.Equal("NT51926", shell.WorkflowSession.SelectedIc);
                 Assert.Equal(ExperienceIds.CtrlRamReplace, shell.Replace.SelectedReplaceMode);
                 Assert.True(shell.Replace.CanBuildReplace, shell.Replace.ReplaceReadinessStatus);
-                Assert.True(shell.Replace.HasMemoryLayoutDisplayError);
+                Assert.Equal(OutputLayoutNoticeKind.Unavailable, shell.Replace.OutputLayout.Current.Panel?.Notice?.Kind);
                 Assert.Contains(ExperienceIds.GeneralReplace, shell.Replace.ReplaceModeChoices);
                 shell.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
                 Assert.Equal(ExperienceIds.GeneralReplace, shell.Replace.SelectedReplaceMode);
-                Assert.False(shell.Replace.HasMemoryLayoutDisplayError);
+                Assert.NotEqual(OutputLayoutNoticeKind.Unavailable, shell.Replace.OutputLayout.Current.Panel?.Notice?.Kind);
             }
             Assert.Empty(shell.Reports.ReportHistoryEntries);
         }
@@ -118,7 +124,7 @@ public sealed class CtrlRamMemoryDisplayFailureTests
 
     private static void AssertPreviewUnavailable(ReplacePresentationViewModel viewModel)
     {
-        Assert.True(viewModel.HasMemoryLayoutDisplayError);
+        Assert.Equal(OutputLayoutNoticeKind.Unavailable, viewModel.OutputLayout.Current.Panel?.Notice?.Kind);
         Assert.Empty(viewModel.ReplaceMemoryRangeLabel);
         Assert.Empty(viewModel.ReplaceMemoryRows);
         Assert.Empty(viewModel.ReplaceCoverageSegments);

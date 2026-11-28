@@ -20,6 +20,9 @@ public static class InputArtifactInspectionIssueCodes
     /// <summary>The selected source could not be materialized for inspection.</summary>
     public const string SourceUnreadable = "input.inspection.source-unreadable";
 
+    /// <summary>The required input or its bytes are unavailable for exact authoring compilation.</summary>
+    public const string CompilationPrerequisiteUnavailable = "input.inspection.compilation-prerequisite-unavailable";
+
     /// <summary>The selected file name does not satisfy the compiler-owned extension contract.</summary>
     public const string ExtensionNotAccepted = "input.inspection.extension-not-accepted";
 

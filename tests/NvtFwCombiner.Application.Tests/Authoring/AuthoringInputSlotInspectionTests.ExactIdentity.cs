@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 
@@ -8,6 +9,61 @@ namespace NvtFwCombiner.Application.Tests.Authoring;
 
 public sealed partial class AuthoringInputSlotInspectionTests
 {
+    /// <summary>A selected prerequisite without bytes has a cause distinct from selected-file read failures.</summary>
+    [Fact]
+    public void UnavailableCompilationPrerequisiteHasSpecificIssueCode()
+    {
+        ResolvedCapability capability = CreateCapability(ExperienceIds.StandardMerge);
+        CompiledAuthoringWorkflowService service = new(
+            new FixedCapabilityResolver(capability, SourceSlot));
+        CompiledAuthoringSelectedInput[] selected =
+            [new CompiledAuthoringSelectedInput(SourceSlot, "source.bin", Bytes: null)];
+
+        CompiledAuthoringInspectionBatch batch = service.InspectBatch(
+            "NT-HEADLESS", new AuthoringRevision(7), selected);
+        AuthoringInputSlotStatus unreadable = AuthoringInputSlotInspectionService.Inspect(
+            capability, new AuthoringRevision(7), ReadySelection(), SourceSpace,
+            sourceBytes: null, selectedPathHint: "source.bin");
+
+        CompositionIssue prerequisite = Assert.Single(batch.Issues);
+        Assert.Equal(InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable, prerequisite.Code);
+        Assert.Equal("The exact authoring compilation prerequisite is unreadable.", prerequisite.Message);
+        Assert.Equal(SourceSlot, prerequisite.OperationId);
+        Assert.Equal(CompositionIssueSeverity.Error, prerequisite.Severity);
+        Assert.Null(Assert.Single(batch.Catalog.Routes).ExactCapability);
+        Assert.Equal(InputArtifactInspectionIssueCodes.SourceUnreadable, unreadable.InspectionIssueCode);
+        Assert.NotEqual(prerequisite.Code, unreadable.InspectionIssueCode);
+        Assert.True(unreadable.BlocksBuild);
+        Assert.Equal(CompiledInputArtifactInspectionNextAction.SelectReadableInput, unreadable.InspectionNextAction);
+        AuthoringInputSlotStatus status = Assert.Single(batch.Statuses.Values);
+        Assert.Equal(prerequisite.Code, status.SelectionReadiness.IssueCode);
+        Assert.Equal(ResolvedChildReadiness.Blocked, status.Readiness);
+        Assert.False(status.CanSelect);
+        Assert.Null(status.InspectionLifecycle);
+    }
+
+    /// <summary>Definition-level discovery also preserves the unavailable prerequisite cause without fabricating slot health.</summary>
+    [Fact]
+    public void DiscoveryPrerequisiteUnavailableRetainsSpecificIssueCode()
+    {
+        ResolvedCapabilityRoute route = CreateRoute(ExperienceIds.StandardMerge);
+        ResolvedCapability capability = CreateCapability(
+            ExperienceIds.StandardMerge, publicationToken: route.ResolutionToken.Value);
+        CapturedStandardResolver resolver = new(route, capability);
+        CompiledAuthoringWorkflowService service = new(resolver);
+        CompiledAuthoringSelectedInput[] selected =
+            [new CompiledAuthoringSelectedInput(SourceSlot, "source.bin", Bytes: null)];
+
+        CompiledAuthoringInspectionBatch batch = service.InspectBatch(
+            "NT-HEADLESS", new AuthoringRevision(7), selected);
+
+        Assert.Equal(InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable,
+            Assert.Single(batch.Issues).Code);
+        Assert.Empty(batch.Statuses);
+        Assert.Equal(0, resolver.CapturedCalls);
+        Assert.Equal(0, resolver.LengthOnlyCalls);
+    }
+
     /// <summary>Picker admission is separate from inspecting an already-selected ready artifact.</summary>
     [Fact]
     public void SelectedReadyArtifactCanBeInspectedWhenPickerTransitionIsDisabled()
@@ -321,7 +377,19 @@ public sealed partial class AuthoringInputSlotInspectionTests
                     .. capability.CompiledComposition.V2Details.InputContract.Slots
                         .Select(static slot => slot.SlotId),
                 ],
-                prerequisiteSlotId);
+                prerequisiteSlotId,
+                prerequisiteSlotId is { } prerequisite
+                    ? new ReviewedDiscoveryTransition(
+                        capability.ResolutionToken,
+                        capability.Identity.WorkflowId,
+                        capability.Identity.IcId,
+                        capability.Identity.IcCountVariant,
+                        new ReviewedDiscoveryExactMember(
+                            capability.Identity.RouteId, capability.CapabilityFingerprint),
+                        prerequisite,
+                        [new ReviewedDiscoveryExactMember(
+                            capability.Identity.RouteId, capability.CapabilityFingerprint)])
+                    : null);
         }
 
         public CompiledAuthoringWorkflowResolution ResolveExact(

@@ -7,6 +7,7 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
+/// <summary>Exercises firmware inspection publication, transitions and selection feedback.</summary>
 public sealed partial class FirmwareInspectionSlotTests
 {
     /// <summary>Only the latest worker inspection may publish facts for a rapidly replaced slot path.</summary>
@@ -263,7 +264,7 @@ public sealed partial class FirmwareInspectionSlotTests
         MainWindowViewModel viewModel = CreateInspectionViewModel((_, _, _, _) => DpInspection("0101"));
         viewModel.WorkflowSession.SelectedIc = "NT51950";
         await viewModel.WorkflowSession.SetSlotFileAsync("merge-dp", dpPath, TestContext.Current.CancellationToken);
-        Assert.Equal("Waiting for TP BIN", viewModel.Merge.MergeMemoryRangeLabel);
+        Assert.Equal("Waiting for TP BIN", viewModel.Merge.OutputLayout.Current.RangeLabel);
         FirmwareSlotViewModel dpSlot = viewModel.Merge.MergeSlots.Single(slot => slot.SlotId == "merge-dp");
         Assert.Equal(FirmwareSlotSemanticState.Error, dpSlot.SemanticState);
         object acceptedProjection = Assert.IsType<FirmwareInspectionSnapshot>(
@@ -277,13 +278,13 @@ public sealed partial class FirmwareInspectionSlotTests
         viewModel.Merge.SelectedMergeMode = ExperienceIds.StandardMerge;
         await CurrentInspection(viewModel).ActiveTask;
 
-        Assert.Equal("Waiting for TP BIN", viewModel.Merge.MergeMemoryRangeLabel);
+        Assert.Equal("Waiting for TP BIN", viewModel.Merge.OutputLayout.Current.RangeLabel);
         Assert.NotSame(acceptedProjection, dpSlot.CurrentInspectionProjection);
         Assert.Equal(FirmwareSlotSemanticState.Error, dpSlot.SemanticState);
 
         await viewModel.WorkflowSession.SetSlotFileAsync("merge-dp", dpPath, TestContext.Current.CancellationToken);
 
-        Assert.Equal("Waiting for TP BIN", viewModel.Merge.MergeMemoryRangeLabel);
+        Assert.Equal("Waiting for TP BIN", viewModel.Merge.OutputLayout.Current.RangeLabel);
         Assert.Equal(FirmwareSlotSemanticState.Error, dpSlot.SemanticState);
         Assert.NotSame(acceptedProjection, dpSlot.CurrentInspectionProjection);
     }
@@ -546,7 +547,7 @@ public sealed partial class FirmwareInspectionSlotTests
             viewModel.Replace.ReplaceSlots,
             slot => string.Equals(slot.FilePath, replacementPath, StringComparison.Ordinal));
         Assert.Contains("NT51929_replacement.bin", viewModel.Reports.ReportToastText, StringComparison.Ordinal);
-        Assert.Contains("same safe input slot", viewModel.Reports.ReportToastText, StringComparison.Ordinal);
+        Assert.Equal("The previous BIN selection was not kept for this IC; select a compatible BIN." + Environment.NewLine + "NT51929_replacement.bin", viewModel.Reports.ReportToastText);
     }
 
     /// <summary>A normal IC refresh never rereads populated CtrlRAM replacement slots whose projections are unused.</summary>
