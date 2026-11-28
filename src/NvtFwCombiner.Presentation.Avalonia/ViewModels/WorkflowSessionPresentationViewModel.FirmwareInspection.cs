@@ -188,8 +188,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         WorkflowInspectionContext context,
         string slotId)
     {
-        return InspectionSlots(context).FirstOrDefault(slot =>
-            string.Equals(slot.SlotId, slotId, StringComparison.Ordinal));
+        return InspectionSlots(context).FirstOrDefault(slot => StringComparer.Ordinal.Equals(slot.SlotId, slotId));
     }
 
     private FirmwareInspectionItemRequest CreateFirmwareInspectionItem(
@@ -200,11 +199,8 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         bool applyVerifiedContext,
         string? tpPath = null)
     {
-        string path = slot.FilePath!;
         return new FirmwareInspectionItemRequest(
-            slot.SlotId,
-            slot.SlotKind,
-            path,
+            slot.SlotId, slot.SlotKind, slot.FilePath!,
             slot.SlotId == CompositionSlotIds.MergeDp ? tpPath ?? MergeTpSlot.FilePath : null,
             slot.SlotId == CompositionSlotIds.ReplaceBase && context.IsCtrlRamReplace
                 ? new CtrlRamInspectionRequest(SelectedNumber)
@@ -256,12 +252,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             Text,
             async (progress, isCurrent, cancellationToken) =>
             {
-                var request = new FirmwareInspectionBatchRequest(
-                    authoringRevision,
-                    icId,
-                    number,
-                    context,
-                    items);
+                var request = new FirmwareInspectionBatchRequest(authoringRevision, icId, number, context, items);
                 foreach (FirmwareInspectionItemRequest item in items.Where(static item =>
                              item.AbMergeAddressSpaceId is not null ||
                              item.CtrlRamReplaceAddressSpaceId is not null ||
@@ -357,6 +348,13 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                                     FirmwareInputInspectionSeverity.Blocking,
                                     Text.FirmwareInspectionFailedTitle, availabilityIssue: Application.MemoryLayout.MemoryInputAvailabilityIssue.InspectionFailed);
                             }
+                        }
+                        // Rejected content keeps its Blocked notice; only a pending, failed or outdated inspection withdraws.
+                        FirmwareInspectionItemRequest[] rejected = [.. items.Where(item => FindInspectionSlot(context, item.SlotId)?.IsInputUnread == true)];
+                        if (context.IsCtrlRamReplace && rejected.Length > 0)
+                        {
+                            _replace.OutputLayout.WithdrawWhile("ctrlram", () => InspectionContext(context.Owner) != context ? null : rejected.Any(
+                                item => FindInspectionSlot(context, item.SlotId) is { IsInputUnread: true } slot && slot.FilePath == item.Path), Text);
                         }
                         NotifySlotFileOutputNames();
                         _stateBindings.RefreshCommandState();
@@ -476,6 +474,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
 
         if (request.Context.IsReplace)
         {
+            if (request.Context.IsCtrlRamReplace && replaceAccepted) { _replace.OutputLayout.AcceptInputs("ctrlram"); }
             _replace.CompleteReplaceInputInspectionDisplay();
         }
 

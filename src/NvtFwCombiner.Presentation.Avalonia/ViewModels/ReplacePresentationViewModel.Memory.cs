@@ -324,7 +324,7 @@ internal sealed partial class ReplacePresentationViewModel
             ReplaceCoverageSegments, CtrlRamOverview, CtrlRamFocusLanes,
             HasCtrlRamFocusLayout, bank, GetReplaceMemorySlots(),
             IsGeneralReplaceModeSelected ? _generalReplaceAdmission : null,
-            BuildAvailability, Text.GetReplaceMemorySummary(SelectedReplaceMode)));
+            BuildAvailability, Text.GetReplaceMemorySummary(SelectedReplaceMode)), Text);
         NotifyOutputFileNamesChanged();
     }
 

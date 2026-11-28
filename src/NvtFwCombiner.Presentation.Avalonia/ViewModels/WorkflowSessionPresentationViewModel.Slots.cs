@@ -272,11 +272,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         {
             _merge.RefreshMergeMemoryMapState();
         }
-        else if (slot.SlotId == _replace.ReplaceBaseSlot.SlotId)
-        {
-            _replace.RefreshReplaceMemoryMapState();
-        }
-        else if (slot.RegionId is not null)
+        else if (slot.SlotId == _replace.ReplaceBaseSlot.SlotId || slot.RegionId is not null)
         {
             _replace.RefreshReplaceMemoryMapState();
         }
