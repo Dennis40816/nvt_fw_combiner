@@ -1,7 +1,9 @@
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Capabilities;
 
@@ -225,6 +227,25 @@ public sealed record CapabilityActionBlocker(
 {
     /// <summary>Original dependency issue code, or null when no dependency issue was supplied.</summary>
     public string? RuntimeDependencyIssueCode { get; init; }
+
+    /// <summary>Original typed cause when this blocker references another producer's finding.</summary>
+    public CompositionIssueCauseRef? Cause { get; init; }
+
+    /// <summary>Original dependency disposition, retained even when the legacy blocker code is unchanged.</summary>
+    public ResolvedChildReadiness? DependencyReadiness { get; init; }
+
+    /// <summary>Pending refusals remain separate from terminal errors without changing availability.</summary>
+    public CompositionIssuePendingKind? PendingKind => DependencyReadiness == ResolvedChildReadiness.PendingInput
+        ? CompositionIssuePendingKind.RuntimeRefresh
+        : Code switch
+        {
+            CapabilityActionReadinessIssueCodes.InputPending => CompositionIssuePendingKind.RequiredInput,
+            CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale => CompositionIssuePendingKind.RuntimeRefresh,
+            _ => null,
+        };
+
+    /// <summary>The readiness owner's terminal severity, absent for pending refusals.</summary>
+    public string? Severity => PendingKind is null ? CompositionIssueSeverity.Error : null;
 }
 
 /// <summary>Stable codes consumed identically by UI and CLI adapters.</summary>
@@ -515,7 +536,11 @@ public static class CapabilityActionReadinessResolver
                             CapabilityReadinessDimension.Input,
                             input.ChildId,
                             input.Message!,
-                            CapabilityReadinessNextAction.CorrectInput)));
+                            CapabilityReadinessNextAction.CorrectInput)
+                        {
+                            Cause = new CompositionIssueCauseRef(
+                                CompositionIssueSource.Input, input.IssueCode!, input.ChildId),
+                        }));
                     break;
                 case ResolvedChildReadiness.PendingInput:
                     blockers.Add(new RankedBlocker(
@@ -596,6 +621,7 @@ public static class CapabilityActionReadinessResolver
                     CapabilityReadinessNextAction.RefreshRuntimeDependencies)
                 {
                     RuntimeDependencyIssueCode = entry.IssueCode,
+                    DependencyReadiness = entry.Readiness,
                 }));
         }
     }

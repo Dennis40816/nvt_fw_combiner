@@ -90,6 +90,9 @@ public sealed record CompiledInputArtifactInspectionResult(
     /// <summary>Typed blocking TP admission cause, retaining source geometry for diagnostics only.</summary>
     public CompositionIssue? AdmissionIssue { get; init; }
 
+    /// <summary>Operation identity published by the inspection or its compiled validation owner.</summary>
+    public string? IssueOperationId { get; init; }
+
     /// <summary>Number of immutable source bytes excluded from the execution snapshot.</summary>
     public long IgnoredTrailingBytes => IgnoredTrailingRange?.Length ?? 0;
 }
@@ -191,7 +194,7 @@ public static class CompiledInputArtifactInspectionService
                     $"Compiled input address space '{addressSpaceId}' has no supported inspection projection.",
                     nameof(addressSpaceId)),
             };
-        inspection = ApplySourceEnvelopeWarning(details, slot, inspection);
+        inspection = ApplySourceEnvelopeWarning(details, slot, inspection) with { IssueOperationId = addressSpaceId };
         return !inspection.BlocksBuild && slot.ArtifactClass == CompiledInputArtifactClass.TpFirmware &&
             inspection.AcceptedSnapshotRange is { } accepted &&
             FirmwareConfigChipCountDiagnostics.AssessPositive(
@@ -202,6 +205,7 @@ public static class CompiledInputArtifactInspectionService
                 Severity = CompiledInputArtifactInspectionSeverity.Blocking,
                 IssueCode = countIssue.Code,
                 AdmissionIssue = countIssue,
+                IssueOperationId = countIssue.OperationId,
                 BlocksBuild = true,
                 NextAction = CompiledInputArtifactInspectionNextAction.SelectCompatibleInput,
             }
@@ -374,6 +378,7 @@ public static class CompiledInputArtifactInspectionService
                     ? CompiledInputArtifactInspectionSeverity.Blocking
                     : CompiledInputArtifactInspectionSeverity.Warning,
                 IssueCode = failed.Issue!.Code,
+                IssueOperationId = failed.Issue.OperationId,
                 AdmissionIssue = blocksBuild ? failed.Issue : null,
                 BlocksBuild = blocksBuild,
                 NextAction = CompiledInputArtifactInspectionNextAction.None,

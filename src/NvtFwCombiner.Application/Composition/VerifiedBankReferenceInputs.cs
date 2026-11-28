@@ -21,7 +21,12 @@ internal static class VerifiedBankReferenceInputs
     internal static CompositionIssue? ProjectIssue(CompiledReferenceBank bank, CompositionIssue? issue)
     {
         return issue is null ? null : new CompositionIssue(issue.Code, $"{bank.BankId}: {issue.Message}",
-            $"{bank.BankId}/{issue.OperationId}", issue.Severity);
+            ProjectOperationId(bank, issue.OperationId), issue.Severity);
+    }
+
+    internal static string ProjectOperationId(CompiledReferenceBank bank, string? operationId)
+    {
+        return $"{bank.BankId}/{operationId}";
     }
 
     internal static void Add(CompiledComposition compilation, Dictionary<string, byte[]> inputs, List<CompositionIssue> issues)

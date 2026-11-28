@@ -36,6 +36,7 @@ public sealed class CapabilityActionReadinessTests
             CapabilityReadinessNextAction.RefreshRuntimeDependencies)
         {
             RuntimeDependencyIssueCode = issueCode,
+            DependencyReadiness = ResolvedChildReadiness.Blocked,
         }, blocker);
         Assert.True(result.Preview.IsAvailable);
         Assert.False(result.Build.IsAvailable);

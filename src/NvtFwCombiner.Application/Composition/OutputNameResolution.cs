@@ -8,7 +8,8 @@ namespace NvtFwCombiner.Application.Composition;
 internal sealed record OutputNameResolution(
     string FileName,
     OutputNamingSummary? Summary,
-    IReadOnlyList<CompositionIssue> Issues)
+    IReadOnlyList<CompositionIssue> Issues,
+    IReadOnlyList<CompositionOutputNameIssueCause>? IssueCauses = null)
 {
     internal OutputNameResolution WithExplicitOverride(CompiledComposition composition, string fileName)
     {
@@ -18,7 +19,8 @@ internal sealed record OutputNameResolution(
             Summary is null ? null : new OutputNamingSummary(
                 Summary.RendererKind, Summary.Template, Summary.AutomaticFileName, fileName,
                 true, Summary.DateSource, Summary.ResolvedAtUtc, Summary.Tokens, Summary.Admission),
-            Issues);
+            Issues,
+            IssueCauses);
     }
 
     internal static OutputNameResolution Static(string fileName)
