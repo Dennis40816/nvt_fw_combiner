@@ -16,6 +16,7 @@ internal sealed partial class MergePresentationViewModel
         ClearAbMergeActionReadiness();
         _generalMergeAdmission = null;
         _generalMergeActionReadiness = null;
+        _generalMergePreparationFailure = null;
         InspectionLifecycles[NormalMergeMode].Invalidate();
         InspectionLifecycles[AbCodeMergeMode].Invalidate();
         InspectionLifecycles[GeneralMergeMode].Invalidate();

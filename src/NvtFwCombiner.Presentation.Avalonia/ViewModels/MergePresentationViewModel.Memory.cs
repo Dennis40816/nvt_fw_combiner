@@ -21,6 +21,11 @@ internal sealed partial class MergePresentationViewModel
                 RefreshGeneralMergeAuthoringState();
             }
 
+            if (IsGeneralMergeModeSelected && _generalMergePreparationFailure is { } failure)
+            {
+                OutputLayout.PublishPreparationFailure(failure, Text);
+                return;
+            }
             ActiveSessionSnapshot? acceptedSession = !HasSelectedIc ? null : SelectedMergeMode switch
             {
                 GeneralMergeMode => _generalMergeSession.CurrentSnapshot,

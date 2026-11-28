@@ -3,6 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:authoring="clr-namespace:NvtFwCombiner.Application.Authoring;assembly=NvtFwCombiner.Application"
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
+    xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels">
 
 <DataTemplate x:Key="FirmwareSlotCardTemplate" DataType="vm:FirmwareSlotViewModel">
@@ -205,6 +206,7 @@
                 Classes="technicalCenteredInput addressInput"
                 AutomationProperties.Name="{Binding Text.OutputLengthLabel}"
                 Text="{Binding GeneralMergeOutputLength, Mode=TwoWay}"
+                behaviors:GeneralFieldCommitBehavior.IsEnabled="True"
                 PlaceholderText="{Binding Text.OutputLengthPlaceholder}" />
           </StackPanel>
           <StackPanel Grid.Column="2" Spacing="{DynamicResource NfcSpace4}">
@@ -213,6 +215,7 @@
                 Classes="technicalCenteredInput addressInput"
                 AutomationProperties.Name="{Binding Text.OutputFillByteLabel}"
                 Text="{Binding GeneralMergeOutputFillByte, Mode=TwoWay}"
+                behaviors:GeneralFieldCommitBehavior.IsEnabled="True"
                 PlaceholderText="{Binding Text.OutputFillBytePlaceholder}" />
           </StackPanel>
         </Grid>

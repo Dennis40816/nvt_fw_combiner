@@ -8,8 +8,8 @@ internal sealed partial class MergePresentationViewModel
 {
     internal WindowPublicationLease? WindowPublication { get; set; }
 
-    private IReadOnlyList<AuthoringMappingState> _generalMergeAuthoringStates = [];
     private GeneralMergeDraftState? _generalMergeDraft;
+    private GeneralAuthoringSessionPreparation? _generalMergePreparationFailure;
     private GeneralAuthoringAdmissionResult? _generalMergeAdmission;
     private string? _preparedGeneralMergeAdmissionIc;
     private GeneralAuthoringAdmissionResult? _preparedGeneralMergeAdmission;
@@ -24,6 +24,12 @@ internal sealed partial class MergePresentationViewModel
 
     /// <summary>Gets the current General decision for shared page and layout issue rendering.</summary>
     internal GeneralAuthoringAdmissionResult? GeneralMergeAdmission => IsGeneralMergeModeSelected ? _generalMergeAdmission : null;
+
+    internal void CommitGeneralField()
+    {
+        OutputLayout.WithdrawWhile(GeneralMergeMode, () => !IsGeneralMergeModeSelected ? null : _generalMergeDraft is null &&
+            (GeneralMergeMappings.Any(static mapping => mapping.HasFile) || !TryResolveGeneralMergeOutputInitializer(out _)), Text);
+    }
 
     internal void RefreshGeneralMergeDefaults(string icId, bool isAuthorable)
     {
@@ -47,14 +53,8 @@ internal sealed partial class MergePresentationViewModel
         }
 
         bool canReplaceCurrentValues = _generalMergeDefaultsIc is null ||
-            (string.Equals(
-                GeneralMergeOutputLength,
-                _generalMergeDefaultLength,
-                StringComparison.Ordinal) &&
-            string.Equals(
-                GeneralMergeOutputFillByte,
-                _generalMergeDefaultFillByte,
-                StringComparison.Ordinal));
+            (StringComparer.Ordinal.Equals(GeneralMergeOutputLength, _generalMergeDefaultLength) &&
+                StringComparer.Ordinal.Equals(GeneralMergeOutputFillByte, _generalMergeDefaultFillByte));
         if (!canReplaceCurrentValues)
         {
             return;
@@ -69,7 +69,7 @@ internal sealed partial class MergePresentationViewModel
 
     private (string Length, string FillByte) GetGeneralMergeDefaults(string icId)
     {
-        if (string.Equals(_preparedGeneralMergeDefaultsIc, icId, StringComparison.Ordinal))
+        if (StringComparer.Ordinal.Equals(_preparedGeneralMergeDefaultsIc, icId))
         {
             (string Length, string FillByte) prepared = (
                 _preparedGeneralMergeDefaultLength,
@@ -114,36 +114,23 @@ internal sealed partial class MergePresentationViewModel
                 Text.FirmwareSlotPendingFactDetail);
         }
 
-        _generalMergeAuthoringStates =
-        [
-            .. GeneralMergeMappings
-                .Where(mapping => mapping.HasFile)
-                .Select(mapping => GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState(
-                    mapping.MappingId,
-                    mapping.FilePath!,
-                    mapping.SourceStartAddress,
-                    mapping.TargetStartAddress,
-                    mapping.Length,
-                    acceptedFileStamp: mapping.AcceptedFileStamp)),
-        ];
+        IReadOnlyList<AuthoringMappingState> states = CreateGeneralMergeAuthoringStates();
         _generalMergeAdmission = null;
         _generalMergeActionReadiness = null;
+        _generalMergePreparationFailure = null;
         _generalMergeDraft =
             isAuthorable &&
-            _generalMergeAuthoringStates.Count > 0 &&
+            states.Count > 0 &&
             TryResolveGeneralMergeOutputInitializer(out GeneralMergeInitializer? initializer) &&
             GeneralAuthoringMappingUseCase.TryCreateGeneralMergeAuthoringDraft(
-                _generalMergeAuthoringStates,
+                states,
                 out GeneralMappingDraftState? mappings,
                 out _)
                 ? GeneralMergeAuthoringUseCase.CreateDraft(initializer!, mappings!)
                 : null;
         if (_generalMergeDraft is not null)
         {
-            if (string.Equals(
-                _preparedGeneralMergeAdmissionIc,
-                SelectedIc,
-                StringComparison.Ordinal))
+            if (StringComparer.Ordinal.Equals(_preparedGeneralMergeAdmissionIc, SelectedIc))
             {
                 _generalMergeAdmission = _preparedGeneralMergeAdmission;
                 _preparedGeneralMergeAdmissionIc = null;
@@ -163,15 +150,9 @@ internal sealed partial class MergePresentationViewModel
         }
     }
 
-    private void ValidateGeneralMergeContextRefresh(
-        string icId,
-        string outputLength,
-        string outputFillByte)
+    private IReadOnlyList<AuthoringMappingState> CreateGeneralMergeAuthoringStates()
     {
-        _preparedGeneralMergeAdmissionIc = null;
-        _preparedGeneralMergeAdmission = null;
-        IReadOnlyList<AuthoringMappingState> states =
-        [
+        return [
             .. GeneralMergeMappings
                 .Where(mapping => mapping.HasFile)
                 .Select(mapping => GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState(
@@ -182,11 +163,19 @@ internal sealed partial class MergePresentationViewModel
                     mapping.Length,
                     acceptedFileStamp: mapping.AcceptedFileStamp)),
         ];
+    }
+
+    private void ValidateGeneralMergeContextRefresh(
+        string icId,
+        string outputLength,
+        string outputFillByte)
+    {
+        _preparedGeneralMergeAdmissionIc = null;
+        _preparedGeneralMergeAdmission = null;
+        IReadOnlyList<AuthoringMappingState> states = CreateGeneralMergeAuthoringStates();
         if (states.Count == 0 ||
             !GeneralMergeAuthoringUseCase.TryResolveOutputInitializer(
-                outputLength,
-                outputFillByte,
-                out GeneralMergeInitializer? initializer) ||
+                outputLength, outputFillByte, out GeneralMergeInitializer? initializer) ||
             !GeneralAuthoringMappingUseCase.TryCreateGeneralMergeAuthoringDraft(
                 states,
                 out GeneralMappingDraftState? mappings,
@@ -196,7 +185,7 @@ internal sealed partial class MergePresentationViewModel
         }
 
         GeneralMergeDraftState draft =
-            GeneralMergeAuthoringUseCase.CreateDraft(initializer!, mappings!);
+            GeneralMergeAuthoringUseCase.CreateDraft(initializer, mappings);
         GeneralAuthoringAdmissionResult admission =
             _compositionServices.GeneralAuthoring.GetMergeAdmission(icId, draft);
         _preparedGeneralMergeAdmissionIc = icId;
@@ -238,6 +227,7 @@ internal sealed partial class MergePresentationViewModel
                 {
                     _generalMergeAdmission = prepared.Admission ?? _generalMergeAdmission;
                     _generalMergeActionReadiness = prepared.Readiness;
+                    _generalMergePreparationFailure = prepared.Succeeded || prepared.Admission is { IsAdmitted: false } ? null : prepared;
                     if (prepared.AcceptedSession?.DraftState is GeneralMergeDraftState accepted)
                     {
                         _generalMergeDraft = accepted;
@@ -297,10 +287,10 @@ internal sealed partial class MergePresentationViewModel
             _isApplyingGeneralMergePreparation = false;
         }
 
-        _generalMergeAuthoringStates = [];
         _generalMergeDraft = null;
         _generalMergeAdmission = null;
         _generalMergeActionReadiness = null;
+        _generalMergePreparationFailure = null;
         InspectionLifecycles[GeneralMergeMode].Invalidate();
     }
 
