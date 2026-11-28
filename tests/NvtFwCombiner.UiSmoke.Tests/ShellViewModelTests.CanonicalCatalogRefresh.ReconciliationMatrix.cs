@@ -265,8 +265,7 @@ public sealed partial class ShellNavigationSystemTests
             propertyName == nameof(ReplacePresentationViewModel.IsStructuredReplaceModeSelected)));
         Assert.Equal(1, replaceChanges.Count(propertyName =>
             propertyName == nameof(ReplacePresentationViewModel.ReplaceOutputFileName)));
-        Assert.Equal(1, replaceChanges.Count(propertyName =>
-            propertyName == nameof(ReplacePresentationViewModel.ReplaceMemorySummary)));
+        Assert.NotNull(viewModel.Replace.OutputLayout.Current.Panel);
         Assert.Equal(0, sentinel.ArmedCallCounts[ReplaceAuthoringPortIndex(withdrawnMode)]);
     }
 

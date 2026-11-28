@@ -62,7 +62,11 @@ internal static partial class UiCompositionRunner
         snapshot = layout;
         overview = GetMemoryOverview(layout, text);
         Dictionary<string, OutputMapSource> sources = OutputMapProjection.SelectedSources(layout, acceptedSession);
-        IReadOnlyList<MemoryLayoutConflict> conflicts = admission is null
+        // A rejected draft can overlap outside the output. The map cannot place that conflict,
+        // so it draws none and the page reports the admission blocker instead.
+        var output = new ByteRange(0, layout.Capacity);
+        IReadOnlyList<MemoryLayoutConflict> conflicts = admission is null ||
+            admission.Issues.Any(issue => issue.Intersection is { } overlap && !output.Contains(overlap))
             ? []
             : MemoryLayoutProjector.ProjectAdmissionConflicts(admission, layout.Capacity);
         return (

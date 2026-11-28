@@ -56,8 +56,8 @@ public sealed class GeneralOutputLayoutDisplayTests
         Assert.Contains(writtenBlock.GetVisualDescendants().OfType<Border>(),
             static border => border.Classes.Contains("source"));
         Canvas pins = host.Panel.FindControl<Canvas>("LayoutPins")!;
-        Control pin = Assert.Single(pins.Children, control => control.DataContext is OutputLayoutPanelRow row &&
-            row.Members.Contains(written));
+        Control pin = Assert.Single(pins.Children, control => control.DataContext is OutputLayoutPanelRow[] rows &&
+            rows.Any(row => row.Members.Contains(written)));
         Assert.True(pin.IsEffectivelyVisible);
         Assert.True(pin.Focusable);
         Assert.True(pin.Bounds.Width >= 16);

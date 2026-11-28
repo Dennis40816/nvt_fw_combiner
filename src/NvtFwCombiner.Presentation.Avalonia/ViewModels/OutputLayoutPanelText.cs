@@ -10,6 +10,14 @@ internal sealed class OutputLayoutPanelText(ShellTextResources shell)
     internal string Title => Pick("Output layout", "輸出配置");
     internal string Kept => Pick("Kept from base", "保留基底內容");
     internal string NotWritten => Pick("Not written", "不寫入");
+    internal string Context => Pick("Context", "相關內容");
+    internal string ScaleUnavailable => Pick("A shared scale is unavailable; all ranges remain in the list below.",
+        "無法顯示共用刻度；所有範圍仍列於下方清單。");
+    internal string PinCluster(int count)
+    {
+        return Pick($"{count} nearby markers", $"{count} 個相鄰標記");
+    }
+
     internal string Warning => Pick("Warning", "警告");
     internal string Conflict => Pick("Conflict", "衝突");
     internal string Partial => Pick("Partial", "部分替換");
@@ -26,6 +34,7 @@ internal sealed class OutputLayoutPanelText(ShellTextResources shell)
             OutputLayoutGroupKind.Write => shell.GetOutputLayoutStateLabel(write, MemoryObservedChange.NotObserved),
             OutputLayoutGroupKind.Kept => Kept,
             OutputLayoutGroupKind.NotWritten => NotWritten,
+            OutputLayoutGroupKind.Context => Context,
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
     }

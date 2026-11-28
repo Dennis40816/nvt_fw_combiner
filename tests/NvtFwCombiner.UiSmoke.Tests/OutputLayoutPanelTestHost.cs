@@ -116,7 +116,8 @@ internal sealed class OutputLayoutPanelTestHost : IDisposable
         MemoryObservedChange observed = MemoryObservedChange.NotObserved,
         MemoryDiagnosticSeverity severity = MemoryDiagnosticSeverity.None,
         MemoryCoverageFillRole role = MemoryCoverageFillRole.Neutral, string? artifact = null, string? slot = null,
-        ShellLanguage language = ShellLanguage.English, double? weight = null)
+        ShellLanguage language = ShellLanguage.English, double? weight = null,
+        string space = "flash", MemoryContentRole contentRole = MemoryContentRole.General)
     {
         var text = ShellTextResources.For(language);
         string address = FormattableString.Invariant($"0x{start:X5}–0x{end - 1:X5}");
@@ -125,6 +126,7 @@ internal sealed class OutputLayoutPanelTestHost : IDisposable
             role, weight ?? (end - start), disposition, observed, severity,
             usesBaseFirmwarePattern: disposition == MemoryWorkflowDisposition.Kept, regionId: "region", sourceSlotId: slot,
             text: text, rangeStart: start, rangeEndExclusive: end, addressRangeLabel: address,
-            displayTitle: title, addressSpaceId: "flash", contentArtifactIdentity: artifact);
+            displayTitle: title, addressSpaceId: space, contentRole: contentRole,
+            contentArtifactIdentity: artifact);
     }
 }

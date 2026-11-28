@@ -12,7 +12,7 @@ using static NvtFwCombiner.UiSmoke.Tests.ReportControlTestHost;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Every Memory Layout bar shows its outer start and end address above the rail.</summary>
+/// <summary>Each production output panel shows its outer addresses and full output range.</summary>
 public sealed class MemoryOuterAddressTests
 {
     /// <summary>The AB panel retains outer endpoints and the full output-range fact in its collapsed context.</summary>
@@ -36,9 +36,9 @@ public sealed class MemoryOuterAddressTests
         Assert.Contains("0x7FFFF", range.Text!, StringComparison.Ordinal);
     }
 
-    /// <summary>The Replace flash bar carries the same outer addresses as the CtrlRAM overview of the image.</summary>
+    /// <summary>The Replace panel carries the exact outer addresses and clears them with its publication.</summary>
     [AvaloniaFact]
-    public async Task ReplaceFlashBarCarriesOuterAddresses()
+    public async Task ReplacePanelCarriesOuterAddresses()
     {
         using var workspace = TempWorkspace.Create("outer-address-replace");
         PresentationHostServices services = await CreateServicesAsync(workspace);
@@ -54,18 +54,24 @@ public sealed class MemoryOuterAddressTests
                 "--base", PathFor(fixture, "expected-output"), "--ctrlram", "replace-ctrlram-nf=" + PathFor(fixture, "postbuild-nf-ctrlram")]);
             await MainWindow.ApplyCtrlRamLaunchAsync(shell, options.CtrlRam!, TestContext.Current.CancellationToken);
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal("0x00000", shell.Replace.ReplaceStartAddress);
-            Assert.Equal("0x3FFFF", shell.Replace.ReplaceEndAddress);
-            Assert.Equal(shell.Replace.CtrlRamStartAddress, shell.Replace.ReplaceStartAddress);
-            Assert.Equal(shell.Replace.CtrlRamEndAddress, shell.Replace.ReplaceEndAddress);
-            MemoryCoverageBar flash = Assert.Single(window.GetVisualDescendants().OfType<MemoryCoverageBar>(),
-                bar => ReferenceEquals(bar.ItemsSource, shell.Replace.ReplaceCoverageSegments));
-            Assert.Equal("0x00000", flash.StartAddress);
-            Assert.Equal("0x3FFFF", flash.EndAddress);
+            OutputLayoutPanel panel = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(),
+                static candidate => candidate.IsEffectivelyVisible);
+            OutputLayoutPanelModel model = Assert.IsType<OutputLayoutPanelModel>(shell.Replace.OutputLayout.Current.Panel);
+            Assert.Same(model, panel.Model);
+            Assert.Equal("0x00000", model.StartAddress);
+            Assert.Equal("0x3FFFF", model.EndAddress);
+            Assert.Equal(model.StartAddress, panel.FindControl<TextBlock>("LayoutStart")!.Text);
+            Assert.Equal(model.EndAddress, panel.FindControl<TextBlock>("LayoutEnd")!.Text);
+            Expander context = panel.FindControl<Expander>("LayoutContext")!;
+            context.IsExpanded = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(shell.Replace.OutputLayout.Current.RangeLabel, panel.FindControl<TextBlock>("LayoutRange")!.Text);
             shell.Replace.ClearCtrlRamInspectionDisplay();
             Dispatcher.UIThread.RunJobs();
-            Assert.True(string.IsNullOrEmpty(flash.StartAddress), "A cleared display keeps no outer start address.");
-            Assert.True(string.IsNullOrEmpty(flash.EndAddress), "A cleared display keeps no outer end address.");
+            OutputLayoutPanelModel cleared = Assert.IsType<OutputLayoutPanelModel>(shell.Replace.OutputLayout.Current.Panel);
+            Assert.Same(cleared, panel.Model);
+            Assert.True(string.IsNullOrEmpty(cleared.StartAddress), "A cleared display keeps no outer start address.");
+            Assert.True(string.IsNullOrEmpty(cleared.EndAddress), "A cleared display keeps no outer end address.");
         }
         finally { await CloseAndFlushAsync(window); }
     }
