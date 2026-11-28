@@ -207,6 +207,9 @@ public sealed class CompositionIssueSnapshot
     public CompositionIssueSnapshotIdentity Identity { get; }
     /// <summary>One occurrence per canonical cause.</summary>
     public IReadOnlyList<CompositionIssueOccurrence> Occurrences { get; }
+    /// <summary>Counts distinct terminal warning occurrences in this publication.</summary>
+    public int WarningOccurrenceCount => Occurrences.Count(static occurrence =>
+        occurrence.Severity == CompositionIssueSeverity.Warning);
     /// <summary>Pending reasons do not contribute terminal occurrences.</summary>
     public IReadOnlyList<CompositionIssuePendingReason> PendingReasons { get; }
     /// <summary>Complete group membership derived only from this publication.</summary>
@@ -216,10 +219,23 @@ public sealed class CompositionIssueSnapshot
                 group.Key, [.. group.Select(static occurrence => occurrence.OccurrenceId)]))
             .ToArray());
 
-    /// <summary>Allows a blocker, slot or naming surface to refer to the same occurrence.</summary>
+    /// <summary>Returns the unique occurrence for a cause reference, or null when absent or ambiguous.</summary>
     public CompositionIssueOccurrenceId? FindOccurrence(CompositionIssueCauseRef causeRef)
     {
         ArgumentNullException.ThrowIfNull(causeRef);
-        return Occurrences.FirstOrDefault(occurrence => occurrence.CauseRefs.Contains(causeRef))?.OccurrenceId;
+        CompositionIssueOccurrenceId? match = null;
+        foreach (CompositionIssueOccurrence occurrence in Occurrences)
+        {
+            if (!occurrence.CauseRefs.Contains(causeRef))
+            {
+                continue;
+            }
+            if (match is not null)
+            {
+                return null;
+            }
+            match = occurrence.OccurrenceId;
+        }
+        return match;
     }
 }
