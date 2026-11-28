@@ -7,6 +7,32 @@ namespace NvtFwCombiner.Application.Tests.Authoring;
 /// <summary>Verifies content-authoritative General selected-file acceptance.</summary>
 public sealed class GeneralSelectedFileContentTests
 {
+    /// <summary>Retained content distinguishes absence from empty bytes and reuses its memory view.</summary>
+    [Fact]
+    public void GeneralAcceptedBytesDistinguishesMissingEmptyAndPopulatedContent()
+    {
+        byte[] empty = [];
+        byte[] bytes = [0x10, 0x20, 0x30];
+        GeneralSelectedFileInspection missing = new(
+            "mapping-1", new AuthoringRevision(1), "source.bin",
+            FileStamp.FromBytes(empty), acceptedBytes: null);
+        GeneralSelectedFileInspection emptyInspection = new(
+            "mapping-1", new AuthoringRevision(1), "source.bin",
+            FileStamp.FromBytes(empty), acceptedBytes: empty);
+        GeneralSelectedFileInspection populated = new(
+            "mapping-1", new AuthoringRevision(1), "source.bin",
+            FileStamp.FromBytes(bytes), acceptedBytes: bytes);
+
+        ReadOnlyMemory<byte>? missingBytes = missing.AcceptedBytes;
+        ReadOnlyMemory<byte>? emptyBytes = emptyInspection.AcceptedBytes;
+        ReadOnlyMemory<byte>? populatedBytes = populated.AcceptedBytes;
+
+        Assert.Null(missingBytes);
+        Assert.Empty(Assert.IsType<ReadOnlyMemory<byte>>(emptyBytes).ToArray());
+        Assert.Equal(bytes, Assert.IsType<ReadOnlyMemory<byte>>(populatedBytes).ToArray());
+        Assert.Equal(populatedBytes, populated.AcceptedBytes);
+    }
+
     /// <summary>Same-size byte changes produce a distinct accepted identity.</summary>
     [Fact]
     public void FileStampUsesAcceptedLengthAndSha256Only()
