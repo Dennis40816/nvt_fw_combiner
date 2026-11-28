@@ -39,6 +39,26 @@ public sealed class CompositionIssueCoordinateTests
         Assert.Equal("kept.bin", naming.FileName);
     }
 
+    /// <summary>A stated operation identity excludes other writes even when the issue range overlaps both source slices.</summary>
+    [Fact]
+    public void OperationSourceRangeJoinsOnlyWritesOfItsOperation()
+    {
+        CompositionPlan plan = new(ImageInitialization.Blank("output-image", Capacity, 0), MergePlan().AddressSpaces,
+            [CompositionOperation.CopyRange("first", 10, "dp-input", new ByteRange(0, 2), "output-image", new ByteRange(0, 2),
+                OverlapPolicy.Reject, "First source slice."),
+             CompositionOperation.CopyRange("second", 20, "dp-input", new ByteRange(4, 2), "output-image", new ByteRange(8, 2),
+                OverlapPolicy.Reject, "Second source slice.")]);
+        (MemoryLayoutSnapshot layout, CompositionIssueSnapshotIdentity identity) = Layout(plan);
+        CompositionIssueLocation source = new("dp-input", "dp-input", operationId: "first", sourceRange: new ByteRange(0, 6));
+
+        CompositionIssueOccurrence occurrence = Assert.Single(Project(identity, layout, source).Occurrences);
+
+        CompositionIssueLocation[] expected = [source,
+            new(outputWriteKey: new("first", new("flash", new ByteRange(0, 2)), new("dp-input", new ByteRange(0, 2))))];
+        Assert.Equal(expected, Assert.Single(occurrence.References).Locations);
+        Assert.Equal(expected, occurrence.Locations);
+    }
+
     /// <summary>Each detail retains only the write key matched by its own source range.</summary>
     [Fact]
     public void ReferencesAtDifferentSourceRangesKeepOnlyTheirOwnWriteKeys()
@@ -95,6 +115,26 @@ public sealed class CompositionIssueCoordinateTests
         Assert.Equal(expected, occurrence.Locations);
         Assert.Null(occurrence.Locations[0].SourceRange);
         Assert.Equal(new ByteRange(start, length), occurrence.Locations[0].OutputRange);
+    }
+
+    /// <summary>An output range spanning two bank writes is not contained in either complete write.</summary>
+    [Fact]
+    public void OutputRangeSpanningBankWritesDoesNotAcquireAWriteKey()
+    {
+        CompositionPlan plan = new(ImageInitialization.Blank("output-image", Capacity, 0), MergePlan().AddressSpaces,
+            [CompositionOperation.CopyRange("copy-pair", 10, "dp-input", new ByteRange(0, Capacity),
+                "output-image", new ByteRange(0, Capacity), OverlapPolicy.Reject, "Copy across two banks.")]);
+        MemoryLayoutOutputWrite[] bankWrites = [
+            new("copy-pair", new("flash", new ByteRange(0, 8)), "dp-input", "dp-input", new ByteRange(0, 8), "a"),
+            new("copy-pair", new("flash", new ByteRange(8, 8)), "dp-input", "dp-input", new ByteRange(8, 8), "b")];
+        (MemoryLayoutSnapshot layout, CompositionIssueSnapshotIdentity identity) = Layout(plan, outputWrites: bankWrites);
+        CompositionIssueLocation output = new("flash", outputRange: new ByteRange(7, 2));
+
+        CompositionIssueOccurrence occurrence = Assert.Single(Project(identity, layout, output).Occurrences);
+
+        CompositionIssueLocation[] expected = [output];
+        Assert.Equal(expected, Assert.Single(occurrence.References).Locations);
+        Assert.Equal(expected, occurrence.Locations);
     }
 
     /// <summary>One operation copied to two output positions retains two distinct navigation keys.</summary>
@@ -234,6 +274,25 @@ public sealed class CompositionIssueCoordinateTests
         CompositionIssueOccurrence occurrence = Assert.Single(Project(identity, layout, location).Occurrences);
 
         CompositionIssueLocation[] expected = matches ? [location, new(outputWriteKey: first.Key)] : [location];
+        Assert.Equal(expected, Assert.Single(occurrence.References).Locations);
+        Assert.Equal(expected, occurrence.Locations);
+    }
+
+    /// <summary>A range-less output-space locator cannot match a fill write's absent source space.</summary>
+    [Fact]
+    public void OperationLocationWithoutRangeDoesNotMatchFillOutputSpace()
+    {
+        CompositionPlan plan = new(ImageInitialization.Blank("output-image", Capacity, 0), MergePlan().AddressSpaces,
+            [CompositionOperation.FillRange("fill", 10, "output-image", new ByteRange(0, 4), 0xA5,
+                OverlapPolicy.Reject, "Source-less fill.")]);
+        (MemoryLayoutSnapshot layout, CompositionIssueSnapshotIdentity identity) = Layout(plan);
+        CompositionIssueLocation location = new("flash", operationId: "fill");
+
+        CompositionIssueOccurrence occurrence = Assert.Single(Project(identity, layout, location).Occurrences);
+
+        MemoryLayoutOutputWrite[] expectedWrites = [new("fill", new("flash", new ByteRange(0, 4)), null, null, null, null)];
+        CompositionIssueLocation[] expected = [location];
+        Assert.Equal(expectedWrites, layout.OutputWrites.Values);
         Assert.Equal(expected, Assert.Single(occurrence.References).Locations);
         Assert.Equal(expected, occurrence.Locations);
     }

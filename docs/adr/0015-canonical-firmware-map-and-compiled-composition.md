@@ -192,12 +192,16 @@ or final-byte ownership.
 
 `CompositionIssueSnapshotProjector.Project` can consume that exact layout.
 Workflow, route, catalog publication and authoring revision must agree before
-it joins issue locations to write keys. A source-range join requires the same
-space and slot and an overlapping declared source slice; an output-range join
-requires the same output space and complete containment in the declared write.
+it joins issue locations to write keys. A location with an operation id joins
+only writes of that exact operation, including when it also has a source or
+output range. A source-range join requires the same space and slot and an
+overlapping declared source slice; an output-range join requires the same
+output space and complete containment in the declared write.
 An output range spanning two bank-split writes receives no key because neither write contains the complete range.
 A range-less operation location joins by its exact operation identity and any
-stated source slot and address space. The locator
+stated source slot and address space. A stated address space is compared with
+the write's source space, so a location naming an output space without a range
+matches no write. The locator
 retains the original issue ranges and refers to complete existing writes; it
 does not calculate new output coordinates or clamp an issue intersection.
 No location, no proven write set or no match adds no coordinate reference.
