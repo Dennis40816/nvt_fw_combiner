@@ -195,7 +195,7 @@ public sealed partial class CompiledAuthoringWorkflowService
                 ? new CompiledAuthoringWorkflowResolution(
                     null,
                     [new CompositionIssue(
-                        InputArtifactInspectionIssueCodes.SourceUnreadable,
+                        InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable,
                         "The exact authoring compilation prerequisite is unreadable.",
                         discovery.CompilationPrerequisiteSlotId)])
                 : discovery.DiscoveryRoute is not null
@@ -277,7 +277,7 @@ public sealed partial class CompiledAuthoringWorkflowService
                 nameof(inputs))
             : [.. selected.Select(static input => input with
             {
-                Bytes = input.Bytes?.ToArray(),
+                Bytes = input.Bytes is { } bytes ? bytes.ToArray() : (ReadOnlyMemory<byte>?)null,
             })];
     }
 
