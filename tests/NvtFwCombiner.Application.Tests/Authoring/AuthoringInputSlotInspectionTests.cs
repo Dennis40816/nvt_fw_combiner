@@ -211,10 +211,12 @@ public sealed partial class AuthoringInputSlotInspectionTests
     }
 
     /// <summary>An unreadable selected path is terminal Error without fabricating file identity.</summary>
-    [Fact]
-    public void UnreadableSelectedSourcePublishesBlockingError()
+    [Theory]
+    [InlineData(ExperienceIds.DpReplace)]
+    [InlineData(ExperienceIds.CtrlRamReplace)]
+    public void UnreadableSelectedSourcePublishesBlockingError(string workflowId)
     {
-        ResolvedCapability capability = CreateCapability(ExperienceIds.DpReplace);
+        ResolvedCapability capability = CreateCapability(workflowId);
 
         AuthoringInputSlotStatus result = AuthoringInputSlotInspectionService.Inspect(
             capability,
@@ -232,14 +234,18 @@ public sealed partial class AuthoringInputSlotInspectionTests
             result.InspectionNextAction);
         Assert.Null(result.FileStamp);
         Assert.Null(result.Inspection);
+        Assert.Null(result.AcceptedBytes);
     }
 
     /// <summary>Accepted execution bytes are one immutable copy owned by the inspection publication.</summary>
-    [Fact]
-    public void AcceptedInspectionRetainsImmutableExecutionBytes()
+    [Theory]
+    [InlineData(ExperienceIds.StandardMerge)]
+    [InlineData(ExperienceIds.CtrlRamReplace)]
+    public void AcceptedInspectionRetainsImmutableExecutionBytes(string workflowId)
     {
-        ResolvedCapability capability = CreateCapability(ExperienceIds.StandardMerge);
+        ResolvedCapability capability = CreateCapability(workflowId);
         byte[] source = [0x10, 0x20, 0x30, 0x40];
+        byte[] expected = [0x10, 0x20, 0x30, 0x40];
 
         AuthoringInputSlotStatus result = AuthoringInputSlotInspectionService.Inspect(
             capability,
@@ -249,13 +255,17 @@ public sealed partial class AuthoringInputSlotInspectionTests
             source);
         source[0] = 0xff;
 
-        Assert.Equal(0x10, result.AcceptedBytes!.Value.Span[0]);
+        Assert.Equal(AuthoringSlotLifecycle.Verified, result.InspectionLifecycle);
+        Assert.False(result.BlocksBuild);
+        Assert.Equal(expected, result.AcceptedBytes!.Value.ToArray());
         Assert.NotSame(source, result.AcceptedByteArray);
     }
 
     /// <summary>A short concrete CtrlRAM source is terminal Error rather than endless Checking.</summary>
-    [Fact]
-    public void ShortCtrlRamSourcePublishesBlockingError()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public void ShortCtrlRamSourcePublishesBlockingError(int sourceLength)
     {
         ResolvedCapability capability = CreateCapability(ExperienceIds.CtrlRamReplace);
 
@@ -264,11 +274,15 @@ public sealed partial class AuthoringInputSlotInspectionTests
             new AuthoringRevision(7),
             ReadySelection(),
             SourceSpace,
-            new byte[3]);
+            new byte[sourceLength]);
 
         Assert.Equal(AuthoringSlotLifecycle.Error, result.InspectionLifecycle);
         Assert.True(result.Inspection!.BlocksBuild);
         Assert.Equal(CompositionIssueCodes.InputAddressSpaceLengthMismatch, result.Inspection.IssueCode);
+        Assert.Equal(sourceLength, result.Inspection.ActualLength);
+        Assert.Equal(CompiledInputArtifactInspectionNextAction.SelectCompatibleInput, result.InspectionNextAction);
+        Assert.True(result.FileStamp.HasValue);
+        Assert.Null(result.AcceptedBytes);
     }
 
     private static InputSelectionMemberReadiness ReadySelection()
