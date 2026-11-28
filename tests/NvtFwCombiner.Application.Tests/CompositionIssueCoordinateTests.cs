@@ -4,8 +4,10 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.MemoryLayout;
+using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Tests.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Tests;
 
@@ -13,6 +15,26 @@ namespace NvtFwCombiner.Application.Tests;
 [Collection(nameof(MemoryLayoutProjectorSerialGroup))]
 public sealed class CompositionIssueCoordinateTests
 {
+    /// <summary>A bank-local TP SVN range cannot become an output relation even when its numbers overlap one.</summary>
+    [Fact]
+    public void BankLocalTpSvnDoesNotLocateAnOutputWrite()
+    {
+        (MemoryLayoutSnapshot layout, CompositionIssueSnapshotIdentity identity) = Layout();
+        TpSvnObservation observation = new("tp-svn", new FirmwareAddressedRange("dp-input", new ByteRange(0, 4)), [0, 0, 0, 0]);
+        CompositionIssueLocation location = new("dp-input", "dp-input", sourceRange: new ByteRange(0, 4), regionId: "b-bank");
+        CompositionIssueCauseRef cause = new(CompositionIssueSource.TpSvn, "metadata.tp-svn.not-stamped", "dp-input", "NotStamped", location);
+
+        CompositionIssueSnapshot actual = CompositionIssueSnapshotProjector.Project(identity, new(identity, Availability()), [],
+            tpSvn: [new CompositionIssueTpSvnInput(identity, "dp-input", observation, "b-bank")], memoryLayout: layout);
+
+        CompositionIssueOccurrence[] expected = [new(new CompositionIssueOccurrenceId(identity, cause), CompositionIssueSeverity.Warning,
+            [new CompositionIssueReference(cause, CompositionIssueSeverity.Warning, new CompositionIssueTpSvnDetail(observation), [location])],
+            new CompositionIssueSlotTarget("dp-input"))];
+        Assert.Equivalent(new CompositionIssueSnapshot(identity, expected, []), actual, strict: true);
+        Assert.Equal([location], Assert.Single(actual.Occurrences).Locations);
+        Assert.NotEmpty(layout.OutputWrites.Values);
+    }
+
     /// <summary>Only the exact source space and slot can link an issue to an output relation.</summary>
     [Theory]
     [InlineData("dp-input", "dp-input", true)]

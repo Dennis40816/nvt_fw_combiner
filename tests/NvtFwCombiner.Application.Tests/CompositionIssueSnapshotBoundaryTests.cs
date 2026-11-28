@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using System.Reflection;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Composition;
 
 namespace NvtFwCombiner.Application.Tests;
@@ -8,6 +9,18 @@ namespace NvtFwCombiner.Application.Tests;
 [Trait("Category", "Architecture")]
 public sealed class CompositionIssueSnapshotBoundaryTests
 {
+    /// <summary>The Application status exposes the TP SVN transport only through a get-only read-only collection.</summary>
+    [Fact]
+    public void TpSvnStatusContractHasNoCollectionSetter()
+    {
+        PropertyInfo property = typeof(AuthoringInputSlotStatus).GetProperty(nameof(AuthoringInputSlotStatus.TpSvnObservations))!;
+
+        Assert.Equal(typeof(IReadOnlyList<AuthoringTpSvnObservation>), property.PropertyType);
+        Assert.True(property.CanRead);
+        Assert.False(property.CanWrite);
+        Assert.Same(typeof(CompositionIssueSnapshotProjector).Assembly, property.DeclaringType!.Assembly);
+    }
+
     /// <summary>The complete contract and projector assembly cannot reference Presentation.</summary>
     [Fact]
     public void SnapshotTypesHaveNoPresentationDependency()

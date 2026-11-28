@@ -232,6 +232,9 @@ public sealed partial class FirmwareInspectionSnapshotTests
             _ = Assert.IsType<DpVersionMetadata>(baseInspection.DpVersion);
             _ = Assert.IsType<CmiDpCodeMetadata>(baseInspection.CmiDpCode);
             Assert.Null(baseInspection.DpMetadataPrerequisite);
+            AuthoringInputSlotStatus baseStatus = Assert.IsType<AuthoringInputSlotStatus>(baseInspection.InputSlotStatus);
+            Assert.Same(baseInspection.StandardTpSvn, Assert.Single(baseStatus.TpSvnObservations).Observation);
+            Assert.Equal([new AuthoringTpSvnObservation(null, baseInspection.StandardTpSvn!)], baseStatus.TpSvnObservations);
             return (
                 catalog,
                 [.. snapshots.Select(snapshot => Assert.IsType<AuthoringInputSlotStatus>(
@@ -254,6 +257,11 @@ public sealed partial class FirmwareInspectionSnapshotTests
             status.AcceptedByteArray,
             firstSnapshot.InputSlotStatuses.Single(adopted =>
                 adopted.SlotId == status.SlotId).AcceptedByteArray));
+        AuthoringTpSvnObservation firstObservation = Assert.Single(firstStatuses.SelectMany(static status => status.TpSvnObservations));
+        Assert.Same(firstObservation, Assert.Single(firstSnapshot.InputSlotStatuses.SelectMany(static status => status.TpSvnObservations)));
+        CompositionIssueSnapshotIdentity firstIdentity = new(firstSnapshot.WorkflowId, firstSnapshot.SelectedRouteId,
+            firstSnapshot.AuthoringRevision, firstSnapshot.ResolutionToken, CompositionIssueStage.Authoring);
+        Assert.Same(firstObservation.Observation, Assert.Single(CompositionIssueSnapshotProjector.CreateTpSvnInputs(firstSnapshot, firstIdentity)).Observation);
 
         (AuthoringCapabilityCatalogSnapshot secondCatalog,
             AuthoringInputSlotStatus[] secondStatuses) = await InspectAsync(
@@ -275,6 +283,9 @@ public sealed partial class FirmwareInspectionSnapshotTests
             status.AcceptedByteArray,
             secondSnapshot.InputSlotStatuses.Single(adopted =>
                 adopted.SlotId == status.SlotId).AcceptedByteArray));
+        Assert.Same(Assert.Single(secondStatuses.SelectMany(static status => status.TpSvnObservations)),
+            Assert.Single(secondSnapshot.InputSlotStatuses.SelectMany(static status => status.TpSvnObservations)));
+        _ = Assert.Throws<ArgumentException>(() => CompositionIssueSnapshotProjector.CreateTpSvnInputs(secondSnapshot, firstIdentity));
 
         (AuthoringCapabilityCatalogSnapshot concurrentSecondCatalog,
             AuthoringInputSlotStatus[] concurrentSecondStatuses) = await InspectAsync(
@@ -366,6 +377,35 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.False(refused.Succeeded);
         Assert.Contains(refused.Issues, static issue => issue.Code == AuthoringSessionIssueCodes.StaleInspection);
         Assert.Null(state.CurrentSnapshot);
+    }
+
+    /// <summary>An inspection whose catalog reloads before compilation keeps its slot status and attaches no TP SVN of the old publication.</summary>
+    [Fact]
+    public void CtrlRamInspectionDropsTpSvnWhenThePublicationChangesBeforeCompilation()
+    {
+        var host = new IsolatedBootstrapTestHost();
+        Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
+        var adapter = new CountingCtrlRamAuthoringAdapter(new BuiltInCtrlRamAuthoringAdapter(host.Canonical.Catalog, host.Canonical.Projection));
+        var owner = new CtrlRamAuthoringExperience(adapter, host.Services.ExternalEnvironment,
+            new FirmwareArtifactClassificationResolver(host.Canonical.Catalog, host.Services.Compiler));
+        (_, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
+        FirmwareInspectionSnapshotInput[] inputs =
+        [
+            new("base", CompositionSlotIds.ReplaceBase + ".bin", CtrlRamRequest: new("single"),
+                CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+            new("nf", "replace-ctrlram-nf.bin", CtrlRamReplaceAddressSpaceId: "replace-ctrlram-nf"),
+        ];
+        FirmwareInspectionStatusBatch current = owner.InspectInputSlots("NT51929", inputs, path => bytes[Path.GetFileNameWithoutExtension(path)]);
+        Assert.Equal(["a-bank", "b-bank"], current.Statuses["base"].TpSvnObservations.Select(static entry => entry.RegionId));
+        adapter.BeforeResolve = () => Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
+
+        FirmwareInspectionStatusBatch changed = owner.InspectInputSlots("NT51929", inputs, path => bytes[Path.GetFileNameWithoutExtension(path)]);
+
+        AuthoringInputSlotStatus reference = changed.Statuses["base"];
+        Assert.NotEqual(changed.CtrlRamBaseInspection!.ResolutionToken, reference.ResolutionToken);
+        Assert.Empty(reference.TpSvnObservations);
+        Assert.Equal(current.Statuses["base"].InspectionLifecycle, reference.InspectionLifecycle);
+        Assert.Equal(current.Statuses["base"].FileStamp, reference.FileStamp);
     }
 
     private sealed class CountingCtrlRamAuthoringAdapter(ICtrlRamAuthoringAdapter inner)

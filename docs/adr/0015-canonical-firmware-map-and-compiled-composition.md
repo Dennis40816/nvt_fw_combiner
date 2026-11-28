@@ -475,6 +475,32 @@ invalidates the publication; explicit Reload is the only manual reinspection
 trigger. Bootstrap path-based inspection adapters and `WorkbenchFirmwareInspection*`
 models are removed rather than renamed.
 
+The 2026-11-29 TP SVN transport decision retains decoded observations in the
+get-only `AuthoringInputSlotStatus.TpSvnObservations` collection. Standard and AB
+Merge attach observations through their workflow owners after the workflow-neutral
+Application slot inspection; their display fields forward the same observation
+instance. Blocked AB inputs have no TP SVN read. A readable Standard TP rejected by extension admission retains its existing
+same-capture display observation, while its Error, null accepted FileStamp and
+inspection, and absent accepted bytes remain unchanged. The workflow owner binds
+that observation directly to its capture, route, token and authoring revision;
+it grants no content admission. CtrlRAM retains its existing same-capture classification observations,
+after matching the complete Reference stamp and catalog token. Equivalent
+session adoption retains these instances and accepted bytes while rebinding the
+authoring revision. General declares no TP SVN observation. The issue projector
+wraps only an exact accepted inspection publication, including terminal Error
+batches, and rejects mismatched scope, slot, path or content identity.
+General selected-file captures have no TP SVN slot status or producer; that
+shape requires a matching exact capability but does not fabricate a TP SVN
+inspection publication. Any present slot statuses still undergo the complete
+publication and content-identity checks even when observations are empty.
+The optional
+`CompositionIssueTpSvnInput.RegionId` retains the original CtrlRAM `BankId` so
+equal local ranges and anomalies in two banks remain two occurrences. Such a
+range is a coordinate inside that bank: the UI must not use it to mark or find
+a place in the output layout. This transport changes no decoder, anomaly,
+severity, issue code, slot lifecycle, readiness, naming, Build availability or
+firmware byte, and introduces no passive file watcher.
+
 Semantic memory projection likewise has one owner. Application's
 `MemoryLayoutProjector` consumes the exact accepted session and canonical
 capability/compiled composition and returns the typed `MemoryLayoutSnapshot`.
