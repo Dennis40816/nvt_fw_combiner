@@ -7,7 +7,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Approved Build messages preserve Application blocker priority, details and availability.</summary>
 public sealed class ApprovedBuildMessageTests
 {
-    /// <summary>Every applied blocker code projects the exact sentence while retaining its original technical detail.</summary>
+    /// <summary>Approved blockers retain English details and diagnostic codes without exposing Chinese subject IDs.</summary>
     [Theory]
     [InlineData(false, "AB_FORMAT_CONFIGURATION_INVALID", CapabilityReadinessDimension.Configuration, CapabilityReadinessNextAction.ReviewConfiguration, "Event Buffer Format settings are invalid or unreadable; review and save them in Settings.")]
     [InlineData(true, "AB_FORMAT_CONFIGURATION_INVALID", CapabilityReadinessDimension.Configuration, CapabilityReadinessNextAction.ReviewConfiguration, "Event Buffer Format 設定無效或無法讀取，請到「設定」檢查並儲存。")]
@@ -29,9 +29,13 @@ public sealed class ApprovedBuildMessageTests
         CapabilityReadinessDimension dimension, CapabilityReadinessNextAction nextAction, string expected)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
-        var blocker = new CapabilityActionBlocker(code, dimension, "first", "Original detail: 123 bytes, tool.exe", nextAction);
-        CapabilityActionBlocker next = blocker with { SubjectId = "second", Message = "Second detail: 456 bytes" };
-        var availability = new CapabilityActionAvailability([new RankedBlocker(1, next), new RankedBlocker(0, blocker)]);
+        CapabilityActionBlocker blocker = new(code, dimension, "first", "Original detail: 123 bytes, tool.exe", nextAction);
+        CapabilityActionBlocker next = blocker with
+        {
+            SubjectId = "second",
+            Message = "Second detail: 456 bytes",
+        };
+        CapabilityActionAvailability availability = new([new RankedBlocker(1, next), new RankedBlocker(0, blocker)]);
         ShellTextResources text = ShellTextResources.For(language);
 
         IssueCardViewModel card = IssueCardViewModel.FromBuildAvailability(availability, [], text, false, string.Empty);
@@ -41,18 +45,28 @@ public sealed class ApprovedBuildMessageTests
         bool specific = code is "capability.readiness.input-blocked" or
             "capability.readiness.postbuild-stage-authority-missing" or
             "capability.readiness.runtime-dependency-blocked";
-        string detail = language == ShellLanguage.ChineseTraditional ? blocker.SubjectId : blocker.Message;
-        Assert.Equal(specific ? detail : string.Empty, card.Action);
+        Assert.Equal(specific && !chinese ? blocker.Message : string.Empty, card.Action);
         Assert.Equal(code, card.DiagnosticCode);
         Assert.True(card.IsError);
         Assert.True(card.IsBuildStatus);
         Assert.False(availability.IsAvailable);
         Assert.Same(blocker, availability.PrimaryBlocker);
-        Assert.Collection(availability.Blockers, first => Assert.Same(blocker, first), second => Assert.Same(next, second));
+        Assert.Collection(availability.Blockers,
+            first =>
+            {
+                Assert.Same(blocker, first);
+            },
+            second =>
+            {
+                Assert.Same(next, second);
+            });
         Assert.Equal(1, card.AdditionalBlockerCount);
-        Assert.Contains(expected, card.AdditionalBlockerText, StringComparison.Ordinal);
-        string nextDetail = language == ShellLanguage.ChineseTraditional ? next.SubjectId : next.Message;
-        Assert.Equal(specific, card.AdditionalBlockerText.Contains(nextDetail, StringComparison.Ordinal));
+        string nextText = specific && !chinese ? $"{expected} ({next.Message})" : expected;
+        Assert.Equal(text.FormatAdditionalBuildBlockers(1, nextText), card.AdditionalBlockerText);
+        Assert.DoesNotContain(blocker.SubjectId, card.AutomationText, StringComparison.Ordinal);
+        Assert.DoesNotContain(next.SubjectId, card.AutomationText, StringComparison.Ordinal);
+        Assert.Equal("first", blocker.SubjectId);
+        Assert.Equal("second", next.SubjectId);
         Assert.Equal(nextAction, blocker.NextAction);
         Assert.Equal(dimension, blocker.Dimension);
     }

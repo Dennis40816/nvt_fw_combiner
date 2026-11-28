@@ -87,7 +87,26 @@ public sealed partial class XamlControlStyleContractTests
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(2, viewModel.Merge.BuildAvailability.Blockers.Count);
             Assert.Equal(1, viewModel.MergeBuildBlockerCard.AdditionalBlockerCount);
-            Assert.Contains("256 KiB", viewModel.MergeBuildBlockerCard.AdditionalBlockerText, StringComparison.Ordinal);
+            // Both inputs are short: the shared sentence appears once and each row names its own BIN.
+            ShellTextResources english = ShellTextResources.For(ShellLanguage.English);
+            Assert.Equal("DP BIN · Required: ≥ 24 KiB", viewModel.MergeBuildBlockerCard.Action);
+            Assert.Equal(english.FormatAdditionalBuildBlockers(1, "TP BIN · Required: ≥ 256 KiB"),
+                viewModel.MergeBuildBlockerCard.AdditionalBlockerText);
+            ShellTextResources chinese = ShellTextResources.For(ShellLanguage.ChineseTraditional);
+            FirmwareSlotViewModel[] shortSlots = [viewModel.Merge.MergeDpSlot, viewModel.Merge.MergeTpSlot];
+            foreach (FirmwareSlotViewModel slot in shortSlots)
+            {
+                slot.ApplyExperienceText(chinese);
+            }
+            IssueCardViewModel translated = IssueCardViewModel.FromBuildAvailability(
+                viewModel.Merge.BuildAvailability, shortSlots, chinese, false, string.Empty);
+            Assert.DoesNotContain(translated.Summary, translated.AdditionalBlockerText, StringComparison.Ordinal);
+            Assert.Contains("DP BIN · ", translated.Action, StringComparison.Ordinal);
+            Assert.Contains("TP BIN · ", translated.AdditionalBlockerText, StringComparison.Ordinal);
+            foreach (FirmwareSlotViewModel slot in shortSlots)
+            {
+                slot.ApplyExperienceText(english);
+            }
             _ = tpBadge.Focus();
             Assert.True(target.Focus(NavigationMethod.Tab));
             Assert.True(ToolTip.GetIsOpen(target));

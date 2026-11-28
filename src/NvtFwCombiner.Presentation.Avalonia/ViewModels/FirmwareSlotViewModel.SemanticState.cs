@@ -100,6 +100,8 @@ internal sealed partial class FirmwareSlotViewModel
         ? SelectionReadinessAutomationText
         : string.Join(": ", new[] { SemanticStateLabel, SemanticStateDetail }.Where(static value => value.Length > 0));
 
+    public string SemanticStateText => IssueCard is { } card ? card.VisibleText : SemanticStateAutomationText;
+
     public string SemanticStateIconPathData => SemanticState switch
     {
         FirmwareSlotSemanticState.Checking => "M12 3A9 9 0 1 0 21 12 M12 7V12L15 14",
@@ -180,6 +182,7 @@ internal sealed partial class FirmwareSlotViewModel
         OnPropertyChanged(nameof(SemanticStateLabel));
         OnPropertyChanged(nameof(SemanticStateDetail));
         OnPropertyChanged(nameof(SemanticStateAutomationText));
+        OnPropertyChanged(nameof(SemanticStateText));
         OnPropertyChanged(nameof(SemanticStateIconPathData));
     }
 }
