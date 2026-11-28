@@ -40,7 +40,7 @@
         </StackPanel>
         <TextBlock Name="LayoutScaleUnavailable" Classes="captionText" TextWrapping="Wrap" />
         <StackPanel Name="LayoutPinGroups" Spacing="{DynamicResource NfcSpace4}" />
-        <StackPanel Name="LayoutGroups" Spacing="{DynamicResource NfcSpace12}" />
+        <StackPanel Name="LayoutGroups" Grid.IsSharedSizeScope="True" Spacing="{DynamicResource NfcSpace12}" />
         <Expander Name="LayoutContext" Classes="inlineDisclosure">
           <StackPanel Spacing="{DynamicResource NfcSpace8}">
             <TextBlock Name="LayoutSummary" Classes="captionText" TextWrapping="Wrap" />

@@ -32,7 +32,7 @@ public sealed class GeneralOutputLayoutDisplayTests
         group.Command!.Execute(null);
         host.Render();
         Border groupSwatch = Assert.Single(group.GetVisualDescendants().OfType<Border>(),
-            static border => border.Width == 16 && border.Height == 10);
+            static border => border.Width == 10 && border.Height == 10);
         AssertNeutral(groupSwatch);
         foreach (MemoryCoverageSegmentViewModel segment in blank)
         {

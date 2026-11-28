@@ -49,7 +49,7 @@ internal sealed record CtrlRamZoomSlice(long Start, long EndExclusive, string La
     string RangeLabel, string SizeLabel, string SourceLabel, string StateLabel, string Detail,
     string SourceFieldLabel, string PreservationSummary, string DetailsLabel,
     IReadOnlyList<DiffDlmPreservationDetailViewModel> PreservationDetails, IReadOnlyList<MemoryRegionFact> ProcessingFacts,
-    IReadOnlyList<CtrlRamZoomFill> Fills);
+    IReadOnlyList<CtrlRamZoomFill> Fills, string ForegroundResourceKey);
 
 /// <summary>A physical fill part retaining its supplied half-open coordinates and kept pattern.</summary>
 internal sealed record CtrlRamZoomFill(long Start, long EndExclusive, string ResourceKey, bool IsKept);
