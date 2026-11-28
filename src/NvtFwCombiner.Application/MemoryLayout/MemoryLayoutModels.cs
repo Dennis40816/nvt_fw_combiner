@@ -622,6 +622,7 @@ public sealed class MemoryLayoutSnapshot
         }
 
         RouteId = capability.Identity.RouteId;
+        WorkflowId = capability.Identity.WorkflowId;
         CapabilityFingerprint = capability.CapabilityFingerprint;
         CompilationFingerprint =
             capability.CompiledComposition.CompilationFingerprint;
@@ -663,6 +664,8 @@ public sealed class MemoryLayoutSnapshot
 
     /// <summary>Exact canonical route identity.</summary>
     public string RouteId { get; }
+    /// <summary>Workflow owning this exact layout publication.</summary>
+    public string WorkflowId { get; }
     /// <summary>Reviewed capability-definition fingerprint.</summary>
     public string CapabilityFingerprint { get; }
     /// <summary>Exact compiled-composition fingerprint used by this projection.</summary>
@@ -724,6 +727,8 @@ public sealed class MemoryLayoutSnapshot
     /// Content steps' declared writes at every proven output placement, in step order.
     /// Pure staging, seed and publishing copies are used only to translate coordinates; Steps retains them.
     /// An input-cloned image copy retains its bound input source; fills, scalar edits and processors have none.
+    /// Inline sources retain declared immutable coordinates with no authoring file slot.
+    /// SourceCoordinates names the immutable input space; Key joins an issue locator to one exact placement.
     /// Processor ranges are declared writes, never the whole staged extent. Missing proof makes the whole set unavailable.
     /// These planned declarations do not assert final ownership, execution or observed byte changes.
     /// </summary>

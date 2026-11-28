@@ -1,7 +1,9 @@
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Capabilities;
 
@@ -134,7 +136,8 @@ public sealed record CapabilityChildReadiness
         string childId,
         ResolvedChildReadiness readiness,
         string? issueCode = null,
-        string? message = null)
+        string? message = null,
+        AuthoringSlotLifecycle? inputLifecycle = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(childId);
         if (!Enum.IsDefined(readiness))
@@ -143,6 +146,11 @@ public sealed record CapabilityChildReadiness
                 nameof(readiness),
                 readiness,
                 "Capability children must use the closed readiness vocabulary.");
+        }
+
+        if (inputLifecycle is { } lifecycle && !Enum.IsDefined(lifecycle))
+        {
+            throw new ArgumentOutOfRangeException(nameof(inputLifecycle));
         }
 
         if ((issueCode is null) != (message is null) ||
@@ -159,6 +167,7 @@ public sealed record CapabilityChildReadiness
         Readiness = readiness;
         IssueCode = issueCode;
         Message = message;
+        InputLifecycle = inputLifecycle;
     }
 
     /// <summary>Stable child/slot/prerequisite identity.</summary>
@@ -172,6 +181,9 @@ public sealed record CapabilityChildReadiness
 
     /// <summary>Operator-safe source detail when blocked.</summary>
     public string? Message { get; }
+
+    /// <summary>Original session or inspection lifecycle, retained for pending classification.</summary>
+    public AuthoringSlotLifecycle? InputLifecycle { get; }
 }
 
 /// <summary>Readiness dimension that owns one check-time blocker.</summary>
@@ -225,6 +237,30 @@ public sealed record CapabilityActionBlocker(
 {
     /// <summary>Original dependency issue code, or null when no dependency issue was supplied.</summary>
     public string? RuntimeDependencyIssueCode { get; init; }
+
+    /// <summary>Original typed cause when this blocker references another producer's finding.</summary>
+    public CompositionIssueCauseRef? Cause { get; init; }
+
+    /// <summary>Original dependency disposition, retained even when the legacy blocker code is unchanged.</summary>
+    public ResolvedChildReadiness? DependencyReadiness { get; init; }
+
+    /// <summary>Original input lifecycle; only pending input blockers use it for classification.</summary>
+    public AuthoringSlotLifecycle? InputLifecycle { get; init; }
+
+    /// <summary>Pending refusals remain separate from terminal errors without changing availability.</summary>
+    public CompositionIssuePendingKind? PendingKind => DependencyReadiness == ResolvedChildReadiness.PendingInput
+        ? CompositionIssuePendingKind.RuntimeRefresh
+        : Code switch
+        {
+            CapabilityActionReadinessIssueCodes.InputPending => InputLifecycle == AuthoringSlotLifecycle.Checking
+                ? CompositionIssuePendingKind.InspectionRunning
+                : CompositionIssuePendingKind.RequiredInput,
+            CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale => CompositionIssuePendingKind.RuntimeRefresh,
+            _ => null,
+        };
+
+    /// <summary>The readiness owner's terminal severity, absent for pending refusals.</summary>
+    public string? Severity => PendingKind is null ? CompositionIssueSeverity.Error : null;
 }
 
 /// <summary>Stable codes consumed identically by UI and CLI adapters.</summary>
@@ -515,7 +551,13 @@ public static class CapabilityActionReadinessResolver
                             CapabilityReadinessDimension.Input,
                             input.ChildId,
                             input.Message!,
-                            CapabilityReadinessNextAction.CorrectInput)));
+                            CapabilityReadinessNextAction.CorrectInput)
+                        {
+                            Cause = input.IssueCode == CapabilityActionReadinessIssueCodes.InputBlocked
+                                ? new CompositionIssueCauseRef(CompositionIssueSource.Capability, input.IssueCode, input.ChildId,
+                                    CapabilityReadinessDimension.Input.ToString())
+                                : new CompositionIssueCauseRef(CompositionIssueSource.Input, input.IssueCode!, input.ChildId),
+                        }));
                     break;
                 case ResolvedChildReadiness.PendingInput:
                     blockers.Add(new RankedBlocker(
@@ -525,7 +567,10 @@ public static class CapabilityActionReadinessResolver
                             CapabilityReadinessDimension.Input,
                             input.ChildId,
                             "Load the required input before continuing.",
-                            CapabilityReadinessNextAction.LoadRequiredInput)));
+                            CapabilityReadinessNextAction.LoadRequiredInput)
+                        {
+                            InputLifecycle = input.InputLifecycle,
+                        }));
                     break;
                 case ResolvedChildReadiness.NotApplicable:
                 case ResolvedChildReadiness.Ready:
@@ -553,7 +598,10 @@ public static class CapabilityActionReadinessResolver
                     CapabilityReadinessDimension.Input,
                     input.ChildId,
                     "Load the required input before continuing.",
-                    CapabilityReadinessNextAction.LoadRequiredInput)));
+                    CapabilityReadinessNextAction.LoadRequiredInput)
+                {
+                    InputLifecycle = input.InputLifecycle,
+                }));
         }
     }
 
@@ -596,6 +644,7 @@ public static class CapabilityActionReadinessResolver
                     CapabilityReadinessNextAction.RefreshRuntimeDependencies)
                 {
                     RuntimeDependencyIssueCode = entry.IssueCode,
+                    DependencyReadiness = entry.Readiness,
                 }));
         }
     }

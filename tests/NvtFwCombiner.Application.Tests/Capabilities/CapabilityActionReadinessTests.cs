@@ -7,7 +7,7 @@ using NvtFwCombiner.Application.Ports;
 namespace NvtFwCombiner.Application.Tests.Capabilities;
 
 /// <summary>Tests the shared headless Preview/Build readiness projection.</summary>
-public sealed class CapabilityActionReadinessTests
+public sealed partial class CapabilityActionReadinessTests
 {
     private static readonly ResolutionToken Token = new("catalog:1");
 
@@ -36,6 +36,7 @@ public sealed class CapabilityActionReadinessTests
             CapabilityReadinessNextAction.RefreshRuntimeDependencies)
         {
             RuntimeDependencyIssueCode = issueCode,
+            DependencyReadiness = ResolvedChildReadiness.Blocked,
         }, blocker);
         Assert.True(result.Preview.IsAvailable);
         Assert.False(result.Build.IsAvailable);

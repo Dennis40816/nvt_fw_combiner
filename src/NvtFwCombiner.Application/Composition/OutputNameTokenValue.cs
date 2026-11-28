@@ -18,6 +18,9 @@ internal sealed record OutputNameTokenValue(
     string? BankId = null,
     string MissingValue = "xxxx")
 {
+    /// <summary>Whether this bank field reached its owner decoder with an accepted immutable snapshot.</summary>
+    internal bool WasDecodedFromAcceptedSnapshot { get; init; }
+
     internal static OutputNameTokenValue ForIc(string canonicalIcId, bool numberOnly = false)
     {
         CompiledOutputNamingRequirement.ValidateCanonicalIcIdentity(canonicalIcId, nameof(canonicalIcId));

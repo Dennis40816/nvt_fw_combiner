@@ -103,6 +103,7 @@ internal static partial class CompiledOutputNameResolver
 
         OutputNameTokenValue ic = OutputNameTokenValue.ForIc(compiledIcId);
         List<CompositionIssue> issues = [];
+        List<CompositionOutputNameIssueCause> causes = [];
         List<OutputNameTokenValue> tokenValues =
         [
             ic,
@@ -114,7 +115,8 @@ internal static partial class CompiledOutputNameResolver
                 output,
                 acceptedInspection,
                 inputSummaries,
-                issues);
+                issues,
+                causes);
             tokenValues.Add(dpVersion);
         }
 
@@ -124,6 +126,7 @@ internal static partial class CompiledOutputNameResolver
                 acceptedInspection,
                 inputSummaries,
                 issues,
+                causes,
                 ctrlRamVersionEdit);
         tokenValues.Add(tpVersion);
         tokenValues.Add(OutputNameTokenValue.ForDate(startedAtUtc));
@@ -185,14 +188,15 @@ internal static partial class CompiledOutputNameResolver
                     admission.CompilationFingerprint,
                     admission.ResolutionToken.Value,
                     admission.AuthoringRevision));
-        return new OutputNameResolution(actualFileName, summary, issues);
+        return new OutputNameResolution(actualFileName, summary, issues, causes);
     }
 
     private static OutputNameTokenValue ResolveDpVersion(
         CompiledOutputNamingRequirement output,
         AcceptedOutputNamingInspection? acceptedInspection,
         IReadOnlyList<InputArtifactSummary> inputSummaries,
-        List<CompositionIssue> issues)
+        List<CompositionIssue> issues,
+        List<CompositionOutputNameIssueCause> causes)
     {
         const string TokenId = "dp-version";
         CompiledOutputTokenRequirement requirement =
@@ -226,7 +230,8 @@ internal static partial class CompiledOutputNameResolver
                 sourceSpaceId,
                 sourceSha256,
                 "canonical-dpcmi",
-                issues);
+                issues,
+                causes);
     }
 
     private static OutputNameTokenValue ResolveTpVersion(
@@ -234,6 +239,7 @@ internal static partial class CompiledOutputNameResolver
         AcceptedOutputNamingInspection? acceptedInspection,
         IReadOnlyList<InputArtifactSummary> inputSummaries,
         List<CompositionIssue> issues,
+        List<CompositionOutputNameIssueCause> causes,
         CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit)
     {
         const string TokenId = "tp-version";
@@ -281,7 +287,8 @@ internal static partial class CompiledOutputNameResolver
                 sourceSpaceId,
                 sourceSha256,
                 "canonical-firmware-config-general-parameters",
-                issues);
+                issues,
+                causes);
     }
 
     private static OutputNameTokenValue ResolveMissingToken(
@@ -290,7 +297,8 @@ internal static partial class CompiledOutputNameResolver
         string? sourceSpaceId,
         string? sourceSha256,
         string parserId,
-        List<CompositionIssue> issues)
+        List<CompositionIssue> issues,
+        List<CompositionOutputNameIssueCause> causes)
     {
         CompiledOutputTokenRequirement requirement =
             output.TokenRequirements.Single(candidate =>
@@ -300,7 +308,7 @@ internal static partial class CompiledOutputNameResolver
         string value = hasPlaceholder
             ? requirement.Placeholder!
             : string.Empty;
-        issues.Add(new CompositionIssue(
+        CompositionIssue issue = new(
             hasPlaceholder
                 ? "output-naming.metadata-unknown"
                 : "output-naming.metadata-required",
@@ -310,7 +318,13 @@ internal static partial class CompiledOutputNameResolver
             sourceSpaceId,
             hasPlaceholder
                 ? CompositionIssueSeverity.Warning
-                : CompositionIssueSeverity.Error));
+                : CompositionIssueSeverity.Error);
+        issues.Add(issue);
+        causes.Add(new CompositionOutputNameIssueCause(
+            issue,
+            new CompositionIssueCauseRef(CompositionIssueSource.OutputNaming, issue.Code, tokenId, parserId),
+            tokenId,
+            sourceSpaceId is null ? null : new CompositionIssueLocation(sourceSpaceId)));
         return new OutputNameTokenValue(
             tokenId,
             Value: null,
