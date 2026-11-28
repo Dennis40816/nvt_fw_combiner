@@ -82,7 +82,10 @@ public sealed partial class CompositionIssueSnapshotTests
         CompositionIssueLocation warningLocation = new(SourceSpace, SourceSlot, operationId: "warning-rule", sourceRange: new ByteRange(2, 2));
         CompositionIssueCauseRef inputCause = new(CompositionIssueSource.Input, "input.same", SourceSlot);
         CapabilityActionBlocker blocker = new(CapabilityActionReadinessIssueCodes.InputBlocked, CapabilityReadinessDimension.Input,
-            SourceSlot, "Owner refusal.", CapabilityReadinessNextAction.CorrectInput) { Cause = inputCause };
+            SourceSlot, "Owner refusal.", CapabilityReadinessNextAction.CorrectInput)
+        {
+            Cause = inputCause,
+        };
         CapabilityActionAvailability availability = Availability(blocker);
         CompositionIssueCauseRef refusalCause = new(CompositionIssueSource.Capability, blocker.Code, SourceSlot, "Input");
         CompositionIssueOccurrence refusal = new(new CompositionIssueOccurrenceId(identity, refusalCause), CompositionIssueSeverity.Error,
@@ -160,7 +163,10 @@ public sealed partial class CompositionIssueSnapshotTests
         CompiledReferenceBank bank = SyntheticReferenceBank();
         CompiledInputArtifactInspectionResult local = new("reference", "local-slot", 5, Hash, 6, [6], null, null,
             null, CompiledInputArtifactInspectionSeverity.Blocking, "input.short", true,
-            CompiledInputArtifactInspectionNextAction.SelectCompatibleInput) { IssueOperationId = operationId };
+            CompiledInputArtifactInspectionNextAction.SelectCompatibleInput)
+        {
+            IssueOperationId = operationId,
+        };
         local = local with { Findings = [CompiledInputArtifactInspectionFinding.FromSummary(local)] };
         CompiledInputArtifactInspectionResult outer = new("outer-reference", "base", 12, Hash, 12, [12], new ByteRange(0, 12), Hash,
             null, CompiledInputArtifactInspectionSeverity.Valid, InputArtifactInspectionIssueCodes.Ready, false,

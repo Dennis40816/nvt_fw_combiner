@@ -41,14 +41,9 @@ internal static class CompiledReferenceBankInspection
             string localId = slices is null ? addressSpaceId : bank.LocalComposition.Plan.OutputInitialization.ReferenceSpaceId!;
             CompiledInputArtifactInspectionResult local = CompiledInputArtifactInspectionService.Inspect(
                 bank.LocalComposition, localId, slices is null ? bytes : slices[bank.Reference.ArtifactId]);
-            if (local.Severity > inspection.Severity || local.BlocksBuild)
-            {
-                inspection = ProjectFinding(bank, local, inspection, context.Reference.LengthBytes);
-            }
-            else
-            {
-                inspection = ProjectFindings(bank, local, inspection, context.Reference.LengthBytes);
-            }
+            inspection = local.Severity > inspection.Severity || local.BlocksBuild
+                ? ProjectFinding(bank, local, inspection, context.Reference.LengthBytes)
+                : ProjectFindings(bank, local, inspection, context.Reference.LengthBytes);
             if (inspection.BlocksBuild)
             {
                 break;

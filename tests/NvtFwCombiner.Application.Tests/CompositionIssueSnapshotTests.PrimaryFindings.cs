@@ -138,7 +138,10 @@ public sealed partial class CompositionIssueSnapshotTests
         CompiledReferenceBank bank = SyntheticReferenceBank();
         CompiledInputArtifactInspectionResult local = new(addressSpaceId, "local-slot", 6, Hash, 4, [4], new ByteRange(0, 4), Hash,
             new ByteRange(4, 2), CompiledInputArtifactInspectionSeverity.Warning, "input.tail", false,
-            CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes) { IssueOperationId = addressSpaceId };
+            CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes)
+        {
+            IssueOperationId = addressSpaceId,
+        };
         local = local with { Findings = [CompiledInputArtifactInspectionFinding.FromSummary(local)] };
         CompiledInputArtifactInspectionResult outer = new("outer-reference", "base", 12, Hash, 12, [12], new ByteRange(0, 12), Hash,
             null, CompiledInputArtifactInspectionSeverity.Valid, InputArtifactInspectionIssueCodes.Ready, false,
