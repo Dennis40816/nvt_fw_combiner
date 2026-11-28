@@ -538,8 +538,10 @@ public static class CapabilityActionReadinessResolver
                             input.Message!,
                             CapabilityReadinessNextAction.CorrectInput)
                         {
-                            Cause = new CompositionIssueCauseRef(
-                                CompositionIssueSource.Input, input.IssueCode!, input.ChildId),
+                            Cause = input.IssueCode == CapabilityActionReadinessIssueCodes.InputBlocked
+                                ? new CompositionIssueCauseRef(CompositionIssueSource.Capability, input.IssueCode, input.ChildId,
+                                    CapabilityReadinessDimension.Input.ToString())
+                                : new CompositionIssueCauseRef(CompositionIssueSource.Input, input.IssueCode!, input.ChildId),
                         }));
                     break;
                 case ResolvedChildReadiness.PendingInput:

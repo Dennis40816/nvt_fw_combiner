@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 
@@ -10,7 +9,6 @@ public static partial class CompositionIssueSnapshotProjector
 {
     private static void AddInputs(
         Dictionary<CompositionIssueCauseRef, CompositionIssueOccurrence> occurrences,
-        Dictionary<CompositionIssueCauseRef, CompositionIssuePendingReason> pending,
         CompositionIssueSnapshotIdentity identity,
         IReadOnlyList<AuthoringInputSlotStatus> inputSlots)
     {
@@ -20,14 +18,6 @@ public static partial class CompositionIssueSnapshotProjector
                 slot.AuthoringRevision != identity.Revision || slot.ResolutionToken != identity.Publication)
             {
                 throw new ArgumentException("Input issue results must match the snapshot scope.", nameof(inputSlots));
-            }
-            if (slot.InspectionLifecycle == AuthoringSlotLifecycle.Checking)
-            {
-                CompositionIssueCauseRef cause = new(CompositionIssueSource.Capability,
-                    CapabilityActionReadinessIssueCodes.InputPending, slot.SlotId,
-                    CapabilityReadinessDimension.Input.ToString());
-                pending[cause] = new CompositionIssuePendingReason(CompositionIssuePendingKind.InspectionRunning, cause,
-                    NavigationTarget: new CompositionIssueSlotTarget(slot.SlotId));
             }
             foreach (SlotFinding finding in ReadCurrentSlotFindings(slot))
             {

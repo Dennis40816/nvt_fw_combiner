@@ -23,7 +23,7 @@ public sealed partial class CompositionIssueSnapshotTests
         CompositionIssueCauseRef cause = new(CompositionIssueSource.Capability,
             CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked, "processor:binding", "RuntimeDependency");
 
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, availability, []);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, availability), []);
 
         Assert.False(availability.IsAvailable);
         Assert.Equal(CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked, availability.PrimaryBlocker!.Code);
@@ -51,7 +51,7 @@ public sealed partial class CompositionIssueSnapshotTests
         };
 
         CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(
-            Identity, Availability(blocker), [], naming: naming);
+            Identity, new(Identity, Availability(blocker)), [], naming: new(Identity, naming));
 
         Assert.Equal(2, snapshot.Occurrences.Count);
         CompositionIssueOccurrence warning = Assert.Single(snapshot.Occurrences,
@@ -82,7 +82,7 @@ public sealed partial class CompositionIssueSnapshotTests
         };
         CapabilityActionAvailability availability = Availability(blocker);
 
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, availability, [slot]);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, availability), [slot]);
 
         Assert.False(slot.BlocksBuild);
         Assert.False(availability.IsAvailable);
@@ -108,7 +108,7 @@ public sealed partial class CompositionIssueSnapshotTests
             [new(warning, cause, "token-a"), new(error, cause, "token-b")]);
 
         _ = Assert.Throws<InvalidOperationException>(() => CompositionIssueSnapshotProjector.Project(
-            Identity, Availability(), [], naming: naming));
+            Identity, new(Identity, Availability()), [], naming: new(Identity, naming)));
     }
 
     /// <summary>Ambiguous same-code diagnostics require typed producer correlation rather than an invented index.</summary>
@@ -119,7 +119,7 @@ public sealed partial class CompositionIssueSnapshotTests
             [new CompositionIssue("name.warning", "First.", severity: CompositionIssueSeverity.Warning),
                 new CompositionIssue("name.warning", "Second.", severity: CompositionIssueSeverity.Warning)]);
 
-        _ = Assert.Throws<ArgumentException>(() => CompositionIssueSnapshotProjector.Project(Identity, Availability(), [], naming: naming));
+        _ = Assert.Throws<ArgumentException>(() => CompositionIssueSnapshotProjector.Project(Identity, new(Identity, Availability()), [], naming: new(Identity, naming)));
     }
 
     /// <summary>A cause reference must point to an issue of this exact naming result.</summary>
@@ -148,7 +148,7 @@ public sealed partial class CompositionIssueSnapshotTests
             new InputSelectionMemberReadiness("a", true, ResolvedChildReadiness.Ready, true, null, null), "source-a",
             AuthoringSlotLifecycle.Warning, null, inspection);
 
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, Availability(), [slot]);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, Availability()), [slot]);
 
         Assert.Equal([new CompositionIssueLocation("bank-local", "a", sourceRange: new ByteRange(0, 2)),
             new CompositionIssueLocation("source-a", "a", sourceRange: new ByteRange(4, 2))], Assert.Single(snapshot.Occurrences).Locations);
@@ -172,6 +172,6 @@ public sealed partial class CompositionIssueSnapshotTests
             new OutputNamingAdmissionSummary(Route.RouteId, Hash, Token.Value, 6));
         CompositionOutputNamePreview naming = new("test.bin", summary, [new CompositionIssue("name.warning", "Stale.")]);
 
-        _ = Assert.Throws<ArgumentException>(() => CompositionIssueSnapshotProjector.Project(Identity, Availability(), [], naming: naming));
+        _ = Assert.Throws<ArgumentException>(() => CompositionIssueSnapshotProjector.Project(Identity, new(Identity, Availability()), [], naming: new(Identity, naming)));
     }
 }

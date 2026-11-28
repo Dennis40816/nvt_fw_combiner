@@ -43,7 +43,7 @@ public sealed partial class CompositionRunServiceTests
 
         CompositionOutputNamePreview naming = await service.ResolveOutputNameAsync(request, TestContext.Current.CancellationToken);
         CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity,
-            new CapabilityActionAvailability([]), [slot], naming: naming);
+            new(identity, new CapabilityActionAvailability([])), [slot], naming: new(identity, naming));
 
         CompositionIssueLocation firstLocation = new("input", "input-slot", operationId: "first-rule", sourceRange: new ByteRange(0, 2));
         CompositionIssueLocation secondLocation = new("input", "input-slot", operationId: "second-rule", sourceRange: new ByteRange(secondStart, 2));
@@ -92,7 +92,7 @@ public sealed partial class CompositionRunServiceTests
         CompositionIssueSnapshotIdentity identity = new(route.WorkflowId, route.RouteId, revision, token, CompositionIssueStage.Authoring);
 
         CompositionOutputNamePreview naming = await service.ResolveOutputNameAsync(request, TestContext.Current.CancellationToken);
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity, new CapabilityActionAvailability([]), [slot], naming: naming);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity, new(identity, new CapabilityActionAvailability([])), [slot], naming: new(identity, naming));
 
         CompositionIssue issue = Assert.Single(naming.Issues);
         Assert.Equal(issueCode, issue.Code);
@@ -133,7 +133,7 @@ public sealed partial class CompositionRunServiceTests
         CompositionIssueSnapshotIdentity identity = new(route.WorkflowId, route.RouteId, revision, token, CompositionIssueStage.Authoring);
 
         CompositionOutputNamePreview naming = await service.ResolveOutputNameAsync(request, TestContext.Current.CancellationToken);
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity, new CapabilityActionAvailability([]), [slot], naming: naming);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity, new(identity, new CapabilityActionAvailability([])), [slot], naming: new(identity, naming));
 
         CompositionIssue issue = Assert.Single(naming.Issues);
         CompositionIssueLocation location = new("input", "input-slot", operationId: "reject-uniform-input", sourceRange: new ByteRange(0, 2));
