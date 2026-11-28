@@ -938,11 +938,14 @@ public sealed partial class MemoryCoveragePopupTests
     private static Window CreateBottomWindow(
         bool darkChinese,
         IEnumerable<MemoryCoverageSegmentViewModel> slices,
-        out MemoryCoverageBar bar)
+        out MemoryCoverageBar bar,
+        Func<Action, TimeSpan, IDisposable>? scheduleClose = null)
     {
         ShellTextResources text = ShellTextResources.For(
             darkChinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
-        bar = new MemoryCoverageBar { ItemsSource = slices, Labels = text };
+        bar = scheduleClose is null ? new MemoryCoverageBar() : new MemoryCoverageBar(scheduleClose);
+        bar.ItemsSource = slices;
+        bar.Labels = text;
         var window = new Window
         {
             Width = 420,

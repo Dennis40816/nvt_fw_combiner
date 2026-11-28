@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -183,10 +182,14 @@ public sealed partial class MemoryCoveragePopupTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public async Task CardTransitDoesNotActivateCrossedLegend(bool dark, bool above)
+    public void CardTransitDoesNotActivateCrossedLegend(bool dark, bool above)
     {
         MemoryCoverageSegmentViewModel[] slices = TransitSlices();
-        Window window = above ? CreateBottomWindow(dark, slices, out MemoryCoverageBar bar) : CreateWindow(420, dark, slices, out bar);
+        // The close grace is 320 ms; a manual clock keeps a slow runner from closing the card between assertions.
+        var clock = new MemoryCoverageCloseScheduler();
+        Window window = above
+            ? CreateBottomWindow(dark, slices, out MemoryCoverageBar bar, clock.Schedule)
+            : CreateWindow(420, dark, slices, out bar, clock.Schedule);
         bar.ShowLegend = true;
         bar.Heading = "Flash overview";
         bar.StartAddress = "0x00000";
@@ -218,7 +221,8 @@ public sealed partial class MemoryCoveragePopupTests
             Assert.Same(selected, card.DataContext);
             Capture(window, $"content-transit-{dark}-{above}");
             window.MouseMove(new Point(2, 2), RawInputModifiers.None);
-            await WaitForNoOverlay();
+            clock.AdvanceBy(TimeSpan.FromMilliseconds(320));
+            Render();
             AssertNoOverlay(window);
             window.MouseMove(BoundsInWindow(dpLegend, window).Center, RawInputModifiers.None);
             Render();
@@ -228,19 +232,6 @@ public sealed partial class MemoryCoveragePopupTests
             Assert.Same(slices[1], Assert.IsType<Border>(FindNamed<Border>(window, "MemorySliceCard")).DataContext);
         }
         finally { window.Close(); }
-
-        async Task WaitForNoOverlay()
-        {
-            Stopwatch elapsed = Stopwatch.StartNew();
-            Render();
-            while ((FindNamed<Border>(window, "MemoryLocalView") is not null ||
-                    FindNamed<Border>(window, "MemorySliceCard") is not null) &&
-                   elapsed.Elapsed < TimeSpan.FromSeconds(10))
-            {
-                await Task.Delay(TimeSpan.FromMilliseconds(10), TestContext.Current.CancellationToken);
-                Render();
-            }
-        }
     }
 
     private static MemoryCoverageSegmentViewModel[] TransitSlices()
