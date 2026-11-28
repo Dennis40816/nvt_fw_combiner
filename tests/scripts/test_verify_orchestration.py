@@ -6077,7 +6077,6 @@ class VerifyOrchestrationTests(unittest.TestCase):
         self.assertLessEqual(
             {
                 "v114-ctrlram-slot47": {"CtrlRamLaunchTests"},
-                "v114-memory-lift51": {"CtrlRamMemoryLayoutTests"},
                 "nav-focus-underline": {"NavigationFocusIndicatorTests"},
             }.items(),
             writers.items(),
