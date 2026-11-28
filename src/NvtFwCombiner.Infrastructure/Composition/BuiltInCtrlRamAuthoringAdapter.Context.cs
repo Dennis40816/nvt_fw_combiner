@@ -338,8 +338,8 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
         }
 
         return new CtrlRamReplaceRunContext(
-            commandPlan is { Profile.TopologySource: TopologySelectionSource.Derived } derivedPlan
-                ? IcNumberSelection.FromToken(derivedPlan.Selector.Token)
+            commandPlan is { } acceptedPlan
+                ? IcNumberSelection.FromToken(acceptedPlan.Selector.Token)
                 : selection,
             firmwareVersionEdit,
             basePath,
