@@ -539,7 +539,7 @@ public sealed partial class CtrlRamV2PlanClosureProfileTests
         return compile;
     }
 
-    private static byte[] ResolutionReference(
+    internal static byte[] ResolutionReference(
         string icId,
         int chipCount,
         long capacity,
