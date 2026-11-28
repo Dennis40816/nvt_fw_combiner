@@ -103,7 +103,8 @@ public sealed partial class CompositionIssueSnapshotTests
         string slotId = AuthoringInputSlotInspectionTestSupport.SourceSlot;
         ActiveSessionSnapshot session = new(route.WorkflowId, capability.ResolutionToken, Identity.Revision, route.RouteId,
             capability.CapabilityFingerprint, true, route.IcId, route.IcCountVariant, route.MapVariant,
-            [route.IcId], [route.IcCountVariant], [new AuthoringSlotState(slotId, "input.bin", null, AuthoringSlotLifecycle.Error)],
+            [route.IcId], [route.IcCountVariant], [new AuthoringSlotState(slotId, "input.bin", null, AuthoringSlotLifecycle.Error,
+                new AuthoringSlotIssueReference(AuthoringDerivedResultKind.Inspection, "inspection-1", "unclassified"))],
             null, null, [], capability.CompiledComposition.CompilationFingerprint, compiledSession ? capability : null);
         CompositionIssueSnapshotIdentity identity = new(route.WorkflowId, route.RouteId, session.AuthoringRevision,
             session.ResolutionToken, CompositionIssueStage.Authoring);
