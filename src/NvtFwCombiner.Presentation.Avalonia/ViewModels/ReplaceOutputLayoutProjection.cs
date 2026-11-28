@@ -72,7 +72,7 @@ internal static class ReplaceOutputLayoutProjection
                 new OutputLayoutLaneLink(OutputLayoutRowIdentity.For(range), lane))),
             rowSegments: visibleRows, contextRows: useFocusLayout ? rail : []);
         return new(rangeLabel, Array.AsReadOnly(currentRows), Array.AsReadOnly(segments), coverageRows,
-            null, context.Layout?.AuthoringRevision, panel);
+            context.Layout?.AuthoringRevision, panel);
     }
 
     private static OutputLayoutNotice? Notice(ReplaceMemoryDisplayContext context, ShellTextResources text,

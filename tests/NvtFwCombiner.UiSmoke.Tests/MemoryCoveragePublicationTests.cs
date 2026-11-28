@@ -110,7 +110,7 @@ public sealed class MemoryCoveragePublicationTests
         // Pending/inspected lifecycle transitions may each publish, but segments never publish separately.
         Assert.InRange(publications.Count, 1, 3);
         Assert.Same(publications[^1], viewModel.Merge.OutputLayout.Current);
-        Assert.NotNull(publications[^1].Map);
+        AssertCompletePanel(publications[^1]);
         Assert.True(
             viewModel.Merge.OutputLayout.Current.CoverageSegments.Count > 2,
             "The fixture must keep enough segments that per-item Add fan-out would be detected.");
@@ -121,7 +121,7 @@ public sealed class MemoryCoveragePublicationTests
 
         _ = Assert.Single(publications);
         Assert.Same(publications[0], viewModel.Merge.OutputLayout.Current);
-        Assert.NotNull(publications[0].Map);
+        AssertCompletePanel(publications[0]);
     }
 
     /// <summary>The production Merge page follows atomic panel publications without retaining legacy map controls.</summary>
@@ -140,7 +140,7 @@ public sealed class MemoryCoveragePublicationTests
         Assert.Equal("等待來源對應", host.Model.Notice!.Title);
         Assert.Equal(Assert.Single(host.Shell.Merge.OutputLayout.Current.Rows).Detail, host.Model.Notice.Reason);
         Assert.DoesNotContain(host.Window.GetVisualDescendants().OfType<MemoryCoverageBar>(), static bar => bar.IsEffectivelyVisible);
-        Assert.Null(host.Shell.Merge.OutputLayout.Current.Map);
+        AssertCompletePanel(host.Shell.Merge.OutputLayout.Current);
     }
 
     /// <summary>One <see cref="ResettableObservableCollection{T}.ReplaceAll"/> rebuilds the rail's
@@ -189,6 +189,16 @@ public sealed class MemoryCoveragePublicationTests
         {
             window.Close();
         }
+    }
+
+    private static void AssertCompletePanel(OutputLayoutPublication publication)
+    {
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(publication.Panel);
+        Assert.Equal(publication.CoverageSegments, panel.Segments);
+        Assert.Equal(publication.CoverageRows, panel.CoverageRows);
+        Assert.Equal(publication.RangeLabel, panel.RangeLabel);
+        Assert.Equal(publication.StartAddress, panel.StartAddress);
+        Assert.Equal(publication.EndAddress, panel.EndAddress);
     }
 
     private static void AssertOnlyResetsWithinBounds(
