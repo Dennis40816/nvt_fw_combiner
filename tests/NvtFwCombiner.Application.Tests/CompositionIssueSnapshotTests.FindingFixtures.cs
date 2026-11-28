@@ -21,7 +21,7 @@ public sealed partial class CompositionIssueSnapshotTests
             validationRequirements: requirements, observeAbVersion: observeAbVersion);
         AuthoringInputSlotStatus slot = AuthoringInputSlotInspectionService.Inspect(capability, new AuthoringRevision(7),
             new InputSelectionMemberReadiness(SourceSlot, true, ResolvedChildReadiness.Ready, true, null, null),
-            SourceSpace, bytes is null ? null : new ReadOnlyMemory<byte>(bytes));
+            SourceSpace, bytes is null ? (ReadOnlyMemory<byte>?)null : new ReadOnlyMemory<byte>(bytes));
         return (slot, new CompositionIssueSnapshotIdentity(slot.WorkflowId, slot.RouteId, slot.AuthoringRevision,
             slot.ResolutionToken, CompositionIssueStage.Authoring));
     }
