@@ -19,14 +19,18 @@ public sealed partial class CompositionIssueSnapshotTests
         AuthoringInputSlotStatus checking = Slot("a", null, CompiledInputArtifactInspectionSeverity.Valid,
             lifecycle: AuthoringSlotLifecycle.Checking);
         CapabilityActionAvailability availability = OwnerAvailability(Identity,
-            [new CapabilityChildReadiness("a", ResolvedChildReadiness.PendingInput)]);
+            [new CapabilityChildReadiness("a", ResolvedChildReadiness.PendingInput,
+                inputLifecycle: AuthoringSlotLifecycle.Checking)]);
         CapabilityActionBlocker blocker = Assert.Single(availability.Blockers);
-        CompositionIssueCauseRef cause = new(CompositionIssueSource.Capability, blocker.Code, "a", "Input");
+        CompositionIssueCauseRef cause = new(CompositionIssueSource.Capability,
+            CapabilityActionReadinessIssueCodes.InputPending, "a", "Input");
 
         CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, availability), [checking]);
 
-        Assert.Equivalent(new CompositionIssuePendingReason(CompositionIssuePendingKind.RequiredInput, cause, blocker.Message,
-            new CompositionIssueReadinessTarget(blocker.NextAction, blocker.SubjectId)), Assert.Single(snapshot.PendingReasons), strict: true);
+        Assert.Equivalent(new CompositionIssuePendingReason(CompositionIssuePendingKind.InspectionRunning, cause,
+            "Load the required input before continuing.",
+            new CompositionIssueReadinessTarget(CapabilityReadinessNextAction.LoadRequiredInput, "a")),
+            Assert.Single(snapshot.PendingReasons), strict: true);
         Assert.Equal(blocker.PendingKind, snapshot.PendingReasons[0].Kind);
         Assert.False(availability.IsAvailable);
         Assert.Null(blocker.Severity);

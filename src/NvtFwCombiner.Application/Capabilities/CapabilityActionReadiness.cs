@@ -136,7 +136,8 @@ public sealed record CapabilityChildReadiness
         string childId,
         ResolvedChildReadiness readiness,
         string? issueCode = null,
-        string? message = null)
+        string? message = null,
+        AuthoringSlotLifecycle? inputLifecycle = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(childId);
         if (!Enum.IsDefined(readiness))
@@ -145,6 +146,11 @@ public sealed record CapabilityChildReadiness
                 nameof(readiness),
                 readiness,
                 "Capability children must use the closed readiness vocabulary.");
+        }
+
+        if (inputLifecycle is { } lifecycle && !Enum.IsDefined(lifecycle))
+        {
+            throw new ArgumentOutOfRangeException(nameof(inputLifecycle));
         }
 
         if ((issueCode is null) != (message is null) ||
@@ -161,6 +167,7 @@ public sealed record CapabilityChildReadiness
         Readiness = readiness;
         IssueCode = issueCode;
         Message = message;
+        InputLifecycle = inputLifecycle;
     }
 
     /// <summary>Stable child/slot/prerequisite identity.</summary>
@@ -174,6 +181,9 @@ public sealed record CapabilityChildReadiness
 
     /// <summary>Operator-safe source detail when blocked.</summary>
     public string? Message { get; }
+
+    /// <summary>Original session or inspection lifecycle, retained for pending classification.</summary>
+    public AuthoringSlotLifecycle? InputLifecycle { get; }
 }
 
 /// <summary>Readiness dimension that owns one check-time blocker.</summary>
@@ -234,12 +244,17 @@ public sealed record CapabilityActionBlocker(
     /// <summary>Original dependency disposition, retained even when the legacy blocker code is unchanged.</summary>
     public ResolvedChildReadiness? DependencyReadiness { get; init; }
 
+    /// <summary>Original input lifecycle; only pending input blockers use it for classification.</summary>
+    public AuthoringSlotLifecycle? InputLifecycle { get; init; }
+
     /// <summary>Pending refusals remain separate from terminal errors without changing availability.</summary>
     public CompositionIssuePendingKind? PendingKind => DependencyReadiness == ResolvedChildReadiness.PendingInput
         ? CompositionIssuePendingKind.RuntimeRefresh
         : Code switch
         {
-            CapabilityActionReadinessIssueCodes.InputPending => CompositionIssuePendingKind.RequiredInput,
+            CapabilityActionReadinessIssueCodes.InputPending => InputLifecycle == AuthoringSlotLifecycle.Checking
+                ? CompositionIssuePendingKind.InspectionRunning
+                : CompositionIssuePendingKind.RequiredInput,
             CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale => CompositionIssuePendingKind.RuntimeRefresh,
             _ => null,
         };
@@ -552,7 +567,10 @@ public static class CapabilityActionReadinessResolver
                             CapabilityReadinessDimension.Input,
                             input.ChildId,
                             "Load the required input before continuing.",
-                            CapabilityReadinessNextAction.LoadRequiredInput)));
+                            CapabilityReadinessNextAction.LoadRequiredInput)
+                        {
+                            InputLifecycle = input.InputLifecycle,
+                        }));
                     break;
                 case ResolvedChildReadiness.NotApplicable:
                 case ResolvedChildReadiness.Ready:
@@ -580,7 +598,10 @@ public static class CapabilityActionReadinessResolver
                     CapabilityReadinessDimension.Input,
                     input.ChildId,
                     "Load the required input before continuing.",
-                    CapabilityReadinessNextAction.LoadRequiredInput)));
+                    CapabilityReadinessNextAction.LoadRequiredInput)
+                {
+                    InputLifecycle = input.InputLifecycle,
+                }));
         }
     }
 
