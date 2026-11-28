@@ -223,7 +223,7 @@ public sealed partial class XamlControlStyleContractTests
         foreach ((string path, int fields, int groups, int columns) in new[]
                  {
                      ("MainWindow.axaml", 3, 0, 2),
-                     ("Resources/MainWindowWorkflowTemplates.axaml", 9, 5, 0),
+                     ("Resources/MainWindowWorkflowTemplates.axaml", 8, 5, 0),
                      ("Resources/MainWindowSharedTemplates.axaml", 0, 0, 0),
                  })
         {
@@ -256,9 +256,9 @@ public sealed partial class XamlControlStyleContractTests
 
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         var workflow = XDocument.Parse(ReadPresentationFile("Resources/MainWindowWorkflowTemplates.axaml"));
-        XElement legend = Assert.Single(workflow.Descendants(), element =>
-            (string?)element.Attribute(x + "Name") == "ReplaceCoverageStateLegend");
-        Assert.Equal("14", (string?)legend.Attribute("Spacing"));
+        Assert.DoesNotContain(workflow.Descendants(), static element =>
+            element.Attributes().Any(attribute => attribute.Name.LocalName == "Name" &&
+                attribute.Value == "ReplaceCoverageStateLegend"));
         var shared = XDocument.Parse(ReadPresentationFile("Resources/MainWindowSharedTemplates.axaml"));
         XElement regionCard = Assert.Single(shared.Descendants(), element =>
             (string?)element.Attribute(x + "Key") == "MemoryCoverageRegionCardTemplate");
@@ -352,9 +352,7 @@ public sealed partial class XamlControlStyleContractTests
         string workflowSource = ReadPresentationFile("Resources/MainWindowWorkflowTemplates.axaml");
         var templates = XDocument.Parse(workflowSource);
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        XElement replaceOutput = Assert.Single(templates.Descendants(), element =>
-            element.Name.LocalName == "DataTemplate" &&
-            (string?)element.Attribute(x + "Key") == "ReplaceOutputLayoutPanelTemplate");
+        XElement replaceOutput = XDocument.Parse(ReadPresentationFile("Views/OutputLayoutPanel.axaml")).Root!;
         XElement replaceMode = Assert.Single(templates.Descendants(), element =>
             element.Name.LocalName == "DataTemplate" &&
             (string?)element.Attribute(x + "Key") == "ReplaceModeContentTemplate");

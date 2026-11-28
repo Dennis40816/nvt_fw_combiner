@@ -218,7 +218,7 @@ public sealed class CtrlRamZoomBar : UserControl
         if (_parts is not { } parts || Data is not { } data) { return; }
         parts.Position.Content = Text($"{data.PositionLabel} · {Texts.Zoom} · {data.SizeLabel} · {data.AddressSpace}");
         Identify(parts.Position, "CtrlRamZoom.Position", $"{data.PositionLabel} · {Texts.Zoom} · {data.AddressSpace} · {data.RangeLabel}");
-        global::Avalonia.Automation.AutomationProperties.SetHelpText(parts.Position, Texts.PositionHint);
+        AutomationProperties.SetHelpText(parts.Position, Texts.PositionHint);
         parts.Start.Text = FormattableString.Invariant($"0x{data.Start:X5}");
         parts.End.Text = FormattableString.Invariant($"0x{data.EndExclusive - 1:X5}");
         RefreshTargets();

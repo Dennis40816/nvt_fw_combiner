@@ -29,6 +29,9 @@
     <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
+  <Style Selector="Border.outputLayoutRow">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
   <Style Selector="Border.outputLayoutRow.active">
     <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionSurfaceBrush}" />
   </Style>
@@ -38,6 +41,14 @@
   <Style Selector="Border.outputLayoutBlock.active">
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
     <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="Border.outputLayoutLocalBar">
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcMemoryPanelBorderBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
+  </Style>
+  <Style Selector="Button.hexChangedBlockRow.active">
+    <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionSurfaceBrush}" />
   </Style>
   <Style Selector="Border.outputLayoutDetail">
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}" />

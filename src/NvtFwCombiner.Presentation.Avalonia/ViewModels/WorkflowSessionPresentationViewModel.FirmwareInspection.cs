@@ -393,7 +393,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             item.CtrlRamReplaceAddressSpaceId == CompositionAddressSpaceIds.ReferenceBase);
         if (ctrlRamBase.SlotId == CompositionSlotIds.ReplaceBase)
         {
-            ApplyCtrlRamDisplayFromInspection(result.InspectionsById[ctrlRamBase.SlotId]);
+            ApplyCtrlRamDisplayFromInspection(result.InspectionsById[ctrlRamBase.SlotId], prepareOnly: true);
         }
         foreach (FirmwareInspectionItemRequest item in request.Items)
         {
@@ -474,24 +474,23 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             _merge.RefreshAbMergeAuthoringState();
         }
 
-        if (ctrlRamBase.SlotId != CompositionSlotIds.ReplaceBase &&
-            request.Items.Any(static item =>
-                item.SlotId == CompositionSlotIds.ReplaceBase))
+        if (request.Context.IsReplace)
         {
-            _replace.RefreshReplaceMemoryMapState();
+            _replace.CompleteReplaceInputInspectionDisplay();
         }
 
         _stateBindings.RefreshCommandState();
         return standardMergeAccepted && abMergeAccepted && replaceAccepted;
     }
 
-    internal void ApplyCtrlRamDisplayFromInspection(FirmwareInspectionSnapshot inspection)
+    internal void ApplyCtrlRamDisplayFromInspection(FirmwareInspectionSnapshot inspection, bool prepareOnly = false)
     {
-        _replace.ApplyCtrlRamInspectionDisplay(FirmwareInspectionProjection.ResolveCtrlRamDisplay(
+        _replace.PrepareCtrlRamInspectionDisplay(FirmwareInspectionProjection.ResolveCtrlRamDisplay(
             _compositionServices.FirmwareInspection,
             inspection,
             SelectedIc,
-            SelectedNumber));
+            SelectedNumber), prepareMemory: !prepareOnly);
+        if (!prepareOnly) { _replace.PublishAcceptedModeContext(); }
     }
 
     private Task RefreshSelectedFirmwareInspectionsAsync(

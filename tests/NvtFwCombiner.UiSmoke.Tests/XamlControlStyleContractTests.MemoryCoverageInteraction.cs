@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Templates;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -11,7 +10,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia.Behaviors;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
-using System.Xml.Linq;
+using NvtFwCombiner.Presentation.Avalonia.Views;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -37,7 +36,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("Property=\"BorderThickness\" Value=\"0\"", barSegment, StringComparison.Ordinal);
         Assert.DoesNotContain("BorderBrush", barSegment, StringComparison.Ordinal);
         Assert.DoesNotContain("BorderThickness", linkedSegment, StringComparison.Ordinal);
-        AssertUsesSharedCoverageBar(workflowTemplates, "{Binding ReplaceCoverageSegments}", plain: false);
+        Assert.DoesNotContain("ItemsSource=\"{Binding ReplaceCoverageSegments}\"", workflowTemplates, StringComparison.Ordinal);
         Assert.DoesNotContain("NfcMemoryAddressTextBrush", linkedSegment, StringComparison.Ordinal);
         Assert.Contains("MemoryCoverageTooltipTemplate", templates, StringComparison.Ordinal);
         Assert.DoesNotContain(
@@ -171,11 +170,11 @@ public sealed partial class XamlControlStyleContractTests
         }
     }
 
-    /// <summary>The reference-aligned explorer outlines active segments without expanding their track geometry.</summary>
+    /// <summary>The retained shared explorer outlines active segments without expanding its track geometry.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ProductionMemoryCoverageSelectionKeepsExactTrackGeometry(
+    public async Task SharedMemoryCoverageSelectionKeepsExactTrackGeometry(
         bool useDarkTheme)
     {
         ThemeVariant theme = useDarkTheme ? ThemeVariant.Dark : ThemeVariant.Light;
@@ -191,21 +190,14 @@ public sealed partial class XamlControlStyleContractTests
         {
             Source = ProductionSharedTemplatesUri,
         };
-        var workflowResources = new ResourceInclude(ProductionWorkflowTemplatesUri)
-        {
-            Source = ProductionWorkflowTemplatesUri,
-        };
-        ResourceInclude templateResources = workflowResources;
-        Assert.True(templateResources.TryGetResource(
-            "ReplaceOutputLayoutPanelTemplate",
-            theme,
-            out object? templateResource));
-        IDataTemplate template = Assert.IsType<IDataTemplate>(templateResource, exactMatch: false);
-        var panel = new ContentControl
+        MemoryCoverageBar panel = new()
         {
             Width = 430,
-            Content = viewModel.Replace,
-            ContentTemplate = template,
+            ItemsSource = viewModel.Replace.ReplaceCoverageSegments,
+            Labels = viewModel.Text,
+            ShowLabels = true,
+            ShowLegend = true,
+            ReducedMotion = true,
         };
         var host = new Window
         {
@@ -216,7 +208,6 @@ public sealed partial class XamlControlStyleContractTests
             Content = panel,
         };
         host.Resources.MergedDictionaries.Add(sharedResources);
-        host.Resources.MergedDictionaries.Add(workflowResources);
         host.Styles.Add(new StyleInclude(ProductionMainWindowStylesUri)
         {
             Source = ProductionMainWindowStylesUri,
@@ -499,15 +490,5 @@ public sealed partial class XamlControlStyleContractTests
             $"slot:{id}",
             [segment],
             ShellTextResources.For(ShellLanguage.English));
-    }
-
-    private static void AssertUsesSharedCoverageBar(string xaml, string itemsSource, bool plain)
-    {
-        var document = XDocument.Parse(xaml);
-        XElement bar = Assert.Single(document.Descendants(), element =>
-            element.Name.LocalName == "MemoryCoverageBar" &&
-            (string?)element.Attribute("ItemsSource") == itemsSource);
-        Assert.Equal("{Binding Text}", (string?)bar.Attribute("Labels"));
-        Assert.Equal(plain, (string?)bar.Attribute("IsPlain") == "True");
     }
 }

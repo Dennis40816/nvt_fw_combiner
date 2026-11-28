@@ -180,6 +180,7 @@ public sealed class ModeSelectorBindingTests
             nameof(MergePresentationViewModel.MergeOutputFileName),
             nameof(MergePresentationViewModel.StandardMergeSupportSummary));
         AssertHiddenReplaceContextWasNotPublished(replaceChanges);
+        Assert.NotNull(viewModel.Replace.OutputLayout.Current.Panel);
         Assert.Equal(
             1,
             workflowChanges.Count(change => change == nameof(WorkflowSessionPresentationViewModel.IcChoices)));
@@ -220,7 +221,6 @@ public sealed class ModeSelectorBindingTests
             nameof(ReplacePresentationViewModel.Inspection),
             nameof(ReplacePresentationViewModel.IsGeneralReplaceModeSelected),
             nameof(ReplacePresentationViewModel.ReplaceOutputFileName),
-            nameof(ReplacePresentationViewModel.ReplaceMemorySummary),
             nameof(ReplacePresentationViewModel.SelectedReplaceWorkflowReadiness),
             nameof(ReplacePresentationViewModel.SelectedReplaceModeEvidenceLabel));
         AssertHiddenMergeContextWasNotPublished(mergeChanges);
@@ -244,8 +244,7 @@ public sealed class ModeSelectorBindingTests
             nameof(ReplacePresentationViewModel.SelectedReplaceMode),
             nameof(ReplacePresentationViewModel.Inspection),
             nameof(ReplacePresentationViewModel.IsCtrlRamReplaceModeSelected),
-            nameof(ReplacePresentationViewModel.ReplaceOutputFileName),
-            nameof(ReplacePresentationViewModel.ReplaceMemorySummary));
+            nameof(ReplacePresentationViewModel.ReplaceOutputFileName));
         AssertHiddenMergeContextWasNotPublished(mergeChanges);
         Assert.DoesNotContain(nameof(WorkflowSessionPresentationViewModel.IcChoices), workflowChanges);
     }
@@ -273,6 +272,8 @@ public sealed class ModeSelectorBindingTests
         viewModel.Replace.SelectedReplaceMode = alternateMode;
         var replaceChanges = new List<string>();
         Track(viewModel.Replace, replaceChanges);
+        int panelPublications = 0;
+        viewModel.Replace.OutputLayout.PropertyChanged += (_, _) => panelPublications++;
 
         viewModel.Replace.SelectedReplaceMode = ExperienceIds.CtrlRamReplace;
 
@@ -280,9 +281,8 @@ public sealed class ModeSelectorBindingTests
             replaceChanges,
             nameof(ReplacePresentationViewModel.SelectedReplaceMode),
             nameof(ReplacePresentationViewModel.Inspection),
-            nameof(ReplacePresentationViewModel.IsCtrlRamReplaceModeSelected),
-            nameof(ReplacePresentationViewModel.ReplaceMemorySummary),
-            nameof(ReplacePresentationViewModel.IsReplaceCoverageGrouped));
+            nameof(ReplacePresentationViewModel.IsCtrlRamReplaceModeSelected));
+        Assert.Equal(1, panelPublications);
     }
 
     /// <summary>A selected CtrlRAM Base awaiting inspection does not publish during preparation.</summary>
@@ -298,6 +298,8 @@ public sealed class ModeSelectorBindingTests
         viewModel.Replace.ReplaceBaseSlot.FilePath = "C:\\pending-base.bin";
         var replaceChanges = new List<string>();
         Track(viewModel.Replace, replaceChanges);
+        int panelPublications = 0;
+        viewModel.Replace.OutputLayout.PropertyChanged += (_, _) => panelPublications++;
 
         viewModel.Replace.SelectedReplaceMode = ExperienceIds.CtrlRamReplace;
 
@@ -306,9 +308,8 @@ public sealed class ModeSelectorBindingTests
             replaceChanges,
             nameof(ReplacePresentationViewModel.SelectedReplaceMode),
             nameof(ReplacePresentationViewModel.Inspection),
-            nameof(ReplacePresentationViewModel.IsCtrlRamReplaceModeSelected),
-            nameof(ReplacePresentationViewModel.ReplaceMemorySummary),
-            nameof(ReplacePresentationViewModel.IsReplaceCoverageGrouped));
+            nameof(ReplacePresentationViewModel.IsCtrlRamReplaceModeSelected));
+        Assert.Equal(1, panelPublications);
     }
 
     /// <summary>Merge and Replace retain independent modes during repeated page activation.</summary>
@@ -499,6 +500,5 @@ public sealed class ModeSelectorBindingTests
         Assert.DoesNotContain(nameof(ReplacePresentationViewModel.Inspection), changes);
         Assert.DoesNotContain(nameof(ReplacePresentationViewModel.IsGeneralReplaceModeSelected), changes);
         Assert.DoesNotContain(nameof(ReplacePresentationViewModel.ReplaceOutputFileName), changes);
-        Assert.DoesNotContain(nameof(ReplacePresentationViewModel.ReplaceMemorySummary), changes);
     }
 }

@@ -24,7 +24,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         viewModel.SetSlotFile(mapping.MappingId, workspace.Write("replacement.bin", [0xA5, 0x5A]));
 
         Assert.True(viewModel.IsReplaceVisible);
-        Assert.True(viewModel.Replace.ShowsGenericCoverageStateLegend);
+        Assert.NotEmpty(Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel).Rows);
         Assert.NotEmpty(viewModel.Replace.ReplaceCoverageSegments);
         Assert.All(viewModel.Replace.ReplaceCoverageSegments, segment =>
         {

@@ -9,11 +9,18 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 /// <summary>Publishes the panel and supporting display facts together from one memory-layout revision.</summary>
 internal sealed class OutputLayoutPresentationViewModel : ObservableObject
 {
-    // Publication is serialized by MergePresentationViewModel's _memoryProjectionGate.
+    // Merge serializes preparation with its gate; Replace publishes on the UI thread.
     private OutputLayoutPublication _current = new(string.Empty, [], [], [], null, null);
 
     /// <summary>Gets the complete display; consumers observe one replacement after preparation finishes.</summary>
     public OutputLayoutPublication Current => _current;
+
+    /// <summary>Adopts one complete display after the page has prepared every dependent fact.</summary>
+    internal void Publish(OutputLayoutPublication publication)
+    {
+        ArgumentNullException.ThrowIfNull(publication);
+        _ = SetProperty(ref _current, publication, nameof(Current));
+    }
 
     internal void Publish(
         PresentationCompositionServices services,
@@ -97,7 +104,7 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
             map,
             authoring?.AuthoringRevision,
             panel);
-        _ = SetProperty(ref _current, publication, nameof(Current));
+        Publish(publication);
     }
 
     private static int CountDiagnostics(IEnumerable<MemoryCoverageSegmentViewModel> segments, MemoryDiagnosticSeverity severity)

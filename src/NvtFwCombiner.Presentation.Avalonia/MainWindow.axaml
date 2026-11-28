@@ -183,8 +183,25 @@
             IsVisible="{Binding IsReplaceVisible}">
           <ContentControl.ContentTemplate>
             <DataTemplate DataType="vm:ReplacePresentationViewModel">
-              <Grid ColumnDefinitions="1.15*,430" ColumnSpacing="{DynamicResource NfcWorkspaceColumnSpacing}" RowDefinitions="Auto,Auto,Auto" RowSpacing="{DynamicResource NfcSpace16}">
-          <StackPanel Spacing="{DynamicResource NfcSpace16}" Container.Name="ReplaceContent" Container.Sizing="Width">
+              <Border Container.Name="ReplaceWorkspace" Container.Sizing="Width">
+                <Border.Styles>
+                  <Style Selector="views|OutputLayoutPanel.replaceOutput">
+                    <Setter Property="Grid.Row" Value="2" />
+                    <Setter Property="Grid.Column" Value="1" />
+                  </Style>
+                  <ContainerQuery Name="ReplaceWorkspace" Query="max-width:1000">
+                    <Style Selector=":is(Control).replaceInput">
+                      <Setter Property="Grid.ColumnSpan" Value="2" />
+                    </Style>
+                    <Style Selector="views|OutputLayoutPanel.replaceOutput">
+                      <Setter Property="Grid.Row" Value="3" />
+                      <Setter Property="Grid.Column" Value="0" />
+                      <Setter Property="Grid.ColumnSpan" Value="2" />
+                    </Style>
+                  </ContainerQuery>
+                </Border.Styles>
+              <Grid ColumnDefinitions="1.15*,430" ColumnSpacing="{DynamicResource NfcWorkspaceColumnSpacing}" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="{DynamicResource NfcSpace16}">
+          <StackPanel Classes="replaceInput" Spacing="{DynamicResource NfcSpace16}" Container.Name="ReplaceContent" Container.Sizing="Width">
             <StackPanel.Styles>
               <Style Selector="Grid.replaceHeaderActions">
                 <Setter Property="Grid.Column" Value="1" />
@@ -271,17 +288,19 @@
                           ContentTemplate="{StaticResource CtrlRamModeSettingsTemplate}" />
 
           <ContentControl
+              Classes="replaceInput"
               Grid.Row="2"
               Content="{Binding}"
               ContentTemplate="{StaticResource ReplaceModeContentTemplate}" />
 
-          <ContentControl
-              Grid.Row="2"
-              Grid.Column="1"
+          <views:OutputLayoutPanel
+              x:Name="ReplaceOutputLayoutPanel"
+              Classes="replaceOutput"
               VerticalAlignment="Top"
-              Content="{Binding}"
-              ContentTemplate="{StaticResource ReplaceOutputLayoutPanelTemplate}" />
+              Model="{Binding OutputLayout.Current.Panel}"
+              ReducedMotion="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}" />
               </Grid>
+              </Border>
             </DataTemplate>
           </ContentControl.ContentTemplate>
         </ContentControl>

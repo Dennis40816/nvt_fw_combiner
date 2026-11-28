@@ -1,9 +1,7 @@
-using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
-using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -68,11 +66,16 @@ public sealed class MemoryCoverageLegendTests
             }
             Assert.Contains(shell.Replace.CtrlRamFocusLanes.SelectMany(lane => lane.Ranges), row =>
                 row.DisplayParts.Any(part => part.IsSelectedForWrite) && row.DisplayParts.Any(part => part.UsesKeptPattern));
-            MemoryCoverageBar overview = Assert.Single(window.GetVisualDescendants().OfType<MemoryCoverageBar>(), control => control.IsEffectivelyVisible);
-            Border[] legend = [.. overview.GetVisualDescendants().OfType<Border>().Where(border => border.Name == "MemoryLegendTarget")];
-            ItemsControl rail = Assert.Single(overview.GetVisualDescendants().OfType<ItemsControl>(), control => control.Name == "MemoryMainRail");
-            Assert.True(legend[0].TranslatePoint(default, window)!.Value.Y >= rail.TranslatePoint(default, window)!.Value.Y + rail.Bounds.Height);
-            Assert.All((IEnumerable<MemoryCoverageSegmentViewModel>)overview.ItemsSource!, section => Assert.Null(section.ContentArtifactIdentity));
+            OutputLayoutPanel panel = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(),
+                static control => control.IsEffectivelyVisible);
+            OutputLayoutPanelModel model = Assert.IsType<OutputLayoutPanelModel>(shell.Replace.OutputLayout.Current.Panel);
+            Assert.Same(model, panel.Model);
+            Assert.All(model.Segments, static section => Assert.Null(section.ContentArtifactIdentity));
+            Assert.Contains(model.Rows.SelectMany(static row => row.Members),
+                static segment => segment.IsSelectedForWrite && segment.CtrlRamRegionRole == CtrlRamRegionRole.Nf);
+            Assert.Contains(model.Rows.SelectMany(static row => row.Members),
+                static segment => segment.CtrlRamRegionRole == CtrlRamRegionRole.Nf &&
+                    (segment.UsesKeptPattern || segment.DisplayParts.Any(static part => part.UsesKeptPattern)));
             SaveFrame(window, "nt51950-ctrlram-content.png");
         }
         finally { await CloseAndFlushAsync(window); }
@@ -99,15 +102,15 @@ public sealed class MemoryCoverageLegendTests
         if (!replace)
         {
             using var mergeWorkspace = TempWorkspace.Create("merge-numbered-rows");
-            await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(mergeWorkspace, dark: darkChinese, chinese: darkChinese);
-            await host.LoadStandardAsync("NT51928");
-            OutputLayoutPanelModel originalModel = host.Model;
+            await using MergeOutputLayoutTestHost mergeHost = await MergeOutputLayoutTestHost.CreateAsync(mergeWorkspace, dark: darkChinese, chinese: darkChinese);
+            await mergeHost.LoadStandardAsync("NT51928");
+            OutputLayoutPanelModel originalModel = mergeHost.Model;
             Assert.Equal(originalModel.Segments.Where(static segment => segment.IsPrimaryContent).OrderBy(static segment => segment.RangeStart),
                 originalModel.Rows.SelectMany(static row => row.Members)
                     .SelectMany(static segment => segment.DisplayParts.Count > 0 ? segment.DisplayParts : [segment]));
             Assert.All(originalModel.Rows.SelectMany(static row => row.Members), segment =>
             {
-                Button row = host.RowFor(segment);
+                Button row = mergeHost.RowFor(segment);
                 Assert.NotEmpty(AutomationProperties.GetName(row) ?? string.Empty);
                 Assert.False(OutputLayoutPanelTestHost.Body(row).IsVisible);
             });
@@ -117,8 +120,8 @@ public sealed class MemoryCoverageLegendTests
             foreach (MemoryCoverageSegmentViewModel segment in unmapped)
             {
                 Assert.Equal(MemoryWorkflowDisposition.Resolved, segment.Disposition);
-                host.Open(segment);
-                Button row = host.RowFor(segment);
+                mergeHost.Open(segment);
+                Button row = mergeHost.RowFor(segment);
                 Control body = OutputLayoutPanelTestHost.Body(row);
                 Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(),
                     block => block.IsEffectivelyVisible && block.Text == segment.SourceFieldLabel);
@@ -127,7 +130,7 @@ public sealed class MemoryCoverageLegendTests
                 Button technical = Assert.Single(body.GetVisualDescendants().OfType<Button>(),
                     static button => AutomationProperties.GetAutomationId(button) == "OutputLayout.Technical");
                 technical.Command!.Execute(null);
-                host.Render();
+                mergeHost.Render();
                 string?[] visible = [.. OutputLayoutPanelTestHost.Body(technical).GetVisualDescendants().OfType<TextBlock>()
                     .Where(static block => block.IsEffectivelyVisible).Select(static block => block.Text)];
                 Assert.NotEmpty(segment.ProcessingFacts);
@@ -137,94 +140,54 @@ public sealed class MemoryCoverageLegendTests
                     Assert.Contains(fact.Value, visible);
                 });
             }
-            host.Shell.SelectedLanguage = darkChinese ? "English" : "Traditional Chinese";
-            host.Render();
-            Assert.Equal(host.Model.Segments.Where(static segment => segment.IsPrimaryContent).OrderBy(static segment => segment.RangeStart),
-                host.Model.Rows.SelectMany(static row => row.Members)
+            mergeHost.Shell.SelectedLanguage = darkChinese ? "English" : "Traditional Chinese";
+            mergeHost.Render();
+            Assert.Equal(mergeHost.Model.Segments.Where(static segment => segment.IsPrimaryContent).OrderBy(static segment => segment.RangeStart),
+                mergeHost.Model.Rows.SelectMany(static row => row.Members)
                     .SelectMany(static segment => segment.DisplayParts.Count > 0 ? segment.DisplayParts : [segment]));
             Assert.Equal(originalModel.Rows.SelectMany(static row => row.Members).Select(static row => (row.RangeStart, row.RangeEndExclusive, row.ContentRole)),
-                host.Model.Rows.SelectMany(static row => row.Members).Select(static row => (row.RangeStart, row.RangeEndExclusive, row.ContentRole)));
-            Assert.Contains(host.Model.Segments, static row => row.ContentRole == MemoryContentRole.Dp);
-            Assert.Contains(host.Model.Segments, static row => row.ContentRole == MemoryContentRole.Tp);
-            Assert.Contains(host.Model.Segments, static row => row.ContentRole == MemoryContentRole.Ldc);
+                mergeHost.Model.Rows.SelectMany(static row => row.Members).Select(static row => (row.RangeStart, row.RangeEndExclusive, row.ContentRole)));
+            Assert.Contains(mergeHost.Model.Segments, static row => row.ContentRole == MemoryContentRole.Dp);
+            Assert.Contains(mergeHost.Model.Segments, static row => row.ContentRole == MemoryContentRole.Tp);
+            Assert.Contains(mergeHost.Model.Segments, static row => row.ContentRole == MemoryContentRole.Ldc);
             return;
         }
         using var workspace = TempWorkspace.Create("memory-legend");
-        PresentationHostServices services = await CreateServicesAsync(workspace);
-        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
-            services, ShellPreferenceSnapshot.Default)
-        { Width = 1180, Height = 1040, RequestedThemeVariant = darkChinese ? ThemeVariant.Dark : ThemeVariant.Light };
-        window.Show();
-        try
+        await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace,
+            width: 1180, height: 1040, dark: darkChinese, chinese: darkChinese);
+        host.Shell.WorkflowSession.SelectedIc = "NT51950";
+        host.Shell.Replace.SelectedReplaceMode = ExperienceIds.CtrlRamReplace;
+        (string Slot, string Artifact)[] selectedInputs =
+            [(CompositionSlotIds.ReplaceBase, "reference"), ("replace-ctrlram-normal", "normal")];
+        foreach ((string slot, string artifact) in selectedInputs)
         {
-            await AwaitHistoryReadyAsync(window);
-            MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
-            shell.ShowReplaceCommand.Execute(null);
-            shell.WorkflowSession.SelectedIc = "NT51950";
-            shell.Replace.SelectedReplaceMode = ExperienceIds.CtrlRamReplace;
-            if (darkChinese) { shell.SelectedLanguage = "Traditional Chinese"; }
-            (string, string)[] selectedInputs = [(CompositionSlotIds.ReplaceBase, "reference"), ("replace-ctrlram-normal", "normal")];
-            foreach ((string slot, string artifact) in selectedInputs)
-            {
-                string path = workspace.Write($"{artifact}.bin", artifact == "reference"
-                    ? ShellViewModelTestBase.ReadCtrlRamReference() : ShellViewModelTestBase.ReadCtrlRamNormalSource());
-                await shell.WorkflowSession.SetSlotFileAsync(slot, path,
-                    TestContext.Current.CancellationToken);
-            }
-            Render();
-            MemoryCoverageBar rail = Assert.Single(window.GetVisualDescendants().OfType<MemoryCoverageBar>(), control => control.IsEffectivelyVisible);
-            MemoryCoverageSegmentViewModel[] original = [.. (IEnumerable<MemoryCoverageSegmentViewModel>)rail.ItemsSource!];
-            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Border>(), border => border.IsEffectivelyVisible && border.Classes.Contains("memoryInfoRow"));
-            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Control>(), control => control.Name == "MemorySliceCard");
-            AssertLegendReferences();
-            Assert.Contains(original, row => row.ContentRole == MemoryContentRole.Dp);
-            Assert.Contains(original, row => row.ContentRole == MemoryContentRole.Tp);
-            Border target = LegendTargets().First();
-            MemoryCoverageSegmentViewModel expected = Assert.IsType<MemoryCoverageSegmentViewModel>(target.DataContext);
-            Assert.False(target.Focus(NavigationMethod.Tab));
-            Control railTarget = Assert.Single(rail.GetVisualDescendants().OfType<Control>(), candidate =>
-                ReferenceEquals(candidate.DataContext, expected) && candidate.Classes.Contains("memoryExplorerSlice"));
-            Assert.True(railTarget.Focus(NavigationMethod.Tab));
-            Render();
-            Border card = Assert.Single(window.GetVisualDescendants().OfType<Border>(), border => border.Name == "MemorySliceCard");
-            Assert.Same(expected, card.DataContext);
-            Assert.False(Assert.Single(card.GetVisualDescendants().OfType<Expander>()).IsExpanded);
-            Assert.Contains(card.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == expected.AddressRangeLabel);
-            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-            window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-            Render();
-            shell.SelectedLanguage = darkChinese ? "English" : "Traditional Chinese";
-            Render();
-            AssertLegendReferences();
-            Assert.Equal(original.Select(row => (row.RangeStart, row.RangeEndExclusive, row.ContentRole)),
-                ((IEnumerable<MemoryCoverageSegmentViewModel>)rail.ItemsSource!).Select(row => (row.RangeStart, row.RangeEndExclusive, row.ContentRole)));
-            shell.SelectedLanguage = darkChinese ? "Traditional Chinese" : "English";
-            Render();
-            string? directory = Environment.GetEnvironmentVariable("NFC_VISUAL_OUTPUT_DIR");
-            if (!string.IsNullOrEmpty(directory))
-            {
-                using Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
-                Assert.NotNull(frame);
-                frame.SavePng(Path.Combine(directory, $"nt51928-legend-{replace}-{darkChinese}.png"));
-            }
-            // Clearing an input must publish current facts, not retain stale legend targets.
-            await shell.WorkflowSession.ClearSlotFileAsync(selectedInputs[^1].Item1, TestContext.Current.CancellationToken);
-            Render();
-            AssertLegendReferences();
-
-            Border[] LegendTargets()
-            {
-                return [.. rail.GetVisualDescendants().OfType<Border>().Where(border => border.Name == "MemoryLegendTarget")];
-            }
-            void AssertLegendReferences()
-            {
-                Assert.Equal(((IEnumerable<MemoryCoverageSegmentViewModel>)rail.ItemsSource!).Where(row => row.IsPrimaryContent)
-                    .OrderBy(row => row.RangeStart),
-                    LegendTargets().Select(target => (MemoryCoverageSegmentViewModel)target.DataContext!)
-                        .SelectMany(row => row.DisplayParts.Count > 0 ? row.DisplayParts : [row]));
-            }
+            string path = workspace.Write($"{artifact}.bin", artifact == "reference"
+                ? ShellViewModelTestBase.ReadCtrlRamReference() : ShellViewModelTestBase.ReadCtrlRamNormalSource());
+            await host.Shell.WorkflowSession.SetSlotFileAsync(slot, path, TestContext.Current.CancellationToken);
         }
-        finally { await CloseAndFlushAsync(window); }
+        await host.SettleAsync();
+        OutputLayoutPanelModel original = host.Model;
+        Assert.Same(host.Shell.Replace.OutputLayout.Current.Panel, host.Panel.Model);
+        Assert.Contains(original.RowSegments, static row => row.ContentRole == MemoryContentRole.Dp);
+        Assert.Contains(original.RowSegments, static row => row.ContentRole == MemoryContentRole.Tp);
+        Assert.All(original.Rows.SelectMany(static row => row.Members), segment =>
+        {
+            Button disclosure = host.RowFor(segment);
+            Assert.False(OutputLayoutPanelTestHost.Body(disclosure).IsVisible);
+        });
+        MemoryCoverageSegmentViewModel selected = original.Rows.SelectMany(static row => row.Members)
+            .First(static segment => segment.IsSelectedForWrite);
+        host.AssertDetails(selected);
+        host.Shell.SelectedLanguage = darkChinese ? "English" : "Traditional Chinese";
+        host.Render();
+        Assert.Equal(original.RowSegments.Select(static row => (row.RangeStart, row.RangeEndExclusive, row.ContentRole)),
+            host.Model.RowSegments.Select(static row => (row.RangeStart, row.RangeEndExclusive, row.ContentRole)));
+        host.Capture($"nt51928-inline-replace-{darkChinese}");
+        await host.Shell.WorkflowSession.ClearSlotFileAsync(selectedInputs[^1].Slot, TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+        Assert.Same(host.Shell.Replace.OutputLayout.Current.Panel, host.Panel.Model);
+        Assert.DoesNotContain(host.Model.RowSegments, static row => row.SourceSlotId == "replace-ctrlram-normal" &&
+            row.IsSelectedForWrite);
     }
 
     private static void Render()
