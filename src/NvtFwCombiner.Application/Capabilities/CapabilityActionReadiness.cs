@@ -221,7 +221,11 @@ public sealed record CapabilityActionBlocker(
     CapabilityReadinessDimension Dimension,
     string SubjectId,
     string Message,
-    CapabilityReadinessNextAction NextAction);
+    CapabilityReadinessNextAction NextAction)
+{
+    /// <summary>Original dependency issue code, or null when no dependency issue was supplied.</summary>
+    public string? RuntimeDependencyIssueCode { get; init; }
+}
 
 /// <summary>Stable codes consumed identically by UI and CLI adapters.</summary>
 public static class CapabilityActionReadinessIssueCodes
@@ -589,7 +593,10 @@ public static class CapabilityActionReadinessResolver
                     CapabilityReadinessDimension.RuntimeDependency,
                     $"{entry.ProcessorId}:{entry.ToolBindingId}",
                     entry.Message ?? "Refresh the required runtime dependency.",
-                    CapabilityReadinessNextAction.RefreshRuntimeDependencies)));
+                    CapabilityReadinessNextAction.RefreshRuntimeDependencies)
+                {
+                    RuntimeDependencyIssueCode = entry.IssueCode,
+                }));
         }
     }
 }

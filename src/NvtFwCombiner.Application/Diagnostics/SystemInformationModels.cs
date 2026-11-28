@@ -23,6 +23,22 @@ public enum SystemDiagnosticSeverity
     Blocking,
 }
 
+/// <summary>Typed corrective action owned by the current-session system diagnostic.</summary>
+public enum SystemDiagnosticNextAction
+{
+    /// <summary>No typed corrective action was supplied.</summary>
+    None,
+
+    /// <summary>Review or correct the canonical catalog source and reload it.</summary>
+    ReviewCatalogAndReload,
+
+    /// <summary>Review external tool manifests and refresh the environment.</summary>
+    ReviewExternalToolsAndRefresh,
+
+    /// <summary>Repair or reinstall the package and restart the application.</summary>
+    RepairPackageAndRestart,
+}
+
 /// <summary>Stable diagnostic codes emitted by the System Information lifecycle.</summary>
 public static class SystemDiagnosticCodes
 {
@@ -49,7 +65,11 @@ public sealed record ActionableSystemDiagnostic(
     SystemDiagnosticCategory Category,
     SystemDiagnosticSeverity Severity,
     string Message,
-    string Action);
+    string Action)
+{
+    /// <summary>Typed corrective action accompanying the existing operator-safe remedy text.</summary>
+    public SystemDiagnosticNextAction NextAction { get; init; }
+}
 
 /// <summary>Non-sensitive facts about the current managed process.</summary>
 public sealed record SystemRuntimeFacts(
@@ -231,7 +251,11 @@ public sealed record SystemActivityDraft(
     SystemActivityCategory Category,
     SystemActivitySeverity Severity,
     string? SubjectId = null,
-    string? ContextId = null);
+    string? ContextId = null)
+{
+    /// <summary>Optional operator-safe diagnostic snapshot captured when the diagnostic became active.</summary>
+    public ActionableSystemDiagnostic? Diagnostic { get; internal init; }
+}
 
 /// <summary>One immutable, bounded, privacy-filtered current-session activity entry.</summary>
 public sealed class SystemActivityEntry
@@ -249,6 +273,7 @@ public sealed class SystemActivityEntry
         Severity = draft.Severity;
         SubjectId = draft.SubjectId;
         ContextId = draft.ContextId;
+        Diagnostic = draft.Diagnostic;
     }
 
     /// <summary>Monotonic sequence within the current process.</summary>
@@ -274,6 +299,9 @@ public sealed class SystemActivityEntry
 
     /// <summary>Optional privacy-safe context token.</summary>
     public string? ContextId { get; }
+
+    /// <summary>Diagnostic cause and corrective action at activation, independent of later refreshes.</summary>
+    public ActionableSystemDiagnostic? Diagnostic { get; }
 }
 
 /// <summary>Versioned privacy-filtered payload supplied to the host exporter.</summary>
