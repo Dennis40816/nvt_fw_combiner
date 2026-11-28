@@ -35,7 +35,8 @@ internal sealed partial class StandardMergeAuthoringExperience
                 .. selected.Select(input => new CompiledAuthoringSelectedInput(
                     input.StandardMergeAddressSpaceId!,
                     input.Path,
-                    readFirmwareImage(input.Path))),
+                    readFirmwareImage(input.Path) is { } image
+                        ? new ReadOnlyMemory<byte>(image) : (ReadOnlyMemory<byte>?)null)),
             ],
             exactCapability);
         return new FirmwareInspectionStatusBatch(
