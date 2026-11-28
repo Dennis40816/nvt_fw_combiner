@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Tests.MemoryLayout;
@@ -15,6 +16,40 @@ namespace NvtFwCombiner.Bootstrap.Tests.MemoryLayout;
 [Collection(nameof(MemoryLayoutProjectorSerialGroup))]
 public sealed class MemoryLayoutOutputWriteBuiltInTests
 {
+    /// <summary>Normal and Dummy retain all declared writes with distinct or shared synthetic TP paths.</summary>
+    [Theory]
+    [InlineData(AbMergeDpMode.Normal, false)]
+    [InlineData(AbMergeDpMode.Dummy, false)]
+    [InlineData(AbMergeDpMode.Normal, true)]
+    [InlineData(AbMergeDpMode.Dummy, true)]
+    public void AbDpModesPublishCompleteRelationsWithDistinctOrSharedTpPaths(AbMergeDpMode mode, bool shareTpPath)
+    {
+        ProjectionFixture fixture = Fixture(BuiltInCompositionTestProfiles.AbMerge("NT51929", "nt51929-ab-merge-512k",
+            0x80000, dummy: mode == AbMergeDpMode.Dummy));
+        ActiveSessionSnapshot session = Session(fixture, shareTpPath);
+
+        MemoryLayoutSnapshot layout = MemoryLayoutProjector.Project(fixture.Capability, session, fixture.Composition);
+
+        // Independent expected ranges from the accepted NT51929 AB profile views and family bank placement.
+        MemoryLayoutOutputWrite[] dpWrites = mode == AbMergeDpMode.Normal
+            ? [new("copy-dp-ab-image", new("flash", new ByteRange(0, 0x80000)),
+                "dp-ab-input", "dp-ab-input", new ByteRange(0, 0x80000), null)] : [];
+        MemoryLayoutOutputWrite[] expected = [
+            .. dpWrites,
+            new("copy-tpa", new("flash", new ByteRange(0x7000, 0x39000)), "tp-a-input", "tp-a-input", new ByteRange(0x7000, 0x39000), null),
+            new("relocate-tpb-ilm", new("flash", new ByteRange(0x47164, 4)), null, null, null, null),
+            new("relocate-tpb-dlm", new("flash", new ByteRange(0x47168, 4)), null, null, null, null),
+            new("relocate-tpb-diff", new("flash", new ByteRange(0x4716C, 4)), null, null, null, null),
+            new("copy-tpb", new("flash", new ByteRange(0x47000, 0x164)), "tp-b-input", "tp-b-input", new ByteRange(0x7000, 0x164), null),
+            new("copy-tpb", new("flash", new ByteRange(0x47170, 0x38E90)), "tp-b-input", "tp-b-input", new ByteRange(0x7170, 0x38E90), null)];
+        Assert.Equal(MemoryLayoutFactStatus.KnownWithValues, layout.OutputWrites.Status);
+        Assert.Equal(expected, layout.OutputWrites.Values);
+        Assert.Equal(fixture.Composition.Plan.OrderedOperations, layout.Steps.Values);
+        Assert.Equal(shareTpPath, session.Slots.First(static slot => slot.DefinitionId == "tp-a-input").SelectedPath ==
+            session.Slots.First(static slot => slot.DefinitionId == "tp-b-input").SelectedPath);
+        AssertOutputWriteInvariants(layout, fixture.Composition.Plan);
+    }
+
     /// <summary>The deployed Standard Merge route keeps exactly its direct copy coordinates and sources.</summary>
     [Fact]
     public void BuiltInStandardMergePublishesExactDirectCopyWrites()
@@ -118,8 +153,11 @@ public sealed class MemoryLayoutOutputWriteBuiltInTests
         {
             MemoryLayoutOutputWrite input = Assert.Single(layout.OutputWrites.Values, write =>
                 write.BankId == bank.BankId && write.SourceSlotId == "replace-ctrlram-nf");
-            Assert.Equal(new ByteRange(checked(bank.OutputRange.Start + 0x1FC00), 1), input.OutputRange.Range);
-            Assert.Equal(new ByteRange(0, 1), input.SourceRange);
+            CompositionOperation inputStep = composition.Plan.OrderedOperations.First(step => step.OperationId == input.OperationId);
+            MemoryLayoutOutputWrite expected = new(input.OperationId,
+                new(layout.AddressSpaceId, new ByteRange(checked(bank.OutputRange.Start + 0x1FC00), 1)),
+                "replace-ctrlram-nf", inputStep.SourceSpaceId, new ByteRange(0, 1), bank.BankId);
+            Assert.Equal(expected, input);
             CompositionOperation processor = Assert.Single(composition.Plan.OrderedOperations, step =>
                 step.TargetSpaceId == bank.WorkspaceId && step.Kind == CompositionOperationKind.RunExternalProcessor);
             Assert.Equal(processor.DeclaredWriteRanges.Select(range => new ByteRange(checked(bank.OutputRange.Start + range.Start), range.Length)),
@@ -128,6 +166,7 @@ public sealed class MemoryLayoutOutputWriteBuiltInTests
             {
                 Assert.Null(write.SourceSlotId);
                 Assert.Null(write.SourceRange);
+                Assert.Null(write.SourceCoordinates);
             });
             Assert.Contains(layout.Steps.Values, step => step.OperationId == $"{bank.BankId}/seed");
             Assert.Contains(layout.Steps.Values, step => step.OperationId == $"{bank.BankId}/publish");
@@ -149,10 +188,14 @@ public sealed class MemoryLayoutOutputWriteBuiltInTests
         return new ProjectionFixture(route, capability, capability.CompiledComposition, resolved, resolved.ImageMap.Regions[0], resolved.ImageMap.Regions[^1]);
     }
 
-    private static ActiveSessionSnapshot Session(ProjectionFixture fixture)
+    private static ActiveSessionSnapshot Session(ProjectionFixture fixture, bool shareTpPath = false)
     {
         return CreateSession(fixture, [.. fixture.Composition.V2Details.InputContract.SpaceBindings.Select(binding =>
-            Slot(binding.AddressSpaceId, AuthoringSlotLifecycle.Verified,
-                fixture.Composition.Plan.AddressSpaces.First(space => space.AddressSpaceId == binding.AddressSpaceId).Length))]);
+        {
+            long length = fixture.Composition.Plan.AddressSpaces.First(space => space.AddressSpaceId == binding.AddressSpaceId).Length;
+            return shareTpPath && (binding.AddressSpaceId is "tp-a-input" or "tp-b-input")
+                ? new AuthoringSlotState(binding.AddressSpaceId, "shared-tp.bin", new FileStamp(length, new string('0', 64)), AuthoringSlotLifecycle.Verified)
+                : Slot(binding.AddressSpaceId, AuthoringSlotLifecycle.Verified, length);
+        })]);
     }
 }

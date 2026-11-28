@@ -93,13 +93,15 @@ internal static class MemoryLayoutOutputWriteProjection
         }
         if (slotsBySpace.TryGetValue(sourceSpace, out string? slot))
         {
-            return [new InputSlice(slot, sourceRange, operation.TargetRange)];
+            return [new InputSlice(slot, sourceSpace, sourceRange, operation.TargetRange)];
         }
         ImageInitialization? initialization = plan.Initializations.FirstOrDefault(candidate =>
             candidate.TargetSpaceId == sourceSpace);
         if (initialization?.ReferenceSpaceId is not { } reference)
         {
-            return [];
+            // Inline General sources have a declared immutable space but no file-picker slot.
+            return plan.AddressSpaces.Any(space => space.AddressSpaceId == sourceSpace && space.Mutability == AddressSpaceMutability.Immutable)
+                ? [new InputSlice(null, sourceSpace, sourceRange, operation.TargetRange)] : [];
         }
         if (!slotsBySpace.TryGetValue(reference, out slot))
         {
@@ -113,7 +115,7 @@ internal static class MemoryLayoutOutputWriteProjection
         ByteRange[] replaced = [.. plan.OrderedOperations.Take(before)
             .Where(candidate => candidate.TargetSpaceId == sourceSpace)
             .SelectMany(static candidate => candidate.DeclaredWriteRanges)];
-        return [.. sourceRange.Subtract(replaced).Select(range => new InputSlice(slot, range,
+        return [.. sourceRange.Subtract(replaced).Select(range => new InputSlice(slot, reference, range,
             new ByteRange(checked(operation.TargetRange.Start + range.Start - sourceRange.Start), range.Length)))];
     }
 
@@ -178,11 +180,11 @@ internal static class MemoryLayoutOutputWriteProjection
                 checked(source.Range.Start + placement.OriginalRange.Start - source.TargetRange.Start + output.Start - placement.OutputRange.Start),
                 output.Length);
             writes.Add(new MemoryLayoutOutputWrite(operation.OperationId,
-                new FirmwareAddressedRange(addressSpaceId, output), source?.SlotId, input, bankId));
+                new FirmwareAddressedRange(addressSpaceId, output), source?.SlotId, source?.SpaceId, input, bankId));
         }
     }
 
-    private sealed record InputSlice(string SlotId, ByteRange Range, ByteRange TargetRange);
+    private sealed record InputSlice(string? SlotId, string SpaceId, ByteRange Range, ByteRange TargetRange);
     private sealed record Placement(ByteRange OriginalRange, ByteRange OutputRange);
     private sealed record Resolution(Placement[] Placements, ByteRange[] Consumed);
 }

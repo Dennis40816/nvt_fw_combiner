@@ -2,6 +2,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -11,7 +12,8 @@ public static partial class CompositionIssueSnapshotProjector
 {
     /// <summary>
     /// Projects results captured for the supplied scope. General and system results are supplied
-    /// by their current owner; identity-bearing inputs are rejected when stale.
+    /// by their current owner; identity-bearing inputs are rejected when stale. An optional matching
+    /// memory layout supplies declared write keys only; issue ranges and classifications are retained.
     /// </summary>
     public static CompositionIssueSnapshot Project(
         CompositionIssueSnapshotIdentity identity,
@@ -21,12 +23,14 @@ public static partial class CompositionIssueSnapshotProjector
         CompositionOutputNamePreview? naming = null,
         SystemInformationSnapshot? systemInformation = null,
         IReadOnlyList<CompositionIssueTpSvnInput>? tpSvn = null,
-        IReadOnlyList<CompositionIssuePendingReason>? transientReasons = null)
+        IReadOnlyList<CompositionIssuePendingReason>? transientReasons = null,
+        MemoryLayoutSnapshot? memoryLayout = null)
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(availability);
         ArgumentNullException.ThrowIfNull(inputSlots);
         ValidateIdentity(identity);
+        ValidateLayoutIdentity(identity, memoryLayout);
         Dictionary<CompositionIssueCauseRef, CompositionIssueOccurrence> occurrences = [];
         Dictionary<CompositionIssueCauseRef, CompositionIssuePendingReason> pending = [];
         foreach (CompositionIssuePendingReason reason in transientReasons ?? [])
@@ -61,7 +65,8 @@ public static partial class CompositionIssueSnapshotProjector
                 new CompositionIssueReadinessTarget(blocker.NextAction, blocker.SubjectId));
         }
         return new CompositionIssueSnapshot(identity,
-            [.. OrderByCause(occurrences.Values, static occurrence => occurrence.OccurrenceId.Cause)],
+            [.. OrderByCause(occurrences.Values.Select(occurrence => Locate(occurrence, memoryLayout)),
+                static occurrence => occurrence.OccurrenceId.Cause)],
             [.. OrderByCause(pending.Values, static reason => reason.Cause)]);
     }
 
@@ -165,7 +170,8 @@ public static partial class CompositionIssueSnapshotProjector
             CompositionIssueNavigationTarget? target = origin?.Location?.SlotId is { } slot
                 ? new CompositionIssueSlotTarget(slot)
                 : origin is null && issue.OperationId is { } operation
-                    ? new CompositionIssueOperationTarget(operation) : null;
+                    ? new CompositionIssueOperationTarget(operation)
+                    : origin is not null ? new CompositionIssueOutputNameTokenTarget(origin.TokenId) : null;
             Add(occurrences, identity, origin?.Cause ?? reference, reference, issue.Severity,
                 new CompositionIssueNamingDetail(issue), locations, target);
         }

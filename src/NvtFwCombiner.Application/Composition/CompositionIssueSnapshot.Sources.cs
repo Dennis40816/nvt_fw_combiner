@@ -12,8 +12,12 @@ namespace NvtFwCombiner.Application.Composition;
 public abstract record CompositionIssueNavigationTarget;
 /// <summary>An input picker or input detail.</summary>
 public sealed record CompositionIssueSlotTarget(string SlotId) : CompositionIssueNavigationTarget;
+/// <summary>An authoring setting with an owner-published typed identity, independent of byte geometry.</summary>
+public abstract record CompositionIssueSettingsTarget : CompositionIssueNavigationTarget;
 /// <summary>An authored mapping row.</summary>
-public sealed record CompositionIssueMappingTarget(string MappingId) : CompositionIssueNavigationTarget;
+public sealed record CompositionIssueMappingTarget(string MappingId) : CompositionIssueSettingsTarget;
+/// <summary>An output naming token, identified by its owner's token key rather than display text.</summary>
+public sealed record CompositionIssueOutputNameTokenTarget(string TokenId) : CompositionIssueSettingsTarget;
 /// <summary>An owner-published operation.</summary>
 public sealed record CompositionIssueOperationTarget(string OperationId) : CompositionIssueNavigationTarget;
 /// <summary>The existing readiness owner's corrective action.</summary>

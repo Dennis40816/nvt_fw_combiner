@@ -105,5 +105,9 @@ public sealed partial class MemoryLayoutProjectorTests
         Assert.Null(inline.SourceSlotId);
         Assert.Equal("inline-map-input", inline.SourceSpaceId);
         Assert.Equal(MemorySelectionState.NotSelected, inline.Selection);
+        MemoryLayoutOutputWrite[] expectedWrites = [
+            new("file-map", new("output-image", new ByteRange(0, 4)), "file-map", "file-map-input", new ByteRange(0, 4), null),
+            new("inline-map", new("output-image", new ByteRange(4, 4)), null, "inline-map-input", new ByteRange(0, 4), null)];
+        Assert.Equal(expectedWrites, snapshot.OutputWrites.Values);
     }
 }
