@@ -2,7 +2,6 @@ using System.Text.Json;
 using System.Xml.Linq;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Templates;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Markup.Xaml.Styling;
@@ -64,95 +63,89 @@ public sealed partial class XamlControlStyleContractTests
         host.Capture($"nfc-memory-ctrlram-golden-{railWidth:F0}-{(useDarkTheme ? "dark" : "light")}-{(useTraditionalChinese ? "zh-tw" : "en")}");
     }
 
-    /// <summary>The live region card stacks its title, range, size and summary within the fixed 430 px rail.</summary>
+    /// <summary>Panel details keep complete range, size, source and preservation text in the production rail.</summary>
     [AvaloniaTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void MemoryCoverageRegionCardStacksRangeAtFixedRailWidth(
-        bool useDarkTheme)
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void OutputLayoutDetailsFitProductionRailAndOperateTechnicalDisclosure(
+        bool useDarkTheme, bool useTraditionalChinese)
     {
-        ThemeVariant theme = useDarkTheme ? ThemeVariant.Dark : ThemeVariant.Light;
-        var resources = new ResourceInclude(ProductionSharedTemplatesUri)
-        {
-            Source = ProductionSharedTemplatesUri,
-        };
-        Assert.True(resources.TryGetResource(
-            "MemoryCoverageRegionCardTemplate",
-            theme,
-            out object? templateResource));
-        IDataTemplate template = Assert.IsType<IDataTemplate>(templateResource, exactMatch: false);
-        var detail = new MemoryLayoutPreservationDetail(
+        ShellLanguage language = useTraditionalChinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
+        ShellTextResources text = ShellTextResources.For(language);
+        MemoryLayoutPreservationDetail detail = new(
             "diff-nf-0",
             blockIndex: 0,
             MemoryEndpointIdentity.NotApplicable,
             "postbuild-diffdlm",
             new ByteRange(0xB90, 0x870),
             new ByteRange(0x2DC90, 0x870));
-        var segment = new MemoryCoverageSegmentViewModel(
+        MemoryCoverageSegmentViewModel segment = new(
             "0x2D100-0x2E4FF",
-            "NF CtrlRAM with a deliberately long localized label",
+            useTraditionalChinese ? "NF CtrlRAM 刻意保留的完整繁體中文長來源名稱" : "NF CtrlRAM with a deliberately long localized label",
             "Canonical DiffDLM",
             MemoryCoverageFillRole.DiffDlm,
             20,
+            disposition: MemoryWorkflowDisposition.WillReplace,
             preservationDetails: [detail],
+            text: text,
+            rangeStart: 0x2D100,
+            rangeEndExclusive: 0x2E500,
             addressRangeLabel: "0x2D100-0x2E4FF",
-            lengthLabel: "len 0x1400");
-        var row = new ContentControl
+            lengthLabel: "len 0x1400",
+            addressSpaceId: "flash");
+        OutputLayoutPanelModel model = new([segment], text: text,
+            writeDisposition: MemoryWorkflowDisposition.WillReplace);
+        // The existing host insets the panel by 28 px on each side.
+        using OutputLayoutPanelTestHost host = new(model, width: 486, dark: useDarkTheme, language: language);
+        Assert.InRange(host.Panel.Bounds.Width, 429.5, 430.5);
+        Button row = host.Row("1");
+        Assert.True(row.Focus(NavigationMethod.Tab));
+        host.Key(Key.Right, PhysicalKey.ArrowRight);
+        Control body = OutputLayoutPanelTestHost.Body(row);
+        Assert.True(body.IsEffectivelyVisible);
+        string[] expected = [segment.AddressRangeLabel, "0x1400 (5 KiB)", segment.SourceLabel, segment.PreservationSummary];
+        foreach (string value in expected)
         {
-            Content = segment,
-            ContentTemplate = template,
-        };
-        var rail = new Border
+            Assert.NotEmpty(value);
+            TextBlock block = Assert.Single(body.GetVisualDescendants().OfType<TextBlock>(),
+                candidate => candidate.IsEffectivelyVisible && (candidate.Text == value));
+            AssertOutputLayoutTextComplete(block, body);
+        }
+        AssertVisibleTextDoesNotOverlap(body);
+
+        Button technical = host.Technical("1");
+        Control disclosure = OutputLayoutPanelTestHost.Body(technical);
+        Assert.False(disclosure.IsVisible);
+        Assert.True(technical.Focus(NavigationMethod.Tab));
+        host.Key(Key.Space, PhysicalKey.Space, " ");
+        Assert.True(disclosure.IsEffectivelyVisible);
+        Assert.True(technical.IsFocused);
+        DiffDlmPreservationDetailViewModel preserved = Assert.Single(segment.PreservationDetails);
+        string[] technicalValues = ["flash", segment.Detail, preserved.IcLabel, preserved.BlockLabel,
+            preserved.ArtifactRangeLabel, preserved.FlashRangeLabel, preserved.DispositionLabel];
+        foreach (string value in technicalValues)
         {
-            Width = 430,
-            Padding = new Thickness(18, 16, 20, 18),
-            Child = row,
-        };
-        var host = new Window
-        {
-            Width = 430,
-            RequestedThemeVariant = theme,
-            DataContext = new { Text = ShellTextResources.For(ShellLanguage.English) },
-            Content = rail,
-        };
-        host.Resources.MergedDictionaries.Add(resources);
-        var buttonStyles = new StyleInclude(ProductionButtonStylesUri)
-        {
-            Source = ProductionButtonStylesUri,
-        };
-        host.Styles.Add(buttonStyles);
+            Assert.NotEmpty(value);
+            Assert.Contains(disclosure.GetVisualDescendants().OfType<TextBlock>(),
+                candidate => candidate.IsEffectivelyVisible && (candidate.Text == value));
+        }
+        Assert.All(body.GetVisualDescendants().OfType<TextBlock>().Where(static block => block.IsEffectivelyVisible),
+            block => AssertOutputLayoutTextComplete(block, body));
+        AssertVisibleTextDoesNotOverlap(body);
+        AssertControlFitsWidth(body, host.Panel);
+        host.Key(Key.Space, PhysicalKey.Space, " ");
+        Assert.False(disclosure.IsVisible);
+        Assert.True(technical.IsFocused);
+    }
 
-        host.Measure(new Size(430, 1_000));
-        host.Arrange(new Rect(0, 0, 430, host.DesiredSize.Height));
-
-        TextBlock source = Assert.Single(
-            row.GetVisualDescendants().OfType<TextBlock>(),
-            candidate => candidate.Text == segment.DisplayTitle && candidate.Classes.Contains("bodyEmphasisText"));
-        TextBlock address = Assert.Single(
-            row.GetVisualDescendants().OfType<TextBlock>(),
-            candidate => candidate.Text == segment.AddressRangeLabel);
-        TextBlock length = Assert.Single(
-            row.GetVisualDescendants().OfType<TextBlock>(),
-            candidate => candidate.Text == segment.SizeValue);
-        TextBlock description = Assert.Single(
-            row.GetVisualDescendants().OfType<TextBlock>(),
-            candidate => candidate.Text == segment.PreservationSummary && candidate.Classes.Contains("memoryInfoDescription"));
-        Point sourceOrigin = Assert.IsType<Point>(source.TranslatePoint(default, row));
-        Point addressOrigin = Assert.IsType<Point>(address.TranslatePoint(default, row));
-        Point lengthOrigin = Assert.IsType<Point>(length.TranslatePoint(default, row));
-        Point descriptionOrigin = Assert.IsType<Point>(description.TranslatePoint(default, row));
-
-        Assert.True(addressOrigin.Y >= sourceOrigin.Y + source.Bounds.Height);
-        Assert.True(addressOrigin.X > sourceOrigin.X);
-        Assert.True(lengthOrigin.Y >= addressOrigin.Y + address.Bounds.Height);
-        Assert.Equal(addressOrigin.X, lengthOrigin.X, precision: 3);
-        Assert.True(descriptionOrigin.Y >= addressOrigin.Y + address.Bounds.Height);
-        AssertControlFitsWidth(source, row);
-        AssertControlFitsWidth(address, row);
-        AssertControlFitsWidth(length, row);
-        AssertControlFitsWidth(description, row);
-        Assert.Equal(ProductionButtonStylesUri, buttonStyles.Source);
-
+    /// <summary>Input groups keep the transparent inline disclosure, and the old coverage templates stay removed.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InputGroupInlineDisclosureKeepsTransparentSurface(bool useDarkTheme)
+    {
         var inlineDisclosure = new Expander
         {
             Classes = { "inlineDisclosure" },
@@ -162,7 +155,7 @@ public sealed partial class XamlControlStyleContractTests
         var disclosureHost = new Window
         {
             Width = 430,
-            RequestedThemeVariant = theme,
+            RequestedThemeVariant = useDarkTheme ? ThemeVariant.Dark : ThemeVariant.Light,
             Content = inlineDisclosure,
         };
         disclosureHost.Styles.Add(new StyleInclude(ProductionMainWindowStylesUri)
@@ -193,6 +186,19 @@ public sealed partial class XamlControlStyleContractTests
             "Expander.inlineDisclosure /template/ ToggleButton",
             mainWindowStyles,
             StringComparison.Ordinal);
+    }
+
+    private static void AssertOutputLayoutTextComplete(TextBlock block, Control body)
+    {
+        Assert.True(block.IsEffectivelyVisible);
+        Assert.True((block.Bounds.Width > 0) && (block.Bounds.Height > 0), block.Text);
+        Assert.NotEmpty(block.TextLayout.TextLines);
+        Assert.All(block.TextLayout.TextLines, static line => Assert.False(line.HasCollapsed));
+        Assert.InRange(block.TextLayout.WidthIncludingTrailingWhitespace, 1, block.Bounds.Width + 0.5);
+        Assert.InRange(block.TextLayout.Height, 1, block.Bounds.Height + 0.5);
+        AssertControlFitsWidth(block, body);
+        Point origin = Assert.IsType<Point>(block.TranslatePoint(default, body));
+        Assert.True((origin.Y >= -0.5) && (origin.Y + block.Bounds.Height <= body.Bounds.Height + 0.5), block.Text);
     }
 
     /// <summary>Loads the canonical CtrlRAM inputs through the shared inspection path.</summary>
