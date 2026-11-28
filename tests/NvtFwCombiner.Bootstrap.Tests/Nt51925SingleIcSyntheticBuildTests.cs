@@ -13,7 +13,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 public sealed class Nt51925SingleIcSyntheticBuildTests
 {
     /// <summary>Writes the declared Standard image from single-IC FWConfig: no official output to compare.</summary>
-    [Theory(DisplayName = "NT51925 single-IC Standard Merge Build: no official output to compare")]
+    [Theory]
     [InlineData(1, 0x30000, "nt51925-standard-merge-256k")]
     [InlineData(1, 0x40000, "nt51925-standard-merge-256k")]
     [InlineData(2, 0x30000, "nt51925-standard-merge-fw2-256k")]
@@ -63,7 +63,7 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
     }
 
     /// <summary>Runs the registered single-IC postbuild and commits its exact capacity: no official output to compare.</summary>
-    [Theory(DisplayName = "NT51925 single-IC CtrlRAM Replace Build: no official output to compare")]
+    [Theory]
     [InlineData(1, 0x30000, "nt51925-ctrlram-fw141-single-tp-work-192k")]
     [InlineData(1, 0x40000, "nt51925-ctrlram-fw141-single-full-flash-256k")]
     [InlineData(2, 0x30000, "nt51925-ctrlram-fw200-single-tp-work-192k")]
