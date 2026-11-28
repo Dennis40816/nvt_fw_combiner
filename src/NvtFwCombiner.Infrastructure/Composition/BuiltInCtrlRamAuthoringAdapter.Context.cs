@@ -92,12 +92,11 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                 tpFlashMap = commonFwSelection.TpFlashMap;
                 try
                 {
-                    int? reportedChipCount =
-                        baseFirmwareConfig is { ChipNumber: > 0 } reportedFirmwareConfig
-                            ? reportedFirmwareConfig.ChipNumber
-                            : null;
-                    commandPlan = postbuildProfile!.ResolvePlan(selection,
-                        reportedChipCount);
+                    if (!postbuildProfile!.TryResolvePlan(
+                            selection, baseFirmwareConfig, out commandPlan, out CompositionIssue? selectionIssue))
+                    {
+                        validationIssues.Add(selectionIssue!);
+                    }
                 }
                 catch (ArgumentException exception)
                 {
@@ -339,7 +338,9 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
         }
 
         return new CtrlRamReplaceRunContext(
-            selection,
+            commandPlan is { Profile.TopologySource: TopologySelectionSource.Derived } derivedPlan
+                ? IcNumberSelection.FromToken(derivedPlan.Selector.Token)
+                : selection,
             firmwareVersionEdit,
             basePath,
             baseBytes,

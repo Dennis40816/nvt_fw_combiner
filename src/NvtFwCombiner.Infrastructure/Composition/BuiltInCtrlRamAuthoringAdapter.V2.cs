@@ -62,6 +62,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             return false;
         }
 
+        // The map-input contract uses Requested; its count is projected from the admitted plan.
         V2CompositionPlanCompileResult compile = CompileCtrlRamV2(
             context,
             route,
@@ -69,7 +70,9 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                 context.CommandPlan.TopologyCount,
                 context.CommandPlan.Selector.Token,
                 TopologySelectionSource.Requested,
-                "ic-number"),
+                context.PostbuildProfile.TopologySource == TopologySelectionSource.Derived
+                    ? "base-fwconfig.chip-number"
+                    : "ic-number"),
             reference);
         if (!compile.IsCompiled)
         {
