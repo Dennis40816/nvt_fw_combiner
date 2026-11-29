@@ -160,9 +160,7 @@ public static partial class CompositionIssueSnapshotProjector
         {
             return;
         }
-        if (naming.OutputNaming?.Admission is { } admission &&
-            (admission.RouteId != identity.RouteId || admission.AuthoringRevision != identity.Revision.Value ||
-             admission.ResolutionToken != identity.Publication?.Value))
+        if (!MatchesNamingScope(identity, naming))
         {
             throw new ArgumentException("Output naming issues must match the snapshot scope.", nameof(naming));
         }
@@ -188,6 +186,14 @@ public static partial class CompositionIssueSnapshotProjector
             Add(occurrences, identity, origin?.Cause ?? reference, reference, issue.Severity,
                 new CompositionIssueNamingDetail(issue), locations, target);
         }
+    }
+
+    /// <summary>Whether a recorded naming admission belongs to this scope; a name without one has no scope to compare.</summary>
+    internal static bool MatchesNamingScope(CompositionIssueSnapshotIdentity identity, CompositionOutputNamePreview naming)
+    {
+        return naming.OutputNaming?.Admission is not { } admission ||
+            (admission.RouteId == identity.RouteId && admission.AuthoringRevision == identity.Revision.Value &&
+             admission.ResolutionToken == identity.Publication?.Value);
     }
 
     private static void AddSystem(
