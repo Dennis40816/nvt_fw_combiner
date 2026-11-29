@@ -186,19 +186,6 @@
             "ic-count": 1,
             "reference-base.length": 262144
           }
-        },
-        {
-          "file": "ic/nt51917.yaml",
-          "binding": "nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k",
-          "layout": "nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash",
-          "rule": "standard-merge",
-          "plan": "standard-merge-for-nt51919-standard-merge-256k",
-          "facts": {
-            "tp-input": "present",
-            "dp-input": "present",
-            "ic-count": 1,
-            "reference-base.length": 262144
-          }
         }
       ],
       "ic-count-variant": "selector-free"
@@ -1125,19 +1112,6 @@
       "workflow": "standard-merge",
       "routeId": "route-7-nt51927-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k",
       "selections": [
-        {
-          "file": "ic/nt51927.yaml",
-          "binding": "nt51917-standard-merge-gen-flash-alias@nt51927-standard-merge-256k",
-          "layout": "nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias",
-          "rule": "standard-merge",
-          "plan": "standard-merge-for-nt51919-standard-merge-256k",
-          "facts": {
-            "tp-input": "present",
-            "dp-input": "present",
-            "ic-count": 1,
-            "reference-base.length": 262144
-          }
-        },
         {
           "file": "ic/nt51927.yaml",
           "binding": "nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k",
@@ -2499,19 +2473,6 @@
         },
         {
           "file": "ic/nt51917.yaml",
-          "binding": "nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k",
-          "layout": "nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash",
-          "rule": "standard-merge",
-          "plan": "standard-merge-for-nt51919-standard-merge-256k",
-          "facts": {
-            "tp-input": "present",
-            "dp-input": "present",
-            "ic-count": 1,
-            "reference-base.length": 262144
-          }
-        },
-        {
-          "file": "ic/nt51917.yaml",
           "binding": "general-replace@nt51927-ctrlram-fw132-twochip-full-flash",
           "layout": "nt51927-ctrlram-fw132-twochip-full-flash-general-replace",
           "rule": "general-replace",
@@ -3178,8 +3139,8 @@
       "selections": [
         {
           "file": "ic/nt51927.yaml",
-          "binding": "nt51917-standard-merge-gen-flash-alias@nt51927-standard-merge-256k",
-          "layout": "nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias",
+          "binding": "nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k",
+          "layout": "nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash",
           "rule": "standard-merge",
           "plan": "standard-merge-for-nt51919-standard-merge-256k",
           "facts": {
@@ -3198,19 +3159,6 @@
       "workflow": "New map / read-only regions, DP version, checks, steps",
       "expected": "expected:NT51927:new-map",
       "selections": [
-        {
-          "file": "ic/nt51927.yaml",
-          "binding": "nt51917-standard-merge-gen-flash-alias@nt51927-standard-merge-256k",
-          "layout": "nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias",
-          "rule": "standard-merge",
-          "plan": "standard-merge-for-nt51919-standard-merge-256k",
-          "facts": {
-            "tp-input": "present",
-            "dp-input": "present",
-            "ic-count": 1,
-            "reference-base.length": 262144
-          }
-        },
         {
           "file": "ic/nt51927.yaml",
           "binding": "nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k",
@@ -4380,32 +4328,10 @@
       "ic-count": 1
     },
     {
-      "id": "selection-842a9b823466",
-      "route": "c-58eb69d9403b",
-      "ic": "NT51927",
-      "file": "ic/nt51927.yaml",
-      "binding": "nt51917-standard-merge-gen-flash-alias@nt51927-standard-merge-256k",
-      "layout": "nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias",
-      "rule": "standard-merge",
-      "plan": "standard-merge-for-nt51919-standard-merge-256k",
-      "ic-count": 1
-    },
-    {
       "id": "selection-86ff5df0664f",
       "route": "c-58eb69d9403b",
       "ic": "NT51927",
       "file": "ic/nt51927.yaml",
-      "binding": "nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k",
-      "layout": "nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash",
-      "rule": "standard-merge",
-      "plan": "standard-merge-for-nt51919-standard-merge-256k",
-      "ic-count": 1
-    },
-    {
-      "id": "selection-ca5bc851844c",
-      "route": "c-9a51bc834321",
-      "ic": "NT51917",
-      "file": "ic/nt51917.yaml",
       "binding": "nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k",
       "layout": "nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash",
       "rule": "standard-merge",
