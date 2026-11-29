@@ -152,8 +152,8 @@ internal sealed partial class MainWindowViewModel
             language,
             new CompositionRunStateBindings(
                 () => Text,
-                GetWorkflowSelectedIc,
-                GetWorkflowSelectedNumber,
+                () => WorkflowSession.SelectedIc,
+                () => WorkflowSession.SelectedNumber,
                 GetDisplayedRunOwner,
                 () => Merge.RunStates.Concat(Replace.RunStates),
                 () => WorkflowSession.DeviceContextRefreshSummary,
@@ -162,7 +162,8 @@ internal sealed partial class MainWindowViewModel
                 TryShowBuildCompleted,
                 BuildResult.RetainLatestCommittedOutput,
                 () => RefreshCommandState(),
-                NotifyShellRunStateChanged));
+                NotifyShellRunStateChanged,
+                () => WorkflowSession.SelectedFileChanges));
         RunSession.PropertyChanged += RunSession_OnPropertyChanged;
         MessageCenter = new MessageCenterViewModel(
             () => Text,

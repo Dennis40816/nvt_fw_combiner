@@ -21,7 +21,8 @@ internal sealed partial class ReplacePresentationViewModel
         CtrlRamAuthoringDraftState? ctrlRamFirmwareVersionEdit = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
-        return RunBuildReplaceAsync(outputPath, ctrlRamFirmwareVersionEdit);
+        return RunReplaceAsync(
+            build: true, outputPath, ctrlRamFirmwareVersionEdit, outputPathUsesAutomaticName: false);
     }
 
     private async Task RequestBuildFromCommandAsync()
@@ -187,14 +188,6 @@ internal sealed partial class ReplacePresentationViewModel
     {
         return RunReplaceAsync(
             build: false, outputPath: null, ctrlRamFirmwareVersionEdit: null, outputPathUsesAutomaticName: false);
-    }
-
-    private Task RunBuildReplaceAsync(
-        string? outputPath,
-        CtrlRamAuthoringDraftState? ctrlRamFirmwareVersionEdit)
-    {
-        return RunReplaceAsync(
-            build: true, outputPath, ctrlRamFirmwareVersionEdit, outputPathUsesAutomaticName: false);
     }
 
     private bool CanRunReplace()

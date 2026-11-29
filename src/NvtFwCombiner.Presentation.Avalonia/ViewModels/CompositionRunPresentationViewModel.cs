@@ -230,6 +230,7 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
         CompositionRunProgressFeed? progress = null;
         Task progressObservation = Task.CompletedTask;
         CompositionRunResult? completedResult = null;
+        SelectedFileChangeAttempt? selectedInputs = build ? _stateBindings.SelectedFileChanges?.Invoke().Capture(context) : null;
         try
         {
             progress = new CompositionRunProgressFeed();
@@ -260,6 +261,11 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
         catch (CompositionPreRunRefusalException exception)
         {
             string action = build ? "Build" : "Preview";
+            // Clear first: clearing resets the run result, and the refusal must stay visible.
+            if (CanPublish(attempt) && _stateBindings.SelectedFileChanges is { } selectedFileChanges)
+            {
+                await selectedFileChanges().ApplyAsync(selectedInputs, exception.Issues, () => CanPublish(attempt));
+            }
             if (CanPublish(attempt))
             {
                 context.Owner.Publish(new UiRunResultViewModel(

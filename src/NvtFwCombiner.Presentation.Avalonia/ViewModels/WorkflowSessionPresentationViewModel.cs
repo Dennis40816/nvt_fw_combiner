@@ -7,6 +7,8 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 /// <summary>Owns shared workflow-context and selected-firmware prompt presentation.</summary>
 internal sealed partial class WorkflowSessionPresentationViewModel : ObservableObject
 {
+    internal SelectedFileChangePresentation SelectedFileChanges { get; }
+
     private readonly PresentationCompositionServices _compositionServices;
     private readonly Action<WorkflowContextSelection> _applyWorkflowContext;
     private readonly MergePresentationViewModel _merge;
@@ -50,6 +52,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel : ObservableO
         DismissFirmwareIcMismatchCommand = new RelayCommand(DismissFirmwareIcMismatch);
         AcceptFirmwareNumberMismatchCommand = new RelayCommand(AcceptFirmwareNumberMismatch);
         DismissFirmwareNumberMismatchCommand = new RelayCommand(DismissFirmwareNumberMismatch);
+        SelectedFileChanges = new SelectedFileChangePresentation(this, InspectionSlots, textProvider, showToast);
         ClearSlotFileCommand = new AsyncRelayCommand<string>(ClearSlotFileFromCommandAsync);
     }
 
@@ -61,7 +64,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel : ObservableO
 
     internal bool IsRefreshingFirmwareInspectionContext { get; set; }
 
-    private WorkflowInspectionContext? ActiveInspectionContext =>
+    internal WorkflowInspectionContext? ActiveInspectionContext =>
         _stateBindings.SelectedPage() switch
         {
             ShellPage.Merge => InspectionContext(WorkflowInspectionOwner.Merge),
@@ -89,7 +92,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel : ObservableO
 
     private IEnumerable<FirmwareSlotViewModel> AbMergeSlots => _merge.AbMergeSlots;
 
-    private IReadOnlyDictionary<string, string> AbMergeAddressSpaceBySlotId =>
+    internal IReadOnlyDictionary<string, string> AbMergeAddressSpaceBySlotId =>
         _merge.AbMergeAddressSpaceBySlotId;
 
     internal void ApplyLanguageChanged()
