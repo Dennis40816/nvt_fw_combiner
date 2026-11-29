@@ -1,5 +1,4 @@
 # NFC 1.3.0 g.1 IC source. No firmware execution or byte-parity claim.
-# Shared records. Includes select named records; no override or deep merge.
 schema-version: 1
 part: "nt51950.facts"
 fact-sets:
@@ -149,30 +148,6 @@ fact-sets:
         access: "hidden"
         origin: "map"
       -
-        id: "slice-invocation-ab-header-crc-may-read-a-bank-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x0"
-        end: "0x80000"
-        origin: "operation"
-      -
-        id: "slice-invocation-ab-header-crc-may-write-a-dp-after-tp-offset78080bytes-length4bytes-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x4A100"
-        end: "0x4A104"
-        origin: "operation"
-      -
-        id: "slice-invocation-ab-header-crc-may-write-a-dp-after-tp-offset78096bytes-length4bytes-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x4A110"
-        end: "0x4A114"
-        origin: "operation"
-      -
-        id: "slice-invocation-ab-header-crc-may-write-a-dp-after-tp-offset78128bytes-length4bytes-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x4A130"
-        end: "0x4A134"
-        origin: "operation"
-      -
         id: "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work"
         space: "ab-combiner-work"
         start: "0x0"
@@ -216,9 +191,6 @@ fact-sets:
         origin: "operation"
     integrity:
       -
-        id: "ab-header-crc"
-        run: "ab-header-crc-for-nt51950-ab-merge-1024k-ab-merge-banks"
-      -
         id: "nt51950-ab-combiner"
         run: "nt51950-ab-combiner-for-nt51950-ab-merge-1024k-ab-merge-banks"
     extents:
@@ -248,25 +220,7 @@ fact-sets:
         required: true
   -
     id: "shared-regions-and-inputs-and-integrity-source"
-    regions:
-      -
-        id: "slice-invocation-ab-header-crc-stage-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x0"
-        end: "0x80000"
-        origin: "operation"
-      -
-        id: "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image"
-        space: "output-image"
-        start: "0x0"
-        end: "0x40000"
-        origin: "operation"
-      -
-        id: "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"
-        space: "output-image"
-        start: "0x40000"
-        end: "0x80000"
-        origin: "operation"
+    regions: []
     inputs:
       -
         id: "tp-a-input"
@@ -589,12 +543,6 @@ fact-sets:
         access: "hidden"
         origin: "map"
       -
-        id: "slice-invocation-ab-header-crc-may-read-ab-image-offset0bytes-length524288bytes-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x0"
-        end: "0x80000"
-        origin: "operation"
-      -
         id: "slice-invocation-nt51950-ab-combiner-may-read-ab-image-offset0bytes-length524288bytes-ab-combiner-work"
         space: "ab-combiner-work"
         start: "0x0"
@@ -646,9 +594,6 @@ fact-sets:
         container-sizes: ["0x100000"]
     integrity:
       -
-        id: "ab-header-crc"
-        run: "ab-header-crc-for-nt51950-ab-desay-single-1024k"
-      -
         id: "nt51950-ab-combiner"
         run: "nt51950-ab-combiner-for-nt51951-ab-desay-1024k"
   -
@@ -684,24 +629,6 @@ fact-sets:
         parent: "b-bank"
         access: "explicit"
         origin: "map"
-      -
-        id: "slice-invocation-ab-header-crc-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x4A100"
-        end: "0x4A104"
-        origin: "operation"
-      -
-        id: "slice-invocation-ab-header-crc-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x4A110"
-        end: "0x4A114"
-        origin: "operation"
-      -
-        id: "slice-invocation-ab-header-crc-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x4A130"
-        end: "0x4A134"
-        origin: "operation"
       -
         id: "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work"
         space: "ab-combiner-work"
@@ -924,21 +851,12 @@ fact-sets:
         access: "hidden"
         origin: "map"
       -
-        id: "slice-invocation-ab-header-crc-may-read-ab-image-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x0"
-        end: "0x80000"
-        origin: "operation"
-      -
         id: "slice-invocation-nt51950-ab-combiner-may-read-ab-image-ab-combiner-work"
         space: "ab-combiner-work"
         start: "0x0"
         end: "0x80000"
         origin: "operation"
     integrity:
-      -
-        id: "ab-header-crc"
-        run: "ab-header-crc-for-nt51950-ab-merge-512k-ab-merge-banks"
       -
         id: "nt51950-ab-combiner"
         run: "nt51950-ab-combiner-for-nt51950-ab-merge-512k-ab-merge-banks"
@@ -1228,36 +1146,6 @@ fact-sets:
         end: "0x33B10"
         origin: "operation"
       -
-        id: "slice-invocation-nt51950-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        space: "reference-base"
-        start: "0x33200"
-        end: "0x34600"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51950-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x0"
-        end: "0x1400"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51950-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x0"
-        end: "0x910"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51950-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x0"
-        end: "0x910"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51950-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x0"
-        end: "0x910"
-        origin: "operation"
-      -
         id: "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram"
         space: "postbuild-normal-ctrlram"
         start: "0x0"
@@ -1317,31 +1205,12 @@ fact-sets:
         start: "0x2D30C"
         end: "0x2D50C"
         origin: "operation"
-      -
-        id: "slice-invocation-nt51950-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x0"
-        end: "0x1400"
-        origin: "operation"
-    inputs:
-      -
-        id: "diffdlm-input"
-        kind: "ctrlram-source"
-        required: false
-        min-length: "0x1400"
-        too-short: "reject"
-        too-long: "coverage-warning"
-        count:
-          min: 0
-          max: 1
+    inputs: []
     integrity:
       -
         id: "nt51950-fw1x-cascade-combiner"
         run: "nt51950-fw1x-cascade-combiner-for-nt51950-ctrlram-fw1x-cascade-tp-work"
-    extents:
-      -
-        id: "postbuild-diffdlm-length"
-        length: "0x1400"
+    extents: []
   -
     id: "shared-fields-version-info"
     fields:
@@ -2040,5 +1909,18 @@ fact-sets:
       -
         id: "header-crc"
         kind: "unknown"
-        reason: "Standard Merge preserves existing integrity; no recalculation contract is declared in this profile."
+        reason: "Header/CRC coverage and algorithm are not declared by the built-in profiles or Legacy Combiner catalog. Declared processor stages retain their separate integrity and write-range contracts."
         write-locations: []
+  -
+    id: "shared-regions-postbuild-nf-ctrlram"
+    regions:
+      -
+        id: "postbuild-nf-ctrlram-bytes"
+        space: "postbuild-nf-ctrlram"
+        start: "0x0"
+        end: "0x2A10"
+        origin: "operation"
+    fields: []
+    inputs: []
+    integrity: []
+    checks: []

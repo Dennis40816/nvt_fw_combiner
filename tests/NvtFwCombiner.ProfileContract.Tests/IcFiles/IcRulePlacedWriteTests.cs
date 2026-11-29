@@ -30,6 +30,14 @@ public sealed class IcRulePlacedWriteTests
 
         CompositionOperation processor = Assert.Single(compiled.Plan.OrderedOperations,
             static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor);
+        // profiles/built-in/*-ctrlram-replace-candidate/profiles/*-cascade.json
+        // declares stagedArtifactBindings: [] for these five product profiles.
+        // V2 runtime Replace projects DiffDLM from output-image, preserving the
+        // reference-owned Diff NF tails without a separate complete-file artifact.
+        Assert.Empty(processor.ExternalProcessorInvocation!.StagedArtifactBindings);
+        _ = Assert.Single(compiled.Plan.Initializations);
+        Assert.DoesNotContain(compiled.Plan.AddressSpaces,
+            static space => space.AddressSpaceId == "postbuild-diffdlm");
         ByteRange mapped = request.Mappings[0].TargetRange;
         Assert.Contains(processor.DeclaredWriteRanges, range => range.Contains(policy.ResolvedProcessorAuthority));
         Assert.Contains(processor.DeclaredWriteRanges, range => range.Contains(mapped));

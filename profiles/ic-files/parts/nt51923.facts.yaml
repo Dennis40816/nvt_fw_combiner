@@ -563,7 +563,7 @@ fact-sets:
       -
         id: "header-crc"
         kind: "unknown"
-        reason: "Standard Merge preserves existing integrity; no recalculation contract is declared in this profile."
+        reason: "Header/CRC coverage and algorithm are not declared by the built-in profiles or Legacy Combiner catalog. Declared processor stages retain their separate integrity and write-range contracts."
         write-locations:
           -
             space: "output-image"

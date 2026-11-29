@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
@@ -16,9 +17,18 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             sourceRoot,
             version,
             includeManagedLauncher: includeManagedLauncher,
-            managedLauncherBytes: useStandaloneLauncherProbe
-                ? File.ReadAllBytes(Path.Combine(Environment.SystemDirectory, "where.exe"))
-                : null);
+            managedLauncherBytes: useStandaloneLauncherProbe ? WindowlessLauncherProbeBytes() : null);
+    }
+
+    // A real Bootstrap is a GUI process and starts this file without hiding a console,
+    // so a console stand-in would open a terminal on the desktop of whoever runs the tests.
+    private static byte[] WindowlessLauncherProbeBytes()
+    {
+        byte[] bytes = File.ReadAllBytes(Path.Combine(Environment.SystemDirectory, "where.exe"));
+        // PE header offset, then the optional header Subsystem field: 2 is the GUI subsystem.
+        int subsystem = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(0x3C)) + 0x5C;
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(subsystem), 2);
+        return bytes;
     }
 
     /// <summary>An ordinary update cannot bootstrap a missing managed root before custody exists.</summary>

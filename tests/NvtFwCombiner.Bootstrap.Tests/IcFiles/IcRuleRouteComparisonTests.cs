@@ -465,13 +465,13 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output)
             {
                 LegacyCombinerBlockArgument block = command.Blocks[blockIndex];
                 string blockPath = $"{path}.blocks[{blockIndex}]";
-                expected.Add(new NeutralValue(blockPath + ".id", block.BlockId));
                 expected.Add(new NeutralValue(blockPath + ".sourceSpace", block.SourceKind ==
                     LegacyCombinerBlockSourceKind.FirmwareImage
                     ? CompositionAddressSpaceIds.OutputImage
                     : block.StagedArtifactId ?? throw new InvalidDataException(
                         "Nonfirmware block lacks a declared staged artifact ID.")));
                 expected.Add(new NeutralValue(blockPath + ".sourceOffset", block.SourceOffset.ToString(CultureInfo.InvariantCulture)));
+                expected.Add(new NeutralValue(blockPath + ".sourceLength", block.FirmwareRange.Length.ToString(CultureInfo.InvariantCulture)));
                 expected.Add(new NeutralValue(blockPath + ".targetSpace", CompositionAddressSpaceIds.OutputImage));
                 expected.Add(new NeutralValue(blockPath + ".target", block.FirmwareRange.ToString()));
             }
@@ -490,10 +490,11 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output)
             {
                 IcStep block = command.Blocks[blockIndex];
                 string blockPath = $"{path}.blocks[{blockIndex}]";
-                actual.Add(new NeutralValue(blockPath + ".id", block.Id));
                 actual.Add(new NeutralValue(blockPath + ".sourceSpace", block.From!.Space));
                 actual.Add(new NeutralValue(blockPath + ".sourceOffset",
                     IcRuleRanges.Resolve(layout, block.From!).Range.Start.ToString(CultureInfo.InvariantCulture)));
+                actual.Add(new NeutralValue(blockPath + ".sourceLength",
+                    IcRuleRanges.Resolve(layout, block.From!).Range.Length.ToString(CultureInfo.InvariantCulture)));
                 actual.Add(new NeutralValue(blockPath + ".targetSpace", block.To!.Space));
                 actual.Add(new NeutralValue(blockPath + ".target", IcRuleRanges.Resolve(layout, block.To!).Range.ToString()));
             }

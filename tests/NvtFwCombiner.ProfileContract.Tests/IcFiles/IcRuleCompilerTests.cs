@@ -41,7 +41,11 @@ public sealed class IcRuleCompilerTests
                 Assert.Equal("synthetic-processor", operation.ExternalProcessorInvocation!.ProcessorId);
                 Assert.Equal("synthetic-binding", operation.ExternalProcessorInvocation.ToolBindingId);
                 Assert.Equal("synthetic", operation.ExternalProcessorInvocation.ProtocolPlan!.ProtocolId);
+                // nt51926-ctrlram-replace-fw141-runtime-single.json declares no stagedArtifactBindings;
+                // optional StagedFile artifact IDs do not create staging workspaces.
+                Assert.Empty(operation.ExternalProcessorInvocation.StagedArtifactBindings);
             });
+        _ = Assert.Single(compiled.Plan.Initializations);
     }
 
     /// <summary>Verifies processor write authority includes mapped bytes and excludes unmapped CtrlRAM bytes.</summary>

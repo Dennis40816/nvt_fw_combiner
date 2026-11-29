@@ -1,0 +1,148 @@
+// Copyright (c) 2026 MSP/FW3. All rights reserved.
+
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Infrastructure.ExternalTools;
+using NvtFwCombiner.TestSupport;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>Uses the existing engine, staged processor host and approved full-output difference contracts.</summary>
+public sealed partial class IcRuleGoldenExecutionTests
+{
+    /// <summary>Complete comparison rejects a change at either end without printing the differing bytes.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void CompleteComparisonRejectsChangesAtEitherEnd(int offset)
+    {
+        byte[] expected = [0x11, 0x22, 0x33];
+        byte[] actual = [.. expected];
+        actual[offset] ^= 0xFF;
+
+        Xunit.Sdk.XunitException error = Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => AssertSameBytes(expected, actual));
+
+        Assert.Contains($"output-image offset=0x{offset:X}, length=0x1", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>A matching prefix cannot hide a missing final byte.</summary>
+    [Fact]
+    public void CompleteComparisonRejectsMissingTail()
+    {
+        byte[] expected = [0x11, 0x22, 0x33];
+        byte[] actual = [0x11, 0x22];
+
+        Xunit.Sdk.XunitException error = Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => AssertSameBytes(expected, actual));
+
+        Assert.Contains("output-image offset=0x2, length=0x1", error.Message, StringComparison.Ordinal);
+    }
+
+    private static async Task<CompositionExecutionResult> ExecutePlanAsync(
+        CompositionPlan plan, Dictionary<string, byte[]> inputs, JsonElement goldenCase, string runId)
+    {
+        if (!plan.OrderedOperations.Any(static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor))
+        {
+            return CompositionEngine.Execute(plan, new CompositionExecutionInput(inputs));
+        }
+
+        ExternalProcessorEnvironmentLease lease = ExternalProcessorEnvironmentTestSupport.AcquireCurrent();
+        IExternalProcessor processor = Assert.IsType<IExternalProcessor>(lease.Processor, exactMatch: false);
+        return await CompositionEngine.ExecuteAsync(plan, new CompositionExecutionInput(inputs),
+            async (operation, bytes, stagedSources, stagedArtifacts, cancellationToken) =>
+            {
+                Assert.True(ExternalProcessorEnvironmentTestSupport.IsCurrent(lease.Generation));
+                ExternalProcessorInvocation invocation = Assert.IsType<ExternalProcessorInvocation>(operation.ExternalProcessorInvocation);
+                int? count = goldenCase.TryGetProperty("icCount", out JsonElement declaredCount)
+                    ? declaredCount.GetInt32() : null;
+                ExternalProcessorResult result = await processor.TransformAsync(new ExternalProcessorRequest(
+                    runId, invocation.ProcessorId, invocation.ToolBindingId, bytes,
+                    invocation.AllowedWriteRanges, stagedSources: stagedSources, stagedArtifacts: stagedArtifacts,
+                    resolvedIcCount: count, protocolPlan: invocation.ProtocolPlan), cancellationToken);
+                Assert.NotEmpty(result.ExecutedCommands);
+                return result.Succeeded ? CompositionExternalProcessorResult.Success(result.OutputBytes)
+                    : CompositionExternalProcessorResult.Failed(result.Issues);
+            }, TestContext.Current.CancellationToken);
+    }
+
+    private static void AssertGoldenContract(JsonElement goldenCase, JsonElement? expectedView, ReadOnlySpan<byte> actual)
+    {
+        JsonElement expectedArtifact = Assert.Single(goldenCase.GetProperty("artifacts").EnumerateArray(),
+            static artifact => artifact.GetProperty("role").GetString() == "expected");
+        byte[] completeExpected = ReadArtifact(goldenCase, expectedArtifact.GetProperty("artifactId").GetString()!);
+        if (expectedView is { } view)
+        {
+            Assert.Equal(expectedArtifact.GetProperty("artifactId").GetString(), view.GetProperty("artifactId").GetString());
+            int start = view.GetProperty("start").GetInt32();
+            int length = view.GetProperty("length").GetInt32();
+            ReadOnlySpan<byte> expected = completeExpected.AsSpan(start, length);
+            Assert.Equal(view.GetProperty("sha256").GetString(), Hash(expected));
+            Assert.Equal(0, start);
+            // Project only the already-certified route expectedView. The existing full-output
+            // comparator then checks the complete declared TP output, never a padded candidate.
+            JsonObject projection = Assert.IsType<JsonObject>(JsonNode.Parse(goldenCase.GetRawText()));
+            JsonArray artifacts = Assert.IsType<JsonArray>(projection["artifacts"]);
+            JsonNode projectedExpected = Assert.IsType<JsonNode>(Assert.Single(artifacts,
+                static artifact => artifact?["role"]?.GetValue<string>() == "expected"), exactMatch: false);
+            projectedExpected["size"] = length;
+            projectedExpected["sha256"] = view.GetProperty("sha256").GetString();
+            using JsonDocument contract = JsonDocument.Parse(projection.ToJsonString());
+            _ = CanonicalGoldenTestData.AssertAllowedByteDifferences(contract.RootElement, expected, actual);
+            return;
+        }
+
+        CanonicalGoldenTestDisposition disposition = CanonicalGoldenTestData.TestDisposition(goldenCase);
+        if (disposition.Kind == CanonicalGoldenTestDispositionKind.DirectFullOutput)
+        {
+            AssertSameBytes(completeExpected, actual);
+            return;
+        }
+
+        CanonicalGoldenDifferenceResult differences =
+            CanonicalGoldenTestData.AssertAllowedByteDifferences(goldenCase, completeExpected, actual);
+        string property = goldenCase.GetProperty("testDisposition").GetProperty("differenceContractProperty").GetString()!;
+        JsonElement bounds = goldenCase.GetProperty(property);
+        if (bounds.TryGetProperty("differenceCounts", out JsonElement counts) &&
+            counts.TryGetProperty("ownerToV2", out JsonElement exactCount))
+        {
+            Assert.Equal(exactCount.GetInt64(), differences.DifferenceCount);
+        }
+        if (bounds.TryGetProperty("v2OutputSha256", out JsonElement actualHash))
+        {
+            Assert.True(StringComparer.Ordinal.Equals(actualHash.GetString(), Hash(actual)),
+                DifferenceSummary(completeExpected, actual));
+        }
+    }
+
+    private static void AssertSameBytes(ReadOnlySpan<byte> expected, ReadOnlySpan<byte> actual)
+    {
+        Assert.True(expected.SequenceEqual(actual), DifferenceSummary(expected, actual));
+        Assert.True(StringComparer.Ordinal.Equals(Hash(expected), Hash(actual)), DifferenceSummary(expected, actual));
+    }
+
+    private static string DifferenceSummary(ReadOnlySpan<byte> expected, ReadOnlySpan<byte> actual)
+    {
+        int commonLength = Math.Min(expected.Length, actual.Length);
+        int offset = 0;
+        while (offset < commonLength && expected[offset] == actual[offset])
+        {
+            offset++;
+        }
+        int end = offset;
+        while (end < commonLength && expected[end] != actual[end])
+        {
+            end++;
+        }
+
+        int length = offset == commonLength ? Math.Abs(expected.Length - actual.Length) : end - offset;
+        return $"output-image offset=0x{offset:X}, length=0x{length:X}";
+    }
+
+    private static string Hash(ReadOnlySpan<byte> bytes)
+    {
+        return Convert.ToHexStringLower(SHA256.HashData(bytes));
+    }
+}

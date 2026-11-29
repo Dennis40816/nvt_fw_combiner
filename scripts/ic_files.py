@@ -599,10 +599,16 @@ def replace_all(changes: dict[Path, tuple[bytes | None, bytes]]) -> None:
 def format_tree(root: Path, config_path: Path, check: bool) -> int:
     try:
         return _format_tree(root, config_path, check)
-    except KeyError as error:
-        raise FormatError(config_path, 1, f"missing required key {error}") from error
     except RecursionError as error:
         raise FormatError(root, 1, "input nesting exceeds the supported depth") from error
+
+
+def required_key(document: dict[str, Any], name: str, path: Path) -> Any:
+    """Locate missing document members without concealing internal lookup failures."""
+    try:
+        return document[name]
+    except KeyError as error:
+        raise FormatError(path, 1, f"missing required key {name!r}") from error
 
 
 def _format_tree(root: Path, config_path: Path, check: bool) -> int:
@@ -610,22 +616,24 @@ def _format_tree(root: Path, config_path: Path, check: bool) -> int:
     if not root.is_dir():
         raise FormatError(root, 1, "root must be an existing directory")
     config = read_json(config_path)
-    version = config["loaderSemanticVersion"]
+    version = required_key(config, "loaderSemanticVersion", config_path)
     if not isinstance(version, str) or not version or "\n" in version or "\r" in version:
         raise FormatError(config_path, 1, "loaderSemanticVersion must be one nonempty line")
     schemas = Schemas(root / "schema")
     sources: list[Source] = []
-    override = config["override"]
-    for kind, policy in [*config["kinds"].items(), ("override", override)]:
-        folder = root / policy["folder"]
+    override = required_key(config, "override", config_path)
+    kinds = required_key(config, "kinds", config_path)
+    local_fields = required_key(config, "localIdFields", config_path)
+    for kind, policy in [*kinds.items(), ("override", override)]:
+        folder = root / required_key(policy, "folder", config_path)
         if not folder.resolve().is_relative_to(root):
             raise FormatError(folder, 1, "source folder escapes root")
         files = sorted([*folder.rglob("*.yaml"), *folder.rglob("*.yml")])
         if not files:
             continue
-        schema_path = (root / "schema" / policy["schema"]).resolve()
+        schema_path = (root / "schema" / required_key(policy, "schema", config_path)).resolve()
         schema = (
-            override["fallbackSchema"]
+            required_key(override, "fallbackSchema", config_path)
             if kind == "override" and not schema_path.exists()
             else schemas.load(schema_path)
         )
@@ -638,13 +646,13 @@ def _format_tree(root: Path, config_path: Path, check: bool) -> int:
                 raise FormatError(relative, 1, "source document must be a mapping")
             try:
                 schemas.order(document.root, schema, schema_path, relative)
-            except (KeyError, RecursionError) as error:
+            except RecursionError as error:
                 raise FormatError(relative, document.root.line, f"malformed source or schema: {error}") from error
             sources.append(Source(path, relative, kind, policy, document))
     if not any(source.kind != "override" for source in sources):
         raise FormatError(root, 1, "no IC source files found")
     sources.sort(key=lambda source: source.relative)
-    identities = source_index(sources, config["localIdFields"])
+    identities = source_index(sources, local_fields)
     find_uses(sources, identities)
     by_path = {source.relative: source for source in sources}
     canonical = {source.relative: source.document.render() for source in sources}
@@ -655,15 +663,19 @@ def _format_tree(root: Path, config_path: Path, check: bool) -> int:
         if canonical[source.relative] != source.document.raw:
             reasons[source.relative] = ["layout"]
         if source.kind == "override":
-            base = source.document.root.value.get(override["baseField"])
+            base_field = required_key(override, "baseField", config_path)
+            ic_field = required_key(override, "icField", config_path)
+            ic_namespace = required_key(override, "icNamespace", config_path)
+            hash_field = required_key(override, "hashField", config_path)
+            base = source.document.root.value.get(base_field)
             if base is None or not isinstance(base.value, list):
                 raise FormatError(source.relative, 1, "override must declare a base list")
             seen: set[str] = set()
             for entry in base.value:
-                if not isinstance(entry.value, dict) or override["icField"] not in entry.value:
+                if not isinstance(entry.value, dict) or ic_field not in entry.value:
                     raise FormatError(source.relative, entry.line, "override base must name an IC")
-                ic = entry.value[override["icField"]]
-                target = identities.get((override["icNamespace"], ic.value))
+                ic = entry.value[ic_field]
+                target = identities.get((ic_namespace, ic.value))
                 if target is None:
                     raise FormatError(
                         source.relative, ic.line, f"dangling override IC {ic.value!r}"
@@ -678,10 +690,10 @@ def _format_tree(root: Path, config_path: Path, check: bool) -> int:
                         target.relative, by_path, hashes, version
                     )
                 expected = h3_cache[target.relative]
-                current = entry.value.get(override["hashField"])
+                current = entry.value.get(hash_field)
                 if current is None or current.value != expected:
                     if current is None:
-                        entry.value[override["hashField"]] = Node(expected, entry.line)
+                        entry.value[hash_field] = Node(expected, entry.line)
                     else:
                         current.value = expected
                     reasons.setdefault(source.relative, []).append("stale override base")

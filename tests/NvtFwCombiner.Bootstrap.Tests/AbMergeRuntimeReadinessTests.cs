@@ -470,7 +470,7 @@ public sealed partial class AbMergeGoldenRegressionTests
             StringComparer.Ordinal);
     }
 
-    private static async Task<CompositionHostServices> CreateFormatGoldenHostAsync(TempWorkspace workspace)
+    internal static async Task<CompositionHostServices> CreateFormatGoldenHostAsync(TempWorkspace workspace)
     {
         CompositionHostServices host = CompositionHostServices.Create(
             new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools")),

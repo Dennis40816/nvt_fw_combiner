@@ -4926,48 +4926,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset0bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51919-cascade-merge-crc"
@@ -5004,6 +4963,16 @@ invocations:
               region: "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -5033,12 +5002,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51929-fwconfig-envelope"
       expected-start:
@@ -5220,48 +5184,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset0bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51929-cascade-merge-crc"
@@ -5298,6 +5221,16 @@ invocations:
               region: "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -5327,12 +5260,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51929-fwconfig-envelope"
       expected-start:
@@ -5615,48 +5543,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset0bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51932-cascade-merge-crc"
@@ -5693,6 +5580,16 @@ invocations:
               region: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -5722,12 +5619,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51932-fwconfig-backup-envelope"
       expected-start:
@@ -5771,50 +5663,6 @@ invocations:
         region: "slice-invocation-nt51932-fw200-cascade-combiner-placed-write-within-output-image"
       length: "0x1000"
       on-mismatch: "warn"
-  -
-    id: "ab-header-crc-for-nt51950-ab-merge-1024k-ab-merge-banks"
-    kind: "legacy-combiner-v1"
-    tool: "legacy-combiner"
-    invocation: "nfc-nt51950-ab-merge-combiner-v1"
-    stage:
-      space: "ab-combiner-work"
-      region: "slice-invocation-ab-header-crc-stage-ab-combiner-work"
-    may-read:
-      -
-        space: "ab-combiner-work"
-        region: "slice-invocation-ab-header-crc-may-read-a-bank-ab-combiner-work"
-    may-write:
-      -
-        space: "ab-combiner-work"
-        region: "slice-invocation-ab-header-crc-may-write-a-dp-after-tp-offset78080bytes-length4bytes-ab-combiner-work"
-      -
-        space: "ab-combiner-work"
-        region: "slice-invocation-ab-header-crc-may-write-a-dp-after-tp-offset78096bytes-length4bytes-ab-combiner-work"
-      -
-        space: "ab-combiner-work"
-        region: "slice-invocation-ab-header-crc-may-write-a-dp-after-tp-offset78128bytes-length4bytes-ab-combiner-work"
-    pre: []
-    commands:
-      -
-        id: "nfc-nt51950-ab-merge-combiner-v1"
-        blocks: []
-        parameter-refs:
-          family: "family-input-output-file"
-          mode: "mode-nt51950based-merge-ab-mode"
-          crc: "crc-nt51950based-merge-ab-mode-crc8"
-          artifact-order: "artifact-order-a-bank-and-b-bank"
-          b-offset: "b-offset-0x40000"
-    artifacts:
-      -
-        id: "a-bank"
-        from:
-          space: "output-image"
-          region: "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image"
-      -
-        id: "b-bank"
-        from:
-          space: "output-image"
-          region: "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"
   -
     id: "nt51950-ab-combiner-for-nt51950-ab-merge-1024k-ab-merge-banks"
     kind: "legacy-combiner-v1"
@@ -5860,50 +5708,6 @@ invocations:
           space: "output-image"
           region: "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"
   -
-    id: "ab-header-crc-for-nt51950-ab-desay-single-1024k"
-    kind: "legacy-combiner-v1"
-    tool: "legacy-combiner"
-    invocation: "nfc-nt51950-ab-merge-combiner-v1"
-    stage:
-      space: "ab-combiner-work"
-      region: "slice-invocation-ab-header-crc-stage-ab-combiner-work"
-    may-read:
-      -
-        space: "ab-combiner-work"
-        region: "slice-invocation-ab-header-crc-may-read-ab-image-offset0bytes-length524288bytes-ab-combiner-work"
-    may-write:
-      -
-        space: "ab-combiner-work"
-        region: "slice-invocation-ab-header-crc-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work"
-      -
-        space: "ab-combiner-work"
-        region: "slice-invocation-ab-header-crc-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work"
-      -
-        space: "ab-combiner-work"
-        region: "slice-invocation-ab-header-crc-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work"
-    pre: []
-    commands:
-      -
-        id: "nfc-nt51950-ab-merge-combiner-v1"
-        blocks: []
-        parameter-refs:
-          family: "family-input-output-file"
-          mode: "mode-nt51950based-merge-ab-mode"
-          crc: "crc-nt51950based-merge-ab-mode-crc8"
-          artifact-order: "artifact-order-a-bank-and-b-bank"
-          b-offset: "b-offset-0x40000"
-    artifacts:
-      -
-        id: "a-bank"
-        from:
-          space: "output-image"
-          region: "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image"
-      -
-        id: "b-bank"
-        from:
-          space: "output-image"
-          region: "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"
-  -
     id: "nt51950-ab-combiner-for-nt51951-ab-desay-1024k"
     kind: "legacy-combiner-v1"
     tool: "legacy-combiner"
@@ -5947,50 +5751,6 @@ invocations:
         from:
           space: "output-image"
           region: "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"
-  -
-    id: "ab-header-crc-for-nt51950-ab-merge-512k-ab-merge-banks"
-    kind: "legacy-combiner-v1"
-    tool: "legacy-combiner"
-    invocation: "nfc-nt51950-ab-merge-combiner-v1"
-    stage:
-      space: "ab-combiner-work"
-      region: "slice-invocation-ab-header-crc-stage-ab-combiner-work"
-    may-read:
-      -
-        space: "ab-combiner-work"
-        region: "slice-invocation-ab-header-crc-may-read-ab-image-ab-combiner-work"
-    may-write:
-      -
-        space: "ab-combiner-work"
-        region: "slice-invocation-ab-header-crc-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work"
-      -
-        space: "ab-combiner-work"
-        region: "slice-invocation-ab-header-crc-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work"
-      -
-        space: "ab-combiner-work"
-        region: "slice-invocation-ab-header-crc-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work"
-    pre: []
-    commands:
-      -
-        id: "nfc-nt51950-ab-merge-combiner-v1"
-        blocks: []
-        parameter-refs:
-          family: "family-input-output-file"
-          mode: "mode-nt51950based-merge-ab-mode"
-          crc: "crc-nt51950based-merge-ab-mode-crc8"
-          artifact-order: "artifact-order-a-bank-and-b-bank"
-          b-offset: "b-offset-0x40000"
-    artifacts:
-      -
-        id: "a-bank"
-        from:
-          space: "output-image"
-          region: "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image"
-      -
-        id: "b-bank"
-        from:
-          space: "output-image"
-          region: "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"
   -
     id: "nt51950-ab-combiner-for-nt51950-ab-merge-512k-ab-merge-banks"
     kind: "legacy-combiner-v1"
@@ -6113,48 +5873,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-diff-ctrlram-offset0bytes-length2320bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51950-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51950-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51950-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51950-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51950-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51950-cascade-merge-crc"
@@ -6191,6 +5910,16 @@ invocations:
               region: "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -6220,12 +5949,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51950based-normal-mode"
           crc: "crc-nt51950based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51950-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51950-fwconfig-backup-envelope"
       expected-start:
@@ -6371,48 +6095,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-diff-ctrlram-offset0bytes-length2320bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51951-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51951-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51951-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51951-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51951-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51951-cascade-merge-crc"
@@ -6449,6 +6132,16 @@ invocations:
               region: "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -6478,12 +6171,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51950based-normal-mode"
           crc: "crc-nt51950based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51951-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51951-fwconfig-backup-envelope"
       expected-start:
@@ -6635,71 +6323,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset5120bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51919-cascade-merge-crc"
@@ -6746,6 +6370,16 @@ invocations:
               region: "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -6775,12 +6409,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51929-fwconfig-envelope"
       expected-start:
@@ -6867,94 +6496,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset10240bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index2-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index2-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51919-cascade-merge-crc"
@@ -7011,6 +6553,16 @@ invocations:
               region: "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -7040,12 +6592,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51929-fwconfig-envelope"
       expected-start:
@@ -7135,117 +6682,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset15360bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index2-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index2-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index3-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index3-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51919-cascade-merge-crc"
@@ -7312,6 +6749,16 @@ invocations:
               region: "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -7341,12 +6788,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51929-fwconfig-envelope"
       expected-start:
@@ -7439,140 +6881,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset20480bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index2-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index2-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index3-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index3-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-4"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index4-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-4"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index4-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index4-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51919-cascade-merge-crc"
@@ -7649,6 +6958,16 @@ invocations:
               region: "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -7678,12 +6997,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51929-fwconfig-envelope"
       expected-start:
@@ -7779,163 +7093,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset25600bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index2-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index2-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index3-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index3-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-4"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index4-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-4"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index4-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index4-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-5"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index5-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-5"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index5-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index5-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51919-cascade-merge-crc"
@@ -8022,6 +7180,16 @@ invocations:
               region: "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -8051,12 +7219,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51929-fwconfig-envelope"
       expected-start:
@@ -8155,186 +7318,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset30720bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index2-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index2-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index3-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index3-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-4"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index4-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-4"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index4-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index4-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-5"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index5-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-5"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index5-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index5-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-6"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index6-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-6"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index6-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index6-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51919-cascade-merge-crc"
@@ -8431,6 +7415,16 @@ invocations:
               region: "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -8460,12 +7454,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51919-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51929-fwconfig-envelope"
       expected-start:
@@ -8549,71 +7538,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset5120bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51929-cascade-merge-crc"
@@ -8660,6 +7585,16 @@ invocations:
               region: "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -8689,12 +7624,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51929-fwconfig-envelope"
       expected-start:
@@ -8781,94 +7711,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset10240bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index2-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index2-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51929-cascade-merge-crc"
@@ -8925,6 +7768,16 @@ invocations:
               region: "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -8954,12 +7807,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51929-fwconfig-envelope"
       expected-start:
@@ -9049,117 +7897,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset15360bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index2-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index2-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index3-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index3-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51929-cascade-merge-crc"
@@ -9226,6 +7964,16 @@ invocations:
               region: "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -9255,12 +8003,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51929-fwconfig-envelope"
       expected-start:
@@ -9353,140 +8096,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset20480bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index2-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index2-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index3-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index3-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-4"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index4-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-4"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index4-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index4-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51929-cascade-merge-crc"
@@ -9563,6 +8173,16 @@ invocations:
               region: "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -9592,12 +8212,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51929-fwconfig-envelope"
       expected-start:
@@ -9693,163 +8308,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset25600bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index2-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index2-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index3-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index3-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-4"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index4-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-4"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index4-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index4-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-5"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index5-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-5"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index5-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index5-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51929-cascade-merge-crc"
@@ -9936,6 +8395,16 @@ invocations:
               region: "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -9965,12 +8434,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51929-fwconfig-envelope"
       expected-start:
@@ -10069,186 +8533,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset30720bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index2-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index2-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index3-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index3-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-4"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index4-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-4"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index4-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index4-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-5"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index5-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-5"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index5-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index5-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-6"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index6-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-6"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index6-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index6-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51929-cascade-merge-crc"
@@ -10345,6 +8630,16 @@ invocations:
               region: "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -10374,12 +8669,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51929-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51929-fwconfig-envelope"
       expected-start:
@@ -10463,71 +8753,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset5120bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51932-cascade-merge-crc"
@@ -10574,6 +8800,16 @@ invocations:
               region: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -10603,12 +8839,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51932-fwconfig-backup-envelope"
       expected-start:
@@ -10695,94 +8926,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset10240bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index2-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index2-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51932-cascade-merge-crc"
@@ -10839,6 +8983,16 @@ invocations:
               region: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -10868,12 +9022,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51932-fwconfig-backup-envelope"
       expected-start:
@@ -10963,117 +9112,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset15360bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index2-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index2-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index3-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index3-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51932-cascade-merge-crc"
@@ -11140,6 +9179,16 @@ invocations:
               region: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -11169,12 +9218,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51932-fwconfig-backup-envelope"
       expected-start:
@@ -11267,140 +9311,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset20480bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index2-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index2-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index3-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index3-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-4"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index4-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-4"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index4-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index4-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51932-cascade-merge-crc"
@@ -11477,6 +9388,16 @@ invocations:
               region: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -11506,12 +9427,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51932-fwconfig-backup-envelope"
       expected-start:
@@ -11607,163 +9523,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset25600bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index2-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index2-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index3-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index3-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-4"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index4-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-4"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index4-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index4-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-5"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index5-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-5"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index5-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index5-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51932-cascade-merge-crc"
@@ -11850,6 +9610,16 @@ invocations:
               region: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -11879,12 +9649,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51932-fwconfig-backup-envelope"
       expected-start:
@@ -11983,186 +9748,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset30720bytes-length2960bytes-output-image"
-    pre:
-      -
-        kind: "initialize"
-        to: "postbuild-diffdlm"
-        initial:
-          kind: "blank"
-          fill: "0x0"
-          length:
-            extent: "postbuild-diffdlm-length"
-      -
-        kind: "copy"
-        id: "clone-reference-diff-records"
-        overlap: "replace-existing"
-        from:
-          space: "reference-base"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-0"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-1"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-2"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index2-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index2-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-3"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index3-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index3-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-4"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index4-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-4"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index4-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index4-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-5"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index5-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-5"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index5-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index5-to-postbuild-diffdlm"
-      -
-        kind: "check-non-uniform"
-        id: "diff-check-6"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index6-from-diffdlm-input"
-        diagnostic: "replace.ctrlram.diffdlm.placeholder"
-      -
-        kind: "copy"
-        id: "diff-active-6"
-        when:
-          fact: "diffdlm-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "diffdlm-input"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index6-from-diffdlm-input"
-        to:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index6-to-postbuild-diffdlm"
+    pre: []
     commands:
       -
         id: "nt51932-cascade-merge-crc"
@@ -12259,6 +9845,16 @@ invocations:
               region: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -12288,12 +9884,7 @@ invocations:
           family: "family-ntbased-normal-mode"
           mode: "mode-nt51932based-normal-mode"
           crc: "crc-nt51932based-normal-mode-crc8"
-    artifacts:
-      -
-        id: "postbuild-diffdlm"
-        from:
-          space: "postbuild-diffdlm"
-          region: "slice-invocation-nt51932-fw200-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
+    artifacts: []
     placed-write:
       marker: "nt51932-fwconfig-backup-envelope"
       expected-start:

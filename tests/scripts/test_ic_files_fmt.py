@@ -49,6 +49,31 @@ def test_missing_configuration_key_returns_located_error_without_writes(tree: Pa
     assert snapshot(tree) == before
 
 
+def test_internal_key_error_is_not_reported_as_bad_configuration(tree: Path, monkeypatch) -> None:
+    before = snapshot(tree)
+
+    def fail(*_):
+        raise KeyError("internal-index")
+
+    monkeypatch.setattr(ic_files, "find_uses", fail)
+    with pytest.raises(KeyError, match="internal-index"):
+        ic_files.format_tree(tree, SCRIPT.with_name("ic_files_refs.json"), False)
+    assert snapshot(tree) == before
+
+
+def test_missing_nested_configuration_key_names_its_document(tree: Path) -> None:
+    config = tree / "config.json"
+    value = json.loads(SCRIPT.with_name("ic_files_refs.json").read_text(encoding="utf-8"))
+    del value["kinds"]["ic"]["folder"]
+    write_json(config, value)
+    before = snapshot(tree)
+    result = run_fmt(tree, "--config", str(config))
+    assert result.returncode == 2
+    assert f"{config}:1: missing required key 'folder'" in result.stderr
+    assert "Traceback" not in result.stderr
+    assert snapshot(tree) == before
+
+
 @pytest.mark.parametrize("flow", [True, False])
 def test_excessive_yaml_nesting_returns_located_error(flow: bool) -> None:
     raw = (

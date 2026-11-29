@@ -1184,9 +1184,12 @@ class Tree:
                 require(item["run"] in self.invocations, "Dangling invocation " + item["run"])
         if plan["kind"] == "standard-merge":
             require(
+                all(item.get("kind") != "none" for item in integrity),
+                context + ": Standard Merge none lacks built-in evidence",
+            )
+            require(
                 any(
                     (item.get("kind") == "unknown" and item.get("reason"))
-                    or item.get("kind") == "none"
                     or ("run" in item
                         and self.invocations[item["run"]]["kind"] != "vendor-footer")
                     for item in integrity
@@ -1534,6 +1537,147 @@ def general_merge_checks(tree):
     return checked
 
 
+def processor_stage_checks(tree):
+    profiles = {}
+    for path in sorted((ROOT / "profiles/built-in").rglob("*.json")):
+        profile = read(path)
+        if not isinstance(profile, dict) or "profileId" not in profile:
+            continue
+        identity = profile["profileId"]
+        require(identity not in profiles, "Duplicate built-in profileId " + identity)
+        profiles[identity] = profile
+    require(profiles, "No built-in profiles available for stage comparison")
+    checked = 0
+    pairs = 0
+    not_compared = []
+    for file, document in tree.documents.items():
+        if not file.startswith("ic/"):
+            continue
+        for binding in document["rules"]:
+            identity = binding["id"].split("@", 1)[0]
+            if identity not in profiles:
+                not_compared.append(file + ":" + binding["id"])
+                continue
+            expected = {
+                (stage["processorStageId"], stage["kind"], stage.get("invocationProfileId"))
+                for stage in profiles[identity]["processorStages"]
+            }
+            for link in binding["plan-bindings"]:
+                layout = tree.layout(file, link["layout"])
+                actual = set()
+                for item in layout["integrity"]:
+                    if "run" not in item:
+                        continue
+                    require(item["run"] in tree.invocations, "Dangling invocation " + item["run"])
+                    run = tree.invocations[item["run"]]
+                    # Optional vendor footers are resolved by the footer contract,
+                    # independently of the profile's processorStages collection.
+                    if run["kind"] != "vendor-footer":
+                        actual.add((item["id"], run["kind"], run.get("invocation")))
+                require(
+                    actual == expected,
+                    "Integrity runs differ from built-in processor stages: "
+                    + file + ":" + binding["id"] + ":" + link["layout"]
+                    + "; extra=" + repr(sorted(actual - expected))
+                    + "; missing=" + repr(sorted(expected - actual)),
+                )
+                pairs += 1
+            checked += 1
+    return checked, pairs, not_compared
+
+
+def cascade_command_checks(tree):
+    """Compare cascade NF membership/geometry and block order with the catalog."""
+    catalog = read(ROOT / "profiles/built-in/ctrlram-postbuild-v2/catalog.json")
+    commands = {}
+    diff_commands = set()
+    for profile in catalog["profiles"]:
+        for command in profile["cascadeCommands"]:
+            identity = command["commandId"]
+            require(identity not in commands, "Duplicate catalog cascade command " + identity)
+            commands[identity] = command
+            if profile.get("diffDlmPolicyId"):
+                diff_commands.add(identity)
+
+    checked = set()
+    nf_count = 0
+    for invocation, run in tree.invocations.items():
+        for command in run.get("commands", []):
+            identity = command["id"]
+            if identity not in commands:
+                require("-cascade-" not in identity, "Unknown catalog cascade command " + identity)
+                continue
+            context = invocation + ":" + identity
+            expected = commands[identity]["blocks"]
+            expected_nf = [b["blockId"] for b in expected if b.get("stagedArtifactId") == "postbuild-nf-ctrlram"]
+            actual_nf = [b["id"] for b in command["blocks"] if b["from"]["space"] == "postbuild-nf-ctrlram"]
+            require(
+                actual_nf == expected_nf,
+                "Cascade NF blocks differ from catalog: " + context
+                + "; expected=" + repr(expected_nf) + "; actual=" + repr(actual_nf),
+            )
+            actual_order = []
+            diff_ids = []
+            for block in command["blocks"]:
+                block_id = block["id"]
+                # DiffDLM records expand the catalog's single maximum-envelope
+                # template in place. No other ID or order difference is ignored.
+                if identity in diff_commands and re.fullmatch(r"diff-write-\d+", block_id):
+                    diff_ids.append(block_id)
+                    if not actual_order or actual_order[-1] != "diff":
+                        actual_order.append("diff")
+                else:
+                    actual_order.append(block_id)
+            require(
+                diff_ids == ["diff-write-" + str(i) for i in range(len(diff_ids))],
+                "Cascade DiffDLM record order differs from catalog expansion: " + context,
+            )
+            require(
+                actual_order == [b["blockId"] for b in expected],
+                "Cascade block order differs from catalog: " + context,
+            )
+            checked.add((invocation, identity))
+            nf_count += len(actual_nf)
+    require(
+        {identity for _, identity in checked} == set(commands),
+        "Catalog cascade commands missing from IC invocations",
+    )
+
+    layouts = 0
+    for file, document in tree.documents.items():
+        if not file.startswith("ic/"):
+            continue
+        for raw in document["layouts"]:
+            layout = tree.layout(file, raw["id"])
+            regions = {region["id"]: region for region in layout["regions"]}
+            used = False
+            for item in layout["integrity"]:
+                for command in tree.invocations.get(item.get("run"), {}).get("commands", []):
+                    if command["id"] not in commands:
+                        continue
+                    used = True
+                    expected = {b["blockId"]: b for b in commands[command["id"]]["blocks"]}
+                    for block in command["blocks"]:
+                        if block["from"]["space"] != "postbuild-nf-ctrlram":
+                            continue
+                        context = file + ":" + raw["id"] + ":" + command["id"] + ":" + block["id"]
+                        source = regions.get(block["from"]["region"])
+                        target = regions.get(block["to"]["region"])
+                        require(source is not None and target is not None, "Cascade NF region missing: " + context)
+                        authority = expected[block["id"]]
+                        require(
+                            source["space"] == authority["stagedArtifactId"]
+                            and int(source["start"], 16) == authority["sourceOffset"]
+                            and int(source["end"], 16) == authority["sourceOffset"] + authority["targetLength"]
+                            and block["to"]["space"] == "output-image"
+                            and int(target["start"], 16) == authority["targetStart"]
+                            and int(target["end"], 16) == authority["targetStart"] + authority["targetLength"],
+                            "Cascade NF geometry differs from catalog: " + context,
+                        )
+            layouts += used
+    return len(commands), len(checked), nf_count, layouts
+
+
 def rejection_cases(tree):
     rejected = []
 
@@ -1560,7 +1704,7 @@ def rejection_cases(tree):
 
     def outside_workspace(t):
         layout = t.layout("ic/nt51950.yaml", "nt51950-ab-merge-512k-ab-merge-banks")
-        run = next(x["run"] for x in layout["integrity"] if x["id"] == "ab-header-crc")
+        run = next(x["run"] for x in layout["integrity"] if x["id"] == "nt51950-ab-combiner")
         region = t.invocations[run]["may-write"][0]["region"]
         next(x for x in layout["regions"] if x["id"] == region)["end"] = "0x80001"
 
@@ -1568,6 +1712,27 @@ def rejection_cases(tree):
         "integrity write outside workspace", outside_workspace,
         lambda t: t.validate_links(), "Integrity write outside address space ab-combiner-work",
     )
+
+    def missing_nf(t):
+        command = next(
+            command for run in t.invocations.values() for command in run.get("commands", [])
+            if command["id"] == "nt51929-cascade-merge-crc"
+        )
+        command["blocks"] = [block for block in command["blocks"] if block["id"] != "nf"]
+
+    def extra_nf(t):
+        command = next(
+            command for run in t.invocations.values() for command in run.get("commands", [])
+            if command["id"] == "nt51929-cascade-header-crc"
+        )
+        command["blocks"].append({
+            "id": "unexpected-nf", "kind": "copy", "overlap": "replace-existing",
+            "from": {"space": "postbuild-nf-ctrlram", "region": "postbuild-nf-ctrlram-bytes"},
+            "to": {"space": "output-image", "region": "nf-ctrlram"},
+        })
+
+    reject("cascade missing NF block", missing_nf, cascade_command_checks, "Cascade NF blocks differ from catalog")
+    reject("cascade extra NF block", extra_nf, cascade_command_checks, "Cascade NF blocks differ from catalog")
 
     first = next(
         (file, b, link)
@@ -1840,6 +2005,16 @@ def main(argv=None):
         general_merge_checks(tree),
         "baseline request extents retained; 11 owner-approved typed settings",
     )
+    bindings, pairs, not_compared = processor_stage_checks(tree)
+    print("PASS built-in processor stages:", bindings, "bindings;", pairs, "rule/layout pairs")
+    commands, instances, nf_blocks, layouts = cascade_command_checks(tree)
+    print(
+        "PASS cascade catalog:", commands, "command IDs;", instances,
+        "invocation/command instances;", nf_blocks, "NF blocks;", layouts, "layouts",
+    )
+    print("NOT COMPARED (no same-id built-in profile):", len(not_compared), "bindings")
+    for binding in not_compared:
+        print("  NOT COMPARED:", binding)
     rejected = rejection_cases(tree)
     print("PASS negative controls:", len(rejected), "; ".join(rejected))
     print(
