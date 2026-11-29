@@ -49,17 +49,17 @@ contracts:
     id: "nt51917-general-merge-logical-candidate"
     inputs:
       -
-        slotId: "source"
+        slot-id: "source"
         role: "source"
-        artifactClass: "auxiliary"
+        artifact-class: "auxiliary"
         required: true
         cardinality: "one-or-more"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "bounded"
-            minimumBytes: 1
-            maximumBytes: 2147483647
+            minimum-bytes: "0x1"
+            maximum-bytes: "0x7FFFFFFF"
           normalization:
             kind: "none"
     bindings:

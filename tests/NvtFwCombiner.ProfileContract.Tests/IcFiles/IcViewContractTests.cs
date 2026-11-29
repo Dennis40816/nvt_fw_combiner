@@ -106,8 +106,10 @@ public sealed class IcViewContractTests
     /// <summary>Gets malformed values for each added declaration category.</summary>
     public static TheoryData<string, string, string, string> InvalidFacts => new()
     {
-        { "rules/standard-merge.yaml", "acceptedExtensions: [\".bin\"]", "acceptedExtensions: [\"\"]", nameof(IcFileErrorCode.InvalidField) },
-        { "rules/standard-merge.yaml", "acceptedExtensions: [\".bin\"]", "acceptedExtensions: [\".bin\", \".bin\"]", nameof(IcFileErrorCode.InvalidField) },
+        { "rules/standard-merge.yaml", "accepted-extensions:", "acceptedExtensions:", nameof(IcFileErrorCode.MissingField) },
+        { "rules/general-merge.yaml", "minimum-bytes: \"0x1\"", "minimum-bytes: 1", nameof(IcFileErrorCode.InvalidField) },
+        { "rules/standard-merge.yaml", "accepted-extensions: [\".bin\"]", "accepted-extensions: [\"\"]", nameof(IcFileErrorCode.InvalidField) },
+        { "rules/standard-merge.yaml", "accepted-extensions: [\".bin\"]", "accepted-extensions: [\".bin\", \".bin\"]", nameof(IcFileErrorCode.InvalidField) },
         { "rules/standard-merge.yaml", "role: \"tp\"", "role: \"\"", nameof(IcFileErrorCode.InvalidField) },
         { "rules/standard-merge.yaml", "access: \"whole\"", "access: \"unknown\"", nameof(IcFileErrorCode.InvalidField) },
         { "rules/standard-merge.yaml", "access: \"whole\"", "access: \"parts\"\n        allowed-regions: [\"unknown-region\"]", nameof(IcFileErrorCode.DanglingReference) },
@@ -127,6 +129,8 @@ public sealed class IcViewContractTests
     [MemberData(nameof(InvalidFacts))]
     public void MalformedFactIsRejected(string path, string before, string after, string code)
     {
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(after);
         IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce(path, before, after);
 
         IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), Enum.Parse<IcFileErrorCode>(code));

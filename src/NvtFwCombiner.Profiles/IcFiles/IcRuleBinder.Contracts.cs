@@ -95,7 +95,7 @@ internal static partial class IcRuleBinder
             new CompiledInputSpaceBinding(Text(node, "space"), Text(node, "input"), policy));
     }
 
-    private static void WriteJson(Utf8JsonWriter writer, YamlNode node)
+    private static void WriteJson(Utf8JsonWriter writer, YamlNode node, string? member = null)
     {
         switch (node)
         {
@@ -103,8 +103,8 @@ internal static partial class IcRuleBinder
                 writer.WriteStartObject();
                 foreach (YamlEntry entry in mapping.Entries)
                 {
-                    writer.WritePropertyName(entry.Key.Text);
-                    WriteJson(writer, entry.Value);
+                    writer.WritePropertyName(InputJsonName(entry.Key.Text));
+                    WriteJson(writer, entry.Value, entry.Key.Text);
                 }
                 writer.WriteEndObject();
                 break;
@@ -112,14 +112,23 @@ internal static partial class IcRuleBinder
                 writer.WriteStartArray();
                 foreach (YamlNode item in sequence.Items)
                 {
-                    WriteJson(writer, item);
+                    WriteJson(writer, item, member);
                 }
                 writer.WriteEndArray();
                 break;
             case YamlScalar scalar:
                 switch (scalar.Kind)
                 {
-                    case YamlScalarKind.String: writer.WriteStringValue(scalar.Text); break;
+                    case YamlScalarKind.String:
+                        if (member is "bytes" or "minimum-bytes" or "maximum-bytes" or "expected-outer-lengths")
+                        {
+                            writer.WriteNumberValue(Hex(scalar));
+                        }
+                        else
+                        {
+                            writer.WriteStringValue(scalar.Text);
+                        }
+                        break;
                     case YamlScalarKind.Integer: writer.WriteNumberValue(long.Parse(scalar.Text, CultureInfo.InvariantCulture)); break;
                     case YamlScalarKind.Boolean: writer.WriteBooleanValue(bool.Parse(scalar.Text)); break;
                     case YamlScalarKind.Null: writer.WriteNullValue(); break;
@@ -129,6 +138,25 @@ internal static partial class IcRuleBinder
             default:
                 throw Error(node, IcFileErrorCode.InvalidDocument);
         }
+    }
+
+    private static string InputJsonName(string name)
+    {
+        return name switch
+        {
+            "slot-id" => "slotId",
+            "artifact-class" => "artifactClass",
+            "accepted-extensions" => "acceptedExtensions",
+            "not-applicable-reason" => "notApplicableReason",
+            "length-rule" => "lengthRule",
+            "minimum-bytes" => "minimumBytes",
+            "maximum-bytes" => "maximumBytes",
+            "expected-outer-lengths" => "expectedOuterLengths",
+            "unexpected-outer-length-issue-code" => "unexpectedOuterLengthIssueCode",
+            "warning-issue-code" => "warningIssueCode",
+            "evidence-ref" => "evidenceRef",
+            _ => name,
+        };
     }
 
     private static RegionAccessKind AccessKind(string value, YamlNode node)

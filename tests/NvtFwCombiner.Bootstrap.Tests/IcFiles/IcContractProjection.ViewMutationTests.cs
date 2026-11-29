@@ -74,7 +74,8 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
         Dictionary<string, IcReadView> expected = ProductReadViews();
-        Dictionary<string, IcReadView> actual = catalog.Ics.Values.SelectMany(static ic => ic.ReadViews.Values)
+        Dictionary<string, IcReadView> actual = catalog.Ics.Values.SelectMany(static ic =>
+                ic.ReadViews.Values.Select(new IcProjectionIdentityMap(ic.IdentityAliases).ReadView))
             .ToDictionary(static view => view.Id, StringComparer.Ordinal);
 
         Assert.Null(IcContractStructuralComparer.FirstDifference(expected, actual, "ReadViews"));
@@ -115,11 +116,9 @@ public sealed partial class IcRuleRouteComparisonTests
             "extension" => contract with { Inputs = contract.Inputs.Replace(input, ChangedInput(input, input.Role, [".img"])) },
             "access" => contract with { Access = contract.Access.Replace(access, access with { Access = RegionAccessKind.ReadOnly }) },
             "reason" => contract with { Access = contract.Access.Replace(access, access with { Reason = "Changed reason." }) },
-            "allowed-regions" => contract with { Access = contract.Access.Replace(access,
-                access with { RegionId = "flash-image", Access = RegionAccessKind.Parts, AllowedRegions = ["tp-code"] }) },
+            "allowed-regions" => contract with { Access = contract.Access.Replace(access, access with { RegionId = "flash-image", Access = RegionAccessKind.Parts, AllowedRegions = ["tp-code"] }) },
             "view-id" => contract with { Views = contract.Views.Replace(view, view with { Id = "changed-view" }) },
-            "view-range" => contract with { Views = contract.Views.Replace(view,
-                view with { Range = new IcEndpoint.Region(view.Space, "tp-code", 1, 1, selection.Plan.Mark) }) },
+            "view-range" => contract with { Views = contract.Views.Replace(view, view with { Range = new IcEndpoint.Region(view.Space, "tp-code", 1, 1, selection.Plan.Mark) }) },
             _ => throw new ArgumentOutOfRangeException(nameof(fact)),
         };
         return selection with { Contract = changed };

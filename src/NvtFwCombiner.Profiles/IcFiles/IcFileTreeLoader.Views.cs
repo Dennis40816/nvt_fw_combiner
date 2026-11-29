@@ -46,10 +46,10 @@ internal static partial class IcFileTreeLoader
             return new IcReadView(Text(node, "id"), Text(node, "map"), RegionAccessKind.ReadOnly,
                 [.. FirmwareFullImageMetadataView.SnapshotIds(Strings(node, "members"), "members")],
                 Required(node, "metadata") is YamlScalar ? [] :
-                    [.. Items(node, "metadata").Select(binding => new IcReadMetadataBinding(Text(binding, "bindingId"),
-                        Text(binding, "structureId"), [.. Items(binding, "targetReferences").Select(ReadTarget)
+                    [.. Items(node, "metadata").Select(binding => new IcReadMetadataBinding(Text(binding, "binding-id"),
+                        Text(binding, "structure-id"), [.. Items(binding, "target-references").Select(ReadTarget)
                             .OrderBy(static target => target.Kind).ThenBy(static target => target.TargetId, StringComparer.Ordinal)],
-                        [.. FirmwareFullImageMetadataView.SnapshotIds(Strings(binding, "evidenceRefs"), "evidenceRefs")]))
+                        [.. FirmwareFullImageMetadataView.SnapshotIds(Strings(binding, "evidence-refs"), "evidence-refs")]))
                         .OrderBy(static binding => binding.Id, StringComparer.Ordinal)],
                 [.. FirmwareFullImageMetadataView.SnapshotIds(Strings(node, "evidence-refs"), "evidence-refs")]);
         }
@@ -61,14 +61,14 @@ internal static partial class IcFileTreeLoader
 
     private static FirmwareMetadataReferenceTarget ReadTarget(YamlNode node)
     {
-        return new FirmwareMetadataReferenceTarget(Text(node, "targetKind") switch
+        return new FirmwareMetadataReferenceTarget(Text(node, "target-kind") switch
         {
             "span" => FirmwareMetadataReferenceTargetKind.Span,
             "field" => FirmwareMetadataReferenceTargetKind.Field,
             "series" => FirmwareMetadataReferenceTargetKind.Series,
             "group" => FirmwareMetadataReferenceTargetKind.Group,
-            _ => throw Error(node, IcFileErrorCode.InvalidField, "targetKind"),
-        }, Text(node, "targetId"));
+            _ => throw Error(node, IcFileErrorCode.InvalidField, "target-kind"),
+        }, Text(node, "target-id"));
     }
 
     private static void CheckViewContracts(IcFacts facts, ImmutableDictionary<string, IcRule> rules)

@@ -6215,6 +6215,15 @@ aliases:
   -
     previous-id: "header-dlm-crc-7128-7144"
     current-id: "header-dlm-crc-offset7128-offset7144"
+  -
+    previous-id: "header-crc-7100-output"
+    current-id: "header-crc-offset7100-output"
+  -
+    previous-id: "header-crc-7118-output"
+    current-id: "header-crc-offset7118-output"
+  -
+    previous-id: "header-dlm-crc-7128-7144-output"
+    current-id: "header-dlm-crc-offset7128-offset7144-output"
 read-views:
   -
     id: "nt51919-nt51929-nt51932-perfect-map-256k-full-image-metadata"
@@ -6222,22 +6231,22 @@ read-views:
     members: ["NT51919", "NT51929", "NT51932"]
     metadata:
       -
-        bindingId: "dpcmi-inspection"
-        structureId: "dpcmi"
-        targetReferences:
+        binding-id: "dpcmi-inspection"
+        structure-id: "dpcmi"
+        target-references:
           -
-            targetKind: "field"
-            targetId: "jira-low"
+            target-kind: "field"
+            target-id: "jira-low"
           -
-            targetKind: "field"
-            targetId: "dp-major"
+            target-kind: "field"
+            target-id: "dp-major"
           -
-            targetKind: "field"
-            targetId: "dp-minor"
+            target-kind: "field"
+            target-id: "dp-minor"
           -
-            targetKind: "field"
-            targetId: "jira-high"
-        evidenceRefs: ["gen-flash-bin-v2-51929-golden", "owner-handoff-nt51929-dpcmi-2026-07-10"]
+            target-kind: "field"
+            target-id: "jira-high"
+        evidence-refs: ["gen-flash-bin-v2-51929-golden", "owner-handoff-nt51929-dpcmi-2026-07-10"]
     access: "read-only"
     evidence-refs: ["gen-flash-bin-v2-51929-golden", "gen-flash-bin-v2-51932-golden", "standard-merge-alias-51919-to-51929", "dp-replace-owner-decision-2026-07-20", "owner-handoff-nt51929-dpcmi-2026-07-10"]
 physical-maps:

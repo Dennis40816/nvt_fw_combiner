@@ -299,26 +299,26 @@ contracts:
     id: "nt51917-standard-merge-gen-flash-alias"
     inputs:
       -
-        slotId: "tp-input"
+        slot-id: "tp-input"
         role: "tp"
-        artifactClass: "tp-firmware"
+        artifact-class: "tp-firmware"
         required: true
         cardinality: "exactly-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "source-view-coverage"
           normalization:
             kind: "none"
       -
-        slotId: "dp-input"
+        slot-id: "dp-input"
         role: "dp"
-        artifactClass: "dp-firmware"
+        artifact-class: "dp-firmware"
         required: true
         cardinality: "exactly-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "source-view-coverage"
           normalization:
             kind: "none"
@@ -423,42 +423,42 @@ contracts:
     id: "nt51928-standard-merge-gen-flash"
     inputs:
       -
-        slotId: "tp-input"
+        slot-id: "tp-input"
         role: "tp"
-        artifactClass: "tp-firmware"
+        artifact-class: "tp-firmware"
         required: true
         cardinality: "exactly-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "source-view-coverage"
           normalization:
             kind: "none"
       -
-        slotId: "dp-input"
+        slot-id: "dp-input"
         role: "dp"
-        artifactClass: "dp-firmware"
+        artifact-class: "dp-firmware"
         required: true
         cardinality: "exactly-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "source-view-coverage"
           normalization:
             kind: "none"
       -
-        slotId: "ldc-input"
+        slot-id: "ldc-input"
         role: "ldc"
-        artifactClass: "auxiliary"
+        artifact-class: "auxiliary"
         required: false
         cardinality: "zero-or-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "source-view-coverage"
           normalization:
             kind: "none"
-        notApplicableReason: "Reference length does not include LDC"
+        not-applicable-reason: "Reference length does not include LDC"
     bindings:
       -
         space: "tp-input"
@@ -493,42 +493,42 @@ contracts:
     id: "nt51928-standard-merge-gen-flash-nt51928-standard-merge-512k"
     inputs:
       -
-        slotId: "tp-input"
+        slot-id: "tp-input"
         role: "tp"
-        artifactClass: "tp-firmware"
+        artifact-class: "tp-firmware"
         required: true
         cardinality: "exactly-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "source-view-coverage"
           normalization:
             kind: "none"
       -
-        slotId: "dp-input"
+        slot-id: "dp-input"
         role: "dp"
-        artifactClass: "dp-firmware"
+        artifact-class: "dp-firmware"
         required: true
         cardinality: "exactly-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "source-view-coverage"
           normalization:
             kind: "none"
       -
-        slotId: "ldc-input"
+        slot-id: "ldc-input"
         role: "ldc"
-        artifactClass: "auxiliary"
+        artifact-class: "auxiliary"
         required: false
         cardinality: "zero-or-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "source-view-coverage"
           normalization:
             kind: "none"
-        notApplicableReason: "Reference length does not include LDC"
+        not-applicable-reason: "Reference length does not include LDC"
     bindings:
       -
         space: "tp-input"
@@ -615,26 +615,26 @@ contracts:
     id: "nt51950-standard-merge-dp-perspective"
     inputs:
       -
-        slotId: "dp-input"
+        slot-id: "dp-input"
         role: "dp"
-        artifactClass: "dp-firmware"
+        artifact-class: "dp-firmware"
         required: true
         cardinality: "exactly-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "exact-resolved-map-capacity"
           normalization:
             kind: "none"
       -
-        slotId: "tp-input"
+        slot-id: "tp-input"
         role: "tp"
-        artifactClass: "tp-firmware"
+        artifact-class: "tp-firmware"
         required: true
         cardinality: "exactly-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "source-view-coverage"
           normalization:
             kind: "none"

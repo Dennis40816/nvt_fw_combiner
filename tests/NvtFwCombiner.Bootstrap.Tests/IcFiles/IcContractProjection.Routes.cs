@@ -72,6 +72,21 @@ public sealed partial class IcRuleRouteComparisonTests
                 }
             }
         }
+        foreach (IcFacts ic in catalog.Ics.Values.OrderBy(static ic => ic.SourcePath, StringComparer.Ordinal))
+        {
+            HashSet<string> used = [.. observations.Where(observation => ic.IcIds.Contains(
+                    routes.First(route => route.RouteId == observation.RouteId).IcId, StringComparer.Ordinal))
+                .SelectMany(static observation => observation.Projection?.UsedAliases ?? [])];
+            IcProjectionIdentityMap readIdentities = new(ic.IdentityAliases);
+            foreach (IcReadView view in ic.ReadViews.Values)
+            {
+                _ = readIdentities.ReadView(view);
+            }
+            used.UnionWith(readIdentities.Used);
+            string[] unused = [.. ic.IdentityAliases.Keys.Except(used, StringComparer.Ordinal).Order(StringComparer.Ordinal)
+                .Select(current => ic.IdentityAliases[current] + " -> " + current)];
+            output.WriteLine(ic.SourcePath + " UNUSED ALIASES: [" + string.Join(", ", unused) + "]");
+        }
         return observations;
     }
 

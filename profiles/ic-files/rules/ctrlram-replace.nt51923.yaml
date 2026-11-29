@@ -67,33 +67,33 @@ contracts:
     id: "nt51923-ctrlram-replace-fw141-single"
     inputs:
       -
-        slotId: "reference-base"
+        slot-id: "reference-base"
         role: "reference-base"
-        artifactClass: "reference-image"
+        artifact-class: "reference-image"
         required: true
         cardinality: "exactly-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "exact-resolved-map-capacity"
           normalization:
             kind: "none"
       -
-        slotId: "ctrlram-source"
+        slot-id: "ctrlram-source"
         role: "ctrlram-source"
-        artifactClass: "ctrlram-replacement"
+        artifact-class: "ctrlram-replacement"
         required: true
         cardinality: "one-or-more"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "bounded"
-            minimumBytes: 1
-            maximumBytes: 2147483647
+            minimum-bytes: "0x1"
+            maximum-bytes: "0x7FFFFFFF"
           normalization:
             kind: "truncate-ctrlram"
-            warningIssueCode: "CTRLRAM_SIZE_WARNING"
-            evidenceRef: "nt51923-fw141-single-auto-prj-662-owner-golden-20260717"
+            warning-issue-code: "CTRLRAM_SIZE_WARNING"
+            evidence-ref: "nt51923-fw141-single-auto-prj-662-owner-golden-20260717"
     bindings:
       -
         space: "reference-base"
@@ -159,7 +159,7 @@ contracts:
         space: "output-image"
         region: "flash-image"
       -
-        id: "header-crc-0018-output"
+        id: "header-crc-offset0018-output"
         space: "output-image"
         region: "header-crc-0018"
       -
@@ -210,33 +210,33 @@ contracts:
     id: "nt51923-ctrlram-replace-fw141-cascade3"
     inputs:
       -
-        slotId: "reference-base"
+        slot-id: "reference-base"
         role: "reference-base"
-        artifactClass: "reference-image"
+        artifact-class: "reference-image"
         required: true
         cardinality: "exactly-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "exact-resolved-map-capacity"
           normalization:
             kind: "none"
       -
-        slotId: "ctrlram-source"
+        slot-id: "ctrlram-source"
         role: "ctrlram-source"
-        artifactClass: "ctrlram-replacement"
+        artifact-class: "ctrlram-replacement"
         required: true
         cardinality: "one-or-more"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "bounded"
-            minimumBytes: 1
-            maximumBytes: 2147483647
+            minimum-bytes: "0x1"
+            maximum-bytes: "0x7FFFFFFF"
           normalization:
             kind: "truncate-ctrlram"
-            warningIssueCode: "CTRLRAM_SIZE_WARNING"
-            evidenceRef: "nt51923-fw141-cascade3-auto-prj-734-owner-golden-20260717"
+            warning-issue-code: "CTRLRAM_SIZE_WARNING"
+            evidence-ref: "nt51923-fw141-cascade3-auto-prj-734-owner-golden-20260717"
     access:
       -
         region: "header-crc-0018"
@@ -300,7 +300,7 @@ contracts:
         space: "output-image"
         region: "flash-image"
       -
-        id: "header-crc-0018-output"
+        id: "header-crc-offset0018-output"
         space: "output-image"
         region: "header-crc-0018"
       -
@@ -332,11 +332,11 @@ contracts:
         space: "output-image"
         region: "mp-ctrlram"
       -
-        id: "diff-ctrlram-0-output"
+        id: "diff-ctrlram-offset0-output"
         space: "output-image"
         region: "diff-ctrlram-0"
       -
-        id: "diff-ctrlram-1-output"
+        id: "diff-ctrlram-offset1-output"
         space: "output-image"
         region: "diff-ctrlram-1"
       -

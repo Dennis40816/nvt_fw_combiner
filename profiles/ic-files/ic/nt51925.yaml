@@ -1052,3 +1052,6 @@ aliases:
   -
     previous-id: "gap-prefix-60-to-fc"
     current-id: "gap-prefix-offset60-to-fc"
+  -
+    previous-id: "header-crc-18-output"
+    current-id: "header-crc-offset18-output"

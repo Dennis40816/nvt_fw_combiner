@@ -1847,36 +1847,36 @@ read-views:
     members: ["NT51951"]
     metadata:
       -
-        bindingId: "firmware-config-dp-replace-inspection"
-        structureId: "firmware-config-dp-replace"
-        targetReferences:
+        binding-id: "firmware-config-dp-replace-inspection"
+        structure-id: "firmware-config-dp-replace"
+        target-references:
           -
-            targetKind: "field"
-            targetId: "tp-firmware-version"
+            target-kind: "field"
+            target-id: "tp-firmware-version"
           -
-            targetKind: "field"
-            targetId: "tp-firmware-version-complement"
+            target-kind: "field"
+            target-id: "tp-firmware-version-complement"
           -
-            targetKind: "field"
-            targetId: "observed-ic-count"
-        evidenceRefs: ["ic-flashmap-20260725-51950-tp-firmware-config"]
+            target-kind: "field"
+            target-id: "observed-ic-count"
+        evidence-refs: ["ic-flashmap-20260725-51950-tp-firmware-config"]
       -
-        bindingId: "nt51951-dpcmi-dp-replace-inspection"
-        structureId: "nt51951-dpcmi-dp-replace"
-        targetReferences:
+        binding-id: "nt51951-dpcmi-dp-replace-inspection"
+        structure-id: "nt51951-dpcmi-dp-replace"
+        target-references:
           -
-            targetKind: "field"
-            targetId: "jira-low"
+            target-kind: "field"
+            target-id: "jira-low"
           -
-            targetKind: "field"
-            targetId: "dp-major"
+            target-kind: "field"
+            target-id: "dp-major"
           -
-            targetKind: "field"
-            targetId: "dp-minor"
+            target-kind: "field"
+            target-id: "dp-minor"
           -
-            targetKind: "field"
-            targetId: "jira-high"
-        evidenceRefs: ["ic-flashmap-20260725-51950-dp-perspective"]
+            target-kind: "field"
+            target-id: "jira-high"
+        evidence-refs: ["ic-flashmap-20260725-51950-dp-perspective"]
     access: "read-only"
     evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "dp-perspective-51950-51951-owner-map", "standard-merge-51950-256k-golden", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
   -
@@ -1885,36 +1885,36 @@ read-views:
     members: ["NT51951"]
     metadata:
       -
-        bindingId: "firmware-config-dp-replace-inspection"
-        structureId: "firmware-config-dp-replace"
-        targetReferences:
+        binding-id: "firmware-config-dp-replace-inspection"
+        structure-id: "firmware-config-dp-replace"
+        target-references:
           -
-            targetKind: "field"
-            targetId: "tp-firmware-version"
+            target-kind: "field"
+            target-id: "tp-firmware-version"
           -
-            targetKind: "field"
-            targetId: "tp-firmware-version-complement"
+            target-kind: "field"
+            target-id: "tp-firmware-version-complement"
           -
-            targetKind: "field"
-            targetId: "observed-ic-count"
-        evidenceRefs: ["ic-flashmap-20260725-51950-tp-firmware-config"]
+            target-kind: "field"
+            target-id: "observed-ic-count"
+        evidence-refs: ["ic-flashmap-20260725-51950-tp-firmware-config"]
       -
-        bindingId: "nt51951-dpcmi-dp-replace-inspection"
-        structureId: "nt51951-dpcmi-dp-replace"
-        targetReferences:
+        binding-id: "nt51951-dpcmi-dp-replace-inspection"
+        structure-id: "nt51951-dpcmi-dp-replace"
+        target-references:
           -
-            targetKind: "field"
-            targetId: "jira-low"
+            target-kind: "field"
+            target-id: "jira-low"
           -
-            targetKind: "field"
-            targetId: "dp-major"
+            target-kind: "field"
+            target-id: "dp-major"
           -
-            targetKind: "field"
-            targetId: "dp-minor"
+            target-kind: "field"
+            target-id: "dp-minor"
           -
-            targetKind: "field"
-            targetId: "jira-high"
-        evidenceRefs: ["ic-flashmap-20260725-51950-dp-perspective"]
+            target-kind: "field"
+            target-id: "jira-high"
+        evidence-refs: ["ic-flashmap-20260725-51950-dp-perspective"]
     access: "read-only"
     evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "dp-perspective-51950-51951-owner-map", "standard-merge-51950-256k-golden", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
   -
@@ -1923,36 +1923,36 @@ read-views:
     members: ["NT51951"]
     metadata:
       -
-        bindingId: "firmware-config-dp-replace-inspection"
-        structureId: "firmware-config-dp-replace"
-        targetReferences:
+        binding-id: "firmware-config-dp-replace-inspection"
+        structure-id: "firmware-config-dp-replace"
+        target-references:
           -
-            targetKind: "field"
-            targetId: "tp-firmware-version"
+            target-kind: "field"
+            target-id: "tp-firmware-version"
           -
-            targetKind: "field"
-            targetId: "tp-firmware-version-complement"
+            target-kind: "field"
+            target-id: "tp-firmware-version-complement"
           -
-            targetKind: "field"
-            targetId: "observed-ic-count"
-        evidenceRefs: ["ic-flashmap-20260725-51950-tp-firmware-config"]
+            target-kind: "field"
+            target-id: "observed-ic-count"
+        evidence-refs: ["ic-flashmap-20260725-51950-tp-firmware-config"]
       -
-        bindingId: "nt51951-dpcmi-dp-replace-inspection"
-        structureId: "nt51951-dpcmi-dp-replace"
-        targetReferences:
+        binding-id: "nt51951-dpcmi-dp-replace-inspection"
+        structure-id: "nt51951-dpcmi-dp-replace"
+        target-references:
           -
-            targetKind: "field"
-            targetId: "jira-low"
+            target-kind: "field"
+            target-id: "jira-low"
           -
-            targetKind: "field"
-            targetId: "dp-major"
+            target-kind: "field"
+            target-id: "dp-major"
           -
-            targetKind: "field"
-            targetId: "dp-minor"
+            target-kind: "field"
+            target-id: "dp-minor"
           -
-            targetKind: "field"
-            targetId: "jira-high"
-        evidenceRefs: ["ic-flashmap-20260725-51950-dp-perspective"]
+            target-kind: "field"
+            target-id: "jira-high"
+        evidence-refs: ["ic-flashmap-20260725-51950-dp-perspective"]
     access: "read-only"
     evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "dp-perspective-51950-51951-owner-map", "standard-merge-51950-256k-golden", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
 physical-maps:

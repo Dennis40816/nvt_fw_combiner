@@ -322,38 +322,38 @@ contracts:
     id: "nt51951-ab-merge"
     inputs:
       -
-        slotId: "dp-ab-input"
+        slot-id: "dp-ab-input"
         role: "dp-ab"
-        artifactClass: "dp-firmware"
+        artifact-class: "dp-firmware"
         required: false
         cardinality: "zero-or-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "exact-resolved-map-capacity"
           normalization:
             kind: "none"
       -
-        slotId: "tp-a-input"
+        slot-id: "tp-a-input"
         role: "tp-a"
-        artifactClass: "tp-firmware"
+        artifact-class: "tp-firmware"
         required: true
         cardinality: "exactly-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "source-view-coverage"
           normalization:
             kind: "none"
       -
-        slotId: "tp-b-input"
+        slot-id: "tp-b-input"
         role: "tp-b"
-        artifactClass: "tp-firmware"
+        artifact-class: "tp-firmware"
         required: true
         cardinality: "exactly-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "source-view-coverage"
           normalization:
             kind: "none"

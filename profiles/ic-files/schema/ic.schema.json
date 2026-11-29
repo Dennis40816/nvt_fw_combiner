@@ -116,20 +116,20 @@
                 "items": {
                   "type": "object",
                   "properties": {
-                    "bindingId": {
+                    "binding-id": {
                       "type": "string",
                       "minLength": 1
                     },
-                    "structureId": {
+                    "structure-id": {
                       "type": "string",
                       "minLength": 1
                     },
-                    "targetReferences": {
+                    "target-references": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "properties": {
-                          "targetKind": {
+                          "target-kind": {
                             "enum": [
                               "span",
                               "field",
@@ -137,19 +137,19 @@
                               "group"
                             ]
                           },
-                          "targetId": {
+                          "target-id": {
                             "type": "string",
                             "minLength": 1
                           }
                         },
                         "required": [
-                          "targetKind",
-                          "targetId"
+                          "target-kind",
+                          "target-id"
                         ],
                         "additionalProperties": false
                       }
                     },
-                    "evidenceRefs": {
+                    "evidence-refs": {
                       "type": "array",
                       "items": {
                         "type": "string",
@@ -159,10 +159,10 @@
                     }
                   },
                   "required": [
-                    "bindingId",
-                    "structureId",
-                    "targetReferences",
-                    "evidenceRefs"
+                    "binding-id",
+                    "structure-id",
+                    "target-references",
+                    "evidence-refs"
                   ],
                   "additionalProperties": false
                 },

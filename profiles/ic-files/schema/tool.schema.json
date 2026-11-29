@@ -422,25 +422,6 @@
             },
             "placed-write": {
               "$ref": "#/$defs/placed"
-            },
-            "staged-sources": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "from": {
-                    "$ref": "#/$defs/regionEndpoint"
-                  },
-                  "to": {
-                    "$ref": "#/$defs/regionEndpoint"
-                  }
-                },
-                "required": [
-                  "from",
-                  "to"
-                ],
-                "additionalProperties": false
-              }
             }
           },
           "required": [

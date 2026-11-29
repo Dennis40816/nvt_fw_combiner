@@ -93,33 +93,33 @@ contracts:
     id: "nt51928-ctrlram-replace-fw141-single"
     inputs:
       -
-        slotId: "reference-base"
+        slot-id: "reference-base"
         role: "reference-base"
-        artifactClass: "reference-image"
+        artifact-class: "reference-image"
         required: true
         cardinality: "exactly-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "exact-resolved-map-capacity"
           normalization:
             kind: "none"
       -
-        slotId: "ctrlram-source"
+        slot-id: "ctrlram-source"
         role: "ctrlram-source"
-        artifactClass: "ctrlram-replacement"
+        artifact-class: "ctrlram-replacement"
         required: true
         cardinality: "one-or-more"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "bounded"
-            minimumBytes: 1
-            maximumBytes: 2147483647
+            minimum-bytes: "0x1"
+            maximum-bytes: "0x7FFFFFFF"
           normalization:
             kind: "truncate-ctrlram"
-            warningIssueCode: "CTRLRAM_SIZE_WARNING"
-            evidenceRef: "ctrlram-replace-partial-family-51928-non-nb-to-51927"
+            warning-issue-code: "CTRLRAM_SIZE_WARNING"
+            evidence-ref: "ctrlram-replace-partial-family-51928-non-nb-to-51927"
     bindings:
       -
         space: "reference-base"
@@ -228,33 +228,33 @@ contracts:
     id: "nt51928-ctrlram-replace-fw132-twochip"
     inputs:
       -
-        slotId: "reference-base"
+        slot-id: "reference-base"
         role: "reference-base"
-        artifactClass: "reference-image"
+        artifact-class: "reference-image"
         required: true
         cardinality: "exactly-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "exact-resolved-map-capacity"
           normalization:
             kind: "none"
       -
-        slotId: "ctrlram-source"
+        slot-id: "ctrlram-source"
         role: "ctrlram-source"
-        artifactClass: "ctrlram-replacement"
+        artifact-class: "ctrlram-replacement"
         required: true
         cardinality: "one-or-more"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "bounded"
-            minimumBytes: 1
-            maximumBytes: 2147483647
+            minimum-bytes: "0x1"
+            maximum-bytes: "0x7FFFFFFF"
           normalization:
             kind: "truncate-ctrlram"
-            warningIssueCode: "CTRLRAM_SIZE_WARNING"
-            evidenceRef: "nt51927-2chip-self-20260705-expected-derived"
+            warning-issue-code: "CTRLRAM_SIZE_WARNING"
+            evidence-ref: "nt51927-2chip-self-20260705-expected-derived"
     access:
       -
         region: "header-crc-023c"

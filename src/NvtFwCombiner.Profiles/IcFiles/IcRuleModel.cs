@@ -22,6 +22,7 @@ internal sealed record IcFacts(
     ImmutableDictionary<string, IcRuleBinding> Bindings)
 {
     internal ImmutableDictionary<string, IcReadView> ReadViews { get; init; } = [];
+    internal ImmutableDictionary<string, string> IdentityAliases { get; init; } = [];
 }
 
 internal sealed record IcTopology(string Kind, long MinimumCount, long? MaximumCount);

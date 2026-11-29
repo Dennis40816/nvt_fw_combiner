@@ -11,10 +11,11 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 // token's source, binding, order, policy, placeholder or formatting mutation.
 internal static class IcNamingContractComparison
 {
-    internal static PlanDifference[] Compare(CompiledOutputNamingRequirement expected, IcRuleSelection selection)
+    internal static PlanDifference[] Compare(CompiledOutputNamingRequirement expected, IcRuleSelection selection,
+        IcProjectionIdentityMap? identities = null)
     {
         Dictionary<string, string?> left = ProductFacts(expected);
-        Dictionary<string, string?> right = DeclarationFacts(selection);
+        Dictionary<string, string?> right = DeclarationFacts(selection, identities ?? new IcProjectionIdentityMap(selection.Ic.IdentityAliases));
         return CompareFacts(left, right);
     }
 
@@ -74,7 +75,7 @@ internal static class IcNamingContractComparison
         return facts;
     }
 
-    private static Dictionary<string, string?> DeclarationFacts(IcRuleSelection selection)
+    private static Dictionary<string, string?> DeclarationFacts(IcRuleSelection selection, IcProjectionIdentityMap identities)
     {
         IcNaming naming = selection.Naming;
         Dictionary<string, string?> facts = Header(naming.Template, !naming.Locked,
@@ -82,8 +83,9 @@ internal static class IcNamingContractComparison
             naming.Tokens.Select(static token => token.Id));
         foreach (IcNamingToken token in naming.Tokens)
         {
+            string? binding = IcNamingAdmission.ResolveBinding(token, selection.Layout);
             AddToken(facts, token.Id, IcNamingAdmission.Source(token),
-                IcNamingAdmission.ResolveBinding(token, selection.Layout), token.MetadataSpace,
+                binding is null ? null : identities.Identity(binding), token.MetadataSpace,
                 token.MissingText is null ? "Block" : "UsePlaceholder", token.MissingText,
                 token.Fact, token.FromFields, token.Formatter, token.SourceKind);
         }
@@ -162,9 +164,9 @@ internal static class IcNamingContractComparison
 public sealed partial class IcRuleRouteComparisonTests
 {
     private static void CompareNamingProjection(CompiledOutputNamingRequirement expected, IcRuleSelection selection,
-        IcFileResult<CompiledOutputNamingRequirement> projected, List<PlanDifference> differences)
+        IcFileResult<CompiledOutputNamingRequirement> projected, List<PlanDifference> differences, IcProjectionIdentityMap identities)
     {
-        differences.AddRange(IcNamingContractComparison.Compare(expected, selection));
+        differences.AddRange(IcNamingContractComparison.Compare(expected, selection, identities));
         // Successful projections also compare all public Domain properties,
         // including its exclusively selected RendererKind.
         CompareProjected("OutputNamingRequirement", expected, projected, differences);

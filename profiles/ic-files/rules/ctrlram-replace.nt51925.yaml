@@ -119,33 +119,33 @@ contracts:
     id: "nt51925-ctrlram-replace-fw141-runtime-single"
     inputs:
       -
-        slotId: "reference-base"
+        slot-id: "reference-base"
         role: "reference-base"
-        artifactClass: "reference-image"
+        artifact-class: "reference-image"
         required: true
         cardinality: "exactly-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "exact-resolved-map-capacity"
           normalization:
             kind: "none"
       -
-        slotId: "ctrlram-source"
+        slot-id: "ctrlram-source"
         role: "ctrlram-source"
-        artifactClass: "ctrlram-replacement"
+        artifact-class: "ctrlram-replacement"
         required: true
         cardinality: "one-or-more"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "bounded"
-            minimumBytes: 1
-            maximumBytes: 2147483647
+            minimum-bytes: "0x1"
+            maximum-bytes: "0x7FFFFFFF"
           normalization:
             kind: "truncate-ctrlram"
-            warningIssueCode: "CTRLRAM_SIZE_WARNING"
-            evidenceRef: "nt51925-isolated-candidate-pending-owner-evidence"
+            warning-issue-code: "CTRLRAM_SIZE_WARNING"
+            evidence-ref: "nt51925-isolated-candidate-pending-owner-evidence"
     bindings:
       -
         space: "reference-base"
@@ -227,7 +227,7 @@ contracts:
         space: "output-image"
         region: "fw-config-backup"
       -
-        id: "header-crc-18-output"
+        id: "header-crc-offset18-output"
         space: "output-image"
         region: "header-crc-18"
       -
@@ -331,7 +331,7 @@ contracts:
         space: "output-image"
         region: "fw-config-backup"
       -
-        id: "header-crc-18-output"
+        id: "header-crc-offset18-output"
         space: "output-image"
         region: "header-crc-18"
       -
@@ -504,7 +504,7 @@ contracts:
         space: "output-image"
         region: "fw-config-backup"
       -
-        id: "header-crc-18-output"
+        id: "header-crc-offset18-output"
         space: "output-image"
         region: "header-crc-18"
       -

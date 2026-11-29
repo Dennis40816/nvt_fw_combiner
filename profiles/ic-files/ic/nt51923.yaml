@@ -723,6 +723,15 @@ aliases:
   -
     previous-id: "gap-prefix-0000"
     current-id: "gap-prefix-offset0000"
+  -
+    previous-id: "diff-ctrlram-0-output"
+    current-id: "diff-ctrlram-offset0-output"
+  -
+    previous-id: "diff-ctrlram-1-output"
+    current-id: "diff-ctrlram-offset1-output"
+  -
+    previous-id: "header-crc-0018-output"
+    current-id: "header-crc-offset0018-output"
 read-views:
   -
     id: "nt51923-standard-merge-256k-full-image-metadata"
@@ -730,32 +739,32 @@ read-views:
     members: ["NT51923"]
     metadata:
       -
-        bindingId: "firmware-config-general-parameters-inspection"
-        structureId: "firmware-config-general-parameters"
-        targetReferences:
+        binding-id: "firmware-config-general-parameters-inspection"
+        structure-id: "firmware-config-general-parameters"
+        target-references:
           -
-            targetKind: "field"
-            targetId: "tp-firmware-version"
+            target-kind: "field"
+            target-id: "tp-firmware-version"
           -
-            targetKind: "field"
-            targetId: "tp-firmware-version-complement"
-        evidenceRefs: ["gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden"]
+            target-kind: "field"
+            target-id: "tp-firmware-version-complement"
+        evidence-refs: ["gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden"]
       -
-        bindingId: "dpcmi-inspection"
-        structureId: "dpcmi"
-        targetReferences:
+        binding-id: "dpcmi-inspection"
+        structure-id: "dpcmi"
+        target-references:
           -
-            targetKind: "field"
-            targetId: "jira-low"
+            target-kind: "field"
+            target-id: "jira-low"
           -
-            targetKind: "field"
-            targetId: "dp-major"
+            target-kind: "field"
+            target-id: "dp-major"
           -
-            targetKind: "field"
-            targetId: "dp-minor"
+            target-kind: "field"
+            target-id: "dp-minor"
           -
-            targetKind: "field"
-            targetId: "jira-high"
-        evidenceRefs: ["gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden", "legacy-dpcmi-owner-table"]
+            target-kind: "field"
+            target-id: "jira-high"
+        evidence-refs: ["gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden", "legacy-dpcmi-owner-table"]
     access: "read-only"
     evidence-refs: ["legacy-dpcmi-owner-table", "gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden", "dp-replace-owner-decision-2026-07-20"]

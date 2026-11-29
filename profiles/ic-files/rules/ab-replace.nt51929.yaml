@@ -45,33 +45,33 @@ contracts:
     id: "nt51929-ctrlram-replace-fw200-single"
     inputs:
       -
-        slotId: "reference-base"
+        slot-id: "reference-base"
         role: "reference-base"
-        artifactClass: "reference-image"
+        artifact-class: "reference-image"
         required: true
         cardinality: "exactly-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "exact-resolved-map-capacity"
           normalization:
             kind: "none"
       -
-        slotId: "ctrlram-source"
+        slot-id: "ctrlram-source"
         role: "ctrlram-source"
-        artifactClass: "ctrlram-replacement"
+        artifact-class: "ctrlram-replacement"
         required: true
         cardinality: "one-or-more"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "bounded"
-            minimumBytes: 1
-            maximumBytes: 2147483647
+            minimum-bytes: "0x1"
+            maximum-bytes: "0x7FFFFFFF"
           normalization:
             kind: "truncate-ctrlram"
-            warningIssueCode: "CTRLRAM_SIZE_WARNING"
-            evidenceRef: "nt51929-fw200-single-auto-prj-594-owner-golden-20260717"
+            warning-issue-code: "CTRLRAM_SIZE_WARNING"
+            evidence-ref: "nt51929-fw200-single-auto-prj-594-owner-golden-20260717"
     bindings:
       -
         space: "reference-base"
@@ -119,32 +119,32 @@ contracts:
     id: "nt51932-ctrlram-replace-fw1x-single"
     inputs:
       -
-        slotId: "reference-base"
+        slot-id: "reference-base"
         role: "reference-base"
-        artifactClass: "reference-image"
+        artifact-class: "reference-image"
         required: true
         cardinality: "exactly-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "exact-resolved-map-capacity"
           normalization:
             kind: "none"
       -
-        slotId: "ctrlram-source"
+        slot-id: "ctrlram-source"
         role: "ctrlram-source"
-        artifactClass: "ctrlram-replacement"
+        artifact-class: "ctrlram-replacement"
         required: true
         cardinality: "one-or-more"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "bounded"
-            minimumBytes: 1
-            maximumBytes: 2147483647
+            minimum-bytes: "0x1"
+            maximum-bytes: "0x7FFFFFFF"
           normalization:
             kind: "truncate-ctrlram"
-            warningIssueCode: "CTRLRAM_SIZE_WARNING"
-            evidenceRef: "nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718"
+            warning-issue-code: "CTRLRAM_SIZE_WARNING"
+            evidence-ref: "nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718"
     extends: "nt51929-ctrlram-replace-fw200-single"
 default-contract: "nt51929-ctrlram-replace-fw200-single"

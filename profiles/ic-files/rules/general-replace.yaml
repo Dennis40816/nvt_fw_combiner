@@ -30,11 +30,6 @@ naming:
     tokens: []
     id: "nt51925-ctrlram-replace-fw141-runtime-cascade"
   -
-    template: "nt51926-ctrlram-replace-fw141-cascade.bin"
-    locked: false
-    tokens: []
-    id: "nt51926-ctrlram-replace-fw141-cascade"
-  -
     template: "nt51927-ctrlram-replace.bin"
     locked: false
     tokens: []
@@ -127,29 +122,29 @@ contracts:
     id: "nt51926-general-replace-dp-single-candidate"
     inputs:
       -
-        slotId: "reference"
+        slot-id: "reference"
         role: "reference"
-        artifactClass: "reference-image"
+        artifact-class: "reference-image"
         required: true
         cardinality: "exactly-one"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "exact-resolved-map-capacity"
           normalization:
             kind: "none"
       -
-        slotId: "source"
+        slot-id: "source"
         role: "source"
-        artifactClass: "auxiliary"
+        artifact-class: "auxiliary"
         required: true
         cardinality: "one-or-more"
-        acceptedExtensions: [".bin"]
+        accepted-extensions: [".bin"]
         acceptance:
-          lengthRule:
+          length-rule:
             kind: "bounded"
-            minimumBytes: 1
-            maximumBytes: 2147483647
+            minimum-bytes: "0x1"
+            maximum-bytes: "0x7FFFFFFF"
           normalization:
             kind: "none"
     bindings:

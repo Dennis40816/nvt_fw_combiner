@@ -149,6 +149,7 @@ internal static partial class IcFileTreeLoader
             Items(document, "rules").Select(IcRuleBinder.Binding).ToImmutableDictionary(static binding => binding.Id, StringComparer.Ordinal))
         {
             ReadViews = ReadViews(document),
+            IdentityAliases = ReadIdentityAliases(document, documents),
         };
     }
 

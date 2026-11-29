@@ -221,95 +221,13 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-regions-and-fields-and-inputs-and-integrity-source"
         field-refs: ["version-info"]
-        input-refs: ["tp-input", "dp-input", "normal-ctrlram-input", "diff-ctrlram-input", "mp-ctrlram-input", "vn-ctrlram-input", "nf-ctrlram-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "dp-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
     read-view: "nt51926-standard-merge-256k-full-image-metadata"
-  -
-    id: "nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade"
-    size: "0x3C000"
-    banks: []
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity: []
-    include:
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-regions-and-fields-and-inputs-and-integrity-source"
-        field-refs: ["version-info"]
-        input-refs: ["tp-input", "dp-input", "normal-ctrlram-input", "diff-ctrlram-input", "mp-ctrlram-input", "vn-ctrlram-input", "nf-ctrlram-input", "ctrlram-source", "source"]
-        integrity-refs: ["header-crc", "vendor-footer"]
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-regions-and-fields-mp-ctrlram"
-        region-refs: ["flash-image", "gap-prefix-offset00", "gap-prefix-offset20", "gap-prefix-offset40-to-offset4c", "gap-prefix-offset50-to-offset5c", "gap-prefix-offset60-to-fc", "gap-prefix-offset100", "fw-config-source", "normal-ctrlram", "mp-ctrlram", "diff-ctrlram", "gap-offset2a000", "nf-ctrlram", "gap-offset2f5d0"]
-        field-refs: ["nt51926-fwconfig-backup-envelope", "tp-svn-header-copy", "common-fw-version"]
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-regions-header-copy"
-        region-refs: ["header-crc-18", "header-crc-1c", "header-crc-3c", "header-crc-4c", "header-crc-5c", "header-crc-fc", "header-copy", "fw-config-backup"]
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-regions-and-integrity-gap-offset32c30"
-        region-refs: ["vn-ctrlram-fw141", "gap-offset32c30", "gap-offset33050", "gap-offset3b800"]
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-regions-and-integrity-nt51926-fw141-cascade-combiner"
-        region-refs: ["slice-invocation-nt51926-fw141-cascade-combiner-stage-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-read-flash-image-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-diff-ctrlram-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-mp-ctrlram-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-vn-ctrlram-fw141-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-fw-config-backup-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-header-copy-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-header-crc-index18-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-header-crc-1c-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-header-crc-3c-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-header-crc-4c-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-header-crc-5c-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-header-crc-fc-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-normal-ctrlram-input-from-normal-ctrlram-input", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-normal-ctrlram-input-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-diff-ctrlram-input-from-diff-ctrlram-input", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-diff-ctrlram-input-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-mp-ctrlram-input-from-mp-ctrlram-input", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-mp-ctrlram-input-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-vn-ctrlram-input-from-vn-ctrlram-input", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-vn-ctrlram-input-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-nf-ctrlram-input-from-nf-ctrlram-input", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-nf-ctrlram-input-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-diff-from-postbuild-diffdlm", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-diff-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-mp-from-postbuild-mp-ctrlram", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-mp-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-nf-from-postbuild-nf-ctrlram", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-nf-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-fw-config-backup-from-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-fw-config-backup-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-header-crc-blocks-header-copy-final-to-output-image"]
-        integrity-refs: ["nt51926-fw141-cascade-combiner"]
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-inputs-reference-base-for-nt51926-ctrlram-fw200-tp-work-240k-ic-count1"
-        input-refs: ["reference-base"]
-  -
-    id: "nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count2-nt51926-ctrlram-replace-fw141-cascade"
-    size: "0x40000"
-    banks: []
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity: []
-    include:
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-regions-and-fields-and-inputs-and-integrity-source"
-        field-refs: ["version-info"]
-        input-refs: ["tp-input", "dp-input", "normal-ctrlram-input", "diff-ctrlram-input", "mp-ctrlram-input", "vn-ctrlram-input", "nf-ctrlram-input", "ctrlram-source", "source"]
-        integrity-refs: ["header-crc", "vendor-footer"]
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-inputs-reference-base"
-        input-refs: ["reference-base"]
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-regions-and-fields-mp-ctrlram"
-        region-refs: ["flash-image", "gap-prefix-offset00", "gap-prefix-offset20", "gap-prefix-offset40-to-offset4c", "gap-prefix-offset50-to-offset5c", "gap-prefix-offset60-to-fc", "gap-prefix-offset100", "fw-config-source", "normal-ctrlram", "mp-ctrlram", "diff-ctrlram", "gap-offset2a000", "nf-ctrlram", "gap-offset2f5d0"]
-        field-refs: ["nt51926-fwconfig-backup-envelope", "tp-svn-header-copy", "common-fw-version"]
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-regions-header-copy"
-        region-refs: ["header-crc-18", "header-crc-1c", "header-crc-3c", "header-crc-4c", "header-crc-5c", "header-crc-fc", "header-copy", "fw-config-backup"]
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-regions-and-integrity-gap-offset32c30"
-        region-refs: ["vn-ctrlram-fw141", "gap-offset32c30", "gap-offset33050", "gap-offset3b800"]
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-regions-and-integrity-nt51926-fw141-cascade-combiner"
-        region-refs: ["slice-invocation-nt51926-fw141-cascade-combiner-stage-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-read-flash-image-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-diff-ctrlram-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-mp-ctrlram-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-vn-ctrlram-fw141-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-fw-config-backup-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-header-copy-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-header-crc-index18-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-header-crc-1c-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-header-crc-3c-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-header-crc-4c-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-header-crc-5c-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-may-write-header-crc-fc-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-normal-ctrlram-input-from-normal-ctrlram-input", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-normal-ctrlram-input-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-diff-ctrlram-input-from-diff-ctrlram-input", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-diff-ctrlram-input-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-mp-ctrlram-input-from-mp-ctrlram-input", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-mp-ctrlram-input-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-vn-ctrlram-input-from-vn-ctrlram-input", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-vn-ctrlram-input-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-nf-ctrlram-input-from-nf-ctrlram-input", "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-nf-ctrlram-input-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-diff-from-postbuild-diffdlm", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-diff-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-mp-from-postbuild-mp-ctrlram", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-mp-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-nf-from-postbuild-nf-ctrlram", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-nf-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-fw-config-backup-from-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-fw-config-backup-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51926-fw141-cascade-combiner-commands-nt51926-fw141-cascade-header-crc-blocks-header-copy-final-to-output-image"]
-        integrity-refs: ["nt51926-fw141-cascade-combiner"]
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-regions-full-flash-dp-code"
-        region-refs: ["full-flash-unmapped-gap", "full-flash-dp-code"]
   -
     id: "nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
     size: "0x3C000"
@@ -325,7 +243,7 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-regions-and-fields-and-inputs-and-integrity-source"
         field-refs: ["version-info"]
-        input-refs: ["tp-input", "dp-input", "normal-ctrlram-input", "diff-ctrlram-input", "mp-ctrlram-input", "vn-ctrlram-input", "nf-ctrlram-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "dp-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51926.facts.yaml"
@@ -368,7 +286,7 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-regions-and-fields-and-inputs-and-integrity-source"
         field-refs: ["version-info"]
-        input-refs: ["tp-input", "dp-input", "normal-ctrlram-input", "diff-ctrlram-input", "mp-ctrlram-input", "vn-ctrlram-input", "nf-ctrlram-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "dp-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51926.facts.yaml"
@@ -415,7 +333,7 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-regions-and-fields-and-inputs-and-integrity-source"
         field-refs: ["version-info"]
-        input-refs: ["tp-input", "dp-input", "normal-ctrlram-input", "diff-ctrlram-input", "mp-ctrlram-input", "vn-ctrlram-input", "nf-ctrlram-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "dp-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51926.facts.yaml"
@@ -458,7 +376,7 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-regions-and-fields-and-inputs-and-integrity-source"
         field-refs: ["version-info"]
-        input-refs: ["tp-input", "dp-input", "normal-ctrlram-input", "diff-ctrlram-input", "mp-ctrlram-input", "vn-ctrlram-input", "nf-ctrlram-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "dp-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51926.facts.yaml"
@@ -505,7 +423,7 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-regions-and-fields-and-inputs-and-integrity-source"
         field-refs: ["version-info"]
-        input-refs: ["tp-input", "dp-input", "normal-ctrlram-input", "diff-ctrlram-input", "mp-ctrlram-input", "vn-ctrlram-input", "nf-ctrlram-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "dp-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51926.facts.yaml"
@@ -544,7 +462,7 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-regions-and-fields-and-inputs-and-integrity-source"
         field-refs: ["version-info"]
-        input-refs: ["tp-input", "dp-input", "normal-ctrlram-input", "diff-ctrlram-input", "mp-ctrlram-input", "vn-ctrlram-input", "nf-ctrlram-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "dp-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51926.facts.yaml"
@@ -587,7 +505,7 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-regions-and-fields-and-inputs-and-integrity-source"
         field-refs: ["version-info"]
-        input-refs: ["tp-input", "dp-input", "normal-ctrlram-input", "diff-ctrlram-input", "mp-ctrlram-input", "vn-ctrlram-input", "nf-ctrlram-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "dp-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51926.facts.yaml"
@@ -626,7 +544,7 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-regions-and-fields-and-inputs-and-integrity-source"
         field-refs: ["version-info"]
-        input-refs: ["tp-input", "dp-input", "normal-ctrlram-input", "diff-ctrlram-input", "mp-ctrlram-input", "vn-ctrlram-input", "nf-ctrlram-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "dp-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51926.facts.yaml"
@@ -672,7 +590,7 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-regions-and-fields-and-inputs-and-integrity-source"
         field-refs: ["version-info"]
-        input-refs: ["tp-input", "dp-input", "normal-ctrlram-input", "diff-ctrlram-input", "mp-ctrlram-input", "vn-ctrlram-input", "nf-ctrlram-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "dp-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51926.facts.yaml"
@@ -704,51 +622,6 @@ layouts:
         fact-set: "shared-checks-header-crc-18"
         check-refs: ["header-crc-18", "header-crc-1c", "header-crc-3c", "header-crc-4c", "header-crc-5c", "header-crc-fc"]
   -
-    id: "nt51926-ctrlram-fw141-full-flash-256k-general-replace-ic-count2-nt51926-ctrlram-replace-fw141-cascade"
-    size: "0x40000"
-    banks: []
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: ["header-crc-18", "header-crc-1c", "header-crc-3c", "header-crc-4c", "header-crc-5c", "header-crc-fc"]
-    integrity: []
-    recompute:
-      rule: "nt51926-ctrlram-replace-fw141-cascade@nt51926-ctrlram-fw141-full-flash-256k"
-      run: "nt51926-fw141-cascade-combiner-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade"
-    include:
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-regions-and-fields-and-inputs-and-integrity-source"
-        field-refs: ["version-info"]
-        input-refs: ["tp-input", "dp-input", "normal-ctrlram-input", "diff-ctrlram-input", "mp-ctrlram-input", "vn-ctrlram-input", "nf-ctrlram-input", "ctrlram-source", "source"]
-        integrity-refs: ["header-crc", "vendor-footer"]
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-inputs-reference-base"
-        input-refs: ["reference-base"]
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-regions-and-fields-mp-ctrlram"
-        region-refs: ["flash-image", "gap-prefix-offset00", "gap-prefix-offset20", "gap-prefix-offset40-to-offset4c", "gap-prefix-offset50-to-offset5c", "gap-prefix-offset60-to-fc", "gap-prefix-offset100", "fw-config-source", "normal-ctrlram", "mp-ctrlram", "diff-ctrlram", "gap-offset2a000", "nf-ctrlram", "gap-offset2f5d0"]
-        field-refs: ["nt51926-fwconfig-backup-envelope", "tp-svn-header-copy", "common-fw-version"]
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-regions-header-copy"
-        region-refs: ["header-crc-18", "header-crc-1c", "header-crc-3c", "header-crc-4c", "header-crc-5c", "header-crc-fc", "header-copy", "fw-config-backup"]
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-regions-and-integrity-gap-offset32c30"
-        region-refs: ["vn-ctrlram-fw141", "gap-offset32c30", "gap-offset33050", "gap-offset3b800"]
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-regions-full-flash-dp-code"
-        region-refs: ["full-flash-unmapped-gap", "full-flash-dp-code"]
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-checks-header-crc-18"
-        check-refs: ["header-crc-18", "header-crc-1c", "header-crc-3c", "header-crc-4c", "header-crc-5c", "header-crc-fc"]
-  -
     id: "nt51926-ctrlram-fw141-full-flash-256k-general-replace-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
     size: "0x40000"
     banks: []
@@ -766,7 +639,7 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-regions-and-fields-and-inputs-and-integrity-source"
         field-refs: ["version-info"]
-        input-refs: ["tp-input", "dp-input", "normal-ctrlram-input", "diff-ctrlram-input", "mp-ctrlram-input", "vn-ctrlram-input", "nf-ctrlram-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "dp-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51926.facts.yaml"
@@ -815,7 +688,7 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-regions-and-fields-and-inputs-and-integrity-source"
         field-refs: ["version-info"]
-        input-refs: ["tp-input", "dp-input", "normal-ctrlram-input", "diff-ctrlram-input", "mp-ctrlram-input", "vn-ctrlram-input", "nf-ctrlram-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "dp-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51926.facts.yaml"
@@ -864,7 +737,7 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-regions-and-fields-and-inputs-and-integrity-source"
         field-refs: ["version-info"]
-        input-refs: ["tp-input", "dp-input", "normal-ctrlram-input", "diff-ctrlram-input", "mp-ctrlram-input", "vn-ctrlram-input", "nf-ctrlram-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "dp-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51926.facts.yaml"
@@ -909,7 +782,7 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-regions-and-fields-and-inputs-and-integrity-source"
         field-refs: ["version-info"]
-        input-refs: ["tp-input", "dp-input", "normal-ctrlram-input", "diff-ctrlram-input", "mp-ctrlram-input", "vn-ctrlram-input", "nf-ctrlram-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "dp-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51926.facts.yaml"
@@ -984,62 +857,6 @@ rules:
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
     contract: "nt51926-standard-merge-gen-flash"
-  -
-    id: "nt51926-ctrlram-replace-fw141-cascade@nt51926-ctrlram-fw141-tp-work-240k"
-    ic-refs: ["NT51926"]
-    rule: "ctrlram-replace.nt51926"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "ic-count"
-                kind: "interval"
-                at-least: 2
-              -
-                fact: "fields.common-fw-version"
-                kind: "interval"
-                at-least: "1.0.0"
-                below: "2.0.0"
-              -
-                fact: "reference-base"
-                kind: "present"
-            use: "nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade"
-    plan-bindings:
-      -
-        layout: "nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade"
-        plan: "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade"
-        naming-ref: "nt51926-ctrlram-replace-fw141-cascade"
-  -
-    id: "nt51926-ctrlram-replace-fw141-cascade@nt51926-ctrlram-fw141-full-flash-256k"
-    ic-refs: ["NT51926"]
-    rule: "ctrlram-replace.nt51926"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "ic-count"
-                kind: "interval"
-                at-least: 2
-              -
-                fact: "fields.common-fw-version"
-                kind: "interval"
-                at-least: "1.0.0"
-                below: "2.0.0"
-              -
-                fact: "reference-base"
-                kind: "present"
-            use: "nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count2-nt51926-ctrlram-replace-fw141-cascade"
-    plan-bindings:
-      -
-        layout: "nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count2-nt51926-ctrlram-replace-fw141-cascade"
-        plan: "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade"
-        naming-ref: "nt51926-ctrlram-replace-fw141-cascade"
   -
     id: "nt51926-ctrlram-replace-fw141-runtime-cascade@nt51926-ctrlram-fw141-tp-work-240k"
     ic-refs: ["NT51926"]
@@ -1298,34 +1115,6 @@ rules:
         naming-ref: "nt51926-general-replace-dp-single-candidate"
     contract: "nt51926-general-replace-dp-single-candidate"
   -
-    id: "general-replace@nt51926-ctrlram-fw141-full-flash-256k"
-    ic-refs: ["NT51926"]
-    rule: "general-replace"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "ic-count"
-                kind: "interval"
-                at-least: 2
-              -
-                fact: "fields.common-fw-version"
-                kind: "interval"
-                at-least: "1.0.0"
-                below: "2.0.0"
-              -
-                fact: "reference-base"
-                kind: "present"
-            use: "nt51926-ctrlram-fw141-full-flash-256k-general-replace-ic-count2-nt51926-ctrlram-replace-fw141-cascade"
-    plan-bindings:
-      -
-        layout: "nt51926-ctrlram-fw141-full-flash-256k-general-replace-ic-count2-nt51926-ctrlram-replace-fw141-cascade"
-        plan: "general-replace-for-nt51926-general-replace-full-flash-256k"
-        naming-ref: "nt51926-ctrlram-replace-fw141-cascade"
-  -
     id: "general-replace@nt51926-ctrlram-fw141-full-flash-256k@nt51926-ctrlram-replace-fw141-runtime-cascade"
     ic-refs: ["NT51926"]
     rule: "general-replace"
@@ -1497,6 +1286,9 @@ aliases:
   -
     previous-id: "gap-prefix-60-to-fc"
     current-id: "gap-prefix-offset60-to-fc"
+  -
+    previous-id: "header-crc-18-output"
+    current-id: "header-crc-offset18-output"
 read-views:
   -
     id: "nt51926-standard-merge-256k-full-image-metadata"
@@ -1504,32 +1296,32 @@ read-views:
     members: ["NT51926"]
     metadata:
       -
-        bindingId: "firmware-config-general-parameters-inspection"
-        structureId: "firmware-config-general-parameters"
-        targetReferences:
+        binding-id: "firmware-config-general-parameters-inspection"
+        structure-id: "firmware-config-general-parameters"
+        target-references:
           -
-            targetKind: "field"
-            targetId: "tp-firmware-version"
+            target-kind: "field"
+            target-id: "tp-firmware-version"
           -
-            targetKind: "field"
-            targetId: "tp-firmware-version-complement"
-        evidenceRefs: ["gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden"]
+            target-kind: "field"
+            target-id: "tp-firmware-version-complement"
+        evidence-refs: ["gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden"]
       -
-        bindingId: "dpcmi-inspection"
-        structureId: "dpcmi"
-        targetReferences:
+        binding-id: "dpcmi-inspection"
+        structure-id: "dpcmi"
+        target-references:
           -
-            targetKind: "field"
-            targetId: "jira-low"
+            target-kind: "field"
+            target-id: "jira-low"
           -
-            targetKind: "field"
-            targetId: "dp-major"
+            target-kind: "field"
+            target-id: "dp-major"
           -
-            targetKind: "field"
-            targetId: "dp-minor"
+            target-kind: "field"
+            target-id: "dp-minor"
           -
-            targetKind: "field"
-            targetId: "jira-high"
-        evidenceRefs: ["gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden", "legacy-dpcmi-owner-table"]
+            target-kind: "field"
+            target-id: "jira-high"
+        evidence-refs: ["gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden", "legacy-dpcmi-owner-table"]
     access: "read-only"
     evidence-refs: ["legacy-dpcmi-owner-table", "gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden", "dp-replace-owner-decision-2026-07-20"]
