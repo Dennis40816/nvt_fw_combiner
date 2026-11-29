@@ -1409,6 +1409,10 @@ class Tree:
                 "Combination does not identify a selectable rule/layout plan",
             )
         for row in routes:
+            require(
+                row["selections"] or not row["status"].startswith("written"),
+                "Written route has no selection " + row["id"],
+            )
             for selection in row["selections"]:
                 binding = next(
                     b
@@ -2102,6 +2106,14 @@ def rejection_cases(tree):
         ),
         lambda t: t.check_routes(),
         "Duplicate route id",
+    )
+    reject(
+        "written route without a selection",
+        lambda t: next(
+            x for x in t.routes["routes"] if x["status"] == "written" and x["selections"]
+        ).update(selections=[]),
+        lambda t: t.check_routes(),
+        "Written route has no selection ",
     )
     case = next(c for c in tree.cases if c["binding"].find("ctrlram-replace") >= 0)
     expected, _ = tree.resolve(case["file"], case["binding"], case["facts"])

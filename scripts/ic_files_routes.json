@@ -3136,7 +3136,21 @@
       "ic": "NT51927",
       "workflow": "16-byte output footer / default off",
       "expected": "expected:NT51927:footer",
-      "selections": []
+      "selections": [
+        {
+          "file": "ic/nt51927.yaml",
+          "binding": "nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k",
+          "layout": "nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash",
+          "rule": "standard-merge",
+          "plan": "standard-merge-for-nt51919-standard-merge-256k",
+          "facts": {
+            "tp-input": "present",
+            "dp-input": "present",
+            "ic-count": 1,
+            "reference-base.length": 262144
+          }
+        }
+      ]
     },
     {
       "id": "c-2c4d8c6610dc",
