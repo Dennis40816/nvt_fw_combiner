@@ -1,81 +1,29 @@
 using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
 using NvtFwCombiner.Application.MemoryLayout;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
-internal sealed partial class MemoryCoverageInteractionState : ObservableObject
+internal sealed class MemoryCoverageGroupViewModel
 {
-    private readonly HashSet<object> _focusOwners = [];
-    private readonly HashSet<object> _pointerOwners = [];
-
-    [ObservableProperty]
-    public partial bool IsActive { get; private set; }
-
-    internal void SetPointerActive(object owner, bool active)
-    {
-        SetActivity(_pointerOwners, owner, active);
-    }
-
-    internal void SetFocusActive(object owner, bool active)
-    {
-        SetActivity(_focusOwners, owner, active);
-    }
-
-    private void SetActivity(HashSet<object> owners, object owner, bool active)
-    {
-        ArgumentNullException.ThrowIfNull(owner);
-        bool changed = active ? owners.Add(owner) : owners.Remove(owner);
-        if (changed)
-        {
-            IsActive = _pointerOwners.Count > 0 || _focusOwners.Count > 0;
-        }
-    }
-}
-
-internal sealed partial class MemoryCoverageGroupViewModel : ObservableObject
-{
-    private readonly ShellTextResources _text;
     public MemoryCoverageGroupViewModel(
         string title,
         IEnumerable<MemoryCoverageLogicalItemViewModel> items,
-        bool isExpanded,
-        ReplaceRegionGroup regionGroup,
-        ShellTextResources text)
+        ReplaceRegionGroup regionGroup)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         ArgumentNullException.ThrowIfNull(items);
 
         Title = title;
         Items = [.. items];
-        IsExpanded = isExpanded;
         RegionGroup = regionGroup;
-        _text = text ?? throw new ArgumentNullException(nameof(text));
     }
 
-    /// <summary>Group label shown in the expander header.</summary>
+    /// <summary>Localized label for the published display group.</summary>
     public string Title { get; }
 
     public ObservableCollection<MemoryCoverageLogicalItemViewModel> Items { get; }
 
-    public int SegmentCount => Items.Count;
-
     public ReplaceRegionGroup RegionGroup { get; }
-
-    public int SelectedCount => Items.Count(item => item.IsSelectedForWrite);
-
-    /// <summary>Compact selected/total count shown in collapsed headers.</summary>
-    public string CountLabel => IsBaseFirmwareGroup ? $"{SegmentCount}" : $"{SelectedCount}/{SegmentCount}";
-
-    public string SelectionSummary => _text.FormatCoverageSelectionSummary(
-        IsBaseFirmwareGroup,
-        SelectedCount,
-        SegmentCount);
-
-    [ObservableProperty]
-    public partial bool IsExpanded { get; set; }
-
-    public bool IsBaseFirmwareGroup => RegionGroup == ReplaceRegionGroup.Base;
 }
 
 internal sealed class MemoryCoverageLogicalItemViewModel
@@ -98,25 +46,6 @@ internal sealed class MemoryCoverageLogicalItemViewModel
         MemoryCoverageSegmentViewModel primary =
             projectedSegments.FirstOrDefault(static range => range.IsSelectedForWrite) ?? projectedSegments[0];
         MemoryCoverageSegmentViewModel[] ordered = [.. projectedSegments.OrderBy(static segment => segment.RangeStart ?? long.MaxValue)];
-        MemoryCoverageSegmentViewModel? previous = null;
-        int physicalRuns = 0;
-        foreach (MemoryCoverageSegmentViewModel segment in ordered)
-        {
-            if (previous is not null && segment.ImmediatelyFollows(previous) &&
-                segment.RegionGroup == previous.RegionGroup &&
-                segment.ContentRole == previous.ContentRole &&
-                segment.CtrlRamRegionRole == previous.CtrlRamRegionRole)
-            {
-                segment.Interaction = previous.Interaction;
-            }
-            else
-            {
-                // A run head keeps its state, so building items again never strands a bound observer.
-                physicalRuns++;
-            }
-            previous = segment;
-        }
-        Interaction = physicalRuns == 1 ? ordered[0].Interaction : new MemoryCoverageInteractionState();
         DisplayId = displayId;
         Ranges = ProjectRanges(ordered, text);
         Segments = Array.AsReadOnly(projectedSegments);
@@ -135,9 +64,6 @@ internal sealed class MemoryCoverageLogicalItemViewModel
     public string DisplayId { get; }
 
     public string SourceLabel { get; }
-
-    /// <summary>One continuous run shares this state; a multi-run heading never activates its disconnected segments.</summary>
-    public MemoryCoverageInteractionState Interaction { get; }
 
     public IReadOnlyList<MemoryCoverageSegmentViewModel> Ranges { get; }
 
@@ -239,7 +165,6 @@ internal sealed class MemoryCoverageLogicalItemViewModel
             displayTitle: primary.DisplayTitle,
             addressSpaceId: primary.AddressSpaceId)
         {
-            Interaction = primary.Interaction,
             DisplayParts = [.. projected],
         };
     }

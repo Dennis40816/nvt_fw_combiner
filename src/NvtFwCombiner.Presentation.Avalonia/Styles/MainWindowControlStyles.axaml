@@ -504,11 +504,6 @@
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{DynamicResource NfcAccentBrush}" />
   </Style>
-  <Style Selector="TextBlock.microInfoText">
-    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize10}" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{DynamicResource NfcAccentBrush}" />
-  </Style>
   <Style Selector="TextBlock.monoText">
     <Setter Property="FontFamily" Value="{DynamicResource NfcTechnicalFontFamily}" />
   </Style>
@@ -631,16 +626,6 @@
     <Setter Property="Background" Value="{DynamicResource NfcWarningSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcWarningBorderStrongBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource NfcWarningTextStrongBrush}" />
-  </Style>
-  <Style Selector="Label.countBadge.coverageChangeBadge">
-    <Setter Property="Background" Value="{DynamicResource NfcSurfaceSubtleBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource NfcTextSecondaryBrush}" />
-  </Style>
-  <Style Selector="Label.countBadge.coverageChangeBadge.changed">
-    <Setter Property="Background" Value="{DynamicResource NfcInfoSurfaceStrongBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderLightBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
   <Style Selector="TextBlock.hexInspectorSection">
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" />

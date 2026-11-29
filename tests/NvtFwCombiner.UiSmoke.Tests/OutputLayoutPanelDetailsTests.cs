@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia.Controls;
-using Avalonia.Controls.Templates;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.MemoryLayout;
@@ -12,13 +11,13 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Detail content and missing-data seams preserve the existing coverage presentation contract.</summary>
 public sealed class OutputLayoutPanelDetailsTests
 {
-    /// <summary>Inline context and the retained shared tooltip show each supplied explanation once in either language.</summary>
+    /// <summary>Inline context shows each supplied explanation once in either language.</summary>
     [AvaloniaTheory]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void ContextDetailsAndSharedTooltipDoNotRepeatTheirSummary(bool dark, bool chinese)
+    public void ContextDetailsDoNotRepeatTheirSummary(bool dark, bool chinese)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         ShellTextResources text = ShellTextResources.For(language);
@@ -41,20 +40,6 @@ public sealed class OutputLayoutPanelDetailsTests
             _ = Assert.Single(visible, value => StringComparer.Ordinal.Equals(value, detail));
             Assert.Equal(1, segment.AccessibleDetail.Split(summary, StringSplitOptions.None).Length - 1);
             Assert.Contains(detail, segment.AccessibleDetail, StringComparison.Ordinal);
-
-            IDataTemplate template = (IDataTemplate)host.Panel.FindResource("MemoryCoverageTooltipTemplate")!;
-            host.Window.Content = new ContentControl
-            {
-                Content = segment,
-                ContentTemplate = template,
-            };
-            host.Window.DataContext = new TextContext(text);
-            host.Layout();
-            visible = [.. host.Window.GetVisualDescendants().OfType<TextBlock>()
-                .Where(static block => block.IsEffectivelyVisible).Select(static block => block.Text)];
-            _ = Assert.Single(visible, value => StringComparer.Ordinal.Equals(value, summary));
-            _ = Assert.Single(visible, value => StringComparer.Ordinal.Equals(value, detail));
-            Assert.Equal(distinct, visible.Any(value => StringComparer.Ordinal.Equals(value, text.DetailLabel)));
         }
     }
 
@@ -163,7 +148,4 @@ public sealed class OutputLayoutPanelDetailsTests
         Assert.Empty(host.Pins.Children);
         Assert.Equal("1 error", host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
     }
-
-    /// <summary>Supplies the existing window-level localization binding used by the retained tooltip.</summary>
-    private sealed record TextContext(ShellTextResources Text);
 }

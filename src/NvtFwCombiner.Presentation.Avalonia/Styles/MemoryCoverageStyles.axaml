@@ -1,30 +1,11 @@
 <Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <Style Selector="Border.memoryCoverageLinkedRow.linked">
-    <Setter Property="Padding" Value="10" />
-    <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="BoxShadow" Value="{DynamicResource NfcMemoryRowHoverShadow}" />
-    <Setter Property="CornerRadius" Value="7" />
-    <Setter Property="RenderTransform" Value="translateY(-1px)" />
-    <Setter Property="Panel.ZIndex" Value="2" />
-  </Style>
   <Style Selector="Border.memoryCoverageFill">
     <Setter Property="Background" Value="{DynamicResource NfcMemoryNeutralFillBrush}" />
   </Style>
   <Style Selector="Border.memoryCoverageMarker">
     <Setter Property="BorderThickness" Value="0" />
   </Style>
-  <Style Selector="Border.memoryCoverageBarSegment">
-    <Setter Property="BorderThickness" Value="0" />
-  </Style>
-  <Style Selector="Border.memoryCoverageBarSegment.linked">
-    <Setter Property="BoxShadow" Value="{DynamicResource NfcMemorySegmentHoverShadow}" />
-    <Setter Property="CornerRadius" Value="4" />
-    <Setter Property="RenderTransform" Value="scaleY(1.18)" />
-    <Setter Property="Panel.ZIndex" Value="3" />
-  </Style>
   <Style Selector="Border.memoryCoverageLinkedRow:focus-visible"><Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" /><Setter Property="BorderThickness" Value="2" /></Style>
-  <Style Selector="Border.memoryCoverageLinkedRow.linked.reducedMotion, Border.memoryCoverageBarSegment.linked.reducedMotion"><Setter Property="RenderTransform" Value="none" /></Style>
   <Style Selector="Border.memoryCoverageFill.dp">
     <Setter Property="Background" Value="{DynamicResource NfcMemoryDpFillBrush}" />
   </Style>

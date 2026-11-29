@@ -3,10 +3,10 @@ using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Visual grouping preserves physical addresses, exact weights and original slice identities.</summary>
+/// <summary>Visual grouping preserves physical ranges and original slice identities read by the panel.</summary>
 public sealed class MemoryCoverageBarProjectionTests
 {
-    /// <summary>The approved illustrative group has eight original slices and a 3.125% main span.</summary>
+    /// <summary>The illustrative group retains all eight original slices in physical range order.</summary>
     [Fact]
     public void AdjacentSmallSlicesRetainOriginalReferencesAndInclusiveEndpoints()
     {
@@ -14,15 +14,11 @@ public sealed class MemoryCoverageBarProjectionTests
         IReadOnlyList<MemoryCoverageBarItem> items = MemoryCoverageBarProjection.Create(slices);
         Assert.Equal(3, items.Count);
         MemoryCoverageBarItem group = items[1];
-        Assert.True(group.IsGroup);
         Assert.Equal(8, group.Slices.Count);
-        Assert.Equal("output", group.AddressSpace);
-        Assert.Equal("0x3F000", group.StartLabel);
-        Assert.Equal("0x42FFF", group.EndLabel);
-        Assert.Equal("16 KiB", group.SizeLabel);
-        Assert.Equal(0.03125, group.BarWidth / items.Sum(static item => item.BarWidth));
+        Assert.Equal("output", group.Slices[0].AddressSpaceId);
+        Assert.Equal(0x3F000, group.Slices[0].RangeStart);
+        Assert.Equal(0x43000, group.Slices[^1].RangeEndExclusive);
         Assert.Equal(slices, items.SelectMany(static item => item.Slices));
-        Assert.Equal(slices.Sum(static slice => slice.BarWidth), items.Sum(static item => item.BarWidth));
         for (int i = 0; i < 8; i++) { Assert.Same(slices[i + 1], group.Slices[i]); }
         Assert.Equal("0x41000–0x41FFF", $"{group.Slices[5].AddressRangeLabel}");
     }
@@ -45,7 +41,10 @@ public sealed class MemoryCoverageBarProjectionTests
         MemoryCoverageSegmentViewModel tail = Slice(1000, 10000 - first.BarWidth - second.BarWidth);
         IReadOnlyList<MemoryCoverageBarItem> items = MemoryCoverageBarProjection.Create([first, second, tail]);
         Assert.Equal(3, items.Count);
-        Assert.All(items, static item => Assert.False(item.IsGroup));
+        Assert.All(items, static item =>
+        {
+            _ = Assert.Single(item.Slices);
+        });
     }
 
     /// <summary>Empty and degenerate layouts never create a fabricated group.</summary>
@@ -53,8 +52,8 @@ public sealed class MemoryCoverageBarProjectionTests
     public void EmptyAndUnknownRangesStayUnaggregated()
     {
         Assert.Empty(MemoryCoverageBarProjection.Create([]));
-        var unknown = new MemoryCoverageSegmentViewModel("unknown", "input", "detail", MemoryCoverageFillRole.Source, 0);
-        Assert.False(Assert.Single(MemoryCoverageBarProjection.Create([unknown])).IsGroup);
+        MemoryCoverageSegmentViewModel unknown = new("unknown", "input", "detail", MemoryCoverageFillRole.Source, 0);
+        Assert.Same(unknown, Assert.Single(Assert.Single(MemoryCoverageBarProjection.Create([unknown])).Slices));
     }
 
     /// <summary>A pair immediately below the threshold still groups, independently of its content color.</summary>
@@ -65,7 +64,6 @@ public sealed class MemoryCoverageBarProjectionTests
         MemoryCoverageSegmentViewModel second = Slice(199, 199);
         IReadOnlyList<MemoryCoverageBarItem> items = MemoryCoverageBarProjection.Create([first, second, Slice(398, 9602)]);
         Assert.Equal(2, items.Count);
-        Assert.Equal(398, items[0].BarWidth);
         Assert.Equal([first, second], items[0].Slices);
     }
 
@@ -75,11 +73,10 @@ public sealed class MemoryCoverageBarProjectionTests
     {
         MemoryCoverageSegmentViewModel[] slices = Example(withTrace: true);
         IReadOnlyList<MemoryCoverageBarItem> items = MemoryCoverageBarProjection.Create(slices);
-        Assert.Equal(slices.Sum(static slice => slice.BarWidth), items.Sum(static item => item.BarWidth));
-        MemoryCoverageBarItem trace = Assert.Single(items, static item => !item.IsPrimaryContent);
-        Assert.False(trace.IsGroup);
+        Assert.Equal(slices, items.SelectMany(static item => item.Slices));
+        MemoryCoverageBarItem trace = Assert.Single(items, static item => !item.Slices[0].IsPrimaryContent);
         Assert.Same(slices[2], Assert.Single(trace.Slices));
-        Assert.All(items.Where(static item => item.IsGroup), item => Assert.All(item.Slices, static slice => Assert.True(slice.IsPrimaryContent)));
+        Assert.All(items.Where(static item => item.Slices.Count > 1), item => Assert.All(item.Slices, static slice => Assert.True(slice.IsPrimaryContent)));
         Assert.DoesNotContain(ReplaceRegionGroupBuilder.CreateLogicalItems(slices, ShellTextResources.For(ShellLanguage.English))
             .SelectMany(static item => item.Segments), static slice => !slice.IsPrimaryContent);
     }

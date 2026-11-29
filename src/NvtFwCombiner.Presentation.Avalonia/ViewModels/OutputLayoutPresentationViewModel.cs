@@ -107,7 +107,7 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
                 string.Join(" ", new[] { blocker.Summary, blocker.DiagnosticCode }.Where(static value => !string.IsNullOrWhiteSpace(value))));
         }
 
-        // Logical items assign the interaction shared by the rail and legend before either can bind it.
+        // Logical items retain the supporting detail ranges for the same publication.
         IReadOnlyList<MemoryCoverageLogicalItemViewModel> logicalItems =
             ReplaceRegionGroupBuilder.CreateLogicalItems(coverageSegments, text);
         IReadOnlyList<MemoryCoverageSegmentViewModel> coverageRows =

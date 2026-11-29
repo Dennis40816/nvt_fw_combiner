@@ -55,7 +55,7 @@ public sealed class OutputLayoutPublicationTests
         Assert.NotEmpty(coverage.Detail);
         MemoryCoverageSegmentViewModel detail = Assert.Single(current.CoverageRows,
             row => row.RangeStart == 8 && row.RangeEndExclusive == 12);
-        Assert.Same(coverage.Interaction, detail.Interaction);
+        Assert.Equal(coverage.AccessibleDetail, detail.AccessibleDetail);
         Assert.Contains(current.Rows, row => row.RangeLabel == coverage.RangeLabel && row.Detail == coverage.Detail);
         Assert.Equal("0x00000", current.StartAddress);
         Assert.Equal("0x0003F", current.EndAddress);

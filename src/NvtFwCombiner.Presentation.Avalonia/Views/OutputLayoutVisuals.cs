@@ -6,7 +6,6 @@ using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
-using NvtFwCombiner.Presentation.Avalonia.Behaviors;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using Path = Avalonia.Controls.Shapes.Path;
 
@@ -101,9 +100,6 @@ internal static class OutputLayoutVisuals
         Control fill = template.Build(segment)!;
         fill.DataContext = segment;
         fill.IsHitTestVisible = false;
-        MemoryCoverageInteractionBehavior.SetIsEnabled(fill, false);
-        _ = fill.Classes.Remove("memoryCoverageBarSegment");
-        ToolTip.SetTip(fill, null);
         return fill;
     }
 
