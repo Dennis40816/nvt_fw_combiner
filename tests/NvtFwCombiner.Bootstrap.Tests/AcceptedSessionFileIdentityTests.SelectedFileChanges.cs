@@ -207,6 +207,119 @@ public sealed partial class AcceptedSessionFileIdentityTests
         Assert.False(Directory.Exists(workspace.PathFor("not-created")));
     }
 
+    /// <summary>Cancellation inside identity inspection propagates without a refusal issue list or destination.</summary>
+    [Theory]
+    [InlineData(ExperienceIds.StandardMerge)]
+    [InlineData(ExperienceIds.AbMerge)]
+    [InlineData(ExperienceIds.CtrlRamReplace)]
+    public async Task BuildCancellationDuringFileCheckDoesNotPrepareDestination(string workflowId)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-selected-file-cancellation");
+        BuildFileCase fixture = await PrepareBuildFileCaseAsync(workflowId, workspace);
+        using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken);
+        CountingIdentityInspector inspector = new(workspace.Root, onInspect: cancellation.Cancel);
+        RecordingFileDestinations destinations = new();
+        ICompositionExecution execution = CreateFileCheckedExecution(inspector, destinations);
+        CompositionRunProgressFeed progress = new();
+
+        OperationCanceledException canceled = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace), progress,
+                cancellation.Token).AsTask());
+
+        Assert.Equal(cancellation.Token, canceled.CancellationToken);
+        Assert.Equal([fixture.ExpectedPaths[0]], inspector.Paths);
+        Assert.Equal(0, destinations.Calls);
+        Assert.False(progress.IsAttached);
+        Assert.False(Directory.Exists(workspace.PathFor("not-created")));
+    }
+
+    /// <summary>Unstable inspection is a content mismatch for every affected binding, never a read-failed issue.</summary>
+    [Theory]
+    [InlineData(ExperienceIds.StandardMerge)]
+    [InlineData(ExperienceIds.AbMerge)]
+    [InlineData(ExperienceIds.CtrlRamReplace)]
+    public async Task BuildReportsInspectionInstabilityAsContentMismatch(string workflowId)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-selected-file-instability");
+        BuildFileCase fixture = await PrepareBuildFileCaseAsync(workflowId, workspace);
+        CountingIdentityInspector inspector = new(workspace.Root, new SelectedFileChangedDuringInspectionException());
+        RecordingFileDestinations destinations = new();
+        ICompositionExecution execution = CreateFileCheckedExecution(inspector, destinations);
+        CompositionRunProgressFeed progress = new();
+
+        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
+            execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace), progress,
+                TestContext.Current.CancellationToken).AsTask());
+
+        Assert.Equal(fixture.ExpectedBindingIds, refusal.Issues.Select(static issue => issue.OperationId));
+        Assert.All(refusal.Issues, static issue => Assert.Equal("input.artifact.content-snapshot-mismatch", issue.Code));
+        Assert.Equal(fixture.ExpectedPaths, inspector.Paths);
+        Assert.Equal(0, destinations.Calls);
+        Assert.False(progress.IsAttached);
+        Assert.False(Directory.Exists(workspace.PathFor("not-created")));
+    }
+
+    /// <summary>One changed TP path reports both AB bindings in binding order.</summary>
+    [Fact]
+    public async Task AbBuildReportsBothBindingsOfChangedSharedTpPath()
+    {
+        ReloadCatalog();
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-selected-file-shared-tp");
+        Dictionary<string, string> paths = CreateAbInputs(workspace);
+        paths[CompositionAddressSpaceIds.TpBInput] = paths[CompositionAddressSpaceIds.TpAInput];
+        ActiveSessionSnapshot accepted = await AcceptAbSessionAsync(paths);
+        CountingIdentityInspector inspector = new(workspace.Root);
+        RecordingFileDestinations destinations = new();
+        ICompositionExecution execution = CreateFileCheckedExecution(inspector, destinations);
+        CompositionRunProgressFeed progress = new();
+        ChangeSelectedFiles([paths[CompositionAddressSpaceIds.TpAInput]], workspace, "same-length");
+
+        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
+            execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(accepted, paths, build: true,
+                    outputPath: workspace.PathFor("not-created/output.bin")), progress,
+                TestContext.Current.CancellationToken).AsTask());
+
+        Assert.Equal(["tp-a-input", "tp-b-input"], refusal.Issues.Select(static issue => issue.OperationId));
+        Assert.All(refusal.Issues, static issue => Assert.Equal("input.artifact.content-snapshot-mismatch", issue.Code));
+        Assert.Equal([paths["dp-ab-input"], paths["tp-a-input"], paths["tp-a-input"]], inspector.Paths);
+        Assert.Equal(0, destinations.Calls);
+        Assert.False(progress.IsAttached);
+        Assert.False(Directory.Exists(workspace.PathFor("not-created")));
+    }
+
+    /// <summary>Dummy DP has no selected path to check; AB Build checks only real TP bindings.</summary>
+    [Fact]
+    public async Task AbDummyDpBuildChecksOnlySelectedTpPaths()
+    {
+        ReloadCatalog();
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-selected-file-dummy-dp");
+        Dictionary<string, string> paths = CreateAbInputs(workspace);
+        File.Delete(paths[CompositionAddressSpaceIds.DpAbInput]);
+        _ = paths.Remove(CompositionAddressSpaceIds.DpAbInput);
+        CompiledAuthoringSessionPreparation prepared = _host.Canonical.AbMergeAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.AbMerge), "NT51929", null,
+            [.. paths.Select(static pair => new CompiledAuthoringSelectedInput(
+                pair.Key, pair.Value, ReadSelectedFile(pair.Value)))], dpMode: AbMergeDpMode.Dummy);
+        Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(static issue => issue.Message)));
+        ActiveSessionSnapshot accepted = Assert.IsType<ActiveSessionSnapshot>(prepared.Snapshot);
+        CountingIdentityInspector inspector = new(workspace.Root);
+        RecordingFileDestinations destinations = new();
+        ICompositionExecution execution = CreateFileCheckedExecution(inspector, destinations);
+        string outputPath = workspace.PathFor("not-created/output.bin");
+
+        CompositionRunResult result = await execution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(accepted, paths, build: true, outputPath: outputPath),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.Equal([paths["tp-a-input"], paths["tp-b-input"]], inspector.Paths);
+        Assert.Equal(["tp-a-input", "tp-b-input"], result.Report.Inputs.Select(static input => input.AddressSpaceId));
+        Assert.Equal(1, destinations.Calls);
+        Assert.Equal(result.OutputBytes.ToArray(), ReadSelectedFile(outputPath));
+        Assert.False(File.Exists(workspace.PathFor("dp-ab.bin")));
+    }
+
     private async Task<BuildFileCase> PrepareBuildFileCaseAsync(string workflowId, TempWorkspace workspace)
     {
         ReloadCatalog();
@@ -348,7 +461,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
         string[] ExpectedBindingIds,
         string[] ExpectedPaths);
 
-    private sealed class CountingIdentityInspector(string root, Exception? failure = null) : ISelectedFileContentInspector
+    private sealed class CountingIdentityInspector(
+        string root, Exception? failure = null, Action? onInspect = null) : ISelectedFileContentInspector
     {
         private readonly FileContentSnapshotInspector _inner = new([root]);
 
@@ -360,6 +474,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
         {
             Paths.Add(selectedPath);
             Assert.Equal(SelectedFileContentInspectionMode.IdentityOnly, mode);
+            onInspect?.Invoke();
+            cancellationToken.ThrowIfCancellationRequested();
             if (failure is not null)
             {
                 throw failure;

@@ -1569,6 +1569,12 @@ to each `0.10.x` version.
   revision change, or explicit Reload. Bootstrap path-based inspection,
   `FirmwareInspectionAdapter`, `WorkbenchFirmwareInspection*`, and equivalent
   duplicate inspection DTOs/services are migration-only and are deleted.
+  **Dated clarification (2026-11-29; decisions 203 and 311):** Before admission,
+  Standard Merge, AB Merge and CtrlRAM Replace Build compare each selected
+  path's current length and SHA-256 with its accepted stamp and refuse any
+  difference. Execution uses accepted bytes; current path content never enters
+  execution. Preview does not check paths. There is no repeat metadata decode
+  or Build-confirmation lease reread. General retains ADR 0044.
 - The 2026-08-09 memory-projection decision makes the Application
   `MemoryLayoutProjector` the only owner of semantic memory and input-slot
   projection. It consumes the exact accepted session and its canonical

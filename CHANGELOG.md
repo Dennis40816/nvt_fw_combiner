@@ -15,6 +15,10 @@ Later changes remain assigned by the canonical roadmap.
 
 - Start NFC 1.3.0 development with the `1.3.0-g.0` display identity and `1.3.0` managed identity.
 
+### Fixed
+
+- Standard Merge, AB Merge and CtrlRAM Replace now block Build before creating output when a selected file no longer matches its accepted length and SHA-256 or cannot be read. Passing checks still execute accepted bytes. Preview and General are unchanged. Clearing the affected selection and showing the R43 toast remain pending.
+
 ## [1.2.2]
 
 ### Summary

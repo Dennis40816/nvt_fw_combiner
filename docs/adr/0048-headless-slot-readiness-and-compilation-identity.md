@@ -89,6 +89,13 @@ session contract in `SPEC.md` and the owner-approved selector architecture
 standard supersede that statement. ADR 0044 remains the distinct authority for
 General Merge/Replace run-bound path reopening and is not changed here.
 
+**Dated clarification (2026-11-29; decisions 203 and 311):** Before admission,
+Standard Merge, AB Merge and CtrlRAM Replace Build compare each selected path's
+current length and SHA-256 with its accepted stamp and refuse any difference.
+Execution uses accepted bytes; current path content never enters execution.
+Preview does not check paths. No repeat metadata decode or Build-confirmation
+lease reread is introduced. General retains ADR 0044.
+
 ### Terminal health binds ADR 0046 compilation identity
 
 ADR 0046 remains the sole owner of `CapabilityFingerprint`,
