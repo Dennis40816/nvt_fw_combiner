@@ -42,6 +42,11 @@ internal static partial class IcRuleCompiler
     {
         try
         {
+            if (selection.Plan.Kind is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace)
+            {
+                return CompileGeneral(catalog, selection, request);
+            }
+
             if (selection.Plan.Kind is not (ExperienceIds.CtrlRamReplace or ExperienceIds.StandardMerge))
             {
                 return Failure(selection, IcFileErrorCode.UnsupportedPlan, selection.Plan.Kind);
