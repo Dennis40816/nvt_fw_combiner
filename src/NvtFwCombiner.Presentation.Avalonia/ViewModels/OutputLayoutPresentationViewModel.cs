@@ -95,7 +95,7 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
                     OutputLayoutGroupKind.Write)),
             summaryText: summaryText,
             inputErrors: currentSlots.Where(static slot => slot.IsSemanticStateError)
-                .Select(static slot => slot.SemanticStateAutomationText));
+                .Select(static slot => slot.SemanticStateText));
         var publication = new OutputLayoutPublication(
             rangeLabel,
             Array.AsReadOnly([.. rows]),

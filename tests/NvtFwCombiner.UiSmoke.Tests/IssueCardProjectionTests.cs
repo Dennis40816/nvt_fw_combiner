@@ -20,6 +20,10 @@ public sealed class IssueCardProjectionTests
         Assert.Equal(chinese ? "所選 BIN 太短，請選擇完整且相容的 BIN。" : "The selected BIN is too short; select a complete, compatible BIN.", card.Summary);
         Assert.Contains("≥ 256 KiB", card.Action, StringComparison.Ordinal);
         Assert.DoesNotContain("262143", card.AutomationText, StringComparison.Ordinal);
+        // The code stays in the details card and for assistive technology, not in the visible sentence.
+        Assert.DoesNotContain(card.DiagnosticCode, slot.SemanticStateText, StringComparison.Ordinal);
+        Assert.Contains(card.Summary, slot.SemanticStateText, StringComparison.Ordinal);
+        Assert.Contains(card.DiagnosticCode, slot.SemanticStateAutomationText, StringComparison.Ordinal);
         Assert.True(slot.BlocksBuild);
         Assert.DoesNotContain("Error: Error:", slot.SemanticStateAutomationText, StringComparison.Ordinal);
         slot.ApplyExperienceText(ShellTextResources.For(chinese ? ShellLanguage.English : ShellLanguage.ChineseTraditional));

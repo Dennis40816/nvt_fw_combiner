@@ -29,7 +29,7 @@ internal sealed partial class ShellTextResources
         return CreateIssueCard(subject, incomplete ? InputTooShortStatus : summary, error) with
         {
             DiagnosticCode = code,
-            Action = code == "DP_NONSTANDARD_SIZE_WARNING" ? string.Empty
+            Action = code == "DP_NONSTANDARD_SIZE_WARNING" || (error && code == InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable) ? string.Empty
                 : incomplete ? help!.Value.Detail.Split(Environment.NewLine)[0]
                 : error && code is InputArtifactInspectionIssueCodes.TpChipCountRequired or InputArtifactInspectionIssueCodes.TpChipCountUnreadable
                     ? help!.Value.Detail
@@ -106,7 +106,10 @@ internal sealed partial class ShellTextResources
                     SelectLanguage("This file extension is not accepted; select a file with an accepted extension.", "不接受此副檔名，請選擇使用允許副檔名的檔案。"),
                     SelectLanguage("This input does not accept this file extension. Select a compatible BIN before retrying Build.",
                         "此輸入不接受該副檔名；請選擇相容的 BIN，再重試 Build。")),
-                "input.inspection.source-unreadable" or "input.inspection.compilation-prerequisite-unavailable" or "input.artifact.read-failed" => (
+                InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable => (
+                    SelectLanguage("A required BIN cannot be read; select a readable local BIN.", "無法讀取必要的 BIN，請選擇可讀取的本機 BIN。"),
+                    string.Empty),
+                "input.inspection.source-unreadable" or "input.artifact.read-failed" => (
                     SelectLanguage("Input file cannot be read", "無法讀取輸入檔"),
                     SelectLanguage("The input file could not be read. Check that the path exists and you have read access, then select the file again before retrying Build.",
                         "無法讀取輸入檔。請確認路徑存在且有讀取權限，重新選擇檔案後再重試 Build。")),

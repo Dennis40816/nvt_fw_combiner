@@ -109,9 +109,9 @@ public sealed class MergeOutputLayoutPageTests
         FirmwareSlotViewModel blocked = Assert.Single(host.Shell.Merge.MergeSlots,
             static input => input.IsInputInspectionBlocking);
         Assert.Equal(slot, blocked.SlotId);
-        Assert.Equal(blocked.SemanticStateAutomationText, Assert.Single(host.Model.InputErrors));
+        Assert.Equal(blocked.SemanticStateText, Assert.Single(host.Model.InputErrors));
         _ = Assert.Single(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
-            text => text.IsEffectivelyVisible && text.Text == blocked.SemanticStateAutomationText);
+            text => text.IsEffectivelyVisible && text.Text == blocked.SemanticStateText);
         Assert.False(host.Shell.Merge.CanBuildMerge);
     }
 

@@ -109,7 +109,7 @@
                      Text="{Binding DisplayName}" TextWrapping="Wrap" />
           <TextBlock AutomationProperties.LiveSetting="Polite" Classes="slotStateDetail"
                      IsVisible="{Binding IsSemanticStateDetailVisible}"
-                     Text="{Binding SemanticStateAutomationText}" TextWrapping="Wrap" />
+                     Text="{Binding SemanticStateText}" TextWrapping="Wrap" />
         </StackPanel>
         <StackPanel x:Name="SlotFactsRegion" Grid.Row="1" Grid.Column="0" Margin="0,12,0,0" VerticalAlignment="Center" IsVisible="{Binding HasFirmwareFacts}"
                     Spacing="{DynamicResource NfcSpace8}">

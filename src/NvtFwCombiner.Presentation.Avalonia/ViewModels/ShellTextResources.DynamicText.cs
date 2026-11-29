@@ -264,7 +264,8 @@ internal sealed partial class ShellTextResources
         {
             AuthoringSlotLifecycle.Error when status.InspectionIssueCode is
                 InputArtifactInspectionIssueCodes.TpChipCountRequired or InputArtifactInspectionIssueCodes.TpChipCountUnreadable or
-                InputArtifactInspectionIssueCodes.ExtensionNotAccepted => GetInputIssueHelp(status.InspectionIssueCode, "error")!.Value.Title,
+                InputArtifactInspectionIssueCodes.ExtensionNotAccepted or InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable =>
+                GetInputIssueHelp(status.InspectionIssueCode, "error")!.Value.Title,
             AuthoringSlotLifecycle.Error when status.FileStamp is null => SelectLanguage(
                 "The selected BIN could not be read; select a readable local BIN.",
                 "無法讀取所選 BIN，請選擇可讀取的本機 BIN。"),
