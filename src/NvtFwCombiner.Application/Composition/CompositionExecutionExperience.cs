@@ -17,6 +17,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
     private readonly Func<long, bool> _externalProcessorGenerationIsCurrent;
     private readonly ISystemClock _clock;
     private readonly AbMergeAuthoringExperience _abMergeAuthoring;
+    private readonly ISelectedFileContentInspector _contentInspector;
 
     internal CompositionExecutionExperience(
         ICanonicalCapabilityQuery capabilities,
@@ -24,7 +25,8 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         Func<CompositionExternalProcessorLease> acquireExternalProcessor,
         Func<long, bool> externalProcessorGenerationIsCurrent,
         ISystemClock clock,
-        AbMergeAuthoringExperience abMergeAuthoring)
+        AbMergeAuthoringExperience abMergeAuthoring,
+        ISelectedFileContentInspector contentInspector)
     {
         _capabilities = capabilities ?? throw new ArgumentNullException(nameof(capabilities));
         _destinations = destinations ?? throw new ArgumentNullException(nameof(destinations));
@@ -34,6 +36,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             throw new ArgumentNullException(nameof(externalProcessorGenerationIsCurrent));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _abMergeAuthoring = abMergeAuthoring ?? throw new ArgumentNullException(nameof(abMergeAuthoring));
+        _contentInspector = contentInspector ?? throw new ArgumentNullException(nameof(contentInspector));
     }
 
     /// <inheritdoc />
@@ -390,6 +393,16 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             }
 
             outputFileName = request.PreviewOutputFileName;
+        }
+
+        if (request.Build && request.AcceptedSession.WorkflowId is
+            ExperienceIds.StandardMerge or ExperienceIds.AbMerge or ExperienceIds.CtrlRamReplace)
+        {
+            await AcceptedSessionCompositionExecution.VerifySelectedFilesAsync(
+                    bindings,
+                    _contentInspector,
+                    cancellationToken)
+                .ConfigureAwait(false);
         }
 
         // The single admission point, before destination preparation: a processor-backed run's lease is

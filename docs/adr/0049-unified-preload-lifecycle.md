@@ -325,6 +325,13 @@ contract and owner-approved selector architecture standard supersede that
 fixed-workflow behavior. ADR 0044's separate General Merge/Replace reopen
 contract remains unchanged.
 
+**Dated clarification (2026-11-29; decisions 203 and 311):** This clarification
+supersedes "performs no path read" above for one identity check at Build start.
+Before admission,
+Standard Merge, AB Merge and CtrlRAM Replace Build read each selected path again
+only to check its identity. Execution still uses the accepted bytes. The dated
+clarification in `SPEC.md` defines the check.
+
 ADR 0027's restart-only external-environment boundary is superseded for
 `v0.10.5`. Explicit refresh materializes a candidate behind that one
 Infrastructure owner. A successful candidate atomically publishes the next

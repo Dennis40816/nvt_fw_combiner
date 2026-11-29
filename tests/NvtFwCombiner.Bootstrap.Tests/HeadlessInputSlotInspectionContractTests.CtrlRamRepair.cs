@@ -207,9 +207,10 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
     public async Task CtrlRamRepairedSourceMatchesCleanCompilationAndBuild(bool ab, int length, int copiedLength)
     {
         ReloadCatalog();
+        using TempWorkspace selected = TempWorkspace.Create("ctrlram-repaired-selection");
         byte[] reference = ReadCtrlRamInspectionReference(ab);
-        Dictionary<string, string> paths = CtrlRamRepairPaths();
-        FirmwareInspectionSnapshotInput[] inputs = CtrlRamRepairInputs();
+        Dictionary<string, string> paths = CtrlRamRepairPaths(selected);
+        FirmwareInspectionSnapshotInput[] inputs = CtrlRamRepairInputs(selected);
         IReadOnlyList<FirmwareInspectionSnapshotResult> unreadable = InspectCtrlRamSelections(inputs,
             new(StringComparer.Ordinal)
             {
@@ -267,10 +268,12 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
             [CompositionSlotIds.ReplaceBase] = reference,
             ["replace-ctrlram-nf"] = nf,
         };
-        ActiveSessionSnapshot prepared = PrepareCtrlRamRepair(bytes, preparationState);
-        ActiveSessionSnapshot cleanPrepared = PrepareCtrlRamRepair(bytes);
+        ActiveSessionSnapshot prepared = PrepareCtrlRamRepair(paths, bytes, preparationState);
+        ActiveSessionSnapshot cleanPrepared = PrepareCtrlRamRepair(paths, bytes);
         AssertCtrlRamExecutableMatches(repairedCapability, prepared.ExactCapability!, ab, copiedLength);
         AssertCtrlRamExecutableMatches(cleanPrepared.ExactCapability!, prepared.ExactCapability!, ab, copiedLength);
+        _ = selected.Write("base.bin", reference);
+        _ = selected.Write("nf.bin", nf);
         await AssertCtrlRamRepairBuildsAsync(adopted, prepared, cleanPrepared, paths, reference, nf, ab, copiedLength);
     }
 
@@ -428,25 +431,31 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         return Assert.IsType<ActiveSessionSnapshot>(adopted.Snapshot);
     }
 
-    private static Dictionary<string, string> CtrlRamRepairPaths()
+    private static Dictionary<string, string> CtrlRamRepairPaths(TempWorkspace? selected = null)
     {
         return new(StringComparer.Ordinal)
         {
-            [CompositionSlotIds.ReplaceBase] = Path.GetFullPath("base.bin"),
-            ["replace-ctrlram-nf"] = Path.GetFullPath("nf.bin"),
+            [CompositionSlotIds.ReplaceBase] = CtrlRamRepairPath(selected, "base.bin"),
+            ["replace-ctrlram-nf"] = CtrlRamRepairPath(selected, "nf.bin"),
         };
     }
 
-    private static FirmwareInspectionSnapshotInput[] CtrlRamRepairInputs()
+    private static FirmwareInspectionSnapshotInput[] CtrlRamRepairInputs(TempWorkspace? selected = null)
     {
         return [.. CtrlRamInspectionInputs(includeNormal: false)
-            .Select(static input => input with { Path = Path.GetFullPath(input.Path) })];
+            .Select(input => input with { Path = CtrlRamRepairPath(selected, input.Path) })];
     }
 
-    private ActiveSessionSnapshot PrepareCtrlRamRepair(Dictionary<string, byte[]> bytes, AuthoringSessionState? state = null)
+    private static string CtrlRamRepairPath(TempWorkspace? selected, string fileName)
+    {
+        return selected?.PathFor(fileName) ?? Path.GetFullPath(fileName);
+    }
+
+    private ActiveSessionSnapshot PrepareCtrlRamRepair(
+        Dictionary<string, string> paths, Dictionary<string, byte[]> bytes, AuthoringSessionState? state = null)
     {
         CtrlRamAuthoringSessionPreparation preparation = _host.Services.CtrlRamAuthoring.PrepareSession(
-            state ?? new AuthoringSessionState(ExperienceIds.CtrlRamReplace), "NT51929", "single", CtrlRamRepairPaths(), bytes);
+            state ?? new AuthoringSessionState(ExperienceIds.CtrlRamReplace), "NT51929", "single", paths, bytes);
         Assert.True(preparation.Succeeded, CompositionExecutionTestSupport.FormatIssues(preparation.Issues));
         return Assert.IsType<ActiveSessionSnapshot>(preparation.AcceptedSession);
     }
