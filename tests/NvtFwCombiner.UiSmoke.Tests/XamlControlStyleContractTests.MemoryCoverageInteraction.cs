@@ -106,6 +106,15 @@ public sealed partial class XamlControlStyleContractTests
         Assert.True(block.Focusable);
         Assert.False(FocusToolTipBehavior.GetIsEnabled(block));
         Assert.Null(ToolTip.GetTip(block));
+        Rect rowBounds = row.Bounds;
+        Rect[] textBounds = [.. row.GetVisualDescendants().OfType<TextBlock>().Select(static text => text.Bounds)];
+        host.Window.Resources["NfcMemoryInteractionSurfaceBrush"] = Brushes.Magenta;
+        host.Layout();
+        Assert.Equal(Colors.Magenta, Assert.IsType<ISolidColorBrush>(rowSurface.Background, exactMatch: false).Color);
+        Assert.Equal(Colors.Magenta, Assert.IsType<ISolidColorBrush>(pin.Background, exactMatch: false).Color);
+        Assert.Equal(rowBounds, row.Bounds);
+        Assert.Equal(textBounds, row.GetVisualDescendants().OfType<TextBlock>().Select(static text => text.Bounds).ToArray());
+        Assert.Equal(restingBounds, host.Bar.Children.Select(static control => control.Bounds).ToArray());
         using Avalonia.Media.Imaging.Bitmap? frame = host.Window.GetLastRenderedFrame();
         Assert.NotNull(frame);
     }
