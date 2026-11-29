@@ -313,7 +313,9 @@ public sealed class CtrlRamSelectorLayoutTests
         Assert.NotEmpty(cards);
         Border inputPanel = cards[0].GetVisualAncestors().OfType<Border>().First(border => border.Classes.Contains("roomyPanel"));
         OutputLayoutPanel outputPanel = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(), static panel => panel.IsEffectivelyVisible);
-        AssertOutputPanelAlignment(window, inputPanel, outputPanel);
+        // The Merge main area stacks the output panel below the inputs at the same width.
+        _ = Assert.IsType<StackPanel>(outputPanel.Parent);
+        AssertOutputBelowInputs(window, inputPanel, outputPanel);
         TextBlock title = inputPanel.GetVisualDescendants().OfType<TextBlock>().First(block => block.Classes.Contains("sectionTitle") && block.IsEffectivelyVisible);
         Rect titleBounds = BoundsInWindow(title, window);
         foreach (FirmwareSlotCard card in cards)
@@ -324,16 +326,21 @@ public sealed class CtrlRamSelectorLayoutTests
         }
     }
 
-    /// <summary>Both pages retain their two-column grid while narrow output panels span it below the inputs.</summary>
+    private static void AssertOutputBelowInputs(Window window, Border inputPanel, OutputLayoutPanel outputPanel)
+    {
+        Assert.True(BoundsInWindow(outputPanel, window).Top >= BoundsInWindow(inputPanel, window).Bottom);
+        Assert.InRange(Math.Abs(BoundsInWindow(outputPanel, window).Left - BoundsInWindow(inputPanel, window).Left), 0, 0.5);
+        Assert.InRange(Math.Abs(outputPanel.Bounds.Width - inputPanel.Bounds.Width), 0, 0.5);
+    }
+
+    /// <summary>Replace retains its two-column grid while a narrow output panel spans it below the inputs.</summary>
     private static void AssertOutputPanelAlignment(Window window, Border inputPanel, OutputLayoutPanel outputPanel)
     {
         Grid layout = Assert.IsType<Grid>(outputPanel.Parent);
         Assert.Equal(2, layout.ColumnDefinitions.Count);
         if (Grid.GetColumnSpan(outputPanel) == 2)
         {
-            Assert.True(BoundsInWindow(outputPanel, window).Top >= BoundsInWindow(inputPanel, window).Bottom);
-            Assert.InRange(Math.Abs(BoundsInWindow(outputPanel, window).Left - BoundsInWindow(inputPanel, window).Left), 0, 0.5);
-            Assert.InRange(Math.Abs(outputPanel.Bounds.Width - inputPanel.Bounds.Width), 0, 0.5);
+            AssertOutputBelowInputs(window, inputPanel, outputPanel);
         }
         else
         {
