@@ -307,7 +307,6 @@ internal sealed partial class ReplacePresentationViewModel
     {
         ReplaceMemoryRangeLabel = rangeLabel;
         ReplaceRows(ReplaceMemoryRows, rows);
-        // Coverage groups assign each slice's interaction state; publish only after, so every bar binds the final state.
         RefreshReplaceCoverageGroups(coverageSegments);
         ReplaceCoverageSegments.ReplaceAll(coverageSegments);
         CtrlRamOverview.ReplaceAll(overview ?? []);

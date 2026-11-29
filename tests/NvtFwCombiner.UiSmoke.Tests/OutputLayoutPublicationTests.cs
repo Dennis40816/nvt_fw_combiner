@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
+using System.Text.Json;
 using Avalonia.Headless.XUnit;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
@@ -12,19 +13,19 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Legacy coverage and the unused output map share one complete revision-bound publication.</summary>
+/// <summary>Panel geometry, coverage and details share one complete revision-bound publication.</summary>
 public sealed class OutputLayoutPublicationTests
 {
-    /// <summary>A new revision replaces map, coverage, addresses and details in one observable change.</summary>
+    /// <summary>A new revision replaces panel, coverage, addresses and details in one observable change.</summary>
     [Fact]
     public async Task AcceptedRevisionReplacesTheCompleteDisplayOnce()
     {
-        using var workspace = TempWorkspace.Create("output-layout-revision");
+        using TempWorkspace workspace = TempWorkspace.Create("output-layout-revision");
         string path = workspace.Write("source.bin", [0x10, 0x11, 0x12, 0x13]);
         PresentationCompositionServices services = PresentationTestHost.CreateServices("1.3.0").Composition;
-        var session = new AuthoringSessionState(ExperienceIds.GeneralMerge);
+        AuthoringSessionState session = new(ExperienceIds.GeneralMerge);
         ActiveSessionSnapshot first = await PrepareGeneralAsync(services, session, path, "0x20", "0x4");
-        var child = new OutputLayoutPresentationViewModel();
+        OutputLayoutPresentationViewModel child = new();
         PublishGeneral(child, services, first, ShellLanguage.English);
         OutputLayoutPublication previous = child.Current;
         ActiveSessionSnapshot second = await PrepareGeneralAsync(services, session, path, "0x40", "0x8");
@@ -42,45 +43,43 @@ public sealed class OutputLayoutPublicationTests
         Assert.NotSame(previous, current);
         Assert.Equal(second.AuthoringRevision, current.Revision);
         Assert.NotEqual(previous.Revision, current.Revision);
-        OutputMapModel map = Assert.IsType<OutputMapModel>(current.Map);
-        OutputMapBlock copy = Assert.Single(map.Blocks, static block => block.Kind == OutputMapBlockKind.Copy);
-        Assert.Equal(0x40, map.OutputLength);
-        Assert.Equal(new ByteRange(8, 4), copy.TargetRange);
-        Assert.Equal(new ByteRange(0, 4), copy.SourceRange);
-        Assert.Equal("source.bin", Assert.Single(map.Sources).FileName);
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(current.Panel);
+        Assert.Equal("0.063 KiB", panel.CapacityLabel);
+        Assert.Equal(current.CoverageSegments, panel.Segments);
+        Assert.Equal(current.CoverageRows, panel.CoverageRows);
+        Assert.Equal(current.RangeLabel, panel.RangeLabel);
         MemoryCoverageSegmentViewModel coverage = Assert.Single(current.CoverageSegments,
-            segment => segment.RangeStart == copy.TargetRange.Start &&
-                segment.RangeEndExclusive == copy.TargetRange.EndExclusive);
+            static segment => segment.RangeStart == 8 && segment.RangeEndExclusive == 12);
+        Assert.Equal("source.bin", coverage.DisplayTitle);
+        Assert.Contains(panel.Rows, row => row.Members.Contains(coverage));
         Assert.NotEmpty(coverage.Detail);
         MemoryCoverageSegmentViewModel detail = Assert.Single(current.CoverageRows,
             row => row.RangeStart == 8 && row.RangeEndExclusive == 12);
-        Assert.Same(coverage.Interaction, detail.Interaction);
+        Assert.Equal(coverage.AccessibleDetail, detail.AccessibleDetail);
         Assert.Contains(current.Rows, row => row.RangeLabel == coverage.RangeLabel && row.Detail == coverage.Detail);
         Assert.Equal("0x00000", current.StartAddress);
         Assert.Equal("0x0003F", current.EndAddress);
         Assert.Equal("0x0001F", previous.EndAddress);
-        Assert.Equal(0x20, Assert.IsType<OutputMapModel>(previous.Map).OutputLength);
+        Assert.Equal("0.031 KiB", Assert.IsType<OutputLayoutPanelModel>(previous.Panel).CapacityLabel);
         Assert.Contains(previous.CoverageSegments, static segment => segment.RangeStart == 4 && segment.RangeEndExclusive == 8);
     }
 
-    /// <summary>Pending input clears the accepted map while keeping the original waiting text and details.</summary>
+    /// <summary>Pending input clears accepted geometry while keeping the original waiting text and details.</summary>
     [Fact]
     public async Task PendingPublicationReplacesAcceptedGeometryWithWaitingDetails()
     {
-        using var workspace = TempWorkspace.Create("output-layout-pending");
+        using TempWorkspace workspace = TempWorkspace.Create("output-layout-pending");
         PresentationCompositionServices services = PresentationTestHost.CreateServices("1.3.0").Composition;
         ActiveSessionSnapshot accepted = await PrepareGeneralAsync(services,
             new AuthoringSessionState(ExperienceIds.GeneralMerge),
             workspace.Write("source.bin", [0x10, 0x11, 0x12, 0x13]), "0x20", "0x4");
-        var child = new OutputLayoutPresentationViewModel();
+        OutputLayoutPresentationViewModel child = new();
         PublishGeneral(child, services, accepted, ShellLanguage.English);
-        Assert.NotNull(child.Current.Map);
         OutputLayoutPanelModel acceptedPanel = Assert.IsType<OutputLayoutPanelModel>(child.Current.Panel);
 
         PublishGeneral(child, services, null, ShellLanguage.English);
 
         OutputLayoutPublication pending = child.Current;
-        Assert.Null(pending.Map);
         Assert.Null(pending.Revision);
         Assert.NotSame(acceptedPanel, pending.Panel);
         Assert.Equal(OutputLayoutNoticeKind.Waiting, pending.Panel!.Notice!.Kind);
@@ -98,42 +97,48 @@ public sealed class OutputLayoutPublicationTests
         Assert.NotEmpty(pending.CoverageRows);
     }
 
-    /// <summary>Typed blocked status keeps its error, action and localized detail without a map.</summary>
+    /// <summary>Typed blocked status keeps its error, action and localized detail in the panel notice.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void BlockedPublicationRetainsTheLegacyError(bool chinese)
     {
-        var text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
-        var slot = new FirmwareSlotViewModel("dp", "DP BIN", "DP input", FirmwareSlotKind.Dp,
+        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        FirmwareSlotViewModel slot = new("dp", "DP BIN", "DP input", FirmwareSlotKind.Dp,
             addressSpaceId: "dp-input")
-        { FilePath = "dp.bin" };
-        var status = new AuthoringInputSlotStatus(
+        {
+            FilePath = "dp.bin",
+        };
+        AuthoringInputSlotStatus status = new(
             new CapabilityRouteIdentity("NT-SYNTHETIC", ExperienceIds.StandardMerge, "none", "default"),
             new ResolutionToken("layout-blocked"), new AuthoringRevision(1), new string('a', 64), null,
             new InputSelectionMemberReadiness("dp-input", true, ResolvedChildReadiness.Blocked, false,
                 "Unresolved prerequisite", null), "dp-input", null, null, null, "dp.bin");
         slot.ApplyExperienceText(text);
         FirmwareInspectionProjection.ApplyInputSlotInspection(slot, status, text);
-        var child = new OutputLayoutPresentationViewModel();
+        OutputLayoutPresentationViewModel child = new();
 
         child.Publish(PresentationTestHost.CreateServices("1.3.0").Composition, null, text,
             [slot], MemoryPendingPrerequisite.DpBin);
 
-        Assert.Null(child.Current.Map);
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(child.Current.Panel);
+        Assert.Equal(OutputLayoutNoticeKind.Blocked, panel.Notice!.Kind);
         MemoryCoverageSegmentViewModel coverage = Assert.Single(child.Current.CoverageSegments);
         Assert.Equal(MemoryDiagnosticSeverity.Error, coverage.DiagnosticSeverity);
         Assert.Equal(MemoryCoverageFillRole.Conflict, coverage.FillRole);
         Assert.Equal(text.GetDpInputSelectionReadinessDetail(status.SelectionReadiness), coverage.Detail);
+        Assert.Equal(coverage.Detail, panel.Notice.Reason);
+        Assert.Equal(child.Current.RangeLabel, panel.Notice.Title);
+        Assert.Equal(child.Current.CoverageSegments, panel.Segments);
         Assert.Equal(MemoryPlanActionKind.Blocked, Assert.Single(child.Current.Rows).Action);
         Assert.Null(coverage.RangeStart);
     }
 
-    /// <summary>Language and mode switches publish fresh legacy text and cannot retain another mode's map.</summary>
+    /// <summary>Language and mode switches publish fresh text and cannot retain another mode's panel.</summary>
     [AvaloniaFact]
     public async Task LanguageAndModeSwitchesKeepOneDisplayOwner()
     {
-        using var workspace = TempWorkspace.Create("output-layout-language-mode");
+        using TempWorkspace workspace = TempWorkspace.Create("output-layout-language-mode");
         MainWindowViewModel shell = PresentationTestHost.CreateViewModel();
         shell.ShowMergeCommand.Execute(null);
         shell.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
@@ -145,27 +150,34 @@ public sealed class OutputLayoutPublicationTests
         await shell.Merge.Inspection.ActiveTask.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         OutputLayoutPresentationViewModel child = shell.Merge.OutputLayout;
         OutputLayoutPublication english = child.Current;
-        OutputMapModel englishMap = Assert.IsType<OutputMapModel>(english.Map);
+        OutputLayoutPanelModel englishPanel = Assert.IsType<OutputLayoutPanelModel>(english.Panel);
 
         shell.SelectedLanguage = "Traditional Chinese";
 
         OutputLayoutPublication chinese = child.Current;
         Assert.NotSame(english, chinese);
         Assert.Equal(english.Revision, chinese.Revision);
-        Assert.Equal(englishMap.OutputLength, Assert.IsType<OutputMapModel>(chinese.Map).OutputLength);
+        OutputLayoutPanelModel chinesePanel = Assert.IsType<OutputLayoutPanelModel>(chinese.Panel);
+        Assert.NotSame(englishPanel, chinesePanel);
+        Assert.Equal(englishPanel.CapacityLabel, chinesePanel.CapacityLabel);
+        Assert.Equal(englishPanel.StartAddress, chinesePanel.StartAddress);
+        Assert.Equal(englishPanel.EndAddress, chinesePanel.EndAddress);
         Assert.Contains("保留值", shell.Merge.OutputLayout.Current.Panel!.SummaryText, StringComparison.Ordinal);
         Assert.NotEqual(english.CoverageSegments[0].Detail, chinese.CoverageSegments[0].Detail);
 
         shell.Merge.SelectedMergeMode = ExperienceIds.StandardMerge;
 
         Assert.Same(child, shell.Merge.OutputLayout);
-        Assert.Null(child.Current.Map);
+        Assert.NotSame(chinesePanel, child.Current.Panel);
+        // Standard Merge has no inputs yet: it waits and carries nothing from the General layout.
+        Assert.Equal(OutputLayoutNoticeKind.Waiting, child.Current.Panel!.Notice!.Kind);
+        Assert.Empty(child.Current.Panel.CapacityLabel);
         Assert.NotSame(chinese, child.Current);
 
         shell.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
         await shell.Merge.Inspection.ActiveTask.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
-        Assert.NotNull(child.Current.Map);
+        Assert.Equal(englishPanel.CapacityLabel, child.Current.Panel!.CapacityLabel);
         Assert.Equal("0x0001F", child.Current.EndAddress);
         _ = Assert.Single(shell.Merge.GeneralMergeMappings);
         Assert.Same(mapping, shell.Merge.GeneralMergeMappings[0]);
@@ -183,9 +195,9 @@ public sealed class OutputLayoutPublicationTests
         Assert.Same(current.Panel, shell.Merge.OutputLayout.Current.Panel);
     }
 
-    /// <summary>A map refresh replaces the complete panel input exactly once.</summary>
+    /// <summary>A memory display refresh replaces the complete panel input exactly once.</summary>
     [AvaloniaFact]
-    public void MapRefreshPublishesOnePanelModel()
+    public void MemoryDisplayRefreshPublishesOnePanelModel()
     {
         MainWindowViewModel shell = PresentationTestHost.CreateViewModel();
         shell.ShowMergeCommand.Execute(null);
@@ -204,11 +216,11 @@ public sealed class OutputLayoutPublicationTests
         Assert.Equal(publication.RangeLabel, publication.Panel.RangeLabel);
     }
 
-    /// <summary>An accepted scratch-space layout keeps legacy ownership and initialization when the adapter returns null.</summary>
+    /// <summary>An accepted scratch-space layout retains both TP sources, initialization and complete panel ranges.</summary>
     [Fact]
-    public void AdapterNullKeepsTheCompleteLegacyDisplay()
+    public void ScratchSpaceCompositionPublishesTheCompletePanel()
     {
-        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         byte[] tp = new byte[0x40000];
         tp[0x36001] = 0xFF;
         tp[0x36017] = 1;
@@ -220,12 +232,19 @@ public sealed class OutputLayoutPublicationTests
             AbMergeDpMode.Dummy);
         Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(static issue => issue.Message)));
         PresentationCompositionServices services = PresentationTestHost.CreateServices("1.3.0", host, static authoring => authoring).Composition;
-        var child = new OutputLayoutPresentationViewModel();
-        var text = ShellTextResources.For(ShellLanguage.English);
+        OutputLayoutPresentationViewModel child = new();
+        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
 
         child.Publish(services, prepared.Snapshot, text, [], MemoryPendingPrerequisite.DpBin);
 
-        Assert.Null(child.Current.Map);
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(child.Current.Panel);
+        Assert.Null(panel.Notice);
+        Assert.Equal(child.Current.CoverageSegments, panel.Segments);
+        Assert.Equal(child.Current.CoverageRows, panel.CoverageRows);
+        Assert.Equal(child.Current.StartAddress, panel.StartAddress);
+        Assert.Equal("0x7FFFF", panel.EndAddress);
+        Assert.Contains(panel.Segments, static segment => segment.SourceLabel == "TPA");
+        Assert.Contains(panel.Segments, static segment => segment.SourceLabel == "TPB");
         Assert.Equal(prepared.Snapshot!.AuthoringRevision, child.Current.Revision);
         Assert.Contains(child.Current.Rows, static row => row.AfterSource == "TPA");
         Assert.Contains(child.Current.Rows, static row => row.AfterSource == "TPB");
@@ -233,7 +252,49 @@ public sealed class OutputLayoutPublicationTests
         Assert.NotEmpty(child.Current.CoverageRows);
         Assert.All(child.Current.CoverageSegments, static segment => Assert.NotEmpty(segment.Detail));
         Assert.Equal("0x00000", child.Current.StartAddress);
-        Assert.NotEqual(text.NotAvailableLabel, child.Current.EndAddress);
+        Assert.Equal(panel.EndAddress, child.Current.EndAddress);
+    }
+
+    /// <summary>Standard Merge retains every canonical target range and all three accepted source bindings.</summary>
+    [Fact]
+    public void AcceptedStandardMergePublishesItsWritesAndFiles()
+    {
+        using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
+        JsonElement inputs = golden.CaseByIc("51928").GetProperty("inputs");
+        Dictionary<string, string> files = new[]
+        {
+            CompositionAddressSpaceIds.DpInput, CompositionAddressSpaceIds.TpInput, CompositionAddressSpaceIds.LdcInput,
+        }.ToDictionary(static id => id, id => golden.ManifestPath(inputs.GetProperty(id)), StringComparer.Ordinal);
+        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        CompiledAuthoringSessionPreparation prepared = host.StandardMergeAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.StandardMerge), "NT51928",
+            [.. files.Select(static file => new CompiledAuthoringSelectedInput(file.Key, file.Value, File.ReadAllBytes(file.Value)))]);
+        Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(static issue => issue.Message)));
+        ActiveSessionSnapshot accepted = Assert.IsType<ActiveSessionSnapshot>(prepared.Snapshot);
+        ResolvedCapability capability = accepted.ExactCapability!;
+        MemoryLayoutSnapshot layout = MemoryLayoutProjector.Project(capability, accepted, capability.CompiledComposition);
+        OutputLayoutPresentationViewModel child = new();
+        child.Publish(PresentationTestHost.CreateServices("1.3.0", host, static authoring => authoring).Composition,
+            accepted, ShellTextResources.For(ShellLanguage.English), [], MemoryPendingPrerequisite.DpBin);
+
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(child.Current.Panel);
+        Assert.Null(panel.Notice);
+        Assert.Equal(accepted.AuthoringRevision, child.Current.Revision);
+        Assert.Equal("0x00000", panel.StartAddress);
+        Assert.Equal(FormattableString.Invariant($"0x{layout.Capacity - 1:X5}"), panel.EndAddress);
+        Assert.Equal(layout.AfterSegments.Select(static segment =>
+            (segment.AddressSpaceId, segment.Range.Start, segment.Range.EndExclusive, segment.SourceSlotId, segment.Disposition)),
+            panel.Segments.Select(static segment =>
+                (segment.AddressSpaceId!, segment.RangeStart!.Value, segment.RangeEndExclusive!.Value, segment.SourceSlotId, segment.Disposition)));
+        Assert.Equal(files.Keys.Order(StringComparer.Ordinal), panel.Segments.Where(static segment => segment.IsSelectedForWrite)
+            .Select(static segment => segment.SourceSlotId).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+        Dictionary<string, MemoryDisplaySource> sources = MemoryDisplaySourceProjection.SelectedSources(layout, accepted);
+        Assert.Equal(files.Count, sources.Count);
+        foreach (KeyValuePair<string, string> file in files)
+        {
+            Assert.Equal(new MemoryDisplaySource(Path.GetFileName(file.Value)), sources[file.Key]);
+        }
+        Assert.All(panel.Rows.SelectMany(static row => row.Members), static segment => Assert.NotEmpty(segment.Detail));
     }
 
     private static void PublishGeneral(OutputLayoutPresentationViewModel child,

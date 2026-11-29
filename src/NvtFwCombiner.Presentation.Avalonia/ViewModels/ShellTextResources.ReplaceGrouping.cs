@@ -155,14 +155,6 @@ internal sealed partial class ShellTextResources
                 $"已選 {selected} / 共 {total} 個區域。");
     }
 
-    public string FormatCoverageSelectionSummary(bool isBase, int selected, int total)
-    {
-        return isBase
-            ? SelectLanguage("Kept from base firmware.", "從基底韌體保留。")
-            : SelectLanguage($"{selected} selected / {total} areas.",
-                $"已選 {selected} / 共 {total} 個區域。");
-    }
-
     public string GetGeneralSelectedFileInspectionIssue(GeneralSelectedFileInspectionIssue issue)
     {
         ArgumentNullException.ThrowIfNull(issue);

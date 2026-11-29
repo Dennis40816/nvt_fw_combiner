@@ -206,9 +206,6 @@ internal sealed class MemoryCoverageSegmentViewModel
         ContentRole is not (MemoryContentRole.CtrlRam or MemoryContentRole.Unmapped or MemoryContentRole.Reserved) &&
         !UsesKeptPattern && StringComparer.Ordinal.Equals(_baseDisplayTitle, SourceLabel);
 
-    /// <summary>Shared display-only interaction state for a row and its proportional segments.</summary>
-    public MemoryCoverageInteractionState Interaction { get; internal set; } = new();
-
     /// <summary>Original physical parts used only to retain partial-fill geometry in a focus cell.</summary>
     public IReadOnlyList<MemoryCoverageSegmentViewModel> DisplayParts { get; internal init; } = [];
 

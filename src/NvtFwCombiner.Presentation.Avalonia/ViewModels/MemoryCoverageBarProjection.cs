@@ -2,17 +2,10 @@ using NvtFwCombiner.Application.MemoryLayout;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
-/// <summary>One proportional display item; a group keeps every original slice and its interaction.</summary>
+/// <summary>One display group retaining every original slice.</summary>
 internal sealed class MemoryCoverageBarItem(IReadOnlyList<MemoryCoverageSegmentViewModel> slices)
 {
     public IReadOnlyList<MemoryCoverageSegmentViewModel> Slices { get; } = slices;
-    public double BarWidth { get; } = slices.Sum(static slice => slice.BarWidth);
-    public bool IsGroup => Slices.Count > 1;
-    public bool IsPrimaryContent => Slices[0].IsPrimaryContent;
-    public string AddressSpace => Slices[0].AddressSpaceId ?? string.Empty;
-    public string StartLabel => FormattableString.Invariant($"0x{Slices[0].RangeStart:X5}");
-    public string EndLabel => FormattableString.Invariant($"0x{Slices[^1].RangeEndExclusive - 1:X5}");
-    public string SizeLabel => FormattableString.Invariant($"{(Slices[^1].RangeEndExclusive - Slices[0].RangeStart) / 1024d:0.###} KiB");
 }
 
 /// <summary>Display-only reduction; never coalesces firmware facts or the supporting information rows.</summary>

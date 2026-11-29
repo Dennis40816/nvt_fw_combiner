@@ -1,12 +1,6 @@
 using System.Collections.Specialized;
 using System.Text.Json;
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
-using Avalonia.Markup.Xaml.Styling;
-using Avalonia.Threading;
-using Avalonia.VisualTree;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -110,7 +104,7 @@ public sealed class MemoryCoveragePublicationTests
         // Pending/inspected lifecycle transitions may each publish, but segments never publish separately.
         Assert.InRange(publications.Count, 1, 3);
         Assert.Same(publications[^1], viewModel.Merge.OutputLayout.Current);
-        Assert.NotNull(publications[^1].Map);
+        AssertCompletePanel(publications[^1]);
         Assert.True(
             viewModel.Merge.OutputLayout.Current.CoverageSegments.Count > 2,
             "The fixture must keep enough segments that per-item Add fan-out would be detected.");
@@ -121,7 +115,7 @@ public sealed class MemoryCoveragePublicationTests
 
         _ = Assert.Single(publications);
         Assert.Same(publications[0], viewModel.Merge.OutputLayout.Current);
-        Assert.NotNull(publications[0].Map);
+        AssertCompletePanel(publications[0]);
     }
 
     /// <summary>The production Merge page follows atomic panel publications without retaining legacy map controls.</summary>
@@ -139,56 +133,17 @@ public sealed class MemoryCoveragePublicationTests
         Assert.Same(host.Shell.Merge.OutputLayout.Current.Panel, panel.Model);
         Assert.Equal("等待來源對應", host.Model.Notice!.Title);
         Assert.Equal(Assert.Single(host.Shell.Merge.OutputLayout.Current.Rows).Detail, host.Model.Notice.Reason);
-        Assert.DoesNotContain(host.Window.GetVisualDescendants().OfType<MemoryCoverageBar>(), static bar => bar.IsEffectivelyVisible);
-        Assert.Null(host.Shell.Merge.OutputLayout.Current.Map);
+        AssertCompletePanel(host.Shell.Merge.OutputLayout.Current);
     }
 
-    /// <summary>One <see cref="ResettableObservableCollection{T}.ReplaceAll"/> rebuilds the rail's
-    /// <c>MemoryLegend</c> children exactly once, instead of once per replaced segment.</summary>
-    [AvaloniaFact]
-    public void ReplaceAllRebuildsMemoryLegendExactlyOnce()
+    private static void AssertCompletePanel(OutputLayoutPublication publication)
     {
-        var collection = new ResettableObservableCollection<MemoryCoverageSegmentViewModel>();
-        var bar = new MemoryCoverageBar
-        {
-            ItemsSource = collection,
-            Labels = ShellTextResources.For(ShellLanguage.English),
-            ShowLegend = true,
-        };
-        var window = new Window
-        {
-            Width = 420,
-            Height = 640,
-            Content = new Border { Padding = new Thickness(16), Child = bar },
-        };
-        var sharedTemplatesUri = new Uri("avares://NvtFwCombiner.Presentation.Avalonia/Resources/MainWindowSharedTemplates.axaml");
-        window.Resources.MergedDictionaries.Add(new ResourceInclude(sharedTemplatesUri) { Source = sharedTemplatesUri });
-        window.Show();
-        try
-        {
-            Render();
-
-            StackPanel legend = Assert.IsType<StackPanel>(
-                bar.GetVisualDescendants().OfType<Control>().Single(control => control.Name == "MemoryLegend"));
-            int addedRowCount = 0;
-            legend.Children.CollectionChanged += (_, e) =>
-            {
-                if (e.Action == NotifyCollectionChangedAction.Add)
-                {
-                    addedRowCount += e.NewItems!.Count;
-                }
-            };
-
-            collection.ReplaceAll(MemoryCoverageBarProjectionTests.Example());
-            Render();
-
-            Assert.True(legend.Children.Count > 2, "The fixture must keep enough rows that per-item Add fan-out would be detected.");
-            Assert.Equal(legend.Children.Count, addedRowCount);
-        }
-        finally
-        {
-            window.Close();
-        }
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(publication.Panel);
+        Assert.Equal(publication.CoverageSegments, panel.Segments);
+        Assert.Equal(publication.CoverageRows, panel.CoverageRows);
+        Assert.Equal(publication.RangeLabel, panel.RangeLabel);
+        Assert.Equal(publication.StartAddress, panel.StartAddress);
+        Assert.Equal(publication.EndAddress, panel.EndAddress);
     }
 
     private static void AssertOnlyResetsWithinBounds(
@@ -200,12 +155,5 @@ public sealed class MemoryCoveragePublicationTests
         Assert.True(
             actions.Count <= maxNotifications,
             $"Expected at most {maxNotifications} Reset notification(s), observed {actions.Count}.");
-    }
-
-    private static void Render()
-    {
-        Dispatcher.UIThread.RunJobs();
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        Dispatcher.UIThread.RunJobs();
     }
 }

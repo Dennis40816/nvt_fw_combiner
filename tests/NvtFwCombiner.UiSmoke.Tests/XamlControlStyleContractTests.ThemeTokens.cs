@@ -1,5 +1,11 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
+using NvtFwCombiner.Application.MemoryLayout;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -17,11 +23,11 @@ public sealed partial class XamlControlStyleContractTests
         Match[] spacingDefinitions = ReadThemeSpacingTokenDefinitions();
         Match[] fontSizeDefinitions = ReadThemeFontSizeTokenDefinitions();
         Match[] fontFamilyDefinitions = ReadThemeFontFamilyTokenDefinitions();
-        var visualKeys = colorDefinitions
+        HashSet<string> visualKeys = colorDefinitions
             .Concat(shadowDefinitions)
             .Select(static definition => definition.Groups["key"].Value)
             .ToHashSet(StringComparer.Ordinal);
-        var definedKeys = colorDefinitions
+        HashSet<string> definedKeys = colorDefinitions
             .Concat(shadowDefinitions)
             .Concat(cornerRadiusDefinitions)
             .Concat(spacingDefinitions)
@@ -29,10 +35,10 @@ public sealed partial class XamlControlStyleContractTests
             .Concat(fontFamilyDefinitions)
             .Select(static definition => definition.Groups["key"].Value)
             .ToHashSet(StringComparer.Ordinal);
-        var themeDocument = XDocument.Parse(tokens);
-        var presentation = (XNamespace)"https://github.com/avaloniaui";
-        var x = (XNamespace)"http://schemas.microsoft.com/winfx/2006/xaml";
-        var themeKeys = themeDocument
+        XDocument themeDocument = XDocument.Parse(tokens);
+        XNamespace presentation = (XNamespace)"https://github.com/avaloniaui";
+        XNamespace x = (XNamespace)"http://schemas.microsoft.com/winfx/2006/xaml";
+        Dictionary<string, HashSet<string>> themeKeys = themeDocument
             .Root!
             .Element(presentation + "ResourceDictionary.ThemeDictionaries")!
             .Elements(presentation + "ResourceDictionary")
@@ -117,6 +123,9 @@ public sealed partial class XamlControlStyleContractTests
             "MainWindow.axaml",
             "Styles/MainWindowControlStyles.axaml",
             "Styles/MemoryCoverageStyles.axaml",
+            "Styles/OutputLayoutPanelStyles.axaml",
+            "Styles/OutputLayoutPartsStyles.axaml",
+            "Views/OutputLayoutPanel.axaml",
             "Styles/MainWindowStyles.axaml",
             "Styles/MainWindowButtonStyles.axaml",
             "Styles/MainWindowVisualStyles.axaml",
@@ -167,17 +176,37 @@ public sealed partial class XamlControlStyleContractTests
                 Assert.DoesNotContain("Cascadia Mono, Consolas", content, StringComparison.Ordinal);
             });
 
-        var referencedKeys = ReadPresentationXamlFiles()
+        HashSet<string> referencedKeys = ReadPresentationXamlFiles()
             .SelectMany(content => DynamicThemeReferencePattern.Matches(content)
                 .Cast<Match>()
                 .Select(static reference => reference.Groups["key"].Value))
             .ToHashSet(StringComparer.Ordinal);
 
-        // These custom-drawn controls resolve explicit palettes in C#, not XAML.
-        foreach (string consumer in new[] { "Views/HexViewportControl.Theme.cs", "Views/MemoryCoverageBar.cs" })
+        // Generated panel and parts visuals resolve shared resources in C#.
+        foreach (string consumer in new[]
         {
-            referencedKeys.UnionWith(ViewportThemeBrushRegex().Matches(ReadPresentationFile(consumer))
+            "Views/HexViewportControl.Theme.cs",
+            "Views/OutputLayoutVisuals.cs",
+            "Views/OutputLayoutPanelPresenter.cs",
+            "Views/OutputLayoutDetails.cs",
+            "Views/OutputLayoutPartVisuals.cs",
+            "Views/CtrlRamZoomBar.cs",
+            "Views/OutputLayoutBankSwitch.cs",
+            "Views/SharedInputHintRow.cs",
+        })
+        {
+            referencedKeys.UnionWith(PresentationThemeResourceRegex().Matches(ReadPresentationFile(consumer))
                 .Select(static reference => reference.Groups["key"].Value));
+        }
+        // The zoom display forms fill keys dynamically for every typed fill role.
+        Assert.Contains("$\"NfcMemory{part.FillRole}FillBrush\"",
+            ReadPresentationFile("ViewModels/CtrlRamZoomDisplay.cs"), StringComparison.Ordinal);
+        foreach (MemoryCoverageFillRole role in Enum.GetValues<MemoryCoverageFillRole>())
+        {
+            string key = $"NfcMemory{role}FillBrush";
+            Assert.Contains(key, themeKeys["Light"]);
+            Assert.Contains(key, themeKeys["Dark"]);
+            _ = referencedKeys.Add(key);
         }
         Assert.Empty(referencedKeys.Except(definedKeys, StringComparer.Ordinal));
         Assert.Empty(definedKeys.Except(referencedKeys, StringComparer.Ordinal));
@@ -204,7 +233,7 @@ public sealed partial class XamlControlStyleContractTests
     }
 
     /// <summary>Shares workflow spacing by role without changing approved values or unrelated spacing.</summary>
-    [Fact]
+    [AvaloniaFact]
     public void WorkflowSpacingRolesPreserveApprovedGeometry()
     {
         Match[] spacingDefinitions = ReadThemeSpacingTokenDefinitions();
@@ -227,7 +256,7 @@ public sealed partial class XamlControlStyleContractTests
                      ("Resources/MainWindowSharedTemplates.axaml", 0, 0, 0),
                  })
         {
-            var document = XDocument.Parse(ReadPresentationFile(path));
+            XDocument document = XDocument.Parse(ReadPresentationFile(path));
             XElement[] fieldCallers = [.. document.Descendants().Where(element =>
                 (string?)element.Attribute("Spacing") == "{DynamicResource NfcFieldSpacing}")];
             Assert.Equal(fields, fieldCallers.Length);
@@ -254,18 +283,37 @@ public sealed partial class XamlControlStyleContractTests
             });
         }
 
-        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        var workflow = XDocument.Parse(ReadPresentationFile("Resources/MainWindowWorkflowTemplates.axaml"));
+        XDocument workflow = XDocument.Parse(ReadPresentationFile("Resources/MainWindowWorkflowTemplates.axaml"));
         Assert.DoesNotContain(workflow.Descendants(), static element =>
             element.Attributes().Any(attribute => attribute.Name.LocalName == "Name" &&
                 attribute.Value == "ReplaceCoverageStateLegend"));
-        var shared = XDocument.Parse(ReadPresentationFile("Resources/MainWindowSharedTemplates.axaml"));
-        XElement regionCard = Assert.Single(shared.Descendants(), element =>
-            (string?)element.Attribute(x + "Key") == "MemoryCoverageRegionCardTemplate");
-        XElement preservationDetails = Assert.Single(regionCard.Descendants(), element =>
-            element.Name.LocalName == "DataTemplate" &&
-            (string?)element.Attribute("DataType") == "vm:DiffDlmPreservationDetailViewModel");
-        Assert.Equal("3", (string?)Assert.Single(preservationDetails.Elements()).Attribute("Spacing"));
+
+        MemoryCoverageSegmentViewModel segment = new(
+            "range", "DP BIN", "Summary sentence.", MemoryCoverageFillRole.Dp, 100,
+            disposition: MemoryWorkflowDisposition.WillWrite,
+            rangeStart: 0,
+            rangeEndExclusive: 100,
+            addressSpaceId: "flash",
+            preservationDetails:
+            [
+                new MemoryLayoutPreservationDetail("kept", 0, MemoryEndpointIdentity.NotApplicable,
+                    "reference-base", new ByteRange(0, 4), new ByteRange(4, 4)),
+            ]);
+        OutputLayoutPanelModel model = new([segment]);
+        using OutputLayoutPanelTestHost host = new(model);
+        host.Click(host.Row("1"));
+        host.Click(host.Technical("1"));
+        Control details = OutputLayoutPanelTestHost.Body(host.Technical("1"));
+        DiffDlmPreservationDetailViewModel preservation = Assert.Single(segment.PreservationDetails);
+        StackPanel preservationDetails = Assert.Single(details.GetVisualDescendants().OfType<StackPanel>(),
+            panel => panel.Children.OfType<TextBlock>().Any(text => text.Text == preservation.ArtifactRangeLabel));
+        Assert.True(preservationDetails.IsEffectivelyVisible);
+        Assert.Equal(
+            [preservation.IcLabel, preservation.BlockLabel, preservation.ArtifactRangeLabel,
+                preservation.FlashRangeLabel, preservation.DispositionLabel],
+            preservationDetails.Children.OfType<TextBlock>().Select(static text => text.Text));
+        // The old card used 3; the output layout panel replaces it and uses the NfcSpace2 token.
+        Assert.Equal(2, preservationDetails.Spacing);
     }
 
     /// <summary>Keeps the three Home preview headings on their shared semantic visual role.</summary>
@@ -381,8 +429,8 @@ public sealed partial class XamlControlStyleContractTests
                 attribute.Name.LocalName == "FocusToolTipBehavior.IsEnabled").Value);
     }
 
-    [GeneratedRegex("\"(?<key>Nfc[A-Za-z0-9]+Brush)\"", RegexOptions.CultureInvariant)]
-    private static partial Regex ViewportThemeBrushRegex();
+    [GeneratedRegex("\"(?<key>Nfc[A-Za-z0-9]+)\"", RegexOptions.CultureInvariant)]
+    private static partial Regex PresentationThemeResourceRegex();
 
     private static bool IsMergeReadinessProjection(XElement element)
     {

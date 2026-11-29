@@ -165,6 +165,9 @@ public sealed class CtrlRamSelectorLayoutTests
                 Assert.InRange(Math.Abs(bounds.Right - baseBounds.Right), 0, 0.5);
                 Assert.Equal(new Thickness(0, 1, 0, 0), group.BorderThickness);
                 Expander expander = Assert.Single(group.GetVisualDescendants().OfType<Expander>());
+                Assert.Contains("inlineDisclosure", expander.Classes);
+                Assert.True(expander.IsExpanded);
+                Assert.Equal(Colors.Transparent, Assert.IsType<ISolidColorBrush>(expander.Background, exactMatch: false).Color);
                 TextBlock groupTitle = Assert.Single(expander.GetVisualDescendants().OfType<TextBlock>(), block => block.Classes.Contains("cardTitle"));
                 Assert.Equal(FontWeight.Bold, groupTitle.FontWeight);
                 Assert.InRange(Math.Abs(BoundsInWindow(groupTitle, window).Left - baseBounds.Left), 0, 0.5);

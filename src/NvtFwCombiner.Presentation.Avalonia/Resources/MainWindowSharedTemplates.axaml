@@ -11,12 +11,6 @@
   <Setter Property="HorizontalContentAlignment" Value="Stretch" />
 </ControlTheme>
 
-<ControlTheme x:Key="ProportionalContentPresenterTheme" TargetType="ContentPresenter">
-  <Setter Property="HorizontalAlignment" Value="Stretch" />
-  <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-  <Setter Property="views:ProportionalStackPanel.Weight" Value="{ReflectionBinding BarWidth}" />
-</ControlTheme>
-
 <DataTemplate x:Key="ForegroundLoadingStatusTemplate" DataType="vm:ForegroundLoadingState">
   <Border
       AutomationProperties.LiveSetting="Polite"
@@ -133,14 +127,9 @@
   </views:SpaciousPanel>
 </DataTemplate>
 
-<DataTemplate x:Key="MemoryCoverageTooltipTemplate" DataType="vm:MemoryCoverageSegmentViewModel"><Border Classes="surface" MaxWidth="360" Padding="10">
-    <StackPanel Spacing="{DynamicResource NfcSpace8}"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace8}"><TextBlock Classes="bodyEmphasisText" Text="{Binding DisplayTitle}" TextWrapping="Wrap" /><Label Grid.Column="1" Classes="compactBadge neutralBadge countBadge coverageChangeBadge" Classes.changed="{Binding IsChanged}" Padding="7,2" Content="{Binding ChangeLabel}" IsVisible="{Binding HasChangeState}" /></Grid><Grid ColumnDefinitions="54,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="5"><TextBlock Classes="tableHeader" Text="{ReflectionBinding $parent[Window].DataContext.Text.RangeLabel}" /><StackPanel Grid.Column="1"><TextBlock Classes="technicalValue" Text="{Binding RangeLabel}" TextWrapping="Wrap" /><TextBlock Classes="captionText" Text="{Binding SourceCaption}" IsVisible="{Binding HasSourceCaption}" TextWrapping="Wrap" /></StackPanel><TextBlock Grid.Row="1" Classes="tableHeader" Text="{ReflectionBinding $parent[Window].DataContext.Text.ResultLabel}" /><TextBlock Grid.Row="1" Grid.Column="1" Classes="captionText" Text="{Binding PreservationSummary}" TextWrapping="Wrap" /><TextBlock Grid.Row="2" Classes="tableHeader" Text="{ReflectionBinding $parent[Window].DataContext.Text.DetailLabel}" IsVisible="{Binding HasDistinctDetail}" /><TextBlock Grid.Row="2" Grid.Column="1" Classes="captionText" Text="{Binding Detail}" TextWrapping="Wrap" IsVisible="{Binding HasDistinctDetail}" /></Grid></StackPanel>
-  </Border></DataTemplate>
-
 <DataTemplate x:Key="MemoryCoverageSegmentBarTemplate" DataType="vm:MemoryCoverageSegmentViewModel">
   <Border
-      Classes="memoryCoverageFill memoryCoverageMarker memoryCoverageBarSegment"
-      Classes.linked="{Binding Interaction.IsActive}" Classes.reducedMotion="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}"
+      Classes="memoryCoverageFill memoryCoverageMarker"
       Classes.changed="{Binding IsChanged}"
       Classes.conflict="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Conflict}}"
       Classes.ctrlRam="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRam}}"
@@ -158,210 +147,10 @@
       Classes.tpBackup="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.TpBackup}}"
       AutomationProperties.HelpText="{Binding AccessibleDetail}"
       AutomationProperties.Name="{Binding AccessibleDetail}"
-      behaviors:MemoryCoverageInteractionBehavior.IsEnabled="True"
       Focusable="False"
       RenderTransformOrigin="50%,50%"
       Height="34">
-    <Border Background="{StaticResource KeptDiagonalStripeBrush}" IsVisible="{Binding UsesKeptPattern}" /><ToolTip.Tip><ContentControl Content="{Binding}" ContentTemplate="{StaticResource MemoryCoverageTooltipTemplate}" /></ToolTip.Tip>
-  </Border>
-</DataTemplate>
-
-<DataTemplate x:Key="MemoryCoveragePlainSegmentBarTemplate" DataType="vm:MemoryCoverageSegmentViewModel">
-  <Border
-      Classes="memoryCoverageFill memoryCoverageBarSegment"
-      Classes.linked="{Binding Interaction.IsActive}" Classes.reducedMotion="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}"
-      Classes.conflict="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Conflict}}"
-      Classes.ctrlRam="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRam}}"
-      Classes.ctrlRamNf="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRamNf}}"
-      Classes.ctrlRamNormal="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRamNormal}}"
-      Classes.ctrlRamMp="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRamMp}}"
-      Classes.ctrlRamVn="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRamVn}}"
-      Classes.ctrlRamVector="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRamVector}}"
-      Classes.diffDlm="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.DiffDlm}}"
-      Classes.dp="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Dp}}"
-      Classes.kept="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Kept}}"
-      Classes.ldc="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Ldc}}"
-      Classes.source="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Source}}"
-      Classes.tp="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Tp}}"
-      Classes.tpBackup="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.TpBackup}}"
-      AutomationProperties.HelpText="{Binding AccessibleDetail}"
-      AutomationProperties.Name="{Binding AccessibleDetail}"
-      behaviors:MemoryCoverageInteractionBehavior.IsEnabled="True"
-      RenderTransformOrigin="50%,50%"
-      Focusable="False"
-      Height="34">
-    <ToolTip.Tip><ContentControl Content="{Binding}" ContentTemplate="{StaticResource MemoryCoverageTooltipTemplate}" /></ToolTip.Tip></Border>
-</DataTemplate>
-
-<DataTemplate x:Key="MemoryCoverageCompactMarkerTemplate">
-  <Border
-      Classes="memoryCoverageFill memoryCoverageMarker"
-      Classes.conflict="{ReflectionBinding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Conflict}}"
-      Classes.ctrlRam="{ReflectionBinding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRam}}"
-      Classes.ctrlRamNf="{ReflectionBinding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRamNf}}"
-      Classes.ctrlRamNormal="{ReflectionBinding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRamNormal}}"
-      Classes.ctrlRamMp="{ReflectionBinding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRamMp}}"
-      Classes.ctrlRamVn="{ReflectionBinding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRamVn}}"
-      Classes.ctrlRamVector="{ReflectionBinding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRamVector}}"
-      Classes.diffDlm="{ReflectionBinding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.DiffDlm}}"
-      Classes.dp="{ReflectionBinding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Dp}}"
-      Classes.kept="{ReflectionBinding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Kept}}"
-      Classes.ldc="{ReflectionBinding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Ldc}}"
-      Classes.source="{ReflectionBinding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Source}}"
-      Classes.tp="{ReflectionBinding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Tp}}"
-      Classes.tpBackup="{ReflectionBinding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.TpBackup}}"
-      Width="10"
-      Height="10"
-      CornerRadius="2">
-    <Border
-        Background="{StaticResource KeptDiagonalStripeBrush}"
-        CornerRadius="2"
-        IsVisible="{ReflectionBinding UsesKeptPattern}" />
-  </Border>
-</DataTemplate>
-
-<DataTemplate x:Key="MemoryCoverageRegionCardTemplate" DataType="vm:MemoryCoverageSegmentViewModel">
-  <StackPanel Spacing="10">
-    <StackPanel.Styles>
-      <Style Selector="Expander.firmwareSlotGroupDisclosure /template/ ToggleButton#ExpanderHeader">
-        <Setter Property="Height" Value="28" />
-        <Setter Property="Padding" Value="0" />
-        <Setter Property="BorderThickness" Value="0" />
-      </Style>
-      <Style Selector="Expander.firmwareSlotGroupDisclosure /template/ ToggleButton#ExpanderHeader:focus-visible">
-        <Setter Property="BorderThickness" Value="2" />
-      </Style>
-    </StackPanel.Styles>
-    <Grid ColumnDefinitions="10,*,Auto" ColumnSpacing="{DynamicResource NfcSpace8}">
-      <ContentControl VerticalAlignment="Center" Content="{Binding}" ContentTemplate="{StaticResource MemoryCoverageCompactMarkerTemplate}" />
-      <TextBlock Grid.Column="1" Classes="bodyEmphasisText" FontSize="{StaticResource NfcFontSize14}" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding DisplayTitle}" TextWrapping="Wrap" />
-      <Label Grid.Column="2" Classes="compactBadge neutralBadge countBadge coverageChangeBadge" Classes.changed="{Binding IsChanged}" Padding="7,2" VerticalAlignment="Center" Content="{Binding ChangeLabel}" IsVisible="{Binding HasChangeState}" />
-    </Grid>
-    <Grid ColumnDefinitions="94,*" ColumnSpacing="{DynamicResource NfcSpace8}" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
-      <TextBlock Classes="captionText" Text="{ReflectionBinding $parent[Window].DataContext.Text.MemoryTargetAddressLabel}" />
-      <TextBlock Grid.Column="1" Classes="technicalValue" Text="{Binding AddressRangeLabel}" TextWrapping="Wrap" />
-      <TextBlock Grid.Row="1" Classes="captionText" Text="{ReflectionBinding $parent[Window].DataContext.Text.SizeLabel}" IsVisible="{Binding SizeValue, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" />
-      <TextBlock Grid.Row="1" Grid.Column="1" Classes="technicalValue" Text="{Binding SizeValue}" TextWrapping="Wrap" />
-      <TextBlock Grid.Row="2" Classes="captionText" Text="{Binding SourceFieldLabel}" TextWrapping="Wrap" />
-      <TextBlock Grid.Row="2" Grid.Column="1" Classes="bodyText" Text="{Binding SourceLabel}" TextWrapping="Wrap" />
-    </Grid>
-    <TextBlock Classes="captionText memoryInfoDescription" Text="{Binding PreservationSummary}" TextWrapping="Wrap" />
-      <Border Name="MemoryHoverTechnicalSeparator" Classes="memoryHoverOnly" Height="1" Background="{DynamicResource NfcMemoryDividerBrush}" />
-      <Expander Classes="inlineDisclosure firmwareSlotGroupDisclosure" MinHeight="28" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="0" IsExpanded="False"
-          AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.MemoryProcessingDetailsLabel}">
-        <Expander.Header><TextBlock Classes="bodyEmphasisText" FontSize="{StaticResource NfcFontSize14}" FontWeight="SemiBold" Text="{ReflectionBinding $parent[Window].DataContext.Text.MemoryProcessingDetailsLabel}" /></Expander.Header>
-        <StackPanel Spacing="6" Margin="0,6,0,0">
-          <Grid Classes="memoryHoverOnly" ColumnDefinitions="94,*" ColumnSpacing="{DynamicResource NfcSpace8}">
-            <TextBlock Classes="captionText" Text="{ReflectionBinding $parent[Window].DataContext.Text.MemoryAddressSpaceLabel}" />
-            <TextBlock Grid.Column="1" Classes="technicalValue" Text="{Binding AddressSpaceId}" TextWrapping="Wrap" />
-          </Grid>
-          <Border Name="MemoryTechnicalSeparator" Height="1" Background="{DynamicResource NfcMemoryDividerBrush}" Margin="0,0,0,4" />
-          <ItemsControl ItemsSource="{Binding ProcessingFacts}" IsVisible="{Binding HasProcessingFacts}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate DataType="vm:MemoryRegionFact">
-                <Grid ColumnDefinitions="94,*" ColumnSpacing="{DynamicResource NfcSpace8}" Margin="0,0,0,6">
-                  <TextBlock Classes="captionText" Text="{Binding Label}" TextWrapping="Wrap" />
-                  <TextBlock Grid.Column="1" Classes="technicalValue" Text="{Binding Value}" TextWrapping="Wrap" />
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <Border Height="1" Background="{DynamicResource NfcMemoryDividerBrush}" Margin="0,2" />
-          <TextBlock Classes="captionText memoryHoverOnly" Text="{Binding PreservationSummary}" TextWrapping="Wrap" />
-          <TextBlock Classes="captionText" Text="{Binding Detail}" TextWrapping="Wrap" IsVisible="{Binding HasAdditionalDetail}" />
-          <ItemsControl ItemsSource="{Binding PreservationDetails}" IsVisible="{Binding HasPreservationDetails}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate DataType="vm:DiffDlmPreservationDetailViewModel">
-                <StackPanel Spacing="3" Margin="0,6,0,0">
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="bodyEmphasisText" Text="{Binding IcLabel}" />
-                    <TextBlock Grid.Column="1" Classes="technicalValue" Text="{Binding BlockLabel}" />
-                  </Grid>
-                  <TextBlock Classes="technicalValue" Text="{Binding ArtifactRangeLabel}" TextWrapping="Wrap" />
-                  <TextBlock Classes="technicalValue" Text="{Binding FlashRangeLabel}" TextWrapping="Wrap" />
-                  <TextBlock Classes="captionText" Text="{Binding DispositionLabel}" TextWrapping="Wrap" />
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Expander>
-  </StackPanel>
-</DataTemplate>
-
-<DataTemplate x:Key="MemoryCoverageLogicalRangeTemplate" DataType="vm:MemoryCoverageSegmentViewModel">
-  <Border
-      Padding="0,6"
-      AutomationProperties.HelpText="{Binding AccessibleDetail}"
-      AutomationProperties.Name="{Binding AccessibleDetail}">
-    <Grid ColumnDefinitions="10,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace8}" RowSpacing="{DynamicResource NfcSpace2}">
-      <ContentControl
-          VerticalAlignment="Center"
-          Content="{Binding}"
-          ContentTemplate="{StaticResource MemoryCoverageCompactMarkerTemplate}" />
-      <TextBlock
-          Grid.Column="2"
-          Classes="memoryCoverageStateText"
-          Text="{Binding ChangeLabel}"
-          IsVisible="{Binding HasChangeState}" />
-      <StackPanel
-          Grid.Column="1"
-          Orientation="Horizontal"
-          Spacing="{DynamicResource NfcSpace8}">
-        <TextBlock Classes="microInfoText memoryInfoRangeGroup" Text="{Binding RegionGroupLabel}" />
-        <TextBlock Classes="technicalValue" Text="{Binding AddressRangeLabel}" />
-        <TextBlock Classes="technicalValue" Text="·" />
-        <TextBlock Classes="technicalValue" Text="{Binding LengthLabel}" />
-      </StackPanel>
-      <TextBlock
-          Grid.Row="1"
-          Grid.Column="1"
-          Grid.ColumnSpan="2"
-          Classes="captionText memoryInfoDescription"
-          Text="{Binding CompactDetail}"
-          TextWrapping="Wrap" />
-    </Grid>
-  </Border>
-</DataTemplate>
-
-<DataTemplate x:Key="MemoryCoverageLogicalSingleRangeTemplate" DataType="vm:MemoryCoverageLogicalItemViewModel">
-  <Border
-      Padding="0,7"
-      AutomationProperties.HelpText="{Binding AccessibleDetail}"
-      AutomationProperties.Name="{Binding AccessibleDetail}">
-    <Grid ColumnDefinitions="10,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace8}" RowSpacing="{DynamicResource NfcSpace2}">
-      <ContentControl
-          VerticalAlignment="Center"
-          Content="{Binding PrimaryRange}"
-          ContentTemplate="{StaticResource MemoryCoverageCompactMarkerTemplate}" />
-      <TextBlock
-          Grid.Column="1"
-          Classes="bodyEmphasisText"
-          Text="{Binding SourceLabel}"
-          TextWrapping="Wrap" />
-      <TextBlock
-          Grid.Column="2"
-          Classes="memoryCoverageStateText"
-          Text="{Binding PrimaryRange.ChangeLabel}"
-          IsVisible="{Binding PrimaryRange.HasChangeState}" />
-      <StackPanel
-          Grid.Row="1"
-          Grid.Column="1"
-          Grid.ColumnSpan="2"
-          Orientation="Horizontal"
-          Spacing="{DynamicResource NfcSpace8}">
-        <TextBlock Classes="technicalValue" Text="{Binding PrimaryRange.AddressRangeLabel}" />
-        <TextBlock Classes="technicalValue" Text="·" />
-        <TextBlock Classes="technicalValue" Text="{Binding PrimaryRange.LengthLabel}" />
-      </StackPanel>
-      <TextBlock
-          Grid.Row="2"
-          Grid.Column="1"
-          Grid.ColumnSpan="2"
-          Classes="captionText memoryInfoDescription"
-          Text="{Binding PrimaryRange.CompactDetail}"
-          TextWrapping="Wrap" />
-    </Grid>
+    <Border Background="{StaticResource KeptDiagonalStripeBrush}" IsVisible="{Binding UsesKeptPattern}" />
   </Border>
 </DataTemplate>
 
