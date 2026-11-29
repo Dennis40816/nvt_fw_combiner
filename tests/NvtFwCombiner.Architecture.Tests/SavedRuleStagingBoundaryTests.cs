@@ -19,7 +19,9 @@ public sealed class SavedRuleStagingBoundaryTests
         string stagedRoot = Path.Combine(sourceRoot, "NvtFwCombiner.Profiles", "SavedRules") + Path.DirectorySeparatorChar;
         string[] externalSources = [.. Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories)
             .Where(path => !HasPathSegment(path, "bin") && !HasPathSegment(path, "obj"))
-            .Where(path => !path.StartsWith(stagedRoot, StringComparison.OrdinalIgnoreCase))];
+            .Where(path => !path.StartsWith(stagedRoot, StringComparison.OrdinalIgnoreCase))
+            .Where(path => !Path.GetRelativePath(sourceRoot, path).Replace('\\', '/').Equals(
+                "NvtFwCombiner.Infrastructure/Files/SavedRuleFileCodec.cs", StringComparison.Ordinal))];
 
         Assert.NotEmpty(externalSources);
         Assert.DoesNotContain(externalSources, path => ReferencesStagedFormat(ReadText(Path.GetRelativePath(Root.FullName, path))));

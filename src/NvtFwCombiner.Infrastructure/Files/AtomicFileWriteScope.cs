@@ -13,6 +13,12 @@ internal interface IAtomicFileWriteScope : IDisposable
         ReadOnlyMemory<byte> documentBytes,
         LocalFileWriteMode mode,
         CancellationToken cancellationToken);
+
+    ValueTask WriteAsync(
+        ReadOnlyMemory<byte> documentBytes,
+        LocalFileWriteMode mode,
+        Func<CancellationToken, ValueTask> beforeReplace,
+        CancellationToken cancellationToken);
 }
 
 internal static class AtomicFileWriteScope
