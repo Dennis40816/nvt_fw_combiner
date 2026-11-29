@@ -13,8 +13,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.UiSmoke.Tests;
 
 /// <summary>Measures the NT51926 production Replace panel against the owner's returned review crops.</summary>
-/// <remarks>References: D:/NvtFwCombiner-TestArea/review-719-1129/a_marked.png and b_expanded.png.
-/// The supplied crops show Light/English NT51926 CtrlRAM; their original viewport is unspecified.
+/// <remarks>The reference crops show Light/English NT51926 CtrlRAM; their original viewport is unspecified.
 /// These tests exercise the real 1280 by 2400 host in Light and Dark, including its 430-pixel panel.</remarks>
 public sealed class ReplaceOutputLayoutOwnerReviewTests
 {

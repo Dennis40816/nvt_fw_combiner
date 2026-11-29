@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.InputInspection;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -14,8 +15,22 @@ internal sealed record IssueCardViewModel(
     string DiagnosticCode = "",
     bool IsBuildStatus = false,
     int AdditionalBlockerCount = 0,
-    string AdditionalBlockerText = "")
+    string AdditionalBlockerText = "",
+    string OutputLayoutText = "")
 {
+    // The unreadable sentence already says what to do, so no second sentence follows it.
+    public IssueCardViewModel CompactWhenUnreadable(AuthoringInputSlotStatus status, ShellLanguage language)
+    {
+        bool unreadable = IsError && status.FileStamp is null &&
+            status.InspectionIssueCode == InputArtifactInspectionIssueCodes.SourceUnreadable;
+        return !unreadable ? this : this with
+        {
+            Action = string.Empty,
+            OutputLayoutText = language == ShellLanguage.ChineseTraditional
+                ? $"無法讀取 {Subject}。" : $"{Subject} can't be read.",
+        };
+    }
+
     public static IssueCardViewModel FromBuildAvailability(
         CapabilityActionAvailability availability, IEnumerable<FirmwareSlotViewModel> slots,
         ShellTextResources text, bool globalBlocked, string globalBlockerText,
@@ -90,9 +105,12 @@ internal sealed record IssueCardViewModel(
     public string AdditionalBlockerBadge => $"+{AdditionalBlockerCount}";
 
     /// <summary>On-screen sentence; the diagnostic code stays in the details card.</summary>
-    public string VisibleText => Join(Caption, Subject, Impact, Summary, Action, AdditionalBlockerText);
+    /// <remarks>A card with its own output layout line already names its input, so it shows the reason alone.</remarks>
+    public string VisibleText => OutputLayoutText.Length > 0 ? Join(Summary, AdditionalBlockerText) : FullText;
 
-    public string AutomationText => Join(VisibleText, DiagnosticCode);
+    public string AutomationText => Join(FullText, DiagnosticCode);
+
+    private string FullText => Join(Caption, Subject, Impact, Summary, Action, AdditionalBlockerText);
 
     private static string Join(params string[] values)
     {

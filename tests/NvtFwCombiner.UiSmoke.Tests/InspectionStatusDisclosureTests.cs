@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
 using static NvtFwCombiner.UiSmoke.Tests.ReportControlTestHost;
 
@@ -87,6 +88,18 @@ public sealed class InspectionStatusDisclosureTests
             var retryBounds = new Rect(Assert.IsType<Point>(retry.TranslatePoint(default, window)), retry.Bounds.Size);
             Assert.False(collapseBounds.Intersects(retryBounds),
                 $"{prefix} ({shell.SelectedLanguage}) Collapse {collapseBounds} must not overlap Retry {retryBounds}.");
+            // Both buttons sit inside the panel border and share one baseline.
+            Border frame = card.GetVisualDescendants().OfType<Border>().First();
+            Rect inside = new Rect(Assert.IsType<Point>(frame.TranslatePoint(default, window)), frame.Bounds.Size)
+                .Deflate(frame.BorderThickness);
+            Assert.True(inside.Contains(collapseBounds), $"{prefix} Collapse {collapseBounds} must stay inside {inside}.");
+            Assert.InRange(collapseBounds.Center.Y - retryBounds.Center.Y, -1, 1);
+            // The visible frame ends on the right edge of the output layout panel above it.
+            OutputLayoutPanel layout = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(),
+                static panel => panel.IsEffectivelyVisible);
+            double layoutRight = Assert.IsType<Point>(layout.TranslatePoint(default, window)).X + layout.Bounds.Width;
+            double frameRight = Assert.IsType<Point>(frame.TranslatePoint(default, window)).X + frame.Bounds.Width;
+            Assert.InRange(frameRight - layoutRight, -1, 1);
 
             Activate(window, collapse, keyboard, Key.Enter);
 
