@@ -13,6 +13,8 @@
     <PackageReference Include="JsonSchema.Net" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="..\..\docs\user-scripts\nfc_script.py"
+                      LogicalName="NvtFwCombiner.Infrastructure.UserScripts.nfc_script.py" />
     <EmbeddedResource
       Include="..\..\docs\contracts\event-buffer-format-configuration-v1.schema.json"
       LogicalName="NvtFwCombiner.Infrastructure.Contracts.Schemas.event-buffer-format-configuration-v1.schema.json" />

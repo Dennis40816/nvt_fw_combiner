@@ -102,8 +102,79 @@ no BOM and one final newline. Root and step fields have a fixed order. Settings,
 inputs and script parameters use ordinal id order; execution phase and step
 order are preserved. Writing and reading canonical output is byte stable.
 
-The writer returns text only. Save, Save As, changed-on-disk handling and atomic
-writes retain the existing Application lifecycle and `ISavedRuleDocumentStorage`
-owners. The future switch must adapt the current v2 identity-reader integration
-through those owners and replace the staging architecture guard with actual
-production integration tests. This folder must never become another executor.
+The writer returns text only. The staged `ISavedRuleFileService` is implemented
+by the existing `SavedRuleDocumentLifecycleUseCase`. Its v1 constructor uses
+`ISavedRuleFileCodec`; the Infrastructure codec projects the canonical reader
+and writer without adding a second grammar or binding policy. The existing
+v2 constructor and `ISavedRuleDocumentIdentityReader` remain for legacy callers
+until the approved switch. This folder must never become another executor.
+
+## File lifecycle and storage
+
+The file service provides Create, Open, Validate, Edit, Save, Save As, Reload and
+Close. Results carry a typed `SavedRuleFileStatus`. Successful Open returns an
+immutable canonical document, its raw on-disk SHA-256 revision, migration notice
+(`None` for current v1) and located diagnostics. Validation admits document
+syntax and declared values; it does not bind IC resources or grant execution
+support. Binding continues through `SavedRuleBinder` and `SavedRuleIdHistory`.
+
+Files are strict UTF-8 without BOM. Saving emits the writer's canonical text:
+LF separators and exactly one final LF. Reads and writes are limited to 1 MiB;
+oversized, invalid-encoding, unsafe-path and filesystem failures are typed
+refusals. An input without canonical whitespace can be opened and normalized on
+save. The opened raw-byte revision is distinct from canonical content: comments,
+line ending edits or other byte changes on disk still cause a conflict. Dirty
+state compares the current and baseline canonical text, so undo to the same
+content clears it. New documents have no saved baseline and need Save As.
+
+Save preserves the opened logical rule id. Save As changes the location and
+also preserves that id and all declared history references. It does not create
+an alias from a filename or hash, retire an id, or infer a new identity. Logical
+renames and removals require explicit host-maintained `SavedRuleIdHistory`
+records under the identity contract above; the file service cannot invent them.
+Reload and Close require an explicit discard choice when canonical content is
+dirty. A failed operation does not mutate the caller's immutable session.
+
+`ISavedRuleFileStorage` extends `ISavedRuleDocumentStorage` and its sole adapter
+remains `SavedRuleDocumentStorage`. It uses the existing configured authoring
+and immutable Catalog roots, `FileSystemPathGuard`, `RegularFileGuard`, shared
+Windows component/device-name rules, and `AtomicFileWriteScope`. Links, reparse
+points, device names and paths outside configured authority are refused.
+Catalog files may be opened but never replaced. Shared reads permit another
+editor to retain a read/write handle; an observation that changes length or
+write timestamp while being read is refused. Supported Windows path length
+also reserves room for the writer's same-directory staging and lease names.
+
+Save compares the opened raw content hash before staging and again at the
+replace boundary. A changed file returns `ChangedOnDisk`; a deleted file
+returns `DeletedOnDisk`. Save As starts with an expected absent destination;
+an existing destination returns `AlreadyExists`. Each conflict supplies the
+observed revision. The caller may reload, choose another path, or explicitly
+retry with that revision. That choice authorizes only those observed bytes
+(or explicit absence); another change requires another choice. No unconditional
+overwrite option exists. Invalid UTF-8 on a conflict target does not prevent
+raw-byte revision comparison.
+
+The adapter serializes its v1 compare/stage/commit operations across service
+instances in the same process. It stages in the destination folder, flushes,
+rechecks the expected revision, checks cancellation and publishes through the
+existing atomic writer. A cancellation observed before replace preserves the
+old file and removes staging. No post-commit file read is required to issue the
+precomputed receipt. Atomic rename provides complete old-or-new file contents;
+the revision checks are optimistic concurrency, not an operating-system
+compare-and-swap against arbitrary external writers. External programs that
+replace the path after the final check are outside the in-process serialization.
+
+Access denied, disk full, path too long, missing directory, invalid path,
+encoding/size failures, cancellation and other IO failures have distinct typed
+results. Legacy Saved Composition Rule JSON v1/v2 (and the old `schemaVersion`
+vocabulary) return `RebuildRequired` with a rebuild notice. Open never rewrites
+them. A newer new-format `schema-version` returns `NewerSchemaVersion`; it is
+never treated as a legacy document or downgraded.
+
+No production composition root registers the v1 file service yet. At the
+approved switch, replace the staging registration guards with actual GUI/CLI
+route tests, remove the old v2 identity/lifecycle constructor once its last
+caller migrates, and remove legacy CLI readers only after their existing
+inspection/execution callers switch. The shared lifecycle, storage, guards,
+canonical reader/writer and atomic mechanism remain the single owners.

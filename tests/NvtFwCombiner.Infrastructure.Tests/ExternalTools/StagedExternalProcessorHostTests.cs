@@ -127,6 +127,7 @@ public sealed class StagedExternalProcessorHostTests
 
         Assert.True(result.Succeeded);
         ExternalProcessStartInfo invocation = Assert.IsType<ExternalProcessStartInfo>(runner.StartInfo);
+        Assert.Null(invocation.EnvironmentOverride);
         Assert.Equal(TimeSpan.FromSeconds(5), invocation.Timeout);
         ProcessStartInfo actual = SystemExternalProcessRunner.CreateProcessStartInfo(invocation);
         ProcessStartInfo inherited = new();

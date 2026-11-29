@@ -6,6 +6,7 @@ internal static partial class RepositoryBoundaryTestSupport
 {
     internal const string RuleCompilerAdapterPath = "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.Execution.cs";
     internal const string SavedRuleAdapterPath = "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.cs";
+    internal const string SavedRuleCodecPath = "src/NvtFwCombiner.Infrastructure/Files/SavedRuleFileCodec.cs";
 
     internal static bool IsAllowedRuleCompilerCaller(string relativePath)
     {
@@ -16,7 +17,7 @@ internal static partial class RepositoryBoundaryTestSupport
 
     internal static bool IsSavedRuleAdapter(string relativePath)
     {
-        return string.Equals(relativePath.Replace('\\', '/'), SavedRuleAdapterPath, StringComparison.Ordinal);
+        return relativePath.Replace('\\', '/') is SavedRuleAdapterPath or SavedRuleCodecPath;
     }
 
     internal static void AssertRuleAdapterExistsAndStaysUnregistered(string relativePath)

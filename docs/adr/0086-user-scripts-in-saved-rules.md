@@ -1,0 +1,322 @@
+# ADR 0086: User scripts in Saved Rules through the staged host
+
+- Status: Proposed
+- Date: 2026-11-30
+- Scope: 1.3.0 protocol, library and sequence preparation; no production route activation
+- Related: ADR 0002, ADR 0081, staged external processor host (#709)
+
+## Context and owner authority
+
+On 2026-11-27 at 07:20 the owner accepted the recommendation to allow scripts in
+user Saved Rules: "按照建議" ("Follow the recommendation"). The same decision
+changes user-rule blocks into warnings except where no output can be produced:
+"擋都改成警告" ("Change blocks to warnings"). At 08:43 the owner chose
+"B：只套自訂規則" ("B: apply only to custom rules") for global scripts.
+
+These lanes prepare the protocol, user-data stores and dormant sequence only. Existing AGENTS.md, SPEC.md and built-in
+processing policy remain unchanged. They must be amended under their own gates
+before any production selector enables this path.
+
+## Proposed decision
+
+Application owns the typed user-script request, approval-store port and terminal
+outcome policy. Infrastructure extends `StagedExternalProcessorHost` with the
+`user-script` protocol. It reuses the existing runner's lifecycle, cancellation,
+timeout, bounded streams and cleanup facts, `ExternalStagingDirectory`, `ByteDiff`
+and checked range subtraction. No adapter creates a second process runner,
+firmware executor, mutation auditor or output publisher.
+
+Scripts operate on work.bin and inspect original input copies. The host verifies
+name plus SHA-256, requires explicit approval of a new hash, stages verified
+source, resolves only Python or PowerShell from settings/platform defaults and
+launches argument lists. Inputs are never adopted from changed staged copies.
+
+Exit failure, timeout, missing interpreter, incomplete cleanup or unreadable
+output/result makes output unusable. Length changes and exact writes outside
+declared work ranges remain usable with warnings for user scripts only.
+Built-in processors retain fail-closed write authority.
+
+`result.json` is optional, bounded to 64 KiB, strictly typed and rejects symbolic
+links/reparse points, unknown and duplicate fields. Script warning annotations
+cannot create host changed-range evidence. The [protocol](../user-scripts/README.md)
+defines fields, examples, limits and audit behavior.
+
+## User-script environment decision (approved 2026-11-30 00:30)
+
+The owner approved a whitelist for user scripts only. Both the version probe and
+script execution use it. Legacy Combiner and the runtime trust probe retain full
+inheritance. This environment decision does not accept the entire Proposed ADR
+or enable a production user-script selector.
+
+The complete inherited operating-system list is **`SystemRoot`**, copied only
+when present in the host process. The table evaluates every candidate against
+the shipped examples and the existing absolute-path interpreter resolver. It is
+a minimal Windows policy selected by inspection; real-runtime execution remains
+a required gate, not a verified compatibility claim.
+
+| Candidate | Needed? | Reason |
+| --- | --- | --- |
+| `PATH` | No | The host resolves the interpreter before launch and passes its absolute path. Neither example starts a native command. Smoke tests resolve `python`, `pwsh` and `powershell` from the parent's PATH before supplying the child environment. |
+| `PATHEXT` | No | Executable names/extensions are resolved by the host; no child shell command lookup is used. |
+| `COMSPEC` | No | The runner disables shell execution and neither example invokes cmd. |
+| `WINDIR` | No | The Windows loader receives `SystemRoot`; the examples do not read the redundant alias. PowerShell resolves its installation and built-in modules itself. |
+| `SystemRoot` | Yes, if present | Retains the Windows loader/side-by-side assembly root required when replacing the environment block. Never fabricated from another host variable. |
+| `SystemDrive` | No | Interpreter, staging and Windows root paths are already fully qualified. |
+| `TEMP` | Needed, NFC-owned | Always the invocation's run directory, never the host value. |
+| `TMP` | Needed, NFC-owned | Always the invocation's run directory, never the host value. |
+| `USERPROFILE` | No | Profiles are disabled in PowerShell; examples use staged files and do not need user-profile paths. |
+| `LOCALAPPDATA` | No | Interpreter discovery occurs in the host; examples use no per-user application storage. |
+| `APPDATA` | No | Examples use neither roaming settings nor per-user modules. |
+| `PSModulePath` | No | The PowerShell example needs only installation-provided cmdlets; PowerShell builds its default module search paths. User-supplied module paths must not be inherited. |
+| `ProgramData` | No | Neither example reads machine-wide application data. |
+| `ProgramFiles` | No | The interpreter is already resolved; neither example locates installed software. |
+| `NUMBER_OF_PROCESSORS` | No | Examples perform sequential work; the runtimes can obtain CPU information from the OS. |
+| `PROCESSOR_ARCHITECTURE` | No | Executable/runtime architecture is already selected; neither example branches on this variable. |
+
+NFC-owned runtime variables are separate from the inherited OS list:
+
+| Variable | Routes | Forced value |
+| --- | --- | --- |
+| `TEMP`, `TMP` | Python and PowerShell, including version probes | The host-created run directory |
+| `PYTHONUTF8` | Python, including version probes | `1` |
+| `PYTHONDONTWRITEBYTECODE` | Python, including version probes | `1` |
+
+No new `NFC_*` variable is needed: `request.json` remains an argument.
+`PYTHONPATH`, `PYTHONHOME`, `PYTHONSTARTUP`, proxy settings, tokens and all other
+host variables are excluded. Python's `-I` cannot be added to the existing
+direct-file invocation: it removes the script directory from `sys.path`, breaking
+`from nfc_script import ...`. The host places its embedded helper beside the
+verified script in `script/`; normal direct-file execution adds that directory
+without any `PYTHONPATH`. Existing interpreter arguments are preserved and the
+two forced Python environment settings remain effective. This is environment
+minimization, not Python isolated mode or an OS sandbox. Runtime-created defaults
+(for example PowerShell's own module path) are distinct from inherited values.
+
+`ExternalProcessStartInfo` accepts an optional complete environment snapshot.
+`null` means inherit; a non-null empty dictionary means empty environment. It
+copies the dictionary into a read-only view. On Windows names compare ordinally
+without case and case-only duplicate input keys are rejected. All previous
+four-argument callers retain the null default; only `RunUserProcessAsync` supplies
+the whitelist. Process launch remains in `SystemExternalProcessRunner` and
+`StagedExternalProcessorHost` retains process orchestration and typed failures.
+
+The architecture guard permits environment access in exactly this repository
+path: `src/NvtFwCombiner.Infrastructure/UserScripts/UserScriptEnvironment.cs`.
+There is no filename, folder or wildcard exception. The guard scans production
+Infrastructure sources and has negative controls for a second file, the same
+filename elsewhere, nested directories and case/suffix variations. The runner
+delegates environment application to this file without moving process launch.
+
+Implementation admission for `feature/1.3.0/script-env` (R2):
+
+| Existing semantic owner / search | Disposition | Bounded change |
+| --- | --- | --- |
+| `StagedExternalProcessorHost.RunUserProcessAsync` | `extend-owner` | Pass the user-script environment to both existing runner invocations. |
+| `ExternalProcessStartInfo` | `extend-owner` | Optional immutable environment snapshot; no change to prior callers. |
+| `SystemExternalProcessRunner.CreateProcessStartInfo` | `reuse` | Retain launch/lifetime ownership and call the policy's apply method. |
+| Infrastructure environment override search: none before this lane | `extend-owner` | Add `UserScriptEnvironment` as the host's sole environment policy/adapter, not another runner. |
+| Existing Legacy characterization, fake runner and serial process-state collection | `reuse` | Full key/value assertions and explicit null checks. A local restore scope owns the synthetic host secret; no environment scope was found in test support. |
+
+No firmware bytes, expected firmware values, range/order/integrity/support
+semantics, profile data, Presentation, workflows or activation policy change.
+The host owns build/analyzer execution and independent review for this local
+patch; no Git mutation or nested review is authorized in this lane.
+
+## Library, approvals and sequence preparation (2026-11-30)
+
+The sequence lane is based on `feature/1.3.0/script-env` at `7ddbd9659`.
+This is an R2 Application/Infrastructure contract extension, with no production
+selector, Saved Rule model dependency, firmware/profile edit or output publisher.
+The host owns compilation, behavioral execution and independent review of the
+local patch; this lane does not commit, run dotnet or start another reviewer.
+The ADR remains **Proposed**. Its policy amendments below still gate activation.
+
+Implementation admission for `feature/1.3.0/script-seq`:
+
+| Existing semantic owner / search evidence | Disposition | Bounded extension |
+| --- | --- | --- |
+| `Application/UserScripts/IUserScriptHost.cs` and `StagedExternalProcessorHost.UserScripts.cs`; no sequence caller in production | `reuse` | `UserScriptSequence` coordinates this port, with rule-neutral mapping/request callbacks. No process lifecycle is duplicated. |
+| `IUserScriptApprovalStore`; only test-memory implementations existed | `extend-owner` | `IUserScriptApprovalRepository` inherits the host port and adds typed observations and explicit add/remove persistence. |
+| `UserScriptIdentity`, `UserScriptRequest`, `UserScriptOutcome`, mutation/execution audits | `reuse` | Keep exact identity, protocol, terminal policy and host-computed mutation facts. The immutable sequence audit copies these facts. |
+| `UserScriptIdentity` constructor's plain-name admission | `extend-owner` | Expose the unchanged predicate as `IsValidName` and reuse it for import; no second plain-name validator. |
+| Library search in `Application/UserScripts` and `Infrastructure/UserScripts`: no persistent library | `extend-owner` | `IUserScriptLibrary` owns import/read policy; `UserScriptLibrary` owns caller-rooted I/O only. |
+| `Files/AtomicFileWriteScope.cs`, `RegularFileGuard.cs` | `reuse` | Reuse guarded platform atomic promotion and regular-file checks; do not introduce another atomic writer. |
+| Built-in/profile and IC paths | `reject-duplicate` | No script admission, library dependency or alternate executor is added there. |
+
+### Versioned library and approval format
+
+The caller supplies one absolute NFC user folder. No adapter discovers a machine
+folder. Imported versions are stored as `scripts/<name>/<lowercase-sha256>`.
+The imported name is a plain ASCII filename, at most 120 characters, ending in
+`.py` or `.ps1`; the source extension must match. Path segments, device names,
+the reserved Python helper name, case-only name aliases, symbolic links and
+reparse points are refused. The source bound is **1 MiB**. Read verifies the
+complete hash. Import is idempotent for matching bytes and never replaces a
+different/tampered version. New content under the same name is a separate hash.
+
+`script-approvals.json` in the same folder is UTF-8 JSON, bounded to **1 MiB**:
+
+```json
+{
+  "schemaVersion": 1,
+  "approvedSha256": []
+}
+```
+
+Both fields are required. Unknown/duplicate properties, wrong types, null or
+duplicate array entries, noncanonical hashes and versions other than integer 1
+are typed failures and mean **not approved**. An absent file means no approvals;
+a corrupt file is preserved and cannot be silently replaced by an approval write.
+Hashes are exact lowercase SHA-256 strings; API input hex is normalized once.
+`SetApprovalAsync(hash, false, token)` revokes one hash without removing others.
+The inherited boolean query fails closed. The inherited void approval method
+raises `UserScriptApprovalPersistenceException` on persistence failure; new
+callers use typed `ReadApprovalAsync` / `SetApprovalAsync` results.
+
+Every mutation holds the persistent `.user-scripts.lock` file with exclusive
+sharing across the complete read-modify-write and atomic promotion. The lock
+file is never deleted on unlock. Sharing-contention retry uses an injected
+`TimeProvider` and waits until custody is available or the caller cancels; other
+I/O failures are returned immediately. Library imports use that same lock for case-name admission.
+Writes reuse the existing temp/flush/atomic-replace mechanism. No approval is
+implicitly added by execution. Two independently started test apphosts exercise
+concurrent additions through the actual store and shared process runner.
+
+### Sequence and applicability
+
+`UserScriptSequenceRequest` takes initial work bytes, ordered pre/post/global
+steps, an exact-identity global skip set, explicit `User`/`BuiltIn` authority,
+the existing mapping stage and a typed request builder. The caller supplies
+canonical input/region facts appropriate to each current work image; the
+sequence does not infer firmware ranges or recreate the mapping engine.
+
+Before any process or mapping stage starts, the sequence reads and snapshots
+every applicable source and aggregates all unique missing approval hashes in
+first-use order. Skipped/inapplicable globals need neither a source read nor
+approval. Run order is **pre → mappings → post → global**. Each stage receives
+the preceding stage's actual bytes, including an empty or resized work image.
+The request builder cannot change admitted identity, phase, number, parameters,
+language, timeout or byte snapshots. A malformed builder request is a typed
+refusal. Each host invocation still independently checks exact-hash approval.
+
+Globals use protocol phase `global`; skip matches the exact imported name and
+hash. All globals are `NotApplicable` for built-in rules, including Standard,
+AB and Replace. A built-in request with local scripts is refused before any
+script or mapping. The dormant architecture assertion has a deletion condition:
+replace only the no-production-selector assertion when accepted ADR amendments
+and a user-rule adapter land; retain built-in/library negative controls.
+
+Cancellation is checked during admission, before/after mapping and between
+scripts, and the same token reaches the host during execution. Failure or
+cancellation returns no output bytes and preserves earlier audit evidence.
+Warnings remain usable: actual work.bin is adopted; changed input copies are
+ignored by the existing host. No new integrity or warning classifier is added.
+
+### Immutable audit and stable codes
+
+Each planned script has an owned audit entry, including skipped/inapplicable
+globals and unstarted scripts after a failure. Dispositions are `NotStarted`,
+`Ran`, `Failed`, `SkippedByRule`, `NotApplicable`, `Cancelled`.
+Entries contain phase, step number, name/hash, cloned parameters, interpreter
+path/arguments/version, exit code, injected-clock duration, bounded stderr,
+before/after work SHA-256, original/result lengths and delta, exact changed
+ranges, exact outside-write ranges, ignored input slots, warnings, notes and
+typed host failure and host outcome kind. Evidence unavailable before/during a cancelled process is
+null, never fabricated. Collections are private copies exposed read-only.
+
+Terminal codes are `Complete`, `ApprovalRequired`, `LibraryFailure`,
+`ApprovalStoreFailure`, `ScriptFailed`, `MappingFailed`, `Cancelled`,
+`BuiltInScriptsForbidden`, `InvalidStageRequest`. Only `Complete` carries bytes.
+Storage failures are `InvalidName`, `NameCaseConflict`, `UnsafePath`, `TooLarge`,
+`NotFound`, `HashMismatch`, `InvalidApprovalDocument`, `Unavailable`.
+The code-coverage contract tests enumerate every terminal, storage, audit and
+warning code; behavioral tests exercise order, skips, failures and storage
+refusals. Human-readable report projection and CLI `--allow-script` parsing
+remain later integration work.
+
+## Required policy amendments (quoted proposed text; not applied)
+
+Replace this AGENTS.md text:
+
+> General Merge/Replace compile explicit mappings into the same operation model;
+> arbitrary scripts and per-run executable paths are forbidden.
+
+with:
+
+> General Merge/Replace compile explicit mappings into the same operation model.
+> User Saved Rules may additionally reference imported Python or PowerShell
+> scripts by name and SHA-256 through the staged user-script protocol in ADR
+> 0086, after explicit approval of the exact hash. IC files, built-in profiles
+> and built-in rules cannot reference user scripts. Per-run executable paths
+> remain forbidden; interpreter paths come only from settings or platform
+> defaults. Global scripts apply only to user rules.
+
+Replace this AGENTS.md text:
+
+> The host diffs before/after bytes and rejects writes outside declared ranges.
+
+with:
+
+> The host independently diffs before/after bytes. Built-in processors reject
+> writes outside declared ranges. For user Saved Rule scripts only, exact
+> outside-range writes and length changes produce warnings and the actual
+> work.bin bytes are adopted when all usability checks pass. Input-copy changes
+> are ignored and reported. Process failures or unreadable output/result cannot
+> produce usable output.
+
+Retain SPEC.md 15.6's current exclusion:
+
+> Loading executable IC plugins, arbitrary scripts, or dynamic assemblies from
+> an IC bundle.
+
+Add this text immediately after it:
+
+> User Saved Rule scripts are a separate, explicitly approved user-data route
+> governed by ADR 0086. They cannot be supplied by IC bundles, IC file presets
+> or built-in rules. Their staged protocol, warning policy and limitations do
+> not relax built-in processor authority.
+
+Integration must also reconcile the affected Infrastructure instruction and
+other direct script exclusions in SPEC.md with the accepted exception. This
+proposal does not edit or waive any of those authorities.
+
+## Consequences and alternatives
+
+An OS sandbox is out of scope. NFC cannot prevent network or arbitrary filesystem
+access; user confirmation must disclose this before activation. Helper access
+rules provide convenience only. Script signing, a marketplace, bundled user
+interpreters and arbitrary executable languages are excluded.
+
+Rejecting all outside-range changes would contradict the accepted warning
+decision. Launching scripts from a second host would duplicate process and audit
+ownership. Allowing scripts in trusted IC data would cross the declared trust
+boundary. All are rejected.
+
+This protocol adds no support claims, firmware algorithms, profile facts, output
+naming rules or UI behavior. Existing CRC/Legacy routes are unaffected. Future
+rule integration must supply canonical facts and use this host and the prepared
+library/approval stores, present warnings/audit evidence, and respect global
+ordering/skip settings without adding another execution model.
+
+## Verification and activation gates
+
+- Fake-process tests cover timeout, exit failure, cleanup failure, missing
+  interpreter, exact outside ranges, length changes, bounded/typed JSON, input
+  mutations and hash approval. No installed interpreter is needed for unit tests.
+- Architecture tests reject script references in built-in definitions and include
+  negative controls proving the detector catches violations.
+- Python helper and both executable examples need real-runtime smoke execution.
+- `test_user_script_environment.py` reuses the complete example/helper assertions
+  with the whitelist and staged helper layout, checks the exact Python child
+  environment and forced settings, and proves why `-I` breaks the helper import.
+  Run Windows PowerShell as well as the preferred PowerShell when installed.
+- Fake-runner tests compare the complete probe/script key sets and values for
+  both languages and all three phases with a synthetic secret in the host.
+  Legacy characterization requires a null override and unchanged inheritance.
+  Snapshot, empty-override, Windows case and duplicate-key tests are required.
+- The lane's test-area preflight found no user-level `NFC_TEST_AREA_ROOT` and
+  stopped before starting any test. Process-level configuration was not used as
+  a substitute. No C# build/test, Python example or whitelist smoke ran here.
+- Required review: independent R2 architecture/contract review, affected tests,
+  scoped Polytail and the host's build/analyzer checks. This Proposed ADR and
+  unexecuted tests do not certify integration or release readiness.
