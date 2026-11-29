@@ -163,7 +163,7 @@ public sealed partial class IcRuleRouteComparisonTests
         IcFileResult<IcCompiledRulePlan> result = IcRuleCompiler.Compile(catalog, comparison.Rule, candidateRequest);
         if (result is IcFileResult<IcCompiledRulePlan>.Failure failure)
         {
-            return authority.IsEmpty ? Block("IC-rule compile", failure.Error)
+            return authority.IsEmpty || failure.Error.Code == IcFileErrorCode.UnsupportedPlan ? Block("IC-rule compile", failure.Error)
                 : new IcRuleRouteComparisonResult("DIFF", true, "IC-rule compile rejected: " + failure.Error.Code + "; " +
                     string.Join("; ", authority.Select(static difference =>
                         $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")));

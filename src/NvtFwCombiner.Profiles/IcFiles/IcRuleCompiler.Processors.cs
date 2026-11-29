@@ -43,9 +43,12 @@ internal static partial class IcRuleCompiler
                 IcAddressedRange source = Range(artifact.From);
                 return new ExternalProcessorStagedArtifactBinding(artifact.Id, source.Space, source.Range);
             })];
+            bool narrowsAuthority = selection.Plan.Kind == ExperienceIds.CtrlRamReplace && !selection.Plan.UserMappings.IsEmpty;
             ExternalProcessorInvocation processor = new(resolution.ProcessorId, resolution.ToolBindingId,
                 reads.Select(static range => range.Range), writes.Select(static range => range.Range),
-                allowedWriteRangeSections: resolution.WriteSections,
+                // The shared narrower admits host sections against the final authority.
+                // Catalog sections can include sources excluded by this IC declaration.
+                allowedWriteRangeSections: narrowsAuthority ? [] : resolution.WriteSections,
                 stagedArtifactBindings: artifacts, outputAssertions: resolution.Assertions, protocolPlan: resolution.Protocol);
             CompositionOperation operation = Value(StepLowering.Lower(new ResolvedStep(step.Id ?? declaration.Id, Operations.Count,
                 CompositionOperationKind.RunExternalProcessor, target.Space, target.Range,
@@ -54,7 +57,7 @@ internal static partial class IcRuleCompiler
                 Processor = processor,
             }));
             AdmitPlacedWrite(declaration, resolution, marker, operation);
-            if (selection.Plan.Kind == ExperienceIds.CtrlRamReplace && !selection.Plan.UserMappings.IsEmpty)
+            if (narrowsAuthority)
             {
                 HashSet<string> mappingIds = request.Mappings.Select(static mapping => mapping.MappingId).ToHashSet(StringComparer.Ordinal);
                 CompositionOperation[] mappings = [.. Operations.Where(operation => mappingIds.Contains(operation.OperationId))];

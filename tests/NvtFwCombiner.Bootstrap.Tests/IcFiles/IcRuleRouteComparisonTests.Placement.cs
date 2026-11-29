@@ -14,6 +14,8 @@ public sealed partial class IcRuleRouteComparisonTests
         (IcRuleInventoryRoute route, IcRuleInventorySelection seed) = InventorySelection("NT51929", "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count2");
         IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = SelectInventoryRule(catalog, route, seed);
+        IcRuleRouteComparisonResult baseline = CompareCtrlRam(catalog, RouteIdentity(route.RouteId), route, rule);
+        Assert.True(baseline.Compared && baseline.Status == "PASS", baseline.Detail);
         IcStep integrity = Assert.Single(rule.Plan.Steps, static step => step.Kind == IcStepKind.Integrity);
         IcExternalInvocation declaration = Assert.IsType<IcExternalInvocation>(catalog.Invocations[integrity.Run!]);
         Assert.NotNull(declaration.Placement);

@@ -129,6 +129,8 @@ public sealed partial class IcRuleRouteComparisonTests
         const string layout = "nt51950-ctrlram-fw1x-cascade-full-flash-ctrlram-replace";
         (IcRuleCatalog catalog, IcRuleSelection rule) = EnvelopeSelection("NT51950", layout);
         (IcRuleInventoryRoute route, IcRuleInventorySelection _) = InventorySelection("NT51950", layout);
+        IcRuleRouteComparisonResult baseline = CompareCtrlRam(catalog, RouteIdentity(route.RouteId), route, rule);
+        Assert.True(baseline.Compared && baseline.Status == "PASS", baseline.Detail);
         IcSourceCheck check = Assert.Single(rule.Layout.SourceChecks);
         rule = rule with { Layout = rule.Layout with { SourceChecks = [check with { MinimumLength = check.MinimumLength + 1 }] } };
 

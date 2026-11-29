@@ -84,9 +84,13 @@ internal static partial class IcRuleRouteComparisonFixture
             .Where(static region => region.Owner == FirmwareRegionOwner.Tp &&
                 region.Kind == FirmwareRegionKind.CtrlRam)
             .Select(static region => region.Range).Distinct().OrderBy(static range => range.Start).ThenBy(static range => range.Length)];
-        CompositionOperation[] writes = [.. sections.Where(section => ctrlRam.Any(range => range.Contains(section.Range))).Select((section, index) => CompositionOperation.CopyRange(
-            $"authority-{index}", index, "authority-source", section.Range, operation.TargetSpaceId, section.Range,
-            OverlapPolicy.Reject, "Product-resolved staged write section"))];
+        ByteRange[] stagedWrites = [.. sections.Select(static section => section.Range)];
+        // Diagnostic sections split NF prefix/body blocks. Authority belongs to
+        // canonical regions; the double subtraction keeps exactly the covered bytes.
+        ByteRange[] coveredCtrlRam = [.. ctrlRam.SelectMany(range => range.Subtract(range.Subtract(stagedWrites)))];
+        CompositionOperation[] writes = [.. coveredCtrlRam.Select((range, index) => CompositionOperation.CopyRange(
+            $"authority-{index}", index, "authority-source", range, operation.TargetSpaceId, range,
+            OverlapPolicy.Reject, "Product canonical region covered by staged sources"))];
         CompositionOperation staticOperation = CompositionOperation.RunExternalProcessor("static-authority", 0,
             operation.TargetSpaceId, operation.TargetRange, declared, operation.OverlapPolicy, "Product static declaration");
         return [.. V2CompositionPlanCompiler.NarrowRuleProcessorAuthority(ctrlRam, writes, [],
