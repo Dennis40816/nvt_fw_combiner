@@ -11,15 +11,48 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
 {
     // Merge serializes preparation with its gate; Replace publishes on the UI thread.
     private OutputLayoutPublication _current = new(string.Empty, [], [], [], null, null);
+    // One check per rejected source: true withdraws, null keeps it while another page is shown, false ends it.
+    private readonly Dictionary<string, Func<bool?>> _rejections = new(StringComparer.Ordinal);
+    private ShellTextResources? _withdrawalText;
 
     /// <summary>Gets the complete display; consumers observe one replacement after preparation finishes.</summary>
     public OutputLayoutPublication Current => _current;
 
     /// <summary>Adopts one complete display after the page has prepared every dependent fact.</summary>
-    internal void Publish(OutputLayoutPublication publication)
+    internal void Publish(OutputLayoutPublication publication, ShellTextResources? text = null)
     {
         ArgumentNullException.ThrowIfNull(publication);
+        _withdrawalText = text ?? _withdrawalText;
+        bool rejected = false;
+        foreach ((string source, Func<bool?> check) in _rejections.ToArray())
+        {
+            bool? state = check();
+            rejected |= state == true;
+            if (state == false) { _ = _rejections.Remove(source); }
+        }
+
+        if (rejected)
+        {
+            ShellTextResources currentText = _withdrawalText!;
+            var notice = new OutputLayoutNotice(OutputLayoutNoticeKind.Unavailable,
+                currentText.MemoryLayoutUnavailableTitle, currentText.BlockedInputDetail);
+            publication = new(string.Empty, [], [], [], null, null,
+                new([], errorCount: 1, notice: notice, text: currentText));
+        }
         _ = SetProperty(ref _current, publication, nameof(Current));
+    }
+
+    /// <summary>Withdraws geometry until the current rejected input state has been left or accepted.</summary>
+    internal void WithdrawWhile(string source, Func<bool?> check, ShellTextResources text)
+    {
+        if (check() != true) { return; }
+        _rejections[source] = check;
+        Publish(Current, text);
+    }
+
+    internal void AcceptInputs(string source)
+    {
+        _ = _rejections.Remove(source);
     }
 
     internal void Publish(
@@ -104,7 +137,7 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
             map,
             authoring?.AuthoringRevision,
             panel);
-        Publish(publication);
+        Publish(publication, text);
     }
 
     private static int CountDiagnostics(IEnumerable<MemoryCoverageSegmentViewModel> segments, MemoryDiagnosticSeverity severity)

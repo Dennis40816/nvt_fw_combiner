@@ -60,6 +60,8 @@ internal sealed partial class ShellTextResources
             $"輸入：{FormatInputLength(inspection.ActualLength)} · 使用：{FormatInputLength(accepted.Length)}\n尾端 {FormatInputLength(ignored.Length)} 將被忽略。") : null;
     }
 
+    internal string BlockedInputDetail => SelectLanguage("This input is blocked; review its status before Build.", "此輸入目前受阻擋，請在 Build 前查看其狀態。");
+
     internal IssueCardViewModel CreateIssueCard(string subject, string summary, bool error)
     {
         return new IssueCardViewModel(
@@ -68,8 +70,7 @@ internal sealed partial class ShellTextResources
             summary,
             error ? SelectLanguage("Build is blocked.", "目前無法 Build。")
                 : SelectLanguage("Does not block Build.", "不會阻擋 Build。"),
-            error ? SelectLanguage("This input is blocked; review its status before Build.", "此輸入目前受阻擋，請在 Build 前查看其狀態。")
-                : SelectLanguage("Check that this is the intended BIN.", "請確認這是預期的 BIN。"),
+            error ? BlockedInputDetail : SelectLanguage("Check that this is the intended BIN.", "請確認這是預期的 BIN。"),
             error);
     }
 
