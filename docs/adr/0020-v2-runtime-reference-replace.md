@@ -129,6 +129,13 @@ requires direct or owner-approved fact-scoped golden parity, exact command and
 allowed-range review, and firmware-owner approval before its V1 consumer can be
 removed.
 
+For CtrlRAM input inspection only (2026-11-29), unreadable selected
+replacements may use their profile-declared `RequiredLength` through this same
+compiler when no other validation issue exists. The result has the
+fingerprint-bound `InputInspectionOnly` eligibility. It forbids execution and
+naming admission, and a repaired file always needs a new compilation with its
+real length.
+
 ## General Replace Product Boundary
 
 The `runtime-reference-replace` admission above is a narrow migration and evidence

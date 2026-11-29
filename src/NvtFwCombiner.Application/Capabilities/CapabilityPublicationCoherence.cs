@@ -25,7 +25,8 @@ internal static class CapabilityPublicationCoherence
         CompiledComposition composition)
     {
         ArgumentNullException.ThrowIfNull(composition);
-        return composition.IsV2BankReplaceCandidate ||
+        return composition.Eligibility != CompiledCompositionEligibility.InputInspectionOnly &&
+               (composition.IsV2BankReplaceCandidate ||
                composition.Eligibility == CompiledCompositionEligibility.V2RuntimeExecutable ||
                (composition.Eligibility ==
                    CompiledCompositionEligibility.V2PlanCompiled &&
@@ -35,7 +36,7 @@ internal static class CapabilityPublicationCoherence
                      LogicalOutputV2CompilationContext or
                      RuntimeReferenceReplaceV2CompilationContext) ||
                 composition.IsV2AbFunctionOpenCandidate ||
-                composition.IsV2StandardMergeOpenCandidate));
+                composition.IsV2StandardMergeOpenCandidate)));
     }
 
     internal static void ValidateDefinition(

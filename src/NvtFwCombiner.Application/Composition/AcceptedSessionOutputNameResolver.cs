@@ -24,6 +24,10 @@ public static class AcceptedSessionOutputNameResolver
         ArgumentNullException.ThrowIfNull(currentCapability);
         CapabilityPublicationCoherence.ValidateResolved(currentCapability);
         CompiledComposition composition = currentCapability.CompiledComposition;
+        if (composition.Eligibility == CompiledCompositionEligibility.InputInspectionOnly)
+        {
+            throw new InvalidOperationException("Input inspection compilations cannot authorize output naming.");
+        }
         CompiledOutputNameRendererKind renderer = composition.V2Details
             .OutputNamingRequirement.RendererKind;
         ResolvedCapability acceptedCapability = renderer == CompiledOutputNameRendererKind.Static

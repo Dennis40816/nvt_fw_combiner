@@ -539,6 +539,7 @@ public sealed partial class CompiledAuthoringWorkflowService
         ResolvedCapability right)
     {
         return Equals(left.Identity, right.Identity) &&
+            left.CompiledComposition.Eligibility == right.CompiledComposition.Eligibility &&
             left.ResolutionToken == right.ResolutionToken &&
             StringComparer.Ordinal.Equals(
                 left.CapabilityFingerprint,
