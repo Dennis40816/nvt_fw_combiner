@@ -10,15 +10,15 @@ namespace NvtFwCombiner.Application.Composition;
 public static partial class CompositionIssueSnapshotProjector
 {
     /// <summary>
-    /// Projects results captured for the supplied scope. General and system results are supplied
-    /// by their current owner; identity-bearing inputs are rejected when stale.
+    /// Projects results captured for the supplied scope. Scoped owner results are rejected when
+    /// stale; system diagnostics retain their owner's global/workflow applicability.
     /// </summary>
     public static CompositionIssueSnapshot Project(
         CompositionIssueSnapshotIdentity identity,
-        CapabilityActionAvailability availability,
+        CompositionIssueScopedInput<CapabilityActionAvailability> availability,
         IReadOnlyList<AuthoringInputSlotStatus> inputSlots,
-        GeneralAuthoringAdmissionResult? generalAdmission = null,
-        CompositionOutputNamePreview? naming = null,
+        CompositionIssueScopedInput<GeneralAuthoringAdmissionResult>? generalAdmission = null,
+        CompositionIssueScopedInput<CompositionOutputNamePreview>? naming = null,
         SystemInformationSnapshot? systemInformation = null,
         IReadOnlyList<CompositionIssueTpSvnInput>? tpSvn = null,
         IReadOnlyList<CompositionIssuePendingReason>? transientReasons = null)
@@ -27,21 +27,22 @@ public static partial class CompositionIssueSnapshotProjector
         ArgumentNullException.ThrowIfNull(availability);
         ArgumentNullException.ThrowIfNull(inputSlots);
         ValidateIdentity(identity);
+        CapabilityActionAvailability currentAvailability = RequireScope(identity, availability);
+        GeneralAuthoringAdmissionResult? currentAdmission = generalAdmission is null ? null : RequireScope(identity, generalAdmission);
+        CompositionOutputNamePreview? currentNaming = naming is null ? null : RequireScope(identity, naming);
         Dictionary<CompositionIssueCauseRef, CompositionIssueOccurrence> occurrences = [];
         Dictionary<CompositionIssueCauseRef, CompositionIssuePendingReason> pending = [];
-        foreach (CompositionIssuePendingReason reason in transientReasons ?? [])
-        {
-            pending.Add(reason.Cause, reason);
-        }
-        AddInputs(occurrences, pending, identity, inputSlots);
-        AddGeneral(occurrences, identity, generalAdmission);
-        AddNaming(occurrences, identity, naming);
+        AddInputs(occurrences, identity, inputSlots);
+        AddGeneral(occurrences, identity, currentAdmission);
+        AddNaming(occurrences, identity, currentNaming);
         AddSystem(occurrences, identity, systemInformation);
         AddTpSvn(occurrences, identity, tpSvn);
-        foreach (CapabilityActionBlocker blocker in availability.Blockers)
+        // Readiness takes precedence over transient publications; within each source the first cause wins.
+        foreach (CapabilityActionBlocker blocker in currentAvailability.Blockers)
         {
             CompositionIssueCauseRef reference = new(CompositionIssueSource.Capability,
-                blocker.Code, blocker.SubjectId, blocker.Dimension.ToString());
+                blocker.Code, blocker.SubjectId, blocker.RuntimeDependencyIssueCode is { } dependencyCode
+                    ? $"{blocker.Dimension}:{dependencyCode}" : blocker.Dimension.ToString());
             if (blocker.PendingKind is { } kind)
             {
                 _ = pending.TryAdd(reference, new CompositionIssuePendingReason(kind, reference, blocker.Message,
@@ -60,9 +61,21 @@ public static partial class CompositionIssueSnapshotProjector
                 new CompositionIssueBlockerDetail(blocker), [],
                 new CompositionIssueReadinessTarget(blocker.NextAction, blocker.SubjectId));
         }
+        foreach (CompositionIssuePendingReason reason in transientReasons ?? [])
+        {
+            _ = pending.TryAdd(reason.Cause, reason);
+        }
         return new CompositionIssueSnapshot(identity,
             [.. OrderByCause(occurrences.Values, static occurrence => occurrence.OccurrenceId.Cause)],
             [.. OrderByCause(pending.Values, static reason => reason.Cause)]);
+    }
+
+    private static T RequireScope<T>(CompositionIssueSnapshotIdentity identity, CompositionIssueScopedInput<T> input)
+        where T : class
+    {
+        return input.Identity == identity && input.Value is not null
+            ? input.Value
+            : throw new ArgumentException("Owner results must match the complete snapshot acquisition scope.", nameof(input));
     }
 
     private static IOrderedEnumerable<T> OrderByCause<T>(IEnumerable<T> items, Func<T, CompositionIssueCauseRef> cause)

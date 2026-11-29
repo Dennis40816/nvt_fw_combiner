@@ -9,6 +9,30 @@ namespace NvtFwCombiner.Application.Tests;
 
 public sealed partial class CompositionOutputNameResolverTests
 {
+    /// <summary>A renderer result without native Admission still requires its exact acquisition scope.</summary>
+    [Theory]
+    [MemberData(nameof(CompositionIssueSnapshotTests.SourceScopeCases), MemberType = typeof(CompositionIssueSnapshotTests))]
+    public void NamingWithoutAdmissionRejectsEveryForeignScopeField(int field)
+    {
+        OutputNameResolution resolved = CompiledOutputNameResolver.ResolveNormal("NT51929", NormalFlashCodeOutput(),
+            CompiledOutputNamingRequirement.NormalFlashCodeV1Template, false, null, [], RunTime);
+        CompositionOutputNamePreview preview = new(resolved.FileName, resolved.Summary, resolved.Issues, resolved.IssueCauses);
+        CompositionIssueSnapshotIdentity identity = new(ExperienceIds.StandardMerge, "synthetic-route", new AuthoringRevision(1),
+            new ResolutionToken("synthetic-publication"), CompositionIssueStage.Preview, "run-1");
+        CompositionIssueSnapshotIdentity other = CompositionIssueSnapshotTests.DifferentScope(identity, field);
+
+        _ = Assert.Throws<ArgumentException>(() => CompositionIssueSnapshotProjector.Project(other,
+            new(other, new CapabilityActionAvailability([])), [], naming: new(identity, preview)));
+
+        CompositionIssueSnapshot current = CompositionIssueSnapshotProjector.Project(identity,
+            new(identity, new CapabilityActionAvailability([])), [], naming: new(identity, preview));
+        Assert.Null(preview.OutputNaming!.Admission);
+        Assert.Equal("NT51929_FlashCode_DxxxxTxxxx_20260728.bin", preview.FileName);
+        Assert.Equal(preview.IssueCauses.Select(static cause => cause.Cause), current.Occurrences.Select(static occurrence => occurrence.OccurrenceId.Cause));
+        Assert.Equal(preview.Issues, current.Occurrences.SelectMany(static occurrence => occurrence.Details)
+            .Cast<CompositionIssueNamingDetail>().Select(static detail => detail.Issue));
+    }
+
     /// <summary>Only an unknown value decoded from an accepted snapshot refers to the input advisory.</summary>
     [Theory]
     [InlineData(false)]
@@ -30,7 +54,7 @@ public sealed partial class CompositionOutputNameResolverTests
         CompositionOutputNamePreview naming = new(resolved.FileName, resolved.Summary, resolved.Issues, resolved.IssueCauses);
         CompositionIssueSnapshotIdentity identity = new(ExperienceIds.AbMerge, "ab-cause-route", new AuthoringRevision(1),
             new ResolutionToken("ab-cause-publication"), CompositionIssueStage.Authoring);
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity, new CapabilityActionAvailability([]), [], naming: naming);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity, new(identity, new CapabilityActionAvailability([])), [], naming: new(identity, naming));
 
         CompositionIssueSource expectedSource = acceptedSnapshot ? CompositionIssueSource.Input : CompositionIssueSource.OutputNaming;
         string expectedCode = acceptedSnapshot ? InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown : "output-naming.metadata-unknown";
@@ -98,7 +122,7 @@ public sealed partial class CompositionOutputNameResolverTests
         CompositionIssueSnapshotIdentity identity = new(route.WorkflowId, route.RouteId, revision, capability.ResolutionToken, CompositionIssueStage.Authoring);
 
         CompositionOutputNamePreview restored = new(admission.PreparedOutputName, [], []);
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity, new CapabilityActionAvailability([]), [], naming: restored);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity, new(identity, new CapabilityActionAvailability([])), [], naming: new(identity, restored));
 
         Assert.Equal(preview.FileName, restored.FileName);
         Assert.Equal(preview.Issues, restored.Issues);
@@ -117,7 +141,7 @@ public sealed partial class CompositionOutputNameResolverTests
             new ResolutionToken("synthetic-publication"), CompositionIssueStage.Authoring);
         CompositionOutputNamePreview preview = new(resolved.FileName, resolved.Summary, resolved.Issues, resolved.IssueCauses);
 
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity, new CapabilityActionAvailability([]), [], naming: preview);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity, new(identity, new CapabilityActionAvailability([])), [], naming: new(identity, preview));
 
         Assert.Equal("NT51929_FlashCode_DxxxxTxxxx_20260728.bin", resolved.FileName);
         Assert.Equal([new CompositionIssueCauseRef(CompositionIssueSource.OutputNaming, "output-naming.metadata-unknown", "dp-version", "canonical-dpcmi"),

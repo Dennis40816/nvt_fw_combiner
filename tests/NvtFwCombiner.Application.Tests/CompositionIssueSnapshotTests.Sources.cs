@@ -29,7 +29,7 @@ public sealed partial class CompositionIssueSnapshotTests
         CompositionOutputNamePreview naming = new("test.bin", null, [first, second],
             [new(first, cause, "dp-a", location), new(second, cause, "dp-b", location)]);
 
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, Availability(), [slot], naming: naming);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, Availability()), [slot], naming: new(Identity, naming));
 
         CompositionIssueOccurrence[] expected = [new(new CompositionIssueOccurrenceId(Identity, cause),
             CompositionIssueSeverity.Warning,
@@ -52,7 +52,7 @@ public sealed partial class CompositionIssueSnapshotTests
         GeneralAuthoringAdmissionResult admission = new(new GeneralMappingDraftState([]), "parent", null, null, [], [], [issue]);
         CompositionIssueCauseRef cause = new(CompositionIssueSource.GeneralAdmission, issue.Code, issue.IssueId);
 
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, Availability(), [], generalAdmission: admission);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, Availability()), [], generalAdmission: new(Identity, admission));
 
         CompositionIssueOccurrence[] expected = [new(new CompositionIssueOccurrenceId(Identity, cause),
             CompositionIssueSeverity.Error,
@@ -87,7 +87,7 @@ public sealed partial class CompositionIssueSnapshotTests
         CompositionIssueCauseRef blockedCause = new(CompositionIssueSource.SystemDiagnostic, blocking.Code, "CapabilityCatalog");
         CompositionIssueCauseRef warningCause = new(CompositionIssueSource.SystemDiagnostic, warning.Code, "CapabilityCatalog");
 
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, Availability(), [], systemInformation: system);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, Availability()), [], systemInformation: system);
 
         CompositionIssueOccurrence[] expected = [
             new CompositionIssueOccurrence(new CompositionIssueOccurrenceId(Identity, blockedCause), CompositionIssueSeverity.Error,
@@ -106,7 +106,7 @@ public sealed partial class CompositionIssueSnapshotTests
         TpSvnObservation second = new("tp-svn", new FirmwareAddressedRange("bank-b", new ByteRange(0x24, 4)), [0, 0, 0, 0]);
         TpSvnObservation normal = new("tp-svn", new FirmwareAddressedRange("bank-c", new ByteRange(0x24, 4)), [0xC0, 0x12, 0x34, 0x56]);
 
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, Availability(), [],
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, Availability()), [],
             tpSvn: [new(Identity, "base", first), new(Identity, "base", second), new(Identity, "base", normal)]);
 
         CompositionIssueLocation firstLocation = new("bank-a", "base", sourceRange: new ByteRange(0x24, 4));
@@ -135,7 +135,7 @@ public sealed partial class CompositionIssueSnapshotTests
                 new(warning, new(CompositionIssueSource.OutputNaming, warning.Code, "b", "first"), "b"),
                 new(otherVariant, new(CompositionIssueSource.OutputNaming, otherVariant.Code, "c", "second"), "c")]);
 
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, Availability(), [], naming: naming);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, Availability()), [], naming: new(Identity, naming));
 
         Assert.Equal([new CompositionIssueGroupKey("same.code", CompositionIssueSeverity.Error, "first"),
             new CompositionIssueGroupKey("same.code", CompositionIssueSeverity.Warning, "first"),
