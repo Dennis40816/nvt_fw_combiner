@@ -1,3 +1,5 @@
+using System.Xml.Linq;
+
 namespace NvtFwCombiner.Architecture.Tests;
 
 public sealed partial class PresentationBoundaryTests
@@ -149,7 +151,8 @@ public sealed partial class PresentationBoundaryTests
             shellStyles,
             StringComparison.Ordinal);
         Assert.Contains("ColumnDefinitions=\"1.15*,430\"", shell, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding Text.OutputLayoutTitle}\"", workflowTemplates, StringComparison.Ordinal);
+        Assert.DoesNotContain("Text=\"{Binding Text.OutputLayoutTitle}\"", workflowTemplates, StringComparison.Ordinal);
+        Assert.Contains("Model=\"{Binding OutputLayout.Current.Panel}\"", shell, StringComparison.Ordinal);
         Assert.Contains("Name=\"LayoutTitle\"", outputLayoutPanel, StringComparison.Ordinal);
         Assert.Contains("Find<TextBlock>(\"LayoutTitle\").Text = Text.Title;", outputLayoutPresenter, StringComparison.Ordinal);
         Assert.Contains("internal string Title => Pick(\"Output layout\", \"輸出配置\");", outputLayoutText, StringComparison.Ordinal);
@@ -167,24 +170,34 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("IsVisible=\"{Binding Replace.IsReplaceSelectionModalOpen}\"", shell, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding Text.TargetsLabel}\"", shell, StringComparison.Ordinal);
         Assert.Contains("Command=\"{Binding ShowReplaceSelectionCommand}\"", shell, StringComparison.Ordinal);
-        Assert.Contains("ReplaceOutputLayoutPanelTemplate", shell, StringComparison.Ordinal);
-        Assert.Contains("<views:OutputLayoutPanel", shell, StringComparison.Ordinal);
+        XDocument shellDocument = XDocument.Parse(shell);
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        XElement[] outputPanels = [.. shellDocument.Descendants().Where(
+            static element => element.Name.LocalName == "OutputLayoutPanel")];
+        Assert.Equal(2, outputPanels.Length);
+        foreach ((string pageType, string panelClass) in new[]
+        {
+            ("vm:MergePresentationViewModel", "mergeOutput"),
+            ("vm:ReplacePresentationViewModel", "replaceOutput"),
+        })
+        {
+            XElement panel = Assert.Single(outputPanels,
+                element => (string?)element.Attribute("Classes") == panelClass);
+            Assert.Equal("{Binding OutputLayout.Current.Panel}", (string?)panel.Attribute("Model"));
+            Assert.Equal("Top", (string?)panel.Attribute("VerticalAlignment"));
+            Assert.Equal(
+                "{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}",
+                (string?)panel.Attribute("ReducedMotion"));
+            XElement page = panel.Ancestors().First(static element => element.Name.LocalName == "DataTemplate");
+            Assert.Equal(pageType, (string?)page.Attribute("DataType"));
+        }
+        Assert.Contains(outputPanels, panel => (string?)panel.Attribute(x + "Name") == "ReplaceOutputLayoutPanel");
         Assert.Contains("MemoryCoverageSegmentBarTemplate", sharedTemplates, StringComparison.Ordinal);
-        Assert.Contains("MemoryCoveragePlainSegmentBarTemplate", sharedTemplates, StringComparison.Ordinal);
-        Assert.Contains("MemoryCoverageRegionCardTemplate", sharedTemplates, StringComparison.Ordinal);
         Assert.DoesNotContain("MemoryCoverageGroupTemplate", sharedTemplates, StringComparison.Ordinal);
-        Assert.Contains(
-            "ItemsSource=\"{Binding ReplaceCoverageSegments}\"",
-            workflowTemplates,
-            StringComparison.Ordinal);
-        Assert.Contains("<views:MemoryCoverageBar", workflowTemplates, StringComparison.Ordinal);
-        Assert.Contains("ItemsSource=\"{Binding CtrlRamOverview}\"", workflowTemplates, StringComparison.Ordinal);
-        Assert.Contains("ShowLegend=\"True\"", workflowTemplates, StringComparison.Ordinal);
+        Assert.DoesNotContain("<views:MemoryCoverageBar", workflowTemplates, StringComparison.Ordinal);
+        Assert.DoesNotContain("ItemsSource=\"{Binding CtrlRamOverview}\"", workflowTemplates, StringComparison.Ordinal);
         Assert.DoesNotContain("ItemsSource=\"{Binding ReplaceSelectedCoverageItems}\"", workflowTemplates, StringComparison.Ordinal);
-        Assert.Contains("MemoryCoverageTooltipTemplate", sharedTemplates, StringComparison.Ordinal);
-        Assert.Contains("ContentTemplate=\"{StaticResource MemoryCoverageTooltipTemplate}\"", sharedTemplates, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.HelpText=\"{Binding AccessibleDetail}\"", sharedTemplates, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding CompactDetail}\"", sharedTemplates, StringComparison.Ordinal);
         Assert.Contains("DataTemplate x:Key=\"FirmwareSlotInformationFactTemplate\"", sharedTemplates, StringComparison.Ordinal);
         Assert.Contains("<views:FirmwareSlotCard", workflowTemplates, StringComparison.Ordinal);
         Assert.DoesNotContain("<views:FirmwareSlotCard", shell, StringComparison.Ordinal);
@@ -220,6 +233,7 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("ReplaceBaseSlot", workflowTemplates, StringComparison.Ordinal);
         Assert.Contains("ItemsSource=\"{Binding GeneralReplaceMappings}\"", workflowTemplates, StringComparison.Ordinal);
         Assert.Contains("Model=\"{Binding OutputLayout.Current.Panel}\"", shell, StringComparison.Ordinal);
+        Assert.Equal(2, CountOccurrences(shell, "Model=\"{Binding OutputLayout.Current.Panel}\""));
         Assert.DoesNotContain("DataContext=\"{Binding CoverageDetails}\"", sharedTemplates, StringComparison.Ordinal);
         Assert.Contains("ItemsSource=\"{Binding ReplaceSlots}\"", workflowTemplates, StringComparison.Ordinal);
         Assert.Contains("ItemsSource=\"{Binding ReplaceSlotGroups}\"", workflowTemplates, StringComparison.Ordinal);
@@ -385,6 +399,8 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("UiCompositionRunner.GetNumberSelectionChoices", workflowContext, StringComparison.Ordinal);
         Assert.DoesNotContain("public partial IReadOnlyList<string> NumberChoices", viewModel, StringComparison.Ordinal);
         Assert.Contains("OutputLayout.Publish", mergeMemory, StringComparison.Ordinal);
+        Assert.Contains("OutputLayout.Publish", replaceMemory, StringComparison.Ordinal);
+        Assert.Contains("OutputLayoutPanelModel? Panel", outputLayout, StringComparison.Ordinal);
         Assert.Contains("UiCompositionRunner.GetMemoryDisplay", outputLayout, StringComparison.Ordinal);
         Assert.DoesNotContain("GetStandardMergeMemoryDisplay", mergeMemory, StringComparison.Ordinal);
         Assert.Contains("GetSelectedReplaceMemoryDisplay", replaceMemory, StringComparison.Ordinal);

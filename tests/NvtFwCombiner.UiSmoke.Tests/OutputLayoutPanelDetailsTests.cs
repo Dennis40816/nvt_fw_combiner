@@ -11,6 +11,38 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Detail content and missing-data seams preserve the existing coverage presentation contract.</summary>
 public sealed class OutputLayoutPanelDetailsTests
 {
+    /// <summary>Inline context shows each supplied explanation once in either language.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ContextDetailsDoNotRepeatTheirSummary(bool dark, bool chinese)
+    {
+        ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
+        ShellTextResources text = ShellTextResources.For(language);
+        foreach (bool distinct in new[] { false, true })
+        {
+            string summary = text.MemorySectionContextDetail;
+            string detail = distinct ? text.MemoryDpImageContextDetail : summary;
+            MemoryCoverageSegmentViewModel segment = new("0x00000–0x0FFFF", "TP FW", detail,
+                MemoryCoverageFillRole.Tp, 0x10000, text: text, rangeStart: 0, rangeEndExclusive: 0x10000,
+                compactDetail: summary, addressSpaceId: "flash");
+            using OutputLayoutPanelTestHost host = new(new([segment]), width: 388, dark: dark, language: language);
+            host.Click(host.Row("1"));
+            Assert.False(OutputLayoutPanelTestHost.Body(host.Technical("1")).IsVisible);
+            host.Click(host.Technical("1"));
+            string?[] visible = [.. OutputLayoutPanelTestHost.Body(host.Row("1"))
+                .GetVisualDescendants().OfType<TextBlock>()
+                .Where(static block => block.IsEffectivelyVisible).Select(static block => block.Text)];
+            _ = Assert.Single(visible, value => StringComparer.Ordinal.Equals(value, summary));
+            _ = Assert.Single(visible, static value => value == "flash");
+            _ = Assert.Single(visible, value => StringComparer.Ordinal.Equals(value, detail));
+            Assert.Equal(1, segment.AccessibleDetail.Split(summary, StringSplitOptions.None).Length - 1);
+            Assert.Contains(detail, segment.AccessibleDetail, StringComparison.Ordinal);
+        }
+    }
+
     /// <summary>The first detail layer shows supplied initialization and unassigned values verbatim.</summary>
     [AvaloniaTheory]
     [InlineData(false, "Source", "Not assigned")]
@@ -51,6 +83,42 @@ public sealed class OutputLayoutPanelDetailsTests
         Assert.Equal(["Address space", "flash", "Operation", "copy-dp (Sequence 7)", "Region ID", "dp",
             preserved.IcLabel, preserved.BlockLabel, preserved.ArtifactRangeLabel,
             preserved.FlashRangeLabel, preserved.DispositionLabel], visible);
+    }
+
+    /// <summary>A partial logical row retains both original operations and its supplied overview section facts.</summary>
+    [AvaloniaFact]
+    public void LogicalRowRetainsPartProcessingAndOverlappingSectionContext()
+    {
+        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
+        MemoryCoverageSegmentViewModel written = new("write", "NF input", "Written part", MemoryCoverageFillRole.CtrlRamNf, 100,
+            disposition: MemoryWorkflowDisposition.WillReplace, rangeStart: 100, rangeEndExclusive: 200,
+            addressSpaceId: "flash", contentRole: MemoryContentRole.CtrlRam, ctrlRamRegionRole: CtrlRamRegionRole.Nf,
+            processingFacts: [new("Write operation", "replace-nf (Sequence 2)")]);
+        MemoryCoverageSegmentViewModel kept = new("keep", "Reference", "Kept part", MemoryCoverageFillRole.CtrlRamNf, 100,
+            disposition: MemoryWorkflowDisposition.Kept, rangeStart: 200, rangeEndExclusive: 300,
+            addressSpaceId: "flash", contentRole: MemoryContentRole.CtrlRam, ctrlRamRegionRole: CtrlRamRegionRole.Nf,
+            processingFacts: [new("Preserve operation", "clone-reference (Sequence 1)")]);
+        MemoryCoverageSegmentViewModel logical = Assert.Single(new MemoryCoverageLogicalItemViewModel("nf", [written, kept], text).Ranges);
+        MemoryCoverageSegmentViewModel section = new("section", "TP section", "Supplied section explanation", MemoryCoverageFillRole.Tp, 1000,
+            rangeStart: 0, rangeEndExclusive: 1000, addressSpaceId: "flash", processingFacts: [new("TP field", "flash [0x100,0x110)")]);
+        MemoryCoverageSegmentViewModel otherSpace = new("other", "Other address space", "Not related", MemoryCoverageFillRole.Tp, 1000,
+            rangeStart: 0, rangeEndExclusive: 1000, addressSpaceId: "ram");
+        using OutputLayoutPanelTestHost host = new(new([logical], contextRows: [section, otherSpace]));
+        host.Click(host.Row("1"));
+        host.Click(host.Technical("1"));
+        string?[] visible = [.. OutputLayoutPanelTestHost.Body(host.Technical("1")).GetVisualDescendants().OfType<TextBlock>()
+            .Where(static block => block.IsEffectivelyVisible).Select(static block => block.Text)];
+        Assert.Contains("Write operation", visible);
+        Assert.Contains("replace-nf (Sequence 2)", visible);
+        Assert.Contains("Preserve operation", visible);
+        Assert.Contains("clone-reference (Sequence 1)", visible);
+        Assert.Contains("TP section", visible);
+        Assert.Contains(section.AddressRangeLabel, visible);
+        Assert.Contains(section.SizeValue, visible);
+        Assert.Contains("Supplied section explanation", visible);
+        Assert.Contains("TP field", visible);
+        Assert.Contains("flash [0x100,0x110)", visible);
+        Assert.DoesNotContain("Other address space", visible);
     }
 
     /// <summary>A legacy conflict without numerical coordinates or disposition uses only explicit supplemental facts.</summary>

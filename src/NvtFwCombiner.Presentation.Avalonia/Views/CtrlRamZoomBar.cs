@@ -43,6 +43,8 @@ public sealed class CtrlRamZoomBar : UserControl
         }, CanSelect);
         _hover = new RelayCommand<int>(index => SetCurrentValue(HoveredIndexProperty, index));
         KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.Local);
+        // The position header's focus outline hangs outside the lane; the rail clips its own fills.
+        ClipToBounds = false;
         var position = new Button
         {
             Classes = { "layoutPartPosition" },
@@ -68,7 +70,6 @@ public sealed class CtrlRamZoomBar : UserControl
         addresses.Children.Add(start);
         addresses.Children.Add(end);
         root.Children.Add(position);
-        root.Children.Add(new Border { Name = "CtrlRamPositionUnderline", Height = 2, Classes = { "layoutPartUnderline" } });
         root.Children.Add(new Border { Child = rail, Classes = { "layoutPartTrack" }, ClipToBounds = true });
         root.Children.Add(addresses);
         root.Children.Add(tiny);
@@ -144,6 +145,9 @@ public sealed class CtrlRamZoomBar : UserControl
                     fills.Children.Add(block);
                 }
                 TextBlock label = Text(slice.Label, "layoutPartFillLabel");
+                label.VerticalAlignment = VerticalAlignment.Center;
+                label.HorizontalAlignment = HorizontalAlignment.Center;
+                Resource(label, TextBlock.ForegroundProperty, slice.ForegroundResourceKey);
                 var content = new Grid { Children = { fills, label }, ClipToBounds = true };
                 Button button = Target(index, content, "Slice");
                 button.Classes.Add("layoutPartSlice");
@@ -218,7 +222,7 @@ public sealed class CtrlRamZoomBar : UserControl
         if (_parts is not { } parts || Data is not { } data) { return; }
         parts.Position.Content = Text($"{data.PositionLabel} · {Texts.Zoom} · {data.SizeLabel} · {data.AddressSpace}");
         Identify(parts.Position, "CtrlRamZoom.Position", $"{data.PositionLabel} · {Texts.Zoom} · {data.AddressSpace} · {data.RangeLabel}");
-        global::Avalonia.Automation.AutomationProperties.SetHelpText(parts.Position, Texts.PositionHint);
+        AutomationProperties.SetHelpText(parts.Position, Texts.PositionHint);
         parts.Start.Text = FormattableString.Invariant($"0x{data.Start:X5}");
         parts.End.Text = FormattableString.Invariant($"0x{data.EndExclusive - 1:X5}");
         RefreshTargets();

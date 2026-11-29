@@ -72,17 +72,15 @@ public sealed partial class CtrlRamZoomBarTests
         Assert.Equal("0x01001–0x01001", host.Zoom.Data!.Slices[1].RangeLabel);
     }
 
-    /// <summary>The Master position keeps its name, range and underline and selects a block for the host.</summary>
+    /// <summary>The Master position keeps its name and range without an underline and selects a block for the host.</summary>
     [AvaloniaFact]
-    public void MasterPositionRetainsItsNameRangeUnderlineAndSelectsTheFirstBlock()
+    public void MasterPositionRetainsItsNameRangeWithoutUnderlineAndSelectsTheFirstBlock()
     {
         using var host = new OutputLayoutPartsTestHost(CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane()));
         Button position = host.Find<Button>("CtrlRamZoom.Position");
-        Border underline = Assert.Single(host.Zoom.GetVisualDescendants().OfType<Border>(), b => b.Name == "CtrlRamPositionUnderline");
         Assert.Contains("Master", AutomationProperties.GetName(position), StringComparison.Ordinal);
         Assert.Contains("0x01000-0x013FF", AutomationProperties.GetName(position), StringComparison.Ordinal);
-        Assert.Equal(host.Bounds(host.Rail).Left, host.Bounds(underline).Left, precision: 3);
-        Assert.Equal(host.Rail.Bounds.Width, underline.Bounds.Width, precision: 3);
+        Assert.DoesNotContain(host.Zoom.GetVisualDescendants().OfType<Border>(), static border => border.Name == "CtrlRamPositionUnderline");
         Assert.True(position.Focus());
         host.Press(Key.Enter, PhysicalKey.Enter);
         Assert.Equal(0, host.Zoom.SelectedIndex);

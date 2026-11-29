@@ -4,8 +4,48 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
+/// <summary>Exercises managed Launcher deadline windows without racing the clock.</summary>
 public sealed partial class AnonymousPipeManagedLauncherProcessTests
 {
+    /// <summary>A busy Launcher lease stays unconfirmed when the deadline fires during acquisition.</summary>
+    [Fact]
+    public async Task BusyLauncherLeaseAtDeadlineIsTerminationUnconfirmed()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        using TempWorkspace workspace = TempWorkspace.Create();
+        string statePath = workspace.PathFor("state/version-manager.v1.json");
+        using ManagedProcessLifetimeLease? held = ManagedProcessLifetimeLease.TryAcquire(
+            statePath, ManagedProcessLifetimeKind.Launcher);
+        Assert.NotNull(held);
+        ManagedLauncherIdentity identity = ManagedLauncherIdentity.Create(
+            ManagedAppVersion.Parse("1.0.0"), "admission", new string('a', 64),
+            ManagedAppVersion.Parse("1.0.0"), ManagedLauncherIdentity.SupportedProtocolVersion,
+            ManagedLauncherIdentity.ExecutablePath, 1, new string('b', 64));
+        using CancellationTokenSource expiry = new();
+        using TestExecutableLaunchLease executableLease = new(
+            workspace.PathFor("must-not-start.exe"), workspace.Root);
+        using BootstrapAdmissionSignal admission = BootstrapAdmissionSignal.Capture();
+        bool validationReached = false;
+        AnonymousPipeManagedLauncherProcess adapter = new(
+            ManagedProcessTermination.Instance,
+            admission,
+            beforeStartValidation: _ => validationReached = true,
+            deadlineSignal: expiry.Token,
+            afterLifetimeAcquisition: expiry.Cancel);
+
+        LauncherProcessStartResult result = await adapter.StartUntilReadyAsync(
+            workspace.Root, statePath, identity, executableLease, TimeSpan.FromDays(1),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            new LauncherProcessStartResult(LauncherProcessStartOutcome.TerminationUnconfirmed, null), result);
+        Assert.True(expiry.IsCancellationRequested);
+        Assert.False(validationReached);
+    }
+
     /// <summary>A blocked Launcher validation expires without a late child or retained handles.</summary>
     [Fact]
     public async Task BlockedValidationExpiresBeforeLauncherCreationAndCleansUp()

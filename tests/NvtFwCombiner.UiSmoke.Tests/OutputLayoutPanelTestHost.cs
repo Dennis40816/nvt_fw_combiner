@@ -67,9 +67,10 @@ internal sealed class OutputLayoutPanelTestHost : IDisposable
         button => AutomationProperties.GetAutomationId(button) == "OutputLayout.Technical");
     }
 
+    /// <summary>Transforms the complete control bounds into the host window's coordinate space.</summary>
     internal Rect Bounds(Control control)
     {
-        return new(control.TranslatePoint(default, Window)!.Value, control.Bounds.Size);
+        return new Rect(control.Bounds.Size).TransformToAABB(control.TransformToVisual(Window)!.Value);
     }
 
     internal void Click(Control target)
@@ -116,7 +117,8 @@ internal sealed class OutputLayoutPanelTestHost : IDisposable
         MemoryObservedChange observed = MemoryObservedChange.NotObserved,
         MemoryDiagnosticSeverity severity = MemoryDiagnosticSeverity.None,
         MemoryCoverageFillRole role = MemoryCoverageFillRole.Neutral, string? artifact = null, string? slot = null,
-        ShellLanguage language = ShellLanguage.English, double? weight = null)
+        ShellLanguage language = ShellLanguage.English, double? weight = null,
+        string space = "flash", MemoryContentRole contentRole = MemoryContentRole.General)
     {
         var text = ShellTextResources.For(language);
         string address = FormattableString.Invariant($"0x{start:X5}–0x{end - 1:X5}");
@@ -125,6 +127,7 @@ internal sealed class OutputLayoutPanelTestHost : IDisposable
             role, weight ?? (end - start), disposition, observed, severity,
             usesBaseFirmwarePattern: disposition == MemoryWorkflowDisposition.Kept, regionId: "region", sourceSlotId: slot,
             text: text, rangeStart: start, rangeEndExclusive: end, addressRangeLabel: address,
-            displayTitle: title, addressSpaceId: "flash", contentArtifactIdentity: artifact);
+            displayTitle: title, addressSpaceId: space, contentRole: contentRole,
+            contentArtifactIdentity: artifact);
     }
 }

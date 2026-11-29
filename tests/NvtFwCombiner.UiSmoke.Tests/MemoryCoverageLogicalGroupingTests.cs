@@ -37,9 +37,6 @@ public sealed class MemoryCoverageLogicalGroupingTests
         Assert.Same(written, item.Segments[0]);
         Assert.Same(kept, item.Segments[1]);
         Assert.Equal([4d, 4d], item.Segments.Select(static segment => segment.BarWidth));
-        Assert.Same(item.Interaction, written.Interaction);
-        Assert.Same(item.Interaction, kept.Interaction);
-        Assert.Same(item.Interaction, row.Interaction);
         Assert.Equal(item.Segments, row.DisplayParts);
         Assert.Equal([false, true], row.DisplayParts.Select(static part => part.UsesKeptPattern));
     }
@@ -72,9 +69,9 @@ public sealed class MemoryCoverageLogicalGroupingTests
         AssertIndependent(baseline, differentCtrlRamRole);
     }
 
-    /// <summary>One source file can cover disconnected ranges without linking their hover or keyboard lift.</summary>
+    /// <summary>One source file retains separate focus lanes for disconnected ranges.</summary>
     [Fact]
-    public void SameSourceDisconnectedRangesHaveIndependentInteraction()
+    public void SameSourceDisconnectedRangesRetainSeparateFocusLanes()
     {
         MemoryCoverageSegmentViewModel first = Segment(0, 4);
         MemoryCoverageSegmentViewModel adjacent = Segment(4, 8);
@@ -85,32 +82,11 @@ public sealed class MemoryCoverageLogicalGroupingTests
         Assert.Equal(2, lanes.Count);
         Assert.Same(item.Ranges[0], Assert.Single(lanes[0].Ranges));
         Assert.Same(item.Ranges[1], Assert.Single(lanes[1].Ranges));
-        Assert.Same(first.Interaction, adjacent.Interaction);
-        Assert.Same(first.Interaction, item.Ranges[0].Interaction);
-        Assert.Same(separated.Interaction, item.Ranges[1].Interaction);
-        Assert.NotSame(item.Interaction, first.Interaction);
-        Assert.NotSame(item.Interaction, separated.Interaction);
-        var owner = new object();
-        first.Interaction.SetPointerActive(owner, true);
-        Assert.True(adjacent.Interaction.IsActive);
-        Assert.True(item.Ranges[0].Interaction.IsActive);
-        Assert.False(separated.Interaction.IsActive);
-        Assert.False(item.Ranges[1].Interaction.IsActive);
-        first.Interaction.SetPointerActive(owner, false);
-        item.Ranges[1].Interaction.SetFocusActive(owner, true);
-        Assert.True(separated.Interaction.IsActive);
-        Assert.False(first.Interaction.IsActive);
-        item.Ranges[1].Interaction.SetFocusActive(owner, false);
-        item.Interaction.SetPointerActive(owner, true);
-        Assert.True(item.Interaction.IsActive);
-        Assert.False(first.Interaction.IsActive);
-        Assert.False(separated.Interaction.IsActive);
-        item.Interaction.SetPointerActive(owner, false);
     }
 
-    /// <summary>Only same-space, known, non-overlapping adjacency can form one physical interaction run.</summary>
+    /// <summary>Different spaces, unknown geometry and overlaps retain separate supporting rows.</summary>
     [Fact]
-    public void DifferentOrUnknownAddressGeometryDoesNotLinkRowsOrInteraction()
+    public void DifferentOrUnknownAddressGeometryKeepsSeparateRows()
     {
         MemoryCoverageSegmentViewModel baseline = Segment(0, 4);
         MemoryCoverageSegmentViewModel differentSpace = Segment(4, 8, addressSpaceId: "input");
@@ -124,7 +100,7 @@ public sealed class MemoryCoverageLogicalGroupingTests
         AssertIndependent(baseline, overlapping);
     }
 
-    /// <summary>Preservation details retain separate supporting rows while only contiguous typed geometry shares hover state.</summary>
+    /// <summary>Preservation details retain separate supporting rows across contiguous and disconnected ranges.</summary>
     [Fact]
     public void PreservationDetailsKeepSupportingRowsSeparateAcrossContiguousAndDisconnectedRuns()
     {
@@ -141,11 +117,6 @@ public sealed class MemoryCoverageLogicalGroupingTests
         Assert.Same(detailed, item.Ranges[0]);
         Assert.Same(contiguous, item.Ranges[1]);
         Assert.Same(disconnected, item.Ranges[2]);
-        Assert.Same(detailed.Interaction, contiguous.Interaction);
-        Assert.NotSame(detailed.Interaction, disconnected.Interaction);
-        Assert.Same(detailed.Interaction, item.Ranges[0].Interaction);
-        Assert.Same(contiguous.Interaction, item.Ranges[1].Interaction);
-        Assert.Same(disconnected.Interaction, item.Ranges[2].Interaction);
     }
 
     /// <summary>Partial-row state is localized from the shared resource contract.</summary>
@@ -214,9 +185,6 @@ public sealed class MemoryCoverageLogicalGroupingTests
         Assert.Equal(2, item.Ranges.Count);
         Assert.Same(first, item.Ranges[0]);
         Assert.Same(second, item.Ranges[1]);
-        Assert.NotSame(first.Interaction, second.Interaction);
-        Assert.Same(first.Interaction, item.Ranges[0].Interaction);
-        Assert.Same(second.Interaction, item.Ranges[1].Interaction);
     }
 
     private static MemoryCoverageSegmentViewModel UnknownRange(string? addressSpaceId)

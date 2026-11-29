@@ -11,13 +11,17 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Production-control captures follow artifacts/design/map-1-merge*, map-3-states and map-4-narrow.</summary>
 public sealed class OutputLayoutPanelRenderTests
 {
-    /// <summary>Layer geometry and all six review captures use the actual standalone panel with canonical mock ranges.</summary>
+    /// <summary>Both widths and themes retain panel geometry before and after detail expansion.</summary>
     [AvaloniaTheory]
     [InlineData("light", 1280, false, false, false, false)]
     [InlineData("dark", 1280, true, false, false, false)]
     [InlineData("zh-TW", 1280, false, true, false, false)]
     [InlineData("960", 960, false, false, false, false)]
+    [InlineData("960-dark", 960, true, false, false, false)]
     [InlineData("expanded", 1280, false, false, true, false)]
+    [InlineData("expanded-dark", 1280, true, false, true, false)]
+    [InlineData("960-expanded", 960, false, false, true, false)]
+    [InlineData("960-dark-expanded", 960, true, false, true, false)]
     [InlineData("blocked", 1280, false, false, false, true)]
     public void RenderReviewStates(string name, int width, bool dark, bool chinese, bool expanded, bool blocked)
     {
@@ -26,7 +30,7 @@ public sealed class OutputLayoutPanelRenderTests
         OutputLayoutPanelModel model = blocked ? new([], example.CapacityLabel,
             notice: new(OutputLayoutNoticeKind.Blocked, "DP BIN needs attention",
                 "The selected file changed. Select and inspect DP BIN again to resolve the input issue.")) : example;
-        using var host = new OutputLayoutPanelTestHost(model, width, dark, language);
+        using OutputLayoutPanelTestHost host = new(model, width, dark, language);
         PrepareCapture(host, expanded);
         Assert.InRange(host.Bounds(host.Panel).Right, width - 30, width - 26);
         Assert.True(host.Bounds(host.Panel.FindControl<TextBlock>("LayoutTitle")!).Bottom <=
@@ -54,7 +58,7 @@ public sealed class OutputLayoutPanelRenderTests
         Assert.InRange(Math.Abs(host.Pins.Children[1].Bounds.Center.X - (host.Pins.Bounds.Width * 0.2)), 0, 0.5);
     }
 
-    /// <summary>Long titles wrap inside the row while badges and fixed, top-aligned chevrons retain their own columns.</summary>
+    /// <summary>Long titles wrap inside the row while centred badges and chevrons retain their own columns.</summary>
     [AvaloniaFact]
     public void NarrowLongNamesCannotOverlapBadgesOrChevrons()
     {
@@ -65,7 +69,8 @@ public sealed class OutputLayoutPanelRenderTests
             static text => text.Classes.Contains("outputLayoutBadge"));
         Avalonia.Controls.Shapes.Path chevron = Assert.Single(host.Row("1").GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>());
         Assert.Equal(new Avalonia.Size(16, 16), chevron.Bounds.Size);
-        Assert.Equal(Avalonia.Layout.VerticalAlignment.Top, chevron.VerticalAlignment);
+        Assert.Equal(Avalonia.Layout.VerticalAlignment.Center, chevron.VerticalAlignment);
+        Assert.InRange(Math.Abs(host.Bounds(chevron).Center.Y - host.Bounds(badge).Center.Y), 0, 0.5);
         Assert.True(host.Bounds(badge).Right <= host.Bounds(chevron).Left);
         Assert.All(host.Row("1").GetVisualDescendants().OfType<TextBlock>(),
             text => Assert.True(host.Bounds(text).Right <= host.Bounds(chevron).Left));

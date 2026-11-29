@@ -1,5 +1,12 @@
 using System.Xml.Linq;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Media;
+using Avalonia.VisualTree;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -245,152 +252,42 @@ public sealed partial class XamlControlStyleContractTests
         Assert.DoesNotContain("Brush.Parse", viewModel, StringComparison.Ordinal);
     }
 
-    /// <summary>Keeps coverage colors and Replace state chrome in shared styles while preserving plain Merge rendering.</summary>
-    [Fact]
-    public void MemoryCoverageUsesSharedChangedAndKeptVisualStates()
+    /// <summary>The panel retains write, kept and partial meaning with shared role colors and proportional patterned swatches.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OutputLayoutUsesSharedChangedAndKeptVisualStates(bool useDarkTheme)
     {
-        string styles = ReadPresentationFile("Styles/MainWindowControlStyles.axaml") +
-            ReadPresentationFile("Styles/MemoryCoverageStyles.axaml");
+        string styles = ReadPresentationFile("Styles/MemoryCoverageStyles.axaml");
+        string templates = ReadPresentationFile("Resources/MainWindowSharedTemplates.axaml");
+        string fillTemplate = ExtractDataTemplate(templates, "MemoryCoverageSegmentBarTemplate");
         string tokens = ReadPresentationFile("Styles/ThemeTokens.axaml");
-        var shell = XDocument.Parse(ReadPresentationFile("MainWindow.axaml"));
-        string sharedTemplates = ReadPresentationFile("Resources/MainWindowSharedTemplates.axaml");
-        string workflowTemplates = ReadPresentationFile("Resources/MainWindowWorkflowTemplates.axaml");
-        string templates = sharedTemplates + workflowTemplates;
-        string replaceBar = ExtractDataTemplate(sharedTemplates, "MemoryCoverageSegmentBarTemplate");
-        string mergeBar = ExtractDataTemplate(sharedTemplates, "MemoryCoveragePlainSegmentBarTemplate");
-        string logicalRange = ExtractDataTemplate(sharedTemplates, "MemoryCoverageLogicalRangeTemplate");
-        string replacePanel = ExtractDataTemplate(workflowTemplates, "ReplaceOutputLayoutPanelTemplate");
-        string viewModel = ReadPresentationFile("ViewModels/MemoryCoverageSegmentViewModel.cs");
-        string keptBadge = ExtractStyle(styles, "Label.countBadge.coverageChangeBadge");
-        string changedBadge = ExtractStyle(styles, "Label.countBadge.coverageChangeBadge.changed");
-        string keptMarker = ExtractStyle(styles, "Border.memoryCoverageMarker");
-        string changedMarker = ExtractStyle(styles, "Border.memoryCoverageMarker.changed");
-        XElement[] memoryPanelHosts =
-        [
-            .. shell.Descendants().Where(element =>
-                element.Name.LocalName == "ContentControl" &&
-                ((string?)element.Attribute("ContentTemplate"))?.Contains(
-                    "OutputLayoutPanelTemplate",
-                    StringComparison.Ordinal) == true),
-        ];
-
-        Assert.Contains("NfcSurfaceSubtleBrush", keptBadge, StringComparison.Ordinal);
-        Assert.Contains("NfcBorderBrush", keptBadge, StringComparison.Ordinal);
-        Assert.Contains("NfcTextSecondaryBrush", keptBadge, StringComparison.Ordinal);
-        Assert.Contains("NfcInfoSurfaceStrongBrush", changedBadge, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentBorderLightBrush", changedBadge, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentStrongBrush", changedBadge, StringComparison.Ordinal);
-        _ = Assert.Single(memoryPanelHosts);
-        Assert.All(memoryPanelHosts, host =>
-        {
-            Assert.Equal("1", (string?)host.Attribute("Grid.Column"));
-            Assert.Equal("Top", (string?)host.Attribute("VerticalAlignment"));
-        });
-        Assert.Contains("Value=\"0\"", keptMarker, StringComparison.Ordinal);
-        Assert.DoesNotContain("NfcAccentStrongBrush", changedMarker, StringComparison.Ordinal);
-        Assert.Contains("Value=\"0\"", changedMarker, StringComparison.Ordinal);
-
-        AssertCoverageClasses(replaceBar);
-        string regionCard = ExtractDataTemplate(sharedTemplates, "MemoryCoverageRegionCardTemplate");
-        string regionMarker = ExtractDataTemplate(sharedTemplates, "MemoryCoverageCompactMarkerTemplate");
-        Assert.Contains("Classes=\"memoryCoverageFill memoryCoverageMarker\"", regionMarker, StringComparison.Ordinal);
-        Assert.Contains("Classes.changed=\"{Binding IsChanged}\"", regionCard, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding ChangeLabel}\"", logicalRange, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding HasChangeState}\"", logicalRange, StringComparison.Ordinal);
-        Assert.DoesNotContain("memoryCoverageMarker", mergeBar, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"memoryCoverageFill memoryCoverageMarker memoryCoverageBarSegment\"", replaceBar, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"memoryCoverageFill memoryCoverageBarSegment\"", mergeBar, StringComparison.Ordinal);
-        Assert.Contains("Selector=\"Border.memoryCoverageBarSegment\"", styles, StringComparison.Ordinal);
-        Assert.Contains("Property=\"BorderThickness\" Value=\"0\"", styles, StringComparison.Ordinal);
-        Assert.DoesNotContain("NfcMemorySegmentDividerBrush", styles, StringComparison.Ordinal);
-        Assert.DoesNotContain("NfcMemorySegmentDividerBrush", tokens, StringComparison.Ordinal);
-        Assert.Contains("x:Key=\"NfcMemoryTrackBrush\" Color=\"#E7EDF5\"", tokens, StringComparison.Ordinal);
-        Assert.Contains("x:Key=\"NfcMemoryTrackBrush\" Color=\"#263449\"", tokens, StringComparison.Ordinal);
-        foreach ((string token, string light, string dark) in new[]
-        {
-            ("NfcMemoryPanelSurfaceBrush", "#FFFFFF", "#101827"),
-            ("NfcMemoryPanelBorderBrush", "#D8E0EC", "#2B3A50"),
-            ("NfcMemoryTextSecondaryBrush", "#58708F", "#A8BDD8"),
-            ("NfcMemoryAddressSurfaceBrush", "#F6F8FB", "#152035"),
-            ("NfcMemoryAddressBorderBrush", "#CCD7E5", "#34465F"),
-            ("NfcMemoryAddressTextBrush", "#243654", "#E1EBFA"),
-            ("NfcMemoryDividerBrush", "#E4E9F1", "#27364A"),
-        })
-        {
-            Assert.Contains($"x:Key=\"{token}\" Color=\"{light}\"", tokens, StringComparison.Ordinal);
-            Assert.Contains($"x:Key=\"{token}\" Color=\"{dark}\"", tokens, StringComparison.Ordinal);
-        }
-        Assert.Contains("Focusable=\"False\"", replaceBar, StringComparison.Ordinal);
-        Assert.DoesNotContain("FocusToolTipBehavior.IsEnabled", replaceBar, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.Name=\"{Binding AccessibleDetail}\"", replaceBar, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.HelpText=\"{Binding AccessibleDetail}\"", replaceBar, StringComparison.Ordinal);
-        Assert.Contains("MemoryCoverageInteractionBehavior.IsEnabled=\"True\"", replaceBar, StringComparison.Ordinal);
-        Assert.Contains("Classes.linked=\"{Binding Interaction.IsActive}\"", replaceBar, StringComparison.Ordinal);
-        Assert.Contains("Focusable=\"False\"", mergeBar, StringComparison.Ordinal);
-        Assert.DoesNotContain("FocusToolTipBehavior.IsEnabled", mergeBar, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.Name=\"{Binding AccessibleDetail}\"", mergeBar, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.HelpText=\"{Binding AccessibleDetail}\"", mergeBar, StringComparison.Ordinal);
-        Assert.Contains("MemoryCoverageInteractionBehavior.IsEnabled=\"True\"", mergeBar, StringComparison.Ordinal);
-        Assert.Contains("Classes.linked=\"{Binding Interaction.IsActive}\"", mergeBar, StringComparison.Ordinal);
-        Assert.Contains("ColumnDefinitions=\"94,*\"", regionCard, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding AddressRangeLabel}\"", regionCard, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding SizeValue}\"", regionCard, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding SourceLabel}\"", regionCard, StringComparison.Ordinal);
-        Assert.Contains("MemoryCoverageCompactMarkerTemplate", regionCard, StringComparison.Ordinal);
-        Assert.Contains("ItemsSource=\"{Binding ProcessingFacts}\"", regionCard, StringComparison.Ordinal);
-        Assert.Contains("IsExpanded=\"False\"", regionCard, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(templates, "Classes=\"technicalValue\" Text=\"·\""));
-        Assert.Contains(XElement.Parse(replacePanel).Descendants(), element =>
-            element.Name.LocalName == "MemoryCoverageBar" &&
-            (string?)element.Attribute("ItemsSource") == "{Binding ReplaceCoverageSegments}");
-        Assert.DoesNotContain("<Viewbox", replacePanel, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"panelSurface memoryInfoPanel\"", replacePanel, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"mutedText memoryInfoDescription\"", replacePanel, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"compactSubtleSurface memoryInfoAddress\"", replacePanel, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"monoText detailText memoryInfoAddressText\"", replacePanel, StringComparison.Ordinal);
-        Assert.Contains("ShowLegend=\"True\"", replacePanel, StringComparison.Ordinal);
-        Assert.DoesNotContain("ReplaceSelectedCoverageItems", replacePanel, StringComparison.Ordinal);
-        Assert.DoesNotContain("ReplaceBaseCoverageItems", replacePanel, StringComparison.Ordinal);
-        Assert.DoesNotContain("ItemsSource=\"{Binding ReplaceCoverageGroups}\"", replacePanel, StringComparison.Ordinal);
-        Assert.DoesNotContain("MemoryCoverageGroupTemplate", replacePanel, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding AddressRangeLabel}\"", logicalRange, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding CompactDetail}\"", logicalRange, StringComparison.Ordinal);
-        Assert.Contains("RowDefinitions=\"Auto,Auto\"", logicalRange, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding RegionGroupLabel}\"", logicalRange, StringComparison.Ordinal);
-        Assert.Equal(1, CountOccurrences(logicalRange, "MemoryCoverageCompactMarkerTemplate"));
-        Assert.Contains("Selector=\"Border.memoryInfoPanel\"", styles, StringComparison.Ordinal);
-        Assert.Contains("Selector=\"TextBlock.memoryInfoDescription\"", styles, StringComparison.Ordinal);
-        Assert.Contains("Selector=\"Border.memoryInfoAddress\"", styles, StringComparison.Ordinal);
-        Assert.Contains("Selector=\"TextBlock.memoryInfoAddressText\"", styles, StringComparison.Ordinal);
-        Assert.Contains("Selector=\"Border.memoryInfoRow\"", styles, StringComparison.Ordinal);
-        Assert.Contains("Selector=\"Border.memoryInfoRangeList\"", styles, StringComparison.Ordinal);
+        AssertCoverageClasses(fillTemplate);
+        Assert.Contains("IsVisible=\"{Binding UsesKeptPattern}\"", fillTemplate, StringComparison.Ordinal);
         Assert.Contains("x:Key=\"KeptDiagonalStripeBrush\"", templates, StringComparison.Ordinal);
         Assert.Contains("DestinationRect=\"0,0,10,10\"", templates, StringComparison.Ordinal);
         Assert.Contains("Geometry=\"M -2,10 L 10,-2\"", templates, StringComparison.Ordinal);
         Assert.Contains("Brush=\"{DynamicResource NfcKeptStripeBrush}\"", templates, StringComparison.Ordinal);
         Assert.Contains("TileMode=\"Tile\"", templates, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding UsesKeptPattern}\"", replaceBar, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{ReflectionBinding UsesKeptPattern}\"", regionMarker, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding HasPreservationDetails}\"", regionCard, StringComparison.Ordinal);
-        Assert.Contains("ItemsSource=\"{Binding PreservationDetails}\"", regionCard, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding ArtifactRangeLabel}\"", regionCard, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding FlashRangeLabel}\"", regionCard, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding DispositionLabel}\"", regionCard, StringComparison.Ordinal);
-        Assert.DoesNotContain("UsesKeptPattern", mergeBar, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"ReplaceCoverageStateLegend\"", replacePanel, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding ShowsGenericCoverageStateLegend}\"", replacePanel, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding HasObservedMemoryChanges}\"", replacePanel, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding Text.OutputLayoutChangedStateLabel}\"", replacePanel, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding Text.OutputLayoutKeptStateLabel}\"", replacePanel, StringComparison.Ordinal);
-        Assert.DoesNotContain("MaxHeight=\"320\"", replacePanel, StringComparison.Ordinal);
-        Assert.DoesNotContain("VerticalScrollBarVisibility=\"Auto\"", replacePanel, StringComparison.Ordinal);
 
-        Assert.Contains("public MemoryCoverageFillRole FillRole", viewModel, StringComparison.Ordinal);
-        Assert.DoesNotContain("public IBrush FillBrush", viewModel, StringComparison.Ordinal);
-        Assert.DoesNotContain("Brush.Parse", viewModel, StringComparison.Ordinal);
-        Assert.DoesNotContain("Background=\"{Binding FillBrush}\"", templates, StringComparison.Ordinal);
-        Assert.Contains("Classes.dp=\"{Binding FillRole", templates, StringComparison.Ordinal);
-        Assert.Contains("Selector=\"Border.memoryCoverageFill.dp\"", styles, StringComparison.Ordinal);
+        Assert.DoesNotContain("NfcMemorySegmentDividerBrush", styles, StringComparison.Ordinal);
+        Assert.DoesNotContain("NfcMemorySegmentDividerBrush", tokens, StringComparison.Ordinal);
+        foreach ((string token, string light, string dark) in new[]
+        {
+            ("NfcMemoryTrackBrush", "#E7EDF5", "#263449"),
+            ("NfcMemoryPanelSurfaceBrush", "#FFFFFF", "#101827"),
+            ("NfcMemoryPanelBorderBrush", "#D8E0EC", "#2B3A50"),
+            ("NfcMemoryTextSecondaryBrush", "#58708F", "#A8BDD8"),
+            ("NfcMemoryAddressBorderBrush", "#CCD7E5", "#34465F"),
+            ("NfcMemoryDividerBrush", "#E4E9F1", "#27364A"),
+            ("NfcMemoryCtrlRamFillBrush", "#64748B", "#94A3B8"),
+            ("NfcMemoryDiffDlmFillBrush", "#4D7C0F", "#A3E635"),
+        })
+        {
+            Assert.Contains($"x:Key=\"{token}\" Color=\"{light}\"", tokens, StringComparison.Ordinal);
+            Assert.Contains($"x:Key=\"{token}\" Color=\"{dark}\"", tokens, StringComparison.Ordinal);
+        }
+
         foreach ((string role, string token, string light, string dark) in new[]
         {
             ("ctrlRamNf", "NfcMemoryCtrlRamNfFillBrush", "#4F46E5", "#818CF8"),
@@ -400,25 +297,74 @@ public sealed partial class XamlControlStyleContractTests
             ("ctrlRamVector", "NfcMemoryCtrlRamVectorFillBrush", "#0F766E", "#2DD4BF"),
         })
         {
-            Assert.Equal(2, CountOccurrences(templates, $"Classes.{role}=\"{{Binding FillRole"));
-            Assert.Contains($"Classes.{role}=\"{{ReflectionBinding FillRole", regionMarker, StringComparison.Ordinal);
-            string roleStyle = ExtractStyle(styles, $"Border.memoryCoverageFill.{role}");
-            Assert.Contains(token, roleStyle, StringComparison.Ordinal);
+            Assert.Contains($"Classes.{role}=\"{{Binding FillRole", fillTemplate, StringComparison.Ordinal);
+            Assert.Contains(token, ExtractStyle(styles, $"Border.memoryCoverageFill.{role}"), StringComparison.Ordinal);
             Assert.Contains($"x:Key=\"{token}\" Color=\"{light}\"", tokens, StringComparison.Ordinal);
             Assert.Contains($"x:Key=\"{token}\" Color=\"{dark}\"", tokens, StringComparison.Ordinal);
         }
-        Assert.Contains("x:Key=\"NfcMemoryCtrlRamFillBrush\" Color=\"#64748B\"", tokens, StringComparison.Ordinal);
-        Assert.Contains("x:Key=\"NfcMemoryCtrlRamFillBrush\" Color=\"#94A3B8\"", tokens, StringComparison.Ordinal);
-        Assert.Contains("x:Key=\"NfcMemoryDiffDlmFillBrush\" Color=\"#4D7C0F\"", tokens, StringComparison.Ordinal);
-        Assert.Contains("x:Key=\"NfcMemoryDiffDlmFillBrush\" Color=\"#A3E635\"", tokens, StringComparison.Ordinal);
+
+        MemoryCoverageSegmentViewModel written = OutputLayoutPanelTestHost.Slice(
+            0, 100, "Mixed BIN", MemoryWorkflowDisposition.WillReplace,
+            role: MemoryCoverageFillRole.CtrlRamNf, artifact: "mixed");
+        MemoryCoverageSegmentViewModel retained = OutputLayoutPanelTestHost.Slice(
+            100, 300, "Mixed BIN", MemoryWorkflowDisposition.Kept,
+            role: MemoryCoverageFillRole.CtrlRamNormal, artifact: "mixed");
+        MemoryCoverageSegmentViewModel kept = OutputLayoutPanelTestHost.Slice(
+            300, 600, "Base", MemoryWorkflowDisposition.Kept, role: MemoryCoverageFillRole.Kept,
+            contentRole: MemoryContentRole.Reserved);
+        MemoryCoverageSegmentViewModel changed = OutputLayoutPanelTestHost.Slice(
+            600, 900, "TP BIN", observed: MemoryObservedChange.Changed, role: MemoryCoverageFillRole.Tp);
+        OutputLayoutPanelModel model = new([written, retained, kept, changed],
+            writeDisposition: MemoryWorkflowDisposition.WillReplace);
+        using OutputLayoutPanelTestHost host = new(model, dark: useDarkTheme);
+        Assert.Equal("Will replace", AutomationProperties.GetName(host.Group(OutputLayoutGroupKind.Write)));
+        Assert.Equal("Kept from base", AutomationProperties.GetName(host.Group(OutputLayoutGroupKind.Kept)));
+        Assert.Equal("Partial", Assert.Single(host.Row("1").GetVisualDescendants().OfType<TextBlock>(),
+            static text => text.Classes.Contains("outputLayoutBadge")).Text);
+        Assert.Equal("Changed", Assert.Single(host.Row("3").GetVisualDescendants().OfType<TextBlock>(),
+            static text => text.Classes.Contains("outputLayoutBadge")).Text);
+        Assert.DoesNotContain(host.Row("2").GetVisualDescendants().OfType<TextBlock>(),
+            static text => text.Classes.Contains("outputLayoutBadge") && text.IsEffectivelyVisible);
+        Assert.Equal(3, host.Pins.Children.Count);
+        Assert.Equal(2, model.Rows[0].Members[0].DisplayParts.Count);
+
+        ProportionalStackPanel swatch = Assert.Single(host.Row("1").GetVisualDescendants().OfType<ProportionalStackPanel>());
+        Assert.Equal(2, swatch.Children.Count);
+        Border firstFill = Assert.IsType<Border>(swatch.Children[0]);
+        Border secondFill = Assert.IsType<Border>(swatch.Children[1]);
+        AssertOutputLayoutBrush(firstFill.Background, "NfcMemoryCtrlRamNfFillBrush", useDarkTheme);
+        AssertOutputLayoutBrush(secondFill.Background, "NfcMemoryCtrlRamNormalFillBrush", useDarkTheme);
+        Assert.InRange(Math.Abs(firstFill.Bounds.Width - (swatch.Bounds.Width / 3)), 0, 1);
+        Assert.InRange(Math.Abs(secondFill.Bounds.Width - (swatch.Bounds.Width * 2 / 3)), 0, 1);
+        Assert.DoesNotContain(firstFill.GetVisualDescendants().OfType<Border>(),
+            static border => border.IsEffectivelyVisible && border.Background is DrawingBrush);
+        Assert.Contains(secondFill.GetVisualDescendants().OfType<Border>(),
+            static border => border.IsEffectivelyVisible && border.Background is DrawingBrush);
+        Assert.Contains(host.Group(OutputLayoutGroupKind.Kept).GetVisualDescendants().OfType<Border>(),
+            static border => border.IsEffectivelyVisible && border.Background is DrawingBrush);
+        Border changedFill = Assert.Single(host.Row("3").GetVisualDescendants().OfType<Border>(),
+            static border => border.Classes.Contains("memoryCoverageFill"));
+        AssertOutputLayoutBrush(changedFill.Background, "NfcMemoryTpFillBrush", useDarkTheme);
+        Assert.Contains("changed", changedFill.Classes);
+
+        string viewModel = ReadPresentationFile("ViewModels/MemoryCoverageSegmentViewModel.cs");
+        Assert.Contains("public MemoryCoverageFillRole FillRole", viewModel, StringComparison.Ordinal);
+        Assert.DoesNotContain("public IBrush FillBrush", viewModel, StringComparison.Ordinal);
+        Assert.DoesNotContain("Brush.Parse", viewModel, StringComparison.Ordinal);
+        Assert.DoesNotContain("Background=\"{Binding FillBrush}\"", fillTemplate, StringComparison.Ordinal);
+        Assert.Contains("Classes.dp=\"{Binding FillRole", fillTemplate, StringComparison.Ordinal);
+        Assert.Contains("Selector=\"Border.memoryCoverageFill.dp\"", styles, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.Name=\"{Binding AccessibleDetail}\"", fillTemplate, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.HelpText=\"{Binding AccessibleDetail}\"", fillTemplate, StringComparison.Ordinal);
         Assert.DoesNotContain("segment.RegionId.Split", ReadPresentationFile("UiCompositionRunner.Common.cs"), StringComparison.Ordinal);
         Assert.Contains("ResolveCtrlRamCoverageFillRole(", ReadPresentationFile("UiCompositionRunner.Common.cs"), StringComparison.Ordinal);
-        Assert.Contains("CtrlRamRegionRole.Vector => MemoryCoverageFillRole.CtrlRamVector", ReadPresentationFile("UiCompositionRunner.Common.cs"), StringComparison.Ordinal);
+        Assert.Contains("CtrlRamRegionRole.Vector => MemoryCoverageFillRole.CtrlRamVector",
+            ReadPresentationFile("UiCompositionRunner.Common.cs"), StringComparison.Ordinal);
         Assert.Contains("public bool IsChanged", viewModel, StringComparison.Ordinal);
         Assert.Contains("public bool UsesKeptPattern", viewModel, StringComparison.Ordinal);
+        Assert.Contains("public string ChangeLabel", viewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("UsesBaseFirmwarePattern", viewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("IsDiffDlm", viewModel, StringComparison.Ordinal);
-        Assert.Contains("public string ChangeLabel", viewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("ChangeBadgeBackgroundBrush", viewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("ChangeBadgeBorderBrush", viewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("ChangeBadgeForegroundBrush", viewModel, StringComparison.Ordinal);
@@ -469,16 +415,6 @@ public sealed partial class XamlControlStyleContractTests
             disposition: Application.MemoryLayout.MemoryWorkflowDisposition.WillReplace,
             observedChange: Application.MemoryLayout.MemoryObservedChange.Unchanged,
             text: ShellTextResources.For(ShellLanguage.ChineseTraditional));
-        MemoryCoverageSegmentViewModel warning = new(
-            "0x0030-0x0040",
-            "CtrlRAM",
-            "Warning",
-            MemoryCoverageFillRole.CtrlRam,
-            20,
-            diagnosticSeverity: Application.MemoryLayout.MemoryDiagnosticSeverity.Warning,
-            regionGroup: ReplaceRegionGroup.SlaveRight,
-            displayGroup: ReplaceRegionGroup.SlaveRight,
-            logicalCoverageGroupId: "slot:warning");
         MemoryCoverageSegmentViewModel reserved = new(
             "0x0020-0x0030",
             "Reserved",
@@ -492,27 +428,6 @@ public sealed partial class XamlControlStyleContractTests
             "Fix the selected base BIN.",
             MemoryCoverageFillRole.Conflict,
             20);
-        MemoryCoverageGroupViewModel group = new(
-            "Common",
-            [
-                new MemoryCoverageLogicalItemViewModel(
-                    "region:planned",
-                    [planned],
-                    ShellTextResources.For(ShellLanguage.English)),
-                new MemoryCoverageLogicalItemViewModel(
-                    "region:customer-info",
-                    [reserved],
-                    ShellTextResources.For(ShellLanguage.English)),
-            ],
-            isExpanded: false,
-            regionGroup: ReplaceRegionGroup.Common,
-            text: ShellTextResources.For(ShellLanguage.English));
-        MemoryCoverageGroupViewModel[] projectedGroups =
-        [
-            .. ReplaceRegionGroupBuilder.CreateCoverageGroups(
-                [kept, planned, warning],
-                ShellTextResources.For(ShellLanguage.English)),
-        ];
 
         Assert.False(kept.IsChanged);
         Assert.True(kept.UsesKeptPattern);
@@ -534,15 +449,6 @@ public sealed partial class XamlControlStyleContractTests
         Assert.False(reserved.UsesKeptPattern);
         Assert.False(reserved.HasChangeState);
         Assert.False(pendingConflict.HasChangeState);
-        Assert.Equal(1, group.SelectedCount);
-        Assert.Equal("1/2", group.CountLabel);
-        Assert.Equal("1 selected / 2 areas.", group.SelectionSummary);
-        Assert.False(projectedGroups.Single(candidate =>
-            candidate.RegionGroup == ReplaceRegionGroup.Base).IsExpanded);
-        Assert.True(projectedGroups.Single(candidate =>
-            candidate.RegionGroup == ReplaceRegionGroup.SlaveLeft).IsExpanded);
-        Assert.True(projectedGroups.Single(candidate =>
-            candidate.RegionGroup == ReplaceRegionGroup.SlaveRight).IsExpanded);
     }
 
     private static string ExtractDataTemplate(string xaml, string key)

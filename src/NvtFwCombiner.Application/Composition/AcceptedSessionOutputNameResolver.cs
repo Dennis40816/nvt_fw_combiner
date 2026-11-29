@@ -24,6 +24,10 @@ public static class AcceptedSessionOutputNameResolver
         ArgumentNullException.ThrowIfNull(currentCapability);
         CapabilityPublicationCoherence.ValidateResolved(currentCapability);
         CompiledComposition composition = currentCapability.CompiledComposition;
+        if (composition.Eligibility == CompiledCompositionEligibility.InputInspectionOnly)
+        {
+            throw new InvalidOperationException("Input inspection compilations cannot authorize output naming.");
+        }
         CompiledOutputNameRendererKind renderer = composition.V2Details
             .OutputNamingRequirement.RendererKind;
         ResolvedCapability acceptedCapability = renderer == CompiledOutputNameRendererKind.Static
@@ -137,10 +141,11 @@ public static class AcceptedSessionOutputNameResolver
             summaries,
             resolvedAtUtc,
             ctrlRamVersionEdit);
-        var preview = new CompositionOutputNamePreview(
+        CompositionOutputNamePreview preview = new(
             resolution.FileName,
             resolution.Summary,
-            resolution.Issues);
+            resolution.Issues,
+            resolution.IssueCauses);
         return !preview.CanUseAutomaticName
             ? throw new InvalidOperationException(string.Join(
                 Environment.NewLine,

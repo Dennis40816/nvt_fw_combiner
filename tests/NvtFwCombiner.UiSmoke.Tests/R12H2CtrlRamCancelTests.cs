@@ -555,6 +555,21 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
 
     private sealed class R12H2NamingGate(ICompositionOutputNaming inner) : ICompositionOutputNaming
     {
+        /// <summary>Forwards snapshot-aware preparation without changing the existing test gate.</summary>
+        public ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
+            ActiveSessionSnapshot acceptedSession, CompositionOutputPreparation outputPreparation,
+            CompositionIssueSnapshot issues, CancellationToken cancellationToken)
+        {
+            return inner.PrepareBundleProposalAsync(acceptedSession, outputPreparation, issues, cancellationToken);
+        }
+
+        /// <summary>Forwards snapshot-aware freshness without changing the existing test gate.</summary>
+        public ValueTask<bool> IsProposalCurrentAsync(CompositionOutputBundleProposal proposal,
+            CompositionIssueSnapshot currentIssues, CancellationToken cancellationToken)
+        {
+            return inner.IsProposalCurrentAsync(proposal, currentIssues, cancellationToken);
+        }
+
         private TaskCompletionSource? _armed;
         private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
 

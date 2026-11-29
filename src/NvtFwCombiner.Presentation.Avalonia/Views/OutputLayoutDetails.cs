@@ -10,7 +10,8 @@ namespace NvtFwCombiner.Presentation.Avalonia.Views;
 internal sealed class OutputLayoutDetails
 {
     internal OutputLayoutDetails(OutputLayoutPanel owner, OutputLayoutPanelText text,
-        OutputLayoutPanelPresenter.EntryKey key, MemoryCoverageSegmentViewModel segment, bool technicalExpanded)
+        OutputLayoutPanelPresenter.EntryKey key, MemoryCoverageSegmentViewModel segment, bool technicalExpanded,
+        Control? inlineZoom = null)
     {
         OutputLayoutPanelModel model = owner.Model ?? throw new InvalidOperationException("Details require a display publication.");
         StackPanel content = OutputLayoutVisuals.Stack();
@@ -30,6 +31,7 @@ internal sealed class OutputLayoutDetails
         content.Children.Add(OutputLayoutVisuals.Fact(text.Shell.SizeLabel, segment.SizeValue));
         content.Children.Add(OutputLayoutVisuals.Fact(segment.SourceFieldLabel, segment.SourceLabel));
         content.Children.Add(OutputLayoutVisuals.Text(segment.PreservationSummary, "captionText"));
+        if (inlineZoom is not null) { content.Children.Add(inlineZoom); }
         StackPanel technical = OutputLayoutVisuals.Stack();
         AddTechnical(technical, segment, text.Shell, model.RangeFor(segment)?.Space, includeSummary: false);
         IEnumerable<MemoryCoverageSegmentViewModel> members = segment.DisplayParts.Count == 0 ? [segment] : segment.DisplayParts;
@@ -40,9 +42,19 @@ internal sealed class OutputLayoutDetails
             technical.Children.Add(OutputLayoutVisuals.Text(supporting.DisplayTitle, "bodyEmphasisText"));
             AddTechnical(technical, supporting, text.Shell, model.RangeFor(supporting)?.Space, includeSummary: true);
         }
+        foreach (MemoryCoverageSegmentViewModel context in model.ContextRows.Where(row =>
+            row.AddressSpaceId == segment.AddressSpaceId && row.RangeStart < segment.RangeEndExclusive &&
+            segment.RangeStart < row.RangeEndExclusive))
+        {
+            technical.Children.Add(OutputLayoutVisuals.Text(context.DisplayTitle, "bodyEmphasisText"));
+            technical.Children.Add(OutputLayoutVisuals.Fact(text.Shell.MemoryTargetAddressLabel, context.AddressRangeLabel));
+            technical.Children.Add(OutputLayoutVisuals.Fact(text.Shell.SizeLabel, context.SizeValue));
+            AddTechnical(technical, context, text.Shell, model.RangeFor(context)?.Space, includeSummary: true);
+        }
         Technical = new(OutputLayoutVisuals.Text(text.Shell.MemoryProcessingDetailsLabel, "bodyEmphasisText"),
             technical, text.Shell.MemoryProcessingDetailsLabel, "OutputLayout.Technical", technicalExpanded);
         Technical.Header.Tag = new OutputLayoutPanelPresenter.FocusAnchor(key, null, "technical");
+        Technical.Header.Classes.Add("outputLayoutTechnical");
         content.Children.Add(new Border { Classes = { "outputLayoutDivider" } });
         content.Children.Add(Technical.Root);
         Root = OutputLayoutVisuals.Indent(new Border { Classes = { "outputLayoutDetail" }, Child = OutputLayoutVisuals.Indent(content) });
@@ -55,7 +67,10 @@ internal sealed class OutputLayoutDetails
         string? displaySpace, bool includeSummary)
     {
         target.Children.Add(OutputLayoutVisuals.Fact(text.MemoryAddressSpaceLabel, displaySpace ?? segment.AddressSpaceId));
-        foreach (MemoryRegionFact fact in segment.ProcessingFacts) { target.Children.Add(OutputLayoutVisuals.Fact(fact.Label, fact.Value)); }
+        foreach (MemoryRegionFact fact in segment.ProcessingFacts.Concat(segment.DisplayParts.SelectMany(static part => part.ProcessingFacts)).Distinct())
+        {
+            target.Children.Add(OutputLayoutVisuals.Fact(fact.Label, fact.Value));
+        }
         if (includeSummary) { target.Children.Add(OutputLayoutVisuals.Text(segment.PreservationSummary, "captionText")); }
         if (segment.HasAdditionalDetail) { target.Children.Add(OutputLayoutVisuals.Text(segment.Detail, "captionText")); }
         foreach (DiffDlmPreservationDetailViewModel detail in segment.PreservationDetails)

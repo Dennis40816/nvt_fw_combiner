@@ -16,6 +16,7 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
+/// <summary>Exercises input and Build issue cards through the real controls.</summary>
 public sealed partial class XamlControlStyleContractTests
 {
     /// <summary>The whole disabled Build target shares the input explanation in the approved status hierarchy and disappears after correction.</summary>
@@ -45,7 +46,8 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal("Build status", viewModel.MergeBuildBlockerCard.Caption);
         Assert.Equal("Build blocked", viewModel.MergeBuildBlockerCard.Subject);
         Assert.False(viewModel.MergeBuildBlockerCard.HasAdditionalBlockers);
-        Assert.Contains("≥ 256 KiB", viewModel.MergeBuildBlockerCard.Summary, StringComparison.Ordinal);
+        Assert.Equal("The selected BIN is too short; select a complete, compatible BIN.", viewModel.MergeBuildBlockerCard.Summary);
+        Assert.Contains("≥ 256 KiB", viewModel.MergeBuildBlockerCard.Action, StringComparison.Ordinal);
         window.Show();
         window.WindowState = WindowState.Normal;
         window.Width = 1710;
@@ -85,7 +87,26 @@ public sealed partial class XamlControlStyleContractTests
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(2, viewModel.Merge.BuildAvailability.Blockers.Count);
             Assert.Equal(1, viewModel.MergeBuildBlockerCard.AdditionalBlockerCount);
-            Assert.Contains("256 KiB", viewModel.MergeBuildBlockerCard.AdditionalBlockerText, StringComparison.Ordinal);
+            // Both inputs are short: the shared sentence appears once and each row names its own BIN.
+            ShellTextResources english = ShellTextResources.For(ShellLanguage.English);
+            Assert.Equal("DP BIN · Required: ≥ 24 KiB", viewModel.MergeBuildBlockerCard.Action);
+            Assert.Equal(english.FormatAdditionalBuildBlockers(1, "TP BIN · Required: ≥ 256 KiB"),
+                viewModel.MergeBuildBlockerCard.AdditionalBlockerText);
+            ShellTextResources chinese = ShellTextResources.For(ShellLanguage.ChineseTraditional);
+            FirmwareSlotViewModel[] shortSlots = [viewModel.Merge.MergeDpSlot, viewModel.Merge.MergeTpSlot];
+            foreach (FirmwareSlotViewModel slot in shortSlots)
+            {
+                slot.ApplyExperienceText(chinese);
+            }
+            IssueCardViewModel translated = IssueCardViewModel.FromBuildAvailability(
+                viewModel.Merge.BuildAvailability, shortSlots, chinese, false, string.Empty);
+            Assert.DoesNotContain(translated.Summary, translated.AdditionalBlockerText, StringComparison.Ordinal);
+            Assert.Contains("DP BIN · ", translated.Action, StringComparison.Ordinal);
+            Assert.Contains("TP BIN · ", translated.AdditionalBlockerText, StringComparison.Ordinal);
+            foreach (FirmwareSlotViewModel slot in shortSlots)
+            {
+                slot.ApplyExperienceText(english);
+            }
             _ = tpBadge.Focus();
             Assert.True(target.Focus(NavigationMethod.Tab));
             Assert.True(ToolTip.GetIsOpen(target));
@@ -310,7 +331,7 @@ public sealed partial class XamlControlStyleContractTests
             }
             Assert.True(Y(caption) < Y(subject) && Y(subject) < Y(impact));
             Assert.InRange(Y(reason) - Y(impact), 30, 40);
-            Assert.InRange(Y(action) - Y(reason), 30, 40);
+            Assert.InRange(Y(action) - (Y(reason) + reason.Bounds.Height), 8, 24);
             Assert.True(Y(diagnostic) > Y(action) + 24);
             Assert.Equal(3, card.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>()
                 .Count(item => item.Classes.Contains("icDetailRowIcon") && item.IsEffectivelyVisible));

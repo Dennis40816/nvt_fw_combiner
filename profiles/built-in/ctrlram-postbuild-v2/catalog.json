@@ -5361,6 +5361,7 @@
       "processorId": "nfc.nt51925.ctrlram-postbuild-v1",
       "icId": "NT51925",
       "effectiveCommonFwVersion": "2.0.0",
+      "topologySource": "base-fwconfig",
       "toolBindingId": "legacy-combiner-1.13.0",
       "firmwareFileName": "nt51925_fw.bin",
       "singleCommands": [

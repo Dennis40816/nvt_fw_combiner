@@ -112,6 +112,10 @@ internal sealed partial class CtrlRamAuthoringExperience
         {
             throw new InvalidOperationException("CtrlRAM inspection leases disagree on the exact compilation.");
         }
+        if (capability?.CompiledComposition.Eligibility == CompiledCompositionEligibility.InputInspectionOnly)
+        {
+            capability = null;
+        }
         CtrlRamBaseInspection? baseInspection = selectedInputBytes.TryGetValue(CompositionSlotIds.ReplaceBase, out byte[]? referenceBytes)
             ? _artifactClassification.ResolveCtrlRamBase(icId, capability, referenceBytes, reference.CtrlRamRequest!.Draft, _adapter)
             : null;
@@ -137,6 +141,13 @@ internal sealed partial class CtrlRamAuthoringExperience
                 slotPaths,
                 draft,
                 selectedInputBytes);
+            if (compilation.Capability is null && baseInspection is not null &&
+                slotPaths.Keys.Any(slotId => !selectedInputBytes.ContainsKey(slotId)))
+            {
+                CtrlRamAuthoringCompilation inspection = _adapter.ResolveForInspection(
+                    icId, number, slotPaths, draft, selectedInputBytes);
+                compilation = inspection.Capability is not null ? inspection : compilation;
+            }
             capability = compilation.Capability;
             if (capability is null)
             {
@@ -188,12 +199,32 @@ internal sealed partial class CtrlRamAuthoringExperience
             AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(capability!),
             selected.ToDictionary(
                 static input => input.InspectionId,
-                input => statuses[input.CtrlRamReplaceAddressSpaceId!],
+                input => input.CtrlRamReplaceAddressSpaceId == CompositionAddressSpaceIds.ReferenceBase &&
+                    baseInspection is not null && baseInspection.ResolutionToken == capability!.ResolutionToken &&
+                    statuses[input.CtrlRamReplaceAddressSpaceId!].Inspection is not null
+                    ? RetainCtrlRamTpSvn(statuses[input.CtrlRamReplaceAddressSpaceId!], baseInspection)
+                    : statuses[input.CtrlRamReplaceAddressSpaceId!],
                 StringComparer.Ordinal),
             [])
         {
             CtrlRamBaseInspection = baseInspection,
         };
+    }
+
+    internal static AuthoringInputSlotStatus RetainCtrlRamTpSvn(
+        AuthoringInputSlotStatus referenceStatus, CtrlRamBaseInspection inspection)
+    {
+        bool matches = referenceStatus.WorkflowId == ExperienceIds.CtrlRamReplace &&
+            referenceStatus.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase &&
+            referenceStatus.IsTerminal && referenceStatus.CompilationFingerprint is not null &&
+            referenceStatus.FileStamp == inspection.ReferenceStamp &&
+            referenceStatus.ResolutionToken == inspection.ResolutionToken;
+        return matches
+            ? referenceStatus.WithTpSvnObservations(inspection.StandardTpSvn is { } standard
+                ? [new AuthoringTpSvnObservation(null, standard)]
+                : inspection.Banks.Where(static bank => bank.TpSvn is not null)
+                    .Select(static bank => new AuthoringTpSvnObservation(bank.BankId, bank.TpSvn!)))
+            : throw new ArgumentException("TP SVN classification must match the exact Reference inspection capture and publication.", nameof(inspection));
     }
 
     private static bool HasExpectedPaths(

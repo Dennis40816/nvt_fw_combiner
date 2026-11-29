@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -17,14 +19,15 @@ internal sealed class OutputLayoutDisclosure
     {
         Body = body;
         Toggle = new RelayCommand(() => SetExpanded(!IsExpanded));
-        Header = new Button
+        Header = new OutputLayoutDisclosureButton(this)
         {
             Classes = { "hexChangedBlockRow" },
             Command = Toggle,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Center,
         };
-        Grid header = OutputLayoutVisuals.Grid(chevronFirst ? "16,*" : "*,16");
+        Grid header = chevronFirst ? OutputLayoutVisuals.MarkerGrid("*") : OutputLayoutVisuals.Grid("*,16");
         Grid.SetColumn(label, chevronFirst ? 1 : 0);
         header.Children.Add(label);
         Grid.SetColumn(_chevron, chevronFirst ? 0 : 1);
@@ -44,8 +47,16 @@ internal sealed class OutputLayoutDisclosure
     internal bool IsExpanded => Body.IsVisible;
     internal void SetExpanded(bool value)
     {
+        bool wasExpanded = IsExpanded;
         Body.IsVisible = value;
         _chevron.Data = Geometry.Parse(value ? "M 3,6 L 8,11 L 13,6" : "M 6,3 L 11,8 L 6,13");
+        if (wasExpanded != value)
+        {
+            ControlAutomationPeer.FromElement(Header)?.RaisePropertyChangedEvent(
+                ExpandCollapsePatternIdentifiers.ExpandCollapseStateProperty,
+                wasExpanded ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed,
+                value ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
+        }
     }
 
     internal bool Owns(Control? control)

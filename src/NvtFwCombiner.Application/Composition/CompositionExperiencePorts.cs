@@ -359,6 +359,16 @@ public interface ICompositionOutputNaming
         ActiveSessionSnapshot acceptedSession, CancellationToken cancellationToken,
         CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null);
 
+    /// <summary>Prepares confirmation using the exact published output and authoring issues without reevaluating their owners.</summary>
+    ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
+        ActiveSessionSnapshot acceptedSession, CompositionOutputPreparation outputPreparation,
+        CompositionIssueSnapshot issues, CancellationToken cancellationToken);
+
+    /// <summary>Requires the same current issue publication and the existing catalog and format freshness checks.</summary>
+    /// <remarks>The caller must recheck its live issue publication and accepted session after awaiting.</remarks>
+    ValueTask<bool> IsProposalCurrentAsync(CompositionOutputBundleProposal proposal,
+        CompositionIssueSnapshot currentIssues, CancellationToken cancellationToken);
+
     /// <summary>Rejects obsolete publication or format configuration before confirmation continues.</summary>
     ValueTask<bool> IsProposalCurrentAsync(CompositionOutputBundleProposal proposal, CancellationToken cancellationToken);
 

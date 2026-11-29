@@ -16,11 +16,11 @@ internal sealed partial class MainWindowViewModel
     public IssueCardViewModel MergeBuildBlockerCard => CreateBuildBlockerCard(Merge.BuildAvailability, Merge.MergeSlots, Merge.GeneralMergeAdmission);
 
     public bool HasReplaceBuildBlocker => !Replace.CanBuildReplace &&
-        (MessageCenter.IsGlobalBuildBlocked || Replace.PrimaryBuildBlocker is not null);
+        (MessageCenter.IsGlobalBuildBlocked || Replace.GeneralReplaceAdmission is { IsAdmitted: false } || Replace.PrimaryBuildBlocker is not null);
 
     public string ReplaceBuildBlockerText => HasReplaceBuildBlocker ? ReplaceBuildBlockerCard.AutomationText : string.Empty;
 
-    public IssueCardViewModel ReplaceBuildBlockerCard => CreateBuildBlockerCard(Replace.BuildAvailability, Replace.ReplaceSlots);
+    public IssueCardViewModel ReplaceBuildBlockerCard => CreateBuildBlockerCard(Replace.BuildAvailability, Replace.ReplaceSlots, Replace.GeneralReplaceAdmission);
 
     private IssueCardViewModel CreateBuildBlockerCard(CapabilityActionAvailability availability, IEnumerable<FirmwareSlotViewModel> slots,
         GeneralAuthoringAdmissionResult? admission = null)

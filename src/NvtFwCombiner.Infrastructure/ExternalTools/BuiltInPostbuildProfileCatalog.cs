@@ -7,7 +7,7 @@ namespace NvtFwCombiner.Infrastructure.ExternalTools;
 internal static class BuiltInPostbuildProfileCatalog
 {
     private const string RelativePath = "profiles/built-in/ctrlram-postbuild-v2/catalog.json";
-    private const string ExpectedSha256 = "d7fd6d8e7064c9a9deebeebc4eda5d7a210bd397aacdb4439a0619a57f8f93cb";
+    private const string ExpectedSha256 = "7ce6152485359b5349dfdb694bd2f8f941f121b12d5139a9d82489c317156624";
     private static readonly Lazy<IReadOnlyList<LegacyCombinerPostbuildProfile>> Profiles = new(Load);
 
     internal static IReadOnlyList<LegacyCombinerPostbuildProfile> All => Profiles.Value;
@@ -175,7 +175,13 @@ internal static class BuiltInPostbuildProfileCatalog
                 "unavailable" => LegacyCombinerFirmwareConfigWriteRoute.Unavailable,
                 _ => throw Invalid("firmwareConfigWriteRoute"),
             },
-            diffDlmPolicy);
+            diffDlmPolicy,
+            source.TopologySource switch
+            {
+                null or "request" => TopologySelectionSource.Requested,
+                "base-fwconfig" => TopologySelectionSource.Derived,
+                _ => throw Invalid("topologySource"),
+            });
     }
 
     private static LegacyCombinerDiffDlmPolicy CreateDiffDlmPolicy(
@@ -379,7 +385,8 @@ internal static class BuiltInPostbuildProfileCatalog
         string FirmwareConfigWriteRoute,
         string? Availability,
         string Evidence,
-        string? DiffDlmPolicyId);
+        string? DiffDlmPolicyId,
+        string? TopologySource);
 
     private sealed record CommandDocument(
         string CommandId,

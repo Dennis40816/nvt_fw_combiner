@@ -146,6 +146,13 @@ internal sealed partial class CtrlRamAuthoringExperience :
             issues = compilation.Issues;
             return false;
         }
+        if (!resolved.ExecutionAdmitted)
+        {
+            acceptedSession = null;
+            issues = [new CompositionIssue(CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted,
+                "CtrlRAM session preparation requires an executable compilation.")];
+            return false;
+        }
 
         CompiledInputContract inputContract =
             resolved.CompiledComposition.V2Details.InputContract;
@@ -243,6 +250,9 @@ internal sealed partial class CtrlRamAuthoringExperience :
                 started.Leases,
                 statuses.Values.ToDictionary(
                     static status => status.SlotId,
+                    status => status.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase &&
+                        baseInspection is not null && status.Inspection is not null
+                        ? RetainCtrlRamTpSvn(status, baseInspection) : status,
                     StringComparer.Ordinal));
         acceptedSession = completed.Snapshot;
         issues =

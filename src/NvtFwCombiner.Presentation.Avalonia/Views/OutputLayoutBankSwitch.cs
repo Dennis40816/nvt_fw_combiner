@@ -41,8 +41,22 @@ public sealed class OutputLayoutBankSwitch : UserControl
         {
             if (CanSwitchBanks && IsEffectivelyEnabled) { SetCurrentValue(IsViewingBankBProperty, bankB); }
         }, _ => CanSwitchBanks && IsEffectivelyEnabled);
-        var a = new RadioButton { Content = "A", Command = _select, CommandParameter = false, Classes = { "layoutPartBank" } };
-        var b = new RadioButton { Content = "B", Command = _select, CommandParameter = true, Classes = { "layoutPartBank" } };
+        RadioButton a = new()
+        {
+            Content = "A",
+            Command = _select,
+            CommandParameter = false,
+            Classes = { "layoutPartBank" },
+            Tag = new OutputLayoutPanelPresenter.FocusAnchor(null, null, "bank"),
+        };
+        RadioButton b = new()
+        {
+            Content = "B",
+            Command = _select,
+            CommandParameter = true,
+            Classes = { "layoutPartBank" },
+            Tag = new OutputLayoutPanelPresenter.FocusAnchor(null, null, "bank"),
+        };
         var choices = new StackPanel { Orientation = global::Avalonia.Layout.Orientation.Horizontal, Children = { a, b } };
         TextBlock subtitle = Text(string.Empty, "layoutPartBody");
         var track = new Border { Child = choices, ClipToBounds = true, Classes = { "layoutPartBankTrack" } };
@@ -97,8 +111,8 @@ public sealed class OutputLayoutBankSwitch : UserControl
             : null;
         if (bankB is { } next)
         {
-            _select.Execute(next);
             _ = (next ? parts.B : parts.A).Focus(NavigationMethod.Directional);
+            _select.Execute(next);
             e.Handled = true;
         }
     }
