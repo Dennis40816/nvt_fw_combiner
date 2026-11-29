@@ -178,10 +178,17 @@ internal sealed partial class ReplacePresentationViewModel
         PublishAcceptedModeContext();
     }
 
-    internal void CompleteReplaceInputInspectionDisplay()
+    internal void CompleteReplaceInputInspectionDisplay(bool refreshAuthoring)
     {
-        RelocalizeReplaceMemoryMapState(refreshAuthoring: true);
-        if (IsCtrlRamReplaceModeSelected) { PublishAcceptedModeContext(); } else { PublishReplaceMemoryContext(); }
+        RelocalizeReplaceMemoryMapState(refreshAuthoring);
+        if (IsCtrlRamReplaceModeSelected)
+        {
+            PublishAcceptedModeContext();
+        }
+        else
+        {
+            PublishReplaceMemoryContext();
+        }
     }
 
     internal void PrepareCtrlRamInspectionDisplay(CtrlRamInspectionDisplay display, bool prepareMemory = true)
@@ -339,30 +346,11 @@ internal sealed partial class ReplacePresentationViewModel
             GeneralReplaceMode => _generalReplaceSession.CurrentSnapshot,
             _ => null,
         };
-        if (acceptedSession?.ExactCapability is null)
-        {
-            (string RangeLabel, IReadOnlyList<MemoryMapRowViewModel> Rows, IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageSegments) pendingDisplay =
-                UiCompositionRunner.GetPendingMemoryDisplay(
-                Text, GetReplaceMemorySlots(), GetPendingReplaceMemoryPrerequisite(),
-                out MemoryLayoutPendingDisplay pending, acceptedSession);
-            _memoryDisplayContext = new(Pending: pending);
-            return pendingDisplay;
-        }
-        try
-        {
-            (string RangeLabel, IReadOnlyList<MemoryMapRowViewModel> Rows, IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageSegments) display =
-                UiCompositionRunner.GetMemoryDisplay(_compositionServices, acceptedSession, Text,
-                out _, out MemoryLayoutSnapshot layout,
-                IsGeneralReplaceModeSelected ? _generalReplaceAdmission : null);
-            _memoryDisplayContext = new(Layout: layout);
-            return display;
-        }
-        catch (MemoryLayoutDisplayProjectionException)
-        {
-            // Display failure has no authority over the accepted Build admission.
-            _memoryDisplayContext = new(IsUnavailable: true);
-            return (string.Empty, [], []);
-        }
+        return ReplaceMemoryDisplayProjection.Create(
+            _compositionServices, acceptedSession, Text, GetReplaceMemorySlots(),
+            GetPendingReplaceMemoryPrerequisite(),
+            IsGeneralReplaceModeSelected ? _generalReplaceAdmission : null,
+            out _memoryDisplayContext);
     }
 
     private ObservableCollection<FirmwareSlotViewModel> GetReplaceMemorySlots()

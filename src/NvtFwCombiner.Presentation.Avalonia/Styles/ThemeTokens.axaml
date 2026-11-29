@@ -74,9 +74,7 @@
       <SolidColorBrush x:Key="NfcMemoryPanelSurfaceBrush" Color="#FFFFFF" />
       <SolidColorBrush x:Key="NfcMemoryPanelBorderBrush" Color="#D8E0EC" />
       <SolidColorBrush x:Key="NfcMemoryTextSecondaryBrush" Color="#58708F" />
-      <SolidColorBrush x:Key="NfcMemoryAddressSurfaceBrush" Color="#F6F8FB" />
       <SolidColorBrush x:Key="NfcMemoryAddressBorderBrush" Color="#CCD7E5" />
-      <SolidColorBrush x:Key="NfcMemoryAddressTextBrush" Color="#243654" />
       <SolidColorBrush x:Key="NfcMemoryDividerBrush" Color="#E4E9F1" />
       <SolidColorBrush x:Key="NfcMemoryInteractionSurfaceBrush" Color="#EEF5FF" /><BoxShadows x:Key="NfcMemoryRowHoverShadow">0 5 16 0 #29204B7C</BoxShadows><BoxShadows x:Key="NfcMemorySegmentHoverShadow">0 4 12 0 #57005BB5</BoxShadows>
       <SolidColorBrush x:Key="NfcMemoryNeutralFillBrush" Color="#94A3B8" />
@@ -175,9 +173,7 @@
       <SolidColorBrush x:Key="NfcMemoryPanelSurfaceBrush" Color="#101827" />
       <SolidColorBrush x:Key="NfcMemoryPanelBorderBrush" Color="#2B3A50" />
       <SolidColorBrush x:Key="NfcMemoryTextSecondaryBrush" Color="#A8BDD8" />
-      <SolidColorBrush x:Key="NfcMemoryAddressSurfaceBrush" Color="#152035" />
       <SolidColorBrush x:Key="NfcMemoryAddressBorderBrush" Color="#34465F" />
-      <SolidColorBrush x:Key="NfcMemoryAddressTextBrush" Color="#E1EBFA" />
       <SolidColorBrush x:Key="NfcMemoryDividerBrush" Color="#27364A" />
       <SolidColorBrush x:Key="NfcMemoryInteractionSurfaceBrush" Color="#1B3150" /><BoxShadows x:Key="NfcMemoryRowHoverShadow">0 5 16 0 #59000000</BoxShadows><BoxShadows x:Key="NfcMemorySegmentHoverShadow">0 4 12 0 #52569EFF</BoxShadows>
       <SolidColorBrush x:Key="NfcMemoryNeutralFillBrush" Color="#64748B" />

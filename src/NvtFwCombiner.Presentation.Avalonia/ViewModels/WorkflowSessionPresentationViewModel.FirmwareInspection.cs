@@ -270,6 +270,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                     FindInspectionSlot(context, item.SlotId)?
                         .SetInputInspectionPending(Text.FirmwareInspectionLoadingStatus);
                 }
+                bool refreshReplaceAuthoring = false;
                 try
                 {
                     await Task.Yield();
@@ -313,7 +314,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                         {
                             return new(false, "input.artifact.read-failed");
                         }
-                        bool inputBatchAccepted = ApplyFirmwareInspectionBatch(request, result);
+                        bool inputBatchAccepted = ApplyFirmwareInspectionBatch(request, result, out refreshReplaceAuthoring);
                         if (!inputBatchAccepted)
                         {
                             return new(false, "input.inspection.result-unavailable");
@@ -359,6 +360,10 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                             }
                         }
                         NotifySlotFileOutputNames();
+                        if (context.IsReplace)
+                        {
+                            _replace.CompleteReplaceInputInspectionDisplay(refreshReplaceAuthoring);
+                        }
                         _stateBindings.RefreshCommandState();
                     }
                 }
@@ -368,8 +373,10 @@ internal sealed partial class WorkflowSessionPresentationViewModel
 
     private bool ApplyFirmwareInspectionBatch(
         FirmwareInspectionBatchRequest request,
-        FirmwareInspectionBatchResult result)
+        FirmwareInspectionBatchResult result,
+        out bool refreshReplaceAuthoring)
     {
+        refreshReplaceAuthoring = false;
         if (result.InspectionsById.Values.Any(inspection => inspection.CtrlRamBaseInspection is { } baseInspection &&
                 !_compositionServices.CtrlRamAuthoring.IsCurrentBaseInspection(baseInspection)))
         {
@@ -476,7 +483,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
 
         if (request.Context.IsReplace)
         {
-            _replace.CompleteReplaceInputInspectionDisplay();
+            refreshReplaceAuthoring = true;
         }
 
         _stateBindings.RefreshCommandState();

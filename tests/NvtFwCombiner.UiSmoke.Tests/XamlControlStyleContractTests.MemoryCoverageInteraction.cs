@@ -1,80 +1,61 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
-using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia.Behaviors;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
-using NvtFwCombiner.Presentation.Avalonia.Views;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class XamlControlStyleContractTests
 {
-    /// <summary>The selected soft-lift treatment stays theme-aware without restoring the old dark frame.</summary>
-    [Fact]
-    public void MemoryCoverageSoftLiftUsesSharedThemeMotionAndFocusContracts()
+    /// <summary>The panel shares theme-aware active colors and visible keyboard focus without moving its geometry.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OutputLayoutUsesSharedThemeMotionAndFocusContracts(bool useDarkTheme)
     {
-        string styles = ReadPresentationFile("Styles/MemoryCoverageStyles.axaml");
-        string templates = ReadPresentationFile("Resources/MainWindowSharedTemplates.axaml");
-        string workflowTemplates = ReadPresentationFile("Resources/MainWindowWorkflowTemplates.axaml");
-        string themeTokens = ReadPresentationFile("Styles/ThemeTokens.axaml");
-        string barSegment = ExtractStyle(styles, "Border.memoryCoverageBarSegment");
-        string linkedRow = ExtractStyle(styles, "Border.memoryCoverageLinkedRow.linked");
-        string linkedSegment = ExtractStyle(styles, "Border.memoryCoverageBarSegment.linked");
+        string styles = ReadPresentationFile("Styles/OutputLayoutPanelStyles.axaml");
+        Assert.Contains("NfcMemoryInteractionSurfaceBrush",
+            ExtractStyle(styles, "Border.outputLayoutRow.active"), StringComparison.Ordinal);
+        Assert.Contains("NfcAccentStrongBrush",
+            ExtractStyle(styles, "Border.outputLayoutBlock.active"), StringComparison.Ordinal);
+        Assert.Contains("NfcMemoryInteractionSurfaceBrush",
+            ExtractStyle(styles, "Border.outputLayoutPin.active"), StringComparison.Ordinal);
 
-        Assert.Contains("NfcMemoryInteractionSurfaceBrush", linkedRow, StringComparison.Ordinal);
-        Assert.Contains("NfcMemoryRowHoverShadow", linkedRow, StringComparison.Ordinal);
-        Assert.Contains("translateY(-1px)", linkedRow, StringComparison.Ordinal);
-        Assert.Contains("NfcMemorySegmentHoverShadow", linkedSegment, StringComparison.Ordinal);
-        Assert.Contains("scaleY(1.18)", linkedSegment, StringComparison.Ordinal);
-        Assert.Contains("Property=\"BorderThickness\" Value=\"0\"", barSegment, StringComparison.Ordinal);
-        Assert.DoesNotContain("BorderBrush", barSegment, StringComparison.Ordinal);
-        Assert.DoesNotContain("BorderThickness", linkedSegment, StringComparison.Ordinal);
-        Assert.DoesNotContain("ItemsSource=\"{Binding ReplaceCoverageSegments}\"", workflowTemplates, StringComparison.Ordinal);
-        Assert.DoesNotContain("NfcMemoryAddressTextBrush", linkedSegment, StringComparison.Ordinal);
-        Assert.Contains("MemoryCoverageTooltipTemplate", templates, StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "FocusToolTipBehavior.IsEnabled",
-            ExtractDataTemplate(templates, "MemoryCoverageSegmentBarTemplate"),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "FocusToolTipBehavior.IsEnabled",
-            ExtractDataTemplate(templates, "MemoryCoveragePlainSegmentBarTemplate"),
-            StringComparison.Ordinal);
-        Assert.Equal(
-            2,
-            templates.Split(
-                "ContentTemplate=\"{StaticResource MemoryCoverageTooltipTemplate}\"",
-                StringSplitOptions.None).Length - 1);
+        using OutputLayoutPanelTestHost host = new(dark: useDarkTheme);
+        Button row = host.Row("1");
+        Assert.True(row.Focus(NavigationMethod.Tab));
+        host.Layout();
+        ContentPresenter presenter = Assert.Single(row.GetVisualDescendants().OfType<ContentPresenter>(),
+            static control => control.Name == "PART_ContentPresenter");
+        Assert.Equal(new Thickness(2), presenter.BorderThickness);
+        AssertOutputLayoutBrush(presenter.BorderBrush, "NfcAccentBorderStrongBrush", useDarkTheme);
+        host.Key(Key.Enter, PhysicalKey.Enter);
+        Assert.True(OutputLayoutPanelTestHost.Body(row).IsVisible);
 
-        Assert.Contains("Border.memoryCoverageLinkedRow:focus-visible", styles, StringComparison.Ordinal);
-        Assert.DoesNotContain("Border.memoryCoverageBarSegment:focus-visible", styles, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentStrongBrush", styles, StringComparison.Ordinal);
-        Assert.Contains("linked.reducedMotion", styles, StringComparison.Ordinal);
-        Assert.Equal(
-            2,
-            templates.Split(
-                "Classes.reducedMotion=\"{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}\"",
-                StringSplitOptions.None).Length - 1);
-
-        Assert.Contains("x:Key=\"NfcMemoryInteractionSurfaceBrush\" Color=\"#EEF5FF\"", themeTokens, StringComparison.Ordinal);
-        Assert.Contains("x:Key=\"NfcMemoryInteractionSurfaceBrush\" Color=\"#1B3150\"", themeTokens, StringComparison.Ordinal);
-        Assert.Contains("x:Key=\"NfcMemoryTrackBrush\" Color=\"#E7EDF5\"", themeTokens, StringComparison.Ordinal);
-        Assert.Contains("x:Key=\"NfcMemoryTrackBrush\" Color=\"#263449\"", themeTokens, StringComparison.Ordinal);
-        Assert.DoesNotContain("NfcMemorySegmentDividerBrush", themeTokens, StringComparison.Ordinal);
-        // Effective light/dark shadows and lift geometry are exercised by
-        // MemoryCoverageSoftLiftAppliesWithoutEdgeInProductionStyles and
-        // LiftKeepsLabelScaleUnchangedDuringAndAfterAnimation. Do not bind
-        // those behaviors to resource/template occurrence counts in a file.
+        foreach (bool reducedMotion in new[] { false, true })
+        {
+            host.Panel.ReducedMotion = reducedMotion;
+            host.Layout();
+            Assert.Equal(reducedMotion, row.Classes.Contains("reducedMotion"));
+            Assert.True(OutputLayoutPanelTestHost.Body(row).IsVisible);
+            Assert.True(row.IsFocused);
+            Assert.All(host.Bar.Children.Concat(host.Pins.Children), static control =>
+            {
+                Assert.Null(control.Transitions);
+                Assert.True(control.RenderTransform is null || control.RenderTransform.Value.IsIdentity);
+            });
+        }
     }
 
-    /// <summary>First, middle, and last segments lift without retaining the divider as a visible edge.</summary>
+    /// <summary>Hover and focus emphasize every panel block in both themes without changing address bounds.</summary>
     [AvaloniaTheory]
     [InlineData(false, 0)]
     [InlineData(false, 1)]
@@ -82,251 +63,139 @@ public sealed partial class XamlControlStyleContractTests
     [InlineData(true, 0)]
     [InlineData(true, 1)]
     [InlineData(true, 2)]
-    public void MemoryCoverageSoftLiftAppliesWithoutEdgeInProductionStyles(
-        bool useDarkTheme,
-        int activeSegmentIndex)
+    public void OutputLayoutHighlightPreservesAddressGeometry(bool useDarkTheme, int activeSegmentIndex)
     {
-        ThemeVariant theme = useDarkTheme ? ThemeVariant.Dark : ThemeVariant.Light;
-        var row = new Border
+        using OutputLayoutPanelTestHost host = new(dark: useDarkTheme);
+        Border block = Assert.IsType<Border>(host.Bar.Children[activeSegmentIndex]);
+        Border pin = Assert.IsType<Border>(host.Pins.Children[activeSegmentIndex]);
+        string pinLabel = (activeSegmentIndex + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Button row = host.Row(pinLabel);
+        if (activeSegmentIndex == 1)
         {
-            Width = 300,
-            Height = 48,
-            Classes = { "memoryCoverageLinkedRow", "linked" },
-        };
-        Border[] segments = [.. Enumerable.Range(0, 3)
-            .Select(index => new Border
-            {
-                Width = 80,
-                Height = 34,
-                Background = index switch
-                {
-                    0 => Brushes.SlateGray,
-                    1 => Brushes.DeepSkyBlue,
-                    _ => Brushes.MediumVioletRed,
-                },
-                Classes = { "memoryCoverageBarSegment" },
-            })];
-        Border segment = segments[activeSegmentIndex];
-        segment.Classes.Add("linked");
-        var track = new Border
-        {
-            Height = 34,
-            ClipToBounds = false,
-            Background = Brushes.SlateGray,
-            Child = new StackPanel
-            {
-                Orientation = Avalonia.Layout.Orientation.Horizontal,
-                Children = { segments[0], segments[1], segments[2] },
-            },
-        };
-        var host = new Window
-        {
-            Width = 320,
-            Height = 120,
-            RequestedThemeVariant = theme,
-            Content = new StackPanel
-            {
-                Children = { row, track },
-            },
-        };
-
-        host.Show();
-        try
-        {
-            host.Measure(new Size(320, 120));
-            host.Arrange(new Rect(0, 0, 320, 120));
-            Dispatcher.UIThread.RunJobs();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-
-            Assert.True(Avalonia.Application.Current!.TryGetResource(
-                "NfcMemoryInteractionSurfaceBrush",
-                theme,
-                out object? expectedSurface));
-            Assert.Equal(
-                Assert.IsType<SolidColorBrush>(expectedSurface).Color,
-                Assert.IsType<ISolidColorBrush>(row.Background, exactMatch: false).Color);
-            Assert.True(row.BoxShadow.Count > 0);
-            Assert.True(row.BoxShadow[0].Color.A > 0);
-            Assert.NotNull(row.RenderTransform);
-            Assert.False(row.RenderTransform.Value.IsIdentity);
-
-            Assert.Equal(new Thickness(0), segment.BorderThickness);
-            Assert.Null(segment.BorderBrush);
-            Assert.True(segment.BoxShadow.Count > 0);
-            Assert.True(segment.BoxShadow[0].Color.A > 0);
-            Assert.NotNull(segment.RenderTransform);
-            Assert.False(segment.RenderTransform.Value.IsIdentity);
-            using Avalonia.Media.Imaging.Bitmap? frame = host.GetLastRenderedFrame();
-            Assert.NotNull(frame);
-
-            row.Classes.Add("reducedMotion");
-            segment.Classes.Add("reducedMotion");
-            Assert.True(row.RenderTransform.Value.IsIdentity);
-            Assert.True(segment.RenderTransform.Value.IsIdentity);
+            host.Click(host.Group(OutputLayoutGroupKind.NotWritten));
         }
-        finally
-        {
-            host.Close();
-        }
+        Rect[] restingBounds = [.. host.Bar.Children.Select(static control => control.Bounds)];
+        host.Window.MouseMove(host.Bounds(block).Center, RawInputModifiers.None);
+        host.Layout();
+        Assert.Contains("active", block.Classes);
+        Assert.Contains("active", pin.Classes);
+        Border rowSurface = Assert.Single(row.GetVisualDescendants().OfType<Border>(),
+            static border => border.Classes.Contains("outputLayoutRow"));
+        AssertOutputLayoutBrush(rowSurface.Background, "NfcMemoryInteractionSurfaceBrush", useDarkTheme);
+        AssertOutputLayoutBrush(pin.Background, "NfcMemoryInteractionSurfaceBrush", useDarkTheme);
+        AssertOutputLayoutBrush(block.BorderBrush, "NfcAccentStrongBrush", useDarkTheme);
+        Assert.Equal(new Thickness(2), block.BorderThickness);
+        Assert.False(OutputLayoutPanelTestHost.Body(row).IsVisible);
+
+        host.Window.MouseMove(new Point(1, 1), RawInputModifiers.None);
+        Assert.True(block.Focus(NavigationMethod.Tab));
+        host.Layout();
+        Assert.Contains("active", block.Classes);
+        Assert.Contains("active", rowSurface.Classes);
+        AssertOutputLayoutBrush(block.BorderBrush, "NfcAccentStrongBrush", useDarkTheme);
+        Assert.Equal(restingBounds, host.Bar.Children.Select(static control => control.Bounds).ToArray());
+        Assert.True(block.RenderTransform is null || block.RenderTransform.Value.IsIdentity);
+        Assert.True(block.Focusable);
+        Assert.False(FocusToolTipBehavior.GetIsEnabled(block));
+        Assert.Null(ToolTip.GetTip(block));
+        Rect rowBounds = row.Bounds;
+        Rect[] textBounds = [.. row.GetVisualDescendants().OfType<TextBlock>().Select(static text => text.Bounds)];
+        host.Window.Resources["NfcMemoryInteractionSurfaceBrush"] = Brushes.Magenta;
+        host.Layout();
+        Assert.Equal(Colors.Magenta, Assert.IsType<ISolidColorBrush>(rowSurface.Background, exactMatch: false).Color);
+        Assert.Equal(Colors.Magenta, Assert.IsType<ISolidColorBrush>(pin.Background, exactMatch: false).Color);
+        Assert.Equal(rowBounds, row.Bounds);
+        Assert.Equal(textBounds, row.GetVisualDescendants().OfType<TextBlock>().Select(static text => text.Bounds).ToArray());
+        Assert.Equal(restingBounds, host.Bar.Children.Select(static control => control.Bounds).ToArray());
+        using Avalonia.Media.Imaging.Bitmap? frame = host.Window.GetLastRenderedFrame();
+        Assert.NotNull(frame);
     }
 
-    /// <summary>The retained shared explorer outlines active segments without expanding its track geometry.</summary>
+    /// <summary>Real pointer and keyboard selection disclose details in place while keeping physical address proportions.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SharedMemoryCoverageSelectionKeepsExactTrackGeometry(
-        bool useDarkTheme)
+    public void OutputLayoutSelectionKeepsExactTrackGeometry(bool useDarkTheme)
     {
-        ThemeVariant theme = useDarkTheme ? ThemeVariant.Dark : ThemeVariant.Light;
-        MainWindowViewModel viewModel = await Task.Run(
-            () => PresentationTestHost.CreateViewModel(),
-            TestContext.Current.CancellationToken);
-        // This checks exact resting geometry; animated lift is covered separately by
-        // LiftKeepsLabelScaleUnchangedDuringAndAfterAnimation through real production styles.
-        viewModel.IsReducedMotionEnabled = true;
-        viewModel.ShowReplaceCommand.Execute(null);
-        viewModel.WorkflowSession.SelectedIc = "NT51929";
-        var sharedResources = new ResourceInclude(ProductionSharedTemplatesUri)
-        {
-            Source = ProductionSharedTemplatesUri,
-        };
-        MemoryCoverageBar panel = new()
-        {
-            Width = 430,
-            ItemsSource = viewModel.Replace.ReplaceCoverageSegments,
-            Labels = viewModel.Text,
-            ShowLabels = true,
-            ShowLegend = true,
-            ReducedMotion = true,
-        };
-        var host = new Window
-        {
-            Width = 470,
-            Height = 720,
-            DataContext = viewModel,
-            RequestedThemeVariant = theme,
-            Content = panel,
-        };
-        host.Resources.MergedDictionaries.Add(sharedResources);
-        host.Styles.Add(new StyleInclude(ProductionMainWindowStylesUri)
-        {
-            Source = ProductionMainWindowStylesUri,
-        });
-        host.Styles.Add(new StyleInclude(ProductionButtonStylesUri)
-        {
-            Source = ProductionButtonStylesUri,
-        });
-        host.Styles.Add(new StyleInclude(ProductionVisualStylesUri)
-        {
-            Source = ProductionVisualStylesUri,
-        });
+        OutputLayoutPanelModel model = new(
+        [
+            OutputLayoutPanelTestHost.Slice(1000, 1100, "A", weight: 1),
+            OutputLayoutPanelTestHost.Slice(1100, 1300, "B", weight: 1),
+            OutputLayoutPanelTestHost.Slice(1300, 2000, "C", weight: 1),
+        ]);
+        using OutputLayoutPanelTestHost host = new(model, dark: useDarkTheme);
+        Rect[] restingBounds = [.. host.Bar.Children.Select(static control => control.Bounds)];
+        Rect trackBounds = host.Bounds(host.Bar);
+        Assert.InRange(Math.Abs(restingBounds[0].Width - (host.Bar.Bounds.Width * 0.1)), 0, 0.5);
+        Assert.InRange(Math.Abs(restingBounds[1].Left - (host.Bar.Bounds.Width * 0.1)), 0, 0.5);
+        Assert.InRange(Math.Abs(restingBounds[1].Width - (host.Bar.Bounds.Width * 0.2)), 0, 0.5);
+        Assert.InRange(Math.Abs(restingBounds[2].Width - (host.Bar.Bounds.Width * 0.7)), 0, 0.5);
 
-        host.Show();
-        try
-        {
-            host.Measure(new Size(470, 720));
-            host.Arrange(new Rect(0, 0, 470, 720));
-            Dispatcher.UIThread.RunJobs();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        host.Click(host.Bar.Children[0]);
+        Button first = host.Row("1");
+        Assert.True(first.IsFocused);
+        Assert.True(OutputLayoutPanelTestHost.Body(first).IsVisible);
+        Assert.True(host.Bounds(OutputLayoutPanelTestHost.Body(first)).Top >= host.Bounds(first).Bottom);
+        Assert.False(OutputLayoutPanelTestHost.Body(host.Technical("1")).IsVisible);
+        host.Key(Key.Escape, PhysicalKey.Escape);
+        Assert.False(OutputLayoutPanelTestHost.Body(first).IsVisible);
+        Assert.True(first.IsFocused);
 
-            ItemsControl items = Assert.Single(
-                panel.GetVisualDescendants().OfType<ItemsControl>(),
-                candidate => candidate.Height == 34 &&
-                    candidate.GetVisualDescendants().OfType<Border>()
-                        .Any(segment => segment.Classes.Contains("memoryCoverageBarSegment")));
-            Border track = Assert.IsType<Border>(items.Parent, exactMatch: false);
-            Assert.True(Avalonia.Application.Current!.TryGetResource("NfcMemoryTrackBrush", theme, out object? expectedTrackSurface));
-            Assert.Equal(Assert.IsType<SolidColorBrush>(expectedTrackSurface).Color,
-                Assert.IsType<ISolidColorBrush>(track.Background, exactMatch: false).Color);
-            MemoryCoverageSegmentViewModel active = viewModel.Replace.ReplaceCoverageSegments[0];
-            var pointerOwner = new object();
-            active.Interaction.SetPointerActive(pointerOwner, true);
-            Dispatcher.UIThread.RunJobs();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-
-            Border activeSegment = Assert.Single(
-                items.GetVisualDescendants().OfType<Border>(),
-                candidate => ReferenceEquals(candidate.DataContext, active) &&
-                    candidate.Classes.Contains("memoryCoverageBarSegment"));
-            Assert.Contains("linked", activeSegment.Classes);
-            Assert.NotNull(activeSegment.RenderTransform);
-            Assert.Equal(1, activeSegment.RenderTransform.Value.M22, precision: 2);
-            Assert.Equal(new Thickness(2), activeSegment.BorderThickness);
-            Assert.True(Avalonia.Application.Current!.TryGetResource("NfcAccentStrongBrush", theme, out object? accent));
-            Assert.Equal(Assert.IsType<ISolidColorBrush>(accent, exactMatch: false).Color,
-                Assert.IsType<ISolidColorBrush>(activeSegment.BorderBrush, exactMatch: false).Color);
-            Assert.False(track.ClipToBounds);
-            Assert.False(items.ClipToBounds);
-            Assert.True(activeSegment.Focusable);
-            Assert.False(FocusToolTipBehavior.GetIsEnabled(activeSegment));
-            Assert.Null(ToolTip.GetTip(activeSegment));
-            Assert.True(activeSegment.Focus(NavigationMethod.Tab));
-            Dispatcher.UIThread.RunJobs();
-            Border segmentCard = Assert.Single(host.GetVisualDescendants().OfType<Border>(),
-                candidate => candidate.Name == "MemorySliceCard");
-            Assert.Same(active, segmentCard.DataContext);
-            activeSegment.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
-
-            Border activeRow = Assert.Single(
-                panel.GetVisualDescendants().OfType<Border>(),
-                candidate => ReferenceEquals(candidate.DataContext, active) && candidate.Name == "MemoryLegendTarget");
-            Assert.False(MemoryCoverageInteractionBehavior.GetIsEnabled(activeRow));
-            Assert.False(FocusToolTipBehavior.GetIsEnabled(activeRow));
-            Assert.Null(ToolTip.GetTip(activeRow));
-            Assert.False(activeRow.Focus(NavigationMethod.Tab));
-            Dispatcher.UIThread.RunJobs();
-            Assert.DoesNotContain(host.GetVisualDescendants().OfType<Border>(), candidate => candidate.Name == "MemorySliceCard");
-
-            for (Visual? ancestor = activeSegment; ancestor is not null && ancestor != track;
-                 ancestor = ancestor.GetVisualParent())
-            {
-                if (ancestor is Control control)
-                {
-                    Assert.False(control.ClipToBounds);
-                }
-            }
-
-            Point top = Assert.IsType<Point>(activeSegment.TranslatePoint(
-                new Point(activeSegment.Bounds.Width / 2, 0),
-                track));
-            Point bottom = Assert.IsType<Point>(activeSegment.TranslatePoint(
-                new Point(activeSegment.Bounds.Width / 2, activeSegment.Bounds.Height),
-                track));
-            Assert.Equal(0, top.Y, precision: 2);
-            Assert.Equal(track.Bounds.Height, bottom.Y, precision: 2);
-            Assert.NotNull(host.GetLastRenderedFrame());
-
-            active.Interaction.SetPointerActive(pointerOwner, false);
-        }
-        finally
-        {
-            host.Close();
-        }
+        Assert.True(host.Pins.Children[1].Focus(NavigationMethod.Tab));
+        host.Key(Key.Enter, PhysicalKey.Enter);
+        Assert.True(host.Row("2").IsFocused);
+        Assert.True(OutputLayoutPanelTestHost.Body(host.Row("2")).IsVisible);
+        host.Key(Key.Escape, PhysicalKey.Escape);
+        Assert.False(OutputLayoutPanelTestHost.Body(host.Row("2")).IsVisible);
+        host.Key(Key.Space, PhysicalKey.Space, " ");
+        Assert.True(OutputLayoutPanelTestHost.Body(host.Row("2")).IsVisible);
+        Assert.True(host.Row("2").IsFocused);
+        Assert.Equal(trackBounds, host.Bounds(host.Bar));
+        Assert.Equal(restingBounds, host.Bar.Children.Select(static control => control.Bounds).ToArray());
+        Assert.All(host.Panel.GetVisualDescendants().OfType<Control>(),
+            static control => Assert.Null(ToolTip.GetTip(control)));
     }
 
-    /// <summary>Base templates do not pin selection; the interactive rail supplies keyboard card navigation.</summary>
-    [Fact]
-    public void MemoryCoverageBaseTemplatesDoNotPinSelection()
+    /// <summary>The shared fill remains passive when the panel owns pointer and keyboard selection.</summary>
+    [AvaloniaFact]
+    public void MemoryCoverageBaseTemplateAndPanelFillsDoNotPinSelection()
     {
-        string templates = ReadPresentationFile("Resources/MainWindowSharedTemplates.axaml");
-        foreach (string templateName in new[]
+        string template = ExtractDataTemplate(
+            ReadPresentationFile("Resources/MainWindowSharedTemplates.axaml"),
+            "MemoryCoverageSegmentBarTemplate");
+        Assert.Contains("Focusable=\"False\"", template, StringComparison.Ordinal);
+        Assert.Contains("MemoryCoverageInteractionBehavior.IsEnabled=\"True\"", template, StringComparison.Ordinal);
+        Assert.DoesNotContain("FocusToolTipBehavior.IsEnabled", template, StringComparison.Ordinal);
+        Assert.DoesNotContain(" Command=", template, StringComparison.Ordinal);
+        Assert.DoesNotContain(" Click=", template, StringComparison.Ordinal);
+        Assert.DoesNotContain("Tapped=", template, StringComparison.Ordinal);
+        Assert.DoesNotContain("PointerPressed=", template, StringComparison.Ordinal);
+
+        using OutputLayoutPanelTestHost host = new();
+        Border[] fills = [.. host.Panel.GetVisualDescendants().OfType<Border>()
+            .Where(static border => border.Classes.Contains("memoryCoverageFill"))];
+        Assert.NotEmpty(fills);
+        Assert.All(fills, static fill =>
         {
-            "MemoryCoverageSegmentBarTemplate",
-            "MemoryCoveragePlainSegmentBarTemplate",
-        })
-        {
-            string mapTemplate = ExtractDataTemplate(templates, templateName);
-            Assert.Contains("Focusable=\"False\"", mapTemplate, StringComparison.Ordinal);
-            Assert.Contains(
-                "MemoryCoverageInteractionBehavior.IsEnabled=\"True\"",
-                mapTemplate,
-                StringComparison.Ordinal);
-            Assert.DoesNotContain("FocusToolTipBehavior.IsEnabled", mapTemplate, StringComparison.Ordinal);
-            Assert.DoesNotContain(" Command=", mapTemplate, StringComparison.Ordinal);
-            Assert.DoesNotContain(" Click=", mapTemplate, StringComparison.Ordinal);
-            Assert.DoesNotContain("Tapped=", mapTemplate, StringComparison.Ordinal);
-            Assert.DoesNotContain("PointerPressed=", mapTemplate, StringComparison.Ordinal);
-        }
+            Assert.False(fill.Focusable);
+            Assert.False(fill.IsHitTestVisible);
+            Assert.False(MemoryCoverageInteractionBehavior.GetIsEnabled(fill));
+            Assert.False(FocusToolTipBehavior.GetIsEnabled(fill));
+            Assert.DoesNotContain("memoryCoverageBarSegment", fill.Classes);
+            Assert.Null(ToolTip.GetTip(fill));
+        });
+        host.Click(host.Bar.Children[0]);
+        Assert.True(host.Row("1").IsFocused);
+        Assert.True(OutputLayoutPanelTestHost.Body(host.Row("1")).IsVisible);
+    }
+
+    private static void AssertOutputLayoutBrush(IBrush? actual, string key, bool useDarkTheme)
+    {
+        ThemeVariant theme = useDarkTheme ? ThemeVariant.Dark : ThemeVariant.Light;
+        Assert.True(Avalonia.Application.Current!.TryGetResource(key, theme, out object? expected));
+        Assert.Equal(
+            Assert.IsType<ISolidColorBrush>(expected, exactMatch: false).Color,
+            Assert.IsType<ISolidColorBrush>(actual, exactMatch: false).Color);
     }
 
     /// <summary>Pointer and focus owners keep every linked row/segment state synchronized.</summary>

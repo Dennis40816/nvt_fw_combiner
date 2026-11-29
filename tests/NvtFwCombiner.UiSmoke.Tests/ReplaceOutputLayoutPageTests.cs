@@ -117,9 +117,11 @@ public sealed class ReplaceOutputLayoutPageTests
 
     /// <summary>One completion publishes the trailing-byte warning and retains exact Reference geometry in either language.</summary>
     [AvaloniaTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task TrailingReplacementWarningKeepsTheExactLayoutAndItsDiagnostic(bool chinese)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task TrailingReplacementWarningKeepsTheExactLayoutAndItsDiagnostic(bool chinese, bool replaceExistingInput)
     {
         using TempWorkspace workspace = TempWorkspace.Create("replace-layout-blocked-replacement");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace, chinese: chinese);
@@ -136,14 +138,14 @@ public sealed class ReplaceOutputLayoutPageTests
         long limit = Assert.Single(input.CtrlRamDescriptionFacts!.Sections).MaximumLength;
         Assert.False(input.HasFile);
         Assert.Equal(OutputLayoutNoticeKind.Waiting, host.Model.Notice!.Kind);
-        await host.Shell.WorkflowSession.SetSlotFileAsync(input.SlotId,
-            CanonicalGoldenTestData.ArtifactPath(CanonicalGoldenTestData.Artifact(fixture, "postbuild-nf-ctrlram")),
-            TestContext.Current.CancellationToken);
-        await host.SettleAsync();
+        if (replaceExistingInput)
+        {
+            await host.Shell.WorkflowSession.SetSlotFileAsync(input.SlotId,
+                CanonicalGoldenTestData.ArtifactPath(CanonicalGoldenTestData.Artifact(fixture, "postbuild-nf-ctrlram")),
+                TestContext.Current.CancellationToken);
+            await host.SettleAsync();
+        }
         OutputLayoutPanelModel planned = host.Model;
-        Assert.Null(planned.Notice);
-        Assert.Equal("0x00000", planned.StartAddress);
-        Assert.Equal("0x3FFFF", planned.EndAddress);
         string? reference = host.Shell.Replace.ReplaceBaseSlot.FilePath;
         Task inspection = host.Shell.WorkflowSession.SetSlotFileAsync(input.SlotId,
             workspace.Write("oversized-nf.bin", new byte[checked((int)limit + 1)]), TestContext.Current.CancellationToken);
@@ -161,10 +163,16 @@ public sealed class ReplaceOutputLayoutPageTests
         Assert.Same(completed.Panel, host.Model);
         Assert.NotSame(planned, host.Model);
         Assert.Null(host.Model.Notice);
-        Assert.Equal(planned.StartAddress, host.Model.StartAddress);
-        Assert.Equal(planned.EndAddress, host.Model.EndAddress);
-        Assert.Equal(planned.RowSegments.Select(static row => (row.AddressSpaceId, row.RangeStart, row.RangeEndExclusive)),
-            host.Model.RowSegments.Select(static row => (row.AddressSpaceId, row.RangeStart, row.RangeEndExclusive)));
+        Assert.Equal("0x00000", host.Model.StartAddress);
+        Assert.Equal("0x3FFFF", host.Model.EndAddress);
+        if (replaceExistingInput)
+        {
+            Assert.Null(planned.Notice);
+            Assert.Equal(planned.StartAddress, host.Model.StartAddress);
+            Assert.Equal(planned.EndAddress, host.Model.EndAddress);
+            Assert.Equal(planned.RowSegments.Select(static row => (row.AddressSpaceId, row.RangeStart, row.RangeEndExclusive)),
+                host.Model.RowSegments.Select(static row => (row.AddressSpaceId, row.RangeStart, row.RangeEndExclusive)));
+        }
         Assert.Equal(reference, host.Shell.Replace.ReplaceBaseSlot.FilePath);
         FirmwareSlotViewModel warning = Assert.Single(host.Shell.Replace.ReplaceSlots, slot => slot.SlotId == input.SlotId);
         Assert.True(warning.IsInputInspectionWarning);

@@ -8,6 +8,26 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal static class FirmwareInspectionProjection
 {
+    internal static void RelocalizeInputInspection(IEnumerable<FirmwareSlotViewModel> slots, ShellTextResources text)
+    {
+        foreach (FirmwareSlotViewModel slot in slots)
+        {
+            if (slot.CurrentInspectionProjection is not { } projected)
+            {
+                continue;
+            }
+
+            if (projected.AuthoringCompilationIssues.Count > 0)
+            {
+                ApplyAuthoringIssues(slot, projected.AuthoringCompilationIssues, text);
+            }
+            else if (projected.InputSlotStatus is { } status)
+            {
+                ApplyInputSlotInspection(slot, status, text);
+            }
+        }
+    }
+
     internal static bool SupportsFacts(FirmwareSlotViewModel slot, FirmwareInspectionSnapshot? inspection = null)
     {
         return (slot.SlotKind is FirmwareSlotKind.Base or FirmwareSlotKind.Dp or FirmwareSlotKind.Tp) && inspection?.InputSlotStatus is not { BlocksBuild: true, FileStamp: null };

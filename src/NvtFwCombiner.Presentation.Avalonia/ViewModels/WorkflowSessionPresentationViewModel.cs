@@ -121,26 +121,12 @@ internal sealed partial class WorkflowSessionPresentationViewModel : ObservableO
 
     private void RelocalizeInputInspection()
     {
-        foreach (FirmwareSlotViewModel slot in _merge.MergeSlots
-                     .Concat(_merge.AbMergeSlots)
-                     .Concat(_replace.ReplaceSlots)
-                     .Concat([_replace.ReplaceBaseSlot])
-                     .Distinct())
-        {
-            if (slot.CurrentInspectionProjection is not { } projected)
-            {
-                continue;
-            }
-
-            if (projected.AuthoringCompilationIssues.Count > 0)
-            {
-                FirmwareInspectionProjection.ApplyAuthoringIssues(slot, projected.AuthoringCompilationIssues, Text);
-            }
-            else if (projected.InputSlotStatus is { } status)
-            {
-                FirmwareInspectionProjection.ApplyInputSlotInspection(slot, status, Text);
-            }
-        }
+        FirmwareInspectionProjection.RelocalizeInputInspection(
+            _merge.MergeSlots
+                .Concat(_merge.AbMergeSlots)
+                .Concat(_replace.ReplaceSlots)
+                .Append(_replace.ReplaceBaseSlot)
+                .Distinct(), Text);
     }
 
 }
