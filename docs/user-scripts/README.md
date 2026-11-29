@@ -1,0 +1,158 @@
+# User-script protocol (draft for 1.3.0)
+
+This protocol is implemented but is not selected by a production route yet.
+[ADR 0086](../adr/0086-user-scripts-in-saved-rules.md) is Proposed. Integration must
+accept its policy changes before enabling scripts.
+
+Scripts belong only to user Saved Rules. Built-in profiles, IC file presets and
+built-in rules cannot reference them. Global scripts run after user rules only.
+Rule selection, global ordering, skip settings, import UI and CLI approval are
+outside this protocol layer.
+
+## Staging and invocation
+
+The host creates a new private staging folder for each invocation:
+
+```text
+work.bin
+inputs/<slot>.bin
+script/<imported-name>.py or .ps1
+script/nfc_script.py                 # Python helper
+request.json
+result.json                         # optional, written by the script
+```
+
+For a pre step, work.bin contains the selected input-slot copy. For post and
+global steps it contains the current image. Each inputs file is an original
+input copy. Treat copies as read-only: changes, deletion or replacement are
+ignored and reported. The host never supplies original input or final output
+paths to scripts. It returns bytes for later atomic publication by the existing
+output owner and cleans up its staging folder.
+
+The working directory is staging. The host launches an executable and an argument
+list. Python receives the staged source path and `request.json`. PowerShell
+receives `-NoLogo -NoProfile -NonInteractive -File`, the staged source path and
+`request.json`. Paths with spaces remain single arguments. PowerShell profiles
+are disabled; execution policy is not bypassed.
+
+Settings may supply one absolute interpreter executable path per language. With
+no setting, Windows uses `py -3` for Python and prefers `pwsh`, falling back to
+Windows PowerShell 5.1. Other systems use `python3` and `pwsh`. NFC does not ship
+an interpreter for user scripts. The bundled CRC worker is separate. A version
+probe uses the same runner before the script and records the observed version.
+
+## request.json
+
+UTF-8 JSON, protocolVersion 1:
+
+```json
+{
+  "protocolVersion": 1,
+  "ic": "SyntheticIC",
+  "rule": {"id": "demo-rule", "fileName": "demo-rule.json"},
+  "step": {"number": 0, "phase": "post", "parameters": {}},
+  "regions": [
+    {"name": "demo", "addressSpace": "work", "start": 0, "end": 4, "access": "write"}
+  ],
+  "fields": [
+    {"name": "demo.version", "range": {"addressSpace": "work", "start": 0, "end": 1}, "value": null}
+  ],
+  "inputs": [
+    {"slot": "dp", "path": "inputs/dp.bin", "length": 3,
+     "sha256": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81"}
+  ],
+  "writable": [{"addressSpace": "work", "start": 0, "end": 4}],
+  "outputLength": 4
+}
+```
+
+`step.number` starts at zero. `phase` is `pre`, `post` or `global`. Parameters
+are a rule-supplied object. Regions and fields are caller-declared IC facts.
+Region access is `write`, `read-only` or `hidden`; hidden is a helper visibility
+rule, not a confidentiality boundary. Field values are decoded JSON values;
+null means unavailable. Input length and lowercase SHA-256 describe the original
+copy. `outputLength` is the initial work.bin length.
+
+Every range names its address space and is half-open: `[start, end)`. This
+version accepts only `work` ranges. Writable ranges are the caller's declared
+union; the host never infers them from an IC, filename, hash or script message.
+
+## result.json and outcomes
+
+Exit 0 does not bypass host checks. Any non-zero exit, timeout, missing interpreter,
+incomplete cleanup, missing/unreadable work.bin or unreadable result.json makes
+output unusable. No partial bytes are returned. Missing result.json is valid
+and means no extra messages.
+
+When present, result.json must be a regular UTF-8 JSON object of at most 65,536
+bytes (64 KiB), including whitespace. Symbolic links and reparse points are
+rejected. Unknown or duplicate properties, wrong types, null arrays and invalid
+ranges are rejected. Arrays may be omitted and default to empty.
+
+```json
+{
+  "warnings": [
+    {"message": "Inspect this region.", "region": "demo"},
+    {"message": "Inspect these bytes.", "range": {"addressSpace": "work", "start": 0, "end": 1}}
+  ],
+  "notes": ["Report-only text."]
+}
+```
+
+A warning has a non-empty message and optionally one known region **or** one
+checked work range. Notes are strings. Script ranges annotate warnings only;
+the host computes mutation ranges independently.
+
+A successful script's actual work.bin is usable even when its length changes
+or it writes outside the writable union. Both produce warnings. The report gives
+old/new lengths and exact uncovered changed ranges. A removed tail uses original
+work addresses; an appended tail uses resulting work addresses. Empty work.bin
+is a length change; missing work.bin is unusable. Input-copy changes are never
+adopted.
+
+The script timeout defaults to 60 seconds and accepts 1 through 600 seconds.
+The same bound applies separately to interpreter probing. The shared runner
+handles cancellation, bounded captured output and process-tree termination.
+ADR 0081 describes cleanup observations: they do not prove that every detached
+descendant has stopped.
+
+## Identity, approval and audit
+
+Import stores script source in user data. Rules reference imported name plus
+SHA-256. Before any process starts, the host verifies source bytes and queries
+the approval-store port for that exact hash. A new hash returns `ApprovalRequired`;
+it never silently approves or executes. Content changes require approval again.
+GUI confirmation, CLI `--allow-script <sha256>` and persistent approval storage
+will be integrated separately.
+
+Evidence records script identity, exact interpreter path/arguments, observed
+version, phase/step, parameters, exit code, duration, final 4 KiB of UTF-8 stderr,
+work hashes and the independent mutation audit.
+No filename marker is added.
+
+**NFC cannot stop scripts from accessing the network or other files, starting
+processes or writing outside staging.** Staging, hashes and approval are not an
+operating-system sandbox. Approve only source you trust.
+
+## Helpers and examples
+
+The staged `nfc_script` Python module provides `region(name)` (bounded memoryview,
+read-only when declared), `field(name)` (decoded value or None),
+`warn(message, region=None)` and `save()` (work.bin and result.json). Scripts can
+bypass these conveniences; the host still audits work.bin.
+
+[Python example](example.py) and [PowerShell example](example.ps1) modify one
+synthetic byte in a writable `demo` region. The Python example reads
+`demo.version`. These are examples, not built-in firmware rules.
+
+After loading the fixed NFC test-area environment, run:
+
+```text
+python -B -m unittest discover -s tests/scripts -p test_user_script_examples.py -v
+```
+
+The Python example uses the test process's interpreter. PowerShell uses pwsh or
+Windows PowerShell when available; its test explicitly skips locally when neither
+exists and fails on CI if PowerShell is missing.
+Host integration must run both examples with installed runtimes before enabling
+the feature. C# unit tests use a fake runner and need neither runtime installed.
