@@ -1,11 +1,189 @@
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using ManualTimeProvider = NvtFwCombiner.Application.Tests.VersionManagement.ManualTimeProvider;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
 /// <summary>Exercises the shared terminal-result boundary used by both managed process adapters.</summary>
 public sealed class ManagedStartDeadlineTests
 {
+    /// <summary>Caller cancellation waits for pre-creation lease release before allowing retry.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CallerCancellationBeforeCreationReleasesLeaseBeforeRethrowing(bool workerThrowsCancellation)
+    {
+        using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken);
+        using SemaphoreSlim lease = new(1, 1);
+        ManualTimeProvider time = new();
+        TaskCompletionSource entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        ManagedStartDeadline deadline = new(Timeout.InfiniteTimeSpan, caller.Token, timeProvider: time);
+        Task<ManagedProcessStartResult> start = deadline.RunAsync<ManagedProcessStartResult>(async () =>
+        {
+            Assert.True(await lease.WaitAsync(0, TestContext.Current.CancellationToken));
+            try
+            {
+                entered.SetResult();
+                await release.Task;
+                Assert.False(deadline.TryBeginCreation());
+                return workerThrowsCancellation
+                    ? throw new OperationCanceledException(deadline.Token)
+                    : new(ManagedProcessStartOutcome.ReadyTimeout, null);
+            }
+            finally
+            {
+                _ = lease.Release();
+            }
+        },
+        static () => new(ManagedProcessStartOutcome.TerminationUnconfirmed, null),
+        caller.Token);
+        try
+        {
+            await entered.Task.WaitAsync(TestContext.Current.CancellationToken);
+            caller.Cancel();
+            await time.WaitForActiveTimerCountAsync(1).WaitAsync(TestContext.Current.CancellationToken);
+            Assert.False(start.IsCompleted);
+            release.SetResult();
+
+            _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                async () => await start.WaitAsync(TestContext.Current.CancellationToken));
+            Assert.True(await lease.WaitAsync(0, TestContext.Current.CancellationToken));
+            _ = lease.Release();
+        }
+        finally
+        {
+            _ = release.TrySetResult();
+        }
+    }
+
+    /// <summary>An uncooperative pre-creation worker cannot delay caller cancellation without a bound.</summary>
+    [Fact]
+    public async Task CallerCancellationBeforeCreationIsBoundedAndRefusesLateCreation()
+    {
+        using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken);
+        ManualTimeProvider time = new();
+        TaskCompletionSource entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<bool> creation = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        ManagedStartDeadline deadline = new(Timeout.InfiniteTimeSpan, caller.Token, timeProvider: time);
+        Task<ManagedProcessStartResult> start = deadline.RunAsync<ManagedProcessStartResult>(async () =>
+        {
+            entered.SetResult();
+            await release.Task;
+            creation.SetResult(deadline.TryBeginCreation());
+            return new(ManagedProcessStartOutcome.ReadyTimeout, null);
+        },
+        static () => new(ManagedProcessStartOutcome.TerminationUnconfirmed, null),
+        caller.Token);
+        try
+        {
+            await entered.Task.WaitAsync(TestContext.Current.CancellationToken);
+            caller.Cancel();
+            await time.WaitForActiveTimerCountAsync(1).WaitAsync(TestContext.Current.CancellationToken);
+            time.Advance(3 * ManagedProcessTermination.DefaultWaitTimeout);
+
+            _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                async () => await start.WaitAsync(TestContext.Current.CancellationToken));
+            release.SetResult();
+            Assert.False(await creation.Task.WaitAsync(TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            _ = release.TrySetResult();
+        }
+    }
+
+    /// <summary>The existing ten-second contract leaves no allowance after both termination waits.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CleanupAtBothWaitLimitsRemainsUnconfirmedWithoutAnOverheadAllowance(bool callerCancellation)
+    {
+        using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken);
+        using CancellationTokenSource expiry = new();
+        ManualTimeProvider time = new();
+        TaskCompletionSource entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource exited = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        ManagedStartDeadline deadline = new(Timeout.InfiniteTimeSpan, caller.Token, expiry.Token, time);
+        Task<ManagedProcessStartResult> start = deadline.RunAsync<ManagedProcessStartResult>(async () =>
+        {
+            Assert.True(deadline.TryBeginCreation());
+            entered.SetResult();
+            await release.Task;
+            exited.SetResult();
+            return new(ManagedProcessStartOutcome.ReadyTimeout, null);
+        },
+        static () => new(ManagedProcessStartOutcome.TerminationUnconfirmed, null),
+        caller.Token);
+        try
+        {
+            await entered.Task.WaitAsync(TestContext.Current.CancellationToken);
+            CancellationTokenSource cancellation = callerCancellation ? caller : expiry;
+            cancellation.Cancel();
+            await time.WaitForActiveTimerCountAsync(1).WaitAsync(TestContext.Current.CancellationToken);
+            time.Advance(ManagedProcessTermination.DefaultWaitTimeout);
+            time.Advance(ManagedProcessTermination.DefaultWaitTimeout);
+
+            ManagedProcessStartResult result = await start.WaitAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(
+                new ManagedProcessStartResult(ManagedProcessStartOutcome.TerminationUnconfirmed, null), result);
+        }
+        finally
+        {
+            _ = release.TrySetResult();
+            await exited.Task.WaitAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    /// <summary>Confirmed cleanup before the bound preserves its terminal result for either cancellation source.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConfirmedCleanupBeforeLimitPreservesWorkerOutcome(bool callerCancellation)
+    {
+        using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken);
+        using CancellationTokenSource expiry = new();
+        ManualTimeProvider time = new();
+        TaskCompletionSource entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource exited = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        ManagedStartDeadline deadline = new(Timeout.InfiniteTimeSpan, caller.Token, expiry.Token, time);
+        Task<ManagedProcessStartResult> start = deadline.RunAsync<ManagedProcessStartResult>(async () =>
+        {
+            Assert.True(deadline.TryBeginCreation());
+            entered.SetResult();
+            await release.Task;
+            exited.SetResult();
+            return new(ManagedProcessStartOutcome.ReadyTimeout, null);
+        },
+        static () => new(ManagedProcessStartOutcome.TerminationUnconfirmed, null),
+        caller.Token);
+        try
+        {
+            await entered.Task.WaitAsync(TestContext.Current.CancellationToken);
+            CancellationTokenSource cancellation = callerCancellation ? caller : expiry;
+            cancellation.Cancel();
+            await time.WaitForActiveTimerCountAsync(1).WaitAsync(TestContext.Current.CancellationToken);
+            time.Advance(ManagedProcessTermination.DefaultWaitTimeout);
+            release.SetResult();
+
+            ManagedProcessStartResult result = await start.WaitAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(
+                new ManagedProcessStartResult(ManagedProcessStartOutcome.ReadyTimeout, null), result);
+        }
+        finally
+        {
+            _ = release.TrySetResult();
+            await exited.Task.WaitAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
     /// <summary>A timed-out pre-creation start releases its lease before fallback starts.</summary>
     [Fact]
     public async Task PreCreationTimeoutReleasesLeaseBeforeImmediateRollback()
