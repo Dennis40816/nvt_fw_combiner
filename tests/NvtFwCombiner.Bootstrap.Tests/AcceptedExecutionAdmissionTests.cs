@@ -141,7 +141,8 @@ public sealed class AcceptedExecutionAdmissionTests
             },
             host.ExternalEnvironment.IsCurrent,
             new SystemClock(),
-            (AbMergeAuthoringExperience)host.AbMergeAuthoring);
+            (AbMergeAuthoringExperience)host.AbMergeAuthoring,
+            new FileContentSnapshotInspector());
     }
 
     private static async Task<AcceptedGeneralRun> PrepareGeneralSessionAsync(

@@ -34,7 +34,8 @@ internal static class CompositionExecutionTestSupport
             acquireExternalProcessor,
             generationIsCurrent,
             new SystemClock(),
-            canonical.AbMergeAuthoring);
+            canonical.AbMergeAuthoring,
+            new FileContentSnapshotInspector());
     }
 
     internal static string FormatIssues(IEnumerable<CompositionIssue> issues)

@@ -19,10 +19,70 @@ internal sealed record ProcessorLeaseAdmission(
 
 /// <summary>
 /// Executes one exact accepted authoring session through the shared composition
-/// service without reopening an operator-selected input path.
+/// service using immutable accepted bytes after any required Build-start identity check.
 /// </summary>
 internal static class AcceptedSessionCompositionExecution
 {
+    /// <summary>
+    /// Reopens fixed-workflow selections for identity only before Build admission
+    /// (owner decisions 203 and 311). Execution still consumes accepted bytes.
+    /// </summary>
+    internal static async ValueTask VerifySelectedFilesAsync(
+        IReadOnlyList<InputArtifactBinding> bindings,
+        ISelectedFileContentInspector inspector,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(bindings);
+        ArgumentNullException.ThrowIfNull(inspector);
+        List<CompositionIssue> issues = [];
+        foreach (InputArtifactBinding binding in bindings)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            FileStamp acceptedStamp = binding.AcceptedContentStamp ??
+                throw new InvalidOperationException(
+                    $"Input binding '{binding.BindingId}' has no accepted content identity.");
+            try
+            {
+                SelectedFileContentInspection current = await inspector.InspectAsync(
+                        binding.ArtifactId,
+                        Math.Max(1, acceptedStamp.AcceptedLength),
+                        cancellationToken,
+                        SelectedFileContentInspectionMode.IdentityOnly)
+                    .ConfigureAwait(false);
+                if (current.FileStamp != acceptedStamp)
+                {
+                    issues.Add(new CompositionIssue(
+                        CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch,
+                        $"Artifact binding '{binding.BindingId}' no longer matches its accepted length and SHA-256; the run was not started.",
+                        binding.BindingId));
+                }
+            }
+            catch (Exception exception) when (
+                exception is SelectedFileSizeLimitExceededException or SelectedFileChangedDuringInspectionException)
+            {
+                issues.Add(new CompositionIssue(
+                    CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch,
+                    $"Artifact binding '{binding.BindingId}' changed length or content during verification; the run was not started.",
+                    binding.BindingId));
+            }
+            catch (Exception exception) when (
+                exception is IOException or UnauthorizedAccessException or
+                    System.Security.SecurityException or ArgumentException or NotSupportedException)
+            {
+                issues.Add(new CompositionIssue(
+                    CompositionPlanningIssueCodes.InputArtifactReadFailed,
+                    $"Unable to verify artifact binding '{binding.BindingId}' ({exception.GetType().Name}); the run was not started.",
+                    binding.BindingId));
+            }
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (issues.Count != 0)
+        {
+            throw new CompositionPreRunRefusalException(issues);
+        }
+    }
+
     /// <summary>
     /// Admits one accepted run at a single point before any destination is prepared (ADR 0072,
     /// 2026-09-26 amendment). It captures the immutable inputs, requires the catalog to still publish
