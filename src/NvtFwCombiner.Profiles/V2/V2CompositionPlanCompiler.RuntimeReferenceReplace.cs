@@ -5,7 +5,7 @@ namespace NvtFwCombiner.Profiles.V2;
 
 internal static partial class V2CompositionPlanCompiler
 {
-    private const string RuntimeReferenceBindingInvalid = "profile.v2.runtime-reference-replace.binding-invalid";
+    internal const string RuntimeReferenceBindingInvalid = "profile.v2.runtime-reference-replace.binding-invalid";
     private const string RuntimeReferenceMappingInvalid = "profile.v2.runtime-reference-replace.mapping-invalid";
     private const string RuntimeReferenceSourceOutOfBounds = "profile.v2.runtime-reference-replace.source-out-of-bounds";
     private const string RuntimeReferenceTargetOutOfBounds = "profile.v2.runtime-reference-replace.target-out-of-bounds";
@@ -80,7 +80,7 @@ internal static partial class V2CompositionPlanCompiler
             return V2CompositionPlanCompileResult.Failed(issues);
         }
 
-        CompositionOperation[] mappingOperations = LowerGeneralMappingOperations(request.Mappings);
+        CompositionOperation[] mappingOperations = V2GeneralRuleLowering.LowerGeneralMappingOperations(request.Mappings);
         RuntimeFirmwareVersionEditLowering firmwareVersionEdit = LowerRuntimeFirmwareVersionEdit(
             shape,
             resolvedMap,
@@ -149,9 +149,9 @@ internal static partial class V2CompositionPlanCompiler
         IReadOnlyList<CompiledValidationRequirement> placementValidations =
             request.PostbuildPolicy is { } placement
                 ?
-                CreateRulePlacementValidations(placement, referenceBinding.BindingId)
+                V2PostbuildPlacementRules.CreateRulePlacementValidations(placement, referenceBinding.BindingId)
                 : [];
-        IReadOnlyList<CompiledValidationRequirement> inputValidations = CreateRulePostbuildSourceValidations(request.PostbuildPolicy);
+        IReadOnlyList<CompiledValidationRequirement> inputValidations = V2PostbuildPlacementRules.CreateRulePostbuildSourceValidations(request.PostbuildPolicy);
         string[] processorWriteViewIds = shape.ProcessorOperation is null
             ? []
             :
@@ -340,7 +340,7 @@ internal static partial class V2CompositionPlanCompiler
                 operation.Kind == CompositionOperationKind.RunExternalProcessor));
     }
 
-    private static Dictionary<string, V2ExplicitMappingInputBinding> ValidateRuntimeReferenceReplaceBindings(
+    internal static Dictionary<string, V2ExplicitMappingInputBinding> ValidateRuntimeReferenceReplaceBindings(
         RuntimeReferenceReplaceProfileShape shape,
         V2RuntimeReferenceReplaceCompileRequest request,
         List<CompositionIssue> issues)
@@ -381,7 +381,7 @@ internal static partial class V2CompositionPlanCompiler
         return bindings;
     }
 
-    private static bool ValidateRuntimeReferenceReplaceMappings(
+    internal static bool ValidateRuntimeReferenceReplaceMappings(
         RuntimeReferenceReplaceProfileShape shape,
         long capacity,
         IReadOnlyList<FirmwareRegion> regions,
@@ -512,7 +512,7 @@ internal static partial class V2CompositionPlanCompiler
         return touchesTp;
     }
 
-    private sealed record RuntimeReferenceReplaceProfileShape(
+    internal sealed record RuntimeReferenceReplaceProfileShape(
         CompositionInputSlotDefinition ReferenceSlot,
         CompositionInputSlotDefinition SourceSlot,
         MutableCompositionProfileSpace Output,

@@ -65,7 +65,7 @@ public sealed partial class IcRuleInputGeometryTests
     [Fact]
     public void ExactCloneSourceKeepsExistingAddressSpaceContract()
     {
-        AddressSpace space = V2CompositionPlanCompiler.CreateRuleInputAddressSpace(
+        AddressSpace space = V2RuleInputGeometry.CreateRuleInputAddressSpace(
             Declaration("reject"), "input", 2, new SourceMark(1, 1), isCloneSource: true);
 
         Assert.Equal(2, space.Length);

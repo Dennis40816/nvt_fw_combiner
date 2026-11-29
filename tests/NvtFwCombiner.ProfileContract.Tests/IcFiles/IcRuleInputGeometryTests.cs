@@ -16,7 +16,7 @@ public sealed partial class IcRuleInputGeometryTests
     public void ExactSizeRejectsBothShortAndLongInput(long actualLength)
     {
         IcBindingException error = Assert.Throws<IcBindingException>(() =>
-            V2CompositionPlanCompiler.CreateRuleInputAddressSpace(Declaration("reject"), "input", actualLength, new SourceMark(1, 1)));
+            V2RuleInputGeometry.CreateRuleInputAddressSpace(Declaration("reject"), "input", actualLength, new SourceMark(1, 1)));
 
         Assert.Equal(IcFileErrorCode.InvalidField, error.Error.Code);
     }
@@ -133,7 +133,7 @@ public sealed partial class IcRuleInputGeometryTests
 
     private static AddressSpace Space(IcInput declaration, long actualLength)
     {
-        return V2CompositionPlanCompiler.CreateRuleInputAddressSpace(declaration, "input", actualLength, new SourceMark(1, 1));
+        return V2RuleInputGeometry.CreateRuleInputAddressSpace(declaration, "input", actualLength, new SourceMark(1, 1));
     }
 
     private static CompositionExecutionResult Execute(AddressSpace space, byte[] bytes)

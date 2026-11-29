@@ -77,7 +77,7 @@ internal static partial class IcRuleCompiler
             CompositionOperation[] mappings = [.. Operations.Where(operation => mappingIds.Contains(operation.OperationId))];
             bool truncates = selection.Plan.UserMappings.Any(mapping =>
                 selection.Layout.Inputs[mapping.Input].TooLong == "truncate-warning");
-            if (mappings.Length == 0 || !V2CompositionPlanCompiler.IsRulePostbuildPolicyValid(policy,
+            if (mappings.Length == 0 || !V2PostbuildPlacementRules.IsRulePostbuildPolicyValid(policy,
                 truncates, checked((int)count), Spaces[operation.TargetSpaceId].Length,
                 request.Inputs.ToDictionary(static input => input.BindingId, static input => input.Length, StringComparer.Ordinal),
                 mappings, [operation], within.Range))
@@ -85,8 +85,8 @@ internal static partial class IcRuleCompiler
                 throw Error(IcFileErrorCode.InvalidField, "placed-write.authority");
             }
 
-            Validations.AddRange(V2CompositionPlanCompiler.CreateRulePlacementValidations(policy, reference.BindingId));
-            Validations.AddRange(V2CompositionPlanCompiler.CreateRulePostbuildSourceValidations(policy));
+            Validations.AddRange(V2PostbuildPlacementRules.CreateRulePlacementValidations(policy, reference.BindingId));
+            Validations.AddRange(V2PostbuildPlacementRules.CreateRulePostbuildSourceValidations(policy));
         }
     }
 }

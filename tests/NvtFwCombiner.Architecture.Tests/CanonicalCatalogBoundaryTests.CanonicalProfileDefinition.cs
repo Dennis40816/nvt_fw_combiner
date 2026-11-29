@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace NvtFwCombiner.Architecture.Tests;
 
+/// <summary>Checks canonical profile definition and compiler ownership boundaries.</summary>
 public sealed partial class CanonicalCatalogBoundaryTests
 {
     /// <summary>The normalized profile aggregate and its semantic values are Domain-owned.</summary>
@@ -241,6 +242,14 @@ public sealed partial class CanonicalCatalogBoundaryTests
         string compilerSources = string.Join(
             Environment.NewLine,
             Directory.EnumerateFiles(compilerRoot, "V2CompositionPlanCompiler*.cs")
+                .Concat(
+                [
+                    Path.Combine(compilerRoot, "V2BankReferenceAdmission.cs"),
+                    Path.Combine(compilerRoot, "V2BankReferenceStages.cs"),
+                    Path.Combine(compilerRoot, "V2GeneralRuleLowering.cs"),
+                    Path.Combine(compilerRoot, "V2PostbuildPlacementRules.cs"),
+                    Path.Combine(compilerRoot, "V2RuleInputGeometry.cs"),
+                ])
                 .OrderBy(static path => path, StringComparer.Ordinal)
                 .Select(path => RemoveAdmittedCompilerIdentity(Path.GetFileName(path), File.ReadAllText(path))));
 

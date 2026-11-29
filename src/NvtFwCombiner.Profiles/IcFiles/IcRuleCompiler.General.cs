@@ -62,7 +62,7 @@ internal static partial class IcRuleCompiler
             {
                 V2LogicalOutputCompileRequest logical = new(new GeneralMergeOutputInitializer(capacity,
                     selection.Plan.Initial.Fill!.Value), bindings, request.Mappings);
-                plan = V2CompositionPlanCompiler.LowerRuleLogicalOutput(policy.Input, logical, issues);
+                plan = V2GeneralRuleLowering.LowerRuleLogicalOutput(policy.Input, logical, issues);
             }
             else
             {
@@ -70,7 +70,7 @@ internal static partial class IcRuleCompiler
                 FirmwareRegion[] regions = [.. selection.Layout.Regions.Values
                     .Where(static region => region.Origin == "map").Select(ProjectGeneralRegion)];
                 CompiledRegionAccessContract access = GeneralAccess(policy, regions);
-                plan = V2CompositionPlanCompiler.LowerRuleReferenceReplace(selection.Plan.Initial.Input!, policy.Input,
+                plan = V2GeneralRuleLowering.LowerRuleReferenceReplace(selection.Plan.Initial.Input!, policy.Input,
                     capacity, regions, access, new V2RuntimeReferenceReplaceCompileRequest(bindings, request.Mappings), issues);
             }
 

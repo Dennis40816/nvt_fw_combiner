@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Numerics;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.V2;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
@@ -33,6 +34,8 @@ internal sealed record IcRuleCompileRequest(
 internal sealed record IcCompiledRulePlan(CompositionPlan Plan, IcNaming Naming)
 {
     internal ImmutableArray<CompiledValidationRequirement> Validations { get; init; } = [];
+    internal ImmutableArray<FirmwareArtifactPayload> CapturedReferences { get; init; } = [];
+    internal ImmutableDictionary<string, ImmutableArray<CompiledValidationRequirement>> BankValidations { get; init; } = [];
 }
 
 internal static partial class IcRuleCompiler
@@ -102,7 +105,7 @@ internal static partial class IcRuleCompiler
                     throw Error(IcFileErrorCode.DanglingReference, input.SlotId);
                 }
 
-                Spaces.Add(input.BindingId, V2CompositionPlanCompiler.CreateRuleInputAddressSpace(
+                Spaces.Add(input.BindingId, V2RuleInputGeometry.CreateRuleInputAddressSpace(
                     declaration, input.BindingId, input.Length, selection.Plan.Mark,
                     isCloneSource: selection.Plan.Initial.Kind == IcInitialKind.Clone &&
                         StringComparer.Ordinal.Equals(selection.Plan.Initial.Input, input.SlotId)));

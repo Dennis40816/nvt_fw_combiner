@@ -1,6 +1,7 @@
-using System.Buffers.Binary;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using static NvtFwCombiner.Profiles.V2.V2BankReferenceAdmission;
+using static NvtFwCombiner.Profiles.V2.V2BankReferenceStages;
 
 namespace NvtFwCombiner.Profiles.V2;
 
@@ -45,8 +46,8 @@ internal static partial class V2CompositionPlanCompiler
                 "Selected banks must share the same source bindings.");
             sharedSources = sources;
             long start = request.BankInstanceId == a.InstanceId ? a.BaseOffset : b.BaseOffset;
-            var localReference = new FirmwareArtifactPayload(reference.ArtifactId,
-                reference.Bytes.Slice(checked((int)start), checked((int)capacity)));
+            FirmwareArtifactPayload localReference = CaptureBankReference(reference,
+                new ByteRange(start, capacity), capacity, reference.ArtifactId);
             CompiledComposition local = CompileBankLocalReference(definition, topologyCount,
                 localCatalog, localReference, request);
             if (banks.Count == 0)
@@ -56,10 +57,7 @@ internal static partial class V2CompositionPlanCompiler
                     capacity, delta, topologyCount);
             }
 
-            RequireBankShape(local.Plan.OutputInitialization.Kind == ImageInitializationKind.Reference &&
-                local.Plan.OutputInitialization.Capacity == capacity && local.Plan.Initializations.Count == 1 &&
-                local.Plan.OrderedOperations.Count(static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor) == 1,
-                "Bank-local compilation must retain the existing single Replace/postbuild contract.");
+            ValidateV2LocalBankPlan(local.Plan, capacity);
             foreach (CompiledValidationRequirement validation in local.V2Details.Provenance.ValidationRequirements)
             {
                 RequireBankShape(validation is CompiledUniformInputRangeValidation or CompiledFirmwareConfigBackupVersionValidation or
@@ -71,65 +69,8 @@ internal static partial class V2CompositionPlanCompiler
                 new ByteRange(start, capacity), new FirmwareArtifactPayload($"ab-replace/{request.BankInstanceId}/reference", localReference.Bytes), local));
         }
 
-        const string output = "ab-replace/output";
-        var spaces = new Dictionary<string, AddressSpace>(StringComparer.Ordinal)
-        {
-            [reference.ArtifactId] = new(reference.ArtifactId, reference.LengthBytes, AddressSpaceMutability.Immutable),
-            [output] = new(output, reference.LengthBytes, AddressSpaceMutability.Mutable),
-        };
-        var initializations = new List<ImageInitialization> { ImageInitialization.Reference(output, reference.ArtifactId, reference.LengthBytes) };
-        var operations = new List<CompositionOperation>();
-        foreach (V2RuntimeReferenceBankReplaceBinding bank in banks)
-        {
-            spaces.Add(bank.Reference.ArtifactId, new AddressSpace(bank.Reference.ArtifactId, capacity, AddressSpaceMutability.Immutable));
-            spaces.Add(bank.WorkspaceId, new AddressSpace(bank.WorkspaceId, capacity, AddressSpaceMutability.Mutable));
-            initializations.Add(ImageInitialization.Blank(bank.WorkspaceId, capacity, 0));
-            foreach (AddressSpace space in bank.LocalComposition.Plan.AddressSpaces.Where(space =>
-                         space.Mutability == AddressSpaceMutability.Immutable && space.AddressSpaceId != reference.ArtifactId))
-            {
-                RequireBankShape(!space.AddressSpaceId.StartsWith("ab-replace/", StringComparison.Ordinal), "Input binding collides with a private bank workspace.");
-                _ = spaces.TryAdd(space.AddressSpaceId, space);
-            }
-
-            var wholeBank = new ByteRange(0, capacity);
-            operations.Add(CompositionOperation.CopyRange($"{bank.BankInstanceId}/seed", operations.Count,
-                bank.Reference.ArtifactId, wholeBank, bank.WorkspaceId, wholeBank, OverlapPolicy.Reject, "Clone only this bank's immutable Reference bytes."));
-            if (bank.BankInstanceId == b.InstanceId)
-            {
-                foreach (CompositionOperation transform in relocation)
-                {
-                    operations.Add(BankRelocation(transform, bank, operations.Count,
-                        ReadBankAddress(reference.Bytes, delta + transform.TargetRange.Start), restore: false));
-                }
-            }
-        }
-
-        foreach (V2RuntimeReferenceBankReplaceBinding bank in banks)
-        {
-            foreach (CompositionOperation operation in bank.LocalComposition.Plan.OrderedOperations)
-            {
-                operations.Add(RebindBankOperation(operation, bank, operations.Count));
-            }
-
-            if (bank.BankInstanceId == b.InstanceId)
-            {
-                foreach (CompositionOperation transform in relocation)
-                {
-                    operations.Add(BankRelocation(transform, bank, operations.Count,
-                        ReadBankAddress(reference.Bytes, transform.TargetRange.Start), restore: true));
-                }
-            }
-
-            operations.Add(CompositionOperation.CopyRange($"{bank.BankInstanceId}/publish", operations.Count,
-                bank.WorkspaceId, new ByteRange(0, capacity), output, bank.OutputRange, OverlapPolicy.Reject,
-                "Copy the selected processed bank into the immutable AB Reference clone."));
-        }
-
-        var issues = new List<CompositionIssue>();
-        ValidateOperationOverlaps(operations, issues);
-        RequireBankShape(issues.Count == 0, string.Join("; ", issues.Select(static issue => issue.Message)));
         return new V2RuntimeReferenceBankReplacePlan(abLayout, reference, definition,
-            new CompositionPlan(initializations, output, spaces.Values, operations), banks);
+            AssembleBankReferencePlan(reference, [.. banks.Select(ToPlanBank)], capacity, delta, relocation), banks);
     }
 
     /// <summary>Read-only structural verification shared by detection and execution; no replacement plan is created.</summary>
@@ -193,15 +134,11 @@ internal static partial class V2CompositionPlanCompiler
             sharedSources = sources;
             long bankStart = request.BankInstanceId == "a-bank" ? a.Range.Start : b.Range.Start;
             long localStart = checked(bankStart + definition.LocalBankRange.Start);
-            var localReference = new FirmwareArtifactPayload(reference.ArtifactId,
-                reference.Bytes.Slice(checked((int)localStart), checked((int)definition.LocalBankRange.Length)));
+            FirmwareArtifactPayload localReference = CaptureBankReference(reference,
+                new ByteRange(localStart, definition.LocalBankRange.Length), definition.LocalBankRange.Length, reference.ArtifactId);
             CompiledComposition local = CompileBankLocalReference(definition, topologyCount,
                 localCatalog, localReference, request);
-            RequireBankShape(local.Plan.OutputInitialization.Kind == ImageInitializationKind.Reference &&
-                local.Plan.OutputInitialization.Capacity == definition.Local.CapacityBytes &&
-                local.Plan.Initializations.Count == 1 &&
-                local.Plan.OrderedOperations.Count(static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor) == 1,
-                "Partial bank-local compilation must retain the existing single Replace/postbuild contract.");
+            ValidateV2LocalBankPlan(local.Plan, definition.Local.CapacityBytes);
             RequireBankShape(local.Plan.OrderedOperations.Single(static operation =>
                     operation.Kind == CompositionOperationKind.RunExternalProcessor).TargetRange == processorView,
                 "Partial bank-local processor staging view changed from its trusted map.");
@@ -219,71 +156,9 @@ internal static partial class V2CompositionPlanCompiler
                 new FirmwareArtifactPayload($"ab-replace/{request.BankInstanceId}/reference", localReference.Bytes), local));
         }
 
-        const string output = "ab-replace/output";
-        var spaces = new Dictionary<string, AddressSpace>(StringComparer.Ordinal)
-        {
-            [reference.ArtifactId] = new(reference.ArtifactId, reference.LengthBytes, AddressSpaceMutability.Immutable),
-            [output] = new(output, reference.LengthBytes, AddressSpaceMutability.Mutable),
-        };
-        var initializations = new List<ImageInitialization> { ImageInitialization.Reference(output, reference.ArtifactId,
-            reference.LengthBytes) };
-        var operations = new List<CompositionOperation>();
-        foreach (V2RuntimeReferenceBankReplaceBinding bank in banks)
-        {
-            spaces.Add(bank.Reference.ArtifactId, new AddressSpace(bank.Reference.ArtifactId,
-                definition.Local.CapacityBytes, AddressSpaceMutability.Immutable));
-            spaces.Add(bank.WorkspaceId, new AddressSpace(bank.WorkspaceId,
-                definition.Local.CapacityBytes, AddressSpaceMutability.Mutable));
-            initializations.Add(ImageInitialization.Blank(bank.WorkspaceId, definition.Local.CapacityBytes, 0));
-            foreach (AddressSpace space in bank.LocalComposition.Plan.AddressSpaces.Where(space =>
-                         space.Mutability == AddressSpaceMutability.Immutable && space.AddressSpaceId != reference.ArtifactId))
-            {
-                RequireBankShape(!space.AddressSpaceId.StartsWith("ab-replace/", StringComparison.Ordinal),
-                    "Input binding collides with a private bank workspace.");
-                _ = spaces.TryAdd(space.AddressSpaceId, space);
-            }
-            var localRange = new ByteRange(0, definition.Local.CapacityBytes);
-            operations.Add(CompositionOperation.CopyRange($"{bank.BankInstanceId}/seed", operations.Count,
-                bank.Reference.ArtifactId, localRange, bank.WorkspaceId, localRange,
-                OverlapPolicy.Reject, "Clone only this bank's immutable local Reference slice."));
-            if (bank.BankInstanceId == "b-bank")
-            {
-                foreach (ByteRange field in headerAddressFields)
-                {
-                    ScalarTransformAddendSource canonicalSource = diff.ScalarTransform!.AddendSource;
-                    operations.Add(PartialHeaderRelocation(bank, operations.Count, field.Start, delta,
-                        ReadBankAddress(reference.Bytes, checked(delta + field.Start)),
-                        ScalarTransformAddendSource.RegionInstanceDelta(
-                            canonicalSource.TargetRegionInstanceId!, canonicalSource.SourceRegionInstanceId!)));
-                }
-                operations.Add(BankRelocation(diff, bank, operations.Count,
-                    ReadBankAddress(reference.Bytes, checked(delta + diff.TargetRange.Start)), restore: false));
-            }
-        }
-        foreach (V2RuntimeReferenceBankReplaceBinding bank in banks)
-        {
-            foreach (CompositionOperation operation in bank.LocalComposition.Plan.OrderedOperations)
-            {
-                operations.Add(RebindBankOperation(operation, bank, operations.Count));
-            }
-            if (bank.BankInstanceId == "b-bank")
-            {
-                operations.Add(BankRelocation(diff, bank, operations.Count,
-                    ReadBankAddress(reference.Bytes, diff.TargetRange.Start), restore: true));
-            }
-            operations.Add(CompositionOperation.CopyRange($"{bank.BankInstanceId}/publish", operations.Count,
-                bank.WorkspaceId, new ByteRange(0, definition.Local.CapacityBytes), output, bank.OutputRange,
-                OverlapPolicy.Reject, "Publish only the selected local slice; retain the rest of each AB bank."));
-        }
-        if (banks.Any(static bank => bank.BankInstanceId == "b-bank"))
-        {
-            operations.Add(PartialAbFinalization(finalizer, output, operations.Count));
-        }
-        var issues = new List<CompositionIssue>();
-        ValidateOperationOverlaps(operations, issues);
-        RequireBankShape(issues.Count == 0, string.Join("; ", issues.Select(static issue => issue.Message)));
         return new V2RuntimeReferenceBankReplacePlan(abLayout, reference, definition,
-            new CompositionPlan(initializations, output, spaces.Values, operations), banks);
+            AssemblePartialBankReferencePlan(reference, [.. banks.Select(ToPlanBank)],
+                definition.Local.CapacityBytes, delta, diff, finalizer, headerAddressFields), banks);
     }
 
     private static CompiledComposition CompileBankLocalReference(BankReferenceReplaceDefinition definition,
@@ -377,22 +252,7 @@ internal static partial class V2CompositionPlanCompiler
         CompositionOperation finalizer = abLayout.Plan.OrderedOperations.Single(static operation =>
             operation.Kind == CompositionOperationKind.RunExternalProcessor);
         ExternalProcessorInvocation invocation = finalizer.ExternalProcessorInvocation!;
-        RequireBankShape(invocation.ToolBindingId == "legacy-combiner-1.13.0" &&
-            invocation.ProcessorId == (delta == 0x40000 ? "nfc-nt51950-ab-merge-combiner-v1" :
-                "nfc-nt51951-ab-merge-combiner-v1") &&
-            finalizer.TargetRange == new ByteRange(0, map.CapacityBytes) &&
-            invocation.AllowedWriteRanges.SequenceEqual(
-            [
-                new ByteRange(checked(delta + 0xA100), sizeof(uint)),
-                new ByteRange(checked(delta + 0xA110), sizeof(uint)),
-                new ByteRange(checked(delta + 0xA130), sizeof(uint)),
-            ]) &&
-            invocation.StagedArtifactBindings.Select(static binding =>
-                (binding.ArtifactId, binding.SourceRange)).SequenceEqual(
-            [
-                ("a-bank", new ByteRange(0, delta)),
-                ("b-bank", new ByteRange(delta, delta)),
-            ]), "Partial AB finalizer lost its exact three-word B Header authority.");
+        ValidatePartialBankFinalizer(finalizer, delta, map.CapacityBytes);
         ByteRange[] headerAddressFields = [.. invocation.AllowedWriteRanges.Take(2)
             .Select(range => new ByteRange(checked(range.Start - delta), range.Length))];
         RequireBankShape(localMap.Regions.Any(static region => region.RegionId == "fw-config-source" &&
@@ -403,31 +263,7 @@ internal static partial class V2CompositionPlanCompiler
         ByteRange processorView = localMap.Regions.Single(static region => region.RegionId == "flash-image").Range;
         RequireBankShape(processorView.Start == 0 && processorView.EndExclusive <= definition.LocalBankRange.Length,
             "Partial AB processor staging view exceeds its local Reference slice.");
-        foreach (long field in headerAddressFields.Select(static range => range.Start).Append(diff.TargetRange.Start))
-        {
-            uint expected = ReadBankAddress(reference.Bytes, field);
-            uint actual = ReadBankAddress(reference.Bytes, checked(delta + field));
-            RequireBankShape(actual >= delta && actual - delta == expected,
-                $"AB address mismatch: field=0x{field:X}, B=0x{actual:X}, recovered={(actual >= delta ? $"0x{actual - delta:X}" : "underflow")}, expected A=0x{expected:X}.");
-        }
-        foreach (long bankBase in new[] { 0L, delta })
-        {
-            RequireBankShape(ReadBankAddress(reference.Bytes, checked(bankBase + 0xA038)) == 0x22200,
-                $"AB FWConfig source mismatch: bank=0x{bankBase:X}; expected 0x22200.");
-            foreach (ByteRange field in headerAddressFields)
-            {
-                uint start = ReadBankAddress(reference.Bytes, checked(bankBase + field.Start));
-                uint sizeCode = ReadBankAddress(reference.Bytes, checked(bankBase + field.Start + 8));
-                long localStart = checked(start - bankBase);
-                RequireBankShape(localStart >= processorView.Start && checked(localStart + sizeCode + 1L) <=
-                    processorView.EndExclusive,
-                    $"AB section exceeds the native processor staging view: bank=0x{bankBase:X}, field=0x{field.Start:X}.");
-                if (field == headerAddressFields[1])
-                {
-                    ValidateDlmOverlayDescriptor(localStart, processorView.EndExclusive, bankBase);
-                }
-            }
-        }
+        ValidatePartialBankReference(reference, delta, headerAddressFields, diff.TargetRange, processorView);
         return (map, a, b, delta, diff, finalizer, headerAddressFields, processorView);
     }
 
@@ -511,101 +347,33 @@ internal static partial class V2CompositionPlanCompiler
             FirmwareTpFlashHeaderFieldSemantics semantic = typed.FieldSemantics.Single(field => field.FieldId == addressField.FieldId);
             RequireBankShape(semantic.Role == TpFlashHeaderFieldRole.TpBinStartAddress,
                 "Relocation must target a canonical TP BIN address field.");
-            ulong expected = ReadBankAddress(reference.Bytes, operation.TargetRange.Start);
-            ulong actual = ReadBankAddress(reference.Bytes, checked(delta + operation.TargetRange.Start));
-            string recovered = actual >= (ulong)delta ? $"0x{actual - (ulong)delta:X}" : "underflow";
-            RequireBankShape(expected < (ulong)capacity && actual >= (ulong)delta && actual - (ulong)delta == expected,
-                $"AB address mismatch: {addressField.FieldId}, B=0x{actual:X}, bank offset=0x{delta:X}, recovered={recovered}, expected A=0x{expected:X}.");
             FirmwareTpFlashHeaderFieldSemantics sizeSemantic = typed.FieldSemantics.Single(field =>
                 field.Subject == semantic.Subject && field.Role == TpFlashHeaderFieldRole.Size);
             FirmwareMetadataField size = header.Fields.Single(field => field.FieldId == sizeSemantic.FieldId);
-            foreach (long bankBase in new[] { 0L, delta })
-            {
-                ReadOnlySpan<byte> fieldBytes = reference.Bytes.Slice(checked((int)(bankBase + headerStart + size.Range.Start)), size.WidthBytes);
-                ulong sizeCode = size.WidthBytes switch
-                {
-                    2 => BinaryPrimitives.ReadUInt16LittleEndian(fieldBytes),
-                    4 => BinaryPrimitives.ReadUInt32LittleEndian(fieldBytes),
-                    _ => throw new ArgumentException("Unsupported TP section-size width."),
-                };
-                // DIFF has its own count-dependent envelope, checked before calling the native processor below.
-                RequireBankShape(semantic.Subject == TpFlashHeaderFieldSubject.DlmDifference || expected + sizeCode + 1 <= (ulong)capacity,
-                    $"AB section out of bounds: {semantic.Subject}, bank=0x{bankBase:X}, start=0x{expected:X}, size code=0x{sizeCode:X}.");
-                if (semantic.Subject == TpFlashHeaderFieldSubject.Dlm)
-                {
-                    ValidateDlmOverlayDescriptor(checked((long)expected), capacity, bankBase);
-                }
-            }
+            ValidateBankAddress(reference, addressField.FieldId, semantic.Subject, operation.TargetRange,
+                new ByteRange(checked(headerStart + size.Range.Start), size.WidthBytes), capacity, delta);
         }
-    }
-
-    private static void ValidateDlmOverlayDescriptor(long localStart, long processorViewEnd, long bankBase)
-    {
-        RequireBankShape(checked(localStart + 16) <= processorViewEnd,
-            $"AB DLM overlay descriptor exceeds the native processor staging view: bank=0x{bankBase:X}.");
-    }
-
-    private static uint ReadBankAddress(ReadOnlySpan<byte> bytes, long offset)
-    {
-        return BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(checked((int)offset), sizeof(uint)));
     }
 
     private static void ValidateBankNativeInputs(FirmwareImageMap abMap, FirmwareImageMap localMap,
         FirmwareArtifactPayload reference, ByteRange diffAddressField, long capacity, long delta, int topologyCount)
     {
-        long tpStart = abMap.Regions.Single(static region => region.RegionId == "tpa-code").Range.Start;
-        ByteRange source = localMap.Regions.Single(static region => region.RegionId == "fw-config-source").Range;
-        FirmwareRegion? fixedBackup = localMap.Regions.SingleOrDefault(static region => region.RegionId == "fw-config-backup");
-        // Closed 1.13 compatibility preconditions, not a generic metadata resolver.
-        // Recovered Combiner.c:1395-1423,1495,1515-1526 read the count/pointer and copy a full 4KiB page.
-        // The two reader offsets below are relative to the trusted canonical TP region.
-        // A new family/profile/tool contract requires a separately admitted implementation.
-        const long pageLength = 0x1000;
-        RequireBankShape(topologyCount is >= 1 and <= 8 && checked(source.Start + pageLength) <= capacity,
-            "Canonical FWConfig source envelope or selected topology is invalid.");
-        ByteRange? crcEnvelope = localMap.Regions.SingleOrDefault(static region =>
-            region.RegionId == "header-dlm-crc-7128-7144")?.Range;
-        RequireBankShape(topologyCount == 1 ||
-            (crcEnvelope is not null && crcEnvelope.Value.Start == 0x7128 &&
-             crcEnvelope.Value.Length >= checked((topologyCount - 1) * sizeof(uint))),
-            "Canonical Cascade DIFF CRC envelope is invalid.");
-        ByteRange? dynamicDiff = localMap.Regions.SingleOrDefault(static region => region.RegionId == "diff-ctrlram")?.Range;
-        ByteRange? dynamicTail = localMap.Regions.SingleOrDefault(static region =>
-            region.RegionId == "dynamic-diffdlm-layout-authority-tail")?.Range;
-        foreach (long bankBase in new[] { 0L, delta })
-        {
-            byte count = reference.Bytes[checked((int)(bankBase + tpStart + 0x2B))];
-            RequireBankShape(count == topologyCount,
-                $"AB native IC count mismatch: bank=0x{bankBase:X}, read={count}, expected={topologyCount}.");
-            uint pointer = ReadBankAddress(reference.Bytes, checked(bankBase + tpStart + 0x38));
-            RequireBankShape(pointer == source.Start && checked(pointer + pageLength) <= capacity,
-                $"AB FWConfig source mismatch: bank=0x{bankBase:X}, read=0x{pointer:X}, expected=0x{source.Start:X}, length=0x{pageLength:X}.");
-            long diffStart = checked(ReadBankAddress(reference.Bytes, bankBase + diffAddressField.Start) - bankBase);
-            ushort diffSizeCode = BinaryPrimitives.ReadUInt16LittleEndian(reference.Bytes.Slice(
-                checked((int)(bankBase + 0x7120)), sizeof(ushort)));
-            long diffStride = checked((long)diffSizeCode + 1);
-            long diffEnd = diffStart + (diffStride * (count - 1));
-            RequireBankShape(diffStart >= 0 && diffEnd <= capacity &&
-                (count == 1 || (diffStride == 0x1400 && dynamicDiff is not null &&
-                    diffStart == dynamicDiff.Value.Start && diffEnd <= dynamicDiff.Value.EndExclusive)),
-                $"AB DIFF envelope mismatch: bank=0x{bankBase:X}, start=0x{diffStart:X}, stride=0x{diffStride:X}, count={count}.");
-            long destination = checked(((diffEnd / pageLength) + 1) * pageLength);
-            long destinationEnd = checked(destination + pageLength);
-            bool allowed = count == 1
-                ? fixedBackup is not null && fixedBackup.Range.Start == destination && fixedBackup.Range.Length == pageLength
-                : dynamicDiff is not null && dynamicTail is not null &&
-                  destination >= dynamicDiff.Value.Start && destinationEnd <= dynamicTail.Value.EndExclusive &&
-                  dynamicDiff.Value.EndExclusive == dynamicTail.Value.Start;
-            RequireBankShape(allowed && destinationEnd <= capacity,
-                $"AB Backup destination mismatch: bank=0x{bankBase:X}, derived=0x{destination:X}, length=0x{pageLength:X}.");
-        }
+        V2BankReferenceAdmission.ValidateBankNativeInputs(abMap.Regions.Single(static region => region.RegionId == "tpa-code").Range.Start,
+            localMap.Regions.ToDictionary(static region => region.RegionId, static region => region.Range, StringComparer.Ordinal),
+            reference, diffAddressField, capacity, delta, topologyCount);
     }
 
-    private static void RequireBankShape(bool condition, string message)
+    private static void ValidateV2LocalBankPlan(CompositionPlan plan, long capacity)
     {
-        if (!condition)
-        {
-            throw new ArgumentException(message);
-        }
+        ValidateLocalBankPlan(plan, capacity);
+        RequireBankShape(plan.Initializations.Count == 1 && plan.OrderedOperations.All(static operation =>
+            operation.Kind is CompositionOperationKind.ReplaceRange or CompositionOperationKind.PatchScalar or
+                CompositionOperationKind.RunExternalProcessor), "Unsupported V2 bank-local Replace/postbuild shape.");
+    }
+
+    private static BankReferencePlanBinding ToPlanBank(V2RuntimeReferenceBankReplaceBinding bank)
+    {
+        return new BankReferencePlanBinding(bank.BankInstanceId, bank.WorkspaceId,
+            bank.OutputRange, bank.Reference, bank.LocalComposition.Plan);
     }
 }

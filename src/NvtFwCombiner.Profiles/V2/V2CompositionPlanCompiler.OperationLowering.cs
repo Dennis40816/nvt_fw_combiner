@@ -238,7 +238,7 @@ internal static partial class V2CompositionPlanCompiler
             };
     }
 
-    private static void ValidateOperationOverlaps(
+    internal static void ValidateOperationOverlaps(
         IReadOnlyList<CompositionOperation> operations,
         List<CompositionIssue> issues)
     {

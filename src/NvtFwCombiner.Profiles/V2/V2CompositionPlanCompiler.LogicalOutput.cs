@@ -58,7 +58,7 @@ internal static partial class V2CompositionPlanCompiler
                 request.OutputInitializer.Capacity,
                 AddressSpaceMutability.Mutable),
         ];
-        CompositionOperation[] operations = LowerGeneralMappingOperations(request.Mappings);
+        CompositionOperation[] operations = V2GeneralRuleLowering.LowerGeneralMappingOperations(request.Mappings);
         ValidateOperationOverlaps(operations, issues);
         if (issues.Count != 0)
         {
@@ -96,7 +96,7 @@ internal static partial class V2CompositionPlanCompiler
             (CompiledBoundedInputLengthRequirement)slot.LengthRequirement);
     }
 
-    private static void ValidateLogicalRequest(
+    internal static void ValidateLogicalRequest(
         string sourceSlotId,
         string outputSpaceId,
         V2LogicalOutputCompileRequest request,

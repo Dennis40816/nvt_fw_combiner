@@ -89,7 +89,9 @@ public sealed partial class IcRuleRouteComparisonTests
             if (invocation.ProtocolPlan is not { } protocol)
             {
                 return new IcRuleRouteComparisonResult("BLOCKED", false,
-                    "existing AB processor has no resolved typed host protocol; command arguments were inspected but complete processor comparison requires host resolution");
+                    $"canonical host {host.ProcessorId} uses manifest InputMode={host.InputMode} with ProtocolPlan=null; " +
+                    "ExternalProcessorRouter dispatches this to ExternalCombinerProcessor, not a typed protocol compiler; " +
+                    "declared command inspected, but no existing typed host protocol can be supplied without a new protocol contract");
             }
 
             processors.Add(step.Run!, new IcResolvedProcessor(invocation.ProcessorId, invocation.ToolBindingId,
@@ -112,10 +114,11 @@ public sealed partial class IcRuleRouteComparisonTests
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)candidate).Value;
         ImmutableArray<PlanDifference> differences = [.. commandDifferences,
             .. NeutralPlanComparison.Compare(existing.Plan, compiled.Plan),
+            .. CompareNeutralExecution(existing.Plan, compiled.Plan),
             .. NeutralPlanComparison.CompareNaming(existing.V2Details.OutputNamingRequirement.FileNameTemplate,
                 existing.V2Details.OutputNamingRequirement.AllowOverride, compiled.Naming.Template, !compiled.Naming.Locked)];
         return new IcRuleRouteComparisonResult(differences.IsEmpty ? "PASS" : "DIFF", true,
-            differences.IsEmpty ? "AB operation/address-space, naming and host argument contracts equal; no firmware execution" :
+            differences.IsEmpty ? "AB operation/address-space, naming and host argument contracts equal; complete synthetic output bytes compared when no external processor exists" :
                 string.Join("; ", differences.Select(static difference =>
                     $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")));
     }

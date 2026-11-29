@@ -172,8 +172,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output)
     {
         if (!rule.Layout.Banks.IsEmpty)
         {
-            return new IcRuleRouteComparisonResult("BLOCKED", false,
-                "bank-processing requires captured reference bytes, exact trusted bank-local parents and V2 normalization/finalization admission; this fixture supplies lengths only");
+            return CompareBankReplace(catalog, identity, rule);
         }
 
         IcStep[] integritySteps = [.. rule.Plan.Pre.Concat(rule.Plan.Steps).Concat(rule.Plan.Post)

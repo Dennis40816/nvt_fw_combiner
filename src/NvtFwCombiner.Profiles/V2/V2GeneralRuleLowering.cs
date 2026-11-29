@@ -2,10 +2,11 @@
 
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using static NvtFwCombiner.Profiles.V2.V2CompositionPlanCompiler;
 
 namespace NvtFwCombiner.Profiles.V2;
 
-internal static partial class V2CompositionPlanCompiler
+internal static class V2GeneralRuleLowering
 {
     // A second declaration producer enters the existing General stages, without
     // fabricating a trusted bundle, resolved-map provenance or runtime admission.
@@ -82,7 +83,7 @@ internal static partial class V2CompositionPlanCompiler
             new CompiledNoInputNormalization());
     }
 
-    private static CompositionOperation[] LowerGeneralMappingOperations(IEnumerable<ExplicitMapping> mappings)
+    internal static CompositionOperation[] LowerGeneralMappingOperations(IEnumerable<ExplicitMapping> mappings)
     {
         return [.. mappings.Select(static mapping => mapping.OperationKind switch
         {

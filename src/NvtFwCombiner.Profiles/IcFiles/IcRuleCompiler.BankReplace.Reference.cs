@@ -1,0 +1,333 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+
+using System.Collections.Immutable;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.V2;
+using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
+
+namespace NvtFwCombiner.Profiles.IcFiles;
+
+internal static partial class IcRuleCompiler
+{
+    private static void AdmitBankReplaceSteps(IcRuleSelection selection)
+    {
+        IcBankProcessing[] a = [.. selection.Layout.BankProcessing.Where(static item => item.Bank == "a-bank")];
+        IcBankProcessing[] b = [.. selection.Layout.BankProcessing.Where(static item => item.Bank == "b-bank")];
+        if (selection.Layout.BankProcessing.Length != 2 || a is not [IcBankProcessing first] ||
+            b is not [IcBankProcessing second] || !first.AddressRebases.IsEmpty || first.Finalize is not null)
+        {
+            throw BankError(selection, IcFileErrorCode.MissingFact, "unique A/B bank-local declarations");
+        }
+
+        if (!selection.Plan.Steps.IsEmpty || (second.AddressRebases.All(static item => item.Restore) &&
+            (!selection.Plan.Pre.IsEmpty || !selection.Plan.Post.IsEmpty)))
+        {
+            throw BankError(selection, IcFileErrorCode.UnsupportedPlan, "undeclared bank outer operations");
+        }
+
+        if (second.AddressRebases.Any(static item => !item.Restore) &&
+            (selection.Plan.Pre is not [IcStep
+            {
+                Kind: IcStepKind.Initialize,
+                InitializeTargetSpace: "ab-combiner-work",
+                Initial: { Kind: IcInitialKind.Blank, Fill: 0 } initializer
+            } initial] ||
+             initializer.Length != new IcExtent(null, "ab-combiner-work-length", null) ||
+             initializer.Root is not null || initializer.SizeWithoutSource is not null ||
+             !selection.Layout.Extents.TryGetValue("ab-combiner-work-length", out long extent) || extent != selection.Layout.Size.Length ||
+             !IcRuleSelector.Matches(initial.When, selection.Facts, initial.Mark) ||
+             (second.Finalize is null && !selection.Plan.Post.IsEmpty)))
+        {
+            throw BankError(selection, IcFileErrorCode.UnsupportedPlan, "partial bank outer staging contract");
+        }
+    }
+
+    private static ImmutableArray<(IcAddressRebase Declaration, ByteRange LocalRange)> BankRebases(
+        IcRuleSelection selection, long localCapacity, IcRegion b)
+    {
+        IcBankProcessing[] declarations = [.. selection.Layout.BankProcessing.Where(static item => item.Bank == "b-bank")];
+        if (declarations is not [IcBankProcessing processing] || processing.AddressRebases.Length != 3)
+        {
+            throw BankError(selection, IcFileErrorCode.MissingFact, "three unique B-bank address rebases");
+        }
+
+        ImmutableArray<(IcAddressRebase Declaration, ByteRange LocalRange)>.Builder rebases =
+            ImmutableArray.CreateBuilder<(IcAddressRebase Declaration, ByteRange LocalRange)>();
+        HashSet<long> fields = [];
+        foreach (IcAddressRebase rebase in processing.AddressRebases)
+        {
+            IcAddressedRange stored = IcRuleRanges.Resolve(selection.Layout, rebase.StoredAt);
+            if (stored.Space != CompositionAddressSpaceIds.OutputImage || !b.Range.Contains(stored.Range) ||
+                stored.Range.Length != sizeof(uint) || rebase.ImageBase != b.Range.Start || rebase.LocalBase != 0 ||
+                !fields.Add(stored.Range.Start))
+            {
+                throw BankError(selection, IcFileErrorCode.InvalidField, "B-bank address rebase");
+            }
+
+            ByteRange localRange = new(checked(stored.Range.Start - b.Range.Start), stored.Range.Length);
+            if (localRange.EndExclusive > localCapacity)
+            {
+                throw BankError(selection, IcFileErrorCode.RegionOutsideParent, "bank-local prefix address field");
+            }
+
+            rebases.Add((rebase, localRange));
+        }
+
+        return rebases.ToImmutable();
+    }
+
+    private static void ValidateBankReplaceReference(IcRuleSelection selection, IcRuleSelection local,
+        FirmwareArtifactPayload reference, int count, Dictionary<string, IcRegion> views)
+    {
+        long capacity = local.Layout.Size.Length!.Value;
+        long delta = views["b-bank"].Range.Start;
+        ImmutableArray<(IcAddressRebase Declaration, ByteRange LocalRange)> rebases = BankRebases(selection, capacity, views["b-bank"]);
+        if (rebases.All(static item => item.Declaration.Restore))
+        {
+            (IcLocatedField header, ByteRange headerRange) = BankReplaceHeader(selection, views["a-bank"]);
+            (IcLocatedField bHeader, ByteRange bHeaderRange) = BankReplaceHeader(selection, views["b-bank"]);
+            if (bHeaderRange != new ByteRange(checked(delta + headerRange.Start), headerRange.Length))
+            {
+                throw BankError(selection, IcFileErrorCode.InvalidField, "bank Header relative locator");
+            }
+
+            long headerStart = headerRange.Start;
+            _ = ValidateRuleBankAddress(selection, reference, header, bHeader, headerStart, "ilm-start-address-in-bin", "ilm-size",
+                TpFlashHeaderFieldSubject.Ilm, capacity, delta, rebases);
+            _ = ValidateRuleBankAddress(selection, reference, header, bHeader, headerStart, "dlm-start-address-in-bin", "dlm-size",
+                TpFlashHeaderFieldSubject.Dlm, capacity, delta, rebases);
+            ByteRange diff = ValidateRuleBankAddress(selection, reference, header, bHeader, headerStart,
+                "dlm-diff-start-address-in-bin", "dlm-diff-size", TpFlashHeaderFieldSubject.DlmDifference, capacity, delta, rebases);
+            Dictionary<string, ByteRange> regions = local.Layout.Regions.Values.Where(static region => region.Origin == "map")
+                .ToDictionary(static region => region.Id, static region => region.Range, StringComparer.Ordinal);
+            if (regions.TryGetValue("header-dlm-crc-offset7128-offset7144", out ByteRange crc))
+            {
+                regions.Add("header-dlm-crc-7128-7144", crc);
+            }
+
+            if (!selection.Layout.Regions.TryGetValue("tpa-code", out IcRegion? tp) || !regions.ContainsKey("fw-config-source"))
+            {
+                throw BankError(selection, IcFileErrorCode.MissingFact, "bank-local native input regions");
+            }
+
+            V2BankReferenceAdmission.ValidateBankNativeInputs(tp.Range.Start, regions, reference, diff, capacity, delta, count);
+            return;
+        }
+
+        ByteRange[] restores = [.. rebases.Where(static item => item.Declaration.Restore).Select(static item => item.LocalRange)];
+        ByteRange[] fields = [.. rebases.Where(static item => !item.Declaration.Restore).Select(static item => item.LocalRange)];
+        if (restores is not [ByteRange diffField] || fields.Length != 2 ||
+            !local.Layout.Regions.TryGetValue("flash-image", out IcRegion? flash) ||
+            !local.Layout.Regions.TryGetValue("fw-config-source", out IcRegion? source) || source.Range != new ByteRange(0x22200, 0x780) ||
+            !local.Layout.Regions.TryGetValue("fw-config-backup", out IcRegion? backup) || backup.Range != new ByteRange(0x36000, 0x780) ||
+            flash.Range.Start != 0 || flash.Range.EndExclusive > capacity)
+        {
+            throw BankError(selection, IcFileErrorCode.UnsupportedPlan, "partial bank-local native contract");
+        }
+
+        V2BankReferenceAdmission.ValidatePartialBankReference(reference, delta, fields, diffField, flash.Range);
+        // Only the declared exact-marker envelope is admitted; scalar decoding remains Domain-owned.
+        ValidatePartialBankCount(selection, local, reference, views, count);
+    }
+
+    private static void ValidatePartialBankCount(IcRuleSelection selection, IcRuleSelection local,
+        FirmwareArtifactPayload reference, Dictionary<string, IcRegion> views, int expected)
+    {
+        IcLocatedField[] envelopes = [.. local.Layout.Fields.Where(static item =>
+            item.Resolved.Fields.Any(static field => field.Id == "chip-count"))];
+        if (expected is < 1 or > 2 || envelopes is not [IcLocatedField envelope] ||
+            envelope.Resolved.Kind != "structure" || envelope.Resolved.At is not IcLocator.Marker { Space: CompositionAddressSpaceIds.ReferenceBase, Match: "unique" } marker ||
+            marker.MatchCount is not null || !local.Layout.Regions.TryGetValue(marker.Within, out IcRegion? within))
+        {
+            throw BankError(selection, IcFileErrorCode.MissingFact, "unique declared partial native-count envelope");
+        }
+
+        IcAddressedRange search = IcRuleRanges.Resolve(local.Layout, marker.Search);
+        ByteRange result = new(checked(search.Range.Start + marker.Offset), marker.Length);
+        IcMetadataField[] fields = [.. envelope.Resolved.Fields.Where(static field => field.Id == "chip-count")];
+        if (search.Space != CompositionAddressSpaceIds.ReferenceBase || search.Range.Length != marker.Bytes.Length ||
+            !marker.Bytes.AsSpan().SequenceEqual(FirmwareNvtEndFlag.MarkerBytes) ||
+            marker.Offset != FirmwareNvtEndFlag.BackupStartOffsetFromMarker || marker.Length != 0x1000 ||
+            !within.Range.Contains(search.Range) || !within.Range.Contains(result) ||
+            fields is not [IcMetadataField { Kind: "scalar", At: IcLocator.Range location } field] ||
+            OptionalText(field.Declaration, "decoder") != "u8le")
+        {
+            throw BankError(selection, IcFileErrorCode.UnsupportedPlan, "partial native count requires an exact marker envelope and u8le field");
+        }
+
+        IcAddressedRange countLocation = IcRuleRanges.Resolve(local.Layout, location.Endpoint);
+        ByteRange countRange = countLocation.Range;
+        if (countLocation.Space != envelope.Id || countRange.Length != 1 || countRange.EndExclusive > result.Length)
+        {
+            throw BankError(selection, IcFileErrorCode.InvalidField, "partial native-count field");
+        }
+
+        FirmwareMetadataField decoder = new(field.Id, countRange.Start, 1,
+            FirmwareMetadataEncoding.UnsignedInteger, FirmwareMetadataByteOrder.LittleEndian);
+        foreach (IcRegion bank in views.Values)
+        {
+            int markerStart = checked((int)(bank.Range.Start + search.Range.Start));
+            int countStart = checked((int)(bank.Range.Start + result.Start + countRange.Start));
+            if (!reference.Bytes.Slice(markerStart, marker.Bytes.Length).SequenceEqual(marker.Bytes.AsSpan()) ||
+                !decoder.TryDecode(reference.Bytes.Slice(countStart, 1), out FirmwareMetadataValue? value) ||
+                value.UnsignedIntegerValue != (ulong)expected)
+            {
+                throw BankError(selection, IcFileErrorCode.InvalidCompilation, "partial native count or marker mismatch: " + bank.Id);
+            }
+        }
+    }
+
+    private static (IcLocatedField Header, ByteRange Range) BankReplaceHeader(IcRuleSelection selection, IcRegion bank)
+    {
+        IcLocatedField[] headers = [.. selection.Layout.Fields.Where(field =>
+            field.DefinitionId == "type-ab-tp-flash-header" && field.Resolved.Kind == "structure" &&
+            field.Resolved.At is IcLocator.Range { Endpoint.Space: CompositionAddressSpaceIds.ReferenceBase } locator &&
+            bank.Range.Contains(IcRuleRanges.Resolve(selection.Layout, locator.Endpoint).Range))];
+        return headers is [IcLocatedField { Resolved.At: IcLocator.Range range } header]
+            ? (header, IcRuleRanges.Resolve(selection.Layout, range.Endpoint).Range)
+            : throw BankError(selection, IcFileErrorCode.MissingFact, "unique declared reference TP Flash Header: " + bank.Id);
+    }
+
+    private static ByteRange BankReplaceHeaderField(IcRuleSelection selection, IcLocatedField header, string id)
+    {
+        IcMetadataField[] fields = [.. header.Resolved.Fields.Where(field => field.Id == id)];
+        if (fields is not [IcMetadataField { Kind: "scalar", At: IcLocator.Range locator } field])
+        {
+            throw BankError(selection, IcFileErrorCode.MissingFact, header.Id + "/" + id);
+        }
+
+        IcAddressedRange location = IcRuleRanges.Resolve(selection.Layout, locator.Endpoint);
+        return location.Space == header.Id && OptionalText(field.Declaration, "decoder") ==
+            (location.Range.Length == sizeof(uint) ? "u32le" : "u16le")
+            ? location.Range
+            : throw BankError(selection, IcFileErrorCode.InvalidField, "bank Header field address space/decoder: " + header.Id + "/" + id);
+    }
+
+    private static ByteRange ValidateRuleBankAddress(IcRuleSelection selection, FirmwareArtifactPayload reference,
+        IcLocatedField header, IcLocatedField bHeader, long start, string addressId, string sizeId, TpFlashHeaderFieldSubject subject,
+        long capacity, long delta, ImmutableArray<(IcAddressRebase Declaration, ByteRange LocalRange)> rebases)
+    {
+        ByteRange addressRange = BankReplaceHeaderField(selection, header, addressId);
+        ByteRange sizeRange = BankReplaceHeaderField(selection, header, sizeId);
+        if (BankReplaceHeaderField(selection, bHeader, addressId) != addressRange ||
+            BankReplaceHeaderField(selection, bHeader, sizeId) != sizeRange)
+        {
+            throw BankError(selection, IcFileErrorCode.InvalidField, "bank Header field layouts differ: " + addressId + "/" + sizeId);
+        }
+
+        IcLocator.Range locator = (IcLocator.Range)header.Resolved.At!;
+        long headerLength = IcRuleRanges.Resolve(selection.Layout, locator.Endpoint).Range.Length;
+        if (addressRange.EndExclusive > headerLength || sizeRange.EndExclusive > headerLength)
+        {
+            throw BankError(selection, IcFileErrorCode.InvalidField, "bank Header field outside declared structure");
+        }
+
+        addressRange = new ByteRange(checked(start + addressRange.Start), addressRange.Length);
+        sizeRange = new ByteRange(checked(start + sizeRange.Start), sizeRange.Length);
+        if (addressRange.Length != sizeof(uint) || sizeRange.EndExclusive > capacity || sizeRange.Length is not (2 or 4) ||
+            !rebases.Any(item => item.LocalRange == addressRange))
+        {
+            throw BankError(selection, IcFileErrorCode.InvalidField, addressId);
+        }
+
+        V2BankReferenceAdmission.ValidateBankAddress(reference, addressId, subject, addressRange, sizeRange, capacity, delta);
+        return addressRange;
+    }
+
+    private static CompositionPlan AssembleRuleBankReplace(IcRuleCatalog catalog, IcRuleSelection selection,
+        IcBankReplaceCompileRequest request, List<BankReferencePlanBinding> banks, Dictionary<string, IcRegion> views)
+    {
+        long capacity = banks[0].Reference.LengthBytes;
+        long delta = views["b-bank"].Range.Start;
+        ImmutableArray<(IcAddressRebase Declaration, ByteRange LocalRange)> rebases = BankRebases(selection, capacity, views["b-bank"]);
+        CompositionOperation[] relocation = [.. rebases.Select((item, index) => CompositionOperation.TransformScalar(
+            $"bank-address-{index}", index, "tp-b-work", item.LocalRange, "tp-b-work", item.LocalRange,
+            new ScalarTransform(ScalarTransformWidth.FourBytes, ScalarTransformByteOrder.LittleEndian,
+                delta, null, ScalarTransformOverflowPolicy.Reject,
+                ScalarTransformAddendSource.RegionInstanceDelta("a-bank", "b-bank")),
+            OverlapPolicy.ReplaceExisting, "Declared IC bank-local address rebase."))];
+        if (rebases.All(static item => item.Declaration.Restore))
+        {
+            return V2BankReferenceStages.AssembleBankReferencePlan(request.Reference, banks, capacity, delta, relocation);
+        }
+
+        CompositionOperation[] diff = [.. relocation.Where(operation => rebases.Any(item => item.Declaration.Restore && item.LocalRange == operation.TargetRange))];
+        if (diff is not [CompositionOperation only])
+        {
+            throw BankError(selection, IcFileErrorCode.InvalidField, "partial DIFF restore");
+        }
+
+        if (!banks.Any(static bank => bank.BankInstanceId == "b-bank"))
+        {
+            // The shared assembly never appends a finalizer for A-only. No command is synthesized.
+            return V2BankReferenceStages.AssembleBankReferencePlan(request.Reference, banks, capacity, delta, []);
+        }
+
+        IcBankProcessing b = selection.Layout.BankProcessing.First(static item => item.Bank == "b-bank");
+        if (b.Finalize is not { } finalize || !catalog.Invocations.TryGetValue(finalize, out IcInvocation? invocation) ||
+            invocation is not IcExternalInvocation declaration || !request.BaseRequest.Processors.TryGetValue(finalize, out IcResolvedProcessor? processor))
+        {
+            throw BankError(selection, IcFileErrorCode.MissingFact, "resolved typed AB finalizer");
+        }
+
+        AdmitRuleBankFinalizer(selection, declaration);
+
+        IcAddressedRange stage = IcRuleRanges.Resolve(selection.Layout, declaration.Stage);
+        ExternalProcessorInvocation resolved = new(processor.ProcessorId, processor.ToolBindingId,
+            declaration.MayRead.Select(endpoint => IcRuleRanges.Resolve(selection.Layout, endpoint).Range),
+            declaration.MayWrite.Select(endpoint => IcRuleRanges.Resolve(selection.Layout, endpoint).Range),
+            allowedWriteRangeSections: processor.WriteSections,
+            stagedArtifactBindings: declaration.Artifacts.Select(artifact => new ExternalProcessorStagedArtifactBinding(
+                artifact.Id, artifact.From.Space, IcRuleRanges.Resolve(selection.Layout, artifact.From).Range)),
+            outputAssertions: processor.Assertions, protocolPlan: processor.Protocol);
+        CompositionOperation finalizer = CompositionOperation.RunExternalProcessor(finalize, 0, stage.Space, stage.Range,
+            resolved, OverlapPolicy.ReplaceExisting, "Declared IC AB finalization.");
+        V2BankReferenceAdmission.ValidatePartialBankFinalizer(finalizer, delta, request.Reference.LengthBytes);
+        return V2BankReferenceStages.AssemblePartialBankReferencePlan(request.Reference, banks, capacity, delta, only,
+            finalizer, [.. rebases.Where(static item => !item.Declaration.Restore).Select(static item => item.LocalRange)]);
+    }
+
+    private static void AdmitRuleBankFinalizer(IcRuleSelection selection, IcExternalInvocation declaration)
+    {
+        IcAddressedRange stage = IcRuleRanges.Resolve(selection.Layout, declaration.Stage);
+        IcAddressedRange[] reads = [.. declaration.MayRead.Select(endpoint => IcRuleRanges.Resolve(selection.Layout, endpoint))];
+        IcAddressedRange[] writes = [.. declaration.MayWrite.Select(endpoint => IcRuleRanges.Resolve(selection.Layout, endpoint))];
+        if (!declaration.Pre.IsEmpty || declaration.Placement is not null || stage.Space != "ab-combiner-work" ||
+            stage.Range != new ByteRange(0, selection.Layout.Size.Length!.Value) || writes.Length != 3 ||
+            selection.Plan.Post.Length != writes.Length || reads.Any(read => read.Space != stage.Space || !stage.Range.Contains(read.Range)) ||
+            declaration.Artifacts.Length != selection.Layout.Banks.Length)
+        {
+            throw BankError(selection, IcFileErrorCode.UnsupportedPlan, "partial AB finalizer staging/write contract");
+        }
+
+        foreach (IcBank bank in selection.Layout.Banks)
+        {
+            IcToolArtifact[] artifacts = [.. declaration.Artifacts.Where(artifact => artifact.Id == bank.Id)];
+            if (artifacts is not [IcToolArtifact artifact] ||
+                IcRuleRanges.Resolve(selection.Layout, artifact.From) != new IcAddressedRange(
+                    CompositionAddressSpaceIds.OutputImage, selection.Layout.Regions[bank.Id].Range))
+            {
+                throw BankError(selection, IcFileErrorCode.InvalidField, "partial AB finalizer bank artifact: " + bank.Id);
+            }
+        }
+
+        for (int index = 0; index < writes.Length; index++)
+        {
+            IcStep step = selection.Plan.Post[index];
+            if (step.Kind != IcStepKind.Copy || step.From is null || step.To is null ||
+                step.Overlap != OverlapPolicy.ReplaceExisting || !IcRuleSelector.Matches(step.When, selection.Facts, step.Mark))
+            {
+                throw BankError(selection, IcFileErrorCode.UnsupportedPlan, "partial AB finalizer publication");
+            }
+
+            IcAddressedRange source = IcRuleRanges.Resolve(selection.Layout, step.From);
+            IcAddressedRange target = IcRuleRanges.Resolve(selection.Layout, step.To);
+            if (writes[index].Space != stage.Space || source != writes[index] ||
+                target.Space != CompositionAddressSpaceIds.OutputImage || target.Range != source.Range)
+            {
+                throw BankError(selection, IcFileErrorCode.InvalidField, "partial AB finalizer write range");
+            }
+        }
+    }
+}

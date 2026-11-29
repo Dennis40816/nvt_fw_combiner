@@ -4,7 +4,7 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Profiles.V2;
 
-internal static partial class V2CompositionPlanCompiler
+internal static class V2PostbuildPlacementRules
 {
     // Both declaration compilers use this owner before authority narrowing.
     // It admits an already count-resolved host policy; it never locates bytes.
