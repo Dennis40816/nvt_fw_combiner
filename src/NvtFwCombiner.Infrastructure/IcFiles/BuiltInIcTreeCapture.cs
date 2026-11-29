@@ -10,10 +10,11 @@ internal enum BuiltInIcTreeRefusalCode
 {
     MissingResource, ExtraResource, DuplicateName, CaseCollision, InvalidName,
     InvalidUtf8, FileTooLarge, TreeTooLarge, InvalidLock, HashMismatch,
-    InvalidReceipt, ReadFailure,
+    InvalidReceipt, ReadFailure, TreeDigestMismatch, UnsupportedLoaderVersion,
 }
 
-internal sealed record BuiltInIcTreeRefusal(BuiltInIcTreeRefusalCode Code, string Path);
+internal sealed record BuiltInIcTreeRefusal(
+    BuiltInIcTreeRefusalCode Code, string Path, string? Expected = null, string? Actual = null);
 
 internal sealed record BuiltInIcTreeCapture(
     IcTreeSourceIdentity Identity, ImmutableArray<IcFileSource> Files,
@@ -32,10 +33,14 @@ internal sealed record BuiltInIcTreeCapture(
 internal sealed record BuiltInIcTreeCaptureResult(
     BuiltInIcTreeCapture? Capture, BuiltInIcTreeRefusal? Refusal);
 
-internal sealed record BuiltInIcResourceAccess(Func<string[]> Names, Func<string, Stream?> Open);
+internal sealed record BuiltInIcResourceAccess(Func<string[]> Names, Func<string, Stream?> Open)
+{
+    internal Func<byte[], byte[]> HashTree { get; init; } = System.Security.Cryptography.SHA256.HashData;
+}
 
-internal sealed class BuiltInIcTreeCaptureException(BuiltInIcTreeRefusalCode code, string path)
+internal sealed class BuiltInIcTreeCaptureException(
+    BuiltInIcTreeRefusalCode code, string path, string? expected = null, string? actual = null)
     : Exception(code.ToString())
 {
-    internal BuiltInIcTreeRefusal Refusal { get; } = new(code, path);
+    internal BuiltInIcTreeRefusal Refusal { get; } = new(code, path, expected, actual);
 }

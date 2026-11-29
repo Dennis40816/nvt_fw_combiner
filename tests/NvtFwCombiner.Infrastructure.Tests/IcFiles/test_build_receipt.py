@@ -51,6 +51,7 @@ class BuildReceiptTests(unittest.TestCase):
         self.assertEqual(lf, self.generate())
         self.assertEqual(67, len(lf["Files"]))
         self.assertEqual(1, lf["SchemaVersion"])
+        self.assertEqual(build_receipt.loader_version(build_receipt.VERSION_CONFIG), lf["LoaderSemanticVersion"])
 
     def test_regeneration_into_a_new_output_is_byte_equal(self):
         self.generate()
@@ -116,19 +117,26 @@ class BuildReceiptTests(unittest.TestCase):
                 self.generate()
         self.assertFalse(self.output.exists())
 
-    def test_different_nonempty_loader_version_changes_h3_but_is_accepted_today(self):
-        original = self.generate()
-        config = self.write_version_config("unsupported-loader-version")
-        self.output = self.output.with_name("different-version.json")
+    def test_unsupported_nonempty_loader_version_is_refused_with_both_versions(self):
+        for version in ("0", "2", "unsupported-loader-version"):
+            with self.subTest(version=version):
+                config = self.write_version_config(version)
+                with mock.patch.object(build_receipt.ic_files, "__file__", str(config)):
+                    with self.assertRaises(build_receipt.ic_files.FormatError) as refusal:
+                        self.generate()
+                self.assertIn("expected '1'", str(refusal.exception))
+                self.assertIn(f"actual {version!r}", str(refusal.exception))
+                self.assertFalse(self.output.exists())
 
-        with mock.patch.object(build_receipt.ic_files, "__file__", str(config)):
-            actual = self.generate()
+    def test_tree_digest_matches_shared_csharp_vector_including_unicode_scalar_order(self):
+        vector = json.loads(Path(__file__).with_name("tree-digest-vector.json").read_text(encoding="utf-8"))
+        hashes = vector["Hashes"]
+        first = next(iter(hashes))
+        sources = {path: build_receipt.SimpleNamespace(uses=list(hashes)) for path in hashes}
 
-        self.assertEqual(original["Files"], actual["Files"])
-        self.assertNotEqual(original["TreeDigest"], actual["TreeDigest"])
-        self.assertEqual(original["UnitHashes"].keys(), actual["UnitHashes"].keys())
-        for identity, digest in original["UnitHashes"].items():
-            self.assertNotEqual(digest, actual["UnitHashes"][identity])
+        actual = build_receipt.ic_files.ic_unit_sha256(first, sources, hashes, vector["LoaderSemanticVersion"])
+
+        self.assertEqual(vector["Digest"], actual)
 
     def write_version_config(self, version):
         config = json.loads((REPOSITORY / "scripts/ic_files_refs.json").read_text(encoding="utf-8"))

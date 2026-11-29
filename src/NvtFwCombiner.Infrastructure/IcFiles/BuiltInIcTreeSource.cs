@@ -13,7 +13,7 @@ using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 namespace NvtFwCombiner.Infrastructure.IcFiles;
 
 // The assembly is the custody boundary. No disk path, old JSON fallback or retry.
-internal sealed class BuiltInIcTreeSource
+internal sealed partial class BuiltInIcTreeSource
 {
     internal const string ResourcePrefix = "NvtFwCombiner.Infrastructure.IcFiles/";
     internal const string ReceiptName = "NvtFwCombiner.Infrastructure.IcTreeReceipt.json";
@@ -72,6 +72,7 @@ internal sealed class BuiltInIcTreeSource
                 text.Add(path, Decode(raw, path));
             }
 
+            Dictionary<string, string> verifiedHashes = new(StringComparer.Ordinal);
             foreach ((string path, string content) in text)
             {
                 // H1 is formatter-canonical UTF-8/LF text, not release raw bytes.
@@ -80,11 +81,13 @@ internal sealed class BuiltInIcTreeSource
                 {
                     throw Refuse(BuiltInIcTreeRefusalCode.HashMismatch, path);
                 }
+
+                verifiedHashes.Add(path, hash);
             }
 
             VerifyLock(text["ic-files.lock.yaml"], expected);
-            ImmutableDictionary<string, string> hashes = expected.ToImmutableDictionary(
-                static pair => pair.Key, static pair => pair.Value.Sha256, StringComparer.Ordinal);
+            VerifyTreeDigest(receipt, expected, verifiedHashes);
+            ImmutableDictionary<string, string> hashes = verifiedHashes.ToImmutableDictionary(StringComparer.Ordinal);
             BuiltInIcTreeCapture capture = new(
                 new IcTreeSourceIdentity(receipt.TreeDigest, expected.Count, receipt.SchemaVersion),
                 [.. text.OrderBy(static pair => pair.Key, StringComparer.Ordinal)
@@ -131,6 +134,7 @@ internal sealed class BuiltInIcTreeSource
             throw Refuse(BuiltInIcTreeRefusalCode.InvalidReceipt, ReceiptName);
         }
 
+        VerifyLoaderVersion(receipt);
         Dictionary<string, BuiltInIcTreeReceiptFile> expected = new(StringComparer.Ordinal);
         HashSet<string> insensitive = new(StringComparer.OrdinalIgnoreCase);
         foreach (BuiltInIcTreeReceiptFile file in receipt.Files)

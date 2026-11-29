@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 namespace NvtFwCombiner.Infrastructure.IcFiles;
 
 internal sealed record BuiltInIcTreeReceipt(
-    string TreeDigest, int SchemaVersion, BuiltInIcTreeReceiptFile[] Files,
+    string TreeDigest, int SchemaVersion, string LoaderSemanticVersion, BuiltInIcTreeReceiptFile[] Files,
     Dictionary<string, string> UnitHashes);
 
 internal sealed record BuiltInIcTreeReceiptFile(string Path, string Sha256, bool Locked);
