@@ -103,9 +103,9 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         AssertCtrlRamErrorBatchCannotBuild(results);
     }
 
-    /// <summary>A readable empty BIN keeps its content error instead of being conflated with an unreadable peer.</summary>
+    /// <summary>Another validation issue beside an unreadable peer preserves the strict empty-status refusal.</summary>
     [Fact]
-    public void CtrlRamEmptyReplacementAndUnreadablePeerPublishDistinctErrors()
+    public void CtrlRamEmptyReplacementAndUnreadablePeerRetainCompilationIssues()
     {
         ReloadCatalog();
         byte[] reference = ReadCtrlRamInspectionReference(ab: false);
@@ -115,17 +115,25 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
             CtrlRamInspectionInputs(includeNormal: true),
             new(StringComparer.Ordinal) { ["base.bin"] = reference, ["nf.bin"] = null, ["normal.bin"] = empty });
 
-        Assert.Collection(results,
-            result => AssertCtrlRamSlot(result, "base", CompositionAddressSpaceIds.ReferenceBase,
-                AuthoringSlotLifecycle.Verified, InputArtifactInspectionIssueCodes.Ready, false,
-                CompiledInputArtifactInspectionNextAction.None, reference, reference),
-            result => AssertCtrlRamSlot(result, "nf", "replace-ctrlram-nf",
-                AuthoringSlotLifecycle.Error, InputArtifactInspectionIssueCodes.SourceUnreadable, true,
-                CompiledInputArtifactInspectionNextAction.SelectReadableInput, null, null),
-            result => AssertCtrlRamSlot(result, "normal", "replace-ctrlram-normal",
-                AuthoringSlotLifecycle.Error, CompositionIssueCodes.InputAddressSpaceLengthMismatch, true,
-                CompiledInputArtifactInspectionNextAction.SelectCompatibleInput, empty, null));
-        AssertCtrlRamErrorBatchCannotBuild(results);
+        Assert.Equal(3, results.Count);
+        Assert.All(results, static result =>
+        {
+            Assert.Null(result.Inspection.InputSlotStatus);
+            Assert.Null(result.Inspection.InputSlotCatalog);
+            Assert.Equal(CtrlRamBaseDiscoveryReadiness.NotApplicable, result.Inspection.CtrlRamBaseDiscoveryReadiness);
+        });
+        Assert.Equal(
+            [CompositionPlanningIssueCodes.InputArtifactReadFailed, CompositionIssueCodes.InputAddressSpaceLengthMismatch],
+            results[0].Inspection.AuthoringCompilationIssues.Select(static issue => issue.Code));
+        Assert.Equal(["replace-ctrlram-nf", "replace-ctrlram-normal"],
+            results[0].Inspection.AuthoringCompilationIssues.Select(static issue => issue.OperationId));
+        Assert.Equal(
+            ["CtrlRAM source 'NF_Ctrlram.bin' does not exist.", "CtrlRAM source 'Normal_Ctrlram.bin' must not be empty."],
+            results[0].Inspection.AuthoringCompilationIssues.Select(static issue => issue.Message));
+        Assert.All(results.Skip(1), static result => Assert.Empty(result.Inspection.AuthoringCompilationIssues));
+        CtrlRamBaseInspection inspection = Assert.IsType<CtrlRamBaseInspection>(results[0].Inspection.CtrlRamBaseInspection);
+        Assert.Equal(CtrlRamBaseKind.StandardFlash, inspection.Kind);
+        AssertBaseTpSvnRetained(results[0].Inspection, inspection);
     }
 
     /// <summary>Unreadable Base retains the existing compilation refusal without inventing Base discovery or health.</summary>
@@ -294,7 +302,9 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
             results[0].Inspection.CtrlRamBaseInspection);
         Assert.True(adopted.Succeeded, adopted.Issue?.Message);
         ActiveSessionSnapshot snapshot = Assert.IsType<ActiveSessionSnapshot>(adopted.Snapshot);
-        Assert.NotNull(snapshot.ExactCapability);
+        ResolvedCapability exact = Assert.IsType<ResolvedCapability>(snapshot.ExactCapability);
+        Assert.Equal(CompiledCompositionEligibility.InputInspectionOnly, exact.CompiledComposition.Eligibility);
+        Assert.False(snapshot.ExecutionAdmitted);
         Assert.Equal(AuthoringDerivedResultKind.Inspection, Assert.Single(snapshot.DerivedPublications).Kind);
         Assert.NotNull(snapshot.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection));
         Assert.Contains(snapshot.InputSlotStatuses, static status => status.BlocksBuild);
@@ -332,7 +342,8 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
     private static void AssertCtrlRamSlot(
         FirmwareInspectionSnapshotResult result, string inspectionId, string slotId,
         AuthoringSlotLifecycle lifecycle, string issueCode, bool blocksBuild,
-        CompiledInputArtifactInspectionNextAction nextAction, byte[]? source, byte[]? accepted)
+        CompiledInputArtifactInspectionNextAction nextAction, byte[]? source, byte[]? accepted,
+        string? expectedPath = null)
     {
         Assert.Equal(inspectionId, result.InspectionId);
         Assert.Empty(result.Inspection.AuthoringCompilationIssues);
@@ -350,7 +361,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         Assert.Equal(new AuthoringRevision(1), status.AuthoringRevision);
         Assert.Equal(slotId, status.SlotId);
         Assert.Equal(slotId, status.AddressSpaceId);
-        Assert.Equal(inspectionId + ".bin", status.SelectedPathHint);
+        Assert.Equal(expectedPath ?? (inspectionId + ".bin"), status.SelectedPathHint);
         Assert.True(status.SelectionReadiness.IsSelected);
         Assert.Equal(ResolvedChildReadiness.Ready, status.Readiness);
         Assert.True(status.CanSelect);

@@ -146,6 +146,13 @@ internal sealed partial class CtrlRamAuthoringExperience :
             issues = compilation.Issues;
             return false;
         }
+        if (!resolved.ExecutionAdmitted)
+        {
+            acceptedSession = null;
+            issues = [new CompositionIssue(CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted,
+                "CtrlRAM session preparation requires an executable compilation.")];
+            return false;
+        }
 
         CompiledInputContract inputContract =
             resolved.CompiledComposition.V2Details.InputContract;

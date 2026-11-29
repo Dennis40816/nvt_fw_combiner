@@ -21,7 +21,8 @@ public sealed record CapabilityAdmissionSnapshot
         bool executionAdmitted,
         CapabilityEvidenceStatus evidenceStatus,
         CapabilityPublicationStatus publicationStatus,
-        CapabilityActionBlocker? executionBlocker = null)
+        CapabilityActionBlocker? executionBlocker = null,
+        CompiledCompositionEligibility? compilationEligibility = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(routeId);
         ArgumentException.ThrowIfNullOrWhiteSpace(capabilityFingerprint);
@@ -66,6 +67,12 @@ public sealed record CapabilityAdmissionSnapshot
                 nameof(executionBlocker));
         }
 
+        if ((compilationEligibility is { } eligibility && !Enum.IsDefined(eligibility)) ||
+            (compilationEligibility == CompiledCompositionEligibility.InputInspectionOnly && executionAdmitted))
+        {
+            throw new ArgumentException("Inspection-only compilation cannot admit execution.", nameof(compilationEligibility));
+        }
+
         RouteId = routeId;
         CapabilityFingerprint = capabilityFingerprint;
         CompilationFingerprint = compilationFingerprint;
@@ -76,6 +83,7 @@ public sealed record CapabilityAdmissionSnapshot
         ExecutionBlocker = executionBlocker;
         EvidenceStatus = evidenceStatus;
         PublicationStatus = publicationStatus;
+        CompilationEligibility = compilationEligibility;
     }
 
     /// <summary>Stable exact-route identity.</summary>
@@ -98,6 +106,9 @@ public sealed record CapabilityAdmissionSnapshot
 
     /// <summary>Compiler-proved engine execution admission.</summary>
     public bool ExecutionAdmitted { get; }
+
+    /// <summary>Compiler-owned eligibility retained for actions that cannot consume an inspection shape.</summary>
+    public CompiledCompositionEligibility? CompilationEligibility { get; }
 
     /// <summary>Optional exact execution blocker used by every action consumer.</summary>
     public CapabilityActionBlocker? ExecutionBlocker { get; }
@@ -123,7 +134,8 @@ public sealed record CapabilityAdmissionSnapshot
             capability.Authoring.Value,
             capability.ExecutionAdmitted,
             capability.Evidence.Value,
-            capability.Publication.Value);
+            capability.Publication.Value,
+            compilationEligibility: capability.CompiledComposition.Eligibility);
     }
 
 }
@@ -411,6 +423,10 @@ public static class CapabilityActionReadinessResolver
 
         List<RankedBlocker> preview = [];
         AddAuthoringBlocker(admission, preview);
+        if (admission.CompilationEligibility == CompiledCompositionEligibility.InputInspectionOnly)
+        {
+            AddExecutionBlocker(admission, preview);
+        }
         AddPendingInputBlockers(inputs, preview);
 
         List<RankedBlocker> build = CreateBuildBlockers(admission, inputs);

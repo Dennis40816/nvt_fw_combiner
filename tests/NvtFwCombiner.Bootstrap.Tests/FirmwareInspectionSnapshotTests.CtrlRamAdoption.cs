@@ -408,11 +408,47 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.Equal(current.Statuses["base"].FileStamp, reference.FileStamp);
     }
 
+    /// <summary>PrepareSession refuses an inspection capability even when an adapter returns it beside readable repaired bytes.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CtrlRamPrepareRefusesInspectionOnlyAdapterCompilation(bool ab)
+    {
+        IsolatedBootstrapTestHost host = new();
+        Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
+        BuiltInCtrlRamAuthoringAdapter inner = new(host.Canonical.Catalog, host.Canonical.Projection);
+        (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
+        bytes[CompositionSlotIds.ReplaceBase] = ab
+            ? bytes[CompositionSlotIds.ReplaceBase]
+            : bytes[CompositionSlotIds.ReplaceBase][..0x40000];
+        CtrlRamAuthoringDraftState? draft = ab ? new AbCtrlRamDraftState() : null;
+        CtrlRamAuthoringCompilation inspection = inner.ResolveForInspection("NT51929", "single", paths, draft,
+            new Dictionary<string, byte[]>(StringComparer.Ordinal)
+            {
+                [CompositionSlotIds.ReplaceBase] = bytes[CompositionSlotIds.ReplaceBase],
+            });
+        ResolvedCapability capability = Assert.IsType<ResolvedCapability>(inspection.Capability);
+        Assert.Equal(CompiledCompositionEligibility.InputInspectionOnly, capability.CompiledComposition.Eligibility);
+        bytes["replace-ctrlram-nf"] = new byte[0x1F90];
+        CountingCtrlRamAuthoringAdapter adapter = new(inner) { CompilationOverride = inspection };
+        CtrlRamAuthoringExperience owner = new(adapter, host.Services.ExternalEnvironment,
+            new FirmwareArtifactClassificationResolver(host.Canonical.Catalog, host.Services.Compiler));
+        AuthoringSessionState state = new(ExperienceIds.CtrlRamReplace);
+
+        CtrlRamAuthoringSessionPreparation refused = owner.PrepareSession(state, "NT51929", "single", paths, bytes, draft);
+
+        Assert.False(refused.Succeeded);
+        Assert.Null(refused.AcceptedSession);
+        Assert.Null(state.CurrentSnapshot);
+        Assert.Equal(CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted, Assert.Single(refused.Issues).Code);
+    }
+
     private sealed class CountingCtrlRamAuthoringAdapter(ICtrlRamAuthoringAdapter inner)
         : ICtrlRamAuthoringAdapter
     {
         internal int ResolveCalls { get; private set; }
         internal Action? BeforeResolve { get; set; }
+        internal CtrlRamAuthoringCompilation? CompilationOverride { get; set; }
 
         internal (int Resolve, int IsAccepted) Counts =>
             (ResolveCalls, IsAcceptedCapabilityCalls);
@@ -453,12 +489,24 @@ public sealed partial class FirmwareInspectionSnapshotTests
         {
             ResolveCalls++;
             BeforeResolve?.Invoke();
-            return inner.Resolve(
+            return CompilationOverride ?? inner.Resolve(
                 icId,
                 number,
                 slotPaths,
                 firmwareVersionEdit,
                 selectedInputBytes);
+        }
+
+        public CtrlRamAuthoringCompilation ResolveForInspection(
+            string icId,
+            string number,
+            IReadOnlyDictionary<string, string> slotPaths,
+            CtrlRamAuthoringDraftState? firmwareVersionEdit,
+            IReadOnlyDictionary<string, byte[]> selectedInputBytes)
+        {
+            ResolveCalls++;
+            BeforeResolve?.Invoke();
+            return inner.ResolveForInspection(icId, number, slotPaths, firmwareVersionEdit, selectedInputBytes);
         }
 
         public bool IsAcceptedCapability(

@@ -141,7 +141,7 @@ public sealed record CanonicalCapabilityCompilationContract
         V2CompilationProvenance provenance = composition.V2Details.Provenance;
         if (provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext bankContext)
         {
-            if (!composition.IsV2BankReplaceCandidate ||
+            if ((!composition.IsV2BankReplaceCandidate && !composition.IsV2BankReplaceInspection) ||
                 TrustedDefinitionSha256 != bankContext.Definition.ContentHash ||
                 CompilerSemanticId != CapabilityDefinitionFingerprint.RuntimeBankReplaceCompilerSemanticId ||
                 !_allowedMapVariantIds.Contains(bankContext.ResolvedMap.ImageMap.MapId, StringComparer.Ordinal) ||

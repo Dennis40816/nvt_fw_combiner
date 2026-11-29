@@ -112,6 +112,10 @@ internal sealed partial class CtrlRamAuthoringExperience
         {
             throw new InvalidOperationException("CtrlRAM inspection leases disagree on the exact compilation.");
         }
+        if (capability?.CompiledComposition.Eligibility == CompiledCompositionEligibility.InputInspectionOnly)
+        {
+            capability = null;
+        }
         CtrlRamBaseInspection? baseInspection = selectedInputBytes.TryGetValue(CompositionSlotIds.ReplaceBase, out byte[]? referenceBytes)
             ? _artifactClassification.ResolveCtrlRamBase(icId, capability, referenceBytes, reference.CtrlRamRequest!.Draft, _adapter)
             : null;
@@ -137,6 +141,13 @@ internal sealed partial class CtrlRamAuthoringExperience
                 slotPaths,
                 draft,
                 selectedInputBytes);
+            if (compilation.Capability is null && baseInspection is not null &&
+                slotPaths.Keys.Any(slotId => !selectedInputBytes.ContainsKey(slotId)))
+            {
+                CtrlRamAuthoringCompilation inspection = _adapter.ResolveForInspection(
+                    icId, number, slotPaths, draft, selectedInputBytes);
+                compilation = inspection.Capability is not null ? inspection : compilation;
+            }
             capability = compilation.Capability;
             if (capability is null)
             {
