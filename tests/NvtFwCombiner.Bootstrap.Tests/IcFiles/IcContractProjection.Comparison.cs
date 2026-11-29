@@ -109,7 +109,7 @@ public sealed partial class IcRuleRouteComparisonTests
         List<PlanDifference> differences = [];
         CompareProjected("InputContract", existing.V2Details.InputContract, projection.InputContract, differences);
         CompareProjected("RegionAccessContract", existing.V2Details.RegionAccessContract, projection.RegionAccessContract, differences);
-        CompareProjected("OutputNamingRequirement", existing.V2Details.OutputNamingRequirement, projection.OutputNamingRequirement, differences);
+        CompareNamingProjection(existing.V2Details.OutputNamingRequirement, selection, projection.OutputNamingRequirement, differences);
         CompareProjected("Context", existing.V2Details.Provenance.Context.ContractFacts, projection.Context, differences);
         FirmwareMapGeometry? expectedMemory =
             (existing.V2Details.Provenance.Context as MapBoundV2CompilationContext)?.ResolvedMap.ImageMap.Geometry;

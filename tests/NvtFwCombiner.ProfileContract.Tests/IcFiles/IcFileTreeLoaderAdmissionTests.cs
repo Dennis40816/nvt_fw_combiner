@@ -216,6 +216,17 @@ public sealed class IcFileTreeLoaderAdmissionTests
             "bank: \"missing-bank\"", IcFileErrorCode.DanglingReference);
     }
 
+    /// <summary>Verifies two banks cannot share one region instance, and an instance cannot hide a region.</summary>
+    [Theory]
+    [InlineData("a-tp-placement")]
+    [InlineData("a-bank")]
+    [InlineData("a-tp-code")]
+    public void AmbiguousBankRegionInstanceIsRejected(string instance)
+    {
+        _ = Reject("ic/nt51950.yaml", "banks:", "region-instance: \"b-tp-placement\"",
+            $"region-instance: \"{instance}\"", IcFileErrorCode.DanglingReference);
+    }
+
     /// <summary>Verifies an unknown bank processing rule reference is rejected.</summary>
     [Fact]
     public void DanglingBankProcessingRuleIsRejected()

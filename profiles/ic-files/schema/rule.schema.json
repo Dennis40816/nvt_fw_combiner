@@ -37,6 +37,7 @@
           },
           "tokens": {
             "type": "array",
+            "description": "Declaration order is the required token order passed unchanged to Domain; it is not inferred from template occurrence order.",
             "items": {
               "type": "object",
               "properties": {
@@ -53,6 +54,21 @@
                   "minLength": 1
                 },
                 "formatter": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source-kind": {
+                  "const": "unspecified",
+                  "description": "Explicit legacy Domain source authority; fact still declares the execution fact. Never promotes a legacy bank token to a typed metadata source."
+                },
+                "metadata-bindings": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1 },
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "description": "Explicit binding alternatives for this shared naming declaration. Exactly one must exist in the selected layout with output-naming use."
+                },
+                "metadata-space": {
                   "type": "string",
                   "minLength": 1
                 },
@@ -127,6 +143,15 @@
           "id": {
             "type": "string",
             "minLength": 1
+          },
+          "rule-id": {
+            "enum": [null, "normal-flashcode-v1", "tp-firmware-v1"]
+          },
+          "artifact-type": {
+            "enum": ["unspecified", "flash-code", "tp-firmware"]
+          },
+          "invalid-characters": {
+            "enum": ["reject", "replace-underscore"]
           }
         },
         "required": [

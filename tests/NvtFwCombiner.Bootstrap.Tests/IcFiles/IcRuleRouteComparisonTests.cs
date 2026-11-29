@@ -280,7 +280,9 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output)
             new V2RuntimeReferenceReplaceCompileRequest(bindings, [mapping],
                 postbuildPolicy: placement,
                 postbuildWriteRangeSections: writeSections,
-                processorProtocolPlan: command.ProtocolPlan));
+                processorProtocolPlan: command.ProtocolPlan,
+                sourceEnvelope: length > definition.Map.CapacityBytes
+                    ? ProductReferenceEnvelope(inventory.IcId, definition.Map.CapacityBytes) : null));
         if (old.CompiledComposition is null)
         {
             return new IcRuleRouteComparisonResult("BLOCKED", false,
@@ -302,8 +304,12 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output)
         }
 
         ExternalProcessorInvocation oldProcessor = processorOperations[0].ExternalProcessorInvocation!;
-        ImmutableArray<PlanDifference> toolDifferences = CompareToolCommandFacts(
-            rule.Layout, declaration, command.Commands, profile.ProcessorId);
+        ImmutableArray<PlanDifference> toolDifferences =
+        [
+            .. CompareToolCommandFacts(rule.Layout, declaration, command.Commands, profile.ProcessorId),
+            .. CompareSourceCheckFacts(rule.Layout,
+                profile.DiffDlmPolicy is { } diffPolicy && diffPolicy.AppliesTo(count) ? diffPolicy : null, count),
+        ];
         IcResolvedProcessor resolution = new(oldProcessor.ProcessorId, oldProcessor.ToolBindingId,
             command.ProtocolPlan, processorOperations[0].OverlapPolicy, placement)
         {
@@ -321,6 +327,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output)
         }
 
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)candidate).Value;
+        AssertEnvelopeMetadata(existing, compiled);
         ImmutableArray<PlanDifference> differences =
         [
             .. toolDifferences,

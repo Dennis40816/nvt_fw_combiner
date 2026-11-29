@@ -94,7 +94,7 @@ internal static class IcOverrideTestData
         schema-version: 1
         rule: "merge"
         ic-refs: ["A", "B", "C"]
-        naming: [{"id":"output","template":"{ic}.bin","locked":true,"tokens":[]}]
+        naming: [{"id":"output","template":"{ic}.bin","locked":true,"tokens":[{"id":"ic","fact":"compiled-ic","formatter":"lowercase","missing":"reject"}],"rule-id":null,"artifact-type":"unspecified","invalid-characters":"reject"}]
         plans:
           -
             id: "merge"

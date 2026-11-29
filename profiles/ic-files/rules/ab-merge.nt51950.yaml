@@ -7,8 +7,41 @@ naming:
   -
     template: "NT{ic}_FlashCode_A_{dp-a}{tp-a}_B_{dp-b}{tp-b}_{date}.bin"
     locked: false
-    tokens: []
+    tokens:
+      -
+        id: "date"
+        fact: "run-date-local"
+        source-kind: "unspecified"
+        missing: "reject"
+      -
+        id: "dp-a"
+        fact: "unspecified"
+        missing:
+          text: "Dxxxx"
+      -
+        id: "dp-b"
+        fact: "unspecified"
+        missing:
+          text: "Dxxxx"
+      -
+        id: "ic"
+        fact: "compiled-ic"
+        source-kind: "unspecified"
+        missing: "reject"
+      -
+        id: "tp-a"
+        fact: "unspecified"
+        missing:
+          text: "Txxxx"
+      -
+        id: "tp-b"
+        fact: "unspecified"
+        missing:
+          text: "Txxxx"
     id: "nt51950-ab-merge"
+    rule-id: null
+    artifact-type: "unspecified"
+    invalid-characters: "reject"
 plans:
   -
     id: "ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks"
@@ -79,6 +112,10 @@ plans:
           region: "slice-steps-relocate-tpb-diff-for-b-bank-to-tp-b-work"
         addend: 524288
         encoding: "u32le"
+        addend-source:
+          kind: "region-instance-delta"
+          source-region-instance: "a-tp-placement"
+          target-region-instance: "b-tp-placement"
       -
         kind: "copy"
         id: "overlay-tpb-into-output"
@@ -144,6 +181,7 @@ plans:
           space: "output-image"
           region: "slice-steps-import-postbuild-b-crc-to-output-image"
     post: []
+    require-addend-source: true
   -
     id: "ab-merge-for-nt51950-ab-desay-single-1024k"
     kind: "ab-merge"
@@ -209,6 +247,10 @@ plans:
           region: "slice-steps-relocate-tpb-diff-for-b-bank-to-tp-b-work"
         addend: 262144
         encoding: "u32le"
+        addend-source:
+          kind: "region-instance-delta"
+          source-region-instance: "a-tp-placement"
+          target-region-instance: "b-tp-placement"
       -
         kind: "copy"
         id: "overlay-tpb-into-output"
@@ -274,6 +316,7 @@ plans:
           space: "output-image"
           region: "slice-steps-import-postbuild-b-crc-to-output-image"
     post: []
+    require-addend-source: true
   -
     id: "ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks"
     kind: "ab-merge"
@@ -343,6 +386,10 @@ plans:
           region: "slice-steps-relocate-tpb-diff-for-b-bank-to-tp-b-work"
         addend: 262144
         encoding: "u32le"
+        addend-source:
+          kind: "region-instance-delta"
+          source-region-instance: "a-tp-placement"
+          target-region-instance: "b-tp-placement"
       -
         kind: "copy"
         id: "overlay-tpb-into-output"
@@ -408,3 +455,4 @@ plans:
           space: "output-image"
           region: "slice-steps-import-postbuild-b-crc-to-output-image"
     post: []
+    require-addend-source: true

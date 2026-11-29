@@ -413,19 +413,6 @@ fact-sets:
           min: 1
           max: 1
   -
-    id: "shared-inputs-diffdlm-input"
-    inputs:
-      -
-        id: "diffdlm-input"
-        kind: "ctrlram-source"
-        required: false
-        min-length: "0x1"
-        too-short: "reject"
-        too-long: "reject"
-        count:
-          min: 0
-          max: 1
-  -
     id: "shared-regions-and-fields-flash-image"
     regions:
       -
@@ -1614,7 +1601,7 @@ fact-sets:
           min: 1
           max: 1
   -
-    id: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
+    id: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index1"
     regions:
       -
         id: "slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset5120bytes-length2960bytes-output-image"
@@ -1635,7 +1622,7 @@ fact-sets:
         end: "0x2F090"
         origin: "operation"
   -
-    id: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
+    id: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index2"
     regions:
       -
         id: "slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset10240bytes-length2960bytes-output-image"
@@ -1656,7 +1643,7 @@ fact-sets:
         end: "0x30490"
         origin: "operation"
   -
-    id: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
+    id: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index3"
     regions:
       -
         id: "slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset15360bytes-length2960bytes-output-image"
@@ -1677,7 +1664,7 @@ fact-sets:
         end: "0x31890"
         origin: "operation"
   -
-    id: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index4-from-diffdlm-input"
+    id: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index4"
     regions:
       -
         id: "slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset20480bytes-length2960bytes-output-image"
@@ -1698,7 +1685,7 @@ fact-sets:
         end: "0x32C90"
         origin: "operation"
   -
-    id: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index5-from-diffdlm-input"
+    id: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index5"
     regions:
       -
         id: "slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset25600bytes-length2960bytes-output-image"
@@ -1719,7 +1706,7 @@ fact-sets:
         end: "0x34090"
         origin: "operation"
   -
-    id: "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
+    id: "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1"
     regions:
       -
         id: "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset5120bytes-length2960bytes-output-image"
@@ -1740,7 +1727,7 @@ fact-sets:
         end: "0x2F090"
         origin: "operation"
   -
-    id: "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
+    id: "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index2"
     regions:
       -
         id: "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset10240bytes-length2960bytes-output-image"
@@ -1761,7 +1748,7 @@ fact-sets:
         end: "0x30490"
         origin: "operation"
   -
-    id: "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
+    id: "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index3"
     regions:
       -
         id: "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset15360bytes-length2960bytes-output-image"
@@ -1782,7 +1769,7 @@ fact-sets:
         end: "0x31890"
         origin: "operation"
   -
-    id: "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index4-from-diffdlm-input"
+    id: "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index4"
     regions:
       -
         id: "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset20480bytes-length2960bytes-output-image"
@@ -1803,7 +1790,7 @@ fact-sets:
         end: "0x32C90"
         origin: "operation"
   -
-    id: "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index5-from-diffdlm-input"
+    id: "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index5"
     regions:
       -
         id: "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset25600bytes-length2960bytes-output-image"
@@ -1824,7 +1811,7 @@ fact-sets:
         end: "0x34090"
         origin: "operation"
   -
-    id: "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
+    id: "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index1"
     regions:
       -
         id: "slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset5120bytes-length2960bytes-output-image"
@@ -1845,7 +1832,7 @@ fact-sets:
         end: "0x2F090"
         origin: "operation"
   -
-    id: "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
+    id: "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index2"
     regions:
       -
         id: "slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset10240bytes-length2960bytes-output-image"
@@ -1866,7 +1853,7 @@ fact-sets:
         end: "0x30490"
         origin: "operation"
   -
-    id: "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
+    id: "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index3"
     regions:
       -
         id: "slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset15360bytes-length2960bytes-output-image"
@@ -1887,7 +1874,7 @@ fact-sets:
         end: "0x31890"
         origin: "operation"
   -
-    id: "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index4-from-diffdlm-input"
+    id: "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index4"
     regions:
       -
         id: "slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset20480bytes-length2960bytes-output-image"
@@ -1908,7 +1895,7 @@ fact-sets:
         end: "0x32C90"
         origin: "operation"
   -
-    id: "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index5-from-diffdlm-input"
+    id: "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index5"
     regions:
       -
         id: "slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset25600bytes-length2960bytes-output-image"

@@ -87,11 +87,10 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.False(string.IsNullOrWhiteSpace(observation.Detail));
             return;
         }
-        string[] expected = ProjectionPins()[observation.Key];
+        string[] expected = NamingProjectionPins(observation.Key, ProjectionPins()[observation.Key]);
         Assert.Equal(expected, projection.Blockers.Select(static blocker => blocker.Subject).Order(StringComparer.Ordinal));
         Assert.All(projection.Blockers, static blocker => Assert.Equal(IcFileErrorCode.MissingFact, blocker.Code));
-        Assert.True(projection.Differences.IsEmpty, observation.Key + ": " + string.Join("; ",
-            projection.Differences.Select(static difference => difference.Path + ": expected=" + difference.Expected + ", actual=" + difference.Actual)));
+        AssertNamingDifferences(observation.Key, projection.Differences);
     }
 
     private sealed record ContractRouteObservation(

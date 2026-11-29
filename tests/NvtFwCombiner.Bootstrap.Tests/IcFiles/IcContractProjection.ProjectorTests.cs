@@ -53,7 +53,7 @@ public sealed class IcContractProjectionProjectorTests
         Assert.Equal("OutputNamingRequirement", error.Subject);
     }
 
-    /// <summary>Dynamic token sources never silently become unspecified legacy tokens.</summary>
+    /// <summary>General's typed IC fact cannot silently become an unspecified legacy token.</summary>
     [Fact]
     public void DynamicNamingRequiresExplicitTokenAuthority()
     {
@@ -63,7 +63,7 @@ public sealed class IcContractProjectionProjectorTests
 
         IcFileError error = Assert.IsType<IcFileResult<CompiledOutputNamingRequirement>.Failure>(projected.OutputNamingRequirement).Error;
         Assert.Equal(IcFileErrorCode.MissingFact, error.Code);
-        Assert.Equal("OutputNamingRequirement.TokenRequirements", error.Subject);
+        Assert.Equal("OutputNamingRequirement.TokenRequirements[ic].SourceKind", error.Subject);
     }
 
     /// <summary>Static naming remains a complete Domain contract with unchanged override semantics.</summary>

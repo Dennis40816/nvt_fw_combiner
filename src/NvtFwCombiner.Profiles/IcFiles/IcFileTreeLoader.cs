@@ -225,13 +225,17 @@ internal static partial class IcFileTreeLoader
                 [.. Items(node, "integrity").Select(IcRuleBinder.Integrity)],
                 [.. Items(node, "fields").Select(field => IcMetadataBinding.Locate(field, definitions))],
                 [.. (hasOrder ? [.. order.Select(id => checks[id])] : Items(node, "checks")).Select(Check)],
-                [.. Items(node, "banks").Select(bank => new IcBank(Text(bank, "id"), Hex(Required(bank, "start"))))],
+                [.. Items(node, "banks").Select(bank => new IcBank(Text(bank, "id"), Hex(Required(bank, "start"))) { RegionInstance = OptionalText(bank, "region-instance") })],
                 [.. Items(node, "bank-processing").Select(bank => new IcBankProcessing(Text(bank, "bank"), Text(bank, "rule"),
                     [.. Items(bank, "address-rebases").Select(rebase => new IcAddressRebase(
                         IcRuleBinder.Endpoint(Required(rebase, "stored-at")), Hex(Required(rebase, "image-base")),
                         Hex(Required(rebase, "local-base")), Boolean(Required(rebase, "restore"))))], OptionalText(bank, "finalize")))],
                 Optional(node, "recompute") is { } recompute ? new IcRecompute(Text(recompute, "rule"), Text(recompute, "run")) : null,
-                regionIssues, node.Mark);
+                regionIssues, node.Mark)
+            {
+                SourceEnvelope = IcSourceContracts.Envelope(node),
+                SourceChecks = IcSourceContracts.Checks(node),
+            };
     }
 
     private static IcCheck Check(YamlNode node)

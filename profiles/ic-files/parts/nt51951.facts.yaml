@@ -223,16 +223,6 @@ fact-sets:
     id: "shared-inputs-and-integrity-source"
     inputs:
       -
-        id: "dp-input"
-        kind: "dp"
-        required: true
-        min-length: "0x1"
-        too-short: "reject"
-        too-long: "reject"
-        count:
-          min: 1
-          max: 1
-      -
         id: "tp-input"
         kind: "tp"
         required: true
@@ -301,19 +291,6 @@ fact-sets:
         too-long: "reject"
         count:
           min: 1
-          max: 1
-  -
-    id: "shared-inputs-diffdlm-input"
-    inputs:
-      -
-        id: "diffdlm-input"
-        kind: "ctrlram-source"
-        required: false
-        min-length: "0x1"
-        too-short: "reject"
-        too-long: "reject"
-        count:
-          min: 0
           max: 1
   -
     id: "shared-regions-and-integrity-and-extents-a-bank"

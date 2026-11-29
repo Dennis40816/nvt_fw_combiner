@@ -233,10 +233,6 @@ internal static class IcRuleBinder
 
     private static IcNaming Naming(YamlNode node)
     {
-        return new IcNaming(Text(node, "id"), Text(node, "template"), Boolean(Required(node, "locked")),
-            [.. Items(node, "tokens").Select(token => new IcNamingToken(Text(token, "id"),
-                OptionalText(token, "fact"), OptionalText(token, "from-fields"), OptionalText(token, "formatter"),
-                Required(token, "missing") is YamlMapping missing ? Text(missing, "text") : null,
-                [.. Items(token, "cases").Select(item => new IcNamingCase(When(Required(item, "when")), Text(item, "text")))]))]);
+        return IcNamingAdmission.Bind(node);
     }
 }

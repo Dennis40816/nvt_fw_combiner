@@ -38,13 +38,24 @@ internal sealed record IcLayout(
     ImmutableArray<IcBankProcessing> BankProcessing,
     IcRecompute? Recompute,
     ImmutableArray<IcFileError> RegionIssues,
-    SourceMark Mark);
+    SourceMark Mark)
+{
+    internal IcSourceEnvelope? SourceEnvelope { get; init; }
+    internal ImmutableArray<IcSourceCheck> SourceChecks { get; init; } = [];
+}
 
 internal sealed record IcCheck(
     string Id, IcAddressedRange StoredAt, ImmutableArray<IcAddressedRange> Covers,
     bool CoverageUnknown, string Algorithm, string? Reason);
 
-internal sealed record IcBank(string Id, long Start);
+internal sealed record IcBank(string Id, long Start)
+{
+    // The map region instance that owns the relocation of this bank, when it
+    // is not the bank region itself. Its base is the bank start.
+    internal string? RegionInstance { get; init; }
+
+    internal string InstanceId => RegionInstance ?? Id;
+}
 
 internal sealed record IcBankProcessing(
     string Bank, string RuleId, ImmutableArray<IcAddressRebase> AddressRebases, string? Finalize);
@@ -202,11 +213,23 @@ internal sealed record IcFactValue(YamlScalarKind Kind, string Text)
     }
 }
 
-internal sealed record IcNaming(string Id, string Template, bool Locked, ImmutableArray<IcNamingToken> Tokens);
+internal sealed record IcNaming(string Id, string Template, bool Locked, ImmutableArray<IcNamingToken> Tokens)
+{
+    internal string? RuleId { get; init; }
+    internal string? ArtifactType { get; init; }
+    internal string? InvalidCharacters { get; init; }
+    internal SourceMark Mark { get; init; }
+}
 
 internal sealed record IcNamingToken(
     string Id, string? Fact, string? FromFields, string? Formatter,
-    string? MissingText, ImmutableArray<IcNamingCase> Cases);
+    string? MissingText, ImmutableArray<IcNamingCase> Cases)
+{
+    internal string? SourceKind { get; init; }
+    internal ImmutableArray<string> MetadataBindings { get; init; } = [];
+    internal string? MetadataSpace { get; init; }
+    internal SourceMark Mark { get; init; }
+}
 
 internal sealed record IcNamingCase(IcWhen When, string Text);
 

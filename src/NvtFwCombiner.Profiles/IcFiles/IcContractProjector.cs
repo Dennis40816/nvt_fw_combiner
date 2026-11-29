@@ -98,23 +98,6 @@ internal static partial class IcContractProjector
                 "IC access declarations lack profile reasons, allowed subregions and logical view identities");
     }
 
-    private static IcFileResult<CompiledOutputNamingRequirement> ProjectNaming(IcRuleSelection selection, IcCompiledRulePlan compiled)
-    {
-        if (compiled.Naming != selection.Naming)
-        {
-            return new IcFileResult<CompiledOutputNamingRequirement>.Failure(new IcFileError(
-                IcFileErrorCode.InvalidCompilation, selection.Plan.Mark, "OutputNamingRequirement", "compiled naming differs from selection"));
-        }
-        // No second renderer: Domain alone selects and validates the renderer.
-        // Dynamic token declarations cannot silently become legacy unspecified
-        // sources, particularly run-date-local versus the product UTC date.
-        return selection.Naming.Template.Contains('{') || !selection.Naming.Tokens.IsEmpty
-            ? Missing<CompiledOutputNamingRequirement>(selection, "OutputNamingRequirement.TokenRequirements",
-                "typed token source, metadata binding and date authority require explicit reconciliation")
-            : new IcFileResult<CompiledOutputNamingRequirement>.Success(new CompiledOutputNamingRequirement(
-                selection.Naming.Template, !selection.Naming.Locked, CompiledOutputInvalidCharacterPolicy.Reject, []));
-    }
-
     private static IcFileResult<T> Capture<T>(IcRuleSelection selection, Func<IcFileResult<T>> project)
     {
         try
