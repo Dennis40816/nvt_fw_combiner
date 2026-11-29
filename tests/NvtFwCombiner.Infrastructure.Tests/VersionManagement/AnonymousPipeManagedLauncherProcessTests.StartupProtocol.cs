@@ -6,8 +6,85 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
+/// <summary>Exercises the one-use Bootstrap START and ADMITTED channels.</summary>
 public sealed partial class AnonymousPipeManagedLauncherProcessTests
 {
+    /// <summary>Cancellation during a receipt never poisons fallback or sends a second success line.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AdmissionCancellationPreservesFallbackAndWritesExactlyOnce(bool cancelBeforeFlush)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        using AnonymousPipeServerStream pipe = new(PipeDirection.In, HandleInheritability.None);
+        string duplicate = DuplicateInheritableClientHandle(pipe);
+        string? previous = Environment.GetEnvironmentVariable(
+            AnonymousPipeManagedLauncherProcess.BootstrapAdmissionPipeHandleEnvironment);
+        using CancellationTokenSource expiry = new();
+        try
+        {
+            Environment.SetEnvironmentVariable(
+                AnonymousPipeManagedLauncherProcess.BootstrapAdmissionPipeHandleEnvironment, duplicate);
+            using BootstrapAdmissionSignal admission = BootstrapAdmissionSignal.Capture(
+                beforeWrite: cancelBeforeFlush ? null : expiry.Cancel,
+                beforeFlush: cancelBeforeFlush ? expiry.Cancel : null);
+            pipe.DisposeLocalCopyOfClientHandle();
+
+            bool candidateReported = await admission.ReportAdmittedAsync(expiry.Token);
+            bool fallbackReported = await admission.ReportAdmittedAsync(TestContext.Current.CancellationToken);
+
+            Assert.True(expiry.IsCancellationRequested);
+            Assert.True(candidateReported);
+            Assert.True(fallbackReported);
+            using StreamReader reader = new(pipe);
+            Assert.Equal("ADMITTED", await reader.ReadLineAsync(TestContext.Current.CancellationToken));
+            Assert.Null(await reader.ReadLineAsync(TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(
+                AnonymousPipeManagedLauncherProcess.BootstrapAdmissionPipeHandleEnvironment, previous);
+        }
+    }
+
+    /// <summary>Cancellation before reporting leaves the one-use handle available to fallback.</summary>
+    [Fact]
+    public async Task CancelledAdmissionEntryLeavesReceiptAvailableToFallback()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        using AnonymousPipeServerStream pipe = new(PipeDirection.In, HandleInheritability.None);
+        string duplicate = DuplicateInheritableClientHandle(pipe);
+        string? previous = Environment.GetEnvironmentVariable(
+            AnonymousPipeManagedLauncherProcess.BootstrapAdmissionPipeHandleEnvironment);
+        using CancellationTokenSource expiry = new();
+        try
+        {
+            Environment.SetEnvironmentVariable(
+                AnonymousPipeManagedLauncherProcess.BootstrapAdmissionPipeHandleEnvironment, duplicate);
+            using BootstrapAdmissionSignal admission = BootstrapAdmissionSignal.Capture();
+            pipe.DisposeLocalCopyOfClientHandle();
+            expiry.Cancel();
+
+            _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                async () => await admission.ReportAdmittedAsync(expiry.Token));
+            Assert.True(await admission.ReportAdmittedAsync(TestContext.Current.CancellationToken));
+            using StreamReader reader = new(pipe);
+            Assert.Equal("ADMITTED", await reader.ReadLineAsync(TestContext.Current.CancellationToken));
+            Assert.Null(await reader.ReadLineAsync(TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(
+                AnonymousPipeManagedLauncherProcess.BootstrapAdmissionPipeHandleEnvironment, previous);
+        }
+    }
+
     /// <summary>A partial inherited START context exits before creating state or seed storage.</summary>
     [Fact]
     public async Task BootstrapProcessRejectsPartialStartupContextBeforeStateIo()
