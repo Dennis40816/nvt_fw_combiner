@@ -37,7 +37,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         BuildFileCase fixture = await PrepareBuildFileCaseAsync(workflowId, workspace);
         CountingIdentityInspector inspector = new(workspace.Root);
         RecordingFileDestinations destinations = new();
-        ICompositionExecution execution = CreateFileCheckedExecution(inspector, destinations);
+        CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, destinations);
         CompositionRunProgressFeed progress = new();
         ChangeSelectedFiles(fixture.ExpectedPaths, workspace, change);
 
@@ -67,7 +67,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         BuildFileCase fixture = await PrepareBuildFileCaseAsync(workflowId, workspace);
         CountingIdentityInspector inspector = new(workspace.Root);
         RecordingFileDestinations destinations = new();
-        ICompositionExecution execution = CreateFileCheckedExecution(inspector, destinations);
+        CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, destinations);
 
         CompositionRunResult result = await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
@@ -89,7 +89,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         using TempWorkspace workspace = TempWorkspace.Create("nfc-selected-file-restored");
         BuildFileCase fixture = await PrepareBuildFileCaseAsync(workflowId, workspace);
         CountingIdentityInspector inspector = new(workspace.Root);
-        ICompositionExecution execution = CreateFileCheckedExecution(inspector, new RecordingFileDestinations());
+        CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, new RecordingFileDestinations());
         ChangeAndRestoreSelectedFiles(fixture.ExpectedPaths, workspace);
 
         CompositionRunResult result = await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
@@ -112,7 +112,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CountingIdentityInspector inspector = new(workspace.Root);
         RecordingFileDestinations destinations = new(() =>
             ChangeSelectedFiles(fixture.ExpectedPaths, workspace, "rename"));
-        ICompositionExecution execution = CreateFileCheckedExecution(inspector, destinations);
+        CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, destinations);
 
         CompositionRunResult result = await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
@@ -135,7 +135,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         using TempWorkspace workspace = TempWorkspace.Create("nfc-selected-file-preview");
         BuildFileCase fixture = await PrepareBuildFileCaseAsync(workflowId, workspace);
         CountingIdentityInspector inspector = new(workspace.Root);
-        ICompositionExecution execution = CreateFileCheckedExecution(inspector, new RecordingFileDestinations());
+        CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, new RecordingFileDestinations());
         ChangeSelectedFiles(fixture.ExpectedPaths, workspace, "delete");
 
         CompositionRunResult result = await execution.ExecuteAsync(
@@ -160,7 +160,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         BuildFileCase fixture = await PrepareBuildFileCaseAsync(workflowId, workspace);
         CountingIdentityInspector inspector = new(workspace.Root, new UnauthorizedAccessException("Injected read denial."));
         RecordingFileDestinations destinations = new();
-        ICompositionExecution execution = CreateFileCheckedExecution(inspector, destinations);
+        CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, destinations);
         CompositionRunProgressFeed progress = new();
 
         CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
@@ -192,7 +192,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         BuildFileCase fixture = await PrepareBuildFileCaseAsync(workflowId, workspace);
         CountingIdentityInspector inspector = new(workspace.Root);
         RecordingFileDestinations destinations = new();
-        ICompositionExecution execution = CreateFileCheckedExecution(inspector, destinations);
+        CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, destinations);
         ChangeSelectedFiles([fixture.ExpectedPaths[changedIndex]], workspace, "same-length");
 
         CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
@@ -220,7 +220,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
             TestContext.Current.CancellationToken);
         CountingIdentityInspector inspector = new(workspace.Root, onInspect: cancellation.Cancel);
         RecordingFileDestinations destinations = new();
-        ICompositionExecution execution = CreateFileCheckedExecution(inspector, destinations);
+        CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, destinations);
         CompositionRunProgressFeed progress = new();
 
         OperationCanceledException canceled = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
@@ -245,7 +245,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         BuildFileCase fixture = await PrepareBuildFileCaseAsync(workflowId, workspace);
         CountingIdentityInspector inspector = new(workspace.Root, new SelectedFileChangedDuringInspectionException());
         RecordingFileDestinations destinations = new();
-        ICompositionExecution execution = CreateFileCheckedExecution(inspector, destinations);
+        CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, destinations);
         CompositionRunProgressFeed progress = new();
 
         CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
@@ -271,7 +271,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         ActiveSessionSnapshot accepted = await AcceptAbSessionAsync(paths);
         CountingIdentityInspector inspector = new(workspace.Root);
         RecordingFileDestinations destinations = new();
-        ICompositionExecution execution = CreateFileCheckedExecution(inspector, destinations);
+        CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, destinations);
         CompositionRunProgressFeed progress = new();
         ChangeSelectedFiles([paths[CompositionAddressSpaceIds.TpAInput]], workspace, "same-length");
 
@@ -305,7 +305,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         ActiveSessionSnapshot accepted = Assert.IsType<ActiveSessionSnapshot>(prepared.Snapshot);
         CountingIdentityInspector inspector = new(workspace.Root);
         RecordingFileDestinations destinations = new();
-        ICompositionExecution execution = CreateFileCheckedExecution(inspector, destinations);
+        CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, destinations);
         string outputPath = workspace.PathFor("not-created/output.bin");
 
         CompositionRunResult result = await execution.ExecuteAsync(
@@ -326,66 +326,66 @@ public sealed partial class AcceptedSessionFileIdentityTests
         switch (workflowId)
         {
             case ExperienceIds.StandardMerge:
-            {
-                Dictionary<string, string> paths = CreateStandardInputs(workspace);
-                byte[] expected = new byte[0x40000];
-                CreateStandardImage(0x31).AsSpan(0, 0x3C000).CopyTo(expected);
-                expected.AsSpan(0x3E000, 0x2000).Fill(0x21);
-                return new BuildFileCase(await AcceptStandardSessionAsync(paths), paths, null, expected,
-                    ["dp-input", "tp-input"], [paths["dp-input"], paths["tp-input"]]);
-            }
-            case ExperienceIds.AbMerge:
-            {
-                Dictionary<string, string> paths = CreateAbInputs(workspace);
-                byte[] expected = CreatePattern(0x80000, 0x41);
-                expected.AsSpan(0x7000, 0x39000).Fill(0x51);
-                expected.AsSpan(0x47000, 0x39000).Fill(0x61);
-                ReadOnlySpan<byte> relocated = [0x61, 0x61, 0x65, 0x61];
-                relocated.CopyTo(expected.AsSpan(0x47164));
-                relocated.CopyTo(expected.AsSpan(0x47168));
-                relocated.CopyTo(expected.AsSpan(0x4716C));
-                return new BuildFileCase(await AcceptAbSessionAsync(paths), paths, null, expected,
-                    ["dp-ab-input", "tp-a-input", "tp-b-input"],
-                    [paths["dp-ab-input"], paths["tp-a-input"], paths["tp-b-input"]]);
-            }
-            case ExperienceIds.CtrlRamReplace:
-            {
-                byte[] reference = new byte[0x3C000];
-                reference[0x3B000] = 0x81;
-                reference[0x3B001] = 0x7E;
-                reference[0x3B017] = 1;
-                reference[0x3B01A] = 1;
-                reference[0x3B01B] = 4;
-                reference[0x3B01C] = 1;
-                ReadOnlySpan<byte> marker = [0, 0x4E, 0x56, 0x54];
-                marker.CopyTo(reference.AsSpan(0x3BFFC));
-                string referencePath = workspace.Write("reference.bin", reference);
-                string replacementPath = workspace.Write("normal.bin", [0xA1, 0xA2]);
-                Dictionary<string, string> paths = new(StringComparer.Ordinal)
                 {
-                    [CompositionSlotIds.ReplaceBase] = referencePath,
-                    ["replace-ctrlram-normal"] = replacementPath,
-                };
-                (ActiveSessionSnapshot? session, IReadOnlyList<CompositionIssue> issues) =
-                    CtrlRamReplaceTestSupport.Prepare(_host.Canonical, "NT51926", "single", paths, null);
-                Assert.Empty(issues);
-                ActiveSessionSnapshot accepted = Assert.IsType<ActiveSessionSnapshot>(session);
-                CapabilityActionReadinessSnapshot readiness = Assert.IsType<CapabilityActionReadinessSnapshot>(
-                    await _host.Services.CtrlRamAuthoring.GetActionReadinessAsync(
-                        "NT51926", "single", paths, accepted, TestContext.Current.CancellationToken));
-                Assert.True(readiness.Build.IsAvailable, readiness.Build.PrimaryBlocker?.Message);
-                byte[] expected = [.. reference];
-                expected[0x22800] = 0xA1;
-                expected[0x22801] = 0xA2;
-                return new BuildFileCase(accepted, paths, readiness, expected,
-                    ["reference-base", "replace-ctrlram-normal"], [referencePath, replacementPath]);
-            }
+                    Dictionary<string, string> paths = CreateStandardInputs(workspace);
+                    byte[] expected = new byte[0x40000];
+                    CreateStandardImage(0x31).AsSpan(0, 0x3C000).CopyTo(expected);
+                    expected.AsSpan(0x3E000, 0x2000).Fill(0x21);
+                    return new BuildFileCase(await AcceptStandardSessionAsync(paths), paths, null, expected,
+                        ["dp-input", "tp-input"], [paths["dp-input"], paths["tp-input"]]);
+                }
+            case ExperienceIds.AbMerge:
+                {
+                    Dictionary<string, string> paths = CreateAbInputs(workspace);
+                    byte[] expected = CreatePattern(0x80000, 0x41);
+                    expected.AsSpan(0x7000, 0x39000).Fill(0x51);
+                    expected.AsSpan(0x47000, 0x39000).Fill(0x61);
+                    ReadOnlySpan<byte> relocated = [0x61, 0x61, 0x65, 0x61];
+                    relocated.CopyTo(expected.AsSpan(0x47164));
+                    relocated.CopyTo(expected.AsSpan(0x47168));
+                    relocated.CopyTo(expected.AsSpan(0x4716C));
+                    return new BuildFileCase(await AcceptAbSessionAsync(paths), paths, null, expected,
+                        ["dp-ab-input", "tp-a-input", "tp-b-input"],
+                        [paths["dp-ab-input"], paths["tp-a-input"], paths["tp-b-input"]]);
+                }
+            case ExperienceIds.CtrlRamReplace:
+                {
+                    byte[] reference = new byte[0x3C000];
+                    reference[0x3B000] = 0x81;
+                    reference[0x3B001] = 0x7E;
+                    reference[0x3B017] = 1;
+                    reference[0x3B01A] = 1;
+                    reference[0x3B01B] = 4;
+                    reference[0x3B01C] = 1;
+                    ReadOnlySpan<byte> marker = [0, 0x4E, 0x56, 0x54];
+                    marker.CopyTo(reference.AsSpan(0x3BFFC));
+                    string referencePath = workspace.Write("reference.bin", reference);
+                    string replacementPath = workspace.Write("normal.bin", [0xA1, 0xA2]);
+                    Dictionary<string, string> paths = new(StringComparer.Ordinal)
+                    {
+                        [CompositionSlotIds.ReplaceBase] = referencePath,
+                        ["replace-ctrlram-normal"] = replacementPath,
+                    };
+                    (ActiveSessionSnapshot? session, IReadOnlyList<CompositionIssue> issues) =
+                        CtrlRamReplaceTestSupport.Prepare(_host.Canonical, "NT51926", "single", paths, null);
+                    Assert.Empty(issues);
+                    ActiveSessionSnapshot accepted = Assert.IsType<ActiveSessionSnapshot>(session);
+                    CapabilityActionReadinessSnapshot readiness = Assert.IsType<CapabilityActionReadinessSnapshot>(
+                        await _host.Services.CtrlRamAuthoring.GetActionReadinessAsync(
+                            "NT51926", "single", paths, accepted, TestContext.Current.CancellationToken));
+                    Assert.True(readiness.Build.IsAvailable, readiness.Build.PrimaryBlocker?.Message);
+                    byte[] expected = [.. reference];
+                    expected[0x22800] = 0xA1;
+                    expected[0x22801] = 0xA2;
+                    return new BuildFileCase(accepted, paths, readiness, expected,
+                        ["reference-base", "replace-ctrlram-normal"], [referencePath, replacementPath]);
+                }
             default:
                 throw new ArgumentOutOfRangeException(nameof(workflowId), workflowId, null);
         }
     }
 
-    private ICompositionExecution CreateFileCheckedExecution(
+    private CompositionExecutionExperience CreateFileCheckedExecution(
         ISelectedFileContentInspector inspector,
         ICompositionExecutionDestinationProvider destinations)
     {
