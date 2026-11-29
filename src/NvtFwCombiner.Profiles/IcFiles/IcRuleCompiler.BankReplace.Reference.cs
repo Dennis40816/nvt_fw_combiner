@@ -283,7 +283,7 @@ internal static partial class IcRuleCompiler
             outputAssertions: processor.Assertions, protocolPlan: processor.Protocol);
         CompositionOperation finalizer = CompositionOperation.RunExternalProcessor(finalize, 0, stage.Space, stage.Range,
             resolved, OverlapPolicy.ReplaceExisting, "Declared IC AB finalization.");
-        V2BankReferenceAdmission.ValidatePartialBankFinalizer(finalizer, delta, request.Reference.LengthBytes);
+        V2BankReferenceAdmission.ValidatePartialBankFinalizer(finalizer, delta, selection.Layout.Size.Length!.Value);
         return V2BankReferenceStages.AssemblePartialBankReferencePlan(request.Reference, banks, capacity, delta, only,
             finalizer, [.. rebases.Where(static item => !item.Declaration.Restore).Select(static item => item.LocalRange)]);
 

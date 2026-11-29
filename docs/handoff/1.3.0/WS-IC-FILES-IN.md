@@ -1,11 +1,27 @@
 # IC file import: local admission and evidence
 
-## Current state (second independent review corrections, 2026-11-30)
+## Current state (third independent review corrections, 2026-11-30)
 
-- Base: `feature/1.3.0/ici-p4` at `e913ff16556032fbdc01f4e5043c6bacf45ab293`,
-  the g2-rule-exec tip with the final IC data. Previous corrections are present
-  in this committed base; this delivery is a local patch awaiting host review.
-  No Git writes, C#, loader switch, built-in JSON or DP input sizes are changed.
+- Base: trunk `1.3.0` at `a7fe7d89b`. The delivery holds the IC data of the
+  rule comparison work, the corrections below and the bank region instances.
+  No C#, loader switch or built-in JSON is changed.
+- Bank region instances: the banks of NT51950 and NT51951 that relocate B name
+  `a-tp-placement` and `b-tp-placement`, the owners that the built-in family
+  maps use. The relocation transform of the NT51950 and NT51951 AB Merge plans
+  names both instances as its addend source, and every AB Merge plan requires an
+  addend source. The addend values are unchanged. A bank without
+  `region-instance` is named by its own `id`. The checker resolves both names,
+  requires the bank start difference to equal the addend, and compares the named
+  instances with the built-in family map.
+- `staged-sources` of an invocation is the ordered list of input slices that the
+  host copies into the staging image before the tool runs. The checker compares
+  the order, the source space and the target range with the built-in
+  `stagedSourceBindings`.
+- The NT51926 DP single candidate of General Replace admits its DP region only,
+  as ADR 0020 and the built-in access rules state. The checker compares the
+  admitted regions, the region range and the naming template of a General Replace
+  binding that has a built-in profile with the same ID. The other General
+  Replace bindings have no such profile and keep their earlier declaration.
 - Owner search/disposition: `reuse` the postbuild catalog and its DiffDLM policies,
   built-in profile stages/views and version-bound family maps; `extend-owner`
   `check_ic_files.py` and its pytest. AB arguments exist only in
@@ -46,15 +62,12 @@
   built-in exact-capacity route must equal that layout capacity. Absence of a
   list does not assert an exact source envelope; host policy remains required.
 - YAML lock SHA-256:
-  `bb0852767ccc40f4701278134c991cdc94764195bcb3ef0a130af027fc8d654c`.
+  `bc11dcf1892876720315b6522c1fd9f9643275b830e4645bd6035981cd97b5a9`.
   This lock covers the 60 YAML sources; the AB reference JSON is independently
   pinned by its C# provenance test.
 - Verification: formatter and `--check`, both checker modes and the two complete
-  pytest modules pass: 185 tests in 297.71 s. Commands are recorded in
-  `report-nfc-ici-p4.md`. Measured checker times: normal 3.91 s, fallback 3.15 s.
-  The external temp write was denied; the authorized task-only worktree fallback
-  is removed at completion. Host retains build, runtime/Golden, independent
-  review and integration gates. No executed firmware parity is claimed.
+  pytest modules pass (205 tests). Measured checker times: normal 3.91 s,
+  fallback 3.15 s. No executed firmware parity is claimed.
 
 Known migration limits (loader-switch blockers):
 
@@ -68,6 +81,18 @@ Known migration limits (loader-switch blockers):
    a warning, and is not expressed here yet. The loader switch must not replace
    that behavior before it is declared. The same restriction applies to the
    nonstandard reference base of NT51950 CtrlRAM cascade.
+3. The non-Desay `dp-ab-input` of NT51950 and NT51951 declares a minimum length
+   only. The built-in slot requires the exact capacity. The loader switch must
+   not remove that check before the IC files declare it.
+4. The other General Replace plan admits the whole `flash-image`. Region access
+   and the processor requirement stay with the host policy. The loader switch
+   must not remove either owner before the IC files declare them.
+
+Not compared by the checker: the target space and target view of a processor
+stage, the `overlap` value of an integrity step, the tool binding of an
+invocation, and the `tp-b-work-length` extent. The current values match the
+built-in files. The route comparison with the built-in plans covers them in the
+follow-up loader work.
 
 All checkpoint text below is historical, superseded by this Current state section where it differs.
 

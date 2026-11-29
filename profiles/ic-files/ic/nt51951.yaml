@@ -434,6 +434,15 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
         input-refs: ["dp-ab-input"]
+    source-envelope:
+      kind: "merge"
+      input: "dp-ab-input"
+      template-map: "nt51951-ab-merge-1024k"
+      root-region: "ab-image"
+      when-absent: "resolved-map"
+      expected-lengths: ["0x100000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
   -
     id: "nt51951-standard-merge-256k"
     size: "0x40000"
@@ -497,6 +506,15 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-fields-version-info"
         field-refs: ["version-info"]
+    source-envelope:
+      kind: "merge"
+      input: "dp-input"
+      template-map: "nt51951-standard-merge-256k"
+      root-region: "dp-container"
+      when-absent: "reject"
+      expected-lengths: ["0x40000", "0x80000", "0x100000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
   -
     id: "nt51951-standard-merge-512k"
     size: "0x80000"
@@ -679,6 +697,18 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base-for-nt51951-ctrlram-fw1x-cascade-tp-work"
         input-refs: ["reference-base"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x1400"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0x910"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51951-ctrlram-fw1x-cascade-full-flash-ctrlram-replace"
     size: "0x80000"
@@ -739,6 +769,27 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-full-flash-tail"
         region-refs: ["full-flash-tail"]
+    source-envelope:
+      kind: "reference"
+      input: "reference-base"
+      template-map: "nt51951-ctrlram-fw1x-cascade-full-flash"
+      root-region: "flash-image"
+      when-absent: "reject"
+      expected-lengths: ["0x40000", "0x80000", "0x100000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x1400"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0x910"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51951-ctrlram-fw200-single-tp-work"
     size: "0x37000"
@@ -827,6 +878,15 @@ layouts:
         fact-set: "shared-regions-and-integrity-nt51951-fw200-single-combiner"
         region-refs: ["slice-invocation-nt51951-fw200-single-combiner-stage-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-read-flash-image-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-write-header-crc-a11c-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-write-header-crc-a130-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-write-vn-ctrlram-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-write-header-copy-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-nf-from-postbuild-nf-ctrlram", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-nf-to-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51951-fw200-single-combiner"]
+    source-envelope:
+      kind: "reference"
+      input: "reference-base"
+      template-map: "nt51951-ctrlram-fw200-single-full-flash"
+      root-region: "flash-image"
+      when-absent: "reject"
+      expected-lengths: ["0x40000", "0x80000", "0x100000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
   -
     id: "nt51951-ab-merge-1024k-ab-replace-ic-count1-banks-b-and-both"
     size: "0x100000"
@@ -910,6 +970,15 @@ layouts:
         fact-set: "shared-fields-and-inputs-tp-a-svn"
         field-refs: ["version-info", "tp-a-primary-firmware-config", "tp-b-primary-firmware-config", "tp-a-fwconfig-backup", "tp-b-fwconfig-backup", "tp-a-svn", "tp-b-svn"]
         input-refs: ["reference-base"]
+    source-envelope:
+      kind: "reference"
+      input: "reference-base"
+      template-map: "nt51951-ab-merge-1024k"
+      root-region: "ab-image"
+      when-absent: "reject"
+      expected-lengths: ["0x100000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
   -
     id: "nt51951-ab-merge-1024k-ab-replace-ic-count2-banks-b-and-both"
     size: "0x100000"
@@ -993,6 +1062,15 @@ layouts:
         fact-set: "shared-fields-and-inputs-tp-a-svn"
         field-refs: ["version-info", "tp-a-primary-firmware-config", "tp-b-primary-firmware-config", "tp-a-fwconfig-backup", "tp-b-fwconfig-backup", "tp-a-svn", "tp-b-svn"]
         input-refs: ["reference-base"]
+    source-envelope:
+      kind: "reference"
+      input: "reference-base"
+      template-map: "nt51951-ab-merge-1024k"
+      root-region: "ab-image"
+      when-absent: "reject"
+      expected-lengths: ["0x100000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
   -
     id: "nt51951-ab-merge-1024k-ab-replace-ic-count1-banks-a"
     size: "0x100000"
@@ -1072,6 +1150,15 @@ layouts:
         fact-set: "shared-fields-and-inputs-tp-a-svn"
         field-refs: ["version-info", "tp-a-primary-firmware-config", "tp-b-primary-firmware-config", "tp-a-fwconfig-backup", "tp-b-fwconfig-backup", "tp-a-svn", "tp-b-svn"]
         input-refs: ["reference-base"]
+    source-envelope:
+      kind: "reference"
+      input: "reference-base"
+      template-map: "nt51951-ab-merge-1024k"
+      root-region: "ab-image"
+      when-absent: "reject"
+      expected-lengths: ["0x100000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
   -
     id: "nt51951-ab-merge-1024k-ab-replace-ic-count2-banks-a"
     size: "0x100000"
@@ -1151,6 +1238,15 @@ layouts:
         fact-set: "shared-fields-and-inputs-tp-a-svn"
         field-refs: ["version-info", "tp-a-primary-firmware-config", "tp-b-primary-firmware-config", "tp-a-fwconfig-backup", "tp-b-fwconfig-backup", "tp-a-svn", "tp-b-svn"]
         input-refs: ["reference-base"]
+    source-envelope:
+      kind: "reference"
+      input: "reference-base"
+      template-map: "nt51951-ab-merge-1024k"
+      root-region: "ab-image"
+      when-absent: "reject"
+      expected-lengths: ["0x100000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
   -
     id: "nt51951-ctrlram-fw1x-cascade-full-flash-general-replace"
     size: "0x80000"

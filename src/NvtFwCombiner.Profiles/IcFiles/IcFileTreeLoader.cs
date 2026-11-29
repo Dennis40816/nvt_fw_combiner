@@ -231,7 +231,11 @@ internal static partial class IcFileTreeLoader
                         IcRuleBinder.Endpoint(Required(rebase, "stored-at")), Hex(Required(rebase, "image-base")),
                         Hex(Required(rebase, "local-base")), Boolean(Required(rebase, "restore"))))], OptionalText(bank, "finalize")))],
                 Optional(node, "recompute") is { } recompute ? new IcRecompute(Text(recompute, "rule"), Text(recompute, "run")) : null,
-                regionIssues, node.Mark);
+                regionIssues, node.Mark)
+            {
+                SourceEnvelope = IcSourceContracts.Envelope(node),
+                SourceChecks = IcSourceContracts.Checks(node),
+            };
     }
 
     private static IcCheck Check(YamlNode node)
