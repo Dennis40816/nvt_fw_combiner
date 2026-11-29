@@ -10,6 +10,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.dont_write_bytecode = True
 REPOSITORY = Path(__file__).resolve().parents[3]
@@ -50,6 +51,92 @@ class BuildReceiptTests(unittest.TestCase):
         self.assertEqual(lf, self.generate())
         self.assertEqual(67, len(lf["Files"]))
         self.assertEqual(1, lf["SchemaVersion"])
+
+    def test_regeneration_into_a_new_output_is_byte_equal(self):
+        self.generate()
+        original = self.output.read_bytes()
+        self.output = self.output.with_name("regenerated.json")
+
+        self.generate()
+
+        self.assertEqual(original, self.output.read_bytes())
+
+    def test_one_crlf_file_preserves_normalized_hash_and_receipt_bytes(self):
+        path = self.root / "ic/nt51917.yaml"
+        lf = path.read_bytes().replace(b"\r\n", b"\n")
+        path.write_bytes(lf)
+        original = self.generate()
+        receipt_bytes = self.output.read_bytes()
+        crlf = lf.replace(b"\n", b"\r\n")
+        self.assertNotEqual(lf, crlf)
+        path.write_bytes(crlf)
+        self.output = self.output.with_name("crlf.json")
+
+        actual = self.generate()
+
+        self.assertEqual(original, actual)
+        self.assertEqual(receipt_bytes, self.output.read_bytes())
+        self.assertEqual(crlf, path.read_bytes())
+
+    def test_duplicate_ic_identity_across_two_files_fails_admission(self):
+        shutil.copyfile(self.root / "ic/nt51917.yaml", self.root / "ic/duplicate.yaml")
+
+        with self.assertRaisesRegex(build_receipt.ic_files.FormatError, "duplicate id .* in ic"):
+            self.generate()
+        self.assertFalse(self.output.exists())
+
+    def test_file_symlink_in_tree_fails_admission(self):
+        link = self.root / "ic/link.yaml"
+        try:
+            link.symlink_to(self.root / "ic/nt51917.yaml")
+        except (OSError, NotImplementedError) as error:
+            self.skipTest(f"Operating system refused file symlink creation: {error}")
+
+        with self.assertRaisesRegex(ValueError, "IC resource symlinks are forbidden"):
+            self.generate()
+        self.assertFalse(self.output.exists())
+
+    def test_directory_symlink_in_tree_fails_admission(self):
+        link = self.root / "linked"
+        try:
+            link.symlink_to(self.root / "ic", target_is_directory=True)
+        except (OSError, NotImplementedError) as error:
+            self.skipTest(f"Operating system refused directory symlink creation: {error}")
+
+        with self.assertRaisesRegex(ValueError, "IC resource symlinks are forbidden"):
+            self.generate()
+        self.assertFalse(self.output.exists())
+
+    def test_invalid_loader_semantic_version_fails_existing_formatter_admission(self):
+        config = self.write_version_config("wrong\nversion")
+
+        with mock.patch.object(build_receipt.ic_files, "__file__", str(config)):
+            with self.assertRaisesRegex(build_receipt.ic_files.FormatError,
+                                        "loaderSemanticVersion must be one nonempty line"):
+                self.generate()
+        self.assertFalse(self.output.exists())
+
+    def test_different_nonempty_loader_version_changes_h3_but_is_accepted_today(self):
+        original = self.generate()
+        config = self.write_version_config("unsupported-loader-version")
+        self.output = self.output.with_name("different-version.json")
+
+        with mock.patch.object(build_receipt.ic_files, "__file__", str(config)):
+            actual = self.generate()
+
+        self.assertEqual(original["Files"], actual["Files"])
+        self.assertNotEqual(original["TreeDigest"], actual["TreeDigest"])
+        self.assertEqual(original["UnitHashes"].keys(), actual["UnitHashes"].keys())
+        for identity, digest in original["UnitHashes"].items():
+            self.assertNotEqual(digest, actual["UnitHashes"][identity])
+
+    def write_version_config(self, version):
+        config = json.loads((REPOSITORY / "scripts/ic_files_refs.json").read_text(encoding="utf-8"))
+        config["loaderSemanticVersion"] = version
+        destination = Path(self.workspace.name) / "formatter/ic_files_refs.json"
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(json.dumps(config), encoding="utf-8")
+        return destination
 
     def test_missing_lock_entry_fails_build_admission(self):
         self.write_lock(self.lock()[1:])

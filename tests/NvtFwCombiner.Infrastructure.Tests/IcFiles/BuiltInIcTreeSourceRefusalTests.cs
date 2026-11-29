@@ -6,7 +6,7 @@ using NvtFwCombiner.Infrastructure.IcFiles;
 namespace NvtFwCombiner.Infrastructure.Tests.IcFiles;
 
 /// <summary>Exercises closed resource custody and every typed refusal category.</summary>
-public sealed class BuiltInIcTreeSourceRefusalTests
+public sealed partial class BuiltInIcTreeSourceRefusalTests
 {
     private const string Path = "ic/nt51917.yaml";
     private const string Name = BuiltInIcTreeSource.ResourcePrefix + Path;

@@ -14,7 +14,7 @@ namespace NvtFwCombiner.Infrastructure.Tests.IcFiles;
 
 /// <summary>Checks embedded parity, canonical identities, provenance and single capture.</summary>
 [Collection(nameof(ReadyProbeProcessSerialGroup))]
-public sealed class BuiltInIcTreeSourceTests
+public sealed partial class BuiltInIcTreeSourceTests
 {
     /// <summary>The embedded inventory and contents equal the entire repository tree.</summary>
     [Fact]

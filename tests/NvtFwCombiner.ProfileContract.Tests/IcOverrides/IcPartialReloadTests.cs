@@ -8,7 +8,7 @@ using static NvtFwCombiner.ProfileContract.Tests.IcOverrides.IcOverrideTestData;
 namespace NvtFwCombiner.ProfileContract.Tests.IcOverrides;
 
 /// <summary>Verifies partial source recomputation, atomic publication and last-good retention.</summary>
-public sealed class IcPartialReloadTests
+public sealed partial class IcPartialReloadTests
 {
     /// <summary>A malformed source preserves the complete previous published state.</summary>
     [Fact]

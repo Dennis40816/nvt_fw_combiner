@@ -5,7 +5,7 @@ using NvtFwCombiner.Profiles.IcFiles;
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
 /// <summary>Verifies ic File Id Index Tests.</summary>
-public sealed class IcFileIdIndexTests
+public sealed partial class IcFileIdIndexTests
 {
     /// <summary>Verifies the Same Id May Exist In Different Opaque Document Kinds.</summary>
     [Fact]

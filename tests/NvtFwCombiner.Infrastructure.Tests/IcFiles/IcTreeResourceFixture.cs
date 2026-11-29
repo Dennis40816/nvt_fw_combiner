@@ -10,7 +10,7 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Infrastructure.Tests.IcFiles;
 
-internal sealed class IcTreeResourceFixture
+internal sealed partial class IcTreeResourceFixture
 {
     private readonly ConcurrentDictionary<string, int> _reads = new(StringComparer.Ordinal);
     private int _enumerations;
