@@ -1,8 +1,13 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Collections.Immutable;
+using System.Text.Json;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.IcFiles;
+using NvtFwCombiner.TestSupport;
+using ResolvedFirmwareImageMap = NvtFwCombiner.Domain.Firmware.FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -22,4 +27,103 @@ public sealed class IcMetadataComparisonFixture
     internal IcRuleCatalog Catalog { get; }
 
     internal ImmutableDictionary<string, FirmwareFamilyResolutionDefinition> Families { get; }
+
+    internal IcMetadataProjection Project(string file, string layoutId)
+    {
+        return IcMetadataProjector.Project(Catalog.Ics[file].Layouts[layoutId]);
+    }
+
+    internal static FirmwareArtifactPayload[] ReadCertifiedInputs(string workflow, string caseId)
+    {
+        JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase(workflow, caseId);
+        Assert.Equal(CanonicalGoldenTestDispositionKind.DirectFullOutput, CanonicalGoldenTestData.TestDisposition(goldenCase).Kind);
+        return [.. goldenCase.GetProperty("artifacts").EnumerateArray()
+            .Where(static artifact => artifact.GetProperty("role").GetString() == "input")
+            .Select(artifact => new FirmwareArtifactPayload(
+                artifact.GetProperty("artifactId").GetString() ?? throw new InvalidDataException("Missing artifact id."),
+                ReadArtifact(artifact, caseId)))];
+    }
+
+    internal static byte[] ReadArtifact(JsonElement artifact, string caseId)
+    {
+        using FileStream stream = File.OpenRead(CanonicalGoldenTestData.ArtifactPath(artifact, caseId));
+        using MemoryStream memory = new();
+        stream.CopyTo(memory);
+        return memory.ToArray();
+    }
+
+    internal static ResolvedMetadataPlan ConsumerPlan(FirmwareImageMap sourceMap, string memberId,
+        IEnumerable<FirmwareMetadataStructure> structures, TopologySelection? topology = null,
+        IEnumerable<IcMetadataBindingProjection>? references = null)
+    {
+        FirmwareMetadataStructure[] selected = [.. structures];
+        if (selected.Length == 0)
+        {
+            return MetadataPlanDefinition.Empty.Resolve(new ResolutionToken("metadata-consumer-comparison"));
+        }
+
+        FirmwareMetadataSet set = new("consumer-comparison", selected, ["consumer-comparison"]);
+        // This shell fixes the map under comparison. It does not test map selection,
+        // Common FW slot selection, support, source identity, or execution admission.
+        // Locators, field applicability, assertions and prerequisite resolution stay intact.
+        FirmwareMapApplicability applicability = new(sourceMap.Applicability.MemberIds,
+            sourceMap.Applicability.ModeIds, sourceMap.Applicability.TopologyRequirement, sourceMap.CapacityBytes);
+        FirmwareImageMap map = FirmwareImageMapTestFactory.CreateDirect(sourceMap.MapId, sourceMap.AddressSpaceId,
+            applicability, sourceMap.CoveragePolicy, sourceMap.RegionSets, [set], sourceMap.EvidenceRefs);
+        FirmwareFamilyResolutionDefinition family = new("metadata-consumer-comparison", "1.0.0", new string('e', 64), [map], [set]);
+        FirmwareMapResolutionInputs inputs = new(memberId, applicability.ModeIds[0], map.CapacityBytes, topology, []);
+        FirmwareMapResolutionResult resolution = family.ResolveMapWithinForProfile(inputs,
+            new HashSet<string>(StringComparer.Ordinal) { map.MapId }, new HashSet<string>(StringComparer.Ordinal));
+        ResolvedFirmwareImageMap resolved = Assert.IsType<ResolvedFirmwareImageMap>(resolution.ResolvedMap);
+        FirmwareMapFactBinding<FirmwareMetadataSet> binding = Assert.Single(map.MetadataSetBindings,
+            candidate => candidate.EffectiveKey.MemberId == memberId);
+        IcMetadataBindingProjection[] bindings = references is null ? [] : [.. references];
+        MetadataPlanEntry[] entries = [.. selected.Select(structure => new MetadataPlanEntry(structure.StructureId,
+            structure.ArtifactBindingId, structure.ArtifactBindingId, family, resolved, binding, structure,
+            Targets(structure, bindings), [MetadataReferencePurpose.Inspection, MetadataReferencePurpose.Formatting], []))];
+        return new MetadataPlanDefinition(entries).Resolve(new ResolutionToken("metadata-consumer-comparison"));
+    }
+
+    internal static FirmwareMetadataReferenceTarget[] Targets(FirmwareMetadataStructure structure,
+        IReadOnlyList<IcMetadataBindingProjection> bindings)
+    {
+        List<FirmwareMetadataReferenceTarget> targets = [.. structure.Fields.Select(static field =>
+            new FirmwareMetadataReferenceTarget(FirmwareMetadataReferenceTargetKind.Field, field.FieldId))];
+        if (structure.Definition.TypedDefinition is FirmwareTpFlashHeaderDefinition header)
+        {
+            targets.AddRange(header.Spans.Select(static span => new FirmwareMetadataReferenceTarget(FirmwareMetadataReferenceTargetKind.Span, span.SpanId)));
+            targets.AddRange(header.FieldSeries.Select(static series => new FirmwareMetadataReferenceTarget(FirmwareMetadataReferenceTargetKind.Series, series.SeriesId)));
+            targets.AddRange(header.FieldGroups.Select(static group => new FirmwareMetadataReferenceTarget(FirmwareMetadataReferenceTargetKind.Group, group.GroupId)));
+        }
+
+        targets.AddRange(bindings.Where(binding => binding.StructureId == structure.StructureId).SelectMany(static binding => binding.Targets));
+        return [.. targets.Distinct()];
+    }
+
+    internal static TopologySelection? MapTopology(FirmwareImageMap map)
+    {
+        TopologyRequirement requirement = map.Applicability.TopologyRequirement;
+        return requirement.Kind switch
+        {
+            TopologyRequirementKind.None => null,
+            TopologyRequirementKind.SingleChip => Topology(1),
+            TopologyRequirementKind.Cascade => Topology(requirement.MinimumChipCount ?? 2),
+            TopologyRequirementKind.ExactCount => Topology(requirement.ExactChipCount ?? throw new InvalidDataException("Missing exact count.")),
+            _ => throw new InvalidDataException("Unknown topology requirement."),
+        };
+    }
+
+    internal static TopologySelection Topology(int count)
+    {
+        return new(count, "consumer-comparison", TopologySelectionSource.Requested, "consumer-comparison");
+    }
+
+    internal FirmwareFamilyResolutionDefinition FormatFamily(FirmwareAbFormatPolicy? policy)
+    {
+        FirmwareFamilyResolutionDefinition product = Families["nt51950-ab-merge/families/nt51950-ab-merge.json"];
+        // Only the policy is substituted: maps, metadata, relationships and source identity
+        // are the product owners. This is a policy consumer test, not IC map publication.
+        return new(product.FamilyId, product.FamilyVersion, product.FamilyContentHash,
+            product.ImageMaps, product.MetadataSets, product.CapabilityBindings, product.FamilyRelationships, policy);
+    }
 }

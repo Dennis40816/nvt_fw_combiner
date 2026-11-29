@@ -52,7 +52,7 @@ public sealed class IcMetadataProjectionComparisonTests(ITestOutputHelper output
             .Where(static id => id != "logical-output").Select(id => (pair.Key, id)))];
         (string File, string Layout)[] paired = [.. IcMetadataComparisonInventory.Rows().Select(static row => (row.File, row.Layout)).Distinct()];
 
-        Assert.Equal(160, declared.Length);
+        Assert.Equal(158, declared.Length);
         Assert.Equal(declared.OrderBy(static row => row.File, StringComparer.Ordinal).ThenBy(static row => row.Layout, StringComparer.Ordinal),
             paired.OrderBy(static row => row.File, StringComparer.Ordinal).ThenBy(static row => row.Layout, StringComparer.Ordinal));
     }
@@ -80,7 +80,7 @@ public sealed class IcMetadataProjectionComparisonTests(ITestOutputHelper output
         int count = IcMetadataComparisonInventory.Rows().Count(row => IsMetadataEqual(Measure(
             fixture.Catalog.Ics[row.File].Layouts[row.Layout], fixture.Families[row.Family].GetStructuresForMap(row.Map))));
 
-        Assert.Equal(142, count);
+        Assert.Equal(138, count);
     }
 
     private static bool IsMetadataEqual(string[] differences)
@@ -120,6 +120,13 @@ public sealed class IcMetadataProjectionComparisonTests(ITestOutputHelper output
             }
         }
 
+        differences.AddRange(ErrorValues(layout, projection));
+        return [.. differences.Order(StringComparer.Ordinal)];
+    }
+
+    internal static string[] ErrorValues(IcLayout layout, IcMetadataProjection projection)
+    {
+        List<string> differences = [];
         foreach (IcFileError error in projection.Errors)
         {
             IcLocatedField? owner = layout.Fields.FirstOrDefault(field => field.Resolved.Declaration.Mark == error.Mark ||

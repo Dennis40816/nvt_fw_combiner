@@ -19,8 +19,6 @@ internal static partial class IcMetadataComparisonInventory
             ic/nt51917.yaml|nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace|nt51927-ctrlram-replace-candidate/families/nt51927-ctrlram-replace.json|nt51927-ctrlram-fw141-single-full-flash|0
             ic/nt51917.yaml|nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias|nt51927-standard-merge/families/nt51927-nt51928.json|nt51927-standard-merge-256k|1
             ic/nt51917.yaml|nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias|nt51928-standard-merge/families/nt51927-nt51928-v1.5.json|nt51927-standard-merge-256k|1
-            ic/nt51917.yaml|nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash|nt51927-standard-merge/families/nt51927-nt51928.json|nt51927-standard-merge-256k|1
-            ic/nt51917.yaml|nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash|nt51928-standard-merge/families/nt51927-nt51928-v1.5.json|nt51927-standard-merge-256k|1
             ic/nt51917.yaml|nt51927-ctrlram-fw132-twochip-full-flash-general-replace|nt51927-ctrlram-replace-candidate/families/nt51927-ctrlram-replace.json|nt51927-ctrlram-fw132-twochip-full-flash|0
             ic/nt51917.yaml|nt51927-ctrlram-fw140-threechip-full-flash-general-replace|nt51927-ctrlram-replace-candidate/families/nt51927-ctrlram-replace.json|nt51927-ctrlram-fw140-threechip-full-flash|0
             ic/nt51917.yaml|nt51927-ctrlram-fw141-single-full-flash-general-replace|nt51927-ctrlram-replace-candidate/families/nt51927-ctrlram-replace.json|nt51927-ctrlram-fw141-single-full-flash|0
@@ -65,8 +63,6 @@ internal static partial class IcMetadataComparisonInventory
             ic/nt51927.yaml|nt51927-ctrlram-fw140-threechip-full-flash-ctrlram-replace|nt51927-ctrlram-replace-candidate/families/nt51927-ctrlram-replace.json|nt51927-ctrlram-fw140-threechip-full-flash|0
             ic/nt51927.yaml|nt51927-ctrlram-fw141-single-tp-work-212k|nt51927-ctrlram-replace-candidate/families/nt51927-ctrlram-replace.json|nt51927-ctrlram-fw141-single-tp-work-212k|0
             ic/nt51927.yaml|nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace|nt51927-ctrlram-replace-candidate/families/nt51927-ctrlram-replace.json|nt51927-ctrlram-fw141-single-full-flash|0
-            ic/nt51927.yaml|nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias|nt51927-standard-merge/families/nt51927-nt51928.json|nt51927-standard-merge-256k|1
-            ic/nt51927.yaml|nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias|nt51928-standard-merge/families/nt51927-nt51928-v1.5.json|nt51927-standard-merge-256k|1
             ic/nt51927.yaml|nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash|nt51927-standard-merge/families/nt51927-nt51928.json|nt51927-standard-merge-256k|1
             ic/nt51927.yaml|nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash|nt51928-standard-merge/families/nt51927-nt51928-v1.5.json|nt51927-standard-merge-256k|1
             ic/nt51927.yaml|nt51927-ctrlram-fw132-twochip-full-flash-general-replace|nt51927-ctrlram-replace-candidate/families/nt51927-ctrlram-replace.json|nt51927-ctrlram-fw132-twochip-full-flash|0

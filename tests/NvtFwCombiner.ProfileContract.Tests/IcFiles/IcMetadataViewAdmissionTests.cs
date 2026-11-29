@@ -45,12 +45,27 @@ public sealed class IcMetadataViewAdmissionTests
     [Fact]
     public void FullImageViewRejectsBlankTargetWithATypedReason()
     {
-        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("ic/nt51917.yaml",
-            "structure: \"firmware-config-general-parameters\"\n        targets:\n          -\n            field: \"tp-firmware-version\"",
-            "structure: \"firmware-config-general-parameters\"\n        targets:\n          -\n            field: \" \"");
+        IcFileSource[] sources = ViewTargetSources();
+        _ = IcFileAssertions.Success(IcFileTreeLoader.Load(sources));
+        IcFileSource original = Assert.Single(sources, static source => source.Path == "ic/nt51917.yaml");
+        const string before = "structure: \"firmware-config-general-parameters\"\n        targets:\n          -\n            field: \"tp-firmware-version\"";
+        const string after = "structure: \"firmware-config-general-parameters\"\n        targets:\n          -\n            field: \" \"";
+        Assert.Contains(before, original.Text, StringComparison.Ordinal);
+        IcFileSource[] invalid = [.. sources.Select(source => source.Path == original.Path
+            ? source with { Text = source.Text.Replace(before, after, StringComparison.Ordinal) } : source)];
 
-        IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.InvalidField);
+        IcFileError error = Assert.IsType<IcFileResult<IcRuleCatalog>.Failure>(IcFileTreeLoader.Load(invalid)).Error;
+        Assert.True(error.Code == IcFileErrorCode.InvalidField, $"Expected the blank-target invariant; actual: {error}");
 
         Assert.Equal("metadata-views.targets", error.Subject);
+        Assert.Equal(original.Path, error.SourcePath);
+        Assert.True(error.Mark.Line > 0);
+    }
+
+    private static IcFileSource[] ViewTargetSources()
+    {
+        // Admit this view's complete IC dependencies before mutating its target.
+        return [.. IcFileTreeLoaderTests.Snapshot().Where(static source =>
+            !source.Path.StartsWith("ic/", StringComparison.Ordinal) || source.Path == "ic/nt51917.yaml")];
     }
 }
