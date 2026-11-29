@@ -11,6 +11,38 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Detail content and missing-data seams preserve the existing coverage presentation contract.</summary>
 public sealed class OutputLayoutPanelDetailsTests
 {
+    /// <summary>Inline context shows each supplied explanation once in either language.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ContextDetailsDoNotRepeatTheirSummary(bool dark, bool chinese)
+    {
+        ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
+        ShellTextResources text = ShellTextResources.For(language);
+        foreach (bool distinct in new[] { false, true })
+        {
+            string summary = text.MemorySectionContextDetail;
+            string detail = distinct ? text.MemoryDpImageContextDetail : summary;
+            MemoryCoverageSegmentViewModel segment = new("0x00000–0x0FFFF", "TP FW", detail,
+                MemoryCoverageFillRole.Tp, 0x10000, text: text, rangeStart: 0, rangeEndExclusive: 0x10000,
+                compactDetail: summary, addressSpaceId: "flash");
+            using OutputLayoutPanelTestHost host = new(new([segment]), width: 388, dark: dark, language: language);
+            host.Click(host.Row("1"));
+            Assert.False(OutputLayoutPanelTestHost.Body(host.Technical("1")).IsVisible);
+            host.Click(host.Technical("1"));
+            string?[] visible = [.. OutputLayoutPanelTestHost.Body(host.Row("1"))
+                .GetVisualDescendants().OfType<TextBlock>()
+                .Where(static block => block.IsEffectivelyVisible).Select(static block => block.Text)];
+            _ = Assert.Single(visible, value => StringComparer.Ordinal.Equals(value, summary));
+            _ = Assert.Single(visible, static value => value == "flash");
+            _ = Assert.Single(visible, value => StringComparer.Ordinal.Equals(value, detail));
+            Assert.Equal(1, segment.AccessibleDetail.Split(summary, StringSplitOptions.None).Length - 1);
+            Assert.Contains(detail, segment.AccessibleDetail, StringComparison.Ordinal);
+        }
+    }
+
     /// <summary>The first detail layer shows supplied initialization and unassigned values verbatim.</summary>
     [AvaloniaTheory]
     [InlineData(false, "Source", "Not assigned")]

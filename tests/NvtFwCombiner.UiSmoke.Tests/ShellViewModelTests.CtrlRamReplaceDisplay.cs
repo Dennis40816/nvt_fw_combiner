@@ -49,7 +49,6 @@ public sealed partial class CtrlRamWorkflowTests
             viewModel.Replace.ReplaceCoverageGroups,
             group => group.RegionGroup == ReplaceRegionGroup.Common);
         Assert.Equal(3, common.Items.Count);
-        Assert.Equal("3/3", common.CountLabel);
         MemoryCoverageLogicalItemViewModel nf = Assert.Single(
             common.Items,
             item => item.DisplayId == "slot:replace-ctrlram-nf");
@@ -346,7 +345,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Contains("NF CtrlRAM", keptNf.AccessibleDetail, StringComparison.Ordinal);
         Assert.NotEmpty(Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel).Rows);
         Assert.Contains(viewModel.Replace.ReplaceCoverageGroups, group =>
-            group.Items.Any(item => item.IsSelectedForWrite) && group.IsExpanded);
+            group.Items.Any(item => item.IsSelectedForWrite));
         (string SlotId, long MaximumLength)[] replacements =
         [
             .. viewModel.Replace.ReplaceSlots

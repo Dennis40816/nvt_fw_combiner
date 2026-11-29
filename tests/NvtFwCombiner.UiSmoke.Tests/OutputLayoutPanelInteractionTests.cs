@@ -236,7 +236,10 @@ public sealed class OutputLayoutPanelInteractionTests
         host.Layout();
         ContentPresenter presenter = Assert.Single(host.Row("1").GetVisualDescendants().OfType<ContentPresenter>(),
             static control => control.Name == "PART_ContentPresenter");
-        Assert.Equal(new Thickness(2), presenter.BorderThickness);
+        Assert.Equal(new Thickness(0, 0, 0, 1), presenter.BorderThickness);
+        Avalonia.Controls.Shapes.Rectangle outline = Assert.Single(host.Row("1").GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Rectangle>(),
+            static shape => shape.Name == "OutputLayoutFocusOutline");
+        Assert.True(outline.IsVisible);
         Avalonia.Controls.Shapes.Path chevron = Assert.Single(host.Row("1").GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>());
         Assert.True(chevron.Data!.Bounds.Height > chevron.Data.Bounds.Width);
         host.Key(Key.Right, PhysicalKey.ArrowRight);

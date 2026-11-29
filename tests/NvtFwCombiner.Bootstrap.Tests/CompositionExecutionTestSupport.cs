@@ -2,11 +2,22 @@ using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Time;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 internal static class CompositionExecutionTestSupport
 {
+    internal static Dictionary<string, string> WriteInputFiles(
+        TempWorkspace workspace,
+        IReadOnlyDictionary<string, byte[]> inputs)
+    {
+        return inputs.ToDictionary(
+            static pair => pair.Key,
+            pair => workspace.Write($"inputs/{pair.Key}.bin", pair.Value),
+            StringComparer.Ordinal);
+    }
+
     internal static ICompositionExecution Create(
         CanonicalTestContext canonical)
     {
@@ -34,7 +45,8 @@ internal static class CompositionExecutionTestSupport
             acquireExternalProcessor,
             generationIsCurrent,
             new SystemClock(),
-            canonical.AbMergeAuthoring);
+            canonical.AbMergeAuthoring,
+            new FileContentSnapshotInspector());
     }
 
     internal static string FormatIssues(IEnumerable<CompositionIssue> issues)

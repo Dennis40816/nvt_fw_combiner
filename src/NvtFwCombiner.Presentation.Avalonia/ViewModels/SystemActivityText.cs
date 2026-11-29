@@ -50,6 +50,9 @@ internal static class SystemActivityText
         {
             SystemActivityCodes.ApplicationStarted => Pick(text, "Application started", "應用程式已啟動"),
             SystemActivityCodes.StartupReady => Pick(text, "Application ready", "應用程式已就緒"),
+            SystemActivityCodes.DiagnosticActivated when activity.Diagnostic is not null => Pick(text,
+                "A system issue was detected; select Refresh in System activity to check the current status.",
+                "偵測到系統問題，請在「系統活動」按「重新整理」確認目前狀態。"),
             SystemActivityCodes.DiagnosticActivated => Pick(text, "System issue detected", "偵測到系統問題"),
             SystemActivityCodes.DiagnosticResolved => Pick(text, "System issue resolved", "系統問題已解除"),
             SystemActivityCodes.SystemRefreshed => Pick(text, "System information refreshed", "系統資訊已重新整理"),

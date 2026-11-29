@@ -30,7 +30,8 @@ public sealed class ReplaceOutputLayoutDetailTests
             .Where(static row => row.ContentRole == MemoryContentRole.Dp).Select(static row => row.DisplayTitle));
         foreach (MemoryCoverageSegmentViewModel context in host.Model.ContextRows)
         {
-            MemoryCoverageSegmentViewModel member = host.Model.RowSegments.First(row => row.IsPrimaryContent &&
+            // Unnamed base context has no row, so the section facts must stay reachable from a listed one.
+            MemoryCoverageSegmentViewModel member = host.Model.Rows.SelectMany(static row => row.Members).First(row =>
                 row.AddressSpaceId == context.AddressSpaceId && row.RangeStart < context.RangeEndExclusive &&
                 context.RangeStart < row.RangeEndExclusive);
             host.AssertDetails(member);

@@ -6,7 +6,6 @@ using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
-using NvtFwCombiner.Presentation.Avalonia.Behaviors;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using Path = Avalonia.Controls.Shapes.Path;
 
@@ -39,13 +38,37 @@ internal static class OutputLayoutVisuals
         return new() { Text = value, Classes = { role }, TextWrapping = TextWrapping.Wrap };
     }
 
+    internal static Grid MarkerGrid(string columns)
+    {
+        Grid grid = Grid($"Auto,{columns}");
+        grid.ColumnDefinitions[0].SharedSizeGroup = "OutputLayoutMarker";
+        return grid;
+    }
+
+    internal static double MeasurePinWidth(Canvas host, string number)
+    {
+        // Measure in the actual theme/font scope, including the outline and horizontal padding.
+        Border pin = Pin(number);
+        host.Children.Add(pin);
+        pin.Measure(Size.Infinity);
+        double width = pin.DesiredSize.Width;
+        _ = host.Children.Remove(pin);
+        return width;
+    }
+
     internal static Border Pin(string number)
     {
         TextBlock text = Text(number, "captionText");
         text.HorizontalAlignment = HorizontalAlignment.Center;
         text.VerticalAlignment = VerticalAlignment.Center;
         text.TextWrapping = TextWrapping.NoWrap;
-        return new() { Classes = { "outputLayoutPin" }, Child = text };
+        return new()
+        {
+            Classes = { "outputLayoutPin" },
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = text,
+        };
     }
 
     internal static Path Chevron()
@@ -55,7 +78,8 @@ internal static class OutputLayoutVisuals
             Classes = { "outputLayoutChevron" },
             Width = 16,
             Height = 16,
-            VerticalAlignment = VerticalAlignment.Top,
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Center,
             Data = Geometry.Parse("M 6,3 L 11,8 L 6,13"),
         };
     }
@@ -76,9 +100,6 @@ internal static class OutputLayoutVisuals
         Control fill = template.Build(segment)!;
         fill.DataContext = segment;
         fill.IsHitTestVisible = false;
-        MemoryCoverageInteractionBehavior.SetIsEnabled(fill, false);
-        _ = fill.Classes.Remove("memoryCoverageBarSegment");
-        ToolTip.SetTip(fill, null);
         return fill;
     }
 
@@ -100,6 +121,19 @@ internal static class OutputLayoutVisuals
             VerticalAlignment = VerticalAlignment.Center,
             Child = parts,
         };
+    }
+
+    internal static Control GroupSwatch(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment, bool kept)
+    {
+        if (kept) { return Swatch(owner, segment); }
+        Border swatch = new()
+        {
+            Width = 10,
+            Height = 10,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Resource(swatch, Border.BackgroundProperty, "NfcMemoryNeutralFillBrush");
+        return swatch;
     }
 
     internal static Control Indent(Control child)

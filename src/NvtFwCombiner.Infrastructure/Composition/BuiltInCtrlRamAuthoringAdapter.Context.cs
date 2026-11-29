@@ -15,7 +15,8 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
         string number,
         IReadOnlyDictionary<string, string> slotPaths,
         CtrlRamFirmwareVersionDraftState? firmwareVersionEdit,
-        IReadOnlyDictionary<string, byte[]>? selectedInputBytes = null)
+        IReadOnlyDictionary<string, byte[]>? selectedInputBytes = null,
+        CtrlRamCompilationPurpose purpose = CtrlRamCompilationPurpose.Execution)
     {
         var selection = IcNumberSelection.FromToken(number);
         List<CompositionIssue> validationIssues = [];
@@ -92,12 +93,11 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                 tpFlashMap = commonFwSelection.TpFlashMap;
                 try
                 {
-                    int? reportedChipCount =
-                        baseFirmwareConfig is { ChipNumber: > 0 } reportedFirmwareConfig
-                            ? reportedFirmwareConfig.ChipNumber
-                            : null;
-                    commandPlan = postbuildProfile!.ResolvePlan(selection,
-                        reportedChipCount);
+                    if (!postbuildProfile!.TryResolvePlan(
+                            selection, baseFirmwareConfig, out commandPlan, out CompositionIssue? selectionIssue))
+                    {
+                        validationIssues.Add(selectionIssue!);
+                    }
                 }
                 catch (ArgumentException exception)
                 {
@@ -338,8 +338,27 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                 CompositionSlotIds.ReplaceBase));
         }
 
+        if (purpose == CtrlRamCompilationPurpose.InputInspection &&
+            selectedInputBytes is not null && validationIssues.Count > 0 &&
+            validationIssues.All(issue =>
+                issue.Code == CompositionPlanningIssueCodes.InputArtifactReadFailed &&
+                issue.OperationId is { } slotId &&
+                selectedSources.Any(source =>
+                    DynamicCtrlRamReplacementIds.Create(source.SourceId) == slotId &&
+                    !selectedInputBytes.ContainsKey(slotId))))
+        {
+            foreach (TpCtrlRamPostbuildSource source in selectedSources.Where(source =>
+                         !selectedInputBytes.ContainsKey(DynamicCtrlRamReplacementIds.Create(source.SourceId))))
+            {
+                selectedSourceLengths.Add(source.SourceId, source.RequiredLength);
+            }
+            validationIssues.Clear();
+        }
+
         return new CtrlRamReplaceRunContext(
-            selection,
+            commandPlan is { Profile.TopologySource: TopologySelectionSource.Derived } derivedPlan
+                ? IcNumberSelection.FromToken(derivedPlan.Selector.Token)
+                : selection,
             firmwareVersionEdit,
             basePath,
             baseBytes,

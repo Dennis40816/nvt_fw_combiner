@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
@@ -36,7 +37,8 @@ public sealed class TpSvnInputInspectionTests
         byte[] tp = ReadGolden(inputPrefix + "-tp-input.bin");
         byte[] dp = ReadGolden(inputPrefix + "-dp-input.bin");
 
-        TpSvnObservation stamp = Assert.IsType<TpSvnObservation>(InspectStandard(icId, tp, dp).StandardTpSvn);
+        FirmwareInspectionSnapshot inspection = InspectStandard(icId, tp, dp);
+        TpSvnObservation stamp = Assert.IsType<TpSvnObservation>(inspection.StandardTpSvn);
 
         Assert.Equal(new FirmwareAddressedRange("flash", new ByteRange(offset, 4)), stamp.Range);
         Assert.Equal(Convert.ToHexString(tp, (int)offset, 4), Hex(stamp));
@@ -44,6 +46,12 @@ public sealed class TpSvnInputInspectionTests
         Assert.Equal(expected == "00000000" ? TpSvnAnomaly.NotStamped
             : expected.StartsWith("C3", StringComparison.Ordinal) ? TpSvnAnomaly.UndefinedFlagBits : TpSvnAnomaly.None,
             stamp.Anomaly);
+        AuthoringInputSlotStatus status = Assert.IsType<AuthoringInputSlotStatus>(inspection.InputSlotStatus);
+        Assert.Equal([new AuthoringTpSvnObservation(null, stamp)], status.TpSvnObservations);
+        Assert.Same(stamp, Assert.Single(status.TpSvnObservations).Observation);
+        Assert.Equal(FileStamp.FromBytes(tp), status.FileStamp);
+        Assert.Equal(new AuthoringRevision(1), status.AuthoringRevision);
+        Assert.Equal(inspection.InputSlotCatalog!.ResolutionToken, status.ResolutionToken);
     }
 
     /// <summary>
@@ -113,6 +121,48 @@ public sealed class TpSvnInputInspectionTests
         Assert.Equal(revision, stamp.RevisionDigits);
     }
 
+    /// <summary>Full CtrlRAM preparation retains the same main-stamp contract for Standard TP and Flash references.</summary>
+    [Theory]
+    [InlineData("inputs/NT51923_TPFW_T81_20260430.bin", CtrlRamBaseKind.StandardTp)]
+    [InlineData("expected/NT51923TT_Flashcode_TM_TL129VVKS05-00_BYD_V06_D80T81_20260601.bin", CtrlRamBaseKind.StandardFlash)]
+    public void CtrlRamStandardPreparationRetainsTheMainObservation(string relativeBase, CtrlRamBaseKind expectedKind)
+    {
+        const string CaseRoot = "NT51923/ctrlram-replace/fw1.4.1/single/nt51923-fw141-single-auto-prj-662-20260717/";
+        byte[] reference = ReadGolden(CaseRoot + relativeBase);
+        byte[] normal = ReadGolden(CaseRoot + "inputs/postbuild/nt51923-postbuild-normal-ctrlram.bin");
+        Dictionary<string, string> paths = new(StringComparer.Ordinal)
+        {
+            [CompositionSlotIds.ReplaceBase] = "base.bin",
+            ["replace-ctrlram-normal"] = "normal.bin",
+        };
+        Dictionary<string, byte[]> bytes = new(StringComparer.Ordinal)
+        {
+            [CompositionSlotIds.ReplaceBase] = reference,
+            ["replace-ctrlram-normal"] = normal,
+        };
+        FirmwareInspectionSnapshot display = Assert.Single(BuiltInFirmwareInspection.InspectFirmwareBatch(
+            BootstrapTestHost.Canonical, "NT51923",
+            [new("base", "base.bin", CtrlRamRequest: new CtrlRamInspectionRequest("single"),
+                CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+             new("normal", "normal.bin", CtrlRamReplaceAddressSpaceId: "replace-ctrlram-normal")],
+            path => path == "base.bin" ? reference : normal), static result => result.InspectionId == "base").Inspection;
+
+        CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Services.CtrlRamAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.CtrlRamReplace), "NT51923", "single", paths, bytes);
+
+        Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(static issue => issue.Message)));
+        Assert.Equal(expectedKind, display.CtrlRamBaseInspection!.Kind);
+        AuthoringInputSlotStatus displayed = Assert.IsType<AuthoringInputSlotStatus>(display.InputSlotStatus);
+        Assert.Same(display.StandardTpSvn, Assert.Single(displayed.TpSvnObservations).Observation);
+        AuthoringInputSlotStatus retained = Assert.Single(prepared.AcceptedSession!.InputSlotStatuses,
+            static slot => slot.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase);
+        AuthoringTpSvnObservation entry = Assert.Single(retained.TpSvnObservations);
+        (string? RegionId, string Raw, FirmwareAddressedRange Range) expected =
+            (null, "C0193916", new FirmwareAddressedRange("flash", new ByteRange(0x24, 4)));
+        Assert.Equal(expected, (entry.RegionId, Hex(entry.Observation), entry.Observation.Range));
+        Assert.Equal(FileStamp.FromBytes(reference), retained.FileStamp);
+    }
+
     /// <summary>
     /// Decisions 43 and 45: the Header-copy SVN is modeled but never shown; a copy that differs from the main stamp
     /// changes neither the shown stamp nor the Base classification, issues or facts.
@@ -169,6 +219,237 @@ public sealed class TpSvnInputInspectionTests
         Assert.Equal("00000000", Hex(stampB));
         Assert.Equal(TpSvnAnomaly.NotStamped, stampB.Anomaly);
         Assert.Equal(batch.Statuses["a"].BlocksBuild, batch.Statuses["b"].BlocksBuild);
+        Assert.Equal([new AuthoringTpSvnObservation(null, stampA)], batch.Statuses["a"].TpSvnObservations);
+        Assert.Equal([new AuthoringTpSvnObservation(null, stampB)], batch.Statuses["b"].TpSvnObservations);
+        Assert.Same(stampA, Assert.Single(batch.Statuses["a"].TpSvnObservations).Observation);
+        Assert.Same(stampB, Assert.Single(batch.Statuses["b"].TpSvnObservations).Observation);
+        Assert.Equal(FileStamp.FromBytes(a), batch.Statuses["a"].FileStamp);
+        Assert.Equal(FileStamp.FromBytes(b), batch.Statuses["b"].FileStamp);
+        Assert.Equal(batch.Catalog!.ResolutionToken, batch.Statuses["a"].ResolutionToken);
+        Assert.Equal(batch.Catalog.ResolutionToken, batch.Statuses["b"].ResolutionToken);
+    }
+
+    /// <summary>A shared AB source is captured once; each input's display forwards its own inspection-owned instance.</summary>
+    [Fact]
+    public async Task AbInputsSharingOneSourceRetainTheirOwnObservationWithoutAnotherRead()
+    {
+        byte[] bytes = ReadGolden("NT51929/ab-merge/t05-d06/topology-unscoped/nt51929-ab-t05-d06/inputs/nt51929_TPFW_T05_20260611.bin");
+        int reads = 0;
+
+        AbMergeInspectionBatch batch = await ((AbMergeAuthoringExperience)BootstrapTestHost.Services.AbMergeAuthoring)
+            .InspectInputSlotsAsync("NT51929",
+                [new("a", "shared.bin", AbMergeAddressSpaceId: CompositionAddressSpaceIds.TpAInput),
+                 new("b", "shared.bin", AbMergeAddressSpaceId: CompositionAddressSpaceIds.TpBInput)],
+                _ => { reads++; return bytes; }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, reads);
+        TpSvnObservation[] observations = [batch.Facts["a"].TpSvn!, batch.Facts["b"].TpSvn!];
+        AuthoringInputSlotStatus[] statuses = [batch.Statuses["a"], batch.Statuses["b"]];
+        Assert.Equal(["C0195417", "C0195417"], observations.Select(Hex));
+        Assert.Same(batch.Facts["a"].TpSvn, Assert.Single(batch.Statuses["a"].TpSvnObservations).Observation);
+        Assert.Same(batch.Facts["b"].TpSvn, Assert.Single(batch.Statuses["b"].TpSvnObservations).Observation);
+        string?[] expectedBankIds = [null, null];
+        Assert.Equal(expectedBankIds, statuses.Select(static status => Assert.Single(status.TpSvnObservations).RegionId));
+    }
+
+    /// <summary>CLI Standard preparation and the batch display both retain the canonical shifted TP stamp.</summary>
+    [Fact]
+    public void StandardPrepareSessionRetainsTheShiftedTpSvnAndNoDpObservation()
+    {
+        byte[] tp = ReadGolden("NT51950/standard-merge/dp-256k/topology-unscoped/51950-dp-256k/inputs/nt51950-tp-input.bin");
+        byte[] dp = ReadGolden("NT51950/standard-merge/dp-256k/topology-unscoped/51950-dp-256k/inputs/nt51950-dp-input.bin");
+
+        CompiledAuthoringSessionPreparation prepared = BootstrapTestHost.Services.StandardMergeAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.StandardMerge), "NT51950",
+            [new(CompositionAddressSpaceIds.TpInput, "tp.bin", tp), new(CompositionAddressSpaceIds.DpInput, "dp.bin", dp)]);
+
+        Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(static issue => issue.Message)));
+        ActiveSessionSnapshot session = prepared.Snapshot!;
+        AuthoringInputSlotStatus status = Assert.Single(session.InputSlotStatuses, static slot => slot.AddressSpaceId == CompositionAddressSpaceIds.TpInput);
+        AuthoringTpSvnObservation entry = Assert.Single(status.TpSvnObservations);
+        (string? RegionId, string Raw, FirmwareAddressedRange Range) expected =
+            (null, "C0192152", new FirmwareAddressedRange("flash", new ByteRange(0xA024, 4)));
+        Assert.Equal(expected,
+            (entry.RegionId, Hex(entry.Observation), entry.Observation.Range));
+        Assert.Empty(Assert.Single(session.InputSlotStatuses, static slot => slot.AddressSpaceId == CompositionAddressSpaceIds.DpInput).TpSvnObservations);
+        CompositionIssueSnapshotIdentity identity = new(session.WorkflowId, session.SelectedRouteId,
+            session.AuthoringRevision, session.ResolutionToken, CompositionIssueStage.Authoring);
+        Assert.Equal([new CompositionIssueTpSvnInput(identity, status.SlotId, entry.Observation)],
+            CompositionIssueSnapshotProjector.CreateTpSvnInputs(session, identity));
+        Assert.True(session.HasCurrentInputInspection);
+    }
+
+    /// <summary>A readable Standard TP with a rejected extension keeps its prior same-capture display value and Error admission.</summary>
+    [Fact]
+    public void StandardTpExtensionErrorRetainsItsDisplayObservationWithoutAcceptingContent()
+    {
+        const string Prefix = "NT51950/standard-merge/dp-256k/topology-unscoped/51950-dp-256k/inputs/nt51950";
+        byte[] tp = ReadGolden(Prefix + "-tp-input.bin");
+        byte[] dp = ReadGolden(Prefix + "-dp-input.bin");
+        // Synthetic anomaly in an existing capture; this does not claim new Golden byte evidence.
+        tp.AsSpan(0xA024, 4).Clear();
+        int reads = 0;
+        IReadOnlyList<FirmwareInspectionSnapshotResult> batch = BuiltInFirmwareInspection.InspectFirmwareBatch(
+            BootstrapTestHost.Canonical, "NT51950",
+            [new("tp", "tp.txt", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.TpInput),
+             new("dp", "dp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput)],
+            path => { reads++; return path == "tp.txt" ? tp : dp; });
+        FirmwareInspectionSnapshot display = Assert.Single(batch, static result => result.InspectionId == "tp").Inspection;
+        AuthoringInputSlotStatus status = Assert.IsType<AuthoringInputSlotStatus>(display.InputSlotStatus);
+
+        AuthoringSessionTransitionResult adopted = new AuthoringSessionState(ExperienceIds.StandardMerge)
+            .TryAdoptExactSlotFileInspectionBatch(display.InputSlotCatalog!, [.. batch.Select(static result => result.Inspection.InputSlotStatus!)]);
+
+        Assert.True(adopted.Succeeded, adopted.Issue?.Message);
+        ActiveSessionSnapshot session = adopted.Snapshot!;
+        TpSvnObservation observation = Assert.IsType<TpSvnObservation>(display.StandardTpSvn);
+        (string? RegionId, string Raw, FirmwareAddressedRange Range, TpSvnAnomaly Anomaly) expected =
+            (null, "00000000", new FirmwareAddressedRange("flash", new ByteRange(0xA024, 4)), TpSvnAnomaly.NotStamped);
+        AuthoringTpSvnObservation entry = Assert.Single(status.TpSvnObservations);
+        Assert.Equal(expected, (entry.RegionId, Hex(entry.Observation), entry.Observation.Range, entry.Observation.Anomaly));
+        Assert.Same(observation, entry.Observation);
+        Assert.Equal(AuthoringSlotLifecycle.Error, status.InspectionLifecycle);
+        Assert.Equal(InputArtifactInspectionIssueCodes.ExtensionNotAccepted, status.InspectionIssueCode);
+        Assert.Equal(CompiledInputArtifactInspectionNextAction.SelectCompatibleInput, status.InspectionNextAction);
+        Assert.True(status.BlocksBuild);
+        Assert.Null(status.FileStamp);
+        Assert.Null(status.Inspection);
+        Assert.Null(status.AcceptedBytes);
+        Assert.False(session.HasCurrentInputInspection);
+        AuthoringInputSlotStatus retained = Assert.Single(session.InputSlotStatuses,
+            static slot => slot.AddressSpaceId == CompositionAddressSpaceIds.TpInput);
+        Assert.Same(entry, Assert.Single(retained.TpSvnObservations));
+        CompositionIssueSnapshotIdentity identity = new(session.WorkflowId, session.SelectedRouteId,
+            session.AuthoringRevision, session.ResolutionToken, CompositionIssueStage.Authoring);
+        Assert.Equal([new CompositionIssueTpSvnInput(identity, retained.SlotId, observation)],
+            CompositionIssueSnapshotProjector.CreateTpSvnInputs(session, identity));
+        Assert.Equal(2, reads);
+    }
+
+    /// <summary>CtrlRAM AB batch display and adopted session share both bank observations; projection never rereads a source.</summary>
+    [Fact]
+    public void CtrlRamAbBatchAdoptionRetainsBothDisplayObservations()
+    {
+        (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
+        int reads = 0;
+        IReadOnlyList<FirmwareInspectionSnapshotResult> batch = BuiltInFirmwareInspection.InspectFirmwareBatch(
+            BootstrapTestHost.Canonical, "NT51929",
+            [new("base", paths[CompositionSlotIds.ReplaceBase], CtrlRamRequest: new CtrlRamInspectionRequest("single"),
+                CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+             new("nf", paths["replace-ctrlram-nf"], CtrlRamReplaceAddressSpaceId: "replace-ctrlram-nf")],
+            path =>
+            {
+                reads++;
+                return bytes[paths.Single(pair => pair.Value == path).Key];
+            });
+        FirmwareInspectionSnapshot display = Assert.Single(batch, static result => result.InspectionId == "base").Inspection;
+        AuthoringInputSlotStatus status = Assert.IsType<AuthoringInputSlotStatus>(display.InputSlotStatus);
+        CtrlRamBaseInspection classification = Assert.IsType<CtrlRamBaseInspection>(display.CtrlRamBaseInspection);
+
+        AuthoringSessionTransitionResult adopted = BootstrapTestHost.Services.CtrlRamAuthoring.AdoptInspectedBatch(
+            new AuthoringSessionState(ExperienceIds.CtrlRamReplace), display.InputSlotCatalog!,
+            [.. batch.Select(static result => result.Inspection.InputSlotStatus!)], classification);
+
+        Assert.True(adopted.Succeeded, adopted.Issue?.Message);
+        ActiveSessionSnapshot session = adopted.Snapshot!;
+        AuthoringInputSlotStatus retained = Assert.Single(session.InputSlotStatuses,
+            static slot => slot.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase);
+        (string? RegionId, FirmwareAddressedRange Range, string Raw)[] expected =
+        [("a-bank", new FirmwareAddressedRange("flash", new ByteRange(0x7024, 4)), "C0195417"),
+         ("b-bank", new FirmwareAddressedRange("flash", new ByteRange(0x7024, 4)), "C0195417")];
+        Assert.Equal(expected, retained.TpSvnObservations.Select(static entry =>
+            (entry.RegionId, entry.Observation.Range, Hex(entry.Observation))));
+        Assert.Same(classification.Banks[0].TpSvn, status.TpSvnObservations[0].Observation);
+        Assert.Same(classification.Banks[1].TpSvn, status.TpSvnObservations[1].Observation);
+        Assert.Same(status.TpSvnObservations[0], retained.TpSvnObservations[0]);
+        Assert.Same(status.TpSvnObservations[1], retained.TpSvnObservations[1]);
+        Assert.Same(status.AcceptedByteArray, retained.AcceptedByteArray);
+        Assert.Equal(FileStamp.FromBytes(bytes[CompositionSlotIds.ReplaceBase]), retained.FileStamp);
+        CompositionIssueSnapshotIdentity identity = new(session.WorkflowId, session.SelectedRouteId,
+            session.AuthoringRevision, session.ResolutionToken, CompositionIssueStage.Authoring);
+        IReadOnlyList<CompositionIssueTpSvnInput> first = CompositionIssueSnapshotProjector.CreateTpSvnInputs(session, identity);
+        IReadOnlyList<CompositionIssueTpSvnInput> second = CompositionIssueSnapshotProjector.CreateTpSvnInputs(session, identity);
+        Assert.Equal([new CompositionIssueTpSvnInput(identity, retained.SlotId, retained.TpSvnObservations[0].Observation, "a-bank"),
+            new CompositionIssueTpSvnInput(identity, retained.SlotId, retained.TpSvnObservations[1].Observation, "b-bank")], first);
+        Assert.Equal(first, second);
+        Assert.Equal(2, reads);
+    }
+
+    /// <summary>CLI CtrlRAM preparation retains both classified banks even when the draft writes only one bank.</summary>
+    [Theory]
+    [InlineData(AbCtrlRamBankSelection.A)]
+    [InlineData(AbCtrlRamBankSelection.B)]
+    public void CtrlRamPrepareRetainsBothBankObservations(AbCtrlRamBankSelection selection)
+    {
+        (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
+
+        CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Services.CtrlRamAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.CtrlRamReplace), "NT51929", "single", paths, bytes, new AbCtrlRamDraftState(selection));
+
+        Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(static issue => issue.Message)));
+        ActiveSessionSnapshot session = prepared.AcceptedSession!;
+        AuthoringInputSlotStatus reference = Assert.Single(session.InputSlotStatuses,
+            static slot => slot.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase);
+        (string? RegionId, FirmwareAddressedRange Range, string Raw)[] expected =
+        [("a-bank", new FirmwareAddressedRange("flash", new ByteRange(0x7024, 4)), "C0195417"),
+         ("b-bank", new FirmwareAddressedRange("flash", new ByteRange(0x7024, 4)), "C0195417")];
+        Assert.Equal(expected, reference.TpSvnObservations.Select(static entry =>
+            (entry.RegionId, entry.Observation.Range, Hex(entry.Observation))));
+        Assert.Equal(FileStamp.FromBytes(bytes[CompositionSlotIds.ReplaceBase]), reference.FileStamp);
+        Assert.Equal(session.ResolutionToken, reference.ResolutionToken);
+        Assert.Equal(session.AuthoringRevision, reference.AuthoringRevision);
+        Assert.Equal(bytes[CompositionSlotIds.ReplaceBase], reference.AcceptedBytes!.Value.ToArray());
+    }
+
+    /// <summary>A classification from another complete Reference capture or catalog cannot be attached to an input status.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CtrlRamTpSvnRetentionRejectsForeignStampOrPublication(bool changeToken)
+    {
+        (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
+        CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Services.CtrlRamAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.CtrlRamReplace), "NT51929", "single", paths, bytes);
+        Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(static issue => issue.Message)));
+        AuthoringInputSlotStatus reference = Assert.Single(prepared.AcceptedSession!.InputSlotStatuses,
+            static slot => slot.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase);
+        CtrlRamBaseInspection classification = Assert.IsType<CtrlRamBaseInspection>(InspectBase("NT51929", bytes[CompositionSlotIds.ReplaceBase]).CtrlRamBaseInspection);
+        CtrlRamBaseInspection stale = new(classification.Kind, classification.EffectiveDraft, classification.Banks, [],
+            changeToken ? new ResolutionToken("foreign-publication") : classification.ResolutionToken,
+            changeToken ? classification.ReferenceStamp : new FileStamp(classification.ReferenceStamp.AcceptedLength, new string('a', 64)));
+
+        _ = Assert.Throws<ArgumentException>(() => CtrlRamAuthoringExperience.RetainCtrlRamTpSvn(reference, stale));
+
+        Assert.Equal(2, reference.TpSvnObservations.Count);
+        Assert.Equal(bytes[CompositionSlotIds.ReplaceBase], reference.AcceptedBytes!.Value.ToArray());
+    }
+
+    /// <summary>One observed bank is retained when its sibling has no declared readable stamp.</summary>
+    [Theory]
+    [InlineData("a-bank")]
+    [InlineData("b-bank")]
+    public void CtrlRamRetentionDoesNotDropASingleObservedBank(string bankId)
+    {
+        (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
+        CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Services.CtrlRamAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.CtrlRamReplace), "NT51929", "single", paths, bytes);
+        Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(static issue => issue.Message)));
+        AuthoringInputSlotStatus reference = Assert.Single(prepared.AcceptedSession!.InputSlotStatuses,
+            static slot => slot.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase);
+        CtrlRamBaseInspection classification = Assert.IsType<CtrlRamBaseInspection>(InspectBase("NT51929", bytes[CompositionSlotIds.ReplaceBase]).CtrlRamBaseInspection);
+        CtrlRamBaseInspection single = new(classification.Kind, classification.EffectiveDraft,
+            classification.Banks.Select(bank => new CtrlRamBaseBankInspection(bank.BankId, bank.Range, bank.FirmwareConfig,
+                bank.TpVersion, bank.DpVersion, bank.EventBufferFormatVersion, bank.Issues, bank.BankId == bankId ? bank.TpSvn : null)),
+            [], classification.ResolutionToken, classification.ReferenceStamp);
+        TpSvnObservation observation = classification.Banks.Single(bank => bank.BankId == bankId).TpSvn!;
+
+        AuthoringInputSlotStatus retained = CtrlRamAuthoringExperience.RetainCtrlRamTpSvn(reference, single);
+
+        Assert.Equal([new AuthoringTpSvnObservation(bankId, observation)], retained.TpSvnObservations);
+        Assert.Same(observation, Assert.Single(retained.TpSvnObservations).Observation);
+        Assert.Same(reference.AcceptedByteArray, retained.AcceptedByteArray);
+        Assert.Equal(reference.InspectionLifecycle, retained.InspectionLifecycle);
+        Assert.Equal(reference.BlocksBuild, retained.BlocksBuild);
     }
 
     /// <summary>

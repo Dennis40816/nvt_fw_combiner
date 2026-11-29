@@ -1,6 +1,6 @@
 namespace NvtFwCombiner.Domain.Composition;
 
-/// <summary>Atomic compiler output containing one executable plan and its run identity.</summary>
+/// <summary>Atomic compiler output containing one checked plan, execution eligibility and run identity.</summary>
 public sealed partial class CompiledComposition
 {
     private CompiledComposition(
@@ -36,6 +36,13 @@ public sealed partial class CompiledComposition
 
     /// <summary>Closed local AB Replace candidate; parent support never certifies this new route.</summary>
     public bool IsV2BankReplaceCandidate => Eligibility == CompiledCompositionEligibility.V2PlanCompiled &&
+        HasCheckedBankReplacePlan;
+
+    /// <summary>A checked bank plan restricted to input inspection, with no candidate execution admission.</summary>
+    public bool IsV2BankReplaceInspection => Eligibility == CompiledCompositionEligibility.InputInspectionOnly &&
+        HasCheckedBankReplacePlan;
+
+    private bool HasCheckedBankReplacePlan =>
         V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext bank &&
         ReferenceEquals(Plan, bank.CheckedPlan) && V2Details.CompositionKind == CompositionKind.Replace &&
         V2Details.ExperienceId == ExperienceIds.CtrlRamReplace && V2Details.ProfileId == bank.Definition.DefinitionId &&
@@ -104,6 +111,15 @@ public sealed partial class CompiledComposition
 
     /// <summary>Reviewed capability definition chained into this canonical compilation; null before catalog binding.</summary>
     public string? CapabilityFingerprint { get; }
+
+    /// <summary>Irreversibly restricts this checked plan to input inspection with a distinct compilation identity.</summary>
+    public CompiledComposition RestrictToInputInspection()
+    {
+        CompiledComposition restricted = new(Plan, V2Details, CompiledCompositionEligibility.InputInspectionOnly);
+        return CapabilityFingerprint is { } fingerprint
+            ? restricted.BindCapabilityFingerprint(fingerprint)
+            : restricted;
+    }
 
     /// <summary>Returns the immutable canonical artifact whose compilation identity references one reviewed capability.</summary>
     public CompiledComposition BindCapabilityFingerprint(

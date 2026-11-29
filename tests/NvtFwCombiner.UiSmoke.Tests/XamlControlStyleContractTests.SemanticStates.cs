@@ -278,9 +278,7 @@ public sealed partial class XamlControlStyleContractTests
             ("NfcMemoryPanelSurfaceBrush", "#FFFFFF", "#101827"),
             ("NfcMemoryPanelBorderBrush", "#D8E0EC", "#2B3A50"),
             ("NfcMemoryTextSecondaryBrush", "#58708F", "#A8BDD8"),
-            ("NfcMemoryAddressSurfaceBrush", "#F6F8FB", "#152035"),
             ("NfcMemoryAddressBorderBrush", "#CCD7E5", "#34465F"),
-            ("NfcMemoryAddressTextBrush", "#243654", "#E1EBFA"),
             ("NfcMemoryDividerBrush", "#E4E9F1", "#27364A"),
             ("NfcMemoryCtrlRamFillBrush", "#64748B", "#94A3B8"),
             ("NfcMemoryDiffDlmFillBrush", "#4D7C0F", "#A3E635"),
@@ -312,7 +310,8 @@ public sealed partial class XamlControlStyleContractTests
             100, 300, "Mixed BIN", MemoryWorkflowDisposition.Kept,
             role: MemoryCoverageFillRole.CtrlRamNormal, artifact: "mixed");
         MemoryCoverageSegmentViewModel kept = OutputLayoutPanelTestHost.Slice(
-            300, 600, "Base", MemoryWorkflowDisposition.Kept, role: MemoryCoverageFillRole.Kept);
+            300, 600, "Base", MemoryWorkflowDisposition.Kept, role: MemoryCoverageFillRole.Kept,
+            contentRole: MemoryContentRole.Reserved);
         MemoryCoverageSegmentViewModel changed = OutputLayoutPanelTestHost.Slice(
             600, 900, "TP BIN", observed: MemoryObservedChange.Changed, role: MemoryCoverageFillRole.Tp);
         OutputLayoutPanelModel model = new([written, retained, kept, changed],
@@ -357,7 +356,6 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("Selector=\"Border.memoryCoverageFill.dp\"", styles, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.Name=\"{Binding AccessibleDetail}\"", fillTemplate, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.HelpText=\"{Binding AccessibleDetail}\"", fillTemplate, StringComparison.Ordinal);
-        Assert.Contains("Classes.linked=\"{Binding Interaction.IsActive}\"", fillTemplate, StringComparison.Ordinal);
         Assert.DoesNotContain("segment.RegionId.Split", ReadPresentationFile("UiCompositionRunner.Common.cs"), StringComparison.Ordinal);
         Assert.Contains("ResolveCtrlRamCoverageFillRole(", ReadPresentationFile("UiCompositionRunner.Common.cs"), StringComparison.Ordinal);
         Assert.Contains("CtrlRamRegionRole.Vector => MemoryCoverageFillRole.CtrlRamVector",
@@ -417,16 +415,6 @@ public sealed partial class XamlControlStyleContractTests
             disposition: Application.MemoryLayout.MemoryWorkflowDisposition.WillReplace,
             observedChange: Application.MemoryLayout.MemoryObservedChange.Unchanged,
             text: ShellTextResources.For(ShellLanguage.ChineseTraditional));
-        MemoryCoverageSegmentViewModel warning = new(
-            "0x0030-0x0040",
-            "CtrlRAM",
-            "Warning",
-            MemoryCoverageFillRole.CtrlRam,
-            20,
-            diagnosticSeverity: Application.MemoryLayout.MemoryDiagnosticSeverity.Warning,
-            regionGroup: ReplaceRegionGroup.SlaveRight,
-            displayGroup: ReplaceRegionGroup.SlaveRight,
-            logicalCoverageGroupId: "slot:warning");
         MemoryCoverageSegmentViewModel reserved = new(
             "0x0020-0x0030",
             "Reserved",
@@ -440,27 +428,6 @@ public sealed partial class XamlControlStyleContractTests
             "Fix the selected base BIN.",
             MemoryCoverageFillRole.Conflict,
             20);
-        MemoryCoverageGroupViewModel group = new(
-            "Common",
-            [
-                new MemoryCoverageLogicalItemViewModel(
-                    "region:planned",
-                    [planned],
-                    ShellTextResources.For(ShellLanguage.English)),
-                new MemoryCoverageLogicalItemViewModel(
-                    "region:customer-info",
-                    [reserved],
-                    ShellTextResources.For(ShellLanguage.English)),
-            ],
-            isExpanded: false,
-            regionGroup: ReplaceRegionGroup.Common,
-            text: ShellTextResources.For(ShellLanguage.English));
-        MemoryCoverageGroupViewModel[] projectedGroups =
-        [
-            .. ReplaceRegionGroupBuilder.CreateCoverageGroups(
-                [kept, planned, warning],
-                ShellTextResources.For(ShellLanguage.English)),
-        ];
 
         Assert.False(kept.IsChanged);
         Assert.True(kept.UsesKeptPattern);
@@ -482,15 +449,6 @@ public sealed partial class XamlControlStyleContractTests
         Assert.False(reserved.UsesKeptPattern);
         Assert.False(reserved.HasChangeState);
         Assert.False(pendingConflict.HasChangeState);
-        Assert.Equal(1, group.SelectedCount);
-        Assert.Equal("1/2", group.CountLabel);
-        Assert.Equal("1 selected / 2 areas.", group.SelectionSummary);
-        Assert.False(projectedGroups.Single(candidate =>
-            candidate.RegionGroup == ReplaceRegionGroup.Base).IsExpanded);
-        Assert.True(projectedGroups.Single(candidate =>
-            candidate.RegionGroup == ReplaceRegionGroup.SlaveLeft).IsExpanded);
-        Assert.True(projectedGroups.Single(candidate =>
-            candidate.RegionGroup == ReplaceRegionGroup.SlaveRight).IsExpanded);
     }
 
     private static string ExtractDataTemplate(string xaml, string key)

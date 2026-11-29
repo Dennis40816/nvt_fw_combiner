@@ -229,7 +229,8 @@ public sealed partial class AbMergeGoldenRegressionTests
             acquire,
             generationIsCurrent,
             new SystemClock(),
-            run.Authoring);
+            run.Authoring,
+            new FileContentSnapshotInspector());
     }
 
     private sealed record AcceptedAbRun(

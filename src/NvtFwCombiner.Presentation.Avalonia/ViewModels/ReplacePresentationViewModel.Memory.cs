@@ -307,7 +307,6 @@ internal sealed partial class ReplacePresentationViewModel
     {
         ReplaceMemoryRangeLabel = rangeLabel;
         ReplaceRows(ReplaceMemoryRows, rows);
-        // Coverage groups assign each slice's interaction state; publish only after, so every bar binds the final state.
         RefreshReplaceCoverageGroups(coverageSegments);
         ReplaceCoverageSegments.ReplaceAll(coverageSegments);
         CtrlRamOverview.ReplaceAll(overview ?? []);
@@ -324,7 +323,7 @@ internal sealed partial class ReplacePresentationViewModel
             ReplaceCoverageSegments, CtrlRamOverview, CtrlRamFocusLanes,
             HasCtrlRamFocusLayout, bank, GetReplaceMemorySlots(),
             IsGeneralReplaceModeSelected ? _generalReplaceAdmission : null,
-            BuildAvailability, Text.GetReplaceMemorySummary(SelectedReplaceMode)));
+            BuildAvailability, Text.GetReplaceMemorySummary(SelectedReplaceMode)), Text);
         NotifyOutputFileNamesChanged();
     }
 

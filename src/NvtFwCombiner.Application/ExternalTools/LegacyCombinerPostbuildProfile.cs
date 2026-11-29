@@ -1,5 +1,7 @@
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.ExternalTools;
 
@@ -29,7 +31,8 @@ public sealed class LegacyCombinerPostbuildProfile
         LegacyCombinerCommonFwVersion? effectiveCommonFwVersion = null,
         LegacyCombinerFirmwareConfigWriteRoute firmwareConfigWriteRoute =
             LegacyCombinerFirmwareConfigWriteRoute.Unavailable,
-        LegacyCombinerDiffDlmPolicy? diffDlmPolicy = null)
+        LegacyCombinerDiffDlmPolicy? diffDlmPolicy = null,
+        TopologySelectionSource topologySource = TopologySelectionSource.Requested)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(processorId);
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
@@ -38,6 +41,11 @@ public sealed class LegacyCombinerPostbuildProfile
         ArgumentNullException.ThrowIfNull(singleCommands);
         ArgumentNullException.ThrowIfNull(cascadeCommands);
         ArgumentException.ThrowIfNullOrWhiteSpace(evidence);
+        if (!Enum.IsDefined(topologySource))
+        {
+            throw new ArgumentOutOfRangeException(nameof(topologySource));
+        }
+
         if (firmwareFileName.IndexOfAny(['/', '\\', ':']) >= 0 ||
             firmwareFileName is "." or ".." ||
             Path.GetFileName(firmwareFileName) != firmwareFileName)
@@ -73,6 +81,7 @@ public sealed class LegacyCombinerPostbuildProfile
         EffectiveCommonFwVersion = effectiveCommonFwVersion ?? LegacyCombinerCommonFwVersion.MinimumSupported;
         FirmwareConfigWriteRoute = firmwareConfigWriteRoute;
         DiffDlmPolicy = diffDlmPolicy;
+        TopologySource = topologySource;
         _compiledPlans =
         [
             .. _planSelectors.Select(selector => new CompiledPlanTemplate(this, selector)),
@@ -123,6 +132,63 @@ public sealed class LegacyCombinerPostbuildProfile
 
     /// <summary>Optional canonical count-dependent DiffDLM preservation policy.</summary>
     public LegacyCombinerDiffDlmPolicy? DiffDlmPolicy { get; }
+
+    /// <summary>Declares request selection or topology derived from the canonical base FWConfig.</summary>
+    public TopologySelectionSource TopologySource { get; }
+
+    /// <summary>Admits a runtime plan using the profile-owned count source and retained request constraint.</summary>
+    public bool TryResolvePlan(
+        IcNumberSelection selection,
+        FirmwareConfigMetadata? baseFirmwareConfig,
+        out LegacyCombinerPostbuildCommandPlan? plan,
+        out CompositionIssue? issue)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        plan = null;
+        issue = null;
+        if (TopologySource == TopologySelectionSource.Requested)
+        {
+            plan = ResolvePlan(selection, baseFirmwareConfig is { ChipNumber: > 0 } reported
+                ? reported.ChipNumber
+                : null);
+            return true;
+        }
+
+        if (baseFirmwareConfig is not { IsFirmwareVersionBarValid: true } metadata)
+        {
+            issue = new CompositionIssue(
+                FirmwareConfigChipCountDiagnostics.UnreadableIssueCode,
+                "IC Count is unreadable; no unambiguous valid canonical base FWConfig Backup.",
+                CompositionSlotIds.ReplaceBase);
+            return false;
+        }
+
+        issue = FirmwareConfigChipCountDiagnostics.CreateZeroIssue(
+            metadata,
+            FirmwareConfigChipCountRequirement.RequiredPositive,
+            CompositionSlotIds.ReplaceBase,
+            "This postbuild profile derives topology from the canonical base FWConfig.");
+        if (issue is not null)
+        {
+            return false;
+        }
+
+        LegacyCombinerPostbuildPlanSelector selector = _planSelectors.SingleOrDefault(candidate =>
+            candidate.MatchesReportedChipCount(metadata.ChipNumber)) ??
+            throw new ArgumentException("Base FWConfig IC Count is not supported by this postbuild profile.");
+        if (!selector.Matches(selection) ||
+            selector.ResolveTopologyCount(selection, metadata.ChipNumber) != metadata.ChipNumber)
+        {
+            issue = new CompositionIssue(
+                CompositionPlanningIssueCodes.ReplaceCtrlRamIcNumberMismatch,
+                $"Selected Number conflicts with the base firmware FWConfig count of {metadata.ChipNumber} IC. Review Number and the CtrlRAM inputs before Build.",
+                "number");
+            return false;
+        }
+
+        plan = ResolvePlan(selector, metadata.ChipNumber);
+        return true;
+    }
 
     /// <summary>Resolves one already-compiled command shape from IC-number context.</summary>
     public LegacyCombinerPostbuildCommandPlan ResolvePlan(

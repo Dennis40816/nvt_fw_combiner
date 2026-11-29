@@ -76,6 +76,69 @@ public sealed class ApprovedInputMessageTests
         Assert.Contains("2 bytes", detail, StringComparison.Ordinal);
     }
 
+    /// <summary>Live and reopened report summary titles retain the named input and the approved short-file sentence.</summary>
+    [Theory]
+    [InlineData(false, "tp-input", "TP BIN")]
+    [InlineData(true, "tp-input", "TP BIN")]
+    [InlineData(false, "dp-input", "DP BIN")]
+    [InlineData(true, "dp-input", "DP BIN")]
+    public void ShortReportSummaryTitleIncludesInputName(bool chinese, string inputId, string inputName)
+    {
+        ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
+        const string code = "input.source-view.incomplete";
+        CompositionIssue issue = new(code, "Opaque short diagnostic", "source");
+        InputDiagnosticSummary diagnostic = new(0, inputId, new(inputId, 1, 2, new ByteRange(0, 2), null));
+        CompositionRunReport source = ReportInputFeedbackTests.Report([issue], [diagnostic]);
+        ReportReviewViewModel live = ReportReviewViewModel.FromReportCancellable(source, false, "live",
+            null, null, language, TestContext.Current.CancellationToken);
+        ReportReviewViewModel reopened = ReportReviewViewModel.FromJson(ReportInputFeedbackTests.Json(source),
+            "saved.json", language: language);
+        string sentence = chinese ? "所選 BIN 太短，請選擇完整且相容的 BIN。"
+            : "The selected BIN is too short; select a complete, compatible BIN.";
+        string expectedTitle = $"{inputName} (≥ 2 bytes) · {sentence}";
+
+        foreach (ReportReviewViewModel review in new[] { live, reopened })
+        {
+            ReportLineViewModel row = Assert.Single(review.Issues);
+            Assert.Equal(expectedTitle, row.IssueSummary);
+            Assert.Equal((chinese ? "錯誤: " : "Error: ") + expectedTitle, review.SummaryIssueDescriptions);
+            Assert.Equal(code, row.Title);
+            Assert.Equal(issue.Message, row.CodeBlock);
+            Assert.Equal(issue.OperationId, row.Meta);
+            Assert.Equal(1, review.BlockingIssueCount);
+        }
+
+        CompositionRunReport withoutEvidence = ReportInputFeedbackTests.Report([issue]);
+        ReportReviewViewModel legacy = ReportReviewViewModel.FromJson(ReportInputFeedbackTests.Json(withoutEvidence),
+            "legacy.json", language: language);
+        Assert.Equal(chinese ? "輸入檔太短" : "Input is too short", Assert.Single(legacy.Issues).IssueSummary);
+        Assert.DoesNotContain(inputName, legacy.SummaryIssueDescriptions, StringComparison.Ordinal);
+    }
+
+    /// <summary>Matching input cards retain the existing Chip_Num detail in either language and as the primary blocker.</summary>
+    [Theory]
+    [InlineData(false, "FWConfig Chip_Num (offset 0x17): 0.")]
+    [InlineData(true, "FWConfig Chip_Num（offset 0x17）：0。")]
+    public void ChipCountInputDetailSurvivesBuildProjection(bool chinese, string expectedDetail)
+    {
+        FirmwareSlotViewModel slot = StandardMergeFeedbackTests.Slot(StandardMergeFeedbackTests.Status(
+            InputArtifactInspectionIssueCodes.TpChipCountRequired, AuthoringSlotLifecycle.Error), chinese);
+        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        CapabilityActionBlocker blocker = new(CapabilityActionReadinessIssueCodes.InputBlocked,
+            CapabilityReadinessDimension.Input, "source", "Opaque input detail", CapabilityReadinessNextAction.CorrectInput);
+        CapabilityActionAvailability availability = new([new RankedBlocker(0, blocker)]);
+
+        IssueCardViewModel input = Assert.IsType<IssueCardViewModel>(slot.IssueCard);
+        IssueCardViewModel build = IssueCardViewModel.FromBuildAvailability(availability, [slot], text, false, string.Empty);
+
+        Assert.Equal(expectedDetail, input.Action);
+        Assert.Equal(input.Summary, build.Summary);
+        Assert.Equal(expectedDetail, build.Action);
+        Assert.Equal(InputArtifactInspectionIssueCodes.TpChipCountRequired, build.DiagnosticCode);
+        Assert.True(slot.BlocksBuild);
+        Assert.False(availability.IsAvailable);
+    }
+
     /// <summary>Generic input errors retain the approved action and the existing blocking impact.</summary>
     [Theory]
     [InlineData(false, "The selected BIN has an input error; review its status and select a compatible BIN.")]

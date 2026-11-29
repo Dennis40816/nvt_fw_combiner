@@ -61,7 +61,7 @@ internal static partial class UiCompositionRunner
             ctrlRamRegions);
         snapshot = layout;
         overview = GetMemoryOverview(layout, text);
-        Dictionary<string, OutputMapSource> sources = OutputMapProjection.SelectedSources(layout, acceptedSession);
+        Dictionary<string, MemoryDisplaySource> sources = MemoryDisplaySourceProjection.SelectedSources(layout, acceptedSession);
         // A rejected draft can overlap outside the output. The map cannot place that conflict,
         // so it draws none and the page reports the admission blocker instead.
         var output = new ByteRange(0, layout.Capacity);
@@ -203,7 +203,7 @@ internal static partial class UiCompositionRunner
         MemoryLayoutSnapshot layout,
         MemoryLayoutSegment segment,
         ShellTextResources text,
-        Dictionary<string, OutputMapSource> sources)
+        Dictionary<string, MemoryDisplaySource> sources)
     {
         bool initialized = segment.InitializationFillByte.HasValue;
         string sourceLabel = initialized
@@ -214,7 +214,7 @@ internal static partial class UiCompositionRunner
             ? ShellTextResources.GetCtrlRamRegionTechnicalLabel(segment.CtrlRamRegionRole)
             : sourceLabel;
         string? sourceTitle = segment.SourceKind == MemoryArtifactKind.Other &&
-            segment.SourceSpaceId is { } sourceSpace && sources.TryGetValue(sourceSpace, out OutputMapSource? source)
+            segment.SourceSpaceId is { } sourceSpace && sources.TryGetValue(sourceSpace, out MemoryDisplaySource? source)
                 ? source.FileName : null;
         return new MemoryCoverageSegmentViewModel(
             FormatMemoryRange(segment.Range),

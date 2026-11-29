@@ -3,11 +3,12 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Tests.Capabilities;
 
 /// <summary>Tests the shared headless Preview/Build readiness projection.</summary>
-public sealed class CapabilityActionReadinessTests
+public sealed partial class CapabilityActionReadinessTests
 {
     private static readonly ResolutionToken Token = new("catalog:1");
 
@@ -36,6 +37,7 @@ public sealed class CapabilityActionReadinessTests
             CapabilityReadinessNextAction.RefreshRuntimeDependencies)
         {
             RuntimeDependencyIssueCode = issueCode,
+            DependencyReadiness = ResolvedChildReadiness.Blocked,
         }, blocker);
         Assert.True(result.Preview.IsAvailable);
         Assert.False(result.Build.IsAvailable);
@@ -367,6 +369,28 @@ public sealed class CapabilityActionReadinessTests
                 ResolvedChildReadiness.Ready,
             ],
             Enum.GetValues<ResolvedChildReadiness>());
+    }
+
+    /// <summary>Admission rejects inspection-only execution and undefined compilation eligibility.</summary>
+    [Theory]
+    [InlineData(CompiledCompositionEligibility.InputInspectionOnly, true)]
+    [InlineData((CompiledCompositionEligibility)int.MaxValue, false)]
+    public void AdmissionRejectsInvalidCompilationEligibility(
+        CompiledCompositionEligibility eligibility, bool executionAdmitted)
+    {
+        ArgumentException exception = Assert.Throws<ArgumentException>(() => new CapabilityAdmissionSnapshot(
+            "route-ctrlram",
+            new string('a', 64),
+            new string('b', 64),
+            Token,
+            new AuthoringRevision(0),
+            CapabilityAuthoringAvailability.Available,
+            executionAdmitted,
+            CapabilityEvidenceStatus.DirectGolden,
+            CapabilityPublicationStatus.Supported,
+            compilationEligibility: eligibility));
+
+        Assert.Equal("compilationEligibility", exception.ParamName);
     }
 
     /// <summary>Invalid admission identities and child states fail before action projection.</summary>

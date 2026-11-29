@@ -2,7 +2,8 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal enum WorkflowInspectionAttemptState { Idle, Running, Succeeded, Failed, Cancelled }
 
-internal readonly record struct WorkflowInspectionOperationResult(bool Succeeded, string? FailureType = null);
+internal readonly record struct WorkflowInspectionOperationResult(
+    bool Succeeded, string? FailureType = null, bool ShownOnInputs = false);
 
 internal delegate Task<WorkflowInspectionOperationResult> WorkflowInspectionOperation(
     IProgress<AuthoringInspectionProgress> progress,
@@ -61,6 +62,7 @@ internal sealed class WorkflowInspectionLifecycle
     private WorkflowInspectionRequest? _request;
     private AuthoringInspectionProgress? _reportedProgress;
     private string? _failureType;
+    private bool _failureShownOnInputs;
     private long _generation;
 
     internal WorkflowInspectionLifecycle(Action? statusChanged = null)
@@ -172,6 +174,7 @@ internal sealed class WorkflowInspectionLifecycle
                 progress, () => IsCurrent(generation), requestCancellation);
             requestCancellation.ThrowIfCancellationRequested();
             _failureType = result.FailureType ?? nameof(WorkflowInspectionOperationResult);
+            _failureShownOnInputs = result.ShownOnInputs;
             terminal = result.Succeeded
                 ? WorkflowInspectionAttemptState.Succeeded
                 : WorkflowInspectionAttemptState.Failed;
@@ -185,6 +188,7 @@ internal sealed class WorkflowInspectionLifecycle
             if (!cancellation.IsCancellationRequested && IsCurrent(generation))
             {
                 _failureType = exception.GetType().Name;
+                _failureShownOnInputs = false;
                 terminal = WorkflowInspectionAttemptState.Failed;
             }
         }
@@ -332,7 +336,8 @@ internal sealed class WorkflowInspectionLifecycle
             Loading.Fail(
                 text.FirmwareInspectionFailedTitle,
                 text.GetFirmwareInspectionFailureDetail(_failureType!),
-                text.RetryLabel);
+                text.RetryLabel,
+                showsDetail: !_failureShownOnInputs);
             return;
         }
 

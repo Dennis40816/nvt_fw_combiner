@@ -36,19 +36,19 @@ internal static class ReplaceOutputLayoutScenarios
     internal static async Task LoadDenseGeneralAsync(ReplaceOutputLayoutTestHost host, TempWorkspace workspace)
     {
         await host.LoadGeneralAsync(workspace);
-        AddFill(host.Shell.Replace, "0x3E028");
-        AddFill(host.Shell.Replace, "0x3E02C");
+        await AddFileMappingAsync(host, workspace, "0x3E028", "near-1.bin");
+        await AddFileMappingAsync(host, workspace, "0x3E02C", "near-2.bin");
         await host.SettleAsync();
     }
 
     /// <summary>Adds one independent mapping with explicit valid source and target facts.</summary>
-    private static void AddFill(ReplacePresentationViewModel replace, string start)
+    private static async Task AddFileMappingAsync(ReplaceOutputLayoutTestHost host, TempWorkspace workspace, string start, string file)
     {
-        replace.AddGeneralReplaceMappingCommand.Execute(null);
-        GeneralReplaceMappingViewModel mapping = replace.GeneralReplaceMappings[^1];
+        host.Shell.Replace.AddGeneralReplaceMappingCommand.Execute(null);
+        GeneralReplaceMappingViewModel mapping = host.Shell.Replace.GeneralReplaceMappings[^1];
         mapping.TargetStartAddress = start;
         mapping.Length = "0x2";
-        mapping.SelectedSource = mapping.SourceOptions.First(static source => source.Kind == GeneralMappingSourceKind.HexFill);
-        mapping.InlineValue = "A5";
+        await host.Shell.WorkflowSession.SetSlotFileAsync(mapping.MappingId,
+            workspace.Write(file, [0x20, 0x21]), TestContext.Current.CancellationToken);
     }
 }

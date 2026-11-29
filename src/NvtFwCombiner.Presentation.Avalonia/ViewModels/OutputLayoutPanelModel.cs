@@ -129,29 +129,69 @@ internal sealed class OutputLayoutPanelModel
         // Reuse the old rail's content runs and tiny-range policy, including diagnostic exceptions.
         MemoryCoverageSegmentViewModel[] ordered = [.. RowSegments.Where(segment => RangeFor(segment) is not null)
             .OrderBy(segment => RangeFor(segment)?.Space, StringComparer.Ordinal).ThenBy(segment => RangeFor(segment)?.Start)];
+        // CtrlRAM rows keep their unlisted neighbours here, so hiding those cannot fold named rows into one.
         IReadOnlyList<MemoryCoverageSegmentViewModel> display = LaneLinks.Count > 0
-            ? ordered : MemoryCoverageBarProjection.CoalesceContent(ordered, text);
+            ? ordered : MemoryCoverageBarProjection.CoalesceContent([.. ordered.Where(IsListed)], text);
         var rows = new List<OutputLayoutPanelRow>();
         int pin = 1;
-        foreach (MemoryCoverageBarItem item in MemoryCoverageBarProjection.Create(display))
+        // Unlisted base context still counts toward the scale, so listing less cannot change what is tiny.
+        double scale = RowSegments.Where(segment => RangeFor(segment) is not null).Sum(static segment => segment.BarWidth);
+        foreach (MemoryCoverageBarItem item in MemoryCoverageBarProjection.Create(display, scale))
         {
             MemoryCoverageSegmentViewModel[] primary = [.. item.Slices.Where(static slice => slice.IsPrimaryContent)];
             if (primary.Length == 0 || GroupFor(primary[0]) is not { } commonGroup) { continue; }
-            if (primary.Length == item.Slices.Count && primary.All(slice => GroupFor(slice) == commonGroup))
+            bool uniform = primary.Length == item.Slices.Count && primary.All(slice => GroupFor(slice) == commonGroup);
+            foreach (MemoryCoverageSegmentViewModel[] run in ListedRuns(primary, uniform))
             {
-                rows.Add(new(pin, Array.AsReadOnly(primary), commonGroup));
-                pin += primary.Length;
+                OutputLayoutGroupKind group = GroupFor(run[0]) ?? OutputLayoutGroupKind.Context;
+                rows.Add(new(pin, Array.AsReadOnly(run), group));
+                pin += run.Length;
+            }
+        }
+        // An overview can contain a listed detail. Number their markers by physical centre,
+        // so the bar still reads left to right without changing either range or its facts.
+        OutputLayoutPanelRow[] numbered = [.. rows.OrderBy(row => RangeFor(row.Members[0])!.Space, StringComparer.Ordinal)
+            .ThenBy(row => RangeFor(row.Members[0])!.Start +
+                ((RangeFor(row.Members[^1])!.EndExclusive - RangeFor(row.Members[0])!.Start) / 2d))];
+        pin = 1;
+        for (int index = 0; index < numbered.Length; index++)
+        {
+            numbered[index] = numbered[index] with
+            {
+                FirstPin = pin,
+            };
+            pin += numbered[index].Members.Count;
+        }
+        return Array.AsReadOnly(numbered);
+    }
+
+    /// <summary>Listed slices of one tiny-range item. A uniform item joins only slices that still touch.</summary>
+    private static List<MemoryCoverageSegmentViewModel[]> ListedRuns(MemoryCoverageSegmentViewModel[] slices, bool uniform)
+    {
+        var runs = new List<MemoryCoverageSegmentViewModel[]>();
+        foreach (MemoryCoverageSegmentViewModel slice in slices.Where(IsListed))
+        {
+            if (uniform && runs.Count > 0 && slice.ImmediatelyFollows(runs[^1][^1]))
+            {
+                runs[^1] = [.. runs[^1], slice];
             }
             else
             {
-                foreach (MemoryCoverageSegmentViewModel slice in primary)
-                {
-                    OutputLayoutGroupKind group = GroupFor(slice) ?? OutputLayoutGroupKind.Context;
-                    rows.Add(new(pin++, Array.AsReadOnly([slice]), group));
-                }
+                runs.Add([slice]);
             }
         }
-        return rows.AsReadOnly();
+        return runs;
+    }
+
+    internal static bool IsListed(MemoryCoverageSegmentViewModel segment)
+    {
+        // Reference-colored context has no region heading; named content roles retain theirs.
+        // Inspect original parts too, so a display run cannot hide a named region or an exception.
+        return segment.Disposition != MemoryWorkflowDisposition.Kept ||
+            segment.HasAttentionDiagnostic || OutputLayoutPanelText.HasBadge(segment) ||
+            segment.ContentRole is MemoryContentRole.CtrlRam or MemoryContentRole.Reserved or MemoryContentRole.CustomerInformation ||
+            (segment.RegionId is not null && segment.FillRole != MemoryCoverageFillRole.Kept) ||
+            segment.DisplayParts.Any(IsListed);
     }
 
     public IReadOnlyList<MemoryCoverageSegmentViewModel> Segments { get; }

@@ -36,6 +36,9 @@ public sealed record CompositionOutputConfirmationSummary(
     CompositionOutputFormatSummary? Format, IReadOnlyList<CompositionOutputInputSummary> Inputs,
     bool HasGeneratedInputs)
 {
+    /// <summary>The exact authoring issue publication accepted for this confirmation; null means not recorded.</summary>
+    public CompositionIssueSnapshot? IssueSnapshot { get; internal init; }
+
     /// <summary>Physical map captured from compilation; logical-output compositions deliberately have no map.</summary>
     public CompositionOutputFlashMapSummary? FlashMap { get; init; }
 
