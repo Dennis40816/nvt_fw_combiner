@@ -381,7 +381,6 @@ contracts:
         region: "dp-code"
         access: "whole"
         reason: "Owner-confirmed NT51919 alias inherits the NT51929 Standard Merge DP range."
-    views: []
     extends: "nt51917-standard-merge-gen-flash-alias"
   -
     id: "nt51923-standard-merge-gen-flash"

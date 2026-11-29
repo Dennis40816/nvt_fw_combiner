@@ -84,7 +84,7 @@
   uses: []
 -
   path: "ic/nt51917.yaml"
-  sha256: "f5a1280a3564dc8be587fb340aa04c66cf70d47f17b0b0b25378789743e59ad3"
+  sha256: "fe06b6b0afc0354360dbb64d596198ddc3eee6e4ce960835e158c78c3f2899b2"
   uses: ["definitions/firmware-config-general-parameters.yaml", "parts/nt51917.facts.yaml", "rules/ctrlram-replace.nt51917.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "ic/nt51923.yaml"
@@ -100,15 +100,15 @@
   uses: ["definitions/dpcmi.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51926-normal-tp-fw-header.yaml", "definitions/tp-svn.yaml", "parts/nt51926.facts.yaml", "rules/ctrlram-replace.nt51926.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "ic/nt51927.yaml"
-  sha256: "5b1b0e2127bd6c2629404e0de3f1fab3b3ed3120ffcf100042abf99e4f7442d0"
+  sha256: "7b734882e5d2f048fc6fbb048bec558ccf3348178529487035668a6034987347"
   uses: ["definitions/firmware-config-general-parameters.yaml", "parts/nt51927.facts.yaml", "rules/ctrlram-replace.nt51927.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "ic/nt51928.yaml"
-  sha256: "b6e217343fe7c95a36d9a9dd3304a56628abe650f711cf74e8b96e0be1f5e1fa"
+  sha256: "f43a5ee9bab0502bc46201726ae9385fefa9645330b419e17231115dfa85cc4f"
   uses: ["parts/nt51927.dp-code.yaml", "parts/nt51927.tp-code.yaml", "parts/nt51928.facts.yaml", "rules/ctrlram-replace.nt51928.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "ic/nt51929.yaml"
-  sha256: "d29b1622e7f5ee854dc2b979bcc50aa2ae95b2d5bf2f82eb1786b8fd7b845a4f"
+  sha256: "a9d9eafb54a46252633bb7d8593d47087ebcd0b8b8ac8c9253cb484e46ac82f9"
   uses: ["parts/nt51929.facts.yaml", "rules/ab-merge.nt51929.yaml", "rules/ab-replace.nt51929.yaml", "rules/ctrlram-replace.nt51929.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "ic/nt51950.yaml"
@@ -120,19 +120,19 @@
   uses: ["definitions/field-version-info-dp-tp.yaml", "parts/nt51951.facts.yaml", "rules/ab-merge.nt51951.yaml", "rules/ab-replace.nt51950-and-nt51951.yaml", "rules/ctrlram-replace.nt51951.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51917.facts.yaml"
-  sha256: "1b5aa6c8cee0e27d137f140e25e66f0a7305e34463e0e121092e1a7e2c2c815e"
+  sha256: "a441a1634bfa7eda1d18d2f9ce3b9ffd9541c6ce68412954caf72079cb11d204"
   uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51927-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/nt51927-type927-tp-fw-header.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51923.facts.yaml"
-  sha256: "bafb9f5431e24d880f8d5b3264e709f2222a5960b832b341c3ed4abacfab0b73"
+  sha256: "3c3420556574957f8123dcb3e6fa7e92ff52b16e2883d11a90868ba93fbf95c0"
   uses: ["definitions/field-common-fw-version-from-nt51923-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51925.facts.yaml"
-  sha256: "300a3b377bdb710e7a93569b8cc2d7046b50fdceaf6940d5c8815337a33ac82b"
+  sha256: "fa68fec42b3254e02f88c8f4138815c9d2b8ec1d50d145615f6a723ec43e31d2"
   uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51925-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51925-fwconfig-backup-envelope.yaml", "definitions/nt51926-normal-tp-fw-header.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51926.facts.yaml"
-  sha256: "c26db8a48b3765aabe4cfae3e963dd1eb55c4ab3d198663af4706cdea3633319"
+  sha256: "414a651fe916bff5321355c5dce076e374df2018de16caee7417412a0647e567"
   uses: ["definitions/field-common-fw-version-from-nt51926-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/nt51925-fwconfig-backup-envelope.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51927.dp-code.yaml"
@@ -140,7 +140,7 @@
   uses: []
 -
   path: "parts/nt51927.facts.yaml"
-  sha256: "ebb11437ed3d4564d0b81bbd6994fc22bef554d4e15b8bafe8165d9fa4bd463b"
+  sha256: "34d6a27d2ff1ad95c564c28c7f9d9897e329e4b98c230b96219805e03adf86c7"
   uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51927-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/nt51927-type927-tp-fw-header.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51927.tp-code.yaml"
@@ -148,19 +148,19 @@
   uses: []
 -
   path: "parts/nt51928.facts.yaml"
-  sha256: "99f4e89116c24f259d82ebdaa8dfb829eb14edaac02932782e1656f841d8765d"
+  sha256: "da63f411316261c73db07c599ab8796dc7fe8dc01ca505ca101d2b17df92ecec"
   uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51928-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/nt51927-type927-tp-fw-header.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51929.facts.yaml"
-  sha256: "239835d39c796b407dcf64b5bbf8f56231bcac3f48991d2af1ac5750625d2785"
+  sha256: "75308f6ea45a15add231547c1cd689a94c47671e631a45d751c90dd84f7995a0"
   uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51929-fwconfig-envelope.yaml", "definitions/field-common-fw-version-from-nt51932-fwconfig-backup-envelope.yaml", "definitions/field-version-info-dp-tp.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/tp-svn.yaml", "definitions/type-ab-tp-fw-header.yaml", "tools/integrity-methods.yaml"]
 -
   path: "parts/nt51950.facts.yaml"
-  sha256: "7c7ea9a533ab54308244c9d9731185266a472e36bfbeeb3cf2c63e72615e1c68"
+  sha256: "a7d42134d64bce1aecdbbedd621cc702c106e36400bf87df11ce70f4d5dd291d"
   uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51950-fwconfig-backup-envelope.yaml", "definitions/field-nt51950-partial-family-ab-event-buffer.yaml", "definitions/field-version-info-dp-tp.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51951.facts.yaml"
-  sha256: "db8df9fe89dbcc799a410ccc22a5dc114b30e68ffac56c896802b4ce450f82dd"
+  sha256: "4c218a046a48e73eb5fbbbe4edb0834e84572474547b6be275722bccf23ad1db"
   uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51951-fwconfig-backup-envelope.yaml", "definitions/field-nt51950-partial-family-ab-event-buffer.yaml", "definitions/field-version-info-dp-tp.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "rules/ab-merge.nt51929.yaml"
@@ -228,7 +228,7 @@
   uses: []
 -
   path: "rules/standard-merge.yaml"
-  sha256: "7f7c8f9df11d2d030a85c86ddcca799e8f37adea6d9c1c03b95181fdcf1964f4"
+  sha256: "2dd06cc3f393f19677ac7f1d8da11d1adbcfab3a654b77e47a7f66f79d356a51"
   uses: ["tools/integrity-methods.yaml"]
 -
   path: "tools/integrity-methods.yaml"

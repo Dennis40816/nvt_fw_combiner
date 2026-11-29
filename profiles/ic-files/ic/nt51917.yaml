@@ -822,7 +822,7 @@ rules:
         layout: "nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
-    contract: "nt51927-standard-merge-gen-flash"
+    contract: "nt51917-standard-merge-gen-flash-alias"
   -
     id: "general-replace@nt51927-ctrlram-fw132-twochip-full-flash"
     ic-refs: ["NT51917"]
@@ -963,15 +963,6 @@ aliases:
   -
     previous-id: "gap-tail-34800"
     current-id: "gap-tail-offset34800"
-  -
-    previous-id: "nt51927-927-tp-flash-header"
-    current-id: "nt51927-type927-tp-flash-header"
-  -
-    previous-id: "nt51927-927-tp-flash-header-copy-reference"
-    current-id: "nt51927-type927-tp-flash-header-copy-reference"
-  -
-    previous-id: "nt51927-927-tp-flash-header-read-model"
-    current-id: "nt51927-type927-tp-flash-header-read-model"
 read-views:
   -
     id: "nt51917-standard-merge-256k-full-image-metadata"

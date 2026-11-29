@@ -455,6 +455,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset7104"
         space: "flash"
@@ -475,6 +476,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "fw-config-source"
         space: "flash"
@@ -535,6 +537,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
     fields:
       -
         id: "tp-svn-header-copy"
@@ -568,6 +571,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset7144-to-fwconfig"
         space: "flash"
@@ -598,6 +602,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
   -
     id: "shared-regions-gap-tail-offset37000"
     regions:
@@ -843,6 +848,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-tail-after-fwconfig-backup"
         space: "flash"

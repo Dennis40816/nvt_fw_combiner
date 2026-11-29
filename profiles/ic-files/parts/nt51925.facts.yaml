@@ -45,6 +45,7 @@ fact-sets:
         parent: "fw-header"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "header-crc-1c"
         space: "flash"
@@ -55,6 +56,7 @@ fact-sets:
         parent: "fw-header"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-prefix-offset20"
         space: "flash"
@@ -75,6 +77,7 @@ fact-sets:
         parent: "fw-header"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-prefix-offset40-to-offset4c"
         space: "flash"
@@ -95,6 +98,7 @@ fact-sets:
         parent: "fw-header"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-prefix-offset50-to-offset5c"
         space: "flash"
@@ -115,6 +119,7 @@ fact-sets:
         parent: "fw-header"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-prefix-offset60-to-fc"
         space: "flash"
@@ -135,6 +140,7 @@ fact-sets:
         parent: "fw-header"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-prefix-offset100"
         space: "flash"
@@ -260,6 +266,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset2f780"
         space: "flash"
@@ -293,6 +300,7 @@ fact-sets:
         parent: "flash-image"
         access: "read-only"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "mp-slave-ctrlram"
         space: "flash"
@@ -303,6 +311,7 @@ fact-sets:
         parent: "flash-image"
         access: "read-only"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "vn-ctrlram-fw141"
         space: "flash"
@@ -887,6 +896,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset2ea80"
         space: "flash"
@@ -907,6 +917,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset2f800"
         space: "flash"

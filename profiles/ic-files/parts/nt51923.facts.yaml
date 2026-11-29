@@ -35,6 +35,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "header-crc-001c"
         space: "flash"
@@ -45,6 +46,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset0020"
         space: "flash"
@@ -65,6 +67,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset0040-to-offset004c"
         space: "flash"
@@ -85,6 +88,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset0050-to-offset005c"
         space: "flash"
@@ -105,6 +109,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset0060-to-offset00fc"
         space: "flash"
@@ -125,6 +130,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset0100"
         space: "flash"
@@ -215,6 +221,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset30410"
         space: "flash"
@@ -235,6 +242,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset3b800"
         space: "flash"

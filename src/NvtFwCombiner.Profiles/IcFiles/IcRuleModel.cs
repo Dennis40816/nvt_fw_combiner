@@ -80,7 +80,10 @@ internal sealed record IcRegion(
     string? Access,
     long? Alignment,
     string Origin,
-    SourceMark Mark);
+    SourceMark Mark)
+{
+    internal string? WriteConstraint { get; init; }
+}
 
 internal sealed record IcInput(
     string Id,

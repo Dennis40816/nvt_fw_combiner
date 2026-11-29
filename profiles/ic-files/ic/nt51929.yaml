@@ -6171,15 +6171,6 @@ rules:
     contract: "nt51917-general-merge-logical-candidate"
 aliases:
   -
-    previous-id: "ab-replace@nt51919-ab-merge-512k@2-8-ic"
-    current-id: "ab-replace@nt51919-ab-merge-512k@ic-count2-through8"
-  -
-    previous-id: "ab-replace@nt51929-ab-merge-512k@2-8-ic"
-    current-id: "ab-replace@nt51929-ab-merge-512k@ic-count2-through8"
-  -
-    previous-id: "ab-replace@nt51932-ab-merge-512k@2-8-ic"
-    current-id: "ab-replace@nt51932-ab-merge-512k@ic-count2-through8"
-  -
     previous-id: "gap-280f0"
     current-id: "gap-offset280f0"
   -

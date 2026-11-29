@@ -536,7 +536,7 @@ def test_repository_ic_files_pass_both_engines_without_writes(
     assert "94 canonical routeId values once; 38 exact expected IDs" in result.stdout
     assert "PASS built-in processor stages: 84 bindings; 102 rule/layout pairs" in result.stdout
     assert "NOT COMPARED (no same-id built-in profile): 48 bindings" in result.stdout
-    assert result.stdout.count("  NOT COMPARED:") == 49
+    assert result.stdout.count("  NOT COMPARED:") == 48
     assert "PASS negative controls:" in result.stdout
     engine = (
         "jsonschema Draft 2020-12"

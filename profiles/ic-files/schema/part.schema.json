@@ -836,6 +836,14 @@
             "map",
             "operation"
           ]
+        },
+        "write-constraint": {
+          "enum": [
+            "forbidden",
+            "explicit-range",
+            "whole-region"
+          ],
+          "description": "Canonical physical write constraint, independent of authoring access."
         }
       },
       "required": [

@@ -67,13 +67,14 @@ internal static partial class IcContractProjector
             "unmapped" => FirmwareRegionKind.Unmapped,
             _ => throw new IcBindingException(new IcFileError(IcFileErrorCode.UnsupportedPlan, mark, region.Id)),
         };
-        FirmwareWriteConstraint constraint = region.Access switch
-        {
-            "explicit" => FirmwareWriteConstraint.ExplicitRange,
-            "whole" => FirmwareWriteConstraint.WholeRegion,
-            "hidden" or "read-only" => FirmwareWriteConstraint.Forbidden,
-            _ => throw new IcBindingException(new IcFileError(IcFileErrorCode.UnsupportedPlan, mark, region.Id)),
-        };
+        FirmwareWriteConstraint constraint = region.WriteConstraint is { } declared
+            ? DeclaredWriteConstraint(declared, region, mark) : region.Access switch
+            {
+                "explicit" => FirmwareWriteConstraint.ExplicitRange,
+                "whole" => FirmwareWriteConstraint.WholeRegion,
+                "hidden" or "read-only" => FirmwareWriteConstraint.Forbidden,
+                _ => throw new IcBindingException(new IcFileError(IcFileErrorCode.UnsupportedPlan, mark, region.Id)),
+            };
         return new FirmwareRegion(region.Id, region.Parent, owner, kind, region.Range, constraint,
             checked((int)(region.Alignment ?? 1)));
     }

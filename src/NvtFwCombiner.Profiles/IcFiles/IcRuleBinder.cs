@@ -189,7 +189,10 @@ internal static partial class IcRuleBinder
         return new IcRegion(Text(node, "id"), addressed.Space, addressed.Range,
             OptionalText(node, "kind"), OptionalText(node, "owner"), OptionalText(node, "parent"),
             OptionalText(node, "access"), Optional(node, "align") is { } align ? Integer(align) : null,
-            OptionalText(node, "origin") ?? "map", node.Mark);
+            OptionalText(node, "origin") ?? "map", node.Mark)
+        {
+            WriteConstraint = OptionalText(node, "write-constraint"),
+        };
     }
 
     internal static IcInput Input(YamlNode node)

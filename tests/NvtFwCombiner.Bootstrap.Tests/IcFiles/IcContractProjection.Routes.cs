@@ -17,7 +17,7 @@ public sealed partial class IcRuleRouteComparisonTests
         List<ContractRouteObservation> observations = ObserveContractSelections();
 
         Assert.Equal(94, observations.Select(static observation => observation.RouteId).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(103, observations.Count);
+        Assert.Equal(101, observations.Count);
         Assert.Contains(observations, static observation => observation.Projection is not null);
         Assert.All(observations, AssertContractObservation);
     }
@@ -86,6 +86,7 @@ public sealed partial class IcRuleRouteComparisonTests
             string[] unused = [.. ic.IdentityAliases.Keys.Except(used, StringComparer.Ordinal).Order(StringComparer.Ordinal)
                 .Select(current => ic.IdentityAliases[current] + " -> " + current)];
             output.WriteLine(ic.SourcePath + " UNUSED ALIASES: [" + string.Join(", ", unused) + "]");
+            AssertNoUnusedAliases(unused);
         }
         return observations;
     }

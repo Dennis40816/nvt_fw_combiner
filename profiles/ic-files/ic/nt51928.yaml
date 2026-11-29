@@ -995,15 +995,6 @@ aliases:
   -
     previous-id: "gap-tail-34800"
     current-id: "gap-tail-offset34800"
-  -
-    previous-id: "nt51927-927-tp-flash-header"
-    current-id: "nt51927-type927-tp-flash-header"
-  -
-    previous-id: "nt51927-927-tp-flash-header-copy-reference"
-    current-id: "nt51927-type927-tp-flash-header-copy-reference"
-  -
-    previous-id: "nt51927-927-tp-flash-header-read-model"
-    current-id: "nt51927-type927-tp-flash-header-read-model"
 read-views:
   -
     id: "nt51928-standard-merge-256k-full-image-metadata"
