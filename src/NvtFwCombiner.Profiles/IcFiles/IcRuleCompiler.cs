@@ -42,21 +42,12 @@ internal static partial class IcRuleCompiler
     {
         try
         {
-            if (selection.Plan.Kind is not (ExperienceIds.CtrlRamReplace or ExperienceIds.StandardMerge))
+            if (selection.Plan.Kind is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace)
             {
-                return Failure(selection, IcFileErrorCode.UnsupportedPlan, selection.Plan.Kind);
+                return CompileGeneral(catalog, selection, request);
             }
 
-            // Bank lowering and its address rebases remain with the next rule family.
-            if (!selection.Layout.Banks.IsEmpty)
-            {
-                return Failure(selection, IcFileErrorCode.UnsupportedPlan, "bank-processing");
-            }
-
-            if (!selection.Layout.RegionIssues.IsEmpty)
-            {
-                return new IcFileResult<IcCompiledRulePlan>.Failure(selection.Layout.RegionIssues[0]);
-            }
+            AdmitBankLayout(selection);
 
             Compilation state = new(catalog, selection, request);
             state.Initialize();
@@ -112,7 +103,9 @@ internal static partial class IcRuleCompiler
                 }
 
                 Spaces.Add(input.BindingId, V2CompositionPlanCompiler.CreateRuleInputAddressSpace(
-                    declaration, input.BindingId, input.Length, selection.Plan.Mark));
+                    declaration, input.BindingId, input.Length, selection.Plan.Mark,
+                    isCloneSource: selection.Plan.Initial.Kind == IcInitialKind.Clone &&
+                        StringComparer.Ordinal.Equals(selection.Plan.Initial.Input, input.SlotId)));
             }
 
             foreach (string slot in selection.Plan.UsesInputs)

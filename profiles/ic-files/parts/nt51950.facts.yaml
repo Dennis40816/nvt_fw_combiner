@@ -1159,37 +1159,6 @@ fact-sets:
         access: "hidden"
         origin: "map"
   -
-    id: "shared-regions-and-integrity-ab-header-crc"
-    regions:
-      -
-        id: "slice-invocation-ab-header-crc-may-read-ab-combiner-work-offset0bytes-length524288bytes-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x0"
-        end: "0x80000"
-        origin: "operation"
-      -
-        id: "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303360bytes-length4bytes-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x4A100"
-        end: "0x4A104"
-        origin: "operation"
-      -
-        id: "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303376bytes-length4bytes-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x4A110"
-        end: "0x4A114"
-        origin: "operation"
-      -
-        id: "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303408bytes-length4bytes-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x4A130"
-        end: "0x4A134"
-        origin: "operation"
-    integrity:
-      -
-        id: "ab-header-crc"
-        run: "ab-header-crc-for-nt51950-standard-merge-256k"
-  -
     id: "shared-regions-and-inputs-and-integrity-and-extents-diffdlm-input"
     regions:
       -
@@ -1805,27 +1774,6 @@ fact-sets:
                 field: "svn-revision"
             uses: ["display"]
   -
-    id: "shared-regions-slice-invocation-ab-header-crc-may-write-unmapped-suffix-offset73984bytes-length4bytes-ab-combiner-work"
-    regions:
-      -
-        id: "slice-invocation-ab-header-crc-may-write-unmapped-suffix-offset73984bytes-length4bytes-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x4A100"
-        end: "0x4A104"
-        origin: "operation"
-      -
-        id: "slice-invocation-ab-header-crc-may-write-unmapped-suffix-offset74000bytes-length4bytes-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x4A110"
-        end: "0x4A114"
-        origin: "operation"
-      -
-        id: "slice-invocation-ab-header-crc-may-write-unmapped-suffix-offset74032bytes-length4bytes-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x4A130"
-        end: "0x4A134"
-        origin: "operation"
-  -
     id: "shared-fields-tp-a-svn"
     fields:
       -
@@ -2086,3 +2034,11 @@ fact-sets:
         covers: "unknown"
         algorithm: "unknown"
         reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."
+  -
+    id: "shared-integrity-header-crc"
+    integrity:
+      -
+        id: "header-crc"
+        kind: "unknown"
+        reason: "Standard Merge preserves existing integrity; no recalculation contract is declared in this profile."
+        write-locations: []

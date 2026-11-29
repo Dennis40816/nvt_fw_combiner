@@ -17,6 +17,75 @@ SCRIPT = REPOSITORY / "scripts/check_ic_files.py"
 IC_FILES = REPOSITORY / "profiles/ic-files"
 
 
+@pytest.fixture
+def checker(monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPT.parent))
+    spec = importlib.util.spec_from_file_location("check_ic_files", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_standard_merge_requires_an_explicit_integrity_treatment(checker) -> None:
+    tree = checker.Tree(IC_FILES)
+    layout = tree.layout("ic/nt51951.yaml", "nt51951-standard-merge-256k")
+    layout["integrity"] = [x for x in layout["integrity"] if x["id"] != "header-crc"]
+    with pytest.raises(ValueError, match="Standard Merge requires an integrity treatment"):
+        tree.validate_links()
+
+
+def test_integrity_write_must_fit_its_declared_workspace(checker) -> None:
+    tree = checker.Tree(IC_FILES)
+    layout = tree.layout("ic/nt51950.yaml", "nt51950-ab-merge-512k-ab-merge-banks")
+    run = next(x["run"] for x in layout["integrity"] if x["id"] == "ab-header-crc")
+    region = tree.invocations[run]["may-write"][0]["region"]
+    next(x for x in layout["regions"] if x["id"] == region)["end"] = "0x80001"
+    with pytest.raises(ValueError, match="Integrity write outside address space ab-combiner-work"):
+        tree.validate_links()
+
+
+def test_fallback_refuses_unsupported_keywords_even_in_unused_branches(checker) -> None:
+    schema = {"oneOf": [{"const": 1}, {"type": "string", "maxLength": 2}]}
+    with pytest.raises(ValueError, match="Unsupported schema keyword maxLength"):
+        checker.fallback_schema_check(1, schema)
+
+
+def test_general_merge_rejects_runs_absent_from_linked_profile(checker) -> None:
+    tree = checker.Tree(IC_FILES)
+    layout = tree.layout("ic/nt51950.yaml", "logical-output")
+    layout["integrity"].append({"id": "unexpected", "run": next(iter(tree.invocations))})
+    with pytest.raises(ValueError, match="Integrity run absent from built-in processor stages"):
+        checker.general_merge_checks(tree)
+
+
+@pytest.mark.parametrize("error", [KeyError("unrelated"), ValueError("unrelated")])
+def test_negative_controls_do_not_accept_unrelated_failures(checker, monkeypatch, error) -> None:
+    tree = checker.Tree(IC_FILES)
+
+    def fail(_):
+        raise error
+
+    monkeypatch.setattr(checker.Tree, "validate_links", fail)
+    with pytest.raises((KeyError, ValueError), match="unrelated"):
+        checker.rejection_cases(tree)
+
+
+def test_converted_layouts_keep_only_authorized_integrity_records(checker) -> None:
+    tree = checker.Tree(IC_FILES)
+    for file in ["ic/nt51950.yaml", "ic/nt51926.yaml"]:
+        for item in tree.documents[file]["layouts"]:
+            layout = tree.layout(file, item["id"])
+            records = {x["id"]: x for x in layout["integrity"]}
+            if file.endswith("nt51950.yaml"):
+                if "-ab-" in item["id"]:
+                    assert "ab-header-crc" in records
+                else:
+                    assert "ab-header-crc" not in records
+                    assert records["header-crc"]["kind"] == "unknown"
+            else:
+                assert not any(name.startswith("nt51926-ctrlram-replace-") for name in records)
+
+
 def snapshot(root: Path) -> dict[str, tuple[bytes, int]]:
     return {
         path.relative_to(root).as_posix(): (path.read_bytes(), path.stat().st_mtime_ns)

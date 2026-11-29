@@ -14,16 +14,7 @@ internal static partial class IcFileTreeLoader
     {
         try
         {
-            Dictionary<string, string> text = new(StringComparer.Ordinal);
-            foreach (IcFileSource source in sources)
-            {
-                string path = source.Path.Replace('\\', '/');
-                if (path.StartsWith('/') || path.Contains(':') ||
-                    path.Split('/').Any(static part => part is ".." or "." or "") || !text.TryAdd(path, source.Text))
-                {
-                    throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidDocument, new SourceMark(1, 1), path));
-                }
-            }
+            Dictionary<string, string> text = SnapshotSources(sources);
 
             ImmutableDictionary<string, YamlMapping> documents = ReadDocuments(text);
             if (!documents.Keys.Any(static path => path.StartsWith("ic/", StringComparison.Ordinal)))
@@ -100,23 +91,7 @@ internal static partial class IcFileTreeLoader
         List<IdDeclaration> declarations = [];
         foreach ((string path, YamlMapping document) in documents)
         {
-            string rootKind = path.Split('/')[0] switch
-            {
-                "rules" => "rule",
-                "parts" => "part",
-                "definitions" => "definition",
-                "tools" => "tool",
-                "ic" => "ic",
-                _ => throw Error(document, IcFileErrorCode.InvalidDocument),
-            };
-            if (rootKind == "ic")
-            {
-                declarations.AddRange(Strings(document, "ic").Select(id => new IdDeclaration("ic", id, document.Mark)));
-            }
-            else
-            {
-                declarations.Add(new IdDeclaration(rootKind, Text(document, rootKind), document.Mark));
-            }
+            declarations.AddRange(RootDeclarations(path, document));
 
             foreach (YamlNode node in Walk(document))
             {

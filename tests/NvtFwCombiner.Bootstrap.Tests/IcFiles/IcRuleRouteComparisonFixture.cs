@@ -15,7 +15,7 @@ internal sealed record IcRuleInventoryRoute(
     string RouteId, string IcId, string Workflow,
     ImmutableArray<IcRuleInventorySelection> Selections);
 
-internal static class IcRuleRouteComparisonFixture
+internal static partial class IcRuleRouteComparisonFixture
 {
     internal static IcRuleCatalog LoadCatalog()
     {

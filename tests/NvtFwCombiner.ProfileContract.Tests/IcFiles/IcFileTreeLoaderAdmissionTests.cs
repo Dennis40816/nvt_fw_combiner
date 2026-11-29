@@ -182,13 +182,13 @@ public sealed class IcFileTreeLoaderAdmissionTests
     [Fact]
     public void MissingScalarLocatorIsRejected()
     {
-        IcFileError error = Reject("definitions/nt51926-normal-tp-flash-header.yaml",
+        IcFileError error = Reject("definitions/nt51926-normal-tp-fw-header.yaml",
             "id: \"ilm-start-address-in-bin\"",
             "    at:\n      space: \"$self\"\n      start: \"0x0\"\n      end: \"0x4\"\n",
             "", IcFileErrorCode.MissingField);
 
         Assert.Equal("at", error.Subject);
-        Assert.Equal("definitions/nt51926-normal-tp-flash-header.yaml", error.SourcePath);
+        Assert.Equal("definitions/nt51926-normal-tp-fw-header.yaml", error.SourcePath);
     }
 
     /// <summary>Verifies a scalar locator cannot replace a declared group locator.</summary>

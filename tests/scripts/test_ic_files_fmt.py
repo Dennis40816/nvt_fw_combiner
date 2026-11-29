@@ -38,6 +38,28 @@ def run_fmt(tree: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+def test_missing_configuration_key_returns_located_error_without_writes(tree: Path) -> None:
+    config = tree / "config.json"
+    write_json(config, {})
+    before = snapshot(tree)
+    result = run_fmt(tree, "--config", str(config))
+    assert result.returncode == 2
+    assert f"{config}:1: missing required key 'loaderSemanticVersion'" in result.stderr
+    assert "Traceback" not in result.stderr
+    assert snapshot(tree) == before
+
+
+@pytest.mark.parametrize("flow", [True, False])
+def test_excessive_yaml_nesting_returns_located_error(flow: bool) -> None:
+    raw = (
+        "[" * 2000 + "0" + "]" * 2000
+        if flow
+        else "\n".join("  " * n + "nested:" for n in range(2000)) + "\n" + "  " * 2000 + "leaf: 0"
+    )
+    with pytest.raises(ic_files.FormatError, match="deep.yaml:1: input nesting exceeds the supported depth"):
+        ic_files.YamlDocument("deep.yaml", raw.encode())
+
+
 def snapshot(tree: Path) -> dict[str, bytes]:
     return {p.relative_to(tree).as_posix(): p.read_bytes() for p in tree.rglob("*") if p.is_file()}
 

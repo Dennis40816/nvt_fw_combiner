@@ -463,7 +463,18 @@ layouts:
         access: "hidden"
         origin: "map"
     fields: []
-    inputs: []
+    inputs:
+      -
+        id: "dp-input"
+        kind: "dp"
+        required: true
+        sizes: ["0x40000"]
+        min-length: "0x1"
+        too-short: "reject"
+        too-long: "reject"
+        count:
+          min: 1
+          max: 1
     checks: []
     check-order: []
     integrity: []
@@ -471,7 +482,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -519,7 +530,18 @@ layouts:
         access: "hidden"
         origin: "map"
     fields: []
-    inputs: []
+    inputs:
+      -
+        id: "dp-input"
+        kind: "dp"
+        required: true
+        sizes: ["0x80000"]
+        min-length: "0x1"
+        too-short: "reject"
+        too-long: "reject"
+        count:
+          min: 1
+          max: 1
     checks: []
     check-order: []
     integrity: []
@@ -527,7 +549,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -575,7 +597,18 @@ layouts:
         access: "hidden"
         origin: "map"
     fields: []
-    inputs: []
+    inputs:
+      -
+        id: "dp-input"
+        kind: "dp"
+        required: true
+        sizes: ["0x100000"]
+        min-length: "0x1"
+        too-short: "reject"
+        too-long: "reject"
+        count:
+          min: 1
+          max: 1
     checks: []
     check-order: []
     integrity: []
@@ -583,7 +616,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"

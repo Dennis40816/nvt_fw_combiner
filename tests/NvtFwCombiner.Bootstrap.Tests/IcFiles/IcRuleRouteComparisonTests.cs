@@ -14,7 +14,7 @@ using NvtFwCombiner.Profiles.V2;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Accounts for every canonical route while comparing the two compiled plan contracts.</summary>
-public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
+public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output)
 {
     /// <summary>Verifies every canonical route is accounted for and at least one CtrlRAM route is compared.</summary>
     [Fact]
@@ -88,7 +88,9 @@ public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
         IcRuleInventoryRoute route, IcRuleInventorySelection inventorySelection)
     {
         if (!route.Workflow.StartsWith("standard-merge", StringComparison.Ordinal) &&
-            !route.Workflow.StartsWith("ctrlram-replace", StringComparison.Ordinal))
+            !route.Workflow.StartsWith("ctrlram-replace", StringComparison.Ordinal) &&
+            !route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal) &&
+            route.Workflow is not (ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace))
         {
             return new IcRuleRouteComparisonResult("BLOCKED", false,
                 $"{route.Workflow} compiler family is outside the current typed IC-rule compiler.");
@@ -120,10 +122,20 @@ public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
             return CompareCtrlRam(catalog, identity, route, rule);
         }
 
+        if (route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal))
+        {
+            return CompareAbMerge(catalog, identity, rule);
+        }
+
+        if (route.Workflow is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace)
+        {
+            return CompareGeneral(catalog, route, rule);
+        }
+
         CompiledComposition existing;
         try
         {
-            existing = CanonicalCompiledRouteInventory.Resolve(identity).Composition;
+            existing = CompileSelectedStandard(identity, rule);
         }
         catch (InvalidDataException error)
         {
@@ -161,7 +173,7 @@ public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
         if (!rule.Layout.Banks.IsEmpty)
         {
             return new IcRuleRouteComparisonResult("BLOCKED", false,
-                "bank processing and address rebases are outside the current typed IC-rule compiler");
+                "bank-processing requires captured reference bytes, exact trusted bank-local parents and V2 normalization/finalization admission; this fixture supplies lengths only");
         }
 
         IcStep[] integritySteps = [.. rule.Plan.Pre.Concat(rule.Plan.Steps).Concat(rule.Plan.Post)
@@ -174,17 +186,16 @@ public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
                 "processor step or typed invocation is not unique");
         }
 
-        if (declaration.Placement is not null)
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false,
-                "placed-write is not supported by the current typed IC-rule compiler");
-        }
-
         if (declaration.Commands.Any(static command =>
             !command.Parameters.ArtifactOrder.IsEmpty || command.Parameters.BOffset is not null))
         {
             return new IcRuleRouteComparisonResult("BLOCKED", false,
                 "explicit artifact-order or b-offset has no equivalent nonbank legacy command field");
+        }
+
+        if (rule.Plan.UserMappings.IsEmpty)
+        {
+            return CompareFixedCtrlRam(catalog, identity, inventory, rule, declaration, run);
         }
 
         CanonicalCtrlRamDefinition? definition = CtrlRamV2RouteRegistry.All
@@ -242,6 +253,8 @@ public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
         int count = rule.Facts.TryGetValue("ic-count", out IcFactValue? countFact)
             ? checked((int)IcRuleSelector.ParseInteger(countFact)) : definition.Selector.MinimumCount;
         LegacyCombinerPostbuildCommandPlan command = profile.ResolvePlan(definition.Selector, count);
+        V2RuntimeReferenceReplacePostbuildPolicy? placement =
+            IcRuleRouteComparisonFixture.CreatePlacementPolicy(declaration, profile, count);
         if (command.Commands.SelectMany(static item => item.Blocks).Any(static block =>
             block.SourceKind != LegacyCombinerBlockSourceKind.FirmwareImage && block.StagedArtifactId is null))
         {
@@ -263,6 +276,7 @@ public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
                 TopologySelectionSource.Requested, "ic-number"),
             [new FirmwareArtifactPayload("reference-base", reference)],
             new V2RuntimeReferenceReplaceCompileRequest(bindings, [mapping],
+                postbuildPolicy: placement,
                 postbuildWriteRangeSections: writeSections,
                 processorProtocolPlan: command.ProtocolPlan));
         if (old.CompiledComposition is null)
@@ -289,7 +303,7 @@ public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
         ImmutableArray<PlanDifference> toolDifferences = CompareToolCommandFacts(
             rule.Layout, declaration, command.Commands, profile.ProcessorId);
         IcResolvedProcessor resolution = new(oldProcessor.ProcessorId, oldProcessor.ToolBindingId,
-            command.ProtocolPlan, processorOperations[0].OverlapPolicy)
+            command.ProtocolPlan, processorOperations[0].OverlapPolicy, placement)
         {
             WriteSections = [.. oldProcessor.AllowedWriteRangeSections],
             Assertions = [.. oldProcessor.OutputAssertions],
@@ -321,12 +335,13 @@ public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
 
     private static bool TryBuildReference(
         FirmwareFamilyResolutionDefinition family, FirmwareImageMap map, int length,
-        ImmutableDictionary<string, IcFactValue> facts, out byte[] reference, out string blocker)
+        ImmutableDictionary<string, IcFactValue> facts, out byte[] reference, out string blocker,
+        string artifactBindingId = "reference-base")
     {
         reference = new byte[length];
         blocker = string.Empty;
         FirmwareMetadataStructure[] structures = [.. family.GetStructuresForMap(map.MapId)
-            .Where(static structure => structure.ArtifactBindingId == "reference-base")];
+            .Where(structure => structure.ArtifactBindingId == artifactBindingId)];
         foreach (FirmwareMetadataStructure structure in structures)
         {
             long start;
@@ -398,7 +413,10 @@ public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
                     return false;
                 }
 
-                string[] fieldIds = ["common-fw-major", "common-fw-minor", "common-fw-additional"];
+                string[] fieldIds = structure.Fields.Any(static field => field.FieldId == "common-fw-major")
+                    ? ["common-fw-major", "common-fw-minor", "common-fw-additional"]
+                    : [CommonFirmwareVersionMetadata.MajorFieldId, CommonFirmwareVersionMetadata.MinorFieldId,
+                        CommonFirmwareVersionMetadata.AdditionalFieldId];
                 for (int index = 0; index < fieldIds.Length; index++)
                 {
                     FirmwareMetadataField? field = structure.Fields.FirstOrDefault(item => item.FieldId == fieldIds[index]);

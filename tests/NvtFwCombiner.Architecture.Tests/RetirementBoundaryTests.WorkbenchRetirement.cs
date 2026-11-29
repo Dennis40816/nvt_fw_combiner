@@ -176,8 +176,11 @@ public sealed partial class RetirementBoundaryTests
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal),
         ];
+        // IcRuleCompiler is the approved 1.3.0 migration seam to one rule pipeline.
+        // Deletion condition: when g.1 removes Profiles/V2, remove V2CompositionPlanCompiler
+        // from this list and delete IcRuleCompilerStaysInsideItsMigrationSeam.
         Assert.Equal(
-            ["LegacyCombinerPostbuildPlanCompiler", "V2CompositionPlanCompiler"],
+            ["IcRuleCompiler", "LegacyCombinerPostbuildPlanCompiler", "V2CompositionPlanCompiler"],
             compilerTypes);
 
         Assert.Empty(WorkflowSpecificExecutionTypeRegex().Matches(production));
@@ -192,6 +195,21 @@ public sealed partial class RetirementBoundaryTests
         Assert.Equal(
             ["BuiltInCanonicalCapabilityPolicy", "CanonicalCapabilityCatalog"],
             capabilityFactOwners);
+    }
+
+    /// <summary>Keeps the second rule compiler unreachable from production until the V2 compiler is deleted.</summary>
+    [Fact]
+    public void IcRuleCompilerStaysInsideItsMigrationSeam()
+    {
+        string seam = Path.Combine(Root.FullName, "src", "NvtFwCombiner.Profiles", "IcFiles") + Path.DirectorySeparatorChar;
+        string[] callers =
+        [
+            .. Directory.GetFiles(Path.Combine(Root.FullName, "src"), "*.cs", SearchOption.AllDirectories)
+                .Where(path => !path.StartsWith(seam, StringComparison.OrdinalIgnoreCase))
+                .Where(path => File.ReadAllText(path).Contains("IcRuleCompiler", StringComparison.Ordinal)),
+        ];
+
+        Assert.Empty(callers);
     }
 
     [System.Text.RegularExpressions.GeneratedRegex(

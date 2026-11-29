@@ -40,7 +40,7 @@ internal static partial class V2CompositionPlanCompiler
         }
 
         var issues = new List<CompositionIssue>();
-        ValidateLogicalRequest(profile, request, issues);
+        ValidateLogicalRequest(profile.InputSlots[0].SlotId, AssertOutputSpace(profile).SpaceId, request, issues);
         if (issues.Count != 0)
         {
             return V2CompositionPlanCompileResult.Failed(issues);
@@ -58,19 +58,7 @@ internal static partial class V2CompositionPlanCompiler
                 request.OutputInitializer.Capacity,
                 AddressSpaceMutability.Mutable),
         ];
-        CompositionOperation[] operations =
-        [
-            .. request.Mappings.Select(static mapping => CompositionOperation.CopyRange(
-                mapping.MappingId,
-                mapping.Sequence,
-                mapping.SourceBindingId,
-                mapping.SourceRange,
-                mapping.TargetSpaceId,
-                mapping.TargetRange,
-                mapping.OverlapPolicy,
-                mapping.Reason,
-                mapping.Provenance)),
-        ];
+        CompositionOperation[] operations = LowerGeneralMappingOperations(request.Mappings);
         ValidateOperationOverlaps(operations, issues);
         if (issues.Count != 0)
         {
@@ -109,18 +97,17 @@ internal static partial class V2CompositionPlanCompiler
     }
 
     private static void ValidateLogicalRequest(
-        CompositionProfileDefinition profile,
+        string sourceSlotId,
+        string outputSpaceId,
         V2LogicalOutputCompileRequest request,
         List<CompositionIssue> issues)
     {
-        CompositionInputSlotDefinition inputSlot = profile.InputSlots[0];
-        string outputSpaceId = AssertOutputSpace(profile).SpaceId;
         var bindings = new Dictionary<string, V2ExplicitMappingInputBinding>(StringComparer.Ordinal);
         foreach (V2ExplicitMappingInputBinding? binding in request.Bindings)
         {
             if (binding is null ||
                 string.IsNullOrWhiteSpace(binding.BindingId) ||
-                !StringComparer.Ordinal.Equals(binding.SlotId, inputSlot.SlotId) ||
+                !StringComparer.Ordinal.Equals(binding.SlotId, sourceSlotId) ||
                 binding.ExactLengthBytes is <= 0 or > int.MaxValue ||
                 StringComparer.Ordinal.Equals(binding.BindingId, outputSpaceId) ||
                 !bindings.TryAdd(binding.BindingId, binding))

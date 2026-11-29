@@ -74,11 +74,43 @@ def walk(data, path="$", key=None):
 def fallback_schema_check(document, schema):
     """Small schema-subset evaluator, used only if jsonschema cannot import."""
 
+    supported = {
+        "$schema", "$defs", "$ref", "schema-version", "title", "description",
+        "type", "const", "enum", "oneOf", "allOf", "not", "if", "then",
+        "properties", "required", "additionalProperties", "minProperties",
+        "items", "minItems", "maxItems", "uniqueItems", "contains",
+        "minLength", "pattern", "minimum", "maximum",
+    }
+
+    def check_keywords(rule):
+        if isinstance(rule, bool):
+            return
+        for keyword in rule:
+            require(keyword in supported, "Unsupported schema keyword " + keyword)
+        if "$ref" in rule:
+            require(
+                rule["$ref"].startswith("#/$defs/")
+                and rule["$ref"][len("#/$defs/"):] in schema.get("$defs", {}),
+                "Unsupported or dangling schema reference " + rule["$ref"],
+            )
+        for keyword in ("properties", "$defs"):
+            for child in rule.get(keyword, {}).values():
+                check_keywords(child)
+        for keyword in ("items", "contains", "additionalProperties", "if", "then", "not"):
+            if keyword in rule:
+                check_keywords(rule[keyword])
+        for keyword in ("oneOf", "allOf"):
+            for child in rule.get(keyword, []):
+                check_keywords(child)
+
+    check_keywords(schema)
+
     def valid(data, rule):
         if isinstance(rule, bool):
             return rule
         if "$ref" in rule:
-            return valid(data, schema["$defs"][rule["$ref"].split("/")[-1]])
+            if not valid(data, schema["$defs"][rule["$ref"][len("#/$defs/"):]]):
+                return False
         if "oneOf" in rule and sum(valid(data, x) for x in rule["oneOf"]) != 1:
             return False
         if "allOf" in rule and not all(valid(data, x) for x in rule["allOf"]):
@@ -933,6 +965,7 @@ class Tree:
                     inputs = index(lay["inputs"])
                     fs = {x["id"]: self.located(x) for x in lay["fields"]}
                     plan = plans[link["plan"]]
+                    self.check_integrity(lay, plan, file + ":" + lay["id"])
                     checked += 1
                     require(
                         set(plan["uses-inputs"]) <= set(inputs),
@@ -1143,6 +1176,68 @@ class Tree:
                         )
                 self.check_variant_overlap(bid, b["variants"][0]["cases"])
         return checked
+
+    def check_integrity(self, layout, plan, context):
+        integrity = layout["integrity"]
+        for item in integrity:
+            if "run" in item:
+                require(item["run"] in self.invocations, "Dangling invocation " + item["run"])
+        if plan["kind"] == "standard-merge":
+            require(
+                any(
+                    (item.get("kind") == "unknown" and item.get("reason"))
+                    or item.get("kind") == "none"
+                    or ("run" in item
+                        and self.invocations[item["run"]]["kind"] != "vendor-footer")
+                    for item in integrity
+                ),
+                context + ": Standard Merge requires an integrity treatment",
+            )
+        regions = index(layout["regions"])
+        extents = {item["id"]: item["length"] for item in layout.get("extents", [])}
+        extents["output"] = layout["size"]
+        capacities = {"output-image": layout["size"]}
+        runs = []
+        for item in integrity:
+            if "run" in item:
+                runs.append(self.invocations[item["run"]])
+        for surface in [plan, *runs]:
+            for _, node, _ in walk(surface):
+                if isinstance(node, dict) and node.get("kind") == "initialize":
+                    length = node["initial"]["length"]
+                    if isinstance(length, dict) and "extent" in length:
+                        require(length["extent"] in extents, "Dangling extent " + length["extent"])
+                        length = extents[length["extent"]]
+                    require(
+                        node["to"] not in capacities or capacities[node["to"]] == length,
+                        context + ": Conflicting address space capacity " + node["to"],
+                    )
+                    capacities[node["to"]] = length
+        for run in runs:
+            for write in run.get("may-write", []):
+                space = write["space"]
+                require(space in capacities, context + ": Undeclared integrity write address space " + space)
+                if "region" in write:
+                    require(write["region"] in regions, "Dangling region " + write["region"])
+                    region = regions[write["region"]]
+                    require(region["space"] == space, context + ": Integrity write address space mismatch " + space)
+                    start = int(region["start"], 16) + int(write.get("offset", "0x0"), 16)
+                    end = start + int(write["length"], 16) if "length" in write else int(region["end"], 16)
+                    require(
+                        int(region["start"], 16) <= start < end <= int(region["end"], 16),
+                        context + ": Integrity write outside region " + write["region"],
+                    )
+                else:
+                    start, end = int(write["start"], 16), int(write["end"], 16)
+                capacity = capacities[space]
+                require(
+                    isinstance(capacity, str),
+                    context + ": Unresolved integrity write address space " + space,
+                )
+                require(
+                    0 <= start < end <= int(capacity, 16),
+                    context + ": Integrity write outside address space " + space,
+                )
 
     @staticmethod
     def check_metadata(f, inputs, transforms):
@@ -1362,10 +1457,24 @@ def general_merge_checks(tree):
         file = tree.ics[route["icId"]]
         recipe = recipes[route["routeId"]]
         facts = {"ic-count": 1, "setting.requested-output-length": hx(recipe["size"])}
-        result, _ = tree.resolve(file, "general-merge", facts)
         profile = read(
             ROOT / reference_inventory()["generalMergeProfiles"][route["icId"]]
         )
+        layout, _, _, _, _ = tree.select(file, "general-merge", facts)
+        stages = profile["processorStages"]
+        for item in layout["integrity"]:
+            if "run" not in item:
+                continue
+            run = tree.invocations[item["run"]]
+            require(
+                any(
+                    item["id"] == stage["processorStageId"]
+                    and run.get("invocation") == stage["invocationProfileId"]
+                    for stage in stages
+                ),
+                "Integrity run absent from built-in processor stages: " + route["routeId"],
+            )
+        result, _ = tree.resolve(file, "general-merge", facts)
         source_bound = profile["inputSlots"][0]["acceptance"]["lengthRule"]
         setting = result["settings"][0]
         require(
@@ -1400,8 +1509,13 @@ def general_merge_checks(tree):
                     "general-merge",
                     {"ic-count": 1, "setting.requested-output-length": length},
                 )
-            except (ValueError, KeyError):
-                pass
+            except ValueError as error:
+                expected = (
+                    "Output length outside source bounds"
+                    if length in {"0x0", "0x80000000"}
+                    else "Output length must be a hexadecimal byte length"
+                )
+                require(str(error) == expected, "Unexpected output length rejection: " + str(error))
             else:
                 raise ValueError(
                     "Invalid General Merge output length accepted " + length
@@ -1423,16 +1537,37 @@ def general_merge_checks(tree):
 def rejection_cases(tree):
     rejected = []
 
-    def reject(name, mutate, check):
+    def reject(name, mutate, check, message):
         sample = copy.deepcopy(tree)
         sample.layout_cache = {}
         mutate(sample)
         try:
             check(sample)
-        except (ValueError, KeyError):
+        except ValueError as error:
+            require(message in str(error), "Unexpected negative rejection for " + name + ": " + str(error))
             rejected.append(name)
         else:
             raise ValueError("Negative case accepted: " + name)
+
+    def missing_integrity(t):
+        layout = t.layout("ic/nt51951.yaml", "nt51951-standard-merge-256k")
+        layout["integrity"] = [x for x in layout["integrity"] if x["id"] != "header-crc"]
+
+    reject(
+        "Standard Merge missing integrity treatment", missing_integrity,
+        lambda t: t.validate_links(), "Standard Merge requires an integrity treatment",
+    )
+
+    def outside_workspace(t):
+        layout = t.layout("ic/nt51950.yaml", "nt51950-ab-merge-512k-ab-merge-banks")
+        run = next(x["run"] for x in layout["integrity"] if x["id"] == "ab-header-crc")
+        region = t.invocations[run]["may-write"][0]["region"]
+        next(x for x in layout["regions"] if x["id"] == region)["end"] = "0x80001"
+
+    reject(
+        "integrity write outside workspace", outside_workspace,
+        lambda t: t.validate_links(), "Integrity write outside address space ab-combiner-work",
+    )
 
     first = next(
         (file, b, link)
@@ -1451,7 +1586,7 @@ def rejection_cases(tree):
         p = next(x for x in t.rules[rid]["plans"] if x["id"] == pid)
         p["pre"][0]["from"]["region"] = "absent-region"
 
-    reject("dangling region id", dangling, lambda t: t.validate_links())
+    reject("dangling region id", dangling, lambda t: t.validate_links(), "dangling region absent-region")
 
     def missing(t):
         # Freeze this resolved layout into the IC and remove one region used by its rule.
@@ -1464,19 +1599,20 @@ def rejection_cases(tree):
         doc["layouts"] = [lay if x["id"] == lay["id"] else x for x in doc["layouts"]]
         t.layout_cache = {}
 
-    reject("layout missing a rule region", missing, lambda t: t.validate_links())
+    reject("layout missing a rule region", missing, lambda t: t.validate_links(), "dangling region " + next(x for x in tree.rules[rid]["plans"] if x["id"] == pid)["pre"][0]["from"]["region"])
 
     def ambiguous(t):
         r = next(x for x in t.documents[file]["rules"] if x["id"] == b["id"])
         r["variants"][0]["cases"].append(copy.deepcopy(r["variants"][0]["cases"][0]))
 
-    reject("two variants matching", ambiguous, lambda t: t.validate_links())
+    reject("two variants matching", ambiguous, lambda t: t.validate_links(), "two variants can match")
     reject(
         "duplicate route id",
         lambda t: t.routes["routes"].append(
             copy.deepcopy(next(x for x in t.routes["routes"] if "routeId" in x))
         ),
         lambda t: t.check_routes(),
+        "Duplicate route id",
     )
     case = next(c for c in tree.cases if c["binding"].find("ctrlram-replace") >= 0)
     expected, _ = tree.resolve(case["file"], case["binding"], case["facts"])
@@ -1533,7 +1669,13 @@ def rejection_cases(tree):
         mutate(modified)
         try:
             document_policy(path, modified)
-        except ValueError:
+        except ValueError as error:
+            expected_message = (
+                "schema-version: 1 must be the first key"
+                if "schema version" in name
+                else "nonsemantic id"
+            )
+            require(expected_message in str(error), "Unexpected document policy rejection: " + str(error))
             rejected.append(name)
         else:
             raise ValueError("Negative document policy case accepted: " + name)
@@ -1542,16 +1684,34 @@ def rejection_cases(tree):
     command = raw["invocations"][0]["commands"][0]
     command["mode"] = "INLINE_PARAMETER_NOT_ALLOWED"
     for engine in ["fallback", "jsonschema"]:
+        if engine == "fallback":
+            error_type = ValueError
+            message = "Hand-written structural schema check failed"
+        else:
+            try:
+                from jsonschema import Draft202012Validator, ValidationError
+            except ImportError:
+                continue
+            error_type = ValidationError
         try:
             if engine == "fallback":
                 fallback_schema_check(raw, schema)
             else:
-                try:
-                    from jsonschema import Draft202012Validator
-                except ImportError:
-                    continue
                 Draft202012Validator(schema).validate(raw)
-        except Exception:
+        except error_type as error:
+            if engine == "jsonschema":
+                pending = [error]
+                messages = []
+                while pending:
+                    current = pending.pop()
+                    messages.append(current.message)
+                    pending.extend(current.context)
+                require(
+                    "Additional properties are not allowed ('mode' was unexpected)" in messages,
+                    "Unexpected inline parameter rejection: " + error.message,
+                )
+            else:
+                require(str(error) == message, "Unexpected inline parameter rejection: " + str(error))
             rejected.append(engine + " rejects inline command parameters")
         else:
             raise ValueError("Inline command parameter accepted: " + engine)
@@ -1564,6 +1724,7 @@ def rejection_cases(tree):
         "duplicate resolved rule body",
         duplicate_rule,
         lambda t: t.check_distinct_rules(),
+        "Identical resolved rule plans must share one file",
     )
     for name, old, new in [
         ("alias cannot conceal tool version", "1.13.0", "9.99.0"),
@@ -1581,7 +1742,8 @@ def rejection_cases(tree):
         )
         try:
             validate_identity_aliases(modified)
-        except ValueError:
+        except ValueError as error:
+            require("previous alias is not an immutable source declaration " + old in str(error), "Unexpected alias rejection: " + str(error))
             rejected.append(name)
         else:
             raise ValueError("Nonidentity alias accepted: " + name)

@@ -8,6 +8,11 @@ internal static class IcFileAssertions
 {
     internal static T Success<T>(IcFileResult<T> result)
     {
+        if (result is IcFileResult<T>.Failure failure)
+        {
+            Assert.Fail(failure.Error.ToString());
+        }
+
         return Assert.IsType<IcFileResult<T>.Success>(result).Value;
     }
 

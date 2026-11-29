@@ -7,7 +7,7 @@ using NvtFwCombiner.Profiles.V2;
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
 /// <summary>Checks source policy lowering and the existing engine's normalization behavior.</summary>
-public sealed class IcRuleInputGeometryTests
+public sealed partial class IcRuleInputGeometryTests
 {
     /// <summary>Verifies exact-size input policy rejects both shorter and longer inputs.</summary>
     [Theory]

@@ -130,10 +130,13 @@ class YamlDocument:
         self.trailer = pending
         if not self.rows:
             raise FormatError(path, 1, "empty YAML document")
-        if len(self.rows) == 1 and self.rows[0].text.startswith(("[", "{")):
-            self.root, end = self.scalar(self.rows[0].text, self.rows[0]), 1
-        else:
-            self.root, end = self.block(0, self.rows[0].indent)
+        try:
+            if len(self.rows) == 1 and self.rows[0].text.startswith(("[", "{")):
+                self.root, end = self.scalar(self.rows[0].text, self.rows[0]), 1
+            else:
+                self.root, end = self.block(0, self.rows[0].indent)
+        except RecursionError as error:
+            raise FormatError(path, 1, "input nesting exceeds the supported depth") from error
         if end != len(self.rows):
             self.fail(self.rows[end], "unexpected indentation or trailing content")
 
@@ -291,6 +294,8 @@ def read_json(path: Path) -> dict[str, Any]:
         return json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_pairs)
     except json.JSONDecodeError as error:
         raise FormatError(path, error.lineno, str(error)) from error
+    except RecursionError as error:
+        raise FormatError(path, 1, "input nesting exceeds the supported depth") from error
     except ValueError as error:
         raise FormatError(path, 1, str(error)) from error
 
@@ -592,6 +597,15 @@ def replace_all(changes: dict[Path, tuple[bytes | None, bytes]]) -> None:
 
 
 def format_tree(root: Path, config_path: Path, check: bool) -> int:
+    try:
+        return _format_tree(root, config_path, check)
+    except KeyError as error:
+        raise FormatError(config_path, 1, f"missing required key {error}") from error
+    except RecursionError as error:
+        raise FormatError(root, 1, "input nesting exceeds the supported depth") from error
+
+
+def _format_tree(root: Path, config_path: Path, check: bool) -> int:
     root = root.resolve()
     if not root.is_dir():
         raise FormatError(root, 1, "root must be an existing directory")
@@ -622,7 +636,10 @@ def format_tree(root: Path, config_path: Path, check: bool) -> int:
             document = YamlDocument(relative, path.read_bytes())
             if not isinstance(document.root.value, dict):
                 raise FormatError(relative, 1, "source document must be a mapping")
-            schemas.order(document.root, schema, schema_path, relative)
+            try:
+                schemas.order(document.root, schema, schema_path, relative)
+            except (KeyError, RecursionError) as error:
+                raise FormatError(relative, document.root.line, f"malformed source or schema: {error}") from error
             sources.append(Source(path, relative, kind, policy, document))
     if not any(source.kind != "override" for source in sources):
         raise FormatError(root, 1, "no IC source files found")
@@ -739,8 +756,21 @@ def main(argv: list[str] | None = None) -> int:
     fmt.add_argument("--root", type=Path, required=True)
     fmt.add_argument("--check", action="store_true", help="report drift without writing")
     fmt.add_argument("--config", type=Path, default=Path(__file__).with_name("ic_files_refs.json"))
+    override_fmt = commands.add_parser("fmt-overrides", help="stamp user overrides against immutable built-ins")
+    override_fmt.add_argument("--root", type=Path, required=True)
+    override_fmt.add_argument("--built-in-root", type=Path, required=True)
+    override_fmt.add_argument("--check", action="store_true")
+    override_fmt.add_argument("--confirm-base-changes", action="store_true")
+    override_fmt.add_argument("--config", type=Path, default=Path(__file__).with_name("ic_files_refs.json"))
     args = parser.parse_args(argv)
     try:
+        if args.command == "fmt-overrides":
+            if __package__:
+                from .ic_override_fmt import format_user_overrides
+            else:
+                sys.modules.setdefault("ic_files", sys.modules[__name__])
+                from ic_override_fmt import format_user_overrides
+            return format_user_overrides(args.root, args.built_in_root, args.config, args.check, args.confirm_base_changes)
         return format_tree(args.root, args.config, args.check)
     except FormatError as error:
         print(error, file=sys.stderr)

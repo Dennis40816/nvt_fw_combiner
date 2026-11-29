@@ -206,7 +206,8 @@ public sealed class IcFileTreeLoaderTests
         string[] folders = ["ic", "parts", "definitions", "rules", "tools"];
         string[] paths = [.. Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
             .Where(path => (Path.GetDirectoryName(Path.GetRelativePath(root, path)) == "schema" &&
-                Path.GetExtension(path).Equals(".json", StringComparison.OrdinalIgnoreCase)) ||
+                Path.GetExtension(path).Equals(".json", StringComparison.OrdinalIgnoreCase) &&
+                !Path.GetFileName(path).Equals("override.schema.json", StringComparison.Ordinal)) ||
                 (folders.Contains(Path.GetRelativePath(root, path).Split(Path.DirectorySeparatorChar)[0],
                     StringComparer.Ordinal) &&
                 (Path.GetExtension(path).Equals(".yaml", StringComparison.OrdinalIgnoreCase) ||
