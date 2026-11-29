@@ -1259,36 +1259,6 @@ fact-sets:
         end: "0x33B10"
         origin: "operation"
       -
-        id: "slice-invocation-nt51950-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        space: "reference-base"
-        start: "0x33200"
-        end: "0x34600"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51950-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x0"
-        end: "0x1400"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51950-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x0"
-        end: "0x910"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51950-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x0"
-        end: "0x910"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51950-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x0"
-        end: "0x910"
-        origin: "operation"
-      -
         id: "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram"
         space: "postbuild-normal-ctrlram"
         start: "0x0"
@@ -1348,31 +1318,12 @@ fact-sets:
         start: "0x2D30C"
         end: "0x2D50C"
         origin: "operation"
-      -
-        id: "slice-invocation-nt51950-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x0"
-        end: "0x1400"
-        origin: "operation"
-    inputs:
-      -
-        id: "diffdlm-input"
-        kind: "ctrlram-source"
-        required: false
-        min-length: "0x1400"
-        too-short: "reject"
-        too-long: "coverage-warning"
-        count:
-          min: 0
-          max: 1
+    inputs: []
     integrity:
       -
         id: "nt51950-fw1x-cascade-combiner"
         run: "nt51950-fw1x-cascade-combiner-for-nt51950-ctrlram-fw1x-cascade-tp-work"
-    extents:
-      -
-        id: "postbuild-diffdlm-length"
-        length: "0x1400"
+    extents: []
   -
     id: "shared-fields-version-info"
     fields:
@@ -2086,3 +2037,12 @@ fact-sets:
         covers: "unknown"
         algorithm: "unknown"
         reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."
+  -
+    id: "shared-regions-postbuild-nf-ctrlram"
+    regions:
+      -
+        id: "postbuild-nf-ctrlram-bytes"
+        space: "postbuild-nf-ctrlram"
+        start: "0x0"
+        end: "0x2A10"
+        origin: "operation"

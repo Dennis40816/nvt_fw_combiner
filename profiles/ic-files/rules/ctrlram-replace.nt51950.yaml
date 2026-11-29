@@ -13,7 +13,7 @@ plans:
   -
     id: "ctrlram-replace-for-nt51950-ctrlram-fw1x-cascade-tp-work"
     kind: "ctrlram-replace"
-    uses-inputs: ["reference-base", "ctrlram-source", "diffdlm-input"]
+    uses-inputs: ["reference-base", "ctrlram-source"]
     initial:
       kind: "clone"
       input: "reference-base"

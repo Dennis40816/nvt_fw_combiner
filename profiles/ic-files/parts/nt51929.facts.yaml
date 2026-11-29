@@ -739,36 +739,6 @@ fact-sets:
         end: "0x2DC90"
         origin: "operation"
       -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        space: "reference-base"
-        start: "0x2D100"
-        end: "0x35D00"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x0"
-        end: "0x8C00"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x0"
-        end: "0xB90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x0"
-        end: "0xB90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x0"
-        end: "0xB90"
-        origin: "operation"
-      -
         id: "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram"
         space: "postbuild-normal-ctrlram"
         start: "0x0"
@@ -828,12 +798,6 @@ fact-sets:
         start: "0x27EF0"
         end: "0x280F0"
         origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x0"
-        end: "0x8C00"
-        origin: "operation"
   -
     id: "shared-fields-common-fw-version"
     fields:
@@ -858,25 +822,6 @@ fact-sets:
         definition: "field-common-fw-version-from-nt51929-fwconfig-envelope"
         at: null
         required: true
-  -
-    id: "shared-inputs-diffdlm-input-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2"
-    inputs:
-      -
-        id: "diffdlm-input"
-        kind: "ctrlram-source"
-        required: false
-        min-length: "0x1400"
-        too-short: "reject"
-        too-long: "coverage-warning"
-        count:
-          min: 0
-          max: 1
-  -
-    id: "shared-extents-postbuild-diffdlm-length"
-    extents:
-      -
-        id: "postbuild-diffdlm-length"
-        length: "0x8C00"
   -
     id: "shared-regions-fw-config-backup"
     regions:
@@ -1026,36 +971,6 @@ fact-sets:
         end: "0x2DC90"
         origin: "operation"
       -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        space: "reference-base"
-        start: "0x2D100"
-        end: "0x35D00"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x0"
-        end: "0x8C00"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x0"
-        end: "0xB90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x0"
-        end: "0xB90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x0"
-        end: "0xB90"
-        origin: "operation"
-      -
         id: "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram"
         space: "postbuild-normal-ctrlram"
         start: "0x0"
@@ -1114,12 +1029,6 @@ fact-sets:
         space: "output-image"
         start: "0x27EF0"
         end: "0x280F0"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x0"
-        end: "0x8C00"
         origin: "operation"
   -
     id: "shared-regions-and-fields-dpcmi"
@@ -1517,36 +1426,6 @@ fact-sets:
         end: "0x2DC90"
         origin: "operation"
       -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-clone-reference-diff-records-from-reference-base"
-        space: "reference-base"
-        start: "0x2D100"
-        end: "0x35D00"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x0"
-        end: "0x8C00"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index0-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x0"
-        end: "0xB90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index0-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x0"
-        end: "0xB90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x0"
-        end: "0xB90"
-        origin: "operation"
-      -
         id: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram"
         space: "postbuild-normal-ctrlram"
         start: "0x0"
@@ -1605,12 +1484,6 @@ fact-sets:
         space: "output-image"
         start: "0x27EF0"
         end: "0x280F0"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x0"
-        end: "0x8C00"
         origin: "operation"
   -
     id: "shared-fields-and-inputs-tp-a-svn"
@@ -1749,24 +1622,6 @@ fact-sets:
         end: "0x2F090"
         origin: "operation"
       -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x1400"
-        end: "0x1F90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x1400"
-        end: "0x1F90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x1400"
-        end: "0x1F90"
-        origin: "operation"
-      -
         id: "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index1-from-postbuild-diffdlm"
         space: "postbuild-diffdlm"
         start: "0x1400"
@@ -1779,19 +1634,6 @@ fact-sets:
         end: "0x2F090"
         origin: "operation"
   -
-    id: "shared-inputs-diffdlm-input-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count3"
-    inputs:
-      -
-        id: "diffdlm-input"
-        kind: "ctrlram-source"
-        required: false
-        min-length: "0x2800"
-        too-short: "reject"
-        too-long: "coverage-warning"
-        count:
-          min: 0
-          max: 1
-  -
     id: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
     regions:
       -
@@ -1799,24 +1641,6 @@ fact-sets:
         space: "output-image"
         start: "0x2F900"
         end: "0x30490"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x2800"
-        end: "0x3390"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index2-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x2800"
-        end: "0x3390"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index2-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x2800"
-        end: "0x3390"
         origin: "operation"
       -
         id: "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index2-from-postbuild-diffdlm"
@@ -1831,19 +1655,6 @@ fact-sets:
         end: "0x30490"
         origin: "operation"
   -
-    id: "shared-inputs-diffdlm-input-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count4"
-    inputs:
-      -
-        id: "diffdlm-input"
-        kind: "ctrlram-source"
-        required: false
-        min-length: "0x3C00"
-        too-short: "reject"
-        too-long: "coverage-warning"
-        count:
-          min: 0
-          max: 1
-  -
     id: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
     regions:
       -
@@ -1851,24 +1662,6 @@ fact-sets:
         space: "output-image"
         start: "0x30D00"
         end: "0x31890"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x3C00"
-        end: "0x4790"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index3-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x3C00"
-        end: "0x4790"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index3-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x3C00"
-        end: "0x4790"
         origin: "operation"
       -
         id: "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index3-from-postbuild-diffdlm"
@@ -1883,19 +1676,6 @@ fact-sets:
         end: "0x31890"
         origin: "operation"
   -
-    id: "shared-inputs-diffdlm-input-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count5"
-    inputs:
-      -
-        id: "diffdlm-input"
-        kind: "ctrlram-source"
-        required: false
-        min-length: "0x5000"
-        too-short: "reject"
-        too-long: "coverage-warning"
-        count:
-          min: 0
-          max: 1
-  -
     id: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index4-from-diffdlm-input"
     regions:
       -
@@ -1903,24 +1683,6 @@ fact-sets:
         space: "output-image"
         start: "0x32100"
         end: "0x32C90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index4-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x5000"
-        end: "0x5B90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index4-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x5000"
-        end: "0x5B90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index4-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x5000"
-        end: "0x5B90"
         origin: "operation"
       -
         id: "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index4-from-postbuild-diffdlm"
@@ -1935,19 +1697,6 @@ fact-sets:
         end: "0x32C90"
         origin: "operation"
   -
-    id: "shared-inputs-diffdlm-input-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count6"
-    inputs:
-      -
-        id: "diffdlm-input"
-        kind: "ctrlram-source"
-        required: false
-        min-length: "0x6400"
-        too-short: "reject"
-        too-long: "coverage-warning"
-        count:
-          min: 0
-          max: 1
-  -
     id: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index5-from-diffdlm-input"
     regions:
       -
@@ -1955,24 +1704,6 @@ fact-sets:
         space: "output-image"
         start: "0x33500"
         end: "0x34090"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-check-index5-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x6400"
-        end: "0x6F90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index5-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x6400"
-        end: "0x6F90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51919-fw1x-cascade-combiner-pre-diff-active-index5-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x6400"
-        end: "0x6F90"
         origin: "operation"
       -
         id: "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index5-from-postbuild-diffdlm"
@@ -1987,32 +1718,6 @@ fact-sets:
         end: "0x34090"
         origin: "operation"
   -
-    id: "shared-inputs-diffdlm-input-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count7"
-    inputs:
-      -
-        id: "diffdlm-input"
-        kind: "ctrlram-source"
-        required: false
-        min-length: "0x7800"
-        too-short: "reject"
-        too-long: "coverage-warning"
-        count:
-          min: 0
-          max: 1
-  -
-    id: "shared-inputs-diffdlm-input-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count8"
-    inputs:
-      -
-        id: "diffdlm-input"
-        kind: "ctrlram-source"
-        required: false
-        min-length: "0x8C00"
-        too-short: "reject"
-        too-long: "coverage-warning"
-        count:
-          min: 0
-          max: 1
-  -
     id: "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
     regions:
       -
@@ -2020,24 +1725,6 @@ fact-sets:
         space: "output-image"
         start: "0x2E500"
         end: "0x2F090"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x1400"
-        end: "0x1F90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x1400"
-        end: "0x1F90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x1400"
-        end: "0x1F90"
         origin: "operation"
       -
         id: "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index1-from-postbuild-diffdlm"
@@ -2061,24 +1748,6 @@ fact-sets:
         end: "0x30490"
         origin: "operation"
       -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x2800"
-        end: "0x3390"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index2-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x2800"
-        end: "0x3390"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index2-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x2800"
-        end: "0x3390"
-        origin: "operation"
-      -
         id: "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index2-from-postbuild-diffdlm"
         space: "postbuild-diffdlm"
         start: "0x2800"
@@ -2098,24 +1767,6 @@ fact-sets:
         space: "output-image"
         start: "0x30D00"
         end: "0x31890"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x3C00"
-        end: "0x4790"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index3-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x3C00"
-        end: "0x4790"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index3-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x3C00"
-        end: "0x4790"
         origin: "operation"
       -
         id: "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index3-from-postbuild-diffdlm"
@@ -2139,24 +1790,6 @@ fact-sets:
         end: "0x32C90"
         origin: "operation"
       -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index4-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x5000"
-        end: "0x5B90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index4-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x5000"
-        end: "0x5B90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index4-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x5000"
-        end: "0x5B90"
-        origin: "operation"
-      -
         id: "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index4-from-postbuild-diffdlm"
         space: "postbuild-diffdlm"
         start: "0x5000"
@@ -2176,24 +1809,6 @@ fact-sets:
         space: "output-image"
         start: "0x33500"
         end: "0x34090"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-check-index5-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x6400"
-        end: "0x6F90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index5-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x6400"
-        end: "0x6F90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-pre-diff-active-index5-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x6400"
-        end: "0x6F90"
         origin: "operation"
       -
         id: "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index5-from-postbuild-diffdlm"
@@ -2217,24 +1832,6 @@ fact-sets:
         end: "0x2F090"
         origin: "operation"
       -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index1-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x1400"
-        end: "0x1F90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index1-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x1400"
-        end: "0x1F90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index1-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x1400"
-        end: "0x1F90"
-        origin: "operation"
-      -
         id: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index1-from-postbuild-diffdlm"
         space: "postbuild-diffdlm"
         start: "0x1400"
@@ -2254,24 +1851,6 @@ fact-sets:
         space: "output-image"
         start: "0x2F900"
         end: "0x30490"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index2-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x2800"
-        end: "0x3390"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index2-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x2800"
-        end: "0x3390"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index2-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x2800"
-        end: "0x3390"
         origin: "operation"
       -
         id: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index2-from-postbuild-diffdlm"
@@ -2295,24 +1874,6 @@ fact-sets:
         end: "0x31890"
         origin: "operation"
       -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index3-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x3C00"
-        end: "0x4790"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index3-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x3C00"
-        end: "0x4790"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index3-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x3C00"
-        end: "0x4790"
-        origin: "operation"
-      -
         id: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index3-from-postbuild-diffdlm"
         space: "postbuild-diffdlm"
         start: "0x3C00"
@@ -2334,24 +1895,6 @@ fact-sets:
         end: "0x32C90"
         origin: "operation"
       -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index4-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x5000"
-        end: "0x5B90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index4-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x5000"
-        end: "0x5B90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index4-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x5000"
-        end: "0x5B90"
-        origin: "operation"
-      -
         id: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index4-from-postbuild-diffdlm"
         space: "postbuild-diffdlm"
         start: "0x5000"
@@ -2371,24 +1914,6 @@ fact-sets:
         space: "output-image"
         start: "0x33500"
         end: "0x34090"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-check-index5-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x6400"
-        end: "0x6F90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index5-from-diffdlm-input"
-        space: "diffdlm-input"
-        start: "0x6400"
-        end: "0x6F90"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51932-fw200-cascade-combiner-pre-diff-active-index5-to-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x6400"
-        end: "0x6F90"
         origin: "operation"
       -
         id: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index5-from-postbuild-diffdlm"
