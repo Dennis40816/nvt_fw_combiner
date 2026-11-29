@@ -14,7 +14,7 @@ using NvtFwCombiner.Profiles.V2;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Accounts for every canonical route while comparing the two compiled plan contracts.</summary>
-public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
+public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output)
 {
     /// <summary>Verifies every canonical route is accounted for and at least one CtrlRAM route is compared.</summary>
     [Fact]

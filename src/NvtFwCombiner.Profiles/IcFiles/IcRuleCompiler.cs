@@ -112,7 +112,9 @@ internal static partial class IcRuleCompiler
                 }
 
                 Spaces.Add(input.BindingId, V2CompositionPlanCompiler.CreateRuleInputAddressSpace(
-                    declaration, input.BindingId, input.Length, selection.Plan.Mark));
+                    declaration, input.BindingId, input.Length, selection.Plan.Mark,
+                    isCloneSource: selection.Plan.Initial.Kind == IcInitialKind.Clone &&
+                        StringComparer.Ordinal.Equals(selection.Plan.Initial.Input, input.SlotId)));
             }
 
             foreach (string slot in selection.Plan.UsesInputs)

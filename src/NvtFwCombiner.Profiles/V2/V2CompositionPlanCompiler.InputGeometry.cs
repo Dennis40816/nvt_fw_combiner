@@ -9,7 +9,8 @@ internal static partial class V2CompositionPlanCompiler
     // Structure C is another declaration producer for this input-geometry
     // owner. Domain retains normalization, length checks and runtime warnings.
     internal static AddressSpace CreateRuleInputAddressSpace(
-        IcInput declaration, string bindingId, long actualLength, SourceMark mark)
+        IcInput declaration, string bindingId, long actualLength, SourceMark mark,
+        bool isCloneSource = false)
     {
         InputOversizePolicy oversize = declaration.TooLong switch
         {
@@ -53,6 +54,8 @@ internal static partial class V2CompositionPlanCompiler
             ? throw InvalidInput()
             : new AddressSpace(bindingId, length, AddressSpaceMutability.Immutable,
                 inputPaddingByte: declaration.Padding, inputOversizePolicy: oversize,
+                allowedInputLengths: !isCloneSource && !declaration.Sizes.IsEmpty &&
+                    declaration.Padding is null && oversize == InputOversizePolicy.Reject ? [length] : null,
                 expectedInputLengths: declaration.ContainerSizes.IsEmpty ? null : declaration.ContainerSizes);
 
         IcBindingException InvalidInput()
