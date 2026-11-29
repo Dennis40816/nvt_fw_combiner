@@ -422,6 +422,25 @@
             },
             "placed-write": {
               "$ref": "#/$defs/placed"
+            },
+            "staged-sources": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "$ref": "#/$defs/regionEndpoint"
+                  },
+                  "to": {
+                    "$ref": "#/$defs/regionEndpoint"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "required": [
@@ -868,6 +887,28 @@
             "encoding": {
               "type": "string",
               "minLength": 1
+            },
+            "addend-source": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "region-instance-delta"
+                },
+                "source-region-instance": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "target-region-instance": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "kind",
+                "source-region-instance",
+                "target-region-instance"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [

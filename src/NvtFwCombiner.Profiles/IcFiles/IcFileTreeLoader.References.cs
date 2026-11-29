@@ -94,6 +94,8 @@ internal static partial class IcFileTreeLoader
                 foreach (IcBank bank in layout.Banks)
                 {
                     Require(layout.Regions.TryGetValue(bank.Id, out IcRegion? region) && region.Range.Start == bank.Start, rawLayout, bank.Id);
+                    Require(layout.Banks.Count(other => other.InstanceId == bank.InstanceId) == 1 &&
+                        (bank.RegionInstance is null || !layout.Regions.ContainsKey(bank.RegionInstance)), rawLayout, bank.InstanceId);
                 }
             }
         }
@@ -168,7 +170,9 @@ internal static partial class IcFileTreeLoader
         foreach (IcExternalInvocation processor in processors)
         {
             IcEndpoint[] endpoints = [processor.Stage, .. processor.MayRead, .. processor.MayWrite,
-                .. processor.Artifacts.Select(static artifact => artifact.From)];
+                .. processor.Artifacts.Select(static artifact => artifact.From),
+                .. processor.StagedSources.Select(static binding => binding.From),
+                .. processor.StagedSources.Select(static binding => binding.To)];
             Require(endpoints.All(endpoint => spaces.Contains(endpoint.Space)), node,
                 endpoints.FirstOrDefault(endpoint => !spaces.Contains(endpoint.Space))?.Space ?? "space");
         }

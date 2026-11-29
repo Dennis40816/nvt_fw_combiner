@@ -1,7 +1,7 @@
 # NFC 1.3.0 g.1 IC source. No firmware execution or byte-parity claim.
 schema-version: 1
 ic: ["NT51951"]
-sizes: ["0x37000", "0x80000", "0x100000"]
+sizes: ["0x37000", "0x40000", "0x80000", "0x100000"]
 layouts:
   -
     id: "nt51951-ab-desay-1024k"
@@ -10,9 +10,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x40000"
+        region-instance: "b-tp-placement"
     regions:
       -
         id: "a-bank"
@@ -291,16 +293,12 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
   -
     id: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
     size: "0x100000"
@@ -308,9 +306,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions:
       -
         id: "slice-steps-overlay-tpb-into-output-to-output-image"
@@ -418,16 +418,12 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-integrity-and-extents-a-bank"
@@ -488,10 +484,6 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
@@ -557,10 +549,6 @@ layouts:
         input-refs: ["reference-base"]
       -
         file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
-      -
-        file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
         input-refs: ["dp-ab-input"]
       -
@@ -624,10 +612,6 @@ layouts:
         input-refs: ["reference-base"]
       -
         file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
-      -
-        file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
         input-refs: ["dp-ab-input"]
       -
@@ -643,7 +627,16 @@ layouts:
     id: "nt51951-ctrlram-fw1x-cascade-tp-work"
     size: "0x37000"
     banks: []
-    regions: []
+    regions:
+      -
+        id: "slice-invocation-nt51951-fw1x-cascade-combiner-for-nt51951-ctrlram-fw1x-cascade-tp-work-nf-to-output-image"
+        space: "output-image"
+        start: "0x22C00"
+        end: "0x25610"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "hidden"
+        origin: "operation"
     fields: []
     inputs: []
     checks: []
@@ -658,7 +651,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -690,7 +683,16 @@ layouts:
     id: "nt51951-ctrlram-fw1x-cascade-full-flash-ctrlram-replace"
     size: "0x80000"
     banks: []
-    regions: []
+    regions:
+      -
+        id: "slice-invocation-nt51951-fw1x-cascade-combiner-for-nt51951-ctrlram-fw1x-cascade-tp-work-nf-to-output-image"
+        space: "output-image"
+        start: "0x22C00"
+        end: "0x25610"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "hidden"
+        origin: "operation"
     fields: []
     inputs: []
     checks: []
@@ -705,7 +707,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -751,12 +753,8 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
@@ -797,16 +795,12 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
@@ -840,9 +834,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -893,12 +889,8 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-integrity-and-extents-a-bank"
@@ -925,9 +917,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -978,12 +972,8 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-integrity-and-extents-a-bank"
@@ -1010,9 +1000,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -1063,12 +1055,8 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-integrity-and-extents-a-bank"
@@ -1091,9 +1079,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -1144,12 +1134,8 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-integrity-and-extents-a-bank"
@@ -1186,16 +1172,12 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
@@ -1238,16 +1220,12 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"

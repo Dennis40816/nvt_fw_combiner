@@ -125,6 +125,7 @@ public sealed partial class IcRuleGoldenExecutionTests(ITestOutputHelper output)
         "nt51923-gen-flash", "nt51926-gen-flash", "nt51927-gen-flash", "nt51928-gen-flash",
         "nt51929-gen-flash", "nt51932-gen-flash", "51950-dp-256k", "51951-dp-512k",
         "nt51929-ab-t05-d06",
+        .. DirectAbManifestCases(),
         "nt51926-fw200-single-auto-prj-597-20260718",
         "nt51926-fw200-cascade3-auto-prj-597-20260718",
         "nt51932-fw200-cascade3-auto-prj-525-20260718",
@@ -141,15 +142,19 @@ public sealed partial class IcRuleGoldenExecutionTests(ITestOutputHelper output)
         "nt51950-fw200-single-auto-prj-676-20260717",
     ];
 
-    private const string Nt51950AbRoute = "route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps";
-    private const string Nt51950AbInvocation = "nt51950-ab-combiner-for-nt51950-ab-merge-512k-ab-merge-banks";
+    private static PinnedBlocker[] PinnedBlockers => [];
 
-    private static PinnedBlocker[] PinnedBlockers =>
-    [
-        new("nt51950-ab-boe-d82t80", Nt51950AbRoute, IcFileErrorCode.MissingFact, Nt51950AbInvocation),
-        new("nt51950-ab-hiway-d82t80", Nt51950AbRoute, IcFileErrorCode.MissingFact, Nt51950AbInvocation),
-        new("nt51950-ab-osd-d03t02-20260924", Nt51950AbRoute, IcFileErrorCode.MissingFact, Nt51950AbInvocation),
-    ];
+    // Only these three common-map cases have certified direct AB output. The
+    // other common/cascade/format and Replace rows have no direct AB Golden;
+    // aliases and synthetic plan equality do not supply that missing evidence.
+    private static string[] DirectAbManifestCases()
+    {
+        string[] cases = [.. CaseInventory().Where(static row => IsCertified(row) &&
+            row.GetProperty("workflow").GetString() == "ab-merge" &&
+            row.GetProperty("ic").GetString() == "NT51950").Select(CaseId)];
+        Assert.Equal(3, cases.Length);
+        return cases;
+    }
 
     private static string[] InputOnlyCases =>
     [

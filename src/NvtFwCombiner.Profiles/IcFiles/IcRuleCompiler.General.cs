@@ -79,10 +79,17 @@ internal static partial class IcRuleCompiler
 
         private void ValidateGeneralReplaceTargets(IcMappingPolicy policy)
         {
-            if (!selection.Layout.Regions.TryGetValue(policy.Root, out IcRegion? root) || root.Origin != "map" ||
-                policy.AllowedRegions.IsEmpty)
+            IcAddressedRange root = GeneralMappingRoot(policy);
+            if (policy.AllowedRegions.IsEmpty)
             {
                 throw Error(IcFileErrorCode.InvalidField, "general-mapping-policy");
+            }
+            foreach (string id in policy.AllowedRegions)
+            {
+                if (!selection.Layout.Regions.ContainsKey(id))
+                {
+                    throw Error(IcFileErrorCode.MissingFact, id);
+                }
             }
             if (selection.Layout.Regions.Values.Any(region => region.Origin == "map" && region.Space != root.Space))
             {
@@ -97,6 +104,22 @@ internal static partial class IcRuleCompiler
                     throw Error(IcFileErrorCode.InvalidField, mapping.MappingId);
                 }
             }
+        }
+
+        private IcAddressedRange GeneralMappingRoot(IcMappingPolicy policy)
+        {
+            if (policy.Root != CompositionAddressSpaceIds.OutputImage)
+            {
+                return selection.Layout.Regions.TryGetValue(policy.Root, out IcRegion? region) && region.Origin == "map"
+                    ? new IcAddressedRange(region.Space, region.Range)
+                    : throw Error(IcFileErrorCode.MissingFact, "general-mapping-policy.root");
+            }
+
+            string[] spaces = [.. selection.Layout.Regions.Values.Where(static region => region.Origin == "map")
+                .Select(static region => region.Space).Distinct(StringComparer.Ordinal)];
+            return spaces is [string space]
+                ? new IcAddressedRange(space, new ByteRange(0, Spaces[CompositionAddressSpaceIds.OutputImage].Length))
+                : throw Error(IcFileErrorCode.UnsupportedPlan, "general-address-space");
         }
 
         private CompiledRegionAccessContract GeneralAccess(IcMappingPolicy policy, FirmwareRegion[] regions)
