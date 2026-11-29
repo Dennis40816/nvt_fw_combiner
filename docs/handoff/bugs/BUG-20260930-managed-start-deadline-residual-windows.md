@@ -26,7 +26,7 @@ Evidence: the code lines under Where; the independent review of `95e2c1747` is r
 `docs/handoff/1.1.15/WS-FLAKES.md`. Every case fails closed and none can start a late process.
 Owner: Codex, `feature/1.3.0/managed-start-windows`. Decision 218 (owner, 2026-10-01,
 [1.2.x board](../1.2.x.md)) requested these fixes with C01-2 and R05-02 (item R51).
-Resolution (2026-11-29): N1-N3 fixed, merge pending.
+Resolution (2026-11-29): N1-N3 fixed, merge pending. The line numbers under Where refer to `95e2c1747`.
 
 - N1: check cancellation before claiming the receipt, then finish the single nine-byte write without
   cancellation. Reuse a completed receipt for LKG without writing again. Windows .NET 10 routes this
@@ -40,15 +40,17 @@ Resolution (2026-11-29): N1-N3 fixed, merge pending.
   deadline expiry; final validation and process creation remain behind the unchanged cancellation gate.
 - N3: caller cancellation before creation waits for worker completion with the existing cleanup bound,
   then rethrows cancellation, whether the worker cancels or returns a result. Expired cleanup is also
-  bounded; the worker retains its cancelled creation gate and cannot create a late child.
-- N4: left unchanged, because the fix needs a contract change. The necessary bound is
+  bounded; the worker retains its cancelled creation gate and cannot create a late child. A caller
+  cancellation also wins over a busy-lease result, because no child exists at that point.
+- N4: left unchanged, because the fix needs a cleanup budget decision. With the present waits the bound is
   `(2 * ManagedProcessTermination.DefaultWaitTimeout) + CleanupOverheadAllowance`, where the named
   allowance must be positive for disposal/scheduling. Both waits currently permit five seconds, but
   `IManagedApplicationProcess` (`ManagedActivationCoordinator.cs:48`) and `IManagedLauncherProcess`
   (`LauncherBootstrapContracts.cs:392`) cap terminal cleanup extension at ten seconds. A positive
-  allowance exceeds that contract. Shortening either inner wait would instead change cleanup behavior.
+  allowance exceeds that contract. A shared budget, parallel confirmation or a shorter inner wait keeps the
+  contract but changes cleanup behavior.
   The ten-second bound therefore remains, returning `TerminationUnconfirmed` without fallback if the
-  worker is still unfinished. N4 requires a separately authorized bound/cleanup-policy decision.
+  worker is still unfinished. An owner decision selects one of these.
 
 Evidence added: deterministic receipt-entry/write/flush cases, busy-lease expiry in both adapters,
 pre-creation cancellation with lease release and bounded late-creation refusal, and manual-clock
