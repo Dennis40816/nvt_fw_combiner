@@ -1,6 +1,6 @@
 # IC file import: local admission and evidence
 
-## Current state (unregistered profile removed, 2026-11-30)
+## Current state (unregistered profile and crossed bindings removed, 2026-11-30)
 
 - Base: trunk `1.3.0` at `a7fe7d89b`. The delivery holds the IC data of the
   rule comparison work, the corrections below and the bank region instances.
@@ -20,7 +20,13 @@
   `fw141-runtime-cascade` bindings. The three bindings, their three layouts, plan,
   naming, invocation and the facts that only they used are gone. The built-in
   profile, the tests and the Golden case that use it as a reference are unchanged.
-- Only that profile declares `stagedSourceBindings`, so the `staged-sources`
+- `ic/nt51917.yaml` and `ic/nt51927.yaml` no longer bind the Standard Merge profile
+  of the other IC. The package trust index registers each of the two profiles for
+  one IC. Both bindings of one file matched the same facts and their layouts differ
+  in the metadata fields, so a selection could not be unique. Each file loses one
+  binding and its layout. The selection lists lose six entries, and the NT51927
+  footer row points to the registered binding. The naming template references stay.
+- Only `nt51926-ctrlram-replace-fw141-cascade` declares `stagedSourceBindings`, so the `staged-sources`
   property is gone too. The checker refuses a bound built-in stage that has one.
 - The checker refuses a binding or a naming reference that uses a built-in profile
   without a registration in the package trust index. ADR 0072 keeps
@@ -37,8 +43,8 @@
   `ExternalCombinerInvocationCatalog.cs`; the small
   `scripts/ic_files_ab_invocations.json` pins them with that provenance,
   and pytest compares the complete argument contracts with the C# source text.
-- Inventory: nine IC files (eleven IC identities), 60 YAML documents, 169 layouts,
-  172 rule/layout pairs, 169 fact sets, 94 canonical routes, 38 expected IDs,
+- Inventory: nine IC files (eleven IC identities), 60 YAML documents, 167 layouts,
+  170 rule/layout pairs, 169 fact sets, 94 canonical routes, 38 expected IDs,
   132 inventory rows and 18 shared tool parameters. There are 52 invocations
   (51 legacy, one footer) and 168 command instances. Cascade pins are
   **58 command IDs / 94 instances / 43 NF blocks / 41 layouts**.
@@ -49,9 +55,9 @@
   offset/length. Every block endpoint uses its referenced region's address space;
   NF follows the existing normal/VN/Diff convention through 25 explicit
   `output-image` operation slices, with unchanged expanded ranges.
-- Same-ID profile bindings compare complete non-footer stage sets (84 bindings /
-  102 pairs). Stage ranges also cover reused same-ID stages in local, bank and
-  General layouts: 51 distinct invocations / 32 stage IDs. Read/write comparisons
+- Same-ID profile bindings compare complete non-footer stage sets (82 bindings /
+  100 pairs). Stage ranges also cover reused same-ID stages in local, bank and
+  General layouts: 51 distinct invocations / 31 stage IDs. Read/write comparisons
   use version-bound built-in map geometry, with cascade payload writes narrowed
   by declared IC Count and Backup checked separately against the catalog policy.
   The 48 bindings without a same-ID profile still lack full binding equivalence;
@@ -71,7 +77,7 @@
   built-in exact-capacity route must equal that layout capacity. Absence of a
   list does not assert an exact source envelope; host policy remains required.
 - YAML lock SHA-256:
-  `d0c57908bee7b84faa429b2b85702c1f998f7b73a98281aeacb720787f2f1b12`.
+  `2e719313159211b7ccc0ef8aee64f59d4f957cee7bdc3297d703040909287857`.
   This lock covers the 60 YAML sources; the AB reference JSON is independently
   pinned by its C# provenance test.
 - Verification: formatter and `--check`, both checker modes and the two complete
