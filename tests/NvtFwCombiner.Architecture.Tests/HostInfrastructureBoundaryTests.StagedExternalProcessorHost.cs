@@ -44,15 +44,11 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.True(ReferencesLegacyProcessorTestEntryPoint(source));
     }
 
-    /// <summary>Legacy launch requests cannot replace the inherited process environment.</summary>
+    /// <summary>Only the exact user-script environment policy file can override the child environment.</summary>
     [Fact]
-    public void LegacyLaunchRequestHasNoEnvironmentOverride()
+    public void ChildEnvironmentOverrideHasExactlyOneUserScriptOwner()
     {
-        string request = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/ExternalProcessStartInfo.cs");
-        string runner = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/SystemExternalProcessRunner.cs");
-
-        Assert.DoesNotContain("Environment", request, StringComparison.Ordinal);
-        Assert.DoesNotContain(".Environment", runner, StringComparison.Ordinal);
+        AssertUserScriptEnvironmentOverrideBoundary();
     }
 
     /// <summary>The forbidden-call rule detects a second processor owner even outside Infrastructure/ExternalTools.</summary>

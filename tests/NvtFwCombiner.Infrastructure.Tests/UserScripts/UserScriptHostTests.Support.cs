@@ -20,13 +20,14 @@ public sealed partial class UserScriptHostTests
         IEnumerable<UserScriptRange>? writable = null,
         ReadOnlyMemory<byte>? script = null,
         UserScriptPhase phase = UserScriptPhase.Post,
-        int timeout = UserScriptLimits.DefaultTimeoutSeconds)
+        int timeout = UserScriptLimits.DefaultTimeoutSeconds,
+        UserScriptLanguage language = UserScriptLanguage.Python)
     {
         ReadOnlyMemory<byte> source = script ?? ScriptSource;
         using JsonDocument parameters = JsonDocument.Parse("{\"value\":123}");
         return new("script-test", "SyntheticIC", new("synthetic-rule", "rule.json"), 0, phase,
-            parameters.RootElement, new("example.py", UserScriptProcessorAdapter.Hash(source.Span)),
-            UserScriptLanguage.Python, source, new byte[8],
+            parameters.RootElement, new(language == UserScriptLanguage.Python ? "example.py" : "example.ps1", UserScriptProcessorAdapter.Hash(source.Span)),
+            language, source, new byte[8],
             [new("visible", new("work", 0, 8), UserScriptRegionAccess.Write),
                 new("hidden", new("work", 0, 1), UserScriptRegionAccess.Hidden)],
             [new("version", new("work", 0, 1), null)],

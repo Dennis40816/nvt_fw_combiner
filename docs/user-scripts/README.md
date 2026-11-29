@@ -41,6 +41,16 @@ Windows PowerShell 5.1. Other systems use `python3` and `pwsh`. NFC does not shi
 an interpreter for user scripts. The bundled CRC worker is separate. A version
 probe uses the same runner before the script and records the observed version.
 
+User-script probes and execution use the minimal environment in
+[ADR 0086](../adr/0086-user-scripts-in-saved-rules.md#user-script-environment-decision-approved-2026-11-30-0030):
+only an existing `SystemRoot` is inherited. NFC sets `TEMP` and `TMP` to the run
+directory; Python also receives `PYTHONUTF8=1` and
+`PYTHONDONTWRITEBYTECODE=1`. No host Python path/home/startup, module-path, proxy
+or token variables are inherited. The helper is imported from beside the staged
+Python source; `-I` would remove that import path and is not used. Legacy Combiner
+continues to inherit its environment. Windows runtime smoke verification of the
+minimal list is still required before activation.
+
 ## request.json
 
 UTF-8 JSON, protocolVersion 1:
@@ -149,6 +159,7 @@ After loading the fixed NFC test-area environment, run:
 
 ```text
 python -B -m unittest discover -s tests/scripts -p test_user_script_examples.py -v
+python -B -m unittest discover -s tests/scripts -p test_user_script_environment.py -v
 ```
 
 The Python example uses the test process's interpreter. PowerShell uses pwsh or
@@ -156,3 +167,7 @@ Windows PowerShell when available; its test explicitly skips locally when neithe
 exists and fails on CI if PowerShell is missing.
 Host integration must run both examples with installed runtimes before enabling
 the feature. C# unit tests use a fake runner and need neither runtime installed.
+The whitelist suite independently resolves `python` and PowerShell from the
+parent's PATH, supplies the child environment explicitly, and also exercises
+Windows PowerShell when installed. A skipped runtime is an open compatibility
+gate, never a whitelist pass.

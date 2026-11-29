@@ -162,7 +162,7 @@ public sealed partial class StagedExternalProcessorHost : IUserScriptHost
         CancellationToken cancellationToken)
     {
         ExternalProcessStartInfo command = new(interpreter.ExecutablePath, runDirectory, arguments,
-            TimeSpan.FromSeconds(request.TimeoutSeconds));
+            TimeSpan.FromSeconds(request.TimeoutSeconds), UserScriptEnvironment.Create(request.Language, runDirectory));
         TimeProvider clock = _userScriptAdapter!.TimeProvider;
         long started = clock.GetTimestamp();
         ExternalProcessResult result = await _processRunner.RunAsync(command, cancellationToken).ConfigureAwait(false);

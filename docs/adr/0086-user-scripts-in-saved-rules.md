@@ -41,6 +41,87 @@ links/reparse points, unknown and duplicate fields. Script warning annotations
 cannot create host changed-range evidence. The [protocol](../user-scripts/README.md)
 defines fields, examples, limits and audit behavior.
 
+## User-script environment decision (approved 2026-11-30 00:30)
+
+The owner approved a whitelist for user scripts only. Both the version probe and
+script execution use it. Legacy Combiner and the runtime trust probe retain full
+inheritance. This environment decision does not accept the entire Proposed ADR
+or enable a production user-script selector.
+
+The complete inherited operating-system list is **`SystemRoot`**, copied only
+when present in the host process. The table evaluates every candidate against
+the shipped examples and the existing absolute-path interpreter resolver. It is
+a minimal Windows policy selected by inspection; real-runtime execution remains
+a required gate, not a verified compatibility claim.
+
+| Candidate | Needed? | Reason |
+| --- | --- | --- |
+| `PATH` | No | The host resolves the interpreter before launch and passes its absolute path. Neither example starts a native command. Smoke tests resolve `python`, `pwsh` and `powershell` from the parent's PATH before supplying the child environment. |
+| `PATHEXT` | No | Executable names/extensions are resolved by the host; no child shell command lookup is used. |
+| `COMSPEC` | No | The runner disables shell execution and neither example invokes cmd. |
+| `WINDIR` | No | The Windows loader receives `SystemRoot`; the examples do not read the redundant alias. PowerShell resolves its installation and built-in modules itself. |
+| `SystemRoot` | Yes, if present | Retains the Windows loader/side-by-side assembly root required when replacing the environment block. Never fabricated from another host variable. |
+| `SystemDrive` | No | Interpreter, staging and Windows root paths are already fully qualified. |
+| `TEMP` | Needed, NFC-owned | Always the invocation's run directory, never the host value. |
+| `TMP` | Needed, NFC-owned | Always the invocation's run directory, never the host value. |
+| `USERPROFILE` | No | Profiles are disabled in PowerShell; examples use staged files and do not need user-profile paths. |
+| `LOCALAPPDATA` | No | Interpreter discovery occurs in the host; examples use no per-user application storage. |
+| `APPDATA` | No | Examples use neither roaming settings nor per-user modules. |
+| `PSModulePath` | No | The PowerShell example needs only installation-provided cmdlets; PowerShell builds its default module search paths. User-supplied module paths must not be inherited. |
+| `ProgramData` | No | Neither example reads machine-wide application data. |
+| `ProgramFiles` | No | The interpreter is already resolved; neither example locates installed software. |
+| `NUMBER_OF_PROCESSORS` | No | Examples perform sequential work; the runtimes can obtain CPU information from the OS. |
+| `PROCESSOR_ARCHITECTURE` | No | Executable/runtime architecture is already selected; neither example branches on this variable. |
+
+NFC-owned runtime variables are separate from the inherited OS list:
+
+| Variable | Routes | Forced value |
+| --- | --- | --- |
+| `TEMP`, `TMP` | Python and PowerShell, including version probes | The host-created run directory |
+| `PYTHONUTF8` | Python, including version probes | `1` |
+| `PYTHONDONTWRITEBYTECODE` | Python, including version probes | `1` |
+
+No new `NFC_*` variable is needed: `request.json` remains an argument.
+`PYTHONPATH`, `PYTHONHOME`, `PYTHONSTARTUP`, proxy settings, tokens and all other
+host variables are excluded. Python's `-I` cannot be added to the existing
+direct-file invocation: it removes the script directory from `sys.path`, breaking
+`from nfc_script import ...`. The host places its embedded helper beside the
+verified script in `script/`; normal direct-file execution adds that directory
+without any `PYTHONPATH`. Existing interpreter arguments are preserved and the
+two forced Python environment settings remain effective. This is environment
+minimization, not Python isolated mode or an OS sandbox. Runtime-created defaults
+(for example PowerShell's own module path) are distinct from inherited values.
+
+`ExternalProcessStartInfo` accepts an optional complete environment snapshot.
+`null` means inherit; a non-null empty dictionary means empty environment. It
+copies the dictionary into a read-only view. On Windows names compare ordinally
+without case and case-only duplicate input keys are rejected. All previous
+four-argument callers retain the null default; only `RunUserProcessAsync` supplies
+the whitelist. Process launch remains in `SystemExternalProcessRunner` and
+`StagedExternalProcessorHost` retains process orchestration and typed failures.
+
+The architecture guard permits environment access in exactly this repository
+path: `src/NvtFwCombiner.Infrastructure/UserScripts/UserScriptEnvironment.cs`.
+There is no filename, folder or wildcard exception. The guard scans production
+Infrastructure sources and has negative controls for a second file, the same
+filename elsewhere, nested directories and case/suffix variations. The runner
+delegates environment application to this file without moving process launch.
+
+Implementation admission for `feature/1.3.0/script-env` (R2):
+
+| Existing semantic owner / search | Disposition | Bounded change |
+| --- | --- | --- |
+| `StagedExternalProcessorHost.RunUserProcessAsync` | `extend-owner` | Pass the user-script environment to both existing runner invocations. |
+| `ExternalProcessStartInfo` | `extend-owner` | Optional immutable environment snapshot; no change to prior callers. |
+| `SystemExternalProcessRunner.CreateProcessStartInfo` | `reuse` | Retain launch/lifetime ownership and call the policy's apply method. |
+| Infrastructure environment override search: none before this lane | `extend-owner` | Add `UserScriptEnvironment` as the host's sole environment policy/adapter, not another runner. |
+| Existing Legacy characterization, fake runner and serial process-state collection | `reuse` | Full key/value assertions and explicit null checks. A local restore scope owns the synthetic host secret; no environment scope was found in test support. |
+
+No firmware bytes, expected firmware values, range/order/integrity/support
+semantics, profile data, Presentation, workflows or activation policy change.
+The host owns build/analyzer execution and independent review for this local
+patch; no Git mutation or nested review is authorized in this lane.
+
 ## Required policy amendments (quoted proposed text; not applied)
 
 Replace this AGENTS.md text:
@@ -113,6 +194,17 @@ ordering/skip settings without adding another execution model.
 - Architecture tests reject script references in built-in definitions and include
   negative controls proving the detector catches violations.
 - Python helper and both executable examples need real-runtime smoke execution.
+- `test_user_script_environment.py` reuses the complete example/helper assertions
+  with the whitelist and staged helper layout, checks the exact Python child
+  environment and forced settings, and proves why `-I` breaks the helper import.
+  Run Windows PowerShell as well as the preferred PowerShell when installed.
+- Fake-runner tests compare the complete probe/script key sets and values for
+  both languages and all three phases with a synthetic secret in the host.
+  Legacy characterization requires a null override and unchanged inheritance.
+  Snapshot, empty-override, Windows case and duplicate-key tests are required.
+- The lane's test-area preflight found no user-level `NFC_TEST_AREA_ROOT` and
+  stopped before starting any test. Process-level configuration was not used as
+  a substitute. No C# build/test, Python example or whitelist smoke ran here.
 - Required review: independent R2 architecture/contract review, affected tests,
   scoped Polytail and the host's build/analyzer checks. This Proposed ADR and
   unexecuted tests do not certify integration or release readiness.

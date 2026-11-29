@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using NvtFwCombiner.Infrastructure.UserScripts;
 using NvtFwCombiner.Platform.Processes;
 
 namespace NvtFwCombiner.Infrastructure.ExternalTools;
@@ -108,6 +109,7 @@ public sealed partial class SystemExternalProcessRunner : IExternalProcessRunner
             result.ArgumentList.Add(argument);
         }
 
+        UserScriptEnvironment.Apply(result, startInfo.EnvironmentOverride);
         return result;
     }
 }
