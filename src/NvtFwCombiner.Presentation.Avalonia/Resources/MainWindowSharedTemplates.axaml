@@ -34,6 +34,7 @@
             FontWeight="SemiBold"
             Foreground="{DynamicResource NfcTextStrongBrush}"
             Text="{Binding Title}"
+            ToolTip.Tip="{Binding HiddenDetail}"
             TextWrapping="Wrap" />
         <TextBlock
             Grid.Column="1"
@@ -46,6 +47,7 @@
       <TextBlock
           FontSize="{DynamicResource NfcFontSize13}"
           Foreground="{DynamicResource NfcTextMutedBrush}"
+          IsVisible="{Binding ShowsDetail}"
           Text="{Binding Detail}"
           TextWrapping="Wrap" />
       <ProgressBar

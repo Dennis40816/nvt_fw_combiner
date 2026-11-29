@@ -332,7 +332,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                             await _merge.RefreshAbMergeActionReadinessAsync(
                                 cancellationToken);
                         }
-                        return sourceFailed ? new(false, "input.artifact.read-failed") : new(true); // Readiness is refreshed first.
+                        return sourceFailed ? new(false, "input.artifact.read-failed", ShownOnInputs: true) : new(true); // Readiness is refreshed first.
                     }
                     else if (isCurrent() && !result.IsContentStable &&
                         FirmwareInspectionProjection.ApplyStaleInputInspection(

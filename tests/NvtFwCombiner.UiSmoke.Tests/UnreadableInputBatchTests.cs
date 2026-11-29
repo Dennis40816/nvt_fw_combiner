@@ -51,6 +51,7 @@ public sealed class UnreadableInputBatchTests
 
         Assert.Equal(WorkflowInspectionAttemptState.Succeeded, shell.Merge.Inspection.State);
         Assert.False(shell.Merge.Inspection.Loading.CanRetry);
+        Assert.True(shell.Merge.Inspection.Loading.ShowsDetail);
         AssertHealthy(readable);
         AssertHealthy(locked);
         _ = Assert.NotNull(locked.CurrentInspectionProjection!.InputSlotStatus!.FileStamp);
@@ -81,6 +82,9 @@ public sealed class UnreadableInputBatchTests
         Assert.Equal(WorkflowInspectionAttemptState.Failed, shell.Merge.Inspection.State);
         Assert.True(shell.Merge.Inspection.Loading.CanRetry);
         Assert.Equal(shell.Text.GetFirmwareInspectionFailureDetail("input.artifact.read-failed"), shell.Merge.Inspection.Loading.Detail);
+        // The locked card shows the reason, so the floating panel keeps its copy as a tooltip only.
+        Assert.False(shell.Merge.Inspection.Loading.ShowsDetail);
+        Assert.Equal(shell.Merge.Inspection.Loading.Detail, shell.Merge.Inspection.Loading.HiddenDetail);
         Assert.False(shell.Merge.CanBuildMerge);
         OutputLayoutPanelModel panel = shell.Merge.OutputLayout.Current.Panel!;
         Assert.Equal(1, panel.ErrorCount);
