@@ -87,9 +87,36 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
         CtrlRamAuthoringDraftState? firmwareVersionEdit,
         IReadOnlyDictionary<string, byte[]>? selectedInputBytes = null)
     {
+        return ResolveCore(icId, number, slotPaths, firmwareVersionEdit, selectedInputBytes,
+            CtrlRamCompilationPurpose.Execution);
+    }
+
+    public CtrlRamAuthoringCompilation ResolveForInspection(
+        string icId,
+        string number,
+        IReadOnlyDictionary<string, string> slotPaths,
+        CtrlRamAuthoringDraftState? firmwareVersionEdit,
+        IReadOnlyDictionary<string, byte[]> selectedInputBytes)
+    {
+        ArgumentNullException.ThrowIfNull(selectedInputBytes);
+        return ResolveCore(icId, number, slotPaths, firmwareVersionEdit, selectedInputBytes,
+            slotPaths.Any(pair => !string.IsNullOrWhiteSpace(pair.Value) &&
+                !selectedInputBytes.ContainsKey(pair.Key))
+                ? CtrlRamCompilationPurpose.InputInspection
+                : CtrlRamCompilationPurpose.Execution);
+    }
+
+    private CtrlRamAuthoringCompilation ResolveCore(
+        string icId,
+        string number,
+        IReadOnlyDictionary<string, string> slotPaths,
+        CtrlRamAuthoringDraftState? firmwareVersionEdit,
+        IReadOnlyDictionary<string, byte[]>? selectedInputBytes,
+        CtrlRamCompilationPurpose purpose)
+    {
         if (firmwareVersionEdit is AbCtrlRamDraftState ab)
         {
-            return ResolveAb(icId, number, slotPaths, ab, selectedInputBytes);
+            return ResolveAb(icId, number, slotPaths, ab, selectedInputBytes, purpose);
         }
         CtrlRamReplaceRunContext context =
             CreateCtrlRamReplaceRunContext(
@@ -98,14 +125,16 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
                 number,
                 slotPaths,
                 firmwareVersionEdit as CtrlRamFirmwareVersionDraftState,
-                selectedInputBytes);
+                selectedInputBytes,
+                purpose);
         IReadOnlyDictionary<string, string> expectedPaths =
             CreateExpectedPaths(context, slotPaths);
         return TryResolveCtrlRamCapability(
                 _catalog,
                 context,
                 out ResolvedCapability? capability,
-                out IReadOnlyList<CompositionIssue> issues)
+                out IReadOnlyList<CompositionIssue> issues,
+                purpose)
             ? new CtrlRamAuthoringCompilation(capability, expectedPaths, [])
             : new CtrlRamAuthoringCompilation(null, expectedPaths, issues);
     }
@@ -125,7 +154,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
             CtrlRamAuthoringCompilation resolved = ResolveAb(icId, number, slotPaths, ab, selectedInputBytes);
             expectedPaths = resolved.ExpectedPaths;
             issues = resolved.Issues;
-            return resolved.Capability is { } current && Equals(current.Identity, capability.Identity) &&
+            return capability.ExecutionAdmitted && resolved.Capability is { } current && Equals(current.Identity, capability.Identity) &&
                 current.CompiledComposition.CompilationFingerprint == capability.CompiledComposition.CompilationFingerprint;
         }
         CtrlRamReplaceRunContext context =
@@ -141,6 +170,12 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
         return IsAcceptedCtrlRamCapability(
             context,
             capability);
+    }
+
+    internal enum CtrlRamCompilationPurpose
+    {
+        Execution,
+        InputInspection,
     }
 
     private static Dictionary<string, string> CreateExpectedPaths(

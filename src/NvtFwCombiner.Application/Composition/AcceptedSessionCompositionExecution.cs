@@ -335,6 +335,7 @@ internal sealed class AcceptedSessionExecutionInputs
         ArgumentNullException.ThrowIfNull(session);
         ResolvedCapability? capability = session.GetAcceptedCapability(resultKind);
         return capability is not null &&
+            capability.CompiledComposition.Eligibility != CompiledCompositionEligibility.InputInspectionOnly &&
             StringComparer.Ordinal.Equals(session.WorkflowId, workflowId) &&
             StringComparer.Ordinal.Equals(
                 capability.Identity.IcId,
