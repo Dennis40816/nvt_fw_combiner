@@ -65,6 +65,13 @@ public sealed record CompositionIssueTpSvnInput(
     string SlotId,
     TpSvnObservation Observation);
 
+/// <summary>
+/// Binds an owner result to its acquisition scope. Capture both together; never retag an old result
+/// with a later snapshot identity. Owners without native scope require this explicit binding.
+/// </summary>
+public sealed record CompositionIssueScopedInput<T>(CompositionIssueSnapshotIdentity Identity, T Value)
+    where T : class;
+
 /// <summary>Owner-published correlation for one naming issue; issue identity is retained by reference.</summary>
 public sealed record CompositionOutputNameIssueCause(
     CompositionIssue Issue,

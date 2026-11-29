@@ -19,7 +19,7 @@ public sealed partial class CompositionIssueSnapshotTests
         AuthoringInputSlotStatus first = Slot("a", "input.trailing", CompiledInputArtifactInspectionSeverity.Warning);
         AuthoringInputSlotStatus second = Slot("b", "input.trailing", CompiledInputArtifactInspectionSeverity.Warning);
 
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, Availability(), [second, first]);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, Availability()), [second, first]);
 
         CompositionIssueOccurrence[] expected = [ExpectedInput(first), ExpectedInput(second)];
         CompositionIssueGroup[] expectedGroups = [new(
@@ -48,7 +48,7 @@ public sealed partial class CompositionIssueSnapshotTests
         CompositionIssueCauseRef reference = new(CompositionIssueSource.Capability,
             CapabilityActionReadinessIssueCodes.InputBlocked, "a", "Input");
 
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, availability, [slot]);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, availability), [slot]);
 
         CompositionIssueOccurrence expected = ExpectedInput(slot, CompositionIssueSeverity.Error, blocker);
         CompositionIssueOccurrence[] expectedOccurrences = [expected];
@@ -78,14 +78,14 @@ public sealed partial class CompositionIssueSnapshotTests
             new CapabilityActionBlocker(runtimeCause.Code, CapabilityReadinessDimension.RuntimeDependency, Route.RouteId,
                 "Refresh.", CapabilityReadinessNextAction.RefreshRuntimeDependencies));
 
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, availability, [checking],
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, availability), [checking],
             transientReasons: [running]);
 
         Assert.Empty(snapshot.Occurrences);
         Assert.Empty(snapshot.Groups);
         CompositionIssuePendingReason[] expected = [
-            new CompositionIssuePendingReason(CompositionIssuePendingKind.InspectionRunning, inputCause,
-                NavigationTarget: new CompositionIssueSlotTarget("a")),
+            new CompositionIssuePendingReason(CompositionIssuePendingKind.RequiredInput, inputCause, "Wait.",
+                new CompositionIssueReadinessTarget(CapabilityReadinessNextAction.LoadRequiredInput, "a")),
             new CompositionIssuePendingReason(CompositionIssuePendingKind.RuntimeRefresh, runtimeCause, "Refresh.",
                 new CompositionIssueReadinessTarget(CapabilityReadinessNextAction.RefreshRuntimeDependencies, Route.RouteId)),
             running];
@@ -103,7 +103,7 @@ public sealed partial class CompositionIssueSnapshotTests
         CompositionOutputNamePreview naming = new("test.bin", null,
             [new CompositionIssue("name.warning", "First translation.", severity: CompositionIssueSeverity.Warning)]);
         CompositionIssueOccurrenceId original = Assert.Single(CompositionIssueSnapshotProjector.Project(
-            identity, Availability(), [], naming: naming).Occurrences).OccurrenceId;
+            identity, new(identity, Availability()), [], naming: new(identity, naming)).Occurrences).OccurrenceId;
 
         Assert.Equal(new CompositionIssueOccurrenceId(identity, cause), original);
         Assert.NotEqual(original, original with { SnapshotIdentity = identity with { WorkflowId = ExperienceIds.AbMerge } });
@@ -115,7 +115,7 @@ public sealed partial class CompositionIssueSnapshotTests
         CompositionOutputNamePreview translated = new("another.bin", null,
             [new CompositionIssue("name.warning", "Another translation.", severity: CompositionIssueSeverity.Warning)]);
         Assert.Equal(original, Assert.Single(CompositionIssueSnapshotProjector.Project(
-            identity, Availability(), [], naming: translated).Occurrences).OccurrenceId);
+            identity, new(identity, Availability()), [], naming: new(identity, translated)).Occurrences).OccurrenceId);
     }
 
     /// <summary>Scope changes reject stale slot publications instead of attaching them to a new revision.</summary>
@@ -136,7 +136,7 @@ public sealed partial class CompositionIssueSnapshotTests
         };
         AuthoringInputSlotStatus slot = Slot("a", "input.trailing", CompiledInputArtifactInspectionSeverity.Warning);
 
-        _ = Assert.Throws<ArgumentException>(() => CompositionIssueSnapshotProjector.Project(other, Availability(), [slot]));
+        _ = Assert.Throws<ArgumentException>(() => CompositionIssueSnapshotProjector.Project(other, new(other, Availability()), [slot]));
     }
 
     /// <summary>A message containing plausible geometry cannot manufacture a location or a navigation target.</summary>
@@ -147,8 +147,8 @@ public sealed partial class CompositionIssueSnapshotTests
             severity: CompositionIssueSeverity.Warning);
         CompositionIssueCauseRef cause = new(CompositionIssueSource.OutputNaming, issue.Code, "");
 
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, Availability(), [],
-            naming: new CompositionOutputNamePreview("firmware.bin", null, [issue]));
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, Availability()), [],
+            naming: new(Identity, new CompositionOutputNamePreview("firmware.bin", null, [issue])));
 
         CompositionIssueOccurrence[] expected = [new(new CompositionIssueOccurrenceId(Identity, cause),
             CompositionIssueSeverity.Warning,
@@ -164,7 +164,7 @@ public sealed partial class CompositionIssueSnapshotTests
         AuthoringInputSlotStatus slot = Slot("a", "input.trailing", CompiledInputArtifactInspectionSeverity.Warning,
             expectedLengths: lengths);
         AuthoringInputSlotStatus[] slots = [slot];
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, Availability(), slots);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, Availability()), slots);
 
         lengths[0] = 999;
         slots[0] = Slot("b", "input.other", CompiledInputArtifactInspectionSeverity.Warning);
