@@ -40,10 +40,11 @@ public sealed class AbCtrlRamFullInputCandidateTests
 
         byte[] reference = bytes[CompositionSlotIds.ReplaceBase];
         var state = new AuthoringSessionState(ExperienceIds.CtrlRamReplace);
+        using TempWorkspace workspace = TempWorkspace.Create("ab-full-input-candidate");
+        paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             state, "NT51929", "single", paths, bytes, new AbCtrlRamDraftState(selection));
         Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
-        using TempWorkspace workspace = TempWorkspace.Create("ab-full-input-candidate");
         CompositionRunResult result = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
             BootstrapTestHost.Canonical, prepared.AcceptedSession!, paths, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);

@@ -188,7 +188,10 @@ public sealed class SystemInformationService : ISystemInformationService
                     SystemDiagnosticCategory.CapabilityCatalog,
                     SystemDiagnosticSeverity.Warning,
                     "Capability catalog reload failed; the last-known-good publication remains active.",
-                    "Review the catalog source and reload."),
+                    "Review the catalog source and reload.")
+                {
+                    NextAction = SystemDiagnosticNextAction.ReviewCatalogAndReload,
+                },
             ],
             CanonicalSupportMatrixCatalogState.ColdStartBlocked =>
             [
@@ -197,7 +200,10 @@ public sealed class SystemInformationService : ISystemInformationService
                     SystemDiagnosticCategory.CapabilityCatalog,
                     SystemDiagnosticSeverity.Blocking,
                     "The capability catalog is unavailable, so Build is disabled.",
-                    "Correct the catalog source and reload."),
+                    "Correct the catalog source and reload.")
+                {
+                    NextAction = SystemDiagnosticNextAction.ReviewCatalogAndReload,
+                },
             ],
             CanonicalSupportMatrixCatalogState.Loading or
             CanonicalSupportMatrixCatalogState.Current => [],
@@ -210,7 +216,10 @@ public sealed class SystemInformationService : ISystemInformationService
                 SystemDiagnosticCategory.ExternalProcessorEnvironment,
                 SystemDiagnosticSeverity.Warning,
                 "External tool refresh failed; the last-known-good environment remains active.",
-                "Review external tool manifests and refresh."));
+                "Review external tool manifests and refresh.")
+            {
+                NextAction = SystemDiagnosticNextAction.ReviewExternalToolsAndRefresh,
+            });
         }
         else if (externalState == ExternalProcessorEnvironmentState.Unavailable)
         {
@@ -219,14 +228,20 @@ public sealed class SystemInformationService : ISystemInformationService
                 SystemDiagnosticCategory.ExternalProcessorEnvironment,
                 SystemDiagnosticSeverity.Warning,
                 "The external tool environment is unavailable.",
-                "Review external tool manifests and refresh."));
+                "Review external tool manifests and refresh.")
+            {
+                NextAction = SystemDiagnosticNextAction.ReviewExternalToolsAndRefresh,
+            });
         }
         if (admission?.Source == BuiltInProfileAdmissionSource.Json)
         {
             diagnostics.Add(new(SystemDiagnosticCodes.PrebuiltCatalogUnused,
                 SystemDiagnosticCategory.CapabilityCatalog, SystemDiagnosticSeverity.Warning,
                 "The prebuilt profile catalog is unused; JSON admission is in use.",
-                "Repair or reinstall the package and restart the application."));
+                "Repair or reinstall the package and restart the application.")
+            {
+                NextAction = SystemDiagnosticNextAction.RepairPackageAndRestart,
+            });
         }
         return diagnostics;
     }
@@ -238,19 +253,23 @@ public sealed class SystemInformationService : ISystemInformationService
         HashSet<string> before = previous?.ActiveDiagnostics
             .Select(static diagnostic => diagnostic.Code)
             .ToHashSet(StringComparer.Ordinal) ?? [];
-        var after = current.ActiveDiagnostics
+        HashSet<string> after = current.ActiveDiagnostics
             .Select(static diagnostic => diagnostic.Code)
             .ToHashSet(StringComparer.Ordinal);
-        string[] added = [.. after.Except(before, StringComparer.Ordinal)];
         string[] resolved = [.. before.Except(after, StringComparer.Ordinal)];
-        foreach (string code in added.Order(StringComparer.Ordinal))
+        foreach (ActionableSystemDiagnostic diagnostic in current.ActiveDiagnostics
+                     .Where(diagnostic => !before.Contains(diagnostic.Code))
+                     .OrderBy(static diagnostic => diagnostic.Code, StringComparer.Ordinal))
         {
             RecordActivityCore(new SystemActivityDraft(
                 SystemActivityCodes.DiagnosticActivated,
                 SystemActivityImportance.Important,
                 SystemActivityCategory.Diagnostics,
                 SystemActivitySeverity.Warning,
-                code));
+                diagnostic.Code)
+            {
+                Diagnostic = diagnostic,
+            });
         }
 
         foreach (string code in resolved.Order(StringComparer.Ordinal))
@@ -304,6 +323,16 @@ public sealed class SystemInformationService : ISystemInformationService
         ValidateToken(activity.Code, nameof(activity.Code));
         ValidateToken(activity.SubjectId, nameof(activity.SubjectId));
         ValidateToken(activity.ContextId, nameof(activity.ContextId));
+        if (activity.Diagnostic is { } diagnostic)
+        {
+            ValidateToken(diagnostic.Code, nameof(diagnostic.Code));
+            if (!Enum.IsDefined(diagnostic.NextAction))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(activity), diagnostic.NextAction,
+                    "Diagnostic next action must use the closed system vocabulary.");
+            }
+        }
     }
 
     private static void ValidateToken(string? value, string parameterName)

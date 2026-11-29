@@ -143,7 +143,7 @@ public sealed partial class XamlControlStyleContractTests
             Dispatcher.UIThread.RunJobs();
             Assert.True(slot.IsSemanticStateDetailExpanded);
             Assert.True(detail.IsVisible);
-            Assert.Equal(slot.SemanticStateAutomationText, detail.Text);
+            Assert.Equal(slot.SemanticStateText, detail.Text);
             Assert.Equal(TextWrapping.Wrap, detail.TextWrapping);
             Assert.NotEmpty(detail.TextLayout.TextLines);
             Assert.All(detail.TextLayout.TextLines, static line => Assert.False(line.HasCollapsed));

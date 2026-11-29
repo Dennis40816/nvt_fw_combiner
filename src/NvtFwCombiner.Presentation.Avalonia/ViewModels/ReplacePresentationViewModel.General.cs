@@ -18,6 +18,8 @@ internal sealed partial class ReplacePresentationViewModel
     private CompositionRunReport? _generalReplaceDiagnosticPreviewReport;
     private bool _isApplyingGeneralReplacePreparation;
 
+    internal GeneralAuthoringAdmissionResult? GeneralReplaceAdmission => IsGeneralReplaceModeSelected ? _generalReplaceAdmission : null;
+
     internal void AddGeneralReplaceMapping()
     {
         _generalReplaceMappingCounter++;

@@ -11,7 +11,7 @@ internal sealed class ForegroundLoadingState : ObservableObject
 {
     private static readonly string[] PublishedPropertyNames =
     [
-        nameof(Title), nameof(Detail), nameof(RetryLabel), nameof(CancelLabel),
+        nameof(Title), nameof(Detail), nameof(ShowsDetail), nameof(HiddenDetail), nameof(RetryLabel), nameof(CancelLabel),
         nameof(Progress), nameof(IsVisible), nameof(IsRunning), nameof(IsReducedMotionEnabled),
         nameof(HasDeterminateProgress), nameof(ProgressPercentLabel), nameof(ShouldAnimate),
         nameof(CanRetry), nameof(CanCancel), nameof(IsExpanded), nameof(IsCollapsed), nameof(CanCollapse),
@@ -32,6 +32,9 @@ internal sealed class ForegroundLoadingState : ObservableObject
     public IRelayCommand ExpandCommand { get; }
     public string Title { get; private set; } = string.Empty;
     public string Detail { get; private set; } = string.Empty;
+    /// <summary>False when the failed inputs already show the reason; the card then keeps it as a tooltip.</summary>
+    public bool ShowsDetail { get; private set; } = true;
+    public string? HiddenDetail => ShowsDetail ? null : Detail;
     public string RetryLabel { get; private set; } = string.Empty;
     public string CancelLabel { get; private set; } = string.Empty;
     public string InspectionStatusCollapseLabel => _language == ShellLanguage.ChineseTraditional
@@ -68,6 +71,7 @@ internal sealed class ForegroundLoadingState : ObservableObject
         RetryLabel = string.Empty;
         CancelLabel = cancelLabel ?? string.Empty;
         IsCollapsed = false;
+        ShowsDetail = true;
         _phase = ForegroundLoadingPhase.Running;
         Publish(announce);
     }
@@ -90,11 +94,13 @@ internal sealed class ForegroundLoadingState : ObservableObject
         string title,
         string detail,
         string retryLabel = "",
-        string cancelLabel = "")
+        string cancelLabel = "",
+        bool showsDetail = true)
     {
         Validate(title, detail, progress: null);
         bool announce = _phase != ForegroundLoadingPhase.Failed ||
             Title != title || Detail != detail || Progress is not null;
+        ShowsDetail = showsDetail;
         Title = title;
         Detail = detail;
         Progress = null;
@@ -112,6 +118,7 @@ internal sealed class ForegroundLoadingState : ObservableObject
     {
         _phase = ForegroundLoadingPhase.Hidden;
         IsCollapsed = false;
+        ShowsDetail = true;
         RetryLabel = string.Empty;
         CancelLabel = string.Empty;
         Progress = null;

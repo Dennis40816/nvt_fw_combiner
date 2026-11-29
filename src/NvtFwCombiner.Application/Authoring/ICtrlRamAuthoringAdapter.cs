@@ -30,6 +30,14 @@ public interface ICtrlRamAuthoringAdapter
         CtrlRamAuthoringDraftState? firmwareVersionEdit,
         IReadOnlyDictionary<string, byte[]>? selectedInputBytes = null);
 
+    /// <summary>Compiles captured selections normally, permitting an inspection-only shape for unreadable replacements.</summary>
+    CtrlRamAuthoringCompilation ResolveForInspection(
+        string icId,
+        string number,
+        IReadOnlyDictionary<string, string> slotPaths,
+        CtrlRamAuthoringDraftState? firmwareVersionEdit,
+        IReadOnlyDictionary<string, byte[]> selectedInputBytes);
+
     bool IsAcceptedCapability(
         string icId,
         string number,

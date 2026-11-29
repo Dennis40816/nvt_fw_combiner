@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Infrastructure.ExternalTools;
+using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -25,7 +26,8 @@ public sealed partial class AbMergeCliCommandTests
         {
             acquisitions++;
             throw new InvalidOperationException("Rejected configuration must not acquire a processor.");
-        }, static _ => false, new FakeClock([]), (AbMergeAuthoringExperience)host.AbMergeAuthoring);
+        }, static _ => false, new FakeClock([]), (AbMergeAuthoringExperience)host.AbMergeAuthoring,
+            new FileContentSnapshotInspector());
         var changingExecution = new BeforeCliExecution(execution, async () =>
         {
             if (change == "invalid") { _ = workspace.Write("format.json", "invalid json"u8.ToArray()); }

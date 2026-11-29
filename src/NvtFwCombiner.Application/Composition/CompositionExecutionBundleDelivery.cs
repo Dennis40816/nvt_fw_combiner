@@ -138,7 +138,8 @@ internal sealed class CompositionOutputBundleAdmission
     internal OutputNameResolution PreparedOutputName => new(
         OutputPreparation.OutputName.FileName,
         OutputPreparation.OutputName.OutputNaming,
-        OutputPreparation.OutputName.Issues);
+        OutputPreparation.OutputName.Issues,
+        OutputPreparation.OutputName.IssueCauses);
 
     internal void ValidateSession(ActiveSessionSnapshot session)
     {

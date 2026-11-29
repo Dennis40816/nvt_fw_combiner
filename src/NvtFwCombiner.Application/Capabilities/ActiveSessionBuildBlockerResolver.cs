@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Metadata;
 
@@ -106,7 +107,14 @@ public static class ActiveSessionBuildBlockerResolver
                     status.SlotId,
                     status.SelectionReadiness.Reason ??
                         "Correct the selected input before continuing.",
-                    CapabilityReadinessNextAction.CorrectInput)));
+                    CapabilityReadinessNextAction.CorrectInput)
+                {
+                    Cause = status.InspectionIssueCode is { } code
+                        ? new CompositionIssueCauseRef(CompositionIssueSource.Input, code, status.SlotId)
+                        : status.SelectionReadiness.IssueCode is { } prerequisiteCode
+                            ? new CompositionIssueCauseRef(CompositionIssueSource.Input, prerequisiteCode, status.SlotId)
+                            : null,
+                }));
         }
 
         foreach (AuthoringInputSlotStatus status in session.InputSlotStatuses
@@ -120,7 +128,11 @@ public static class ActiveSessionBuildBlockerResolver
                 Pending(
                     status.SlotId,
                     status.SelectionReadiness.Reason ??
-                        "Load the required input before continuing.")));
+                        "Load the required input before continuing.",
+                    InputLifecycle(
+                        session.Slots.FirstOrDefault(slot =>
+                            StringComparer.Ordinal.Equals(slot.DefinitionId, status.SlotId)),
+                        status))));
         }
 
         foreach (AuthoringSlotState slot in session.Slots
@@ -152,7 +164,8 @@ public static class ActiveSessionBuildBlockerResolver
                     slot.DefinitionId,
                     slot.Lifecycle == AuthoringSlotLifecycle.Checking
                         ? "Wait for input verification to finish before continuing."
-                        : "Load the required input before continuing.")));
+                        : "Load the required input before continuing.",
+                    slot.Lifecycle)));
         }
 
         return blockers.Count == 0
@@ -181,20 +194,36 @@ public static class ActiveSessionBuildBlockerResolver
                 AuthoringSlotLifecycle.Checking
             ? new CapabilityChildReadiness(
                 slot.DefinitionId,
-                ResolvedChildReadiness.PendingInput)
+                ResolvedChildReadiness.PendingInput,
+                inputLifecycle: InputLifecycle(slot, status))
             : new CapabilityChildReadiness(
             slot.DefinitionId,
             status?.Readiness ?? ResolvedChildReadiness.Ready);
     }
 
-    private static CapabilityActionBlocker Pending(string subjectId, string message)
+    private static AuthoringSlotLifecycle? InputLifecycle(
+        AuthoringSlotState? slot,
+        AuthoringInputSlotStatus? status)
+    {
+        return slot?.Lifecycle == AuthoringSlotLifecycle.Checking
+            ? slot.Lifecycle
+            : status?.InspectionLifecycle ?? slot?.Lifecycle;
+    }
+
+    private static CapabilityActionBlocker Pending(
+        string subjectId,
+        string message,
+        AuthoringSlotLifecycle? inputLifecycle = null)
     {
         return new CapabilityActionBlocker(
             CapabilityActionReadinessIssueCodes.InputPending,
             CapabilityReadinessDimension.Input,
             subjectId,
             message,
-            CapabilityReadinessNextAction.LoadRequiredInput);
+            CapabilityReadinessNextAction.LoadRequiredInput)
+        {
+            InputLifecycle = inputLifecycle,
+        };
     }
 
     private static CapabilityActionAvailability Availability(CapabilityActionBlocker blocker)

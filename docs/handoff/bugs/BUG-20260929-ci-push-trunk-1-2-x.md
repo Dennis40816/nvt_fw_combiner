@@ -1,6 +1,6 @@
 # BUG-20260929-ci-push-trunk-1-2-x: merges into the `1.2.x` trunk get no post-merge CI run
 
-Status: open
+Status: fixed (the push trigger covers integration trunks)
 Severity: P2
 Found: 2026-09-29, Claude Code commander (Claude Opus 5.5), while opening the first pull request into `1.2.x`
 (#485), at `1.2.x`@`09d2a6ca2`
@@ -23,5 +23,13 @@ places it in the post-`1.2.0` back-merge pull request, which is R3 (`release`: `
 `.github/workflows/**`) in any case, instead of the separate CI-governance pull request first planned. Decision
 215 chooses `[main, 1.2.x]` in both workflow files, the contract test and `.github/workflows/README.md`; `1.1.x`
 is frozen and takes no pull requests.
-Resolution: changed on `feature/1.2.1/post-1.2.0-sync`, pending review and merge; the first push `ci` run on the
-resulting `1.2.x` merge commit is the verification.
+Earlier resolution: the trigger change awaited review, merge and its first trunk push run.
+
+Resolution: closed on 2026-11-29 after source inspection at `a08ba948d`.
+Commit `fdb943fb6` adds `1.2.x`. Commit `4353b2f8a` extends the trigger to every minor-line trunk and release branch.
+Both commits are ancestors of this checkout.
+`.github/workflows/ci.yml:7` and `docs/ci/workflow-templates/ci.yml:7` both use `[main, '*.*.x', '*.*.*']`.
+`tests/scripts/test_ci_structure_contract.py:52` checks both lists.
+The pattern covers `1.2.x` and the current `1.3.0` trunk.
+This closure verifies the checked-in trigger. It does not claim a new CI run.
+The historical push run was not rechecked. Tests were not run.

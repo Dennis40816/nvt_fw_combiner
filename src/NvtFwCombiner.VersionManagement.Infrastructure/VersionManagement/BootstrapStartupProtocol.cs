@@ -192,19 +192,28 @@ internal sealed partial class BootstrapAdmissionSignal : IDisposable
     private const string AdmittedLine = "ADMITTED\n";
     private const uint HandleFlagInherit = 1;
     private SafePipeHandle? _handle;
+    private readonly Action? _beforeWrite;
+    private readonly Action? _beforeFlush;
+    // Interlocked claims the one-use write; completed receipts are reused without another write.
     private int _reported;
 
     private BootstrapAdmissionSignal(
         BootstrapAdmissionInheritanceOutcome outcome,
-        SafePipeHandle? handle)
+        SafePipeHandle? handle,
+        Action? beforeWrite = null,
+        Action? beforeFlush = null)
     {
         Outcome = outcome;
         _handle = handle;
+        _beforeWrite = beforeWrite;
+        _beforeFlush = beforeFlush;
     }
 
     internal BootstrapAdmissionInheritanceOutcome Outcome { get; }
 
-    internal static BootstrapAdmissionSignal Capture()
+    internal static BootstrapAdmissionSignal Capture(
+        Action? beforeWrite = null,
+        Action? beforeFlush = null)
     {
         string? handle = Environment.GetEnvironmentVariable(
             AnonymousPipeManagedLauncherProcess.BootstrapAdmissionPipeHandleEnvironment);
@@ -232,7 +241,7 @@ internal sealed partial class BootstrapAdmissionSignal : IDisposable
             ownedHandle.Dispose();
             return new(BootstrapAdmissionInheritanceOutcome.Invalid, null);
         }
-        return new(BootstrapAdmissionInheritanceOutcome.Inherited, ownedHandle);
+        return new(BootstrapAdmissionInheritanceOutcome.Inherited, ownedHandle, beforeWrite, beforeFlush);
     }
 
     internal async ValueTask<bool> ReportAdmittedAsync(CancellationToken cancellationToken)
@@ -245,6 +254,7 @@ internal sealed partial class BootstrapAdmissionSignal : IDisposable
         {
             return false;
         }
+        cancellationToken.ThrowIfCancellationRequested();
         int prior = Interlocked.CompareExchange(ref _reported, -1, 0);
         if (prior == 1)
         {
@@ -256,11 +266,16 @@ internal sealed partial class BootstrapAdmissionSignal : IDisposable
         }
         try
         {
-            await using var pipe = new AnonymousPipeClientStream(PipeDirection.Out, _handle!);
+            await using AnonymousPipeClientStream pipe = new(PipeDirection.Out, _handle!);
             _handle = null;
-            await pipe.WriteAsync(Encoding.UTF8.GetBytes(AdmittedLine), cancellationToken)
+            // This fresh pipe carries only this nine-byte receipt. Once claimed,
+            // finish it without cancellation: a partial write cannot be retried
+            // safely, and the caller checks its deadline again before READY.
+            _beforeWrite?.Invoke();
+            await pipe.WriteAsync(Encoding.UTF8.GetBytes(AdmittedLine), CancellationToken.None)
                 .ConfigureAwait(false);
-            await pipe.FlushAsync(cancellationToken).ConfigureAwait(false);
+            _beforeFlush?.Invoke();
+            await pipe.FlushAsync(CancellationToken.None).ConfigureAwait(false);
             Volatile.Write(ref _reported, 1);
             return true;
         }

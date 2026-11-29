@@ -10,6 +10,15 @@ namespace NvtFwCombiner.Application.Authoring;
 
 internal sealed partial class AbMergeAuthoringExperience
 {
+    internal static AuthoringInputSlotStatus RetainAbTpSvn(
+        ResolvedCapability capability, AuthoringInputSlotStatus status)
+    {
+        return !status.BlocksBuild && status.AcceptedBytes is { } capture && TpSvnMetadataProjector.Read(
+                capability.MetadataPlan, status.AddressSpaceId, capture) is { } tpSvn
+            ? status.WithTpSvnObservations([new AuthoringTpSvnObservation(null, tpSvn)])
+            : status;
+    }
+
     private sealed record AbInspectionContext(FirmwareInspectionSnapshotInput[] Selected,
         CompiledAuthoringSelectedInput[] Captured, AuthoringRevision Revision,
         TopologySelection? Topology, AbMergeDpMode DpMode);
@@ -127,10 +136,7 @@ internal sealed partial class AbMergeAuthoringExperience
         {
             // TP-SVN-MODEL-1113-01: each accepted TP input's own stamp through the exact compiled plan; the
             // DP AB input declares none. Independent of the Event Buffer format admission.
-            TpSvn = !status.BlocksBuild && resolution.Capability?.MetadataPlan is { } plan &&
-                status.AcceptedBytes is { } accepted
-                    ? TpSvnMetadataProjector.Read(plan, status.AddressSpaceId, accepted)
-                    : null,
+            TpSvn = status.TpSvnObservations.SingleOrDefault()?.Observation,
         };
         return resolution.Capability is null || resolution.Issues.Count != 0 || resolution.Format is not { } format
             ? facts : facts with { EventBufferFormat = ProjectEventBufferFormat(status.AddressSpaceId, format) };

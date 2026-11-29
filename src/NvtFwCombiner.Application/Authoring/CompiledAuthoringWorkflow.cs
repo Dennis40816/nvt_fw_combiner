@@ -195,7 +195,7 @@ public sealed partial class CompiledAuthoringWorkflowService
                 ? new CompiledAuthoringWorkflowResolution(
                     null,
                     [new CompositionIssue(
-                        InputArtifactInspectionIssueCodes.SourceUnreadable,
+                        InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable,
                         "The exact authoring compilation prerequisite is unreadable.",
                         discovery.CompilationPrerequisiteSlotId)])
                 : discovery.DiscoveryRoute is not null
@@ -277,11 +277,11 @@ public sealed partial class CompiledAuthoringWorkflowService
                 nameof(inputs))
             : [.. selected.Select(static input => input with
             {
-                Bytes = input.Bytes?.ToArray(),
+                Bytes = input.Bytes is { } bytes ? bytes.ToArray() : (ReadOnlyMemory<byte>?)null,
             })];
     }
 
-    private static CompiledAuthoringInspectionBatch InspectExactBatch(
+    private CompiledAuthoringInspectionBatch InspectExactBatch(
         ResolvedCapability capability,
         AuthoringRevision authoringRevision,
         IReadOnlyCollection<CompiledAuthoringSelectedInput> selected,
@@ -310,7 +310,12 @@ public sealed partial class CompiledAuthoringWorkflowService
                     static binding => binding.AddressSpaceId,
                     binding => selectedBySlotId[binding.SlotId].SelectedPathHint,
                     StringComparer.Ordinal),
-                selectedSlotIds);
+                selectedSlotIds)
+                .ToDictionary(
+                    static pair => pair.Key,
+                    pair => _resolver.RetainInputObservations(
+                        capability, pair.Value, sources[pair.Key]),
+                    StringComparer.Ordinal);
         FirmwareArtifactPayload[] acceptedArtifacts =
         [
             .. statuses.Values
@@ -534,6 +539,7 @@ public sealed partial class CompiledAuthoringWorkflowService
         ResolvedCapability right)
     {
         return Equals(left.Identity, right.Identity) &&
+            left.CompiledComposition.Eligibility == right.CompiledComposition.Eligibility &&
             left.ResolutionToken == right.ResolutionToken &&
             StringComparer.Ordinal.Equals(
                 left.CapabilityFingerprint,

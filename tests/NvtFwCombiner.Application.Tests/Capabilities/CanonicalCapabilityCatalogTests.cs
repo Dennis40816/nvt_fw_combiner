@@ -2,6 +2,8 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.Tests.Authoring;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Tests.Capabilities;
@@ -418,6 +420,61 @@ public sealed partial class CanonicalCapabilityCatalogTests
         Assert.Equal(
             CapabilityCatalogIssueCodes.InvalidCandidate,
             Assert.Single(reload.Issues).Code);
+    }
+
+    /// <summary>An unreadable Standard Merge reader result retains terminal unreadable-source health.</summary>
+    [Fact]
+    public void StandardMergeUnreadableReaderPublishesBlockingUnreadableSource()
+    {
+        FirmwareInspectionStatusBatch batch = InspectStandardMergeSource(static _ => null);
+
+        AuthoringInputSlotStatus status = Assert.Single(batch.Statuses).Value;
+        Assert.Empty(batch.Issues);
+        Assert.True(status.IsTerminal);
+        Assert.True(status.BlocksBuild);
+        Assert.Equal(AuthoringSlotLifecycle.Error, status.InspectionLifecycle);
+        Assert.Equal(InputArtifactInspectionIssueCodes.SourceUnreadable, status.InspectionIssueCode);
+        Assert.Equal(CompiledInputArtifactInspectionNextAction.SelectReadableInput, status.InspectionNextAction);
+        Assert.Equal("source.bin", status.SelectedPathHint);
+        Assert.Null(status.FileStamp);
+        Assert.Null(status.Inspection);
+        Assert.Null(status.AcceptedBytes);
+    }
+
+    /// <summary>A readable empty array stays a zero-length source rather than an unreadable source.</summary>
+    [Fact]
+    public void StandardMergeEmptyReaderPublishesZeroLengthContentFailure()
+    {
+        byte[] empty = [];
+
+        FirmwareInspectionStatusBatch batch = InspectStandardMergeSource(_ => empty);
+
+        AuthoringInputSlotStatus status = Assert.Single(batch.Statuses).Value;
+        Assert.Empty(batch.Issues);
+        Assert.True(status.IsTerminal);
+        Assert.True(status.BlocksBuild);
+        Assert.Equal(AuthoringSlotLifecycle.Error, status.InspectionLifecycle);
+        Assert.Equal(CompositionIssueCodes.InputSourceViewIncomplete, status.InspectionIssueCode);
+        Assert.Equal(CompiledInputArtifactInspectionNextAction.SelectCompatibleInput, status.InspectionNextAction);
+        Assert.Equal(FileStamp.FromBytes(empty), status.FileStamp);
+        CompiledInputArtifactInspectionResult inspection = Assert.IsType<CompiledInputArtifactInspectionResult>(status.Inspection);
+        Assert.Equal(0, inspection.ActualLength);
+        Assert.Equal(4, inspection.RequiredEndExclusive);
+        Assert.Null(status.AcceptedBytes);
+    }
+
+    private static FirmwareInspectionStatusBatch InspectStandardMergeSource(Func<string, byte[]?> readFirmwareImage)
+    {
+        ResolvedCapability capability = AuthoringInputSlotInspectionTestSupport.CreateCapability(ExperienceIds.StandardMerge);
+        CanonicalCapabilityCatalog catalog = new(new QueueCapabilitySource());
+        CanonicalCapabilityCompilerAdapter compiler = new(catalog, new UnusedDynamicCompiler());
+        StandardMergeAuthoringExperience inspector = new(
+            compiler, catalog, new CanonicalCapabilityExperience(catalog, catalog));
+        FirmwareInspectionSnapshotInput input = new("selected-source", "source.bin",
+            StandardMergeAddressSpaceId: AuthoringInputSlotInspectionTestSupport.SourceSpace,
+            ExactCapability: capability);
+
+        return inspector.InspectInputSlots(capability.Identity.IcId, [input], readFirmwareImage);
     }
 
     private static CanonicalCapabilityCatalogCandidate CreateCandidate(

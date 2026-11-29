@@ -17,7 +17,7 @@ internal sealed partial class FirmwareSlotViewModel
 
     public IssueCardViewModel? IssueCard => !HasIssueCard ? null
         : !SelectionReadinessOwnsSemanticText && InputIssueStatus is { IsTerminal: true } status
-            ? _issueText.CreateInputIssueCard(status, Title)
+            ? _issueText.CreateInputIssueCard(status, Title).CompactWhenUnreadable(status, _issueText.Language)
             : _issueText.CreateIssueCard(Title, SemanticStateDetail, IsSemanticStateError);
 
     private string _checkingLabel = "Checking";
@@ -100,6 +100,12 @@ internal sealed partial class FirmwareSlotViewModel
         ? SelectionReadinessAutomationText
         : string.Join(": ", new[] { SemanticStateLabel, SemanticStateDetail }.Where(static value => value.Length > 0));
 
+    public string SemanticStateText => IssueCard is { } card ? card.VisibleText : SemanticStateAutomationText;
+
+    /// <summary>The output layout panel does not repeat a reason that it can name in a few words.</summary>
+    public string OutputLayoutErrorText => IssueCard is { OutputLayoutText.Length: > 0 } card
+        ? card.OutputLayoutText : SemanticStateText;
+
     public string SemanticStateIconPathData => SemanticState switch
     {
         FirmwareSlotSemanticState.Checking => "M12 3A9 9 0 1 0 21 12 M12 7V12L15 14",
@@ -180,6 +186,7 @@ internal sealed partial class FirmwareSlotViewModel
         OnPropertyChanged(nameof(SemanticStateLabel));
         OnPropertyChanged(nameof(SemanticStateDetail));
         OnPropertyChanged(nameof(SemanticStateAutomationText));
+        OnPropertyChanged(nameof(SemanticStateText));
         OnPropertyChanged(nameof(SemanticStateIconPathData));
     }
 }
