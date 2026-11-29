@@ -124,7 +124,7 @@ internal static class IcOverrideTestData
     }
 
     // The restricted reader has no flow mappings, so each JSON value with one is written as block YAML.
-    private static string Block(string text)
+    internal static string Block(string text)
     {
         List<string> lines = [];
         foreach (string line in text.Split('\n').Select(static line => line.TrimEnd('\r')))

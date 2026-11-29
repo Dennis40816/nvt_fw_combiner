@@ -5,36 +5,11 @@ ic-refs: ["NT51926"]
 rule: "ctrlram-replace.nt51926"
 naming:
   -
-    template: "nt51926-ctrlram-replace-fw141-cascade.bin"
-    locked: false
-    tokens: []
-    id: "nt51926-ctrlram-replace-fw141-cascade"
-  -
     template: "nt51926-ctrlram-replace.bin"
     locked: false
     tokens: []
     id: "nt51926-ctrlram-replace-fw141-runtime-cascade"
 plans:
-  -
-    id: "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade"
-    kind: "ctrlram-replace"
-    uses-inputs: ["reference-base", "normal-ctrlram-input", "diff-ctrlram-input", "mp-ctrlram-input", "vn-ctrlram-input", "nf-ctrlram-input"]
-    initial:
-      kind: "clone"
-      input: "reference-base"
-      length:
-        extent: "output"
-    settings: []
-    user-mappings: []
-    option-defaults: []
-    pre: []
-    steps:
-      -
-        kind: "integrity"
-        id: "run-nt51926-fw141-cascade-combiner"
-        overlap: "reject"
-        run: "nt51926-fw141-cascade-combiner-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade"
-    post: []
   -
     id: "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
     kind: "ctrlram-replace"

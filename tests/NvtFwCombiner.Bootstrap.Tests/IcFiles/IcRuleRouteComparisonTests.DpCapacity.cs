@@ -19,7 +19,7 @@ public sealed partial class IcRuleRouteComparisonTests
     [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k")]
     public void StandardMergeDpCapacityRouteMatchesExistingPlan(string routeId)
     {
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleInventoryRoute route = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes(),
             candidate => candidate.RouteId == routeId);
         CapabilityRouteIdentity identity = Assert.Single(BuiltInCanonicalCapabilityPolicy.Load().Routes,

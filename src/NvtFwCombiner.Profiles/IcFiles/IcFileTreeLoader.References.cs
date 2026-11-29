@@ -23,6 +23,7 @@ internal static partial class IcFileTreeLoader
             YamlNode bindingNode = Find(Index(Items(document, "rules")), binding.Id, document);
             Require(binding.IcRefs.All(ic.IcIds.Contains), bindingNode, binding.Id);
             IcRule rule = Find(rules, binding.RuleId, bindingNode);
+            ValidateBindingDefaults(binding, rule, bindingNode);
             Require(binding.Variants.Length == 1, bindingNode, "variants");
             IcConditionAdmission.ValidateVariants(binding);
             string[] uses = [.. binding.Variants.SelectMany(static variant => variant.Cases).Select(static item => item.LayoutId).Distinct(StringComparer.Ordinal)];

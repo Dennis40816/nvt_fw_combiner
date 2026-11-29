@@ -31,6 +31,9 @@ internal static partial class IcRuleCompiler
             AdmitBankReplaceSteps(selection);
             Dictionary<string, IcRegion> views = BankReplaceViews(selection, request.Reference);
             AdmitBankViews(selection, views);
+            IcExternalInvocation? finalizer = selection.Layout.BankProcessing.Any(static bank =>
+                bank.AddressRebases.Any(static rebase => !rebase.Restore))
+                ? AdmitPartialBankFinalizerDeclaration(catalog, selection, views["b-bank"].Range.Start) : null;
             List<BankReferencePlanBinding> banks = [];
             ImmutableDictionary<string, ImmutableArray<CompiledValidationRequirement>>.Builder validations =
                 ImmutableDictionary.CreateBuilder<string, ImmutableArray<CompiledValidationRequirement>>(StringComparer.Ordinal);
@@ -61,7 +64,7 @@ internal static partial class IcRuleCompiler
                     new ByteRange(view.Range.Start, capacity), slice, compiled.Plan));
             }
 
-            CompositionPlan plan = AssembleRuleBankReplace(catalog, selection, request, banks, views);
+            CompositionPlan plan = AssembleRuleBankReplace(selection, request, banks, views, finalizer);
             return new IcFileResult<IcCompiledRulePlan>.Success(new IcCompiledRulePlan(plan, selection.Naming)
             {
                 BankValidations = validations.ToImmutable(),

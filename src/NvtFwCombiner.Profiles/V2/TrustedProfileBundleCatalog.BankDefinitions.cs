@@ -122,9 +122,10 @@ internal sealed partial class TrustedProfileBundleCatalog
             layoutMap.Regions.Any(static region => region.RegionId == "a-tp-code") &&
             layoutMap.Regions.Any(static region => region.RegionId == "b-tp-code") &&
             localMap.Regions.Any(static region => region.RegionId == "fw-config-source" &&
-                region.Range.Start == 0x22200 && region.Range.Length == 0x780) &&
+                region.Range.Start == V2BankReferenceAdmission.PartialFirmwareConfigStart &&
+                region.Range.Length == V2BankReferenceAdmission.PartialFirmwareConfigLength) &&
             localMap.Regions.Any(static region => region.RegionId == "fw-config-backup" &&
-                region.Range.Start == 0x36000 && region.Range.Length == 0x780) &&
+                region.Range.Start == 0x36000 && region.Range.Length == V2BankReferenceAdmission.PartialFirmwareConfigLength) &&
             localMap.Regions.Any(static region => region.RegionId == "nf-ctrlram") &&
             localMap.Regions.Any(static region => region.RegionId == "normal-ctrlram") &&
             localMap.Regions.Any(static region => region.RegionId == "vn-ctrlram") &&

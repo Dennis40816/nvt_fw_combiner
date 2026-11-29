@@ -21,10 +21,17 @@ internal static class IcRuleSelector
             }
 
             IcRule rule = catalog.Rules[binding.RuleId];
+            if (!rule.IcRefs.Contains(icId, StringComparer.Ordinal))
+            {
+                throw new IcBindingException(new IcFileError(IcFileErrorCode.DanglingReference,
+                    binding.Mark, rule.Id, icId));
+            }
             ImmutableDictionary<string, IcFactValue>.Builder active = facts.Where(static pair => pair.Value.Kind != YamlScalarKind.Null)
                 .ToImmutableDictionary(StringComparer.Ordinal).ToBuilder();
             if (active.TryGetValue("ic-count", out IcFactValue? count) &&
-                (count.Kind != YamlScalarKind.Integer || ParseInteger(count) <= 0))
+                (count.Kind != YamlScalarKind.Integer || ParseInteger(count) <= 0 ||
+                 (ic.Topology is { } topology && (ParseInteger(count) < topology.MinimumCount ||
+                     (topology.MaximumCount is { } maximum && ParseInteger(count) > maximum)))))
             {
                 throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, binding.Mark, "ic-count"));
             }

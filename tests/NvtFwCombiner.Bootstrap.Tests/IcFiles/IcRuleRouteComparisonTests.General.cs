@@ -14,12 +14,12 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Compares General requests and explicit grouped or fixed-input route selections.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    private static CompiledComposition CompileSelectedStandard(CapabilityRouteIdentity identity, IcRuleSelection rule)
+    private CompiledComposition CompileSelectedStandard(CapabilityRouteIdentity identity, IcRuleSelection rule)
     {
         BuiltInV2Registration registration = BuiltInV2RegistrationRegistry.StandardMergeByIc[identity.IcId];
         if (registration.SelectionGroupMapVariantSetId is null)
         {
-            return CanonicalCompiledRouteInventory.Resolve(identity).Composition;
+            return products.LoadCanonicalProduct(identity);
         }
 
         FirmwareImageMap map = registration.GetMapVariants(out _, out IReadOnlyList<CompositionIssue> mapIssues)
@@ -100,6 +100,7 @@ public sealed partial class IcRuleRouteComparisonTests
         }
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)result).Value;
         ImmutableArray<PlanDifference> differences = [.. NeutralPlanComparison.Compare(comparisonPlan ?? existing.Plan, compiled.Plan),
+            .. NeutralPlanComparison.CompareValidations(existing.V2Details.Provenance.ValidationRequirements, compiled.Validations),
             .. NeutralPlanComparison.CompareNaming(existing.V2Details.OutputNamingRequirement.FileNameTemplate,
                 existing.V2Details.OutputNamingRequirement.AllowOverride,
                 expandedIcId is null ? compiled.Naming.Template : ExpandIc(expandedIcId, compiled.Naming), !compiled.Naming.Locked)];
@@ -140,7 +141,8 @@ public sealed partial class IcRuleRouteComparisonTests
             postbuild.PlanSelectors.Single(static selector =>
                 selector.Kind == LegacyCombinerPostbuildPlanSelectorKind.GenericCascade), 2);
         ImmutableArray<PlanDifference> tools = CompareToolCommandFacts(rule.Layout, declaration, command.Commands, postbuild.ProcessorId);
-        IcResolvedProcessor resolution = new(invocation.ProcessorId, invocation.ToolBindingId, command.ProtocolPlan, processor.OverlapPolicy);
+        IcStep integrity = Assert.Single(rule.Plan.Steps, static step => step.Kind == IcStepKind.Integrity);
+        IcResolvedProcessor resolution = IcRuleRouteComparisonFixture.ResolveDeclaredProcessor(declaration, integrity, command.ProtocolPlan);
         IcRuleCompileRequest request = new([.. existing.Plan.AddressSpaces
             .Where(static space => space.Mutability == AddressSpaceMutability.Immutable)
             .Select(static space => new IcResolvedInput(space.AddressSpaceId, space.AddressSpaceId, space.Length))], [],

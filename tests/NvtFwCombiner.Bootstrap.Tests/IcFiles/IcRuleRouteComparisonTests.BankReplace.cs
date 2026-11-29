@@ -30,7 +30,7 @@ public sealed partial class IcRuleRouteComparisonTests
         IcRuleInventoryRoute route = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes(),
             route => route.RouteId == binding.Identity.RouteId);
         IcRuleInventorySelection inventory = route.Selections[0];
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
             IcRuleSelector.Select(catalog, ic, inventory.Binding, inventory.Facts)).Value;
 
@@ -41,10 +41,10 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.Contains(result.Status, statuses);
     }
 
-    private static IcRuleRouteComparisonResult CompareBankReplace(
+    private IcRuleRouteComparisonResult CompareBankReplace(
         IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleSelection rule, int extraLength = 0)
     {
-        BankReplaceRouteBinding? route = CanonicalDynamicRouteInventory.FindBankReplaceBinding(identity.RouteId);
+        BankReplaceRouteBinding? route = products.FindBankDefinition(identity.RouteId);
         if (route is null)
         {
             return new IcRuleRouteComparisonResult("BLOCKED", false, "no exact existing bank Replace definition");
@@ -62,7 +62,12 @@ public sealed partial class IcRuleRouteComparisonTests
             return new IcRuleRouteComparisonResult("BLOCKED", false, blocker);
         }
 
+        int originalLength = bytes.Length;
         Array.Resize(ref bytes, checked(bytes.Length + extraLength));
+        for (int index = originalLength; index < bytes.Length; index++)
+        {
+            bytes[index] = checked((byte)((index % 251) + 1));
+        }
 
         IcRegion? region = local.Plan.UserMappings.SelectMany(static policy => policy.AllowedRegions)
             .Select(id => local.Layout.Regions[id]).FirstOrDefault(static region =>
@@ -98,6 +103,8 @@ public sealed partial class IcRuleRouteComparisonTests
         [
             .. commandDifferences,
             .. NeutralPlanComparison.Compare(existing.Plan, compiled.Plan),
+            .. CompareBankValidations(existing, compiled),
+            .. CompareBankEnvelopeTail(existing, compiled),
             .. NeutralPlanComparison.CompareNaming(existing.Banks[0].LocalComposition.V2Details.OutputNamingRequirement.FileNameTemplate,
                 existing.Banks[0].LocalComposition.V2Details.OutputNamingRequirement.AllowOverride,
                 compiled.Naming.Template, !compiled.Naming.Locked),
@@ -116,7 +123,7 @@ public sealed partial class IcRuleRouteComparisonTests
         LegacyCombinerPostbuildProfile profile = BuiltInPostbuildProfileCatalog.GetProfiles(route.Identity.IcId)
             .First(item => item.ProcessorId == route.Local.Route.Key.PostbuildProcessorId);
         LegacyCombinerPostbuildCommandPlan command = profile.ResolvePlan(route.Local.Selector, topology.ChipCount);
-        V2RuntimeReferenceReplacePostbuildPolicy? placement = IcRuleRouteComparisonFixture.CreatePlacementPolicy(declaration, profile, topology.ChipCount);
+        V2RuntimeReferenceReplacePostbuildPolicy? placement = IcRuleRouteComparisonFixture.CreatePlacementPolicy(command, topology.ChipCount);
         ByteRange[] staged = [.. LegacyCombinerPostbuildPlanCompiler.GetStagedFileBlocks(command).Select(static block => block.FirmwareRange)];
         ExternalProcessorWriteRangeSection[] sections = [.. LegacyCombinerPostbuildPlanCompiler.GetAllowedWriteRangeSectionsForStagedSources(
             command, route.Local.Map.CapacityBytes, staged, staged)];
@@ -137,15 +144,10 @@ public sealed partial class IcRuleRouteComparisonTests
         V2RuntimeReferenceBankReplacePlan existing = V2CompositionPlanCompiler.PrepareAbRuntimeReferenceReplace(
             layout, reference, route.Definition, topology.ChipCount, localCatalog,
             [.. selectedBanks.Select(bank => new V2RuntimeReferenceBankReplaceRequest(bank, replace))]);
-        CompositionOperation processor = existing.Banks[0].LocalComposition.Plan.OrderedOperations.Single(
-            static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor);
-        ExternalProcessorInvocation invocation = processor.ExternalProcessorInvocation!;
-        IcResolvedProcessor resolution = new(invocation.ProcessorId, invocation.ToolBindingId,
-            command.ProtocolPlan, processor.OverlapPolicy, placement)
-        {
-            WriteSections = [.. invocation.AllowedWriteRangeSections],
-            Assertions = [.. invocation.OutputAssertions],
-        };
+        IcStep integrity = Assert.Single(local.Plan.Pre.Concat(local.Plan.Steps).Concat(local.Plan.Post),
+            step => step.Kind == IcStepKind.Integrity && step.Run == declaration.Id && IcRuleSelector.Matches(step.When, local.Facts, step.Mark));
+        IcResolvedProcessor resolution = IcRuleRouteComparisonFixture.ResolveDeclaredProcessor(declaration, integrity,
+            command.ProtocolPlan, placement, sections);
         IcResolvedInput referenceBinding = new("reference-base", "reference-base", bytes.Length);
         IcResolvedInput source = new("bank-source", "ctrlram-source", 2);
         ImmutableDictionary<string, IcResolvedProcessor>.Builder finalizers =
@@ -159,7 +161,14 @@ public sealed partial class IcRuleRouteComparisonTests
         IcBankReplaceCompileRequest request = new(new IcRuleCompileRequest([referenceBinding, source], [], finalizers.ToImmutable()),
             reference, referenceBinding, topology,
             [.. selectedBanks.Select(bank => new IcBankReplaceRequest(bank, [mapping], source, resolution))]);
-        return (existing, request, CompareToolCommandFacts(local.Layout, declaration, command.Commands, profile.ProcessorId));
+        ImmutableArray<PlanDifference> differences =
+        [
+            .. CompareToolCommandFacts(local.Layout, declaration, command.Commands, profile.ProcessorId),
+            .. existing.Banks.SelectMany(bank => IcRuleRouteComparisonFixture.CompareBeforeProcessorNarrowing(bank.LocalComposition,
+                Assert.Single(localCatalog.Profiles, entry => entry.Profile.ProfileId == route.Local.Route.ProfileId).Profile, local, declaration)
+                .Select(difference => difference with { Path = bank.BankInstanceId + "." + difference.Path })),
+        ];
+        return (existing, request, differences);
     }
 
     private static CompiledComposition CompileBankComparisonLayout(BankReplaceRouteBinding route, byte[]? reference = null)
@@ -178,7 +187,7 @@ public sealed partial class IcRuleRouteComparisonTests
             out CompiledComposition? compiled, out IReadOnlyList<CompositionIssue> issues,
             explicitMapId: route.Layout.MapSelectionPrerequisite is null ? null : map.MapId);
         return compiled is not null && issues.Count == 0 ? compiled
-            : throw new InvalidDataException("Existing bank layout: " + string.Join("; ", issues.Select(static issue => issue.Message)));
+            : throw new InvalidDataException("Existing bank layout: " + string.Join("; ", issues.Select(static issue => issue.Code + ": " + issue.Message)));
     }
 
     private static bool TryBuildBankReference(BankReplaceRouteBinding route, FirmwareFamilyResolutionDefinition family,

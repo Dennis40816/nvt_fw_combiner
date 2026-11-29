@@ -55,7 +55,11 @@ internal static partial class IcRuleCompiler
             {
                 ByteRange target = selection.Layout.Regions[check.TargetRegion].Range;
                 ExplicitMapping[] mappings = [.. request.Mappings.Where(mapping =>
-                    mapping.TargetSpaceId == CompositionAddressSpaceIds.OutputImage && target.Contains(mapping.TargetRange))];
+                    mapping.TargetSpaceId == CompositionAddressSpaceIds.OutputImage && target.Overlaps(mapping.TargetRange))];
+                if (mappings.Any(mapping => !target.Contains(mapping.TargetRange)))
+                {
+                    throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, check.Mark, "source-checks.mapping"));
+                }
                 string[] bindings = [.. mappings.Select(static mapping => mapping.SourceBindingId).Distinct(StringComparer.Ordinal)];
                 if (bindings.Length == 0)
                 {

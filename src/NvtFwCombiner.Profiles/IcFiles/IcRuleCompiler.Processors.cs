@@ -46,6 +46,7 @@ internal static partial class IcRuleCompiler
             ExternalProcessorInvocation processor = new(resolution.ProcessorId, resolution.ToolBindingId,
                 reads.Select(static range => range.Range), writes.Select(static range => range.Range),
                 stagedSourceBindings: LowerStagedSources(declaration, target, writes),
+                allowedWriteRangeSections: resolution.WriteSections,
                 stagedArtifactBindings: artifacts, outputAssertions: resolution.Assertions, protocolPlan: resolution.Protocol);
             CompositionOperation operation = Value(StepLowering.Lower(new ResolvedStep(step.Id ?? declaration.Id, Operations.Count,
                 CompositionOperationKind.RunExternalProcessor, target.Space, target.Range,

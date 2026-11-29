@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.IcFiles;
@@ -12,16 +13,28 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 internal static partial class IcRuleRouteComparisonFixture
 {
     internal static V2RuntimeReferenceReplacePostbuildPolicy? CreatePlacementPolicy(
-        IcExternalInvocation declaration, LegacyCombinerPostbuildProfile profile, int count)
+        IcExternalInvocation _, LegacyCombinerPostbuildProfile profile, int count,
+        TpCtrlRamPostbuildSource? diffSource = null)
     {
-        if (declaration.Placement is null)
+        LegacyCombinerPostbuildPlanSelector selector = Assert.Single(profile.PlanSelectors,
+            selector => selector.MatchesReportedChipCount(count));
+        return CreatePlacementPolicy(profile.ResolvePlan(selector, count), count, diffSource);
+    }
+
+    internal static V2RuntimeReferenceReplacePostbuildPolicy? CreatePlacementPolicy(
+        LegacyCombinerPostbuildCommandPlan command, int count, TpCtrlRamPostbuildSource? diffSource = null)
+    {
+        LegacyCombinerPostbuildProfile profile = command.Profile;
+        if (command.Branch != LegacyCombinerPostbuildBranch.Cascade || profile.DiffDlmPolicy is null)
         {
             return null;
         }
 
-        LegacyCombinerDiffDlmPolicy policy = profile.DiffDlmPolicy
-            ?? throw new InvalidDataException("Declared placed-write has no canonical host DiffDLM policy.");
-        return new V2RuntimeReferenceReplacePostbuildPolicy(policy.PolicyId, null, null, null,
+        LegacyCombinerDiffDlmPolicy policy = profile.DiffDlmPolicy;
+        return new V2RuntimeReferenceReplacePostbuildPolicy(policy.PolicyId,
+            diffSource is null ? null : DynamicCtrlRamReplacementIds.Create(diffSource.SourceId),
+            diffSource?.Blocks.Select(static block => new ByteRange(block.SourceOffset, block.FirmwareRange.Length)),
+            diffSource is null ? null : CompositionPlanningIssueCodes.ReplaceCtrlRamDiffDlmPlaceholder,
             policy.FirmwareConfigBackupAuthority, policy.GetResolvedFirmwareConfigBackupAuthority(count),
             policy.GetExpectedFirmwareConfigBackupStart(count), policy.FirmwareConfigBackupLength,
             CompositionPlanningIssueCodes.ReplaceCtrlRamFirmwareConfigBackupPlacementInvalid,
@@ -29,7 +42,7 @@ internal static partial class IcRuleRouteComparisonFixture
             CompositionPlanningIssueCodes.ReplaceCtrlRamFirmwareConfigBackupPlacementUnexpected);
     }
 
-    internal static CompiledComposition CompileAb(CapabilityRouteIdentity identity, IcRuleSelection rule, int? sourceLength = null)
+    internal static CompiledComposition CompileAb(CapabilityRouteIdentity identity, IcRuleSelection rule, int? sourceLength = null, bool includeDp = true)
     {
         BuiltInV2Registration registration = BuiltInV2RegistrationRegistry.FindAbMergeRegistration(identity.IcId, identity.MapVariant)
             ?? BuiltInV2RegistrationRegistry.FindUniqueAbMergeRegistration(identity.IcId)
@@ -47,7 +60,8 @@ internal static partial class IcRuleRouteComparisonFixture
         FirmwareImageMap selected = matches is [FirmwareImageMap map] ? map
             : throw new InvalidDataException("AB geometry does not identify exactly one trusted map.");
         TopologySelection? topology = HeadlessRouteSelection.CreateTopologySelection(selected.Applicability.TopologyRequirement, selected.MapId);
-        registration.TryCompile(sourceLength ?? selected.CapacityBytes, topology, rule.Plan.UsesInputs,
+        string[] selectedInputs = [.. rule.Plan.UsesInputs.Where(slot => includeDp || slot != "dp-ab-input")];
+        registration.TryCompile(sourceLength ?? selected.CapacityBytes, topology, selectedInputs,
             sourceLength is { } length ? [new FirmwareArtifactPayload("dp-ab-input", new byte[length])] : [],
             out CompiledComposition? compiled, out IReadOnlyList<CompositionIssue> issues,
             explicitMapId: registration.MapSelectionPrerequisite is null ? null : selected.MapId);

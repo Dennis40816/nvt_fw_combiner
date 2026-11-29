@@ -77,51 +77,6 @@ internal static partial class IcRuleCompiler
             return plan ?? throw Error(IcFileErrorCode.InvalidCompilation, issues[0].Code);
         }
 
-        private void ValidateGeneralReplaceTargets(IcMappingPolicy policy)
-        {
-            IcAddressedRange root = GeneralMappingRoot(policy);
-            if (policy.AllowedRegions.IsEmpty)
-            {
-                throw Error(IcFileErrorCode.InvalidField, "general-mapping-policy");
-            }
-            foreach (string id in policy.AllowedRegions)
-            {
-                if (!selection.Layout.Regions.ContainsKey(id))
-                {
-                    throw Error(IcFileErrorCode.MissingFact, id);
-                }
-            }
-            if (selection.Layout.Regions.Values.Any(region => region.Origin == "map" && region.Space != root.Space))
-            {
-                throw Error(IcFileErrorCode.UnsupportedPlan, "general-address-space");
-            }
-            foreach (ExplicitMapping mapping in request.Mappings)
-            {
-                if (!root.Range.Contains(mapping.TargetRange) || !policy.AllowedRegions.Any(id =>
-                    selection.Layout.Regions.TryGetValue(id, out IcRegion? region) && region.Origin == "map" &&
-                    region.Space == root.Space && root.Range.Contains(region.Range) && region.Range.Contains(mapping.TargetRange)))
-                {
-                    throw Error(IcFileErrorCode.InvalidField, mapping.MappingId);
-                }
-            }
-        }
-
-        private IcAddressedRange GeneralMappingRoot(IcMappingPolicy policy)
-        {
-            if (policy.Root != CompositionAddressSpaceIds.OutputImage)
-            {
-                return selection.Layout.Regions.TryGetValue(policy.Root, out IcRegion? region) && region.Origin == "map"
-                    ? new IcAddressedRange(region.Space, region.Range)
-                    : throw Error(IcFileErrorCode.MissingFact, "general-mapping-policy.root");
-            }
-
-            string[] spaces = [.. selection.Layout.Regions.Values.Where(static region => region.Origin == "map")
-                .Select(static region => region.Space).Distinct(StringComparer.Ordinal)];
-            return spaces is [string space]
-                ? new IcAddressedRange(space, new ByteRange(0, Spaces[CompositionAddressSpaceIds.OutputImage].Length))
-                : throw Error(IcFileErrorCode.UnsupportedPlan, "general-address-space");
-        }
-
         private CompiledRegionAccessContract GeneralAccess(IcMappingPolicy policy, FirmwareRegion[] regions)
         {
             Dictionary<string, FirmwareRegion> index = regions.ToDictionary(static region => region.RegionId, StringComparer.Ordinal);

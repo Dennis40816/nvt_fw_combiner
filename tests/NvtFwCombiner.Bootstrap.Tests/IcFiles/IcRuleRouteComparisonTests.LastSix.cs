@@ -31,7 +31,7 @@ public sealed partial class IcRuleRouteComparisonTests
     public void LastSixRouteMatchesProductPlan(string icId, string layoutId)
     {
         (IcRuleInventoryRoute route, IcRuleInventorySelection seed) = InventorySelection(icId, layoutId);
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
 
         IcRuleRouteComparisonResult comparison = CompareSelection(catalog, RouteIdentity(route.RouteId), route, seed);
 
@@ -45,7 +45,7 @@ public sealed partial class IcRuleRouteComparisonTests
     public void LastSixRouteDetectsChangedFact(string icId, string layoutId)
     {
         (IcRuleInventoryRoute route, IcRuleInventorySelection seed) = InventorySelection(icId, layoutId);
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = LastSixRule(catalog, route, seed);
         rule = rule with { Naming = rule.Naming with { Template = rule.Naming.Template + ".changed" } };
 
@@ -62,7 +62,7 @@ public sealed partial class IcRuleRouteComparisonTests
     public void LastSixRouteRejectsMissingRequiredInput(string icId, string layoutId)
     {
         (IcRuleInventoryRoute route, IcRuleInventorySelection seed) = InventorySelection(icId, layoutId);
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = LastSixRule(catalog, route, seed);
         IcRuleCompileRequest request = LastSixRequest(route, rule);
         string slot = rule.Plan.UsesInputs.First(slot => rule.Layout.Inputs[slot].Required);
@@ -85,7 +85,7 @@ public sealed partial class IcRuleRouteComparisonTests
         ArgumentNullException.ThrowIfNull(icId);
         (IcRuleInventoryRoute route, IcRuleInventorySelection seed) =
             InventorySelection(icId, icId.ToLowerInvariant() + "-ab-merge-512k-ab-merge-ic-count1");
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = LastSixRule(catalog, route, seed);
         IcStep transform = rule.Plan.Steps.First(static step => step.Kind == IcStepKind.Transform);
         rule = rule with
@@ -112,7 +112,7 @@ public sealed partial class IcRuleRouteComparisonTests
         ArgumentNullException.ThrowIfNull(icId);
         (IcRuleInventoryRoute route, IcRuleInventorySelection seed) =
             InventorySelection(icId, icId.ToLowerInvariant() + "-ab-merge-512k-ab-merge-ic-count1");
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = LastSixRule(catalog, route, seed);
         IcRuleCompileRequest request = LastSixRequest(route, rule);
         IcStep transform = rule.Plan.Steps.First(static step => step.Kind == IcStepKind.Transform);
@@ -132,7 +132,7 @@ public sealed partial class IcRuleRouteComparisonTests
     public void FixedCascadePreservesProductStaging(string layoutId)
     {
         (IcRuleInventoryRoute route, IcRuleInventorySelection seed) = InventorySelection("NT51926", layoutId);
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = LastSixRule(catalog, route, seed);
 
         IcCompiledRulePlan compiled = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(
@@ -152,7 +152,7 @@ public sealed partial class IcRuleRouteComparisonTests
     public void FixedCascadeDetectsChangedStageOverlap(string layoutId)
     {
         (IcRuleInventoryRoute route, IcRuleInventorySelection seed) = InventorySelection("NT51926", layoutId);
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = LastSixRule(catalog, route, seed);
         IcStep stage = rule.Plan.Steps[0];
         rule = rule with { Plan = rule.Plan with { Steps = [stage with { Overlap = OverlapPolicy.ReplaceExisting }] } };
@@ -170,7 +170,7 @@ public sealed partial class IcRuleRouteComparisonTests
     public void FixedCascadeRejectsMissingStagingFact(string layoutId)
     {
         (IcRuleInventoryRoute route, IcRuleInventorySelection seed) = InventorySelection("NT51926", layoutId);
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = LastSixRule(catalog, route, seed);
         string run = rule.Plan.Steps[0].Run!;
         IcExternalInvocation declaration = Assert.IsType<IcExternalInvocation>(catalog.Invocations[run]);
@@ -191,7 +191,7 @@ public sealed partial class IcRuleRouteComparisonTests
     public void FixedCascadeRejectsOverlapFromAnotherStage(string layoutId)
     {
         (IcRuleInventoryRoute route, IcRuleInventorySelection seed) = InventorySelection("NT51926", layoutId);
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = LastSixRule(catalog, route, seed);
         string run = rule.Plan.Steps[0].Run!;
         IcExternalInvocation declaration = Assert.IsType<IcExternalInvocation>(catalog.Invocations[run]);
@@ -225,7 +225,7 @@ public sealed partial class IcRuleRouteComparisonTests
         ArgumentNullException.ThrowIfNull(icId);
         (IcRuleInventoryRoute route, IcRuleInventorySelection seed) =
             InventorySelection(icId, icId.ToLowerInvariant() + "-ab-merge-512k-ab-merge-ic-count1");
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = LastSixRule(catalog, route, seed);
         IcRuleCompileRequest request = LastSixRequest(route, rule);
         IcResolvedInput dp = request.Inputs.First(static input => input.SlotId == "dp-ab-input");
@@ -244,7 +244,7 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         (IcRuleInventoryRoute route, IcRuleInventorySelection seed) =
             InventorySelection("NT51926", "nt51926-general-replace-full-flash-256k");
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = LastSixRule(catalog, route, seed);
         IcRuleCompileRequest request = LastSixRequest(route, rule);
         rule = rule with { Layout = rule.Layout with { Regions = rule.Layout.Regions.Remove("general-replace-full-flash-dp-code") } };
@@ -265,7 +265,7 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         (IcRuleInventoryRoute route, IcRuleInventorySelection seed) =
             InventorySelection("NT51926", "nt51926-general-replace-full-flash-256k");
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = LastSixRule(catalog, route, seed);
         ExplicitMapping mapping = GeneralMapping(ExplicitMappingOperationKind.ReplaceRange, new ByteRange(start, 2));
         IcRuleCompileRequest request = LastSixRequest(route, rule) with { Mappings = [mapping] };
@@ -287,7 +287,7 @@ public sealed partial class IcRuleRouteComparisonTests
             IcRuleSelector.Select(catalog, route.IcId, seed.Binding, seed.Facts)).Value;
     }
 
-    private static IcRuleRouteComparisonResult CompareLastSixRule(IcRuleCatalog catalog, IcRuleInventoryRoute route, IcRuleSelection rule)
+    private IcRuleRouteComparisonResult CompareLastSixRule(IcRuleCatalog catalog, IcRuleInventoryRoute route, IcRuleSelection rule)
     {
         CapabilityRouteIdentity identity = RouteIdentity(route.RouteId);
         return rule.Plan.Kind switch
@@ -300,7 +300,7 @@ public sealed partial class IcRuleRouteComparisonTests
         };
     }
 
-    private static IcRuleCompileRequest LastSixRequest(IcRuleInventoryRoute route, IcRuleSelection rule)
+    private IcRuleCompileRequest LastSixRequest(IcRuleInventoryRoute route, IcRuleSelection rule)
     {
         if (rule.Plan.Kind == ExperienceIds.GeneralReplace)
         {
@@ -324,8 +324,9 @@ public sealed partial class IcRuleRouteComparisonTests
                 .First(item => item.ProcessorId == invocation.ProcessorId);
             LegacyCombinerPostbuildCommandPlan command = profile.ResolvePlan(profile.PlanSelectors
                 .First(static selector => selector.Kind == LegacyCombinerPostbuildPlanSelectorKind.GenericCascade), 2);
-            processors = processors.Add(rule.Plan.Steps[0].Run!, new IcResolvedProcessor(invocation.ProcessorId,
-                invocation.ToolBindingId, command.ProtocolPlan, operation.OverlapPolicy));
+            IcStep integrity = Assert.Single(rule.Plan.Steps, static step => step.Kind == IcStepKind.Integrity);
+            IcExternalInvocation declaration = Assert.IsType<IcExternalInvocation>(products.Catalog.Invocations[integrity.Run!]);
+            processors = processors.Add(integrity.Run!, IcRuleRouteComparisonFixture.ResolveDeclaredProcessor(declaration, integrity, command.ProtocolPlan));
         }
 
         return new IcRuleCompileRequest([.. existing.Plan.AddressSpaces

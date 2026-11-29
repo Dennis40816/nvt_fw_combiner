@@ -6,23 +6,20 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Infrastructure.Capabilities;
-using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Accounts for every canonical route while comparing the two compiled plan contracts.</summary>
-public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output)
+public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output, IcRuleComparisonProducts products) : IClassFixture<IcRuleComparisonProducts>
 {
     /// <summary>Verifies every canonical route is accounted for and at least one CtrlRAM route is compared.</summary>
     [Fact]
     public void EveryCanonicalRouteHasAnExplicitComparisonOrBlocker()
     {
-        CanonicalCapabilityPolicySnapshot policy = BuiltInCanonicalCapabilityPolicy.Load();
+        CanonicalCapabilityPolicySnapshot policy = products.Policy;
         ImmutableArray<IcRuleInventoryRoute> inventory = IcRuleRouteComparisonFixture.LoadRoutes();
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
 
         Assert.Equal(94, policy.Routes.Count);
         Assert.Equal(94, inventory.Length);
@@ -34,11 +31,13 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output)
             static route => route.Identity.RouteId, static route => route.Identity, StringComparer.Ordinal);
         int compared = 0;
         int ctrlRamCompared = 0;
+        List<string> failures = [];
         foreach (IcRuleInventoryRoute route in inventory.OrderBy(static route => route.RouteId, StringComparer.Ordinal))
         {
             if (route.Selections.IsEmpty)
             {
                 output.WriteLine($"{route.RouteId} | BLOCKED | no owner-inventory selections");
+                failures.Add(route.RouteId + " | BLOCKED | no owner-inventory selections");
                 continue;
             }
 
@@ -67,13 +66,19 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output)
                 }
 
                 statuses.Add(result.Status);
-                output.WriteLine($"{route.RouteId} | {selection.Binding} | {result.Status} | {result.Detail}");
+                string row = $"{route.RouteId} | {selection.File} | {selection.Binding} | {selection.Layout} | {selection.Plan} | {result.Status} | {result.Detail}";
+                output.WriteLine(row);
+                if (result.Status != "PASS")
+                {
+                    failures.Add(row);
+                }
             }
 
             output.WriteLine($"{route.RouteId} | {Aggregate(statuses)} | selections={statuses.Count}");
         }
 
-        Assert.True(compared > 0, "At least one route must compile both the existing and IC-rule plans.");
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+        Assert.Equal(inventory.Sum(static route => route.Selections.Length), compared);
         Assert.True(ctrlRamCompared > 0, "At least one CtrlRAM route must compile both plans; inspect the printed BLOCKED rows.");
     }
 
@@ -83,7 +88,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output)
             statuses.Any(static status => status == "DIFF") ? "DIFF" : "BLOCKED";
     }
 
-    private static IcRuleRouteComparisonResult CompareSelection(
+    private IcRuleRouteComparisonResult CompareSelection(
         IcRuleCatalog catalog, CapabilityRouteIdentity identity,
         IcRuleInventoryRoute route, IcRuleInventorySelection inventorySelection)
     {
@@ -156,6 +161,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output)
         ImmutableArray<PlanDifference> differences =
         [
             .. NeutralPlanComparison.Compare(existing.Plan, compiled.Plan),
+            .. NeutralPlanComparison.CompareValidations(existing.V2Details.Provenance.ValidationRequirements, compiled.Validations),
             .. NeutralPlanComparison.CompareNaming(
                 existing.V2Details.OutputNamingRequirement.FileNameTemplate,
                 existing.V2Details.OutputNamingRequirement.AllowOverride,
@@ -166,178 +172,6 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output)
                 static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")));
     }
 
-    private static IcRuleRouteComparisonResult CompareCtrlRam(
-        IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleInventoryRoute inventory,
-        IcRuleSelection rule)
-    {
-        if (!rule.Layout.Banks.IsEmpty)
-        {
-            return CompareBankReplace(catalog, identity, rule);
-        }
-
-        IcStep[] integritySteps = [.. rule.Plan.Pre.Concat(rule.Plan.Steps).Concat(rule.Plan.Post)
-            .Where(step => step.Kind == IcStepKind.Integrity && IcRuleSelector.Matches(step.When, rule.Facts, step.Mark))];
-        if (integritySteps.Length != 1 || integritySteps[0].Run is not { } run ||
-            !catalog.Invocations.TryGetValue(run, out IcInvocation? invocation) ||
-            invocation is not IcExternalInvocation declaration)
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false,
-                "processor step or typed invocation is not unique");
-        }
-
-        if (declaration.Commands.Any(static command =>
-            !command.Parameters.ArtifactOrder.IsEmpty || command.Parameters.BOffset is not null))
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false,
-                "explicit artifact-order or b-offset has no equivalent nonbank legacy command field");
-        }
-
-        if (rule.Plan.UserMappings.IsEmpty)
-        {
-            return CompareFixedCtrlRam(catalog, identity, inventory, rule, declaration, run);
-        }
-
-        CanonicalCtrlRamDefinition? definition = CtrlRamV2RouteRegistry.All
-            .SelectMany(CanonicalDynamicRouteInventory.CreateCtrlRamDefinitions)
-            .FirstOrDefault(item => item.Identity.RouteId == identity.RouteId);
-        if (definition is null)
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false, "no exact existing CtrlRAM route definition");
-        }
-
-        if (!rule.Facts.TryGetValue("reference-base.length", out IcFactValue? sourceLength) ||
-            !long.TryParse(sourceLength.Text, NumberStyles.None, CultureInfo.InvariantCulture, out long length) ||
-            length <= 0 || length > int.MaxValue)
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false, "missing valid reference-base.length owner fact");
-        }
-
-        BuiltInV2Bundle bundle = BuiltInV2BundleRegistry.All[definition.Route.BundleId];
-        FirmwareFamilyResolutionDefinition family = bundle.GetFirmwareFamily(
-            definition.Route.ProfileId, definition.Route.ProfileVersion);
-        if (!TryBuildReference(family, definition.Map, checked((int)length), rule.Facts, out byte[] reference, out string blocker))
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false, blocker);
-        }
-
-        IcRegion? cRegion = rule.Plan.UserMappings.SelectMany(policy => policy.AllowedRegions)
-            .Select(id => rule.Layout.Regions[id])
-            .FirstOrDefault(static region => region.Kind == "ctrlram" && region.Owner == "tp" && region.Access == "explicit");
-        FirmwareRegion? oldRegion = definition.Map.Regions.FirstOrDefault(region =>
-            region.Kind == FirmwareRegionKind.CtrlRam && region.Owner == FirmwareRegionOwner.Tp &&
-            region.Range.Contains(cRegion?.Range ?? new ByteRange(0, 1)));
-        if (cRegion is null || oldRegion is null)
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false,
-                "no common TP-owned explicit CtrlRAM mapping region in both declarations");
-        }
-
-        const int mappedLength = 2;
-        if (cRegion.Range.Length < mappedLength)
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false, "TP CtrlRAM mapping region is shorter than two bytes");
-        }
-
-        ExplicitMapping mapping = new("route-comparison-ctrlram", 1, ExplicitMappingOperationKind.ReplaceRange,
-            "ctrlram-source-1", new ByteRange(0, mappedLength), CompositionAddressSpaceIds.OutputImage,
-            new ByteRange(cRegion.Range.Start, mappedLength), OverlapPolicy.Reject, 1,
-            "Synthetic route comparison mapping");
-        V2ExplicitMappingInputBinding[] bindings =
-        [
-            new("reference-base", "reference-base", length),
-            new("ctrlram-source-1", "ctrlram-source", mappedLength),
-        ];
-        LegacyCombinerPostbuildProfile profile = BuiltInPostbuildProfileCatalog.GetProfiles(inventory.IcId)
-            .First(item => item.ProcessorId == definition.Route.Key.PostbuildProcessorId);
-        int count = rule.Facts.TryGetValue("ic-count", out IcFactValue? countFact)
-            ? checked((int)IcRuleSelector.ParseInteger(countFact)) : definition.Selector.MinimumCount;
-        LegacyCombinerPostbuildCommandPlan command = profile.ResolvePlan(definition.Selector, count);
-        V2RuntimeReferenceReplacePostbuildPolicy? placement =
-            IcRuleRouteComparisonFixture.CreatePlacementPolicy(declaration, profile, count);
-        if (command.Commands.SelectMany(static item => item.Blocks).Any(static block =>
-            block.SourceKind != LegacyCombinerBlockSourceKind.FirmwareImage && block.StagedArtifactId is null))
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false,
-                "legacy nonfirmware block has no declared staged artifact ID for source-space comparison");
-        }
-
-        ByteRange[] stagedTargetRanges = [.. LegacyCombinerPostbuildPlanCompiler.GetStagedFileBlocks(command)
-            .Select(static block => block.FirmwareRange)];
-        ExternalProcessorWriteRangeSection[] writeSections =
-        [
-            .. LegacyCombinerPostbuildPlanCompiler.GetAllowedWriteRangeSectionsForStagedSources(
-                command, definition.Map.CapacityBytes, stagedTargetRanges, stagedTargetRanges),
-        ];
-        V2CompositionPlanCompileResult old = bundle.CompileRuntimeReferenceReplace(
-            definition.Route.ProfileId, definition.Route.ProfileVersion, inventory.IcId,
-            ExperienceIds.CtrlRamReplace,
-            new TopologySelection(count, count == 1 ? "single" : "cascade",
-                TopologySelectionSource.Requested, "ic-number"),
-            [new FirmwareArtifactPayload("reference-base", reference)],
-            new V2RuntimeReferenceReplaceCompileRequest(bindings, [mapping],
-                postbuildPolicy: placement,
-                postbuildWriteRangeSections: writeSections,
-                processorProtocolPlan: command.ProtocolPlan,
-                sourceEnvelope: length > definition.Map.CapacityBytes
-                    ? ProductReferenceEnvelope(inventory.IcId, definition.Map.CapacityBytes) : null));
-        if (old.CompiledComposition is null)
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false,
-                "existing CtrlRAM compiler: " + string.Join("; ", old.Issues.Select(static issue => $"{issue.Code}: {issue.Message}")));
-        }
-
-        CompiledComposition existing = old.CompiledComposition;
-        if (existing.V2Details.Provenance.ResolvedMap.ImageMap.MapId != definition.Map.MapId)
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false,
-                $"existing compiler selected map {existing.V2Details.Provenance.ResolvedMap.ImageMap.MapId}, expected {definition.Map.MapId}");
-        }
-
-        CompositionOperation[] processorOperations = [.. existing.Plan.OrderedOperations
-            .Where(static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor)];
-        if (processorOperations.Length != 1)
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false, "processor operation or typed invocation is not unique");
-        }
-
-        ExternalProcessorInvocation oldProcessor = processorOperations[0].ExternalProcessorInvocation!;
-        ImmutableArray<PlanDifference> toolDifferences =
-        [
-            .. CompareToolCommandFacts(rule.Layout, declaration, command.Commands, profile.ProcessorId),
-            .. CompareSourceCheckFacts(rule.Layout,
-                profile.DiffDlmPolicy is { } diffPolicy && diffPolicy.AppliesTo(count) ? diffPolicy : null, count),
-        ];
-        IcResolvedProcessor resolution = new(oldProcessor.ProcessorId, oldProcessor.ToolBindingId,
-            command.ProtocolPlan, processorOperations[0].OverlapPolicy, placement)
-        {
-            WriteSections = [.. oldProcessor.AllowedWriteRangeSections],
-            Assertions = [.. oldProcessor.OutputAssertions],
-        };
-        IcRuleCompileRequest request = new(
-            [new IcResolvedInput("reference-base", "reference-base", length),
-             new IcResolvedInput("ctrlram-source-1", "ctrlram-source", mappedLength)],
-            [mapping], ImmutableDictionary<string, IcResolvedProcessor>.Empty.Add(run, resolution));
-        IcFileResult<IcCompiledRulePlan> candidate = IcRuleCompiler.Compile(catalog, rule, request);
-        if (candidate is IcFileResult<IcCompiledRulePlan>.Failure failure)
-        {
-            return Block("IC-rule compile", failure.Error);
-        }
-
-        IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)candidate).Value;
-        AssertEnvelopeMetadata(existing, compiled);
-        ImmutableArray<PlanDifference> differences =
-        [
-            .. toolDifferences,
-            .. NeutralPlanComparison.Compare(existing.Plan, compiled.Plan),
-            .. NeutralPlanComparison.CompareNaming(
-                existing.V2Details.OutputNamingRequirement.FileNameTemplate,
-                existing.V2Details.OutputNamingRequirement.AllowOverride,
-                compiled.Naming.Template, !compiled.Naming.Locked),
-        ];
-        return new IcRuleRouteComparisonResult(differences.IsEmpty ? "PASS" : "DIFF", true,
-            differences.IsEmpty ? "operation/address-space contracts, naming template/override and declared tool commands equal; shared resolved host protocol" : string.Join("; ", differences.Select(
-                static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")));
-    }
 
     private static bool TryBuildReference(
         FirmwareFamilyResolutionDefinition family, FirmwareImageMap map, int length,

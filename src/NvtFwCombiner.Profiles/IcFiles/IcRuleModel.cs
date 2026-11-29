@@ -16,7 +16,6 @@ internal sealed record IcRuleCatalog(
 internal sealed record IcFacts(
     string SourcePath,
     ImmutableArray<string> IcIds,
-    ImmutableArray<long> Sizes,
     IcTopology? Topology,
     ImmutableDictionary<string, IcLayout> Layouts,
     ImmutableDictionary<string, IcRuleBinding> Bindings);

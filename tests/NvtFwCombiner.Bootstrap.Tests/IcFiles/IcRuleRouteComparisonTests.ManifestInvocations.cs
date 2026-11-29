@@ -48,7 +48,7 @@ public sealed partial class IcRuleRouteComparisonTests
     [MemberData(nameof(PartialAbMergeRows))]
     public void PartialAbMergeEqualsProductPlan(string routeId, string binding)
     {
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         (IcRuleInventoryRoute route, IcRuleInventorySelection inventory) = ManifestRow(routeId, binding);
         IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
             IcRuleSelector.Select(catalog, route.IcId, binding, inventory.Facts)).Value;
@@ -63,7 +63,7 @@ public sealed partial class IcRuleRouteComparisonTests
     [MemberData(nameof(PartialAbReplaceRows))]
     public void PartialAbReplaceEqualsProductPlan(string routeId, string binding, string banks)
     {
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         (IcRuleInventoryRoute route, IcRuleInventorySelection inventory) = ManifestRow(routeId, binding);
         IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
             catalog, route.IcId, binding, inventory.Facts.SetItem("setting.banks", IcFactValue.String(banks)))).Value;
@@ -79,7 +79,7 @@ public sealed partial class IcRuleRouteComparisonTests
     [Fact]
     public void UnknownManifestInvocationFailsResolution()
     {
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleInventoryRoute route = ManifestRoutes().First(static row => row.Workflow.StartsWith("ab-merge", StringComparison.Ordinal));
         IcRuleInventorySelection inventory = route.Selections[0];
         IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(

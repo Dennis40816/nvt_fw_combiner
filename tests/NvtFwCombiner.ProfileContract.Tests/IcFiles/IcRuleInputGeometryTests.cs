@@ -2,7 +2,6 @@
 
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
@@ -16,7 +15,7 @@ public sealed partial class IcRuleInputGeometryTests
     public void ExactSizeRejectsBothShortAndLongInput(long actualLength)
     {
         IcBindingException error = Assert.Throws<IcBindingException>(() =>
-            V2RuleInputGeometry.CreateRuleInputAddressSpace(Declaration("reject"), "input", actualLength, new SourceMark(1, 1)));
+            IcRuleInputGeometry.CreateRuleInputAddressSpace(Declaration("reject"), "input", actualLength, new SourceMark(1, 1)));
 
         Assert.Equal(IcFileErrorCode.InvalidField, error.Error.Code);
     }
@@ -133,7 +132,7 @@ public sealed partial class IcRuleInputGeometryTests
 
     private static AddressSpace Space(IcInput declaration, long actualLength)
     {
-        return V2RuleInputGeometry.CreateRuleInputAddressSpace(declaration, "input", actualLength, new SourceMark(1, 1));
+        return IcRuleInputGeometry.CreateRuleInputAddressSpace(declaration, "input", actualLength, new SourceMark(1, 1));
     }
 
     private static CompositionExecutionResult Execute(AddressSpace space, byte[] bytes)

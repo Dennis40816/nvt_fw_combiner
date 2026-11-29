@@ -18,7 +18,7 @@ public sealed partial class IcRuleRouteComparisonTests
     [InlineData("NT51932")]
     public void PerfectAbRouteReachesBothCompilers(string ic)
     {
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleInventoryRoute route = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes(),
             route => route.IcId == ic && route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal));
         IcRuleInventorySelection inventory = Assert.Single(route.Selections);
@@ -38,7 +38,7 @@ public sealed partial class IcRuleRouteComparisonTests
     [Fact]
     public void AbFixtureRejectsMismatchedBankGeometry()
     {
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleInventoryRoute route = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes(),
             static route => route.IcId == "NT51929" && route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal));
         IcRuleInventorySelection inventory = Assert.Single(route.Selections);
@@ -78,6 +78,7 @@ public sealed partial class IcRuleRouteComparisonTests
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)candidate).Value;
         ImmutableArray<PlanDifference> differences = [
             .. NeutralPlanComparison.Compare(existing.Plan, compiled.Plan),
+            .. NeutralPlanComparison.CompareValidations(existing.V2Details.Provenance.ValidationRequirements, compiled.Validations),
             .. CompareNeutralExecution(existing.Plan, compiled.Plan),
             .. NeutralPlanComparison.CompareNaming(existing.V2Details.OutputNamingRequirement.FileNameTemplate,
                 existing.V2Details.OutputNamingRequirement.AllowOverride, compiled.Naming.Template, !compiled.Naming.Locked)];

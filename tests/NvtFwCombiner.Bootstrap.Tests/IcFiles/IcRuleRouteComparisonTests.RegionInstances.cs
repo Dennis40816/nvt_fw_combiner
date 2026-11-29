@@ -13,7 +13,7 @@ public sealed partial class IcRuleRouteComparisonTests
     [MemberData(nameof(PartialAbMergeRows))]
     public void PartialAbMergeRejectsAnUndeclaredRegionInstance(string routeId, string binding)
     {
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = PartialAbMergeRule(catalog, routeId, binding);
         IcStep transform = Assert.Single(rule.Plan.Steps, static step => step.Kind == IcStepKind.Transform);
         rule = rule with
@@ -38,7 +38,7 @@ public sealed partial class IcRuleRouteComparisonTests
     [MemberData(nameof(PartialAbMergeRows))]
     public void PartialAbMergeRejectsAMissingRegionInstance(string routeId, string binding)
     {
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = PartialAbMergeRule(catalog, routeId, binding);
         rule = rule with { Layout = rule.Layout with { Banks = [.. rule.Layout.Banks.Select(static bank => bank with { RegionInstance = null })] } };
 

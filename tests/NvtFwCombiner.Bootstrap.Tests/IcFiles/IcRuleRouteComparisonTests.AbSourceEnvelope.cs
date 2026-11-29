@@ -28,6 +28,7 @@ public sealed partial class IcRuleRouteComparisonTests
             IcRuleCompiler.Compile(catalog, rule, AbEnvelopeRequest(catalog, rule, length))).Value;
 
         Assert.Empty(NeutralPlanComparison.Compare(existing.Plan, candidate.Plan));
+        Assert.Empty(NeutralPlanComparison.CompareValidations(existing.V2Details.Provenance.ValidationRequirements, candidate.Validations));
         AssertEnvelopeMetadata(existing, candidate);
         Assert.Equal(length, candidate.Plan.OutputInitialization.Capacity);
         Assert.Equal(existing.Plan.AddressSpaces.First(static space => space.AddressSpaceId == "dp-ab-input").UnexpectedInputLengthIssueCode,

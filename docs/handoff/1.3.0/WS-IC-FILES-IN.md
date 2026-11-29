@@ -1,6 +1,6 @@
 # IC file import: local admission and evidence
 
-## Current state (third independent review corrections, 2026-11-30)
+## Current state (unregistered profile removed, 2026-11-30)
 
 - Base: trunk `1.3.0` at `a7fe7d89b`. The delivery holds the IC data of the
   rule comparison work, the corrections below and the bank region instances.
@@ -13,10 +13,19 @@
   `region-instance` is named by its own `id`. The checker resolves both names,
   requires the bank start difference to equal the addend, and compares the named
   instances with the built-in family map.
-- `staged-sources` of an invocation is the ordered list of input slices that the
-  host copies into the staging image before the tool runs. The checker compares
-  the order, the source space and the target range with the built-in
-  `stagedSourceBindings`.
+- The IC files do not carry `nt51926-ctrlram-replace-fw141-cascade`. The package
+  trust index never registers this profile, so no product run can select it
+  (decision 269, R61 evaluation). Its two bindings and the General Replace binding
+  that used its tool invocation matched the same conditions as the
+  `fw141-runtime-cascade` bindings. The three bindings, their three layouts, plan,
+  naming, invocation and the facts that only they used are gone. The built-in
+  profile, the tests and the Golden case that use it as a reference are unchanged.
+- Only that profile declares `stagedSourceBindings`, so the `staged-sources`
+  property is gone too. The checker refuses a bound built-in stage that has one.
+- The checker refuses a binding or a naming reference that uses a built-in profile
+  without a registration in the package trust index. ADR 0072 keeps
+  `nt51950-ab-merge-desay` and `nt51951-ab-merge-desay` as unpublished candidates,
+  so a pinned list admits those two.
 - The NT51926 DP single candidate of General Replace admits its DP region only,
   as ADR 0020 and the built-in access rules state. The checker compares the
   admitted regions, the region range and the naming template of a General Replace
@@ -28,11 +37,11 @@
   `ExternalCombinerInvocationCatalog.cs`; the small
   `scripts/ic_files_ab_invocations.json` pins them with that provenance,
   and pytest compares the complete argument contracts with the C# source text.
-- Inventory: nine IC files (eleven IC identities), 60 YAML documents, 172 layouts,
-  175 rule/layout pairs, 171 fact sets, 94 canonical routes, 38 expected IDs,
-  132 inventory rows and 18 shared tool parameters. There are 53 invocations
-  (52 legacy, one footer) and 170 command instances. Cascade pins remain
-  **58 command IDs / 96 instances / 44 NF blocks / 43 layouts**.
+- Inventory: nine IC files (eleven IC identities), 60 YAML documents, 169 layouts,
+  172 rule/layout pairs, 169 fact sets, 94 canonical routes, 38 expected IDs,
+  132 inventory rows and 18 shared tool parameters. There are 52 invocations
+  (51 legacy, one footer) and 168 command instances. Cascade pins are
+  **58 command IDs / 94 instances / 43 NF blocks / 41 layouts**.
 - Each legacy invocation must match one complete ordered catalog command list
   for its declared processor owner, including family, mode and CRC. Every block
   is compared for complete source/target geometry and order. Only the catalog's
@@ -40,12 +49,12 @@
   offset/length. Every block endpoint uses its referenced region's address space;
   NF follows the existing normal/VN/Diff convention through 25 explicit
   `output-image` operation slices, with unchanged expanded ranges.
-- Same-ID profile bindings compare complete non-footer stage sets (86 bindings /
-  104 pairs). Stage ranges also cover reused same-ID stages in local, bank and
-  General layouts: 52 distinct invocations / 32 stage IDs. Read/write comparisons
+- Same-ID profile bindings compare complete non-footer stage sets (84 bindings /
+  102 pairs). Stage ranges also cover reused same-ID stages in local, bank and
+  General layouts: 51 distinct invocations / 32 stage IDs. Read/write comparisons
   use version-bound built-in map geometry, with cascade payload writes narrowed
   by declared IC Count and Backup checked separately against the catalog policy.
-  The 49 bindings without a same-ID profile still lack full binding equivalence;
+  The 48 bindings without a same-ID profile still lack full binding equivalence;
   reused stage checks do not turn them into complete profile comparisons.
 - Removed 67 unused `diffdlm-input` layout selections and 17 unused `reference`
   selections, plus 26 selections of two unused `dp-input` records without sizes
@@ -53,8 +62,8 @@
   Fifteen live fact sets formerly named `pre-diff-check` retain their used slices
   under `active-diff-write` names. No unused extent/private slice remains.
   Shared records count as used only through a consuming selecting layout;
-  unselected fact sets and private records fail validation. All 172 layout
-  projections retain complete invocation geometry; all 197 resolved route
+  unselected fact sets and private records fail validation. At that step all 172
+  layout projections retained complete invocation geometry and all 197 resolved route
   selections compare equal after removing only the dead inputs and allowing
   the authorized NT51951 document capacity addition. No DP input sizes changed.
 - IC document sizes must equal the set of fixed layout sizes in both directions.
@@ -62,11 +71,11 @@
   built-in exact-capacity route must equal that layout capacity. Absence of a
   list does not assert an exact source envelope; host policy remains required.
 - YAML lock SHA-256:
-  `bc11dcf1892876720315b6522c1fd9f9643275b830e4645bd6035981cd97b5a9`.
+  `d0c57908bee7b84faa429b2b85702c1f998f7b73a98281aeacb720787f2f1b12`.
   This lock covers the 60 YAML sources; the AB reference JSON is independently
   pinned by its C# provenance test.
 - Verification: formatter and `--check`, both checker modes and the two complete
-  pytest modules pass (205 tests). Measured checker times: normal 3.91 s,
+  pytest modules pass (208 tests). Measured checker times: normal 3.91 s,
   fallback 3.15 s. No executed firmware parity is claimed.
 
 Known migration limits (loader-switch blockers):

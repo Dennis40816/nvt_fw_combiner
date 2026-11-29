@@ -1,14 +1,13 @@
 // Copyright (c) 2026. All rights reserved.
 
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Profiles.IcFiles;
 
-namespace NvtFwCombiner.Profiles.V2;
+namespace NvtFwCombiner.Profiles.IcFiles;
 
-internal static class V2RuleInputGeometry
+internal static class IcRuleInputGeometry
 {
-    // Structure C is another declaration producer for this input-geometry
-    // owner. Domain retains normalization, length checks and runtime warnings.
+    // IC declaration admission only. Domain retains normalization, length
+    // checks and warnings; the V2 declaration path retires with its compiler.
     internal static AddressSpace CreateRuleInputAddressSpace(
         IcInput declaration, string bindingId, long actualLength, SourceMark mark,
         bool isCloneSource = false, SourceEnvelopeExtent? envelope = null, bool isExactCapacity = false)

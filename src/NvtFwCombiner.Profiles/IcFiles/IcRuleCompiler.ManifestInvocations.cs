@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
@@ -90,12 +91,8 @@ internal static partial class IcRuleCompiler
         RequireGeometry(declaration.MayRead.Length == 1 &&
             IcRuleRanges.Resolve(selection.Layout, declaration.MayRead[0]) == stage, "manifest.read-range");
         IcAddressedRange[] writes = [.. declaration.MayWrite.Select(endpoint => IcRuleRanges.Resolve(selection.Layout, endpoint))];
-        RequireGeometry(writes.SequenceEqual<IcAddressedRange>(
-        [
-            new(stage.Space, new ByteRange(checked(delta + 0xA100), sizeof(uint))),
-            new(stage.Space, new ByteRange(checked(delta + 0xA110), sizeof(uint))),
-            new(stage.Space, new ByteRange(checked(delta + 0xA130), sizeof(uint))),
-        ]), "manifest.write-ranges");
+        RequireGeometry(writes.SequenceEqual(V2BankReferenceAdmission.PartialFinalizerWriteRanges(delta)
+            .Select(range => new IcAddressedRange(stage.Space, range))), "manifest.write-ranges");
         RequireGeometry(declaration.Artifacts.Length == 2, "manifest.artifacts");
         for (int index = 0; index < declaration.Artifacts.Length; index++)
         {

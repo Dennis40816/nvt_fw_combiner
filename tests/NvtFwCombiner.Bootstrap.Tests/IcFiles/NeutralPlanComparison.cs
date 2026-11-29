@@ -38,7 +38,7 @@ internal sealed record CanonicalRouteComparisonReport(
     ImmutableArray<RoutePlanComparison> ComparedRoutes,
     ImmutableArray<RouteRuntimeInputRequirement> RequiresRuntimeInput);
 
-internal static class NeutralPlanComparison
+internal static partial class NeutralPlanComparison
 {
     internal static CanonicalRouteComparisonReport CompareCanonicalRoutes(
         IReadOnlyList<CanonicalCapabilityPolicyRoute> routes)

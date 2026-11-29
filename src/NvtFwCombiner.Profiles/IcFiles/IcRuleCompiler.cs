@@ -59,6 +59,16 @@ internal static partial class IcRuleCompiler
             state.AppendMappings();
             state.Append(selection.Plan.Steps);
             state.Append(selection.Plan.Post);
+            List<CompositionIssue> overlapIssues = [];
+            // A rule with user mappings edits a cloned reference: its processors rewrite reference bytes that no earlier
+            // step wrote, so the overlap rule covers the mapping steps only (the same scope as the product compiler).
+            V2CompositionPlanCompiler.ValidateOperationOverlaps(selection.Plan.UserMappings.IsEmpty ? state.Operations
+                : [.. state.Operations.Where(static operation => operation.Kind != CompositionOperationKind.RunExternalProcessor)],
+                overlapIssues);
+            if (overlapIssues.Count != 0)
+            {
+                return Failure(selection, IcFileErrorCode.InvalidCompilation, overlapIssues[0].Message);
+            }
             CompositionPlan plan = new(state.Initializations, CompositionAddressSpaceIds.OutputImage,
                 state.Spaces.Values, state.Operations);
             return new IcFileResult<IcCompiledRulePlan>.Success(new IcCompiledRulePlan(plan, selection.Naming)
@@ -108,7 +118,7 @@ internal static partial class IcRuleCompiler
                     throw Error(IcFileErrorCode.DanglingReference, input.SlotId);
                 }
 
-                Spaces.Add(input.BindingId, V2RuleInputGeometry.CreateRuleInputAddressSpace(
+                Spaces.Add(input.BindingId, IcRuleInputGeometry.CreateRuleInputAddressSpace(
                     declaration, input.BindingId, input.Length, selection.Plan.Mark,
                     isCloneSource: selection.Plan.Initial.Kind == IcInitialKind.Clone &&
                         StringComparer.Ordinal.Equals(selection.Plan.Initial.Input, input.SlotId),
@@ -172,47 +182,6 @@ internal static partial class IcRuleCompiler
             }
         }
 
-        internal void AppendMappings()
-        {
-            foreach (ExplicitMapping mapping in request.Mappings.OrderBy(static mapping => mapping.Sequence).ThenBy(static mapping => mapping.MappingId, StringComparer.Ordinal))
-            {
-                IcResolvedInput input = request.Inputs.FirstOrDefault(input => input.BindingId == mapping.SourceBindingId)
-                    ?? throw Error(IcFileErrorCode.DanglingReference, mapping.SourceBindingId);
-                IcMappingPolicy policy = selection.Plan.UserMappings.FirstOrDefault(policy => policy.Input == input.SlotId)
-                    ?? throw Error(IcFileErrorCode.InvalidField, input.SlotId);
-                if (mapping.TargetSpaceId != CompositionAddressSpaceIds.OutputImage || mapping.TargetRegionId is not null ||
-                    mapping.OverlapPolicy != policy.Overlap || policy.LengthPolicy != "exact" || policy.OnProtected != "enforce" ||
-                    (selection.Plan.Kind == ExperienceIds.CtrlRamReplace && mapping.OperationKind != ExplicitMappingOperationKind.ReplaceRange))
-                {
-                    throw Error(IcFileErrorCode.InvalidField, mapping.MappingId);
-                }
-
-                IcRegion[] targets = [.. policy.AllowedRegions.Select(id => selection.Layout.Regions[id])
-                    .Where(region => region.Range.Contains(mapping.TargetRange))];
-                IcRegion? target = targets.OrderBy(static region => region.Range.Length).FirstOrDefault();
-                if (target is null || target.Access is not ("explicit" or "whole") ||
-                    mapping.Alignment != (target.Alignment ?? 1) ||
-                    (target.Access == "whole" && target.Range != mapping.TargetRange) ||
-                    (selection.Plan.Kind == ExperienceIds.CtrlRamReplace && (target.Kind != "ctrlram" || target.Owner != "tp")))
-                {
-                    throw Error(IcFileErrorCode.InvalidField, mapping.MappingId);
-                }
-
-                CompositionOperationKind kind = mapping.OperationKind switch
-                {
-                    ExplicitMappingOperationKind.CopyRange => CompositionOperationKind.CopyRange,
-                    ExplicitMappingOperationKind.ReplaceRange => CompositionOperationKind.ReplaceRange,
-                    _ => throw Error(IcFileErrorCode.UnsupportedStepKind, mapping.MappingId),
-                };
-                Operations.Add(Value(StepLowering.Lower(new ResolvedStep(mapping.MappingId, Operations.Count, kind,
-                    mapping.TargetSpaceId, mapping.TargetRange, mapping.OverlapPolicy, mapping.Reason, selection.Plan.Mark)
-                {
-                    SourceSpaceId = input.BindingId,
-                    SourceRange = mapping.SourceRange,
-                })));
-            }
-        }
-
         private void AddInitialization(string targetSpace, IcInitial initial, long? capacity = null)
         {
             long length = capacity ?? ResolveExtent(initial.Length ?? selection.Layout.Size);
@@ -228,7 +197,7 @@ internal static partial class IcRuleCompiler
             }
             if (initial.SizeWithoutSource is { } withoutSource)
             {
-                length = source?.Length ?? ResolveExtent(withoutSource);
+                length = source is not null ? Spaces[source.BindingId].Length : ResolveExtent(withoutSource);
             }
 
             Spaces.Add(targetSpace, new AddressSpace(targetSpace, length, AddressSpaceMutability.Mutable));
