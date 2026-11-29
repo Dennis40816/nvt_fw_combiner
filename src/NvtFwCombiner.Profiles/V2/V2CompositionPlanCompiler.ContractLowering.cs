@@ -261,7 +261,7 @@ internal static partial class V2CompositionPlanCompiler
             space.InstancePolicy);
     }
 
-    private static CompiledInputLengthRequirement ResolveInputLengthRequirement(
+    internal static CompiledInputLengthRequirement ResolveInputLengthRequirement(
         InputLengthRequirementDefinition lengthRequirement,
         long resolvedMapCapacity)
     {

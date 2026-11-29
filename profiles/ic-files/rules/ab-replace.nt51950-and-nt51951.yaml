@@ -101,3 +101,206 @@ plans:
             extent: "ab-combiner-work-length"
     steps: []
     post: []
+contracts:
+  -
+    id: "nt51950-ctrlram-replace-fw200-single"
+    inputs:
+      -
+        slotId: "reference-base"
+        role: "reference-base"
+        artifactClass: "reference-image"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slotId: "ctrlram-source"
+        role: "ctrlram-source"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "one-or-more"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "bounded"
+            minimumBytes: 1
+            maximumBytes: 2147483647
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51950-fw200-single-auto-prj-676-owner-golden-20260717"
+    bindings:
+      -
+        space: "reference-base"
+        input: "reference-base"
+        policy: "singleton"
+      -
+        space: "ctrlram-source-template"
+        input: "ctrlram-source"
+        policy: "per-binding"
+    groups: []
+    access:
+      -
+        region: "ab-image"
+        access: "explicit-range"
+        reason: "Seed the exact topology-resolved DP AB container before TP overlays."
+      -
+        region: "a-bank"
+        access: "explicit-range"
+        reason: "Read the completed output A bank into the private Combiner transport image."
+      -
+        region: "b-bank"
+        access: "explicit-range"
+        reason: "Read the completed output B bank into the private Combiner transport image."
+      -
+        region: "a-tp-code"
+        access: "explicit-range"
+        reason: "Overlay the exact immutable TPA native section at the declared A placement."
+      -
+        region: "b-tp-code"
+        access: "explicit-range"
+        reason: "Overlay the exact relocated TPB native section and import only its three exact verified postbuild slices."
+    views:
+      -
+        id: "dp-ab-source"
+        space: "dp-ab-input"
+        region: "ab-image"
+      -
+        id: "dp-ab-output"
+        space: "output-image"
+        region: "ab-image"
+      -
+        id: "a-tp-code-output"
+        space: "output-image"
+        region: "a-tp-code"
+      -
+        id: "b-tp-code-output"
+        space: "output-image"
+        region: "b-tp-code"
+      -
+        id: "a-bank-output"
+        space: "output-image"
+        region: "a-bank"
+      -
+        id: "b-bank-output"
+        space: "output-image"
+        region: "b-bank"
+      -
+        id: "b-header-ilm-output"
+        space: "output-image"
+        region: "b-tp-code"
+        offset: "0x100"
+        length: "0x4"
+      -
+        id: "b-header-dlm-output"
+        space: "output-image"
+        region: "b-tp-code"
+        offset: "0x110"
+        length: "0x4"
+      -
+        id: "b-header-crc-output"
+        space: "output-image"
+        region: "b-tp-code"
+        offset: "0x130"
+        length: "0x4"
+  -
+    id: "nt51951-ctrlram-replace-fw200-single"
+    inputs:
+      -
+        slotId: "reference-base"
+        role: "reference-base"
+        artifactClass: "reference-image"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slotId: "ctrlram-source"
+        role: "ctrlram-source"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "one-or-more"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "bounded"
+            minimumBytes: 1
+            maximumBytes: 2147483647
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51951-fw200-single-auto-prj-695-owner-golden-20260718"
+    access:
+      -
+        region: "ab-image"
+        access: "explicit-range"
+        reason: "Seed the exact one-mebibyte DP AB container before TP overlays."
+      -
+        region: "a-bank"
+        access: "explicit-range"
+        reason: "Read the completed output A bank into the private Combiner transport image."
+      -
+        region: "b-bank"
+        access: "explicit-range"
+        reason: "Read the completed output B bank into the private Combiner transport image."
+      -
+        region: "a-tp-code"
+        access: "explicit-range"
+        reason: "Overlay the exact immutable TPA native section at the declared A placement."
+      -
+        region: "b-tp-code"
+        access: "explicit-range"
+        reason: "Overlay the exact relocated TPB native section and import only its three exact verified postbuild slices."
+    views:
+      -
+        id: "dp-ab-source"
+        space: "dp-ab-input"
+        region: "ab-image"
+      -
+        id: "dp-ab-output"
+        space: "output-image"
+        region: "ab-image"
+      -
+        id: "a-tp-code-output"
+        space: "output-image"
+        region: "a-tp-code"
+      -
+        id: "b-tp-code-output"
+        space: "output-image"
+        region: "b-tp-code"
+      -
+        id: "a-bank-output"
+        space: "output-image"
+        region: "a-bank"
+      -
+        id: "b-bank-output"
+        space: "output-image"
+        region: "b-bank"
+      -
+        id: "b-header-ilm-output"
+        space: "output-image"
+        region: "b-tp-code"
+        offset: "0x100"
+        length: "0x4"
+      -
+        id: "b-header-dlm-output"
+        space: "output-image"
+        region: "b-tp-code"
+        offset: "0x110"
+        length: "0x4"
+      -
+        id: "b-header-crc-output"
+        space: "output-image"
+        region: "b-tp-code"
+        offset: "0x130"
+        length: "0x4"
+    extends: "nt51950-ctrlram-replace-fw200-single"
+default-contract: "nt51950-ctrlram-replace-fw200-single"

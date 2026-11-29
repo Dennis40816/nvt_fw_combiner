@@ -19,7 +19,10 @@ internal sealed record IcFacts(
     ImmutableArray<long> Sizes,
     IcTopology? Topology,
     ImmutableDictionary<string, IcLayout> Layouts,
-    ImmutableDictionary<string, IcRuleBinding> Bindings);
+    ImmutableDictionary<string, IcRuleBinding> Bindings)
+{
+    internal ImmutableDictionary<string, IcReadView> ReadViews { get; init; } = [];
+}
 
 internal sealed record IcTopology(string Kind, long MinimumCount, long? MaximumCount);
 
@@ -38,13 +41,26 @@ internal sealed record IcLayout(
     ImmutableArray<IcBankProcessing> BankProcessing,
     IcRecompute? Recompute,
     ImmutableArray<IcFileError> RegionIssues,
-    SourceMark Mark);
+    SourceMark Mark)
+{
+    internal ImmutableArray<IcRegion> PhysicalRegions { get; init; } = [];
+    internal string? ReadViewId { get; init; }
+    internal IcSourceEnvelope? SourceEnvelope { get; init; }
+    internal ImmutableArray<IcSourceCheck> SourceChecks { get; init; } = [];
+}
 
 internal sealed record IcCheck(
     string Id, IcAddressedRange StoredAt, ImmutableArray<IcAddressedRange> Covers,
     bool CoverageUnknown, string Algorithm, string? Reason);
 
-internal sealed record IcBank(string Id, long Start);
+internal sealed record IcBank(string Id, long Start)
+{
+    // The map region instance that owns the relocation of this bank, when it
+    // is not the bank region itself. Its base is the bank start.
+    internal string? RegionInstance { get; init; }
+
+    internal string InstanceId => RegionInstance ?? Id;
+}
 
 internal sealed record IcBankProcessing(
     string Bank, string RuleId, ImmutableArray<IcAddressRebase> AddressRebases, string? Finalize);
@@ -111,7 +127,10 @@ internal sealed record IcRuleBinding(
     string RuleId,
     ImmutableArray<IcVariant> Variants,
     ImmutableArray<IcPlanBinding> Plans,
-    SourceMark Mark);
+    SourceMark Mark)
+{
+    internal string? ContractId { get; init; }
+}
 
 internal sealed record IcVariant(string Id, ImmutableArray<IcVariantCase> Cases);
 
@@ -123,7 +142,11 @@ internal sealed record IcRule(
     string Id,
     ImmutableArray<string> IcRefs,
     ImmutableDictionary<string, IcRulePlan> Plans,
-    ImmutableDictionary<string, IcNaming> Naming);
+    ImmutableDictionary<string, IcNaming> Naming)
+{
+    internal ImmutableDictionary<string, IcViewContract> Contracts { get; init; } = [];
+    internal string? DefaultContractId { get; init; }
+}
 
 internal enum IcInitialKind { Blank, Clone }
 
@@ -202,11 +225,23 @@ internal sealed record IcFactValue(YamlScalarKind Kind, string Text)
     }
 }
 
-internal sealed record IcNaming(string Id, string Template, bool Locked, ImmutableArray<IcNamingToken> Tokens);
+internal sealed record IcNaming(string Id, string Template, bool Locked, ImmutableArray<IcNamingToken> Tokens)
+{
+    internal string? RuleId { get; init; }
+    internal string? ArtifactType { get; init; }
+    internal string? InvalidCharacters { get; init; }
+    internal SourceMark Mark { get; init; }
+}
 
 internal sealed record IcNamingToken(
     string Id, string? Fact, string? FromFields, string? Formatter,
-    string? MissingText, ImmutableArray<IcNamingCase> Cases);
+    string? MissingText, ImmutableArray<IcNamingCase> Cases)
+{
+    internal string? SourceKind { get; init; }
+    internal ImmutableArray<string> MetadataBindings { get; init; } = [];
+    internal string? MetadataSpace { get; init; }
+    internal SourceMark Mark { get; init; }
+}
 
 internal sealed record IcNamingCase(IcWhen When, string Text);
 
@@ -244,4 +279,7 @@ internal sealed record IcFooterInvocation(
 
 internal sealed record IcRuleSelection(
     IcFacts Ic, IcRuleBinding Binding, IcLayout Layout, IcRulePlan Plan, IcNaming Naming,
-    ImmutableDictionary<string, IcFactValue> Facts);
+    ImmutableDictionary<string, IcFactValue> Facts)
+{
+    internal IcViewContract? Contract { get; init; }
+}

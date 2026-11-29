@@ -7,8 +7,41 @@ naming:
   -
     template: "NT{ic}_FlashCode_A_{dp-a}{tp-a}_B_{dp-b}{tp-b}_{date}.bin"
     locked: false
-    tokens: []
+    tokens:
+      -
+        id: "date"
+        fact: "run-date-local"
+        source-kind: "unspecified"
+        missing: "reject"
+      -
+        id: "dp-a"
+        fact: "unspecified"
+        missing:
+          text: "Dxxxx"
+      -
+        id: "dp-b"
+        fact: "unspecified"
+        missing:
+          text: "Dxxxx"
+      -
+        id: "ic"
+        fact: "compiled-ic"
+        source-kind: "unspecified"
+        missing: "reject"
+      -
+        id: "tp-a"
+        fact: "unspecified"
+        missing:
+          text: "Txxxx"
+      -
+        id: "tp-b"
+        fact: "unspecified"
+        missing:
+          text: "Txxxx"
     id: "nt51919-ab-merge-alias"
+    rule-id: null
+    artifact-type: "unspecified"
+    invalid-characters: "reject"
 plans:
   -
     id: "ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1"
@@ -115,3 +148,97 @@ plans:
           region: "slice-steps-copy-tpb-to-output-image"
     post: []
     require-addend-source: true
+contracts:
+  -
+    id: "nt51919-ab-merge-alias"
+    inputs:
+      -
+        slotId: "dp-ab-input"
+        role: "dp-ab"
+        artifactClass: "dp-firmware"
+        required: false
+        cardinality: "zero-or-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slotId: "tp-a-input"
+        role: "tp-a"
+        artifactClass: "tp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+      -
+        slotId: "tp-b-input"
+        role: "tp-b"
+        artifactClass: "tp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+    bindings:
+      -
+        space: "dp-ab-input"
+        input: "dp-ab-input"
+        policy: "singleton"
+      -
+        space: "tp-a-input"
+        input: "tp-a-input"
+        policy: "singleton"
+      -
+        space: "tp-b-input"
+        input: "tp-b-input"
+        policy: "singleton"
+    groups:
+      -
+        id: "dp-selection"
+        inputs: ["dp-ab-input"]
+        min: 0
+        max: 1
+        applicable: ["dp-ab-input"]
+    access:
+      -
+        region: "ab-image"
+        access: "explicit-range"
+        reason: "Copy the owner-supplied full 512 KiB AB DP container before TP overlays."
+      -
+        region: "tpa-code"
+        access: "whole"
+        reason: "Overlay the exact TPA code range after the DP AB image."
+      -
+        region: "tpb-code"
+        access: "whole"
+        reason: "Overlay the relocated TPB code range after the DP AB image."
+    views:
+      -
+        id: "dp-ab-source"
+        space: "dp-ab-input"
+        region: "ab-image"
+      -
+        id: "dp-ab-output"
+        space: "output-image"
+        region: "ab-image"
+      -
+        id: "tp-a-output"
+        space: "output-image"
+        region: "tpa-code"
+      -
+        id: "tp-b-output"
+        space: "output-image"
+        region: "tpb-code"
+  -
+    id: "nt51929-ab-merge"
+    extends: "nt51919-ab-merge-alias"
+default-contract: "nt51929-ab-merge"

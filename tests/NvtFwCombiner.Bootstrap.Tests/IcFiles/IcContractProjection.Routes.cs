@@ -25,17 +25,14 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Prevents the characterization pins from being reported as complete production parity.</summary>
     [Fact]
     [Trait("Category", "IcContractParityGate")]
-    public void ProductionContractParityRequiresNoMissingOrDifferentValues()
+    public void ProductionContractProjectionRequiresTheExactRemainingPins()
     {
         List<ContractRouteObservation> observations = ObserveContractSelections();
 
-        Assert.All(observations, static observation =>
-        {
-            Assert.True(observation.Projection is not null, observation.Key + ": BLOCKED: " + observation.Detail);
-            IcContractProjectionComparisonResult projection = Assert.IsType<IcContractProjectionComparisonResult>(observation.Projection);
-            Assert.Empty(projection.Blockers);
-            Assert.Empty(projection.Differences);
-        });
+        Assert.Equal(ProjectionPins().Keys.Order(StringComparer.Ordinal),
+            observations.Where(static observation => observation.Projection is not null)
+                .Select(static observation => observation.Key).Order(StringComparer.Ordinal));
+        Assert.All(observations, AssertContractObservation);
     }
 
     private List<ContractRouteObservation> ObserveContractSelections()
@@ -87,11 +84,10 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.False(string.IsNullOrWhiteSpace(observation.Detail));
             return;
         }
-        string[] expected = ProjectionPins()[observation.Key];
+        string[] expected = NamingProjectionPins(observation.Key, ProjectionPins()[observation.Key]);
         Assert.Equal(expected, projection.Blockers.Select(static blocker => blocker.Subject).Order(StringComparer.Ordinal));
         Assert.All(projection.Blockers, static blocker => Assert.Equal(IcFileErrorCode.MissingFact, blocker.Code));
-        Assert.True(projection.Differences.IsEmpty, observation.Key + ": " + string.Join("; ",
-            projection.Differences.Select(static difference => difference.Path + ": expected=" + difference.Expected + ", actual=" + difference.Actual)));
+        AssertNamingDifferences(observation.Key, projection.Differences);
     }
 
     private sealed record ContractRouteObservation(

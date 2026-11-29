@@ -6,13 +6,17 @@ using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
-internal static class IcRuleBinder
+internal static partial class IcRuleBinder
 {
     internal static IcRule Rule(YamlNode node)
     {
         return new IcRule(Text(node, "rule"), Strings(node, "ic-refs"),
             Items(node, "plans").Select(Plan).ToImmutableDictionary(static plan => plan.Id, StringComparer.Ordinal),
-            Items(node, "naming").Select(Naming).ToImmutableDictionary(static naming => naming.Id, StringComparer.Ordinal));
+            Items(node, "naming").Select(Naming).ToImmutableDictionary(static naming => naming.Id, StringComparer.Ordinal))
+        {
+            Contracts = ViewContracts(node),
+            DefaultContractId = OptionalText(node, "default-contract"),
+        };
     }
 
     internal static IcRuleBinding Binding(YamlNode node)
@@ -21,7 +25,10 @@ internal static class IcRuleBinder
             [.. Items(node, "variants").Select(variant => new IcVariant(Text(variant, "id"),
                 [.. Items(variant, "cases").Select(item => new IcVariantCase(When(Required(item, "when")), Text(item, "use")))]))],
             [.. Items(node, "plan-bindings").Select(link => new IcPlanBinding(
-                Text(link, "layout"), Text(link, "plan"), Text(link, "naming-ref")))], node.Mark);
+                Text(link, "layout"), Text(link, "plan"), Text(link, "naming-ref")))], node.Mark)
+        {
+            ContractId = OptionalText(node, "contract"),
+        };
     }
 
     internal static IcRulePlan Plan(YamlNode node)
@@ -233,10 +240,6 @@ internal static class IcRuleBinder
 
     private static IcNaming Naming(YamlNode node)
     {
-        return new IcNaming(Text(node, "id"), Text(node, "template"), Boolean(Required(node, "locked")),
-            [.. Items(node, "tokens").Select(token => new IcNamingToken(Text(token, "id"),
-                OptionalText(token, "fact"), OptionalText(token, "from-fields"), OptionalText(token, "formatter"),
-                Required(token, "missing") is YamlMapping missing ? Text(missing, "text") : null,
-                [.. Items(token, "cases").Select(item => new IcNamingCase(When(Required(item, "when")), Text(item, "text")))]))]);
+        return IcNamingAdmission.Bind(node);
     }
 }

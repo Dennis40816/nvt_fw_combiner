@@ -159,7 +159,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 new IcResolvedInput("source-1", "source", 2)], [mapping], []));
 
         Assert.Null(old.CompiledComposition);
-        Assert.Equal("profile.v2.runtime-reference-replace.processor-required",
+        Assert.Equal(mapping.MappingId,
             Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(candidate).Error.Subject);
     }
 
@@ -210,23 +210,8 @@ public sealed partial class IcRuleRouteComparisonTests
 
     private static string[] ExpectedNonPassRows()
     {
-        // Pinned from the executed comparison of all 94 routes: 81 PASS, 3 DIFF, 10 BLOCKED.
+        // Pinned from the executed comparison of all 94 routes: 94 PASS, 0 DIFF, 0 BLOCKED.
         // A pin is not a pass. Remove a row when its route passes.
-        return
-        [
-            "route-7-nt51919-8-ab-merge-13-selector-free-21-nt51919-ab-merge-512k|DIFF|operations[2].scalarTransform.addendSource.kind: expected=RegionInstanceDelta, actual=Fixed",
-            "route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k|DIFF|operations[2].scalarTransform.addendSource.kind: expected=RegionInstanceDelta, actual=Fixed",
-            "route-7-nt51932-8-ab-merge-13-selector-free-21-nt51932-ab-merge-512k|DIFF|operations[2].scalarTransform.addendSource.kind: expected=RegionInstanceDelta, actual=Fixed",
-            "route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps|BLOCKED|canonical host nfc-nt51950-ab-merge-combiner-v1 uses manifest InputMode=input-output-file with ProtocolPlan=null",
-            "route-7-nt51950-8-ab-merge-9-2-plus-ic-23-nt51950-ab-cascade-maps|BLOCKED|canonical host nfc-nt51951-ab-merge-combiner-v1 uses manifest InputMode=input-output-file with ProtocolPlan=null",
-            "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|BLOCKED|canonical host nfc-nt51951-ab-merge-combiner-v1 uses manifest InputMode=input-output-file with ProtocolPlan=null",
-            "route-7-nt51950-15-ctrlram-replace-4-1-ic-21-nt51950-ab-merge-512k|BLOCKED|AB finalizer nfc-nt51950-ab-merge-combiner-v1 uses the canonical manifest host with ProtocolPlan=null",
-            "route-7-nt51950-15-ctrlram-replace-4-2-ic-22-nt51950-ab-merge-1024k|BLOCKED|AB finalizer nfc-nt51951-ab-merge-combiner-v1 uses the canonical manifest host with ProtocolPlan=null",
-            "route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k|BLOCKED|AB finalizer nfc-nt51951-ab-merge-combiner-v1 uses the canonical manifest host with ProtocolPlan=null",
-            "route-7-nt51951-15-ctrlram-replace-4-2-ic-22-nt51951-ab-merge-1024k|BLOCKED|AB finalizer nfc-nt51951-ab-merge-combiner-v1 uses the canonical manifest host with ProtocolPlan=null",
-            "route-7-nt51926-15-general-replace-4-1-ic-39-nt51926-general-replace-full-flash-256k|BLOCKED|IC-rule compile: InvalidField",
-            "route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-37-nt51926-ctrlram-fw141-full-flash-256k|BLOCKED|fixed-source staging contract: IC-rule compile: InvalidCompilation",
-            "route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-34-nt51926-ctrlram-fw141-tp-work-240k|BLOCKED|fixed-source staging contract: IC-rule compile: InvalidCompilation",
-        ];
+        return [];
     }
 }

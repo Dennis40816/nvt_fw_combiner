@@ -13,9 +13,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions:
       -
         id: "slice-steps-overlay-tpb-into-output-to-output-image"
@@ -127,7 +129,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -145,12 +147,18 @@ layouts:
         input-refs: ["reference-base"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-integrity-header-crc"
         integrity-refs: ["header-crc"]
+    physical-map: "nt51950-ab-merge-1024k-ab-merge-banks"
+    source-envelope:
+      kind: "merge"
+      input: "dp-ab-input"
+      template-map: "nt51950-ab-merge-1024k"
+      root-region: "ab-image"
+      when-absent: "resolved-map"
+      expected-lengths: ["0x100000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
   -
     id: "nt51950-ab-desay-single-1024k"
     size: "0x100000"
@@ -158,9 +166,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x40000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -181,7 +191,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -193,10 +203,6 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-fields-and-inputs-and-integrity-dp-ab-input"
@@ -217,6 +223,7 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-integrity-header-crc"
         integrity-refs: ["header-crc"]
+    physical-map: "nt51950-ab-desay-single-1024k"
   -
     id: "nt51950-ab-desay-cascade-1024k"
     size: "0x100000"
@@ -224,9 +231,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x40000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -247,7 +256,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -259,10 +268,6 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-fields-and-inputs-and-integrity-dp-ab-input"
@@ -283,6 +288,7 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-integrity-header-crc"
         integrity-refs: ["header-crc"]
+    physical-map: "nt51950-ab-desay-single-1024k"
   -
     id: "nt51950-ab-merge-512k-ab-merge-banks"
     size: "0x80000"
@@ -290,9 +296,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x40000"
+        region-instance: "b-tp-placement"
     regions: []
     fields:
       -
@@ -328,7 +336,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -344,10 +352,6 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-extents-a-bank"
@@ -366,11 +370,30 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-integrity-header-crc"
         integrity-refs: ["header-crc"]
+    physical-map: "nt51950-ab-merge-512k-ab-merge-banks"
+    source-envelope:
+      kind: "merge"
+      input: "dp-ab-input"
+      template-map: "nt51950-ab-merge-512k"
+      root-region: "ab-image"
+      when-absent: "resolved-map"
+      expected-lengths: ["0x80000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
   -
     id: "nt51950-ctrlram-fw1x-cascade-tp-work"
     size: "0x37000"
     banks: []
-    regions: []
+    regions:
+      -
+        id: "slice-invocation-nt51950-fw1x-cascade-combiner-for-nt51950-ctrlram-fw1x-cascade-tp-work-nf-to-output-image"
+        space: "output-image"
+        start: "0x22C00"
+        end: "0x25610"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "hidden"
+        origin: "operation"
     fields: []
     inputs: []
     checks: []
@@ -385,7 +408,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -417,11 +440,32 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-integrity-header-crc"
         integrity-refs: ["header-crc"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x1400"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0x910"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51950-ctrlram-fw1x-cascade-full-flash-ctrlram-replace"
     size: "0x40000"
     banks: []
-    regions: []
+    regions:
+      -
+        id: "slice-invocation-nt51950-fw1x-cascade-combiner-for-nt51950-ctrlram-fw1x-cascade-tp-work-nf-to-output-image"
+        space: "output-image"
+        start: "0x22C00"
+        end: "0x25610"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "hidden"
+        origin: "operation"
     fields: []
     inputs: []
     checks: []
@@ -436,7 +480,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -472,6 +516,27 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-integrity-header-crc"
         integrity-refs: ["header-crc"]
+    source-envelope:
+      kind: "reference"
+      input: "reference-base"
+      template-map: "nt51950-ctrlram-fw1x-cascade-full-flash"
+      root-region: "flash-image"
+      when-absent: "reject"
+      expected-lengths: ["0x40000", "0x80000", "0x100000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x1400"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0x910"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51950-ctrlram-fw200-single-tp-work"
     size: "0x37000"
@@ -486,16 +551,12 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
         input-refs: ["dp-ab-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-fields-gap-a120"
@@ -536,7 +597,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -546,10 +607,6 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-fields-gap-a120"
@@ -576,6 +633,15 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-integrity-header-crc"
         integrity-refs: ["header-crc"]
+    source-envelope:
+      kind: "reference"
+      input: "reference-base"
+      template-map: "nt51950-ctrlram-fw200-single-full-flash"
+      root-region: "flash-image"
+      when-absent: "reject"
+      expected-lengths: ["0x40000", "0x80000", "0x100000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
   -
     id: "nt51950-standard-merge-256k"
     size: "0x40000"
@@ -632,10 +698,6 @@ layouts:
         input-refs: ["reference-base"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-fields-version-info"
         field-refs: ["version-info"]
       -
@@ -647,6 +709,16 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-integrity-header-crc"
         integrity-refs: ["header-crc"]
+    read-view: "nt51950-standard-merge-256k-full-image-metadata"
+    source-envelope:
+      kind: "merge"
+      input: "dp-input"
+      template-map: "nt51950-standard-merge-256k"
+      root-region: "dp-container"
+      when-absent: "reject"
+      expected-lengths: ["0x40000", "0x80000", "0x100000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
   -
     id: "nt51950-standard-merge-512k"
     size: "0x80000"
@@ -703,10 +775,6 @@ layouts:
         input-refs: ["reference-base"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-fields-version-info"
         field-refs: ["version-info"]
       -
@@ -718,6 +786,7 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-integrity-header-crc"
         integrity-refs: ["header-crc"]
+    read-view: "nt51950-standard-merge-512k-full-image-metadata"
   -
     id: "nt51950-standard-merge-1024k"
     size: "0x100000"
@@ -774,10 +843,6 @@ layouts:
         input-refs: ["reference-base"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-fields-version-info"
         field-refs: ["version-info"]
       -
@@ -789,6 +854,7 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-integrity-header-crc"
         integrity-refs: ["header-crc"]
+    read-view: "nt51950-standard-merge-1024k-full-image-metadata"
   -
     id: "nt51950-ab-merge-512k-ab-replace-banks-b-and-both"
     size: "0x80000"
@@ -796,9 +862,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x40000"
+        region-instance: "b-tp-placement"
     regions:
       -
         id: "slice-post-import-postbuild-b-ilm-from-ab-combiner-work"
@@ -885,16 +953,12 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
         input-refs: ["dp-ab-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-extents-a-bank"
@@ -918,6 +982,16 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-integrity-header-crc"
         integrity-refs: ["header-crc"]
+    physical-map: "nt51950-ab-merge-512k-ab-merge-banks"
+    source-envelope:
+      kind: "reference"
+      input: "reference-base"
+      template-map: "nt51950-ab-merge-512k"
+      root-region: "ab-image"
+      when-absent: "reject"
+      expected-lengths: ["0x80000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
   -
     id: "nt51950-ab-merge-1024k-ab-replace-banks-b-and-both"
     size: "0x100000"
@@ -925,9 +999,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions:
       -
         id: "slice-post-import-postbuild-b-ilm-from-ab-combiner-work"
@@ -1024,16 +1100,12 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
         input-refs: ["dp-ab-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-fields-tp-a-svn"
@@ -1047,6 +1119,16 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-integrity-header-crc"
         integrity-refs: ["header-crc"]
+    physical-map: "nt51950-ab-merge-512k-ab-merge-banks"
+    source-envelope:
+      kind: "reference"
+      input: "reference-base"
+      template-map: "nt51950-ab-merge-1024k"
+      root-region: "ab-image"
+      when-absent: "reject"
+      expected-lengths: ["0x100000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
   -
     id: "nt51950-ab-merge-512k-ab-replace-banks-a"
     size: "0x80000"
@@ -1054,9 +1136,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x40000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -1107,16 +1191,12 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
         input-refs: ["dp-ab-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-extents-a-bank"
@@ -1140,6 +1220,15 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-integrity-header-crc"
         integrity-refs: ["header-crc"]
+    source-envelope:
+      kind: "reference"
+      input: "reference-base"
+      template-map: "nt51950-ab-merge-512k"
+      root-region: "ab-image"
+      when-absent: "reject"
+      expected-lengths: ["0x80000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
   -
     id: "nt51950-ab-merge-1024k-ab-replace-banks-a"
     size: "0x100000"
@@ -1147,9 +1236,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -1210,16 +1301,12 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
         input-refs: ["dp-ab-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-fields-tp-a-svn"
@@ -1233,6 +1320,15 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-integrity-header-crc"
         integrity-refs: ["header-crc"]
+    source-envelope:
+      kind: "reference"
+      input: "reference-base"
+      template-map: "nt51950-ab-merge-1024k"
+      root-region: "ab-image"
+      when-absent: "reject"
+      expected-lengths: ["0x100000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
   -
     id: "nt51950-ctrlram-fw1x-cascade-full-flash-general-replace"
     size: "0x40000"
@@ -1254,7 +1350,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -1264,10 +1360,6 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-fields-gap-a120"
@@ -1310,7 +1402,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -1320,10 +1412,6 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-fields-gap-a120"
@@ -1404,6 +1492,7 @@ rules:
         layout: "nt51950-ab-merge-1024k-ab-merge-banks"
         plan: "ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks"
         naming-ref: "nt51950-ab-merge"
+    contract: "nt51950-ab-merge-cascade"
   -
     id: "nt51950-ab-merge-cascade@nt51950-ab-merge-1024k@format=desay"
     ic-refs: ["NT51950"]
@@ -1431,6 +1520,7 @@ rules:
         layout: "nt51950-ab-merge-1024k-ab-merge-banks"
         plan: "ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks"
         naming-ref: "nt51950-ab-merge"
+    contract: "nt51950-ab-merge-cascade"
   -
     id: "nt51950-ab-merge-desay@nt51950-ab-desay-single-1024k"
     ic-refs: ["NT51950"]
@@ -1504,6 +1594,7 @@ rules:
         layout: "nt51950-ab-merge-512k-ab-merge-banks"
         plan: "ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks"
         naming-ref: "nt51950-ab-merge"
+    contract: "nt51950-ab-merge"
   -
     id: "nt51950-ab-merge@nt51950-ab-merge-512k@format=desay"
     ic-refs: ["NT51950"]
@@ -1531,6 +1622,7 @@ rules:
         layout: "nt51950-ab-merge-512k-ab-merge-banks"
         plan: "ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks"
         naming-ref: "nt51950-ab-merge"
+    contract: "nt51950-ab-merge"
   -
     id: "nt51950-ctrlram-replace-fw1x-cascade@nt51950-ctrlram-fw1x-cascade-tp-work"
     ic-refs: ["NT51950"]
@@ -1612,6 +1704,7 @@ rules:
         layout: "nt51950-ctrlram-fw200-single-tp-work"
         plan: "ctrlram-replace-for-nt51950-ctrlram-fw200-single-tp-work"
         naming-ref: "nt51950-ctrlram-replace-fw1x-cascade"
+    contract: "nt51950-ctrlram-replace-fw200-single"
   -
     id: "nt51950-ctrlram-replace-fw200-single@nt51950-ctrlram-fw200-single-full-flash"
     ic-refs: ["NT51950"]
@@ -1639,6 +1732,7 @@ rules:
         layout: "nt51950-ctrlram-fw200-single-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51950-ctrlram-fw200-single-tp-work"
         naming-ref: "nt51950-ctrlram-replace-fw1x-cascade"
+    contract: "nt51950-ctrlram-replace-fw200-single"
   -
     id: "nt51950-standard-merge-dp-perspective@nt51950-standard-merge-256k"
     ic-refs: ["NT51950"]
@@ -1910,6 +2004,7 @@ rules:
         layout: "logical-output"
         plan: "general-merge-for-logical-output"
         naming-ref: "logical-output"
+    contract: "nt51917-general-merge-logical-candidate"
 aliases:
   -
     previous-id: "gap-2d50c-to-diff"
@@ -1917,3 +2012,631 @@ aliases:
   -
     previous-id: "gap-prefix-00000"
     current-id: "gap-prefix-offset00000"
+read-views:
+  -
+    id: "nt51950-standard-merge-256k-full-image-metadata"
+    map: "nt51950-standard-merge-256k"
+    members: ["NT51950"]
+    metadata:
+      -
+        bindingId: "firmware-config-dp-replace-inspection"
+        structureId: "firmware-config-dp-replace"
+        targetReferences:
+          -
+            targetKind: "field"
+            targetId: "tp-firmware-version"
+          -
+            targetKind: "field"
+            targetId: "tp-firmware-version-complement"
+          -
+            targetKind: "field"
+            targetId: "observed-ic-count"
+        evidenceRefs: ["ic-flashmap-20260725-51950-tp-firmware-config"]
+      -
+        bindingId: "nt51950-dpcmi-dp-replace-inspection"
+        structureId: "nt51950-dpcmi-dp-replace"
+        targetReferences:
+          -
+            targetKind: "field"
+            targetId: "jira-low"
+          -
+            targetKind: "field"
+            targetId: "dp-major"
+          -
+            targetKind: "field"
+            targetId: "dp-minor"
+          -
+            targetKind: "field"
+            targetId: "jira-high"
+        evidenceRefs: ["ic-flashmap-20260725-51950-dp-perspective"]
+    access: "read-only"
+    evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "dp-perspective-51950-51951-owner-map", "standard-merge-51950-256k-golden", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
+  -
+    id: "nt51950-standard-merge-512k-full-image-metadata"
+    map: "nt51950-standard-merge-512k"
+    members: ["NT51950"]
+    metadata:
+      -
+        bindingId: "firmware-config-dp-replace-inspection"
+        structureId: "firmware-config-dp-replace"
+        targetReferences:
+          -
+            targetKind: "field"
+            targetId: "tp-firmware-version"
+          -
+            targetKind: "field"
+            targetId: "tp-firmware-version-complement"
+          -
+            targetKind: "field"
+            targetId: "observed-ic-count"
+        evidenceRefs: ["ic-flashmap-20260725-51950-tp-firmware-config"]
+      -
+        bindingId: "nt51950-dpcmi-dp-replace-inspection"
+        structureId: "nt51950-dpcmi-dp-replace"
+        targetReferences:
+          -
+            targetKind: "field"
+            targetId: "jira-low"
+          -
+            targetKind: "field"
+            targetId: "dp-major"
+          -
+            targetKind: "field"
+            targetId: "dp-minor"
+          -
+            targetKind: "field"
+            targetId: "jira-high"
+        evidenceRefs: ["ic-flashmap-20260725-51950-dp-perspective"]
+    access: "read-only"
+    evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "dp-perspective-51950-51951-owner-map", "standard-merge-51950-256k-golden", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
+  -
+    id: "nt51950-standard-merge-1024k-full-image-metadata"
+    map: "nt51950-standard-merge-1024k"
+    members: ["NT51950"]
+    metadata:
+      -
+        bindingId: "firmware-config-dp-replace-inspection"
+        structureId: "firmware-config-dp-replace"
+        targetReferences:
+          -
+            targetKind: "field"
+            targetId: "tp-firmware-version"
+          -
+            targetKind: "field"
+            targetId: "tp-firmware-version-complement"
+          -
+            targetKind: "field"
+            targetId: "observed-ic-count"
+        evidenceRefs: ["ic-flashmap-20260725-51950-tp-firmware-config"]
+      -
+        bindingId: "nt51950-dpcmi-dp-replace-inspection"
+        structureId: "nt51950-dpcmi-dp-replace"
+        targetReferences:
+          -
+            targetKind: "field"
+            targetId: "jira-low"
+          -
+            targetKind: "field"
+            targetId: "dp-major"
+          -
+            targetKind: "field"
+            targetId: "dp-minor"
+          -
+            targetKind: "field"
+            targetId: "jira-high"
+        evidenceRefs: ["ic-flashmap-20260725-51950-dp-perspective"]
+    access: "read-only"
+    evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "dp-perspective-51950-51951-owner-map", "standard-merge-51950-256k-golden", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
+physical-maps:
+  -
+    id: "nt51950-ab-merge-1024k-ab-merge-banks"
+    regions:
+      -
+        id: "ab-image"
+        space: "flash"
+        start: "0x0"
+        end: "0x100000"
+        kind: "image"
+        owner: "system"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-bank"
+        space: "flash"
+        start: "0x0"
+        end: "0x80000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-before-tp"
+        space: "flash"
+        start: "0x0"
+        end: "0xA000"
+        kind: "image"
+        owner: "dp"
+        parent: "a-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-cmi-dp-version"
+        space: "flash"
+        start: "0x5016"
+        end: "0x5019"
+        kind: "command"
+        owner: "dp"
+        parent: "a-dp-before-tp"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-before-cmi"
+        space: "flash"
+        start: "0x0"
+        end: "0x5016"
+        kind: "data"
+        owner: "dp"
+        parent: "a-dp-before-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-after-cmi-before-tp"
+        space: "flash"
+        start: "0x5019"
+        end: "0xA000"
+        kind: "data"
+        owner: "dp"
+        parent: "a-dp-before-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-after-tp"
+        space: "flash"
+        start: "0x37000"
+        end: "0x80000"
+        kind: "image"
+        owner: "dp"
+        parent: "a-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-bank"
+        space: "flash"
+        start: "0x80000"
+        end: "0x100000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-before-tp"
+        space: "flash"
+        start: "0x80000"
+        end: "0x8A000"
+        kind: "image"
+        owner: "dp"
+        parent: "b-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-cmi-dp-version"
+        space: "flash"
+        start: "0x84016"
+        end: "0x84019"
+        kind: "command"
+        owner: "dp"
+        parent: "b-dp-before-tp"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-before-cmi"
+        space: "flash"
+        start: "0x80000"
+        end: "0x84016"
+        kind: "data"
+        owner: "dp"
+        parent: "b-dp-before-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-after-cmi-before-tp"
+        space: "flash"
+        start: "0x84019"
+        end: "0x8A000"
+        kind: "data"
+        owner: "dp"
+        parent: "b-dp-before-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-after-tp"
+        space: "flash"
+        start: "0xB7000"
+        end: "0x100000"
+        kind: "image"
+        owner: "dp"
+        parent: "b-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-tp-code"
+        space: "flash"
+        start: "0xA000"
+        end: "0x37000"
+        kind: "code"
+        owner: "tp"
+        parent: "a-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-tp-code"
+        space: "flash"
+        start: "0x8A000"
+        end: "0xB7000"
+        kind: "code"
+        owner: "tp"
+        parent: "b-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+  -
+    id: "nt51950-ab-desay-single-1024k"
+    regions:
+      -
+        id: "a-bank"
+        space: "flash"
+        start: "0x0"
+        end: "0x40000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-bank"
+        space: "flash"
+        start: "0x40000"
+        end: "0x80000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-tp-code"
+        space: "flash"
+        start: "0xA000"
+        end: "0x37000"
+        kind: "code"
+        owner: "tp"
+        parent: "a-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-tp-code"
+        space: "flash"
+        start: "0x4A000"
+        end: "0x77000"
+        kind: "code"
+        owner: "tp"
+        parent: "b-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "ab-image"
+        space: "flash"
+        start: "0x0"
+        end: "0x100000"
+        kind: "image"
+        owner: "system"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-before-tp"
+        space: "flash"
+        start: "0x0"
+        end: "0xA000"
+        kind: "image"
+        owner: "dp"
+        parent: "a-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-cmi-dp-version"
+        space: "flash"
+        start: "0x5016"
+        end: "0x5019"
+        kind: "command"
+        owner: "dp"
+        parent: "a-dp-before-tp"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-before-cmi"
+        space: "flash"
+        start: "0x0"
+        end: "0x5016"
+        kind: "data"
+        owner: "dp"
+        parent: "a-dp-before-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-after-cmi-before-tp"
+        space: "flash"
+        start: "0x5019"
+        end: "0xA000"
+        kind: "data"
+        owner: "dp"
+        parent: "a-dp-before-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-after-tp"
+        space: "flash"
+        start: "0x37000"
+        end: "0x40000"
+        kind: "image"
+        owner: "dp"
+        parent: "a-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-before-tp"
+        space: "flash"
+        start: "0x40000"
+        end: "0x4A000"
+        kind: "image"
+        owner: "dp"
+        parent: "b-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-cmi-dp-version"
+        space: "flash"
+        start: "0x45016"
+        end: "0x45019"
+        kind: "command"
+        owner: "dp"
+        parent: "b-dp-before-tp"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-before-cmi"
+        space: "flash"
+        start: "0x40000"
+        end: "0x45016"
+        kind: "data"
+        owner: "dp"
+        parent: "b-dp-before-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-after-cmi-before-tp"
+        space: "flash"
+        start: "0x45019"
+        end: "0x4A000"
+        kind: "data"
+        owner: "dp"
+        parent: "b-dp-before-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-after-tp"
+        space: "flash"
+        start: "0x77000"
+        end: "0x80000"
+        kind: "image"
+        owner: "dp"
+        parent: "b-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "dp-container-tail"
+        space: "flash"
+        start: "0x80000"
+        end: "0x100000"
+        kind: "image"
+        owner: "dp"
+        parent: "ab-image"
+        access: "hidden"
+        align: 1
+        origin: "map"
+  -
+    id: "nt51950-ab-merge-512k-ab-merge-banks"
+    regions:
+      -
+        id: "ab-image"
+        space: "flash"
+        start: "0x0"
+        end: "0x80000"
+        kind: "image"
+        owner: "system"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-after-tp"
+        space: "flash"
+        start: "0x37000"
+        end: "0x40000"
+        kind: "image"
+        owner: "dp"
+        parent: "a-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-cmi-dp-version"
+        space: "flash"
+        start: "0x3B016"
+        end: "0x3B019"
+        kind: "command"
+        owner: "dp"
+        parent: "a-dp-after-tp"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-before-tp"
+        space: "flash"
+        start: "0x0"
+        end: "0xA000"
+        kind: "image"
+        owner: "dp"
+        parent: "a-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-after-tp-before-cmi"
+        space: "flash"
+        start: "0x37000"
+        end: "0x3B016"
+        kind: "data"
+        owner: "dp"
+        parent: "a-dp-after-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-after-cmi"
+        space: "flash"
+        start: "0x3B019"
+        end: "0x40000"
+        kind: "data"
+        owner: "dp"
+        parent: "a-dp-after-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-after-tp"
+        space: "flash"
+        start: "0x77000"
+        end: "0x80000"
+        kind: "image"
+        owner: "dp"
+        parent: "b-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-cmi-dp-version"
+        space: "flash"
+        start: "0x7B016"
+        end: "0x7B019"
+        kind: "command"
+        owner: "dp"
+        parent: "b-dp-after-tp"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-before-tp"
+        space: "flash"
+        start: "0x40000"
+        end: "0x4A000"
+        kind: "image"
+        owner: "dp"
+        parent: "b-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-after-tp-before-cmi"
+        space: "flash"
+        start: "0x77000"
+        end: "0x7B016"
+        kind: "data"
+        owner: "dp"
+        parent: "b-dp-after-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-after-cmi"
+        space: "flash"
+        start: "0x7B019"
+        end: "0x80000"
+        kind: "data"
+        owner: "dp"
+        parent: "b-dp-after-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-bank"
+        space: "flash"
+        start: "0x0"
+        end: "0x40000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-bank"
+        space: "flash"
+        start: "0x40000"
+        end: "0x80000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-tp-code"
+        space: "flash"
+        start: "0xA000"
+        end: "0x37000"
+        kind: "code"
+        owner: "tp"
+        parent: "a-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-tp-code"
+        space: "flash"
+        start: "0x4A000"
+        end: "0x77000"
+        kind: "code"
+        owner: "tp"
+        parent: "b-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"

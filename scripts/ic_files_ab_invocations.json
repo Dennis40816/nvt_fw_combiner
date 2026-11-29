@@ -1,0 +1,19 @@
+{
+  "provenance": "src/NvtFwCombiner.Application/ExternalTools/ExternalCombinerInvocationCatalog.cs",
+  "invocations": {
+    "nfc-nt51950-ab-merge-combiner-v1": {
+      "family": "input-output-file",
+      "mode": "NT51950BASED_MERGE_AB_MODE",
+      "crc": "CRC8",
+      "artifact-order": ["a-bank", "b-bank"],
+      "b-offset": "0x40000"
+    },
+    "nfc-nt51951-ab-merge-combiner-v1": {
+      "family": "input-output-file",
+      "mode": "NT51950BASED_MERGE_AB_MODE",
+      "crc": "CRC8",
+      "artifact-order": ["a-bank", "b-bank"],
+      "b-offset": "0x80000"
+    }
+  }
+}

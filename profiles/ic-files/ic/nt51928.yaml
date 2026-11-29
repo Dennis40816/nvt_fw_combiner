@@ -342,6 +342,7 @@ layouts:
         fact-set: "shared-regions-and-fields-dpcmi"
         region-refs: ["slice-pre-check-non-uniform-dp-input-from-dp-input", "slice-pre-check-non-uniform-tp-input-from-tp-input", "slice-steps-copy-tp-from-tp-input", "slice-steps-copy-tp-to-output-image", "slice-steps-copy-dp-from-dp-input", "slice-steps-copy-dp-to-output-image"]
         field-refs: ["firmware-config-general-parameters", "dpcmi", "tp-svn", "nt51927-type927-tp-flash-header"]
+    read-view: "nt51928-standard-merge-256k-full-image-metadata"
   -
     id: "nt51928-standard-merge-512k"
     size: "0x80000"
@@ -435,6 +436,7 @@ layouts:
         fact-set: "shared-regions-and-fields-dpcmi"
         region-refs: ["slice-pre-check-non-uniform-dp-input-from-dp-input", "slice-pre-check-non-uniform-tp-input-from-tp-input", "slice-steps-copy-tp-from-tp-input", "slice-steps-copy-tp-to-output-image", "slice-steps-copy-dp-from-dp-input", "slice-steps-copy-dp-to-output-image"]
         field-refs: ["firmware-config-general-parameters", "dpcmi", "tp-svn", "nt51927-type927-tp-flash-header"]
+    read-view: "nt51928-standard-merge-512k-full-image-metadata"
   -
     id: "nt51928-ctrlram-fw132-twochip-full-flash-general-replace"
     size: "0x80000"
@@ -722,6 +724,7 @@ rules:
         layout: "nt51928-ctrlram-fw140-threechip-tp-work-212k"
         plan: "ctrlram-replace-for-nt51928-ctrlram-fw140-threechip-tp-work-212k"
         naming-ref: "nt51928-ctrlram-replace-fw132-twochip"
+    contract: "nt51928-ctrlram-replace-fw140-threechip"
   -
     id: "nt51928-ctrlram-replace-fw140-threechip@nt51928-ctrlram-fw140-threechip-full-flash"
     ic-refs: ["NT51928"]
@@ -749,6 +752,7 @@ rules:
         layout: "nt51928-ctrlram-fw140-threechip-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51928-ctrlram-fw140-threechip-tp-work-212k"
         naming-ref: "nt51928-ctrlram-replace-fw132-twochip"
+    contract: "nt51928-ctrlram-replace-fw140-threechip"
   -
     id: "nt51928-ctrlram-replace-fw141-single@nt51928-ctrlram-fw141-single-tp-work-212k"
     ic-refs: ["NT51928"]
@@ -776,6 +780,7 @@ rules:
         layout: "nt51928-ctrlram-fw141-single-tp-work-212k"
         plan: "ctrlram-replace-for-nt51928-ctrlram-fw141-single-tp-work-212k"
         naming-ref: "nt51928-ctrlram-replace-fw132-twochip"
+    contract: "nt51928-ctrlram-replace-fw141-single"
   -
     id: "nt51928-ctrlram-replace-fw141-single@nt51928-ctrlram-fw141-single-full-flash"
     ic-refs: ["NT51928"]
@@ -803,6 +808,7 @@ rules:
         layout: "nt51928-ctrlram-fw141-single-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51928-ctrlram-fw141-single-tp-work-212k"
         naming-ref: "nt51928-ctrlram-replace-fw132-twochip"
+    contract: "nt51928-ctrlram-replace-fw141-single"
   -
     id: "nt51928-standard-merge-gen-flash@nt51928-standard-merge-256k"
     ic-refs: ["NT51928"]
@@ -825,6 +831,7 @@ rules:
         layout: "nt51928-standard-merge-256k"
         plan: "standard-merge-for-nt51928-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+    contract: "nt51928-standard-merge-gen-flash"
   -
     id: "nt51928-standard-merge-gen-flash@nt51928-standard-merge-512k"
     ic-refs: ["NT51928"]
@@ -847,6 +854,7 @@ rules:
         layout: "nt51928-standard-merge-512k"
         plan: "standard-merge-for-nt51928-standard-merge-512k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+    contract: "nt51928-standard-merge-gen-flash-nt51928-standard-merge-512k"
   -
     id: "general-replace@nt51928-ctrlram-fw132-twochip-full-flash"
     ic-refs: ["NT51928"]
@@ -946,6 +954,7 @@ rules:
         layout: "logical-output"
         plan: "general-merge-for-logical-output"
         naming-ref: "logical-output"
+    contract: "nt51917-general-merge-logical-candidate"
 aliases:
   -
     previous-id: "gap-0230"
@@ -995,3 +1004,18 @@ aliases:
   -
     previous-id: "nt51927-927-tp-flash-header-read-model"
     current-id: "nt51927-type927-tp-flash-header-read-model"
+read-views:
+  -
+    id: "nt51928-standard-merge-256k-full-image-metadata"
+    map: "nt51928-standard-merge-256k"
+    members: ["NT51928"]
+    metadata: "none"
+    access: "read-only"
+    evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "common-fw-ap-fwconfig-general-parameters", "gen-flash-bin-v2-51927-golden", "gen-flash-bin-v2-51928-golden", "standard-merge-alias-51917-to-51927", "adr-0013-tp-binary-model-owner-gate", "adr-0041-owner-accepted-2026-07-27", "tddi-flash-header-workbook-927"]
+  -
+    id: "nt51928-standard-merge-512k-full-image-metadata"
+    map: "nt51928-standard-merge-512k"
+    members: ["NT51928"]
+    metadata: "none"
+    access: "read-only"
+    evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "common-fw-ap-fwconfig-general-parameters", "gen-flash-bin-v2-51927-golden", "gen-flash-bin-v2-51928-golden", "standard-merge-alias-51917-to-51927", "adr-0013-tp-binary-model-owner-gate", "adr-0041-owner-accepted-2026-07-27", "tddi-flash-header-workbook-927"]

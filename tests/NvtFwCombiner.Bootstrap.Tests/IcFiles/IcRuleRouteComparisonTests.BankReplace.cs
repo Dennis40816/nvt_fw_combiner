@@ -42,7 +42,7 @@ public sealed partial class IcRuleRouteComparisonTests
     }
 
     private static IcRuleRouteComparisonResult CompareBankReplace(
-        IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleSelection rule)
+        IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleSelection rule, int extraLength = 0)
     {
         BankReplaceRouteBinding? route = CanonicalDynamicRouteInventory.FindBankReplaceBinding(identity.RouteId);
         if (route is null)
@@ -61,6 +61,8 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             return new IcRuleRouteComparisonResult("BLOCKED", false, blocker);
         }
+
+        Array.Resize(ref bytes, checked(bytes.Length + extraLength));
 
         IcRegion? region = local.Plan.UserMappings.SelectMany(static policy => policy.AllowedRegions)
             .Select(id => local.Layout.Regions[id]).FirstOrDefault(static region =>
@@ -91,6 +93,7 @@ public sealed partial class IcRuleRouteComparisonTests
         }
 
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)result).Value;
+        AssertEnvelopeMetadata(existing.AbLayout, compiled);
         ImmutableArray<PlanDifference> differences =
         [
             .. commandDifferences,
@@ -104,7 +107,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 : string.Join("; ", differences.Select(static difference =>
                     $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
         {
-            Projection = CompareContractProjection(V2CompositionPlanCompiler.CompileAbRuntimeReferenceReplace(existing), rule, compiled),
+            Projection = CompareContractProjection(V2CompositionPlanCompiler.CompileAbRuntimeReferenceReplace(existing), rule, compiled, request.BaseRequest.Inputs),
         };
     }
 
@@ -132,7 +135,7 @@ public sealed partial class IcRuleRouteComparisonTests
             _ => throw new InvalidDataException("Unknown bank selection."),
         };
         FirmwareArtifactPayload reference = new("reference-base", bytes);
-        CompiledComposition layout = CompileBankComparisonLayout(route);
+        CompiledComposition layout = CompileBankComparisonLayout(route, bytes);
         TrustedProfileBundleCatalog localCatalog = BuiltInV2BundleRegistry.GetSelectedBundleEvidence(route.Local.Route.BundleId).Catalog;
         V2RuntimeReferenceBankReplacePlan existing = V2CompositionPlanCompiler.PrepareAbRuntimeReferenceReplace(
             layout, reference, route.Definition, topology.ChipCount, localCatalog,
@@ -162,7 +165,7 @@ public sealed partial class IcRuleRouteComparisonTests
         return (existing, request, CompareToolCommandFacts(local.Layout, declaration, command.Commands, profile.ProcessorId));
     }
 
-    private static CompiledComposition CompileBankComparisonLayout(BankReplaceRouteBinding route)
+    private static CompiledComposition CompileBankComparisonLayout(BankReplaceRouteBinding route, byte[]? reference = null)
     {
         IReadOnlyList<FirmwareImageMap> maps = route.Layout.GetMapVariants(out _, out IReadOnlyList<CompositionIssue> mapIssues);
         FirmwareImageMap[] selected = [.. maps.Where(map => map.MapId == route.Definition.Layout.MapId)];
@@ -172,7 +175,9 @@ public sealed partial class IcRuleRouteComparisonTests
         }
 
         TopologySelection? topology = HeadlessRouteSelection.CreateTopologySelection(map.Applicability.TopologyRequirement, map.MapId);
-        route.Layout.TryCompile(map.CapacityBytes, topology, ["dp-ab-input"], [],
+        route.Layout.TryCompile(reference?.LongLength ?? map.CapacityBytes, topology, ["dp-ab-input"],
+            reference is not null && reference.LongLength != map.CapacityBytes
+                ? [new FirmwareArtifactPayload("dp-ab-input", reference)] : [],
             out CompiledComposition? compiled, out IReadOnlyList<CompositionIssue> issues,
             explicitMapId: route.Layout.MapSelectionPrerequisite is null ? null : map.MapId);
         return compiled is not null && issues.Count == 0 ? compiled

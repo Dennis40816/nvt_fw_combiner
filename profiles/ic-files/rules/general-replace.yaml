@@ -114,7 +114,7 @@ plans:
       -
         input: "source"
         root: "output-image"
-        allowed-regions: ["flash-image", "general-replace-full-flash-dp-code"]
+        allowed-regions: ["general-replace-full-flash-dp-code"]
         overlap: "reject"
         length-policy: "exact"
         on-protected: "warn"
@@ -122,3 +122,50 @@ plans:
     pre: []
     steps: []
     post: []
+contracts:
+  -
+    id: "nt51926-general-replace-dp-single-candidate"
+    inputs:
+      -
+        slotId: "reference"
+        role: "reference"
+        artifactClass: "reference-image"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slotId: "source"
+        role: "source"
+        artifactClass: "auxiliary"
+        required: true
+        cardinality: "one-or-more"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "bounded"
+            minimumBytes: 1
+            maximumBytes: 2147483647
+          normalization:
+            kind: "none"
+    bindings:
+      -
+        space: "reference-image"
+        input: "reference"
+        policy: "singleton"
+        source-input: "reference-base"
+      -
+        space: "source-template"
+        input: "source"
+        policy: "per-binding"
+    groups: []
+    access:
+      -
+        region: "general-replace-full-flash-dp-code"
+        access: "explicit-range"
+        reason: "Existing General Replace authoring permits explicit mappings only inside the declared DP region for this processor-free candidate."
+    views: []

@@ -114,3 +114,418 @@ plans:
         id: "postbuild-single"
         run: "nt51925-fw200-single-runtime-combiner-for-nt51925-ctrlram-fw200-single-tp-work-192k"
     post: []
+contracts:
+  -
+    id: "nt51925-ctrlram-replace-fw141-runtime-single"
+    inputs:
+      -
+        slotId: "reference-base"
+        role: "reference-base"
+        artifactClass: "reference-image"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slotId: "ctrlram-source"
+        role: "ctrlram-source"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "one-or-more"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "bounded"
+            minimumBytes: 1
+            maximumBytes: 2147483647
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51925-isolated-candidate-pending-owner-evidence"
+    bindings:
+      -
+        space: "reference-base"
+        input: "reference-base"
+        policy: "singleton"
+      -
+        space: "ctrlram-source-template"
+        input: "ctrlram-source"
+        policy: "per-binding"
+    groups: []
+    access:
+      -
+        region: "normal-ctrlram"
+        access: "explicit-range"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most 0x2800 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "mp-ctrlram"
+        access: "explicit-range"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most 0x2000 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "vn-ctrlram-fw141"
+        access: "explicit-range"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most 0x338 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "nf-ctrlram"
+        access: "explicit-range"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most 0xD00 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "fw-config-backup"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may refresh the firmware-config and register backup."
+      -
+        region: "header-crc-18"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-1c"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-3c"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-4c"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-5c"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-fc"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+    views:
+      -
+        id: "processor-image"
+        space: "output-image"
+        region: "flash-image"
+      -
+        id: "normal-ctrlram-output"
+        space: "output-image"
+        region: "normal-ctrlram"
+      -
+        id: "mp-ctrlram-output"
+        space: "output-image"
+        region: "mp-ctrlram"
+      -
+        id: "vn-ctrlram-output"
+        space: "output-image"
+        region: "vn-ctrlram-fw141"
+      -
+        id: "nf-ctrlram-output"
+        space: "output-image"
+        region: "nf-ctrlram"
+      -
+        id: "fw-config-backup-output"
+        space: "output-image"
+        region: "fw-config-backup"
+      -
+        id: "header-crc-18-output"
+        space: "output-image"
+        region: "header-crc-18"
+      -
+        id: "header-crc-1c-output"
+        space: "output-image"
+        region: "header-crc-1c"
+      -
+        id: "header-crc-3c-output"
+        space: "output-image"
+        region: "header-crc-3c"
+      -
+        id: "header-crc-4c-output"
+        space: "output-image"
+        region: "header-crc-4c"
+      -
+        id: "header-crc-5c-output"
+        space: "output-image"
+        region: "header-crc-5c"
+      -
+        id: "header-crc-fc-output"
+        space: "output-image"
+        region: "header-crc-fc"
+  -
+    id: "nt51925-ctrlram-replace-fw200-runtime-single"
+    access:
+      -
+        region: "normal-ctrlram"
+        access: "explicit-range"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most 0x2C00 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "mp-ctrlram"
+        access: "explicit-range"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most 0x2400 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "nf-ctrlram"
+        access: "explicit-range"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most 0x2E00 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "vn-ctrlram-fw200"
+        access: "explicit-range"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most 0x1660 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "header-copy"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may refresh the TP header copy."
+      -
+        region: "fw-config-backup"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may refresh the firmware-config and register backup."
+      -
+        region: "header-crc-18"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-1c"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-3c"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-4c"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-5c"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-fc"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+    views:
+      -
+        id: "processor-image"
+        space: "output-image"
+        region: "flash-image"
+      -
+        id: "normal-ctrlram-output"
+        space: "output-image"
+        region: "normal-ctrlram"
+      -
+        id: "mp-ctrlram-output"
+        space: "output-image"
+        region: "mp-ctrlram"
+      -
+        id: "nf-ctrlram-output"
+        space: "output-image"
+        region: "nf-ctrlram"
+      -
+        id: "vn-ctrlram-output"
+        space: "output-image"
+        region: "vn-ctrlram-fw200"
+      -
+        id: "header-copy-output"
+        space: "output-image"
+        region: "header-copy"
+      -
+        id: "fw-config-backup-output"
+        space: "output-image"
+        region: "fw-config-backup"
+      -
+        id: "header-crc-18-output"
+        space: "output-image"
+        region: "header-crc-18"
+      -
+        id: "header-crc-1c-output"
+        space: "output-image"
+        region: "header-crc-1c"
+      -
+        id: "header-crc-3c-output"
+        space: "output-image"
+        region: "header-crc-3c"
+      -
+        id: "header-crc-4c-output"
+        space: "output-image"
+        region: "header-crc-4c"
+      -
+        id: "header-crc-5c-output"
+        space: "output-image"
+        region: "header-crc-5c"
+      -
+        id: "header-crc-fc-output"
+        space: "output-image"
+        region: "header-crc-fc"
+    extends: "nt51925-ctrlram-replace-fw141-runtime-single"
+  -
+    id: "nt51925-ctrlram-replace-fw141-runtime-cascade"
+    access:
+      -
+        region: "normal-ctrlram"
+        access: "explicit-range"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most 0x2800 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "mp-ctrlram"
+        access: "explicit-range"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most 0x2000 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "normal-slave-ctrlram"
+        access: "read-only"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: The postbuild flow declares no replacement source for this CtrlRAM_S range; preserve the reference bytes."
+      -
+        region: "mp-slave-ctrlram"
+        access: "read-only"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: The postbuild flow declares no replacement source for this CtrlRAM_S range; preserve the reference bytes."
+      -
+        region: "vn-ctrlram-fw141"
+        access: "explicit-range"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most 0x338 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "nf-ctrlram"
+        access: "explicit-range"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most 0x1EB0 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "fw-config-backup"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may refresh the firmware-config and register backup."
+      -
+        region: "header-crc-18"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-1c"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-3c"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-4c"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-5c"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-fc"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "vector-table"
+        access: "read-only"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Preserve the Vec Table; no replacement source or processor write contract is declared."
+    extends: "nt51925-ctrlram-replace-fw141-runtime-single"
+  -
+    id: "nt51925-ctrlram-replace-fw200-runtime-cascade"
+    access:
+      -
+        region: "normal-ctrlram"
+        access: "explicit-range"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most 0x2C00 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "mp-ctrlram"
+        access: "explicit-range"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most 0x2400 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "diff-ctrlram"
+        access: "explicit-range"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most 0x2800 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "nf-ctrlram"
+        access: "explicit-range"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most 0x2E00 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "vn-ctrlram-fw200"
+        access: "explicit-range"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most 0x1660 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "header-copy"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may refresh the TP header copy."
+      -
+        region: "fw-config-backup"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may refresh the firmware-config and register backup."
+      -
+        region: "header-crc-18"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-1c"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-3c"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-4c"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-5c"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-fc"
+        access: "hidden"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+    views:
+      -
+        id: "processor-image"
+        space: "output-image"
+        region: "flash-image"
+      -
+        id: "normal-ctrlram-output"
+        space: "output-image"
+        region: "normal-ctrlram"
+      -
+        id: "mp-ctrlram-output"
+        space: "output-image"
+        region: "mp-ctrlram"
+      -
+        id: "diff-ctrlram-output"
+        space: "output-image"
+        region: "diff-ctrlram"
+      -
+        id: "nf-ctrlram-output"
+        space: "output-image"
+        region: "nf-ctrlram"
+      -
+        id: "vn-ctrlram-output"
+        space: "output-image"
+        region: "vn-ctrlram-fw200"
+      -
+        id: "header-copy-output"
+        space: "output-image"
+        region: "header-copy"
+      -
+        id: "fw-config-backup-output"
+        space: "output-image"
+        region: "fw-config-backup"
+      -
+        id: "header-crc-18-output"
+        space: "output-image"
+        region: "header-crc-18"
+      -
+        id: "header-crc-1c-output"
+        space: "output-image"
+        region: "header-crc-1c"
+      -
+        id: "header-crc-3c-output"
+        space: "output-image"
+        region: "header-crc-3c"
+      -
+        id: "header-crc-4c-output"
+        space: "output-image"
+        region: "header-crc-4c"
+      -
+        id: "header-crc-5c-output"
+        space: "output-image"
+        region: "header-crc-5c"
+      -
+        id: "header-crc-fc-output"
+        space: "output-image"
+        region: "header-crc-fc"
+    extends: "nt51925-ctrlram-replace-fw141-runtime-single"
+default-contract: "nt51925-ctrlram-replace-fw141-runtime-cascade"

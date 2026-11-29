@@ -244,7 +244,7 @@ internal static partial class IcRuleCompiler
         CompositionOperation[] relocation = [.. rebases.Select((item, index) => CompositionOperation.TransformScalar(
             $"bank-address-{index}", index, "tp-b-work", item.LocalRange, "tp-b-work", item.LocalRange,
             BankDeltaTransform(selection, ScalarTransformWidth.FourBytes, ScalarTransformByteOrder.LittleEndian,
-                ScalarTransformAddendSource.RegionInstanceDelta("a-bank", "b-bank"), delta),
+                ScalarTransformAddendSource.RegionInstanceDelta(InstanceId("a-bank"), InstanceId("b-bank")), delta),
             OverlapPolicy.ReplaceExisting, "Declared IC bank-local address rebase."))];
         if (rebases.All(static item => item.Declaration.Restore))
         {
@@ -283,9 +283,14 @@ internal static partial class IcRuleCompiler
             outputAssertions: processor.Assertions, protocolPlan: processor.Protocol);
         CompositionOperation finalizer = CompositionOperation.RunExternalProcessor(finalize, 0, stage.Space, stage.Range,
             resolved, OverlapPolicy.ReplaceExisting, "Declared IC AB finalization.");
-        V2BankReferenceAdmission.ValidatePartialBankFinalizer(finalizer, delta, request.Reference.LengthBytes);
+        V2BankReferenceAdmission.ValidatePartialBankFinalizer(finalizer, delta, selection.Layout.Size.Length!.Value);
         return V2BankReferenceStages.AssemblePartialBankReferencePlan(request.Reference, banks, capacity, delta, only,
             finalizer, [.. rebases.Where(static item => !item.Declaration.Restore).Select(static item => item.LocalRange)]);
+
+        string InstanceId(string bankId)
+        {
+            return selection.Layout.Banks.First(bank => bank.Id == bankId).InstanceId;
+        }
     }
 
     private static void AdmitRuleBankFinalizer(IcRuleSelection selection, IcExternalInvocation declaration)

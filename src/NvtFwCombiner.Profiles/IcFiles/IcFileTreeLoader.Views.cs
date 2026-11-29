@@ -1,0 +1,183 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Collections.Immutable;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
+using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
+
+namespace NvtFwCombiner.Profiles.IcFiles;
+
+internal static partial class IcFileTreeLoader
+{
+    private static void CheckRuleContracts(IcRule rule)
+    {
+        if (rule.DefaultContractId is { } id && !rule.Contracts.ContainsKey(id))
+        {
+            throw new IcBindingException(new IcFileError(IcFileErrorCode.DanglingReference, new SourceMark(1, 1), id));
+        }
+        foreach (IcViewContract contract in rule.Contracts.Values)
+        {
+            CheckContractIds(contract, new SourceMark(1, 1));
+        }
+    }
+
+    private static IcLayout BindViewLayout(YamlNode node,
+        ImmutableDictionary<string, YamlMapping> definitions, YamlNode document)
+    {
+        IcLayout layout = BindLayout(node, definitions);
+        if (OptionalText(node, "physical-map") is not { } id)
+        {
+            return layout;
+        }
+        YamlNode source = Find(Index(Items(document, "physical-maps")), id, node);
+        return layout with { PhysicalRegions = [.. Items(source, "regions").Select(IcRuleBinder.Region)] };
+    }
+
+    private static ImmutableDictionary<string, IcReadView> ReadViews(YamlNode document)
+    {
+        return Items(document, "read-views").Select(ReadView)
+            .ToImmutableDictionary(static view => view.Id, StringComparer.Ordinal);
+    }
+
+    private static IcReadView ReadView(YamlNode node)
+    {
+        try
+        {
+            return new IcReadView(Text(node, "id"), Text(node, "map"), RegionAccessKind.ReadOnly,
+                [.. FirmwareFullImageMetadataView.SnapshotIds(Strings(node, "members"), "members")],
+                Required(node, "metadata") is YamlScalar ? [] :
+                    [.. Items(node, "metadata").Select(binding => new IcReadMetadataBinding(Text(binding, "bindingId"),
+                        Text(binding, "structureId"), [.. Items(binding, "targetReferences").Select(ReadTarget)
+                            .OrderBy(static target => target.Kind).ThenBy(static target => target.TargetId, StringComparer.Ordinal)],
+                        [.. FirmwareFullImageMetadataView.SnapshotIds(Strings(binding, "evidenceRefs"), "evidenceRefs")]))
+                        .OrderBy(static binding => binding.Id, StringComparer.Ordinal)],
+                [.. FirmwareFullImageMetadataView.SnapshotIds(Strings(node, "evidence-refs"), "evidence-refs")]);
+        }
+        catch (ArgumentException error)
+        {
+            throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, node.Mark, "read-views", error.Message));
+        }
+    }
+
+    private static FirmwareMetadataReferenceTarget ReadTarget(YamlNode node)
+    {
+        return new FirmwareMetadataReferenceTarget(Text(node, "targetKind") switch
+        {
+            "span" => FirmwareMetadataReferenceTargetKind.Span,
+            "field" => FirmwareMetadataReferenceTargetKind.Field,
+            "series" => FirmwareMetadataReferenceTargetKind.Series,
+            "group" => FirmwareMetadataReferenceTargetKind.Group,
+            _ => throw Error(node, IcFileErrorCode.InvalidField, "targetKind"),
+        }, Text(node, "targetId"));
+    }
+
+    private static void CheckViewContracts(IcFacts facts, ImmutableDictionary<string, IcRule> rules)
+    {
+        foreach (IcLayout layout in facts.Layouts.Values)
+        {
+            if (!layout.PhysicalRegions.IsEmpty && layout.Size.Length is { } capacity)
+            {
+                try
+                {
+                    _ = new FirmwareMapGeometry(layout.PhysicalRegions[0].Space, capacity,
+                        layout.PhysicalRegions.Select(region => IcContractProjector.ProjectRegion(region, layout.Mark)));
+                }
+                catch (ArgumentException error)
+                {
+                    throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, layout.Mark,
+                        "physical-map", error.Message));
+                }
+            }
+            if (layout.ReadViewId is { } view && !facts.ReadViews.ContainsKey(view))
+            {
+                throw new IcBindingException(new IcFileError(IcFileErrorCode.DanglingReference, layout.Mark, view));
+            }
+        }
+        foreach (IcReadView view in facts.ReadViews.Values)
+        {
+            if (!view.Members.All(facts.IcIds.Contains))
+            {
+                throw new IcBindingException(new IcFileError(IcFileErrorCode.DanglingReference, new SourceMark(1, 1, facts.SourcePath), view.Id));
+            }
+            _ = Value(IcFileIdIndex.Create(view.MetadataBindings.Select(binding => new IdDeclaration("metadata", binding.Id,
+                new SourceMark(1, 1, facts.SourcePath)))));
+            foreach (IcReadMetadataBinding binding in view.MetadataBindings)
+            {
+                if (binding.Targets.IsEmpty || binding.Targets.Distinct().Count() != binding.Targets.Length)
+                {
+                    throw new IcBindingException(new IcFileError(IcFileErrorCode.DuplicateId,
+                        new SourceMark(1, 1, facts.SourcePath), binding.Id));
+                }
+            }
+        }
+        foreach (IcRuleBinding binding in facts.Bindings.Values)
+        {
+            IcRule rule = rules[binding.RuleId];
+            string? id = binding.ContractId ?? rule.DefaultContractId;
+            if (id is null)
+            {
+                continue;
+            }
+            if (!rule.Contracts.TryGetValue(id, out IcViewContract? contract))
+            {
+                throw new IcBindingException(new IcFileError(IcFileErrorCode.DanglingReference, binding.Mark, id));
+            }
+            CheckContractIds(contract, binding.Mark);
+            foreach (IcPlanBinding link in binding.Plans)
+            {
+                IcLayout layout = facts.Layouts[link.LayoutId];
+                HashSet<string> regions = layout.PhysicalRegions.IsEmpty
+                    ? [.. layout.Regions.Keys] : [.. layout.PhysicalRegions.Select(static region => region.Id)];
+                foreach (IcAccessRequirement access in contract.Access)
+                {
+                    if (string.IsNullOrWhiteSpace(access.Reason) ||
+                        (access.Access == RegionAccessKind.Parts && access.AllowedRegions.IsEmpty))
+                    {
+                        throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, binding.Mark, access.RegionId));
+                    }
+                    RequireRegion(regions, access.RegionId, binding.Mark);
+                    foreach (string child in access.AllowedRegions)
+                    {
+                        RequireRegion(regions, child, binding.Mark);
+                        IcRegion declaration = layout.PhysicalRegions.IsEmpty ? layout.Regions[child] :
+                            layout.PhysicalRegions.First(region => region.Id == child);
+                        if (access.Access != RegionAccessKind.Parts || declaration.Parent != access.RegionId)
+                        {
+                            throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, binding.Mark, child));
+                        }
+                    }
+                }
+                foreach (IcPhysicalView view in contract.Views)
+                {
+                    if (view.Range is IcEndpoint.Region region)
+                    {
+                        RequireRegion(regions, region.RegionId, binding.Mark);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void CheckContractIds(IcViewContract contract, SourceMark mark)
+    {
+        _ = Value(IcFileIdIndex.Create(contract.Inputs.Select(input => new IdDeclaration("input", input.SlotId, mark))
+            .Concat(contract.Bindings.Select(binding => new IdDeclaration("space", binding.Definition.AddressSpaceId, mark)))
+            .Concat(contract.Groups.Select(group => new IdDeclaration("group", group.Definition.GroupId, mark)))
+            .Concat(contract.Access.Select(access => new IdDeclaration("access", access.RegionId, mark)))
+            .Concat(contract.Views.Select(view => new IdDeclaration("view", view.Id, mark)))));
+        HashSet<string> inputs = [.. contract.Inputs.Select(static input => input.SlotId)];
+        foreach (string input in contract.Bindings.Select(static binding => binding.Definition.SlotId)
+            .Concat(contract.Groups.SelectMany(static group => group.Definition.MemberSlotIds)))
+        {
+            RequireRegion(inputs, input, mark);
+        }
+    }
+
+    private static void RequireRegion(HashSet<string> regions, string id, SourceMark mark)
+    {
+        if (!regions.Contains(id))
+        {
+            throw new IcBindingException(new IcFileError(IcFileErrorCode.DanglingReference, mark, id));
+        }
+    }
+}

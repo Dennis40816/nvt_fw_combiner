@@ -40,3 +40,111 @@ plans:
     pre: []
     steps: []
     post: []
+contracts:
+  -
+    id: "nt51929-ctrlram-replace-fw200-single"
+    inputs:
+      -
+        slotId: "reference-base"
+        role: "reference-base"
+        artifactClass: "reference-image"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slotId: "ctrlram-source"
+        role: "ctrlram-source"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "one-or-more"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "bounded"
+            minimumBytes: 1
+            maximumBytes: 2147483647
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51929-fw200-single-auto-prj-594-owner-golden-20260717"
+    bindings:
+      -
+        space: "reference-base"
+        input: "reference-base"
+        policy: "singleton"
+      -
+        space: "ctrlram-source-template"
+        input: "ctrlram-source"
+        policy: "per-binding"
+    groups: []
+    access:
+      -
+        region: "ab-image"
+        access: "explicit-range"
+        reason: "Copy the owner-supplied full 512 KiB AB DP container before TP overlays."
+      -
+        region: "tpa-code"
+        access: "whole"
+        reason: "Overlay the exact TPA code range after the DP AB image."
+      -
+        region: "tpb-code"
+        access: "whole"
+        reason: "Overlay the relocated TPB code range after the DP AB image."
+    views:
+      -
+        id: "dp-ab-source"
+        space: "dp-ab-input"
+        region: "ab-image"
+      -
+        id: "dp-ab-output"
+        space: "output-image"
+        region: "ab-image"
+      -
+        id: "tp-a-output"
+        space: "output-image"
+        region: "tpa-code"
+      -
+        id: "tp-b-output"
+        space: "output-image"
+        region: "tpb-code"
+  -
+    id: "nt51919-ctrlram-replace-fw200-single"
+    extends: "nt51929-ctrlram-replace-fw200-single"
+  -
+    id: "nt51932-ctrlram-replace-fw1x-single"
+    inputs:
+      -
+        slotId: "reference-base"
+        role: "reference-base"
+        artifactClass: "reference-image"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slotId: "ctrlram-source"
+        role: "ctrlram-source"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "one-or-more"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "bounded"
+            minimumBytes: 1
+            maximumBytes: 2147483647
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718"
+    extends: "nt51929-ctrlram-replace-fw200-single"
+default-contract: "nt51929-ctrlram-replace-fw200-single"

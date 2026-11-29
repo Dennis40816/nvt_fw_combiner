@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT / "profiles/ic-files"
 REFERENCE_PATH = Path(__file__).with_name("ic_files_structure_refs.json")
 ROUTES_PATH = Path(__file__).with_name("ic_files_routes.json")
+AB_INVOCATIONS_PATH = Path(__file__).with_name("ic_files_ab_invocations.json")
 GROUP_REFS = {
     "regions": "region-refs",
     "fields": "field-refs",
@@ -926,6 +927,7 @@ class Tree:
         ), identity
 
     def validate_links(self):
+        view_contract_checks(self)
         checked = 0
         for file, doc in self.documents.items():
             if not file.startswith("ic/"):
@@ -1040,6 +1042,7 @@ class Tree:
                                 bank["finalize"] in self.invocations,
                                 "Dangling finalizer " + bank["finalize"],
                             )
+                    check_bank_instances(lay, plan, file + ":" + lay["id"])
                     transforms = {
                         s.get("id")
                         for phase in ["pre", "steps", "post"]
@@ -1419,6 +1422,84 @@ class Tree:
         return len(canonical), len(expected_ids)
 
 
+def view_contract_checks(tree):
+    """Check declaration references; firmware policy remains with Profiles/Domain."""
+    contracts = {}
+    for rid, rule in tree.rules.items():
+        resolved = {}
+        declarations = index(rule.get("contracts", []))
+        for cid, declared in declarations.items():
+            parent = declared.get("extends")
+            if parent is not None:
+                require(parent in resolved and "extends" not in declarations[parent],
+                        "Dangling or nested contract default " + str(parent))
+                declared = {**resolved[parent], **declared}
+            require(all(k in declared for k in ("inputs", "bindings", "groups", "access", "views")),
+                    "Missing contract declarations " + cid)
+            inputs = {item["slotId"]: item for item in declared["inputs"]}
+            require(len(inputs) == len(declared["inputs"]), "Duplicate contract input " + cid)
+            spaces = [item["space"] for item in declared["bindings"]]
+            require(len(spaces) == len(set(spaces)), "Duplicate contract space " + cid)
+            for item in inputs.values():
+                extensions = item["acceptedExtensions"]
+                require(extensions and len(extensions) == len(set(extensions)) and
+                        all(re.fullmatch(r"\.[A-Za-z0-9]+", extension) for extension in extensions),
+                        "Invalid accepted extension " + cid)
+            for item in declared["bindings"]:
+                require(item["input"] in inputs, "Dangling contract input " + item["input"])
+            for group in declared["groups"]:
+                require(set(group["inputs"]) <= set(inputs) and
+                        set(group["applicable"]) <= set(group["inputs"]),
+                        "Dangling contract group " + group["id"])
+            index(declared["groups"])
+            index(declared["views"])
+            regions = [item["region"] for item in declared["access"]]
+            require(len(regions) == len(set(regions)), "Duplicate access declaration " + cid)
+            resolved[cid] = declared
+        require(rule.get("default-contract") is None or rule["default-contract"] in resolved,
+                "Dangling default contract " + rid)
+        contracts[rid] = resolved
+    for file, doc in tree.documents.items():
+        if not file.startswith("ic/"):
+            continue
+        physical = index(doc.get("physical-maps", []))
+        views = index(doc.get("read-views", []))
+        for view in views.values():
+            require(view["access"] == "read-only" and set(view["members"]) <= set(doc["ic"]),
+                    "Invalid read-only view " + view["id"])
+            if view["metadata"] != "none":
+                ids = [item["bindingId"] for item in view["metadata"]]
+                require(ids and len(ids) == len(set(ids)), "Duplicate read metadata " + view["id"])
+        for layout in doc["layouts"]:
+            require(layout.get("read-view") is None or layout["read-view"] in views,
+                    "Unknown read view " + layout.get("read-view", ""))
+            require(layout.get("physical-map") is None or layout["physical-map"] in physical,
+                    "Unknown physical map " + layout.get("physical-map", ""))
+        for binding in doc["rules"]:
+            rule = tree.rules[binding["rule"]]
+            cid = binding.get("contract", rule.get("default-contract"))
+            if cid is None:
+                continue
+            require(cid in contracts[binding["rule"]], "Unknown contract " + cid)
+            contract = contracts[binding["rule"]][cid]
+            for link in binding["plan-bindings"]:
+                layout = tree.layout(file, link["layout"])
+                regions = index(physical[layout["physical-map"]]["regions"] if "physical-map" in layout
+                                else layout.get("regions", []))
+                for access in contract["access"]:
+                    require(access["region"] in regions, "Unknown access region " + access["region"])
+                    children = access.get("allowed-regions", [])
+                    require(access["reason"].strip() and
+                            ((access["access"] == "parts" and children) or
+                             (access["access"] != "parts" and not children)),
+                            "Invalid access reason or subregions " + cid)
+                    require(all(child in regions and regions[child].get("parent") == access["region"]
+                                for child in children), "Unknown allowed subregion " + cid)
+                for view in contract["views"]:
+                    require("region" not in view or view["region"] in regions,
+                            "Unknown view region " + view["id"])
+
+
 def differences(a, b, path="$"):
     if type(a) is not type(b):
         return [{"path": path, "a": a, "c": b}]
@@ -1537,10 +1618,235 @@ def general_merge_checks(tree):
     return checked
 
 
+@functools.lru_cache(maxsize=1)
+def builtin_documents():
+    return [read(path) for path in sorted((ROOT / "profiles/built-in").rglob("*.json"))]
+
+
+def reference_range(reference, regions, context):
+    require(reference.get("region") in regions, "Catalog block region missing: " + context)
+    region = regions[reference["region"]]
+    require(reference["space"] == region["space"], "Block/reference space differs from region: " + context)
+    start = int(region["start"], 16) + int(reference.get("offset", "0x0"), 16)
+    end = start + int(reference["length"], 16) if "length" in reference else int(region["end"], 16)
+    return reference["space"], start, end
+
+
+def check_bank_instances(layout, plan, context):
+    """Resolve each relocation addend against the bank region instances of the layout."""
+    starts = {}
+    for bank in layout["banks"]:
+        # A bank without region-instance is named by its own id.
+        instance = bank.get("region-instance", bank["id"])
+        require(instance not in starts, "Duplicate bank region instance " + instance + ": " + context)
+        starts[instance] = int(bank["start"], 16)
+    require(
+        plan["kind"] != "ab-merge" or plan.get("require-addend-source") is True,
+        "AB Merge plan must require an addend source: " + context,
+    )
+    for phase in ["pre", "steps", "post"]:
+        for step in plan[phase]:
+            if step["kind"] != "transform":
+                continue
+            source = step.get("addend-source")
+            require(
+                source is not None or not plan.get("require-addend-source"),
+                "Transform has no addend source: " + context + ":" + step.get("id", ""),
+            )
+            if source is None:
+                continue
+            names = [source["source-region-instance"], source["target-region-instance"]]
+            require(set(names) <= set(starts), "Dangling addend region instance: " + context + ":" + step.get("id", ""))
+            require(
+                starts[names[1]] - starts[names[0]] == step["addend"],
+                "Addend differs from the bank instance delta: " + context + ":" + step.get("id", ""),
+            )
+
+
+def layout_uses(tree, file, layout):
+    """Collect consumers without counting declarations as their own uses."""
+    document = tree.documents[file]
+    surfaces = [layout.get(k, []) for k in ("fields", "checks", "integrity", "bank-processing", "recompute")]
+    for binding in document["rules"]:
+        for link in binding["plan-bindings"]:
+            if link["layout"] == layout["id"]:
+                rule = tree.rules[binding["rule"]]
+                surfaces += [next(p for p in rule["plans"] if p["id"] == link["plan"]), rule["naming"], binding["variants"]]
+    for field in layout.get("fields", []):
+        surfaces.append(tree.located(field))
+    pending = list(surfaces)
+    visited = set()
+    while pending:
+        surface = pending.pop()
+        yield surface
+        for _, value, name in walk(surface):
+            if name in {"run", "finalize"} and isinstance(value, str) and value in tree.invocations and value not in visited:
+                visited.add(value)
+                pending.append(tree.invocations[value])
+
+
+def declaration_usage_checks(tree):
+    selected = set()
+    selected_records = set()
+    record_uses = {}
+    count = 0
+    for file, document in tree.documents.items():
+        if not file.startswith("ic/"):
+            continue
+        fixed_sizes = {int(l["size"], 16) for l in document["layouts"] if isinstance(l["size"], str)}
+        require(fixed_sizes == {int(s, 16) for s in document["sizes"]}, "IC sizes differ from fixed layout sizes: " + file)
+        for raw in document["layouts"]:
+            layout = tree.layout(file, raw["id"])
+            context = file + ":" + raw["id"]
+            origins = {(group, r["id"]): (file, raw["id"], group, r["id"]) for group in ("inputs", "extents", "regions") for r in raw.get(group, [])}
+            for entry in raw.get("include", []):
+                if any(entry.get(refs) for refs in GROUP_REFS.values()):
+                    selected.add((entry["file"], entry.get("fact-set")))
+                for group, refs in GROUP_REFS.items():
+                    selected_records.update((entry["file"], entry.get("fact-set"), group, name) for name in entry.get(refs, []))
+                    origins.update({(group, name): (entry["file"], entry.get("fact-set"), group, name) for name in entry.get(refs, [])})
+            consumers = [node for surface in layout_uses(tree, file, layout) for _, node, _ in walk(surface)]
+            strings = {node for node in consumers if isinstance(node, str)}
+            for group in ("inputs", "extents", "regions"):
+                for item in layout.get(group, []):
+                    name = item["id"]
+                    if group == "regions" and not name.startswith("slice-"):
+                        continue
+                    if group == "inputs":
+                        used = any(s == name or s.startswith(name + ".") for s in strings)
+                    elif group == "extents":
+                        used = any(isinstance(n, dict) and n.get("extent") == name for n in consumers)
+                    else:
+                        used = name in strings
+                    origin = origins.get((group, name), (file, raw["id"], group, name))
+                    # A shared declaration is live only through one of its selecting
+                    # layouts, not an unrelated declaration with the same public ID.
+                    record_uses[origin] = record_uses.get(origin, False) or used
+            count += 1
+    for (file, scope, group, name), used in record_uses.items():
+        label = {"inputs": "input", "extents": "extent", "regions": "private slice"}[group]
+        require(used, "Unused " + label + ": " + file + ":" + str(scope) + ":" + name)
+    for file, part in tree.parts.items():
+        for facts in part.get("fact-sets", []):
+            require((file, facts["id"]) in selected, "Unused fact set: " + file + ":" + facts["id"])
+        for facts in [part, *part.get("fact-sets", [])]:
+            fact_set = facts.get("id")
+            for group, label in [("inputs", "input"), ("extents", "extent"), ("regions", "private slice")]:
+                for record in facts.get(group, []):
+                    if group != "regions" or record["id"].startswith("slice-"):
+                        require((file, fact_set, group, record["id"]) in selected_records, "Unused " + label + ": " + file + ":" + record["id"])
+    return count
+
+
+def builtin_regions(profile, layout):
+    """Read map coordinates from the existing family rather than the IC projection."""
+    families = [d for d in builtin_documents() if isinstance(d, dict) and d.get("familyId") == profile["mapBinding"]["familyId"] and d.get("familyVersion") == profile["mapBinding"]["familyVersion"]]
+    require(len(families) == 1, "Missing/ambiguous built-in family: " + profile["profileId"])
+    family = families[0]
+    maps = [m for m in family["imageMaps"] if m["mapId"] in profile["mapBinding"]["mapIds"] and m["applicability"]["capacityBytes"] == int(layout["size"], 16)]
+    require(maps, "No built-in map for layout capacity: " + layout["id"])
+    # Same-capacity maps must agree on every region consumed by these contracts.
+    results = []
+    for image in maps:
+        results.append({r["regionId"]: r["range"] for s in family["regionSets"] if s["regionSetId"] in image["regionSetIds"] for r in s["regions"]})
+    return results
+
+
+def builtin_instances(profile, layout):
+    """Read region instance bases of each map that has the layout capacity."""
+    family = next(d for d in builtin_documents() if isinstance(d, dict) and d.get("familyId") == profile["mapBinding"]["familyId"] and d.get("familyVersion") == profile["mapBinding"]["familyVersion"])
+    results = []
+    for image in family["imageMaps"]:
+        if image["mapId"] in profile["mapBinding"]["mapIds"] and image["applicability"]["capacityBytes"] == int(layout["size"], 16):
+            results.append({i["instanceId"]: i["baseOffset"] for s in family["regionSets"] if s["regionSetId"] in image["regionSetIds"] for i in s.get("regionInstances", [])})
+    return results
+
+
+def check_general_access(tree, binding, link, plan, layout, profile, context):
+    """Compare user mapping targets and naming with the same-ID General Replace profile."""
+    allowed = {rule["regionId"] for rule in profile["regionAccessRules"] if rule["access"] == "explicit-range"}
+    for mapping in plan["user-mappings"]:
+        require(
+            set(mapping.get("allowed-regions", [])) == allowed and len(mapping["allowed-regions"]) == len(allowed),
+            "General Replace regions differ from built-in access rules: " + context,
+        )
+    for regions in builtin_regions(profile, layout):
+        for region in layout["regions"]:
+            if region["id"] in allowed:
+                bounds = regions[region["id"]]
+                require(
+                    (int(region["start"], 16), int(region["end"], 16)) == (bounds["start"], bounds["start"] + bounds["length"]),
+                    "General Replace region range differs from built-in map: " + context + ":" + region["id"],
+                )
+    naming = next(n for n in tree.rules[binding["rule"]]["naming"] if n["id"] == link["naming-ref"])
+    require(naming["template"] == profile["output"]["fileNameTemplate"], "General Replace naming differs from built-in profile: " + context)
+
+
+def builtin_view_range(view, regions):
+    selector = view["selector"]
+    kind = selector["kind"]
+    if kind == "space-range":
+        bounds = selector["range"]
+        start, length = bounds["start"], bounds["length"]
+    elif kind in {"map-region", "map-region-slice"}:
+        bounds = regions[selector["regionId"]]
+        start = bounds["start"] + selector.get("offset", 0)
+        length = selector.get("length", bounds["length"])
+    else:
+        raise ValueError("Unsupported processor view selector: " + kind)
+    return view["spaceId"], start, start + length
+
+
+def check_stage_contract(tree, profile, layout, document, file, stage_ids=None):
+    if isinstance(layout["size"], str):
+        for regions in builtin_regions(profile, layout):
+            views = {v["viewId"]: v for v in profile["views"]}
+            layout_regions = {r["id"]: r for r in layout["regions"]}
+            inputs = {i["id"]: i for i in layout["inputs"]}
+            for slot in profile["inputSlots"]:
+                if stage_ids is None and slot["acceptance"]["lengthRule"]["kind"] == "exact-resolved-map-capacity":
+                    slot_id = "reference-base" if slot["slotId"] == "reference" else slot["slotId"]
+                    require(slot_id in inputs, "Missing built-in exact-capacity input: " + slot_id)
+                    # An absent sizes list is not an exact-length declaration;
+                    # DP source envelopes remain owned by the host policy.
+                    if "sizes" in inputs[slot_id]:
+                        require(inputs[slot_id]["sizes"] == [layout["size"]], "Input sizes differ from built-in exact capacity: " + file + ":" + layout["id"] + ":" + slot["slotId"])
+            for stage in profile["processorStages"]:
+                if stage_ids is not None and stage["processorStageId"] not in stage_ids:
+                    continue
+                item = next(i for i in layout["integrity"] if i["id"] == stage["processorStageId"])
+                run = tree.invocations[item["run"]]
+                context = file + ":" + layout["id"] + ":" + item["id"]
+                if stage_ids is None:
+                    copies = [
+                        (reference_range(c["from"], layout_regions, context)[0], reference_range(c["to"], layout_regions, context))
+                        for c in run.get("staged-sources", [])
+                    ]
+                    targets = [builtin_view_range(views[b["targetViewId"]], regions) for b in stage["stagedSourceBindings"]]
+                    require([c[1] for c in copies] in ([], targets), "Staged source targets differ from built-in profile: " + context)
+                    require(
+                        all(c[0] == views[b["sourceViewId"]]["spaceId"] for c, b in zip(copies, stage["stagedSourceBindings"])),
+                        "Staged sources differ from built-in profile: " + context,
+                    )
+                for field, view_ids in [("may-read", stage["allowedReadViewIds"]), ("may-write", stage["allowedWriteViewIds"])]:
+                    expected_ranges = [builtin_view_range(views[v], regions) for v in view_ids]
+                    policy = invocation_policy(run)
+                    if field == "may-write" and policy is not None and any(b["id"].startswith("diff-write-") for cmd in run["commands"] for b in cmd["blocks"]):
+                        # Built-in cascade views are static envelopes. The host narrows
+                        # DiffDLM writes to active payloads by IC Count, excluding NF tails
+                        # and inactive records; placed-write owns Backup independently.
+                        low = policy["targetBase"]
+                        high = policy["firmwareConfigBackupAuthority"]["start"] + policy["firmwareConfigBackupAuthority"]["length"]
+                        expected_ranges = [r for r in expected_ranges if r[2] <= low or r[1] >= high]
+                        count = invocation_ic_count(document, layout["id"], policy)
+                        expected_ranges += [("output-image", b["targetStart"], b["targetStart"] + b["targetLength"]) for b in expanded_diff_blocks(policy, count)]
+                    actual_ranges = [reference_range(r, layout_regions, context) for r in run[field]]
+                    require(sorted(actual_ranges) == sorted(expected_ranges), "Processor " + field + " ranges differ from built-in profile: " + context + "; expected=" + repr(sorted(expected_ranges)) + "; actual=" + repr(sorted(actual_ranges)))
+
+
 def processor_stage_checks(tree):
     profiles = {}
-    for path in sorted((ROOT / "profiles/built-in").rglob("*.json")):
-        profile = read(path)
+    for profile in builtin_documents():
         if not isinstance(profile, dict) or "profileId" not in profile:
             continue
         identity = profile["profileId"]
@@ -1581,14 +1887,164 @@ def processor_stage_checks(tree):
                     + "; extra=" + repr(sorted(actual - expected))
                     + "; missing=" + repr(sorted(expected - actual)),
                 )
+                profile = profiles[identity]
+                check_stage_contract(tree, profile, layout, document, file)
+                context = file + ":" + layout["id"]
+                if isinstance(layout["size"], str):
+                    for instances in builtin_instances(profile, layout):
+                        for bank in layout["banks"]:
+                            if "region-instance" in bank:
+                                require(
+                                    instances.get(bank["region-instance"]) == int(bank["start"], 16),
+                                    "Bank region instance differs from built-in map: " + context + ":" + bank["id"],
+                                )
+                plan = next(p for p in tree.rules[binding["rule"]]["plans"] if p["id"] == link["plan"])
+                if plan["kind"] == "general-replace":
+                    check_general_access(tree, binding, link, plan, layout, profile, context)
                 pairs += 1
             checked += 1
+    # Local/General/bank bindings may reuse a stage without a same-ID profile.
+    # Their stage ID, invocation owner and capacity must still match a built-in contract.
+    for file, document in tree.documents.items():
+        if not file.startswith("ic/"):
+            continue
+        for raw in document["layouts"]:
+            layout = tree.layout(file, raw["id"])
+            if not isinstance(layout["size"], str):
+                continue
+            for item in layout["integrity"]:
+                if "run" not in item:
+                    continue
+                run = tree.invocations[item["run"]]
+                candidates = [p for p in profiles.values() if any(s["processorStageId"] == item["id"] and s.get("invocationProfileId") == run.get("invocation") for s in p["processorStages"])]
+                if not candidates:
+                    continue
+                failures = []
+                for profile in candidates:
+                    try:
+                        check_stage_contract(tree, profile, layout, document, file, {item["id"]})
+                    except (ValueError, KeyError) as error:
+                        failures.append(str(error))
+                    else:
+                        break
+                else:
+                    raise ValueError("Processor reused stage ranges differ from built-in profile: " + file + ":" + layout["id"] + ":" + item["id"] + "; " + "; ".join(failures))
     return checked, pairs, not_compared
+
+
+@functools.lru_cache(maxsize=1)
+def postbuild_catalog():
+    return read(ROOT / "profiles/built-in/ctrlram-postbuild-v2/catalog.json")
+
+
+def invocation_policy(run):
+    catalog = postbuild_catalog()
+    profile = next((p for p in catalog["profiles"] if p["processorId"] == run.get("invocation")), {})
+    return next((p for p in catalog["diffDlmPolicies"] if p["policyId"] == profile.get("diffDlmPolicyId")), None)
+
+
+def invocation_ic_count(document, layout_id, policy):
+    counts = set()
+    for binding in document["rules"]:
+        for variant in binding["variants"]:
+            for case in variant["cases"]:
+                if case["use"] != layout_id:
+                    continue
+                conditions = case["when"] if isinstance(case["when"], list) else [case["when"]]
+                counts.update(w["equals"] for w in conditions if w.get("fact") == "ic-count" and w["kind"] == "equals" and isinstance(w["equals"], int))
+    if not counts and policy["minimumIcCount"] == policy["maximumIcCount"]:
+        counts.add(policy["minimumIcCount"])
+    require(len(counts) == 1, "Catalog expansion needs one declared IC Count: " + layout_id)
+    count = next(iter(counts))
+    require(policy["minimumIcCount"] <= count <= policy["maximumIcCount"], "Catalog IC Count out of bounds: " + layout_id)
+    return count
+
+
+def expanded_diff_blocks(policy, count):
+    return [{
+        "blockId": "diff-write-" + str(i),
+        "sourceOffset": i * policy["sourceRecordStride"] + policy["writableRange"]["start"],
+        "targetStart": policy["targetBase"] + i * policy["targetRecordStride"] + policy["writableRange"]["start"],
+        "targetLength": policy["writableRange"]["length"],
+        "stagedArtifactId": policy["stagedArtifactId"],
+    } for i in range(count + policy["activeRecordCountOffset"])]
+
+
+def catalog_invocations(tree):
+    profiles = {p["processorId"]: p for p in postbuild_catalog()["profiles"]}
+    ab = read(AB_INVOCATIONS_PATH)["invocations"]
+    expected = {}
+    for identity, run in tree.invocations.items():
+        if run["kind"] == "vendor-footer":
+            continue
+        owner = run.get("invocation")
+        if owner in ab:
+            commands = run.get("commands", [])
+            require(len(commands) == 1 and commands[0] == {"id": owner, "blocks": [], **ab[owner]}, "AB invocation differs from catalog: " + identity)
+            continue
+        require(owner in profiles, "Unknown invocation catalog owner: " + identity)
+        profile = profiles[owner]
+        sequences = [v for k, v in profile.items() if k.endswith("Commands")]
+        actual = [c["id"] for c in run.get("commands", [])]
+        matches = [s for s in sequences if [c["commandId"] for c in s] == actual]
+        require(matches, "Catalog invocation command list differs: " + identity + "; actual=" + repr(actual))
+        expected[identity] = matches[0]
+        for actual_command, command in zip(run["commands"], matches[0]):
+            require((actual_command["family"], actual_command["mode"], actual_command.get("crc")) == (command["family"], command["modeArgument"], command.get("crcArgument")), "Catalog invocation mode/CRC differs: " + identity + ":" + command["commandId"])
+    return expected
+
+
+def catalog_geometry_checks(tree, expected_invocations):
+    checked = set()
+    for file, document in tree.documents.items():
+        if not file.startswith("ic/"):
+            continue
+        for raw in document["layouts"]:
+            layout = tree.layout(file, raw["id"])
+            regions = {r["id"]: r for r in layout["regions"]}
+            for item in layout["integrity"]:
+                identity = item.get("run")
+                if identity not in expected_invocations:
+                    continue
+                run = tree.invocations[identity]
+                policy = invocation_policy(run)
+                cascade = any(c["commandId"] == p["commandId"] for c in expected_invocations[identity] for profile in postbuild_catalog()["profiles"] for p in profile["cascadeCommands"])
+                count = invocation_ic_count(document, raw["id"], policy) if policy and cascade else None
+                for command, expected in zip(run["commands"], expected_invocations[identity]):
+                    context = file + ":" + raw["id"] + ":" + command["id"]
+                    blocks = []
+                    for block in expected["blocks"]:
+                        blocks += expanded_diff_blocks(policy, count) if count is not None and block.get("stagedArtifactId") == policy["stagedArtifactId"] else [block]
+                    require([b["id"] for b in command["blocks"]] == [b["blockId"] for b in blocks], "Catalog block order differs: " + context)
+                    for actual, authority in zip(command["blocks"], blocks):
+                        context_block = context + ":" + actual["id"]
+                        require(all(set(actual[side]) == {"space", "region"} for side in ("from", "to")), "Catalog block reference must name a complete region: " + context_block)
+                        source_space = authority.get("stagedArtifactId", "output-image")
+                        expected_source = (source_space, authority["sourceOffset"], authority["sourceOffset"] + authority["targetLength"])
+                        expected_target = ("output-image", authority["targetStart"], authority["targetStart"] + authority["targetLength"])
+                        require(actual["kind"] == "copy" and actual["overlap"] == "replace-existing" and reference_range(actual["from"], regions, context_block) == expected_source and reference_range(actual["to"], regions, context_block) == expected_target, "Catalog block geometry differs: " + context_block)
+                if count is not None:
+                    placement = run.get("placed-write", {})
+                    authority = policy["firmwareConfigBackupAuthority"]
+                    within = reference_range(placement["within"], regions, identity) if "within" in placement else None
+                    expected_starts = []
+                    for ic_count in range(policy["minimumIcCount"], policy["maximumIcCount"] + 1):
+                        end = policy["targetBase"] + (ic_count + policy["activeRecordCountOffset"]) * policy["targetRecordStride"]
+                        alignment = policy["firmwareConfigBackupAlignment"]
+                        start = policy.get("fixedFirmwareConfigBackupStart", (end + alignment - 1) // alignment * alignment)
+                        expected_starts.append((ic_count, ("output-image", start, start + policy["firmwareConfigBackupLength"])))
+                    starts = [(x["ic-count"], reference_range(x["at"], regions, identity)) for x in placement.get("expected-start", [])]
+                    active_end = policy["targetBase"] + (count + policy["activeRecordCountOffset"]) * policy["targetRecordStride"]
+                    authority_start = policy.get("fixedFirmwareConfigBackupStart", max(active_end, authority["start"]))
+                    require(starts == expected_starts and within == ("output-image", authority_start, authority["start"] + authority["length"]) and int(placement.get("length", "0x0"), 16) == policy["firmwareConfigBackupLength"], "Placed-write differs from catalog policy: " + identity)
+                checked.add(identity)
+    require(checked == set(expected_invocations), "Catalog invocation has no consuming layout")
 
 
 def cascade_command_checks(tree):
     """Compare cascade NF membership/geometry and block order with the catalog."""
-    catalog = read(ROOT / "profiles/built-in/ctrlram-postbuild-v2/catalog.json")
+    catalog = postbuild_catalog()
+    expected_invocations = catalog_invocations(tree)
     commands = {}
     diff_commands = set()
     for profile in catalog["profiles"]:
@@ -1675,6 +2131,7 @@ def cascade_command_checks(tree):
                             "Cascade NF geometry differs from catalog: " + context,
                         )
             layouts += used
+    catalog_geometry_checks(tree, expected_invocations)
     return len(commands), len(checked), nf_count, layouts
 
 
@@ -1992,6 +2449,7 @@ def main(argv=None):
         links,
         "rule/layout pairs",
     )
+    print("PASS declaration use and IC sizes:", declaration_usage_checks(tree), "layouts")
     print(
         "PASS routes: %d canonical routeId values once; %d exact expected IDs"
         % tree.check_routes()

@@ -698,6 +698,7 @@ rules:
         layout: "nt51927-ctrlram-fw140-threechip-tp-work-212k"
         plan: "ctrlram-replace-for-nt51927-ctrlram-fw140-threechip-tp-work-212k"
         naming-ref: "nt51927-ctrlram-replace-fw132-twochip"
+    contract: "nt51927-ctrlram-replace-fw140-threechip"
   -
     id: "nt51927-ctrlram-replace-fw140-threechip@nt51927-ctrlram-fw140-threechip-full-flash"
     ic-refs: ["NT51927"]
@@ -725,6 +726,7 @@ rules:
         layout: "nt51927-ctrlram-fw140-threechip-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51927-ctrlram-fw140-threechip-tp-work-212k"
         naming-ref: "nt51927-ctrlram-replace-fw132-twochip"
+    contract: "nt51927-ctrlram-replace-fw140-threechip"
   -
     id: "nt51927-ctrlram-replace-fw141-single@nt51927-ctrlram-fw141-single-tp-work-212k"
     ic-refs: ["NT51927"]
@@ -752,6 +754,7 @@ rules:
         layout: "nt51927-ctrlram-fw141-single-tp-work-212k"
         plan: "ctrlram-replace-for-nt51927-ctrlram-fw141-single-tp-work-212k"
         naming-ref: "nt51927-ctrlram-replace-fw132-twochip"
+    contract: "nt51927-ctrlram-replace-fw141-single"
   -
     id: "nt51927-ctrlram-replace-fw141-single@nt51927-ctrlram-fw141-single-full-flash"
     ic-refs: ["NT51927"]
@@ -779,6 +782,7 @@ rules:
         layout: "nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51927-ctrlram-fw141-single-tp-work-212k"
         naming-ref: "nt51927-ctrlram-replace-fw132-twochip"
+    contract: "nt51927-ctrlram-replace-fw141-single"
   -
     id: "nt51917-standard-merge-gen-flash-alias@nt51927-standard-merge-256k"
     ic-refs: ["NT51927"]
@@ -798,6 +802,7 @@ rules:
         layout: "nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+    contract: "nt51917-standard-merge-gen-flash-alias"
   -
     id: "nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k"
     ic-refs: ["NT51927"]
@@ -817,6 +822,7 @@ rules:
         layout: "nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+    contract: "nt51927-standard-merge-gen-flash"
   -
     id: "general-replace@nt51927-ctrlram-fw132-twochip-full-flash"
     ic-refs: ["NT51927"]
@@ -916,6 +922,7 @@ rules:
         layout: "logical-output"
         plan: "general-merge-for-logical-output"
         naming-ref: "logical-output"
+    contract: "nt51917-general-merge-logical-candidate"
 aliases:
   -
     previous-id: "gap-0230"
@@ -965,3 +972,39 @@ aliases:
   -
     previous-id: "nt51927-927-tp-flash-header-read-model"
     current-id: "nt51927-type927-tp-flash-header-read-model"
+read-views:
+  -
+    id: "nt51927-standard-merge-256k-full-image-metadata"
+    map: "nt51927-standard-merge-256k"
+    members: ["NT51927"]
+    metadata:
+      -
+        bindingId: "firmware-config-general-parameters-inspection"
+        structureId: "firmware-config-general-parameters"
+        targetReferences:
+          -
+            targetKind: "field"
+            targetId: "tp-firmware-version"
+          -
+            targetKind: "field"
+            targetId: "tp-firmware-version-complement"
+        evidenceRefs: ["common-fw-ap-fwconfig-general-parameters", "gen-flash-bin-v2-51927-golden", "standard-merge-alias-51917-to-51927"]
+      -
+        bindingId: "dpcmi-inspection"
+        structureId: "dpcmi"
+        targetReferences:
+          -
+            targetKind: "field"
+            targetId: "jira-low"
+          -
+            targetKind: "field"
+            targetId: "dp-major"
+          -
+            targetKind: "field"
+            targetId: "dp-minor"
+          -
+            targetKind: "field"
+            targetId: "jira-high"
+        evidenceRefs: ["adr-0039-owner-accepted-2026-07-26", "gen-flash-bin-v2-51927-golden", "standard-merge-alias-51917-to-51927"]
+    access: "read-only"
+    evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "gen-flash-bin-v2-51927-golden", "standard-merge-alias-51917-to-51927", "dp-replace-owner-decision-2026-07-20"]

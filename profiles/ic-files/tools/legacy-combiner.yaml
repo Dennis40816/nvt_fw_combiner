@@ -4961,7 +4961,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count2-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -5219,7 +5219,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count2-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -5578,7 +5578,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -5908,7 +5908,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51950-fw1x-cascade-combiner-for-nt51950-ctrlram-fw1x-cascade-tp-work-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -6130,7 +6130,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51951-fw1x-cascade-combiner-for-nt51951-ctrlram-fw1x-cascade-tp-work-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -6368,7 +6368,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count3-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -6551,7 +6551,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count4-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -6747,7 +6747,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count5-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -6956,7 +6956,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count6-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -7178,7 +7178,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count7-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -7413,7 +7413,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count8-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -7583,7 +7583,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count3-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -7766,7 +7766,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count4-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -7962,7 +7962,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count5-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -8171,7 +8171,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count6-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -8393,7 +8393,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count7-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -8628,7 +8628,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count8-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -8798,7 +8798,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count3-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -8981,7 +8981,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count4-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -9177,7 +9177,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count5-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -9386,7 +9386,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count6-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -9608,7 +9608,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count7-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"
@@ -9843,7 +9843,7 @@ invocations:
               region: "postbuild-nf-ctrlram-bytes"
             to:
               space: "output-image"
-              region: "nf-ctrlram"
+              region: "slice-invocation-nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count8-nf-to-output-image"
           -
             kind: "copy"
             id: "header-copy"

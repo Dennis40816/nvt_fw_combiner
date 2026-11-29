@@ -644,3 +644,360 @@ plans:
         id: "postbuild-cascade"
         run: "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count8"
     post: []
+contracts:
+  -
+    id: "nt51919-ctrlram-replace-fw200-single"
+    inputs:
+      -
+        slotId: "reference-base"
+        role: "reference-base"
+        artifactClass: "reference-image"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slotId: "ctrlram-source"
+        role: "ctrlram-source"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "one-or-more"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "bounded"
+            minimumBytes: 1
+            maximumBytes: 2147483647
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51929-fw200-single-auto-prj-594-owner-golden-20260717"
+    bindings:
+      -
+        space: "reference-base"
+        input: "reference-base"
+        policy: "singleton"
+      -
+        space: "ctrlram-source-template"
+        input: "ctrlram-source"
+        policy: "per-binding"
+    groups: []
+    access:
+      -
+        region: "header-crc-7100"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-crc-7118"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "nf-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x1F90 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "normal-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x4A00 bytes; oversized immutable input is truncated by the profile-declared CtrlRAM rule."
+      -
+        region: "vn-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x1960 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "header-copy"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may refresh the 0x200-byte TP header copy and its CRC words."
+      -
+        region: "fw-config-backup"
+        access: "hidden"
+        reason: "Only the declared NT51932-based Legacy Combiner mode may propagate the modeled primary FWConfig into the canonical Backup."
+    views:
+      -
+        id: "processor-image"
+        space: "output-image"
+        region: "flash-image"
+      -
+        id: "header-crc-7100-output"
+        space: "output-image"
+        region: "header-crc-7100"
+      -
+        id: "header-crc-7118-output"
+        space: "output-image"
+        region: "header-crc-7118"
+      -
+        id: "nf-ctrlram-output"
+        space: "output-image"
+        region: "nf-ctrlram"
+      -
+        id: "normal-ctrlram-output"
+        space: "output-image"
+        region: "normal-ctrlram"
+      -
+        id: "vn-ctrlram-output"
+        space: "output-image"
+        region: "vn-ctrlram"
+      -
+        id: "header-copy-output"
+        space: "output-image"
+        region: "header-copy"
+      -
+        id: "fw-config-backup-output"
+        space: "output-image"
+        region: "fw-config-backup"
+  -
+    id: "nt51919-ctrlram-replace-fw1x-cascade"
+    access:
+      -
+        region: "header-crc-7100"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-crc-7118"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-dlm-crc-7128-7144"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate cascade DLM CRC 1 through 7."
+      -
+        region: "nf-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x1F90 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "normal-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x4A00 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "vn-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x1960 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "header-copy"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may refresh the 0x200-byte TP header copy and its CRC words."
+      -
+        region: "diff-ctrlram"
+        access: "explicit-range"
+        reason: "Copy only active DiffDLM record payloads while preserving each Diff NF tail and inactive records from Reference."
+      -
+        region: "dynamic-diffdlm-layout-authority-tail"
+        access: "hidden"
+        reason: "Static upper extension of Dynamic DiffDLM layout authority; runtime IC Count narrows processor writes to the resolved FWConfig Backup envelope."
+    views:
+      -
+        id: "processor-image"
+        space: "output-image"
+        region: "flash-image"
+      -
+        id: "header-crc-7100-output"
+        space: "output-image"
+        region: "header-crc-7100"
+      -
+        id: "header-crc-7118-output"
+        space: "output-image"
+        region: "header-crc-7118"
+      -
+        id: "header-dlm-crc-7128-7144-output"
+        space: "output-image"
+        region: "header-dlm-crc-7128-7144"
+      -
+        id: "nf-ctrlram-output"
+        space: "output-image"
+        region: "nf-ctrlram"
+      -
+        id: "normal-ctrlram-output"
+        space: "output-image"
+        region: "normal-ctrlram"
+      -
+        id: "vn-ctrlram-output"
+        space: "output-image"
+        region: "vn-ctrlram"
+      -
+        id: "header-copy-output"
+        space: "output-image"
+        region: "header-copy"
+      -
+        id: "diff-ctrlram-output"
+        space: "output-image"
+        region: "diff-ctrlram"
+      -
+        id: "dynamic-diffdlm-layout-authority-tail-output"
+        space: "output-image"
+        region: "dynamic-diffdlm-layout-authority-tail"
+    extends: "nt51919-ctrlram-replace-fw200-single"
+  -
+    id: "nt51932-ctrlram-replace-fw1x-single"
+    inputs:
+      -
+        slotId: "reference-base"
+        role: "reference-base"
+        artifactClass: "reference-image"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slotId: "ctrlram-source"
+        role: "ctrlram-source"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "one-or-more"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "bounded"
+            minimumBytes: 1
+            maximumBytes: 2147483647
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718"
+    access:
+      -
+        region: "header-crc-7100"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-crc-7118"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "nf-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x1F90 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "normal-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x4A00 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "vn-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x1960 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "header-copy"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may refresh the 0x200-byte TP header copy and its CRC words."
+      -
+        region: "fw-config-backup"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may refresh the bounded 4 KiB FWConfig Backup."
+    extends: "nt51919-ctrlram-replace-fw200-single"
+  -
+    id: "nt51932-ctrlram-replace-fw200-cascade"
+    inputs:
+      -
+        slotId: "reference-base"
+        role: "reference-base"
+        artifactClass: "reference-image"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slotId: "ctrlram-source"
+        role: "ctrlram-source"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "one-or-more"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "bounded"
+            minimumBytes: 1
+            maximumBytes: 2147483647
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718"
+    access:
+      -
+        region: "header-crc-7100"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-crc-7118"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-dlm-crc-7128-7144"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate cascade DLM CRC 1 through 7."
+      -
+        region: "nf-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x1F90 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "normal-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x4A00 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "vn-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x1960 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "header-copy"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may refresh the 0x200-byte TP header copy and its CRC words."
+      -
+        region: "diff-ctrlram"
+        access: "explicit-range"
+        reason: "Copy only active DiffDLM record payloads while preserving each Diff NF tail and inactive records from Reference."
+      -
+        region: "dynamic-diffdlm-layout-authority-tail"
+        access: "hidden"
+        reason: "Static upper extension of Dynamic DiffDLM layout authority; runtime IC Count narrows processor writes to the resolved FWConfig Backup envelope."
+    views:
+      -
+        id: "processor-image"
+        space: "output-image"
+        region: "flash-image"
+      -
+        id: "header-crc-7100-output"
+        space: "output-image"
+        region: "header-crc-7100"
+      -
+        id: "header-crc-7118-output"
+        space: "output-image"
+        region: "header-crc-7118"
+      -
+        id: "header-dlm-crc-7128-7144-output"
+        space: "output-image"
+        region: "header-dlm-crc-7128-7144"
+      -
+        id: "nf-ctrlram-output"
+        space: "output-image"
+        region: "nf-ctrlram"
+      -
+        id: "normal-ctrlram-output"
+        space: "output-image"
+        region: "normal-ctrlram"
+      -
+        id: "vn-ctrlram-output"
+        space: "output-image"
+        region: "vn-ctrlram"
+      -
+        id: "header-copy-output"
+        space: "output-image"
+        region: "header-copy"
+      -
+        id: "diff-ctrlram-output"
+        space: "output-image"
+        region: "diff-ctrlram"
+      -
+        id: "dynamic-diffdlm-layout-authority-tail-output"
+        space: "output-image"
+        region: "dynamic-diffdlm-layout-authority-tail"
+    extends: "nt51919-ctrlram-replace-fw200-single"
+default-contract: "nt51919-ctrlram-replace-fw1x-cascade"

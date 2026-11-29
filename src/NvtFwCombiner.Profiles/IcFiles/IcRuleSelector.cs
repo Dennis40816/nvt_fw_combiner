@@ -47,7 +47,11 @@ internal static class IcRuleSelector
             }
 
             return new IcFileResult<IcRuleSelection>.Success(new IcRuleSelection(ic, binding, ic.Layouts[layoutId], plan,
-                rule.Naming[link.NamingId], active.ToImmutable()));
+                rule.Naming[link.NamingId], active.ToImmutable())
+            {
+                Contract = (binding.ContractId ?? rule.DefaultContractId) is { } contractId
+                    ? rule.Contracts[contractId] : null,
+            });
         }
         catch (IcBindingException error)
         {

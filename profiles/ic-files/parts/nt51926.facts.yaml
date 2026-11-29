@@ -95,16 +95,6 @@ fact-sets:
         count:
           min: 1
       -
-        id: "reference"
-        kind: "reference"
-        required: true
-        sizes: ["0x40000"]
-        too-short: "reject"
-        too-long: "reject"
-        count:
-          min: 1
-          max: 1
-      -
         id: "source"
         kind: "source"
         required: true

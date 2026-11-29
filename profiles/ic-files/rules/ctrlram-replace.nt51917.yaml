@@ -88,3 +88,584 @@ plans:
         id: "postbuild-singlechip"
         run: "nt51917-fw141-single-combiner-for-nt51927-ctrlram-fw141-single-tp-work-212k"
     post: []
+contracts:
+  -
+    id: "nt51917-ctrlram-replace-fw141-single"
+    inputs:
+      -
+        slotId: "reference-base"
+        role: "reference-base"
+        artifactClass: "reference-image"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slotId: "ctrlram-source"
+        role: "ctrlram-source"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "one-or-more"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "bounded"
+            minimumBytes: 1
+            maximumBytes: 2147483647
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51927-fw141-single-auto-prj-529-owner-golden-20260717"
+    bindings:
+      -
+        space: "reference-base"
+        input: "reference-base"
+        policy: "singleton"
+      -
+        space: "ctrlram-source-template"
+        input: "ctrlram-source"
+        policy: "per-binding"
+    groups: []
+    access:
+      -
+        region: "header-crc-023c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-crc-024c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-crc-026c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-crc-027c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "nf-master"
+        access: "explicit-range"
+        reason: "Copy at most 0xFD0 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "normal-master"
+        access: "explicit-range"
+        reason: "Copy at most 0x3000 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "mp-master"
+        access: "explicit-range"
+        reason: "Copy at most 0x2400 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "vn-master"
+        access: "explicit-range"
+        reason: "Copy at most 0x1660 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "header-copy-master"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may refresh the master TP header copy and its CRC words."
+      -
+        region: "final-header-backup"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may refresh the final 0x460-byte header backup."
+      -
+        region: "fw-config-backup-copy"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may copy the approved 0x800-byte FWConfig backup."
+    views:
+      -
+        id: "processor-image"
+        space: "output-image"
+        region: "flash-image"
+      -
+        id: "header-crc-023c-output"
+        space: "output-image"
+        region: "header-crc-023c"
+      -
+        id: "header-crc-024c-output"
+        space: "output-image"
+        region: "header-crc-024c"
+      -
+        id: "header-crc-026c-output"
+        space: "output-image"
+        region: "header-crc-026c"
+      -
+        id: "header-crc-027c-output"
+        space: "output-image"
+        region: "header-crc-027c"
+      -
+        id: "nf-master-output"
+        space: "output-image"
+        region: "nf-master"
+      -
+        id: "normal-master-output"
+        space: "output-image"
+        region: "normal-master"
+      -
+        id: "mp-master-output"
+        space: "output-image"
+        region: "mp-master"
+      -
+        id: "vn-master-output"
+        space: "output-image"
+        region: "vn-master"
+      -
+        id: "header-copy-master-output"
+        space: "output-image"
+        region: "header-copy-master"
+      -
+        id: "final-header-backup-output"
+        space: "output-image"
+        region: "final-header-backup"
+      -
+        id: "fw-config-backup-copy-output"
+        space: "output-image"
+        region: "fw-config-backup-copy"
+  -
+    id: "nt51917-ctrlram-replace-fw132-twochip"
+    inputs:
+      -
+        slotId: "reference-base"
+        role: "reference-base"
+        artifactClass: "reference-image"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slotId: "ctrlram-source"
+        role: "ctrlram-source"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "one-or-more"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "bounded"
+            minimumBytes: 1
+            maximumBytes: 2147483647
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51927-2chip-self-20260705-expected-derived"
+    access:
+      -
+        region: "header-crc-023c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-crc-024c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-crc-026c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-crc-027c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "nf-master"
+        access: "explicit-range"
+        reason: "Copy exactly the approved master 0xFD0-byte NF slice from the immutable shared NF input."
+      -
+        region: "normal-master"
+        access: "explicit-range"
+        reason: "Copy at most 0x3000 bytes from the immutable master Normal input."
+      -
+        region: "mp-master"
+        access: "explicit-range"
+        reason: "Copy at most 0x2400 bytes from the immutable master MP input."
+      -
+        region: "vn-master"
+        access: "explicit-range"
+        reason: "Copy at most 0x1660 bytes from the immutable shared VN input."
+      -
+        region: "header-copy-master"
+        access: "hidden"
+        reason: "Only the declared processor may refresh the master header copy."
+      -
+        region: "right-window-prefix"
+        access: "hidden"
+        reason: "Only the declared processor may copy the approved right-chip source window."
+      -
+        region: "nf-slave-r"
+        access: "explicit-range"
+        reason: "Copy the approved 0xFD0-byte right NF slice from shared NF source offset 0xFD0."
+      -
+        region: "normal-slave-r"
+        access: "explicit-range"
+        reason: "Copy at most 0x3000 bytes from the immutable right Normal input."
+      -
+        region: "mp-slave-r"
+        access: "explicit-range"
+        reason: "Copy at most 0x2400 bytes from the immutable right MP input."
+      -
+        region: "vn-slave-r"
+        access: "explicit-range"
+        reason: "Copy at most 0x1660 bytes from the immutable shared VN input."
+      -
+        region: "header-copy-slave-r"
+        access: "hidden"
+        reason: "Only the declared processor may refresh the right-chip header copy."
+      -
+        region: "right-window-tail"
+        access: "hidden"
+        reason: "Only the declared processor may copy the approved right-chip source window."
+      -
+        region: "final-header-backup"
+        access: "hidden"
+        reason: "Only the declared processor may refresh the final 0x460-byte header backup."
+      -
+        region: "fw-config-backup-copy"
+        access: "hidden"
+        reason: "Only the declared processor may copy the approved 0x800-byte FWConfig backup."
+    views:
+      -
+        id: "processor-image"
+        space: "output-image"
+        region: "flash-image"
+      -
+        id: "header-crc-023c-output"
+        space: "output-image"
+        region: "header-crc-023c"
+      -
+        id: "header-crc-024c-output"
+        space: "output-image"
+        region: "header-crc-024c"
+      -
+        id: "header-crc-026c-output"
+        space: "output-image"
+        region: "header-crc-026c"
+      -
+        id: "header-crc-027c-output"
+        space: "output-image"
+        region: "header-crc-027c"
+      -
+        id: "nf-master-output"
+        space: "output-image"
+        region: "nf-master"
+      -
+        id: "normal-master-output"
+        space: "output-image"
+        region: "normal-master"
+      -
+        id: "mp-master-output"
+        space: "output-image"
+        region: "mp-master"
+      -
+        id: "vn-master-output"
+        space: "output-image"
+        region: "vn-master"
+      -
+        id: "header-copy-master-output"
+        space: "output-image"
+        region: "header-copy-master"
+      -
+        id: "right-window-prefix-output"
+        space: "output-image"
+        region: "right-window-prefix"
+      -
+        id: "nf-slave-r-output"
+        space: "output-image"
+        region: "nf-slave-r"
+      -
+        id: "normal-slave-r-output"
+        space: "output-image"
+        region: "normal-slave-r"
+      -
+        id: "mp-slave-r-output"
+        space: "output-image"
+        region: "mp-slave-r"
+      -
+        id: "vn-slave-r-output"
+        space: "output-image"
+        region: "vn-slave-r"
+      -
+        id: "header-copy-slave-r-output"
+        space: "output-image"
+        region: "header-copy-slave-r"
+      -
+        id: "right-window-tail-output"
+        space: "output-image"
+        region: "right-window-tail"
+      -
+        id: "final-header-backup-output"
+        space: "output-image"
+        region: "final-header-backup"
+      -
+        id: "fw-config-backup-copy-output"
+        space: "output-image"
+        region: "fw-config-backup-copy"
+    extends: "nt51917-ctrlram-replace-fw141-single"
+  -
+    id: "nt51917-ctrlram-replace-fw140-threechip"
+    inputs:
+      -
+        slotId: "reference-base"
+        role: "reference-base"
+        artifactClass: "reference-image"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slotId: "ctrlram-source"
+        role: "ctrlram-source"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "one-or-more"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "bounded"
+            minimumBytes: 1
+            maximumBytes: 2147483647
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51927-3chip-self-20260705-expected-derived"
+    access:
+      -
+        region: "header-crc-022c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-crc-023c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-crc-024c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-crc-026c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-crc-027c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-crc-029c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-crc-02ac"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "nf-master"
+        access: "explicit-range"
+        reason: "Copy the approved master NF slices from shared source offsets 0 and 0xFD0."
+      -
+        region: "normal-master"
+        access: "explicit-range"
+        reason: "Copy at most 0x3000 bytes from the immutable master Normal input."
+      -
+        region: "mp-master"
+        access: "explicit-range"
+        reason: "Copy at most 0x2400 bytes from the immutable master MP input."
+      -
+        region: "vn-master"
+        access: "explicit-range"
+        reason: "Copy at most 0x1660 bytes from the immutable shared VN input."
+      -
+        region: "header-copy-master"
+        access: "hidden"
+        reason: "Only the declared processor may refresh the master header copy."
+      -
+        region: "right-window-prefix"
+        access: "hidden"
+        reason: "Only the declared processor may copy the approved right-chip source window."
+      -
+        region: "nf-slave-r"
+        access: "explicit-range"
+        reason: "Copy the approved right NF slices from shared source offsets 0 and 0x1F90."
+      -
+        region: "normal-slave-r"
+        access: "explicit-range"
+        reason: "Copy at most 0x3000 bytes from the immutable right Normal input."
+      -
+        region: "mp-slave-r"
+        access: "explicit-range"
+        reason: "Copy at most 0x2400 bytes from the immutable right MP input."
+      -
+        region: "vn-slave-r"
+        access: "explicit-range"
+        reason: "Copy at most 0x1660 bytes from the immutable shared VN input."
+      -
+        region: "header-copy-slave-r"
+        access: "hidden"
+        reason: "Only the declared processor may refresh the right-chip header copy."
+      -
+        region: "right-window-tail"
+        access: "hidden"
+        reason: "Only the declared processor may copy the approved right-chip source window."
+      -
+        region: "left-window-prefix"
+        access: "hidden"
+        reason: "Only the declared processor may copy the approved left-chip source window."
+      -
+        region: "nf-slave-l"
+        access: "explicit-range"
+        reason: "Copy the approved 0xFD0-byte left NF slice from shared source offset zero."
+      -
+        region: "normal-slave-l"
+        access: "explicit-range"
+        reason: "Copy at most 0x3000 bytes from the immutable left Normal input."
+      -
+        region: "mp-slave-l"
+        access: "explicit-range"
+        reason: "Copy at most 0x2400 bytes from the immutable left MP input."
+      -
+        region: "vn-slave-l"
+        access: "explicit-range"
+        reason: "Copy at most 0x1660 bytes from the immutable shared VN input."
+      -
+        region: "header-copy-slave-l"
+        access: "hidden"
+        reason: "Only the declared processor may refresh the left-chip header copy."
+      -
+        region: "left-window-tail"
+        access: "hidden"
+        reason: "Only the declared processor may copy the approved left-chip source window."
+      -
+        region: "final-header-backup"
+        access: "hidden"
+        reason: "Only the declared processor may refresh the final 0x460-byte header backup."
+      -
+        region: "fw-config-backup-copy"
+        access: "hidden"
+        reason: "Only the declared processor may copy the approved 0x800-byte FWConfig backup."
+    views:
+      -
+        id: "processor-image"
+        space: "output-image"
+        region: "flash-image"
+      -
+        id: "header-crc-022c-output"
+        space: "output-image"
+        region: "header-crc-022c"
+      -
+        id: "header-crc-023c-output"
+        space: "output-image"
+        region: "header-crc-023c"
+      -
+        id: "header-crc-024c-output"
+        space: "output-image"
+        region: "header-crc-024c"
+      -
+        id: "header-crc-026c-output"
+        space: "output-image"
+        region: "header-crc-026c"
+      -
+        id: "header-crc-027c-output"
+        space: "output-image"
+        region: "header-crc-027c"
+      -
+        id: "header-crc-029c-output"
+        space: "output-image"
+        region: "header-crc-029c"
+      -
+        id: "header-crc-02ac-output"
+        space: "output-image"
+        region: "header-crc-02ac"
+      -
+        id: "nf-master-output"
+        space: "output-image"
+        region: "nf-master"
+      -
+        id: "normal-master-output"
+        space: "output-image"
+        region: "normal-master"
+      -
+        id: "mp-master-output"
+        space: "output-image"
+        region: "mp-master"
+      -
+        id: "vn-master-output"
+        space: "output-image"
+        region: "vn-master"
+      -
+        id: "header-copy-master-output"
+        space: "output-image"
+        region: "header-copy-master"
+      -
+        id: "right-window-prefix-output"
+        space: "output-image"
+        region: "right-window-prefix"
+      -
+        id: "nf-slave-r-output"
+        space: "output-image"
+        region: "nf-slave-r"
+      -
+        id: "normal-slave-r-output"
+        space: "output-image"
+        region: "normal-slave-r"
+      -
+        id: "mp-slave-r-output"
+        space: "output-image"
+        region: "mp-slave-r"
+      -
+        id: "vn-slave-r-output"
+        space: "output-image"
+        region: "vn-slave-r"
+      -
+        id: "header-copy-slave-r-output"
+        space: "output-image"
+        region: "header-copy-slave-r"
+      -
+        id: "right-window-tail-output"
+        space: "output-image"
+        region: "right-window-tail"
+      -
+        id: "left-window-prefix-output"
+        space: "output-image"
+        region: "left-window-prefix"
+      -
+        id: "nf-slave-l-output"
+        space: "output-image"
+        region: "nf-slave-l"
+      -
+        id: "normal-slave-l-output"
+        space: "output-image"
+        region: "normal-slave-l"
+      -
+        id: "mp-slave-l-output"
+        space: "output-image"
+        region: "mp-slave-l"
+      -
+        id: "vn-slave-l-output"
+        space: "output-image"
+        region: "vn-slave-l"
+      -
+        id: "header-copy-slave-l-output"
+        space: "output-image"
+        region: "header-copy-slave-l"
+      -
+        id: "left-window-tail-output"
+        space: "output-image"
+        region: "left-window-tail"
+      -
+        id: "final-header-backup-output"
+        space: "output-image"
+        region: "final-header-backup"
+      -
+        id: "fw-config-backup-copy-output"
+        space: "output-image"
+        region: "fw-config-backup-copy"
+    extends: "nt51917-ctrlram-replace-fw141-single"
+default-contract: "nt51917-ctrlram-replace-fw132-twochip"

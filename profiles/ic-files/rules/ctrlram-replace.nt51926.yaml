@@ -139,3 +139,792 @@ plans:
         id: "postbuild-single"
         run: "nt51926-fw200-single-runtime-combiner-for-nt51926-ctrlram-fw200-tp-work-240k-ic-count1"
     post: []
+contracts:
+  -
+    id: "nt51926-ctrlram-replace-fw141-runtime-single"
+    inputs:
+      -
+        slotId: "reference-base"
+        role: "reference-base"
+        artifactClass: "reference-image"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slotId: "ctrlram-source"
+        role: "ctrlram-source"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "one-or-more"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "bounded"
+            minimumBytes: 1
+            maximumBytes: 2147483647
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51926-common-fw141-postbuild"
+    bindings:
+      -
+        space: "reference-base"
+        input: "reference-base"
+        policy: "singleton"
+      -
+        space: "ctrlram-source-template"
+        input: "ctrlram-source"
+        policy: "per-binding"
+    groups: []
+    access:
+      -
+        region: "normal-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x2C00 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "mp-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x2400 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "vn-ctrlram-fw141"
+        access: "explicit-range"
+        reason: "Copy at most 0x1660 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "nf-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x2DD0 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "fw-config-backup"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may refresh the firmware-config backup."
+      -
+        region: "header-copy"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may refresh the TP header copy."
+      -
+        region: "header-crc-18"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate ILM CRC 0."
+      -
+        region: "header-crc-1c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-3c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-4c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate CtrlRAM CRC."
+      -
+        region: "header-crc-5c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate MP CtrlRAM CRC."
+      -
+        region: "header-crc-fc"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this header CRC."
+    views:
+      -
+        id: "processor-image"
+        space: "output-image"
+        region: "flash-image"
+      -
+        id: "normal-ctrlram-output"
+        space: "output-image"
+        region: "normal-ctrlram"
+      -
+        id: "mp-ctrlram-output"
+        space: "output-image"
+        region: "mp-ctrlram"
+      -
+        id: "vn-ctrlram-output"
+        space: "output-image"
+        region: "vn-ctrlram-fw141"
+      -
+        id: "nf-ctrlram-output"
+        space: "output-image"
+        region: "nf-ctrlram"
+      -
+        id: "fw-config-backup-output"
+        space: "output-image"
+        region: "fw-config-backup"
+      -
+        id: "header-copy-output"
+        space: "output-image"
+        region: "header-copy"
+      -
+        id: "header-crc-18-output"
+        space: "output-image"
+        region: "header-crc-18"
+      -
+        id: "header-crc-1c-output"
+        space: "output-image"
+        region: "header-crc-1c"
+      -
+        id: "header-crc-3c-output"
+        space: "output-image"
+        region: "header-crc-3c"
+      -
+        id: "header-crc-4c-output"
+        space: "output-image"
+        region: "header-crc-4c"
+      -
+        id: "header-crc-5c-output"
+        space: "output-image"
+        region: "header-crc-5c"
+      -
+        id: "header-crc-fc-output"
+        space: "output-image"
+        region: "header-crc-fc"
+  -
+    id: "nt51926-ctrlram-replace-fw200-runtime-single"
+    inputs:
+      -
+        slotId: "reference-base"
+        role: "reference-base"
+        artifactClass: "reference-image"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slotId: "ctrlram-source"
+        role: "ctrlram-source"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "one-or-more"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "bounded"
+            minimumBytes: 1
+            maximumBytes: 2147483647
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51926-fw200-single-owner-golden-20260718"
+    access:
+      -
+        region: "normal-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x2C00 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "mp-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x2400 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "vn-ctrlram-fw200"
+        access: "explicit-range"
+        reason: "Copy at most 0x149E bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "nf-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x2DD0 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "fw-config-backup"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may refresh the firmware-config backup."
+      -
+        region: "header-copy"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may refresh the TP header copy."
+      -
+        region: "header-crc-18"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate ILM CRC 0."
+      -
+        region: "header-crc-1c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-3c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-4c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate CtrlRAM CRC."
+      -
+        region: "header-crc-5c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate MP CtrlRAM CRC."
+      -
+        region: "header-crc-fc"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this header CRC."
+    views:
+      -
+        id: "processor-image"
+        space: "output-image"
+        region: "flash-image"
+      -
+        id: "normal-ctrlram-output"
+        space: "output-image"
+        region: "normal-ctrlram"
+      -
+        id: "mp-ctrlram-output"
+        space: "output-image"
+        region: "mp-ctrlram"
+      -
+        id: "vn-ctrlram-output"
+        space: "output-image"
+        region: "vn-ctrlram-fw200"
+      -
+        id: "nf-ctrlram-output"
+        space: "output-image"
+        region: "nf-ctrlram"
+      -
+        id: "fw-config-backup-output"
+        space: "output-image"
+        region: "fw-config-backup"
+      -
+        id: "header-copy-output"
+        space: "output-image"
+        region: "header-copy"
+      -
+        id: "header-crc-18-output"
+        space: "output-image"
+        region: "header-crc-18"
+      -
+        id: "header-crc-1c-output"
+        space: "output-image"
+        region: "header-crc-1c"
+      -
+        id: "header-crc-3c-output"
+        space: "output-image"
+        region: "header-crc-3c"
+      -
+        id: "header-crc-4c-output"
+        space: "output-image"
+        region: "header-crc-4c"
+      -
+        id: "header-crc-5c-output"
+        space: "output-image"
+        region: "header-crc-5c"
+      -
+        id: "header-crc-fc-output"
+        space: "output-image"
+        region: "header-crc-fc"
+    extends: "nt51926-ctrlram-replace-fw141-runtime-single"
+  -
+    id: "nt51926-ctrlram-replace-fw141-cascade"
+    inputs:
+      -
+        slotId: "reference-base"
+        role: "reference-base"
+        artifactClass: "reference-image"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slotId: "normal-ctrlram-input"
+        role: "normal-ctrlram"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-bytes"
+            bytes: 11264
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51926-common-fw141-postbuild"
+      -
+        slotId: "diff-ctrlram-input"
+        role: "diff-ctrlram"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-bytes"
+            bytes: 10240
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51926-common-fw141-postbuild"
+      -
+        slotId: "mp-ctrlram-input"
+        role: "mp-ctrlram"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-bytes"
+            bytes: 9216
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51926-common-fw141-postbuild"
+      -
+        slotId: "vn-ctrlram-input"
+        role: "vn-ctrlram"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-bytes"
+            bytes: 5728
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51926-common-fw141-postbuild"
+      -
+        slotId: "nf-ctrlram-input"
+        role: "nf-ctrlram"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-bytes"
+            bytes: 11728
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51926-common-fw141-postbuild"
+    bindings:
+      -
+        space: "reference-base"
+        input: "reference-base"
+        policy: "singleton"
+      -
+        space: "normal-ctrlram-input"
+        input: "normal-ctrlram-input"
+        policy: "singleton"
+      -
+        space: "diff-ctrlram-input"
+        input: "diff-ctrlram-input"
+        policy: "singleton"
+      -
+        space: "mp-ctrlram-input"
+        input: "mp-ctrlram-input"
+        policy: "singleton"
+      -
+        space: "vn-ctrlram-input"
+        input: "vn-ctrlram-input"
+        policy: "singleton"
+      -
+        space: "nf-ctrlram-input"
+        input: "nf-ctrlram-input"
+        policy: "singleton"
+    access:
+      -
+        region: "normal-ctrlram"
+        access: "explicit-range"
+        reason: "The declared 0x2C00-byte region is a maximum; the immutable replacement may populate only its available prefix."
+      -
+        region: "diff-ctrlram"
+        access: "explicit-range"
+        reason: "The declared 0x2800-byte region is a maximum; the immutable replacement may populate only its available prefix."
+      -
+        region: "mp-ctrlram"
+        access: "explicit-range"
+        reason: "The declared 0x2400-byte region is a maximum; the immutable replacement may populate only its available prefix."
+      -
+        region: "vn-ctrlram-fw141"
+        access: "explicit-range"
+        reason: "The declared 0x1660-byte region is a maximum; the immutable replacement may populate only its available prefix."
+      -
+        region: "nf-ctrlram"
+        access: "explicit-range"
+        reason: "The declared 0x2DD0-byte region is a maximum; the immutable replacement may populate only its available prefix."
+      -
+        region: "fw-config-backup"
+        access: "explicit-range"
+        reason: "Combiner copies the reviewed firmware-config source block to the backup target; it is not user authoring authority."
+      -
+        region: "header-copy"
+        access: "explicit-range"
+        reason: "Combiner owns the reviewed header copy and final header CRC refresh target."
+      -
+        region: "header-crc-18"
+        access: "explicit-range"
+        reason: "Only the declared Legacy Combiner processor may recalculate ILM CRC 0."
+      -
+        region: "header-crc-1c"
+        access: "explicit-range"
+        reason: "Combiner recalculates this reviewed source header integrity field."
+      -
+        region: "header-crc-3c"
+        access: "explicit-range"
+        reason: "Combiner recalculates this reviewed source header integrity field."
+      -
+        region: "header-crc-4c"
+        access: "explicit-range"
+        reason: "Only the declared Legacy Combiner processor may recalculate CtrlRAM CRC."
+      -
+        region: "header-crc-5c"
+        access: "explicit-range"
+        reason: "Only the declared Legacy Combiner processor may recalculate MP CtrlRAM CRC."
+      -
+        region: "header-crc-fc"
+        access: "explicit-range"
+        reason: "Combiner recalculates this reviewed source header integrity field."
+    views:
+      -
+        id: "reference-tp-work-image"
+        space: "reference-base"
+        region: "flash-image"
+      -
+        id: "output-tp-work-image"
+        space: "output-image"
+        region: "flash-image"
+      -
+        id: "normal-ctrlram-source"
+        space: "normal-ctrlram-input"
+        start: "0x0"
+        end: "0x2C00"
+      -
+        id: "diff-ctrlram-source"
+        space: "diff-ctrlram-input"
+        start: "0x0"
+        end: "0x2800"
+      -
+        id: "mp-ctrlram-source"
+        space: "mp-ctrlram-input"
+        start: "0x0"
+        end: "0x2400"
+      -
+        id: "vn-ctrlram-source"
+        space: "vn-ctrlram-input"
+        start: "0x0"
+        end: "0x1660"
+      -
+        id: "nf-ctrlram-source"
+        space: "nf-ctrlram-input"
+        start: "0x0"
+        end: "0x2DD0"
+      -
+        id: "normal-ctrlram-output"
+        space: "output-image"
+        region: "normal-ctrlram"
+      -
+        id: "diff-ctrlram-output"
+        space: "output-image"
+        region: "diff-ctrlram"
+      -
+        id: "mp-ctrlram-output"
+        space: "output-image"
+        region: "mp-ctrlram"
+      -
+        id: "vn-ctrlram-output"
+        space: "output-image"
+        region: "vn-ctrlram-fw141"
+      -
+        id: "nf-ctrlram-output"
+        space: "output-image"
+        region: "nf-ctrlram"
+      -
+        id: "fw-config-backup-output"
+        space: "output-image"
+        region: "fw-config-backup"
+      -
+        id: "header-copy-output"
+        space: "output-image"
+        region: "header-copy"
+      -
+        id: "header-crc-18-output"
+        space: "output-image"
+        region: "header-crc-18"
+      -
+        id: "header-crc-1c-output"
+        space: "output-image"
+        region: "header-crc-1c"
+      -
+        id: "header-crc-3c-output"
+        space: "output-image"
+        region: "header-crc-3c"
+      -
+        id: "header-crc-4c-output"
+        space: "output-image"
+        region: "header-crc-4c"
+      -
+        id: "header-crc-5c-output"
+        space: "output-image"
+        region: "header-crc-5c"
+      -
+        id: "header-crc-fc-output"
+        space: "output-image"
+        region: "header-crc-fc"
+    extends: "nt51926-ctrlram-replace-fw141-runtime-single"
+  -
+    id: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+    access:
+      -
+        region: "normal-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x2C00 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "diff-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x2800 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "mp-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x2400 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "vn-ctrlram-fw141"
+        access: "explicit-range"
+        reason: "Copy at most 0x1660 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "nf-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x2DD0 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "fw-config-backup"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may refresh the firmware-config backup."
+      -
+        region: "header-copy"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may refresh the TP header copy."
+      -
+        region: "header-crc-18"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate ILM CRC 0."
+      -
+        region: "header-crc-1c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-3c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-4c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate CtrlRAM CRC."
+      -
+        region: "header-crc-5c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate MP CtrlRAM CRC."
+      -
+        region: "header-crc-fc"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this header CRC."
+    views:
+      -
+        id: "processor-image"
+        space: "output-image"
+        region: "flash-image"
+      -
+        id: "normal-ctrlram-output"
+        space: "output-image"
+        region: "normal-ctrlram"
+      -
+        id: "diff-ctrlram-output"
+        space: "output-image"
+        region: "diff-ctrlram"
+      -
+        id: "mp-ctrlram-output"
+        space: "output-image"
+        region: "mp-ctrlram"
+      -
+        id: "vn-ctrlram-output"
+        space: "output-image"
+        region: "vn-ctrlram-fw141"
+      -
+        id: "nf-ctrlram-output"
+        space: "output-image"
+        region: "nf-ctrlram"
+      -
+        id: "fw-config-backup-output"
+        space: "output-image"
+        region: "fw-config-backup"
+      -
+        id: "header-copy-output"
+        space: "output-image"
+        region: "header-copy"
+      -
+        id: "header-crc-18-output"
+        space: "output-image"
+        region: "header-crc-18"
+      -
+        id: "header-crc-1c-output"
+        space: "output-image"
+        region: "header-crc-1c"
+      -
+        id: "header-crc-3c-output"
+        space: "output-image"
+        region: "header-crc-3c"
+      -
+        id: "header-crc-4c-output"
+        space: "output-image"
+        region: "header-crc-4c"
+      -
+        id: "header-crc-5c-output"
+        space: "output-image"
+        region: "header-crc-5c"
+      -
+        id: "header-crc-fc-output"
+        space: "output-image"
+        region: "header-crc-fc"
+    extends: "nt51926-ctrlram-replace-fw141-runtime-single"
+  -
+    id: "nt51926-ctrlram-replace-fw200-runtime-cascade"
+    inputs:
+      -
+        slotId: "reference-base"
+        role: "reference-base"
+        artifactClass: "reference-image"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slotId: "ctrlram-source"
+        role: "ctrlram-source"
+        artifactClass: "ctrlram-replacement"
+        required: true
+        cardinality: "one-or-more"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "bounded"
+            minimumBytes: 1
+            maximumBytes: 2147483647
+          normalization:
+            kind: "truncate-ctrlram"
+            warningIssueCode: "CTRLRAM_SIZE_WARNING"
+            evidenceRef: "nt51926-fw200-cascade-owner-golden-20260718"
+    access:
+      -
+        region: "normal-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x2C00 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "diff-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x2800 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "mp-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x2400 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "vn-ctrlram-fw200"
+        access: "explicit-range"
+        reason: "Copy at most 0x149E bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "nf-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x2DD0 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "fw-config-backup"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may refresh the firmware-config backup."
+      -
+        region: "header-copy"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may refresh the TP header copy."
+      -
+        region: "header-crc-18"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate ILM CRC 0."
+      -
+        region: "header-crc-1c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-3c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this header CRC."
+      -
+        region: "header-crc-4c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate CtrlRAM CRC."
+      -
+        region: "header-crc-5c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate MP CtrlRAM CRC."
+      -
+        region: "header-crc-fc"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this header CRC."
+    views:
+      -
+        id: "processor-image"
+        space: "output-image"
+        region: "flash-image"
+      -
+        id: "normal-ctrlram-output"
+        space: "output-image"
+        region: "normal-ctrlram"
+      -
+        id: "diff-ctrlram-output"
+        space: "output-image"
+        region: "diff-ctrlram"
+      -
+        id: "mp-ctrlram-output"
+        space: "output-image"
+        region: "mp-ctrlram"
+      -
+        id: "vn-ctrlram-output"
+        space: "output-image"
+        region: "vn-ctrlram-fw200"
+      -
+        id: "nf-ctrlram-output"
+        space: "output-image"
+        region: "nf-ctrlram"
+      -
+        id: "fw-config-backup-output"
+        space: "output-image"
+        region: "fw-config-backup"
+      -
+        id: "header-copy-output"
+        space: "output-image"
+        region: "header-copy"
+      -
+        id: "header-crc-18-output"
+        space: "output-image"
+        region: "header-crc-18"
+      -
+        id: "header-crc-1c-output"
+        space: "output-image"
+        region: "header-crc-1c"
+      -
+        id: "header-crc-3c-output"
+        space: "output-image"
+        region: "header-crc-3c"
+      -
+        id: "header-crc-4c-output"
+        space: "output-image"
+        region: "header-crc-4c"
+      -
+        id: "header-crc-5c-output"
+        space: "output-image"
+        region: "header-crc-5c"
+      -
+        id: "header-crc-fc-output"
+        space: "output-image"
+        region: "header-crc-fc"
+    extends: "nt51926-ctrlram-replace-fw141-runtime-single"
+default-contract: "nt51926-ctrlram-replace-fw141-cascade"

@@ -50,6 +50,10 @@ internal static partial class IcFileTreeLoader
         ImmutableDictionary<string, IcInvocation> invocations = previous is null ||
             changed.Any(static path => path.StartsWith("tools/", StringComparison.Ordinal))
             ? BindInvocations(documents) : previous.Invocations;
+        foreach (IcRule rule in rules.Values)
+        {
+            CheckRuleContracts(rule);
+        }
         ImmutableDictionary<string, IcFacts>.Builder ics = (previous?.Ics ?? []).ToBuilder();
         foreach (string removed in ics.Keys.Where(path => !documents.ContainsKey(path)).ToArray())
         {
@@ -65,6 +69,7 @@ internal static partial class IcFileTreeLoader
 
             IcFacts facts = BindIc(path, document, documents);
             CheckLinks(facts, document, documents, rules, invocations);
+            CheckViewContracts(facts, rules);
             ics[path] = facts;
         }
 

@@ -19,12 +19,13 @@ internal sealed record IcContractProjection(
 
 internal static partial class IcContractProjector
 {
-    internal static IcContractProjection Project(IcRuleSelection selection, IcCompiledRulePlan compiled)
+    internal static IcContractProjection Project(IcRuleSelection selection, IcCompiledRulePlan compiled,
+        ImmutableArray<IcResolvedInput> resolvedInputs = default)
     {
         ArgumentNullException.ThrowIfNull(selection);
         ArgumentNullException.ThrowIfNull(compiled);
         List<IcFileError> missing = [];
-        IcFileResult<CompiledInputContract> inputs = Capture(selection, () => ProjectInputs(selection, compiled));
+        IcFileResult<CompiledInputContract> inputs = Capture(selection, () => ProjectInputs(selection, compiled, resolvedInputs));
         IcFileResult<CompiledRegionAccessContract> access = Capture(selection, () => ProjectAccess(selection));
         IcFileResult<CompiledOutputNamingRequirement> naming = Capture(selection, () => ProjectNaming(selection, compiled));
         IcFileResult<FirmwareMapGeometry?> memory = Capture(selection, () => ProjectMemory(selection));
@@ -54,8 +55,13 @@ internal static partial class IcContractProjector
                 IcFileErrorCode.UnsupportedPlan, selection.Plan.Mark, "Context.Kind", selection.Plan.Kind));
     }
 
-    private static IcFileResult<CompiledInputContract> ProjectInputs(IcRuleSelection selection, IcCompiledRulePlan compiled)
+    private static IcFileResult<CompiledInputContract> ProjectInputs(IcRuleSelection selection, IcCompiledRulePlan compiled,
+        ImmutableArray<IcResolvedInput> resolvedInputs)
     {
+        if (selection.Contract is { } contract)
+        {
+            return ProjectDeclaredInputs(selection, compiled, contract, resolvedInputs);
+        }
         // General's neutral lowering owner already declares role, extension,
         // normalization and cardinality. Fixed IC inputs do not declare all of
         // those facts, so they cannot yet construct a complete Domain contract.
@@ -92,27 +98,12 @@ internal static partial class IcContractProjector
 
     private static IcFileResult<CompiledRegionAccessContract> ProjectAccess(IcRuleSelection selection)
     {
-        return selection.Plan.Kind == ExperienceIds.GeneralMerge
+        return selection.Contract is { } contract
+            ? ProjectDeclaredAccess(selection, contract)
+            : selection.Plan.Kind == ExperienceIds.GeneralMerge
             ? new IcFileResult<CompiledRegionAccessContract>.Success(new CompiledRegionAccessContract([], []))
             : Missing<CompiledRegionAccessContract>(selection, "RegionAccessContract.Requirements",
                 "IC access declarations lack profile reasons, allowed subregions and logical view identities");
-    }
-
-    private static IcFileResult<CompiledOutputNamingRequirement> ProjectNaming(IcRuleSelection selection, IcCompiledRulePlan compiled)
-    {
-        if (compiled.Naming != selection.Naming)
-        {
-            return new IcFileResult<CompiledOutputNamingRequirement>.Failure(new IcFileError(
-                IcFileErrorCode.InvalidCompilation, selection.Plan.Mark, "OutputNamingRequirement", "compiled naming differs from selection"));
-        }
-        // No second renderer: Domain alone selects and validates the renderer.
-        // Dynamic token declarations cannot silently become legacy unspecified
-        // sources, particularly run-date-local versus the product UTC date.
-        return selection.Naming.Template.Contains('{') || !selection.Naming.Tokens.IsEmpty
-            ? Missing<CompiledOutputNamingRequirement>(selection, "OutputNamingRequirement.TokenRequirements",
-                "typed token source, metadata binding and date authority require explicit reconciliation")
-            : new IcFileResult<CompiledOutputNamingRequirement>.Success(new CompiledOutputNamingRequirement(
-                selection.Naming.Template, !selection.Naming.Locked, CompiledOutputInvalidCharacterPolicy.Reject, []));
     }
 
     private static IcFileResult<T> Capture<T>(IcRuleSelection selection, Func<IcFileResult<T>> project)

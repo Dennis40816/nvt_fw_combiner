@@ -102,14 +102,15 @@ internal static class IcContractStructuralComparer
 public sealed partial class IcRuleRouteComparisonTests
 {
     private static IcContractProjectionComparisonResult CompareContractProjection(
-        CompiledComposition existing, IcRuleSelection selection, IcCompiledRulePlan compiled)
+        CompiledComposition existing, IcRuleSelection selection, IcCompiledRulePlan compiled,
+        ImmutableArray<IcResolvedInput> inputs)
     {
         // The product result is exclusively the expected side of comparison.
-        IcContractProjection projection = IcContractProjector.Project(selection, compiled);
+        IcContractProjection projection = IcContractProjector.Project(selection, compiled, inputs);
         List<PlanDifference> differences = [];
         CompareProjected("InputContract", existing.V2Details.InputContract, projection.InputContract, differences);
         CompareProjected("RegionAccessContract", existing.V2Details.RegionAccessContract, projection.RegionAccessContract, differences);
-        CompareProjected("OutputNamingRequirement", existing.V2Details.OutputNamingRequirement, projection.OutputNamingRequirement, differences);
+        CompareNamingProjection(existing.V2Details.OutputNamingRequirement, selection, projection.OutputNamingRequirement, differences);
         CompareProjected("Context", existing.V2Details.Provenance.Context.ContractFacts, projection.Context, differences);
         FirmwareMapGeometry? expectedMemory =
             (existing.V2Details.Provenance.Context as MapBoundV2CompilationContext)?.ResolvedMap.ImageMap.Geometry;

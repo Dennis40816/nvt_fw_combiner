@@ -689,6 +689,7 @@ rules:
         layout: "nt51925-ctrlram-fw141-single-tp-work-192k"
         plan: "ctrlram-replace-for-nt51925-ctrlram-fw141-single-tp-work-192k"
         naming-ref: "nt51925-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51925-ctrlram-replace-fw141-runtime-single"
   -
     id: "nt51925-ctrlram-replace-fw141-runtime-single@nt51925-ctrlram-fw141-single-full-flash-256k"
     ic-refs: ["NT51925"]
@@ -717,6 +718,7 @@ rules:
         layout: "nt51925-ctrlram-fw141-single-full-flash-256k-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51925-ctrlram-fw141-single-tp-work-192k"
         naming-ref: "nt51925-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51925-ctrlram-replace-fw141-runtime-single"
   -
     id: "nt51925-ctrlram-replace-fw200-runtime-cascade@nt51925-ctrlram-fw200-cascade-tp-work-192k"
     ic-refs: ["NT51925"]
@@ -745,6 +747,7 @@ rules:
         layout: "nt51925-ctrlram-fw200-cascade-tp-work-192k"
         plan: "ctrlram-replace-for-nt51925-ctrlram-fw200-cascade-tp-work-192k"
         naming-ref: "nt51925-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51925-ctrlram-replace-fw200-runtime-cascade"
   -
     id: "nt51925-ctrlram-replace-fw200-runtime-cascade@nt51925-ctrlram-fw200-cascade-full-flash-256k"
     ic-refs: ["NT51925"]
@@ -773,6 +776,7 @@ rules:
         layout: "nt51925-ctrlram-fw200-cascade-full-flash-256k-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51925-ctrlram-fw200-cascade-tp-work-192k"
         naming-ref: "nt51925-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51925-ctrlram-replace-fw200-runtime-cascade"
   -
     id: "nt51925-ctrlram-replace-fw200-runtime-single@nt51925-ctrlram-fw200-single-tp-work-192k"
     ic-refs: ["NT51925"]
@@ -800,6 +804,7 @@ rules:
         layout: "nt51925-ctrlram-fw200-single-tp-work-192k"
         plan: "ctrlram-replace-for-nt51925-ctrlram-fw200-single-tp-work-192k"
         naming-ref: "nt51925-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51925-ctrlram-replace-fw200-runtime-single"
   -
     id: "nt51925-ctrlram-replace-fw200-runtime-single@nt51925-ctrlram-fw200-single-full-flash-256k"
     ic-refs: ["NT51925"]
@@ -827,6 +832,7 @@ rules:
         layout: "nt51925-ctrlram-fw200-single-full-flash-256k-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51925-ctrlram-fw200-single-tp-work-192k"
         naming-ref: "nt51925-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51925-ctrlram-replace-fw200-runtime-single"
   -
     id: "nt51925-standard-merge-gen-flash@nt51925-standard-merge-256k"
     ic-refs: ["NT51925"]
@@ -851,6 +857,7 @@ rules:
         layout: "nt51925-standard-merge-256k"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+    contract: "nt51925-standard-merge-gen-flash"
   -
     id: "nt51925-standard-merge-gen-flash@nt51925-standard-merge-fw2-256k"
     ic-refs: ["NT51925"]
@@ -874,6 +881,7 @@ rules:
         layout: "nt51925-standard-merge-fw2-256k"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+    contract: "nt51925-standard-merge-gen-flash"
   -
     id: "general-replace@nt51925-ctrlram-fw141-cascade-full-flash-256k"
     ic-refs: ["NT51925"]

@@ -38,7 +38,7 @@ internal static partial class IcRuleCompiler
 
     private static IcBank BankInstance(IcRuleSelection selection, string? id)
     {
-        IcBank[] banks = [.. selection.Layout.Banks.Where(bank => bank.Id == id)];
+        IcBank[] banks = [.. selection.Layout.Banks.Where(bank => bank.InstanceId == id)];
         return banks is not [IcBank bank] || !selection.Layout.Regions.TryGetValue(bank.Id, out IcRegion? region)
             ? throw BankError(selection, IcFileErrorCode.MissingFact, id ?? "transform.addend-source")
             : region.Origin == "map" && region.Range.Start == bank.Start

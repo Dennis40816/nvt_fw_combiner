@@ -7,8 +7,41 @@ naming:
   -
     template: "NT{ic}_FlashCode_A_{dp-a}{tp-a}_B_{dp-b}{tp-b}_{date}.bin"
     locked: false
-    tokens: []
+    tokens:
+      -
+        id: "date"
+        fact: "run-date-local"
+        source-kind: "unspecified"
+        missing: "reject"
+      -
+        id: "dp-a"
+        fact: "unspecified"
+        missing:
+          text: "Dxxxx"
+      -
+        id: "dp-b"
+        fact: "unspecified"
+        missing:
+          text: "Dxxxx"
+      -
+        id: "ic"
+        fact: "compiled-ic"
+        source-kind: "unspecified"
+        missing: "reject"
+      -
+        id: "tp-a"
+        fact: "unspecified"
+        missing:
+          text: "Txxxx"
+      -
+        id: "tp-b"
+        fact: "unspecified"
+        missing:
+          text: "Txxxx"
     id: "nt51950-ab-merge"
+    rule-id: null
+    artifact-type: "unspecified"
+    invalid-characters: "reject"
 plans:
   -
     id: "ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks"
@@ -79,6 +112,10 @@ plans:
           region: "slice-steps-relocate-tpb-diff-for-b-bank-to-tp-b-work"
         addend: 524288
         encoding: "u32le"
+        addend-source:
+          kind: "region-instance-delta"
+          source-region-instance: "a-tp-placement"
+          target-region-instance: "b-tp-placement"
       -
         kind: "copy"
         id: "overlay-tpb-into-output"
@@ -144,6 +181,7 @@ plans:
           space: "output-image"
           region: "slice-steps-import-postbuild-b-crc-to-output-image"
     post: []
+    require-addend-source: true
   -
     id: "ab-merge-for-nt51950-ab-desay-single-1024k"
     kind: "ab-merge"
@@ -209,6 +247,10 @@ plans:
           region: "slice-steps-relocate-tpb-diff-for-b-bank-to-tp-b-work"
         addend: 262144
         encoding: "u32le"
+        addend-source:
+          kind: "region-instance-delta"
+          source-region-instance: "a-tp-placement"
+          target-region-instance: "b-tp-placement"
       -
         kind: "copy"
         id: "overlay-tpb-into-output"
@@ -274,6 +316,7 @@ plans:
           space: "output-image"
           region: "slice-steps-import-postbuild-b-crc-to-output-image"
     post: []
+    require-addend-source: true
   -
     id: "ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks"
     kind: "ab-merge"
@@ -343,6 +386,10 @@ plans:
           region: "slice-steps-relocate-tpb-diff-for-b-bank-to-tp-b-work"
         addend: 262144
         encoding: "u32le"
+        addend-source:
+          kind: "region-instance-delta"
+          source-region-instance: "a-tp-placement"
+          target-region-instance: "b-tp-placement"
       -
         kind: "copy"
         id: "overlay-tpb-into-output"
@@ -408,3 +455,174 @@ plans:
           space: "output-image"
           region: "slice-steps-import-postbuild-b-crc-to-output-image"
     post: []
+    require-addend-source: true
+contracts:
+  -
+    id: "nt51950-ab-merge"
+    inputs:
+      -
+        slotId: "dp-ab-input"
+        role: "dp-ab"
+        artifactClass: "dp-firmware"
+        required: false
+        cardinality: "zero-or-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slotId: "tp-a-input"
+        role: "tp-a"
+        artifactClass: "tp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+      -
+        slotId: "tp-b-input"
+        role: "tp-b"
+        artifactClass: "tp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+    bindings:
+      -
+        space: "dp-ab-input"
+        input: "dp-ab-input"
+        policy: "singleton"
+      -
+        space: "tp-a-input"
+        input: "tp-a-input"
+        policy: "singleton"
+      -
+        space: "tp-b-input"
+        input: "tp-b-input"
+        policy: "singleton"
+    groups:
+      -
+        id: "dp-selection"
+        inputs: ["dp-ab-input"]
+        min: 0
+        max: 1
+        applicable: ["dp-ab-input"]
+    access:
+      -
+        region: "ab-image"
+        access: "explicit-range"
+        reason: "Seed the exact topology-resolved DP AB container before TP overlays."
+      -
+        region: "a-bank"
+        access: "explicit-range"
+        reason: "Read the completed output A bank into the private Combiner transport image."
+      -
+        region: "b-bank"
+        access: "explicit-range"
+        reason: "Read the completed output B bank into the private Combiner transport image."
+      -
+        region: "a-tp-code"
+        access: "explicit-range"
+        reason: "Overlay the exact immutable TPA native section at the declared A placement."
+      -
+        region: "b-tp-code"
+        access: "explicit-range"
+        reason: "Overlay the exact relocated TPB native section and import only its three exact verified postbuild slices."
+    views:
+      -
+        id: "dp-ab-source"
+        space: "dp-ab-input"
+        region: "ab-image"
+      -
+        id: "dp-ab-output"
+        space: "output-image"
+        region: "ab-image"
+      -
+        id: "a-tp-code-output"
+        space: "output-image"
+        region: "a-tp-code"
+      -
+        id: "b-tp-code-output"
+        space: "output-image"
+        region: "b-tp-code"
+      -
+        id: "a-bank-output"
+        space: "output-image"
+        region: "a-bank"
+      -
+        id: "b-bank-output"
+        space: "output-image"
+        region: "b-bank"
+      -
+        id: "b-header-ilm-output"
+        space: "output-image"
+        region: "b-tp-code"
+        offset: "0x100"
+        length: "0x4"
+      -
+        id: "b-header-dlm-output"
+        space: "output-image"
+        region: "b-tp-code"
+        offset: "0x110"
+        length: "0x4"
+      -
+        id: "b-header-crc-output"
+        space: "output-image"
+        region: "b-tp-code"
+        offset: "0x130"
+        length: "0x4"
+  -
+    id: "nt51950-ab-merge-cascade"
+    views:
+      -
+        id: "dp-ab-source"
+        space: "dp-ab-input"
+        region: "ab-image"
+      -
+        id: "dp-ab-output"
+        space: "output-image"
+        region: "ab-image"
+      -
+        id: "a-tp-code-output"
+        space: "output-image"
+        region: "a-tp-code"
+      -
+        id: "b-tp-code-output"
+        space: "output-image"
+        region: "b-tp-code"
+      -
+        id: "a-bank-output"
+        space: "output-image"
+        region: "a-bank"
+      -
+        id: "b-bank-output"
+        space: "output-image"
+        region: "b-bank"
+      -
+        id: "b-header-ilm-output"
+        space: "output-image"
+        region: "b-tp-code"
+        offset: "0x100"
+        length: "0x4"
+      -
+        id: "b-header-dlm-output"
+        space: "output-image"
+        region: "b-tp-code"
+        offset: "0x110"
+        length: "0x4"
+      -
+        id: "b-header-crc-output"
+        space: "output-image"
+        region: "b-tp-code"
+        offset: "0x130"
+        length: "0x4"
+    extends: "nt51950-ab-merge"

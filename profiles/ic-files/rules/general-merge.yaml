@@ -14,6 +14,9 @@ naming:
         formatter: "lowercase"
         missing: "reject"
     id: "logical-output"
+    rule-id: null
+    artifact-type: "unspecified"
+    invalid-characters: "reject"
 plans:
   -
     id: "general-merge-for-logical-output"
@@ -41,3 +44,29 @@ plans:
     pre: []
     steps: []
     post: []
+contracts:
+  -
+    id: "nt51917-general-merge-logical-candidate"
+    inputs:
+      -
+        slotId: "source"
+        role: "source"
+        artifactClass: "auxiliary"
+        required: true
+        cardinality: "one-or-more"
+        acceptedExtensions: [".bin"]
+        acceptance:
+          lengthRule:
+            kind: "bounded"
+            minimumBytes: 1
+            maximumBytes: 2147483647
+          normalization:
+            kind: "none"
+    bindings:
+      -
+        space: "source-template"
+        input: "source"
+        policy: "per-binding"
+    groups: []
+    access: []
+    views: []
