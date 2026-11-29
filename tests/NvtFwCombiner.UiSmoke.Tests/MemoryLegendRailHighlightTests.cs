@@ -29,6 +29,9 @@ public sealed class MemoryLegendRailHighlightTests
             Button row = host.RowFor(segment);
             Border highlight = Assert.Single(row.GetVisualDescendants().OfType<Border>(),
                 static border => border.Classes.Contains("outputLayoutRow"));
+            // The panel sits below the inputs, so the pointer needs the slice scrolled into view.
+            slice.BringIntoView();
+            host.Render();
             host.Window.MouseMove(host.Bounds(slice).Center, RawInputModifiers.None);
             host.Render();
             Assert.Contains("active", highlight.Classes);

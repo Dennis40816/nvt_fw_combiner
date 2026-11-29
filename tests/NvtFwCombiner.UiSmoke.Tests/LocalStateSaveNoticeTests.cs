@@ -401,15 +401,16 @@ public sealed class LocalStateSaveNoticeTests
             Border host = window.FindControl<Border>(NoticeHostName)!;
             Button retry = window.FindControl<Button>(RetryButtonName)!;
             Rect strip = Bounds(host, window);
-            Rect content = Bounds(
-                Assert.Single(window.GetVisualDescendants().OfType<ScrollViewer>(),
-                    viewer => viewer.Classes.Contains("contentScrollSurface")),
-                window);
+            ContentControl page = window.FindControl<ContentControl>("MergePageHost")!;
+            Assert.True(page.IsEffectivelyVisible);
+            Rect content = Bounds(page, window);
+            Assert.True(content.Width > 0 && content.Height > 0);
             Assert.Equal(preloadHost.Margin, host.Margin);
             Assert.Equal(preloadHost.Padding, host.Padding);
             Assert.Equal(preloadHost.BorderThickness, host.BorderThickness);
             Assert.Equal(preloadHost.CornerRadius, host.CornerRadius);
-            Assert.Equal(content.Left + 28, strip.Left, tolerance: 1);
+            Assert.Equal(content.Left, strip.Left, tolerance: 1);
+            Assert.Equal(content.Right, strip.Right, tolerance: 1);
             Assert.Equal(window.Bounds.Width - 28, strip.Right, tolerance: 1);
             Assert.Equal(window.Bounds.Height - 12, strip.Bottom, tolerance: 1);
             Assert.True(content.Bottom <= strip.Top + 0.5, $"{content} overlaps {strip}");
@@ -559,7 +560,8 @@ public sealed class LocalStateSaveNoticeTests
             Border host = window.FindControl<Border>(NoticeHostName)!;
             Button retry = window.FindControl<Button>(RetryButtonName)!;
             Assert.True(host.IsEffectivelyVisible);
-            Assert.True(window.FindControl<StackPanel>("CompositionBuildActionRail")!.IsEffectivelyVisible);
+            Assert.True(Assert.Single(window.GetVisualDescendants().OfType<Button>(),
+                control => control.Name == "MergeBuildButton").IsEffectivelyVisible);
             Assert.Equal(new Size(width, height), window.Bounds.Size);
 
             window.MouseMove(new Point(4, 4), RawInputModifiers.None);
@@ -989,11 +991,12 @@ public sealed class LocalStateSaveNoticeTests
             Assert.False(tipBounds.Intersects(ink), $"The Retry tooltip {tipBounds} covers '{text.Text}' at {ink}.");
         }
 
-        StackPanel rail = window.FindControl<StackPanel>("CompositionBuildActionRail")!;
-        if (rail.IsEffectivelyVisible)
+        Control[] outputActions = [.. window.GetVisualDescendants().OfType<Control>().Where(control =>
+            control.IsEffectivelyVisible && (control.Name is "CompositionBuildActionRail" or "MergeOutputActionPanel"))];
+        foreach (Control action in outputActions)
         {
-            Rect railBounds = Bounds(rail, window);
-            Assert.False(tipBounds.Intersects(railBounds), $"The Retry tooltip {tipBounds} covers the rail {railBounds}.");
+            Rect actionBounds = Bounds(action, window);
+            Assert.False(tipBounds.Intersects(actionBounds), $"The Retry tooltip {tipBounds} covers output actions {actionBounds}.");
         }
 
         return tip;
