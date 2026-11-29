@@ -392,7 +392,7 @@
         <Grid IsVisible="{Binding IsMergeVisible}">
           <ContentControl
               x:Name="MergeInspectionStatusCard"
-              Width="310"
+              Width="334"
               Padding="12,10"
               Focusable="True"
               KeyboardNavigation.IsTabStop="False"
@@ -403,7 +403,7 @@
               IsVisible="{Binding Merge.Inspection.Loading.IsExpanded}" />
           <Button
               x:Name="MergeInspectionCollapseButton"
-              Margin="12,10"
+              Margin="26,22"
               HorizontalAlignment="Left"
               VerticalAlignment="Bottom"
               Classes="semanticAction secondary"
@@ -428,7 +428,7 @@
         <Grid IsVisible="{Binding IsReplaceVisible}">
           <ContentControl
               x:Name="ReplaceInspectionStatusCard"
-              Width="310"
+              Width="334"
               Padding="12,10"
               Focusable="True"
               KeyboardNavigation.IsTabStop="False"
@@ -439,7 +439,7 @@
               IsVisible="{Binding Replace.Inspection.Loading.IsExpanded}" />
           <Button
               x:Name="ReplaceInspectionCollapseButton"
-              Margin="12,10"
+              Margin="26,22"
               HorizontalAlignment="Left"
               VerticalAlignment="Bottom"
               Classes="semanticAction secondary"
