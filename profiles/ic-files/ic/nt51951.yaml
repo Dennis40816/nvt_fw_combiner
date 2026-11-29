@@ -10,9 +10,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x40000"
+        region-instance: "b-tp-placement"
     regions:
       -
         id: "a-bank"
@@ -308,9 +310,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions:
       -
         id: "slice-steps-overlay-tpb-into-output-to-output-image"
@@ -840,9 +844,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -925,9 +931,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -1010,9 +1018,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -1091,9 +1101,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []

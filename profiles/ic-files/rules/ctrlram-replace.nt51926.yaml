@@ -32,6 +32,7 @@ plans:
       -
         kind: "integrity"
         id: "run-nt51926-fw141-cascade-combiner"
+        overlap: "reject"
         run: "nt51926-fw141-cascade-combiner-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade"
     post: []
   -

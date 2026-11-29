@@ -405,6 +405,9 @@
           "items": {
             "$ref": "#/$defs/step"
           }
+        },
+        "require-addend-source": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -715,6 +718,28 @@
             "encoding": {
               "type": "string",
               "minLength": 1
+            },
+            "addend-source": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "region-instance-delta"
+                },
+                "source-region-instance": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "target-region-instance": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "kind",
+                "source-region-instance",
+                "target-region-instance"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [

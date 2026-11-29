@@ -627,6 +627,10 @@
               "start": {
                 "type": "string",
                 "pattern": "^0x[0-9A-Fa-f]+$"
+              },
+              "region-instance": {
+                "type": "string",
+                "minLength": 1
               }
             },
             "required": [

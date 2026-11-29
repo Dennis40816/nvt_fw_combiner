@@ -44,7 +44,14 @@ internal sealed record IcCheck(
     string Id, IcAddressedRange StoredAt, ImmutableArray<IcAddressedRange> Covers,
     bool CoverageUnknown, string Algorithm, string? Reason);
 
-internal sealed record IcBank(string Id, long Start);
+internal sealed record IcBank(string Id, long Start)
+{
+    // The map region instance that owns the relocation of this bank, when it
+    // is not the bank region itself. Its base is the bank start.
+    internal string? RegionInstance { get; init; }
+
+    internal string InstanceId => RegionInstance ?? Id;
+}
 
 internal sealed record IcBankProcessing(
     string Bank, string RuleId, ImmutableArray<IcAddressRebase> AddressRebases, string? Finalize);
@@ -142,7 +149,10 @@ internal sealed record IcRulePlan(
     ImmutableArray<IcStep> Pre,
     ImmutableArray<IcStep> Steps,
     ImmutableArray<IcStep> Post,
-    SourceMark Mark);
+    SourceMark Mark)
+{
+    internal bool RequireAddendSource { get; init; }
+}
 
 internal sealed record IcSetting(
     string Id, string Type, IcFactValue? Default, ImmutableArray<string> Values,
@@ -171,6 +181,7 @@ internal sealed record IcStep(
     internal string? Scalar { get; init; }
     internal string? Encoding { get; init; }
     internal long? Addend { get; init; }
+    internal ScalarTransformAddendSource? AddendSource { get; init; }
     internal string? Run { get; init; }
     internal IcInitial? Initial { get; init; }
     internal ImmutableArray<string> FromFields { get; init; } = [];
@@ -214,7 +225,10 @@ internal sealed record IcExternalInvocation(
     ImmutableArray<IcStep> Pre, ImmutableArray<IcToolCommand> Commands,
     ImmutableArray<IcToolArtifact> Artifacts,
     IcPlacement? Placement,
-    IcToolMetadata Tool) : IcInvocation(Id);
+    IcToolMetadata Tool) : IcInvocation(Id)
+{
+    internal ImmutableArray<(IcEndpoint From, IcEndpoint To)> StagedSources { get; init; } = [];
+}
 
 internal sealed record IcPlacement(
     string Marker, IcEndpoint Within, long Length,

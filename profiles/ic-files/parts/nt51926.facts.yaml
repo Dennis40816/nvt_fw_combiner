@@ -1669,3 +1669,25 @@ fact-sets:
         covers: "unknown"
         algorithm: "unknown"
         reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."
+  -
+    id: "nt51926-general-replace-full-flash-tail"
+    regions:
+      -
+        id: "general-replace-full-flash-unmapped-gap"
+        space: "flash"
+        start: "0x3C000"
+        end: "0x3E000"
+        kind: "unmapped"
+        owner: "unknown"
+        access: "hidden"
+        origin: "map"
+      -
+        id: "general-replace-full-flash-dp-code"
+        space: "flash"
+        start: "0x3E000"
+        end: "0x40000"
+        kind: "code"
+        owner: "dp"
+        access: "explicit"
+        align: 1
+        origin: "map"

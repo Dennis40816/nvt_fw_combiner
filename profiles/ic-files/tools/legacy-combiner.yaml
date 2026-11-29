@@ -1997,52 +1997,7 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51926-fw141-cascade-combiner-may-write-header-crc-fc-output-image"
-    pre:
-      -
-        kind: "copy"
-        overlap: "replace-existing"
-        from:
-          space: "normal-ctrlram-input"
-          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-normal-ctrlram-input-from-normal-ctrlram-input"
-        to:
-          space: "output-image"
-          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-normal-ctrlram-input-to-output-image"
-      -
-        kind: "copy"
-        overlap: "replace-existing"
-        from:
-          space: "diff-ctrlram-input"
-          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-diff-ctrlram-input-from-diff-ctrlram-input"
-        to:
-          space: "output-image"
-          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-diff-ctrlram-input-to-output-image"
-      -
-        kind: "copy"
-        overlap: "replace-existing"
-        from:
-          space: "mp-ctrlram-input"
-          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-mp-ctrlram-input-from-mp-ctrlram-input"
-        to:
-          space: "output-image"
-          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-mp-ctrlram-input-to-output-image"
-      -
-        kind: "copy"
-        overlap: "replace-existing"
-        from:
-          space: "vn-ctrlram-input"
-          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-vn-ctrlram-input-from-vn-ctrlram-input"
-        to:
-          space: "output-image"
-          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-vn-ctrlram-input-to-output-image"
-      -
-        kind: "copy"
-        overlap: "replace-existing"
-        from:
-          space: "nf-ctrlram-input"
-          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-nf-ctrlram-input-from-nf-ctrlram-input"
-        to:
-          space: "output-image"
-          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-nf-ctrlram-input-to-output-image"
+    pre: []
     commands:
       -
         id: "nt51926-fw141-cascade-merge-crc"
@@ -2137,6 +2092,42 @@ invocations:
           family: "family-normal-mode"
           mode: "mode-crc-enable"
     artifacts: []
+    staged-sources:
+      -
+        from:
+          space: "normal-ctrlram-input"
+          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-normal-ctrlram-input-from-normal-ctrlram-input"
+        to:
+          space: "output-image"
+          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-normal-ctrlram-input-to-output-image"
+      -
+        from:
+          space: "diff-ctrlram-input"
+          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-diff-ctrlram-input-from-diff-ctrlram-input"
+        to:
+          space: "output-image"
+          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-diff-ctrlram-input-to-output-image"
+      -
+        from:
+          space: "mp-ctrlram-input"
+          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-mp-ctrlram-input-from-mp-ctrlram-input"
+        to:
+          space: "output-image"
+          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-mp-ctrlram-input-to-output-image"
+      -
+        from:
+          space: "vn-ctrlram-input"
+          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-vn-ctrlram-input-from-vn-ctrlram-input"
+        to:
+          space: "output-image"
+          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-vn-ctrlram-input-to-output-image"
+      -
+        from:
+          space: "nf-ctrlram-input"
+          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-nf-ctrlram-input-from-nf-ctrlram-input"
+        to:
+          space: "output-image"
+          region: "slice-invocation-nt51926-fw141-cascade-combiner-pre-copy-nf-ctrlram-input-to-output-image"
   -
     id: "nt51926-fw141-runtime-combiner-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
     kind: "legacy-combiner-v1"
