@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Metadata;
 
@@ -106,7 +107,14 @@ public static class ActiveSessionBuildBlockerResolver
                     status.SlotId,
                     status.SelectionReadiness.Reason ??
                         "Correct the selected input before continuing.",
-                    CapabilityReadinessNextAction.CorrectInput)));
+                    CapabilityReadinessNextAction.CorrectInput)
+                {
+                    Cause = status.InspectionIssueCode is { } code
+                        ? new CompositionIssueCauseRef(CompositionIssueSource.Input, code, status.SlotId)
+                        : status.SelectionReadiness.IssueCode is { } prerequisiteCode
+                            ? new CompositionIssueCauseRef(CompositionIssueSource.Input, prerequisiteCode, status.SlotId)
+                            : null,
+                }));
         }
 
         foreach (AuthoringInputSlotStatus status in session.InputSlotStatuses

@@ -69,6 +69,17 @@ public sealed record ActionableSystemDiagnostic(
 {
     /// <summary>Typed corrective action accompanying the existing operator-safe remedy text.</summary>
     public SystemDiagnosticNextAction NextAction { get; init; }
+
+    /// <summary>Optional advisory scope. Blocking diagnostics retain their existing global applicability.</summary>
+    public string? WorkflowId { get; init; }
+
+    /// <summary>Preserves global Build blockers while allowing non-blocking advisories to name their workflow.</summary>
+    public bool AppliesToWorkflow(string workflowId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(workflowId);
+        return Severity == SystemDiagnosticSeverity.Blocking || WorkflowId is null ||
+            StringComparer.Ordinal.Equals(WorkflowId, workflowId);
+    }
 }
 
 /// <summary>Non-sensitive facts about the current managed process.</summary>

@@ -1,4 +1,8 @@
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
@@ -6,6 +10,146 @@ namespace NvtFwCombiner.Application.Tests;
 
 public sealed partial class CompositionRunServiceTests
 {
+    /// <summary>Distinct owner rule/range identities survive the real input-load and naming transport.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public async Task SameCodeInputFindingsRetainTheirOperationRangeAndDetailPairs(int secondStart)
+    {
+        CompiledValidationRequirement[] validations =
+        [
+            CompiledValidationRequirements.RejectUniformInputRanges("first-rule", CompiledValidationSeverity.Warning,
+                "input.uniform-placeholder", "input", [new ByteRange(0, 2)]),
+            CompiledValidationRequirements.RejectUniformInputRanges("second-rule", CompiledValidationSeverity.Warning,
+                "input.uniform-placeholder", "input", [new ByteRange(secondStart, 2)]),
+        ];
+        CompositionRunRequest request = CreateUniformInputValidationRequest(CompiledValidationSeverity.Warning,
+            validations: validations);
+        byte[] bytes = [0xFF, 0xFF, 0x00, 0x00];
+        CompositionRunService service = new(new FakeArtifactReader(new Dictionary<string, byte[]>
+        {
+            ["uniform-artifact"] = bytes,
+        }), new FakeClock([FirstTimestamp]));
+        CompiledInputArtifactInspectionResult inspection = CompiledInputArtifactInspectionService.Inspect(
+            request.CompiledComposition, "input", bytes);
+        CapabilityRouteIdentity route = new("NT-SYNTHETIC", ExperienceIds.GeneralMerge, "none", "uniform-input");
+        ResolutionToken token = new("synthetic-publication");
+        AuthoringRevision revision = new(1);
+        AuthoringInputSlotStatus slot = new(route, token, revision, request.CompiledComposition.CompilationFingerprint,
+            request.CompiledComposition.CompilationFingerprint,
+            new InputSelectionMemberReadiness("input-slot", true, ResolvedChildReadiness.Ready, true, null, null),
+            "input", AuthoringSlotLifecycle.Warning, null, inspection);
+        CompositionIssueSnapshotIdentity identity = new(route.WorkflowId, route.RouteId, revision, token, CompositionIssueStage.Authoring);
+
+        CompositionOutputNamePreview naming = await service.ResolveOutputNameAsync(request, TestContext.Current.CancellationToken);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity,
+            new CapabilityActionAvailability([]), [slot], naming: naming);
+
+        CompositionIssueLocation firstLocation = new("input", "input-slot", operationId: "first-rule", sourceRange: new ByteRange(0, 2));
+        CompositionIssueLocation secondLocation = new("input", "input-slot", operationId: "second-rule", sourceRange: new ByteRange(secondStart, 2));
+        CompositionIssueCauseRef firstCause = new(CompositionIssueSource.Input, "input.uniform-placeholder", "input-slot", Location: firstLocation);
+        CompositionIssueCauseRef secondCause = firstCause with { Location = secondLocation };
+        Assert.Equal([firstCause, secondCause], snapshot.Occurrences.Select(static occurrence => occurrence.OccurrenceId.Cause));
+        Assert.Equal([firstLocation, secondLocation], snapshot.Occurrences.SelectMany(static occurrence => occurrence.Locations));
+        Assert.Equal(snapshot.Occurrences.Select(static occurrence => occurrence.OccurrenceId), Assert.Single(snapshot.Groups).Members);
+        Assert.Collection(snapshot.Occurrences.SelectMany(static occurrence => occurrence.References)
+                .Where(static reference => reference.Detail is CompositionIssueNamingDetail),
+            reference =>
+            {
+                Assert.Same(naming.Issues[0], Assert.IsType<CompositionIssueNamingDetail>(reference.Detail).Issue);
+                Assert.Equal([firstLocation], reference.Locations);
+            },
+            reference =>
+            {
+                Assert.Same(naming.Issues[1], Assert.IsType<CompositionIssueNamingDetail>(reference.Detail).Issue);
+                Assert.Equal([secondLocation], reference.Locations);
+            });
+        Assert.False(slot.BlocksBuild);
+        Assert.True(naming.CanUseAutomaticName);
+    }
+
+    /// <summary>Length and TP admission failures retain their slot cause even without range evidence.</summary>
+    [Theory]
+    [InlineData(false, CompositionIssueCodes.InputAddressSpaceLengthMismatch)]
+    [InlineData(true, "firmware-config.chip-count-unreadable")]
+    public async Task OutputNameInputErrorSharesTheInspectedOccurrence(bool tpAdmission, string issueCode)
+    {
+        CompiledInputArtifactClass artifactClass = tpAdmission ? CompiledInputArtifactClass.TpFirmware : CompiledInputArtifactClass.Auxiliary;
+        CompositionRunRequest request = CreateUniformInputValidationRequest(CompiledValidationSeverity.Warning, artifactClass);
+        byte[] bytes = tpAdmission ? [1, 2, 3, 4] : [1, 2, 3];
+        CompositionRunService service = new(new FakeArtifactReader(new Dictionary<string, byte[]>
+        {
+            ["uniform-artifact"] = bytes,
+        }), new FakeClock([FirstTimestamp]));
+        CompiledInputArtifactInspectionResult inspection = CompiledInputArtifactInspectionService.Inspect(request.CompiledComposition, "input", bytes);
+        CapabilityRouteIdentity route = new("NT-SYNTHETIC", ExperienceIds.GeneralMerge, "none", "uniform-input");
+        ResolutionToken token = new("synthetic-publication");
+        AuthoringRevision revision = new(1);
+        AuthoringInputSlotStatus slot = new(route, token, revision, request.CompiledComposition.CompilationFingerprint,
+            request.CompiledComposition.CompilationFingerprint,
+            new InputSelectionMemberReadiness("input-slot", true, ResolvedChildReadiness.Ready, true, null, null),
+            "input", AuthoringSlotLifecycle.Error, null, inspection);
+        CompositionIssueSnapshotIdentity identity = new(route.WorkflowId, route.RouteId, revision, token, CompositionIssueStage.Authoring);
+
+        CompositionOutputNamePreview naming = await service.ResolveOutputNameAsync(request, TestContext.Current.CancellationToken);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity, new CapabilityActionAvailability([]), [slot], naming: naming);
+
+        CompositionIssue issue = Assert.Single(naming.Issues);
+        Assert.Equal(issueCode, issue.Code);
+        Assert.Equal(issueCode, inspection.IssueCode);
+        CompositionIssueLocation location = new("input", "input-slot", operationId: "input");
+        CompositionIssueCauseRef cause = new(CompositionIssueSource.Input, issueCode, "input-slot", Location: location);
+        CompositionIssueOccurrence[] expected = [new(new CompositionIssueOccurrenceId(identity, cause), CompositionIssueSeverity.Error,
+            [new CompositionIssueReference(new CompositionIssueCauseRef(CompositionIssueSource.Input, issueCode, "input-slot"),
+                CompositionIssueSeverity.Error, new CompositionIssueInputDetail(inspection, inspection.NextAction), [location]),
+                new CompositionIssueReference(new CompositionIssueCauseRef(CompositionIssueSource.OutputNaming, issueCode, "input"),
+                    CompositionIssueSeverity.Error, new CompositionIssueNamingDetail(issue), [location])],
+            new CompositionIssueSlotTarget("input-slot"))];
+        Assert.Equivalent(expected, snapshot.Occurrences, strict: true);
+        Assert.Equal([expected[0].OccurrenceId], Assert.Single(snapshot.Groups).Members);
+        Assert.Null(Assert.Single(snapshot.Occurrences).Locations[0].SourceRange);
+        Assert.True(slot.BlocksBuild);
+        Assert.False(naming.CanUseAutomaticName);
+    }
+
+    /// <summary>Real input-load warnings retain the same cause through automatic naming and slot inspection.</summary>
+    [Fact]
+    public async Task OutputNameInputWarningSharesTheInspectedOccurrence()
+    {
+        CompositionRunRequest request = CreateUniformInputValidationRequest(CompiledValidationSeverity.Warning);
+        byte[] bytes = [0xFF, 0xFF, 0x10, 0x20];
+        CompositionRunService service = new(new FakeArtifactReader(new Dictionary<string, byte[]>
+        {
+            ["uniform-artifact"] = bytes,
+        }), new FakeClock([FirstTimestamp]));
+        CompiledInputArtifactInspectionResult inspection = CompiledInputArtifactInspectionService.Inspect(request.CompiledComposition, "input", bytes);
+        CapabilityRouteIdentity route = new("NT-SYNTHETIC", ExperienceIds.GeneralMerge, "none", "uniform-input");
+        ResolutionToken token = new("synthetic-publication");
+        AuthoringRevision revision = new(1);
+        AuthoringInputSlotStatus slot = new(route, token, revision, request.CompiledComposition.CompilationFingerprint,
+            request.CompiledComposition.CompilationFingerprint,
+            new InputSelectionMemberReadiness("input-slot", true, ResolvedChildReadiness.Ready, true, null, null),
+            "input", AuthoringSlotLifecycle.Warning, null, inspection);
+        CompositionIssueSnapshotIdentity identity = new(route.WorkflowId, route.RouteId, revision, token, CompositionIssueStage.Authoring);
+
+        CompositionOutputNamePreview naming = await service.ResolveOutputNameAsync(request, TestContext.Current.CancellationToken);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity, new CapabilityActionAvailability([]), [slot], naming: naming);
+
+        CompositionIssue issue = Assert.Single(naming.Issues);
+        CompositionIssueLocation location = new("input", "input-slot", operationId: "reject-uniform-input", sourceRange: new ByteRange(0, 2));
+        CompositionIssueCauseRef cause = new(CompositionIssueSource.Input, "input.uniform-placeholder", "input-slot", Location: location);
+        CompositionIssueOccurrence[] expected = [new(new CompositionIssueOccurrenceId(identity, cause), CompositionIssueSeverity.Warning,
+            [new CompositionIssueReference(new CompositionIssueCauseRef(CompositionIssueSource.Input, "input.uniform-placeholder", "input-slot"),
+                CompositionIssueSeverity.Warning, new CompositionIssueInputDetail(inspection, inspection.NextAction), [location]),
+                new CompositionIssueReference(new CompositionIssueCauseRef(CompositionIssueSource.OutputNaming, "input.uniform-placeholder", "reject-uniform-input"),
+                    CompositionIssueSeverity.Warning, new CompositionIssueNamingDetail(issue), [location])],
+            new CompositionIssueSlotTarget("input-slot"))];
+        Assert.Equivalent(expected, snapshot.Occurrences, strict: true);
+        Assert.Equal([expected[0].OccurrenceId], Assert.Single(snapshot.Groups).Members);
+        Assert.False(slot.BlocksBuild);
+        Assert.True(naming.CanUseAutomaticName);
+    }
+
     /// <summary>A blocking uniform-range rule evaluates the same immutable bytes used by execution.</summary>
     [Theory]
     [InlineData(0x00)]
@@ -76,7 +220,9 @@ public sealed partial class CompositionRunServiceTests
     }
 
     private static CompositionRunRequest CreateUniformInputValidationRequest(
-        CompiledValidationSeverity severity)
+        CompiledValidationSeverity severity,
+        CompiledInputArtifactClass artifactClass = CompiledInputArtifactClass.Auxiliary,
+        IReadOnlyList<CompiledValidationRequirement>? validations = null)
     {
         AddressSpace[] spaces =
         [
@@ -114,14 +260,14 @@ public sealed partial class CompositionRunServiceTests
                 "general-merge",
                 CompositionKind.Merge),
             "uniform.bin",
-            validationRequirements: [validation],
-            nonReferenceArtifactClass: CompiledInputArtifactClass.Auxiliary);
+            validationRequirements: validations ?? [validation],
+            nonReferenceArtifactClass: artifactClass);
         return new CompositionRunRequest(
             "run-uniform-input-validation",
             compiled,
             [new InputArtifactBinding(
                 "input", "input", "uniform-artifact", "input.bin",
-                 CompiledInputArtifactClass.Auxiliary)],
+                 artifactClass)],
             "uniform.bin");
     }
 }

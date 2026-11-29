@@ -1,3 +1,4 @@
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Metadata;
@@ -118,6 +119,18 @@ public sealed class TpSvnObservation
         UndefinedFlagBits != 0 ? TpSvnAnomaly.UndefinedFlagBits
         : Array.TrueForAll(_raw, static value => value == 0) ? TpSvnAnomaly.NotStamped
         : TpSvnAnomaly.None;
+
+    /// <summary>Stable non-blocking diagnostic identity of the already decoded anomaly.</summary>
+    public string? IssueCode => Anomaly switch
+    {
+        TpSvnAnomaly.None => null,
+        TpSvnAnomaly.UndefinedFlagBits => "metadata.tp-svn.undefined-flag-bits",
+        TpSvnAnomaly.NotStamped => "metadata.tp-svn.not-stamped",
+        _ => throw new InvalidOperationException("Unknown TP SVN anomaly."),
+    };
+
+    /// <summary>Owner-defined TP SVN anomalies have warning severity and never block Build.</summary>
+    public string? Severity => Anomaly == TpSvnAnomaly.None ? null : CompositionIssueSeverity.Warning;
 
     internal bool IsSameStamp(TpSvnObservation other)
     {
