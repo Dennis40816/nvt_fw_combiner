@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Collections.Immutable;
-using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 
@@ -21,6 +21,8 @@ internal sealed record CompiledRunRule(AdmittedRunRule Admission, CompositionPla
 internal sealed record ExecutedRunRule(CompiledRunRule Compilation, CompositionExecutionResult Execution)
 {
     internal ImmutableDictionary<string, IReadOnlyList<ExternalProcessInvocation>> Commands { get; init; } = [];
+    internal RuleRunScriptAudit? UserScripts { get; init; }
+    internal ImmutableDictionary<string, ReadOnlyMemory<byte>>? ScriptInputs { get; init; }
 }
 internal sealed record CheckedRunRule(ExecutedRunRule Executed, ImmutableArray<CompositionIssue> Issues)
 {

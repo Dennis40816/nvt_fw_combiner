@@ -17,13 +17,18 @@ internal sealed class SavedRunCheckPolicy : IRuleRunSavedCheckPolicy
             [.. facts.Regions.Select(static region => new UserRuleRegion(region.Id, region.Location, region.Access))],
             [.. facts.Integrity.Select(static integrity => new UserRuleIntegrity(integrity.Id, Integrity(integrity.Kind), integrity.Coverage))]);
         UserRuleCheckRequest request = new(layout,
-            [.. plan.OrderedOperations.Select(operation => StepFacts(operation, executed.Compilation))],
+            [.. plan.OrderedOperations.Select(operation => StepFacts(operation, executed))],
             DpVersion: facts.RequiresDpVersion ? UserRuleDpVersionStatus.Unreadable : UserRuleDpVersionStatus.NotApplicable);
         UserRuleCheckResult checks = UserRuleCheckClassifier.Classify(request);
+        ImmutableArray<CompositionIssueReference> scriptChecks = UserRuleCheckClassifier.ClassifyScriptAudit(executed.UserScripts, plan.OutputSpaceId);
         CompositionIssue? failure = checks.CanProduceOutput ? null
             : ((CompositionIssueUserRuleDetail)checks.Failures[0].Detail).Issue;
         Dictionary<string, byte[]> inputs = executed.Compilation.Admission.Bound.Inputs.ToDictionary(
             static pair => pair.Key, static pair => pair.Value.Bytes.ToArray(), StringComparer.Ordinal);
+        if (executed.ScriptInputs is { } scriptInputs)
+        {
+            inputs = scriptInputs.ToDictionary(static pair => pair.Key, static pair => pair.Value.ToArray(), StringComparer.Ordinal);
+        }
         List<CompositionIssue> explicitChecks = [];
         foreach (CompiledValidationRequirement requirement in executed.Compilation.Validations)
         {
@@ -41,12 +46,38 @@ internal sealed class SavedRunCheckPolicy : IRuleRunSavedCheckPolicy
                 if (uniform.Severity == CompiledValidationSeverity.Error) { failure ??= issue; }
             }
         }
+        foreach (RuleRunIntegrityObservation observation in facts.FinalIntegrity)
+        {
+            if (FinalIntegrityIssue(observation) is { } issue)
+            {
+                explicitChecks.Add(issue);
+                if (issue.Severity == CompositionIssueSeverity.Error) { failure ??= issue; }
+            }
+        }
         return new CheckedRunRule(executed, [.. notices, .. executed.Execution.Issues, .. explicitChecks,
-            .. checks.Issues.Select(static issue => ((CompositionIssueUserRuleDetail)issue.Detail).Issue)])
+            .. checks.Issues.Concat(scriptChecks).Select(static issue => ((CompositionIssueUserRuleDetail)issue.Detail).Issue)])
         {
             Blocker = Blocker(failure, executed),
-            CheckEvidence = checks.Issues,
+            CheckEvidence = [.. checks.Issues, .. scriptChecks],
         };
+    }
+
+    private static CompositionIssue? FinalIntegrityIssue(RuleRunIntegrityObservation observation)
+    {
+        bool invalid = !Enum.IsDefined(observation.Kind) || (observation.Kind == RuleRunIntegrityObservationKind.Calculated &&
+            (observation.Stored.IsDefaultOrEmpty || observation.Calculated.IsDefaultOrEmpty || observation.FailureCode is not null));
+        bool unsupported = observation.Kind == RuleRunIntegrityObservationKind.Unsupported || invalid;
+        string? code = invalid ? "rule.saved.integrity-observation-invalid" : observation.Kind switch
+        {
+            RuleRunIntegrityObservationKind.Calculated => observation.Stored.AsSpan().SequenceEqual(observation.Calculated.AsSpan())
+                ? null : "rule.saved.integrity-mismatch",
+            RuleRunIntegrityObservationKind.Unreadable => observation.FailureCode ?? "rule.saved.integrity-unreadable",
+            RuleRunIntegrityObservationKind.Unsupported => observation.FailureCode ?? "rule.saved.integrity-unsupported",
+            _ => "rule.saved.integrity-observation-invalid",
+        };
+        return code is null ? null : new CompositionIssue(code,
+            "The final image integrity check failed or could not be evaluated.", observation.Id,
+            unsupported ? CompositionIssueSeverity.Error : CompositionIssueSeverity.Warning);
     }
 
     private static RuleRunResult.Blocked? Blocker(CompositionIssue? issue, ExecutedRunRule executed)
@@ -55,11 +86,14 @@ internal sealed class SavedRunCheckPolicy : IRuleRunSavedCheckPolicy
             issue.OperationId ?? executed.Compilation.Admission.Bound.Rule.Id);
     }
 
-    private static UserRuleStepFacts StepFacts(CompositionOperation operation, CompiledRunRule compilation)
+    private static UserRuleStepFacts StepFacts(CompositionOperation operation, ExecutedRunRule executed)
     {
+        CompiledRunRule compilation = executed.Compilation;
         AddressSpace? source = compilation.Plan.AddressSpaces.FirstOrDefault(space => space.AddressSpaceId == operation.SourceSpaceId);
         long? length = source is null ? null : source.Mutability == AddressSpaceMutability.Immutable
-            ? compilation.Admission.Bound.Inputs.GetValueOrDefault(source.AddressSpaceId)?.Stamp.AcceptedLength : source.Length;
+            ? executed.ScriptInputs is { } inputs && inputs.TryGetValue(source.AddressSpaceId, out ReadOnlyMemory<byte> bytes)
+                ? bytes.Length : compilation.Admission.Bound.Inputs.GetValueOrDefault(source.AddressSpaceId)?.Stamp.AcceptedLength
+            : source.Length;
         return new UserRuleStepFacts(operation.OperationId)
         {
             Writes = [new FirmwareAddressedRange(operation.TargetSpaceId, operation.TargetRange)],

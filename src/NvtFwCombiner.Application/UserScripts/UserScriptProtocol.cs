@@ -1,5 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
+using System.Collections.Frozen;
 using System.Text.Json;
 using NvtFwCombiner.Domain.Composition;
 
@@ -42,12 +43,13 @@ public sealed record UserScriptIdentity
     /// <summary>Creates a safe imported filename and normalized SHA-256 pair.</summary>
     public UserScriptIdentity(string name, string sha256)
     {
+        ArgumentNullException.ThrowIfNull(sha256);
         if (!IsValidName(name))
         {
             throw new ArgumentException("Script name must be a plain filename.", nameof(name));
         }
 
-        if (sha256 is null || sha256.Length != 64 || !sha256.All(char.IsAsciiHexDigit))
+        if (!IsValidSha256(sha256))
         {
             throw new ArgumentException("Script identity requires a SHA-256 hex digest.", nameof(sha256));
         }
@@ -60,6 +62,20 @@ public sealed record UserScriptIdentity
     public string Name { get; }
     /// <summary>Exact content digest in lowercase hexadecimal.</summary>
     public string Sha256 { get; }
+
+    /// <summary>Admits only a complete SHA-256 hexadecimal digest, without whitespace or prefixes.</summary>
+    public static bool IsValidSha256(string? value)
+    {
+        return value is { Length: 64 } && value.All(char.IsAsciiHexDigit);
+    }
+
+    internal static FrozenSet<string> OwnAllowedHashes(IEnumerable<string>? hashes)
+    {
+        string[] snapshot = hashes?.ToArray() ?? [];
+        return snapshot.Any(static hash => !IsValidSha256(hash))
+            ? throw new ArgumentException("A script grant must contain exactly 64 hexadecimal characters.", nameof(hashes))
+            : snapshot.Select(static hash => hash.ToLowerInvariant()).ToFrozenSet(StringComparer.Ordinal);
+    }
 
     /// <summary>Shared admission for a plain imported filename, independent of source language.</summary>
     public static bool IsValidName(string? name)
@@ -96,7 +112,7 @@ public sealed record UserScriptRule(string Id, string FileName);
 public sealed record UserScriptRegion(string Name, UserScriptRange Range, UserScriptRegionAccess Access);
 
 /// <summary>A declared field location and decoded value; null means the field could not be read.</summary>
-public sealed record UserScriptField(string Name, UserScriptRange Range, JsonElement? Value);
+public sealed record UserScriptField(string Name, UserScriptRange? Range, JsonElement? Value);
 
 /// <summary>Immutable input-slot copy. The host never imports changes to its staged file.</summary>
 public sealed class UserScriptInput

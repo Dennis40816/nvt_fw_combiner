@@ -1,5 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
+using System.Collections.Frozen;
 using System.Text.Json;
 
 namespace NvtFwCombiner.Application.UserScripts;
@@ -23,7 +24,8 @@ public sealed class UserScriptRequest
         IEnumerable<UserScriptField> fields,
         IEnumerable<UserScriptInput> inputs,
         IEnumerable<UserScriptRange> writable,
-        int timeoutSeconds = UserScriptLimits.DefaultTimeoutSeconds)
+        int timeoutSeconds = UserScriptLimits.DefaultTimeoutSeconds,
+        IEnumerable<string>? allowedScriptHashes = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ic);
         ArgumentNullException.ThrowIfNull(rule);
@@ -68,6 +70,7 @@ public sealed class UserScriptRequest
         Inputs = Array.AsReadOnly(inputs.ToArray());
         Writable = Array.AsReadOnly(writable.ToArray());
         TimeoutSeconds = timeoutSeconds;
+        AllowedScriptHashes = UserScriptIdentity.OwnAllowedHashes(allowedScriptHashes);
         if (Inputs.Select(input => input.Slot).Distinct(StringComparer.OrdinalIgnoreCase).Count() != Inputs.Count ||
             Regions.Select(region => region.Name).Distinct(StringComparer.Ordinal).Count() != Regions.Count ||
             Fields.Select(field => field.Name).Distinct(StringComparer.Ordinal).Count() != Fields.Count)
@@ -76,7 +79,7 @@ public sealed class UserScriptRequest
         }
 
         if (Regions.Any(region => !Enum.IsDefined(region.Access)) ||
-            Regions.Select(region => region.Range).Concat(Fields.Select(field => field.Range)).Concat(Writable)
+            Regions.Select(region => region.Range).Concat(Fields.Select(field => field.Range).OfType<UserScriptRange>()).Concat(Writable)
                 .Any(range => range.AddressSpace != "work" || range.End > OutputLength))
         {
             throw new ArgumentException("Ranges must fit the initial work address space and access must be supported.");
@@ -115,6 +118,9 @@ public sealed class UserScriptRequest
     public long OutputLength => WorkBytes.Length;
     /// <summary>Admitted timeout in seconds, from 1 through 600.</summary>
     public int TimeoutSeconds { get; }
+
+    /// <summary>Exact-hash consent for this invocation only; execution never persists these grants.</summary>
+    public FrozenSet<string> AllowedScriptHashes { get; }
 
     internal static bool IsPlainId(string? value)
     {

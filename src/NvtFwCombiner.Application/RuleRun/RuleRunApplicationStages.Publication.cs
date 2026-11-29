@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Collections.Immutable;
-using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.RuleRun;
@@ -117,6 +117,7 @@ internal sealed partial class RuleRunApplicationStages
                     .Select(static pair => new RuleRunInputSummary(pair.Key, pair.Value.Stamp.AcceptedLength, pair.Value.Stamp.Sha256))],
                 Naming = named.Resolution?.Summary,
                 CheckEvidence = named.Checked.CheckEvidence,
+                UserScripts = named.Checked.Executed.UserScripts,
             };
             return ValueTask.FromResult(Ok(context, new ReportedRunRule(named, report)));
         });

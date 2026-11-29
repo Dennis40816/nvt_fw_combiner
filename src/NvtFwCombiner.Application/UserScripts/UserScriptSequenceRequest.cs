@@ -19,7 +19,7 @@ public sealed class UserScriptSequenceStep
 {
     /// <summary>Creates an owned, typed step definition.</summary>
     public UserScriptSequenceStep(UserScriptIdentity script, UserScriptLanguage language, JsonElement parameters,
-        int timeoutSeconds = UserScriptLimits.DefaultTimeoutSeconds)
+        int timeoutSeconds = UserScriptLimits.DefaultTimeoutSeconds, string? inputSlot = null)
     {
         ArgumentNullException.ThrowIfNull(script);
         if (!Enum.IsDefined(language) || parameters.ValueKind != JsonValueKind.Object ||
@@ -32,6 +32,7 @@ public sealed class UserScriptSequenceStep
         Language = language;
         Parameters = parameters.Clone();
         TimeoutSeconds = timeoutSeconds;
+        InputSlot = inputSlot;
     }
 
     /// <summary>Exact imported name and hash.</summary>
@@ -42,6 +43,8 @@ public sealed class UserScriptSequenceStep
     public JsonElement Parameters { get; }
     /// <summary>Per-invocation timeout.</summary>
     public int TimeoutSeconds { get; }
+    /// <summary>Explicit input slot for a pre script; absent for output scripts.</summary>
+    public string? InputSlot { get; }
 }
 
 /// <summary>Current immutable stage input supplied to the caller's canonical request builder.</summary>
@@ -50,7 +53,11 @@ public sealed record UserScriptSequenceInvocation(
     UserScriptPhase Phase,
     int StepNumber,
     ReadOnlyMemory<byte> ScriptBytes,
-    ReadOnlyMemory<byte> WorkBytes);
+    ReadOnlyMemory<byte> WorkBytes)
+{
+    /// <summary>Invocation-local consent owned by the sequence, never persisted.</summary>
+    public IReadOnlySet<string> AllowedScriptHashes { get; init; } = FrozenSet<string>.Empty;
+}
 
 /// <summary>A mapping stage supplies bytes or a typed refusal; it never publishes partial output.</summary>
 public sealed class UserScriptMappingResult
@@ -87,14 +94,20 @@ public sealed class UserScriptSequenceRequest
     public UserScriptSequenceRequest(UserScriptRuleKind ruleKind, ReadOnlyMemory<byte> initialBytes,
         IEnumerable<UserScriptSequenceStep> pre, IEnumerable<UserScriptSequenceStep> post,
         IEnumerable<UserScriptSequenceStep> global, IEnumerable<UserScriptIdentity> skippedGlobalScripts,
-        Func<ReadOnlyMemory<byte>, CancellationToken, ValueTask<UserScriptMappingResult>> mapAsync,
-        Func<UserScriptSequenceInvocation, UserScriptRequest> createRequest)
+        Func<ReadOnlyMemory<byte>, CancellationToken, ValueTask<UserScriptMappingResult>>? mapAsync,
+        Func<UserScriptSequenceInvocation, UserScriptRequest> createRequest,
+        IReadOnlyDictionary<string, ReadOnlyMemory<byte>>? inputSlots = null,
+        Func<IReadOnlyDictionary<string, ReadOnlyMemory<byte>>, CancellationToken, ValueTask<UserScriptMappingResult>>? mapInputsAsync = null,
+        IEnumerable<string>? allowedScriptHashes = null)
     {
         ArgumentNullException.ThrowIfNull(pre);
         ArgumentNullException.ThrowIfNull(post);
         ArgumentNullException.ThrowIfNull(global);
         ArgumentNullException.ThrowIfNull(skippedGlobalScripts);
-        ArgumentNullException.ThrowIfNull(mapAsync);
+        if ((mapAsync is null) == (mapInputsAsync is null))
+        {
+            throw new ArgumentException("Exactly one mapping callback is required.", nameof(mapAsync));
+        }
         ArgumentNullException.ThrowIfNull(createRequest);
         if (!Enum.IsDefined(ruleKind))
         {
@@ -109,6 +122,14 @@ public sealed class UserScriptSequenceRequest
         SkippedGlobalScripts = skippedGlobalScripts.ToFrozenSet();
         MapAsync = mapAsync;
         CreateRequest = createRequest;
+        InputSlots = inputSlots?.ToFrozenDictionary(static pair => pair.Key,
+            static pair => new ReadOnlyMemory<byte>(pair.Value.ToArray()), StringComparer.Ordinal);
+        MapInputsAsync = mapInputsAsync;
+        AllowedScriptHashes = UserScriptIdentity.OwnAllowedHashes(allowedScriptHashes);
+        if ((InputSlots is null) != (MapInputsAsync is null))
+        {
+            throw new ArgumentException("Input slots and their mapping callback must be supplied together.");
+        }
     }
 
     /// <summary>Explicit rule authority.</summary>
@@ -123,8 +144,14 @@ public sealed class UserScriptSequenceRequest
     public IReadOnlyList<UserScriptSequenceStep> Global { get; }
     /// <summary>Exact identities skipped by this rule.</summary>
     public IReadOnlySet<UserScriptIdentity> SkippedGlobalScripts { get; }
-    /// <summary>Existing planner/executor stage, receiving the last pre script's bytes.</summary>
-    public Func<ReadOnlyMemory<byte>, CancellationToken, ValueTask<UserScriptMappingResult>> MapAsync { get; }
+    /// <summary>Compatibility single-image callback; absent for named input-slot mapping.</summary>
+    public Func<ReadOnlyMemory<byte>, CancellationToken, ValueTask<UserScriptMappingResult>>? MapAsync { get; }
     /// <summary>Builds canonical regions/inputs for the current bytes, including after length changes.</summary>
     public Func<UserScriptSequenceInvocation, UserScriptRequest> CreateRequest { get; }
+    /// <summary>Owned original input slots; each pre step adopts bytes into its selected slot only.</summary>
+    public FrozenDictionary<string, ReadOnlyMemory<byte>>? InputSlots { get; }
+    /// <summary>The existing executor receives all input copies after the pre phase.</summary>
+    public Func<IReadOnlyDictionary<string, ReadOnlyMemory<byte>>, CancellationToken, ValueTask<UserScriptMappingResult>>? MapInputsAsync { get; }
+    /// <summary>Validated single-run consent, independent of persistent approval.</summary>
+    public FrozenSet<string> AllowedScriptHashes { get; }
 }

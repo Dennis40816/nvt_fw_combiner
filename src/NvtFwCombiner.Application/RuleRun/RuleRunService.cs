@@ -10,29 +10,49 @@ internal sealed partial class RuleRunService(IRuleRunStages stages, TimeProvider
     // The same gate protects revision adoption and the entire publication. A new
     // run cannot supersede a commit which has already crossed this boundary.
     private readonly SemaphoreSlim _adoption = new(1, 1);
-    private AuthoringRevision _current = new(0);
+    // Protected by _adoption; revision and its live cancellation source have one lifecycle.
+    private ActiveRun _current = new(new(0), null);
+    private sealed record ActiveRun(AuthoringRevision Revision, CancellationTokenSource? Cancellation);
 
     public async ValueTask<RuleRunResult> RunAsync(RuleRunRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        if (request.AllowedScriptHashes.Any(static hash => !NvtFwCombiner.Application.UserScripts.UserScriptIdentity.IsValidSha256(hash)))
+        {
+            return new RuleRunResult.Blocked("rule.script.hash-invalid", "allow-script");
+        }
+        using CancellationTokenSource runCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         try
         {
             await _adoption.WaitAsync(cancellationToken).ConfigureAwait(false);
             RuleRunContext context;
             try
             {
-                _current = _current.Next();
-                context = new(request, _current, clock.GetUtcNow());
+                _current.Cancellation?.Cancel();
+                _current = new(_current.Revision.Next(), runCancellation);
+                context = new(request, _current.Revision, clock.GetUtcNow());
             }
             finally
             {
                 _ = _adoption.Release();
             }
-            return await RunStagesAsync(context, cancellationToken).ConfigureAwait(false);
+            return await RunStagesAsync(context, runCancellation.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (runCancellation.IsCancellationRequested)
         {
-            return new RuleRunResult.Cancelled();
+            return new RuleRunResult.Cancelled(cancellationToken.IsCancellationRequested ? "rule.run.cancelled" : "rule.run.superseded");
+        }
+        finally
+        {
+            await _adoption.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+            try
+            {
+                if (ReferenceEquals(_current.Cancellation, runCancellation))
+                {
+                    _current = _current with { Cancellation = null };
+                }
+            }
+            finally { _ = _adoption.Release(); }
         }
     }
 
@@ -67,7 +87,7 @@ internal sealed partial class RuleRunService(IRuleRunStages stages, TimeProvider
         await _adoption.WaitAsync(token).ConfigureAwait(false);
         try
         {
-            return result.Generation != context.Generation || _current != context.Generation
+            return result.Generation != context.Generation || _current.Revision != context.Generation
                 ? new RuleRunResult.Cancelled("rule.run.superseded")
                 : result.Outcome ?? (result.Value is null
                     ? new RuleRunResult.Failed("rule.stage.invalid-result", typeof(T).Name) : null);
@@ -83,7 +103,7 @@ internal sealed partial class RuleRunService(IRuleRunStages stages, TimeProvider
         await _adoption.WaitAsync(token).ConfigureAwait(false);
         try
         {
-            if (_current != context.Generation) { return new RuleRunResult.Cancelled("rule.run.superseded"); }
+            if (_current.Revision != context.Generation) { return new RuleRunResult.Cancelled("rule.run.superseded"); }
             RuleRunStageResult<CompositionOutputCommitReceipt> result =
                 await stages.PublishAsync(context, report, token).ConfigureAwait(false);
             if (result.Generation != context.Generation)

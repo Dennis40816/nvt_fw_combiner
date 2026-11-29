@@ -51,6 +51,7 @@ public sealed class UserScriptSequenceAudit
         UserScriptSequenceDisposition disposition, UserScriptOutcome? outcome = null)
     {
         Script = step.Script;
+        InputSlot = step.InputSlot;
         Phase = phase;
         StepNumber = stepNumber;
         Disposition = disposition;
@@ -77,6 +78,8 @@ public sealed class UserScriptSequenceAudit
 
     /// <summary>Exact imported name and hash.</summary>
     public UserScriptIdentity Script { get; }
+    /// <summary>The selected pre input slot; null for post/global scripts.</summary>
+    public string? InputSlot { get; }
     /// <summary>Pre, post or global placement.</summary>
     public UserScriptPhase Phase { get; }
     /// <summary>Zero-based number across the complete sequence.</summary>

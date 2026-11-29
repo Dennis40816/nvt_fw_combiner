@@ -31,7 +31,8 @@ internal sealed partial class IcRuleRunAdapter(
     ImmutableDictionary<string, string> contentHashes,
     ILocalFileStore files, ISelectedFileContentInspector inspector,
     Func<RuleRunRequest, ImmutableDictionary<string, RuleRunSnapshot>, IcRuleSelection, CancellationToken,
-        ValueTask<IcRuleRuntimeContext?>>? admitBuiltIn = null) : IRuleRunSource
+        ValueTask<IcRuleRuntimeContext?>>? admitBuiltIn = null,
+    ImmutableArray<NvtFwCombiner.Application.UserScripts.UserScriptSequenceStep> globalScripts = default) : IRuleRunSource, IRuleRunScriptSource
 {
     public ValueTask<RuleRunSourceResult<RuleRunDeclaration>> ResolveAsync(RuleRunRequest request, CancellationToken token)
     {
@@ -63,9 +64,9 @@ internal sealed partial class IcRuleRunAdapter(
     private RuleRunSourceResult<RuleRunDeclaration> ResolveSaved(
         BoundSavedRule saved, string path, ImmutableArray<SavedRuleDiagnostic> diagnostics)
     {
-        if (saved.Document.Pre.Concat(saved.Document.Steps).Concat(saved.Document.Post).Any(static step => step is SavedRuleStep.Script))
+        if (ValidateScripts(saved.Document) is { } scriptError)
         {
-            return Block<RuleRunDeclaration>("rule.script.not-supported", saved.Document.RuleId);
+            return Block<RuleRunDeclaration>(scriptError, saved.Document.RuleId);
         }
         if (saved.BaseRuleId is null)
         {
@@ -168,7 +169,10 @@ internal sealed partial class IcRuleRunAdapter(
                 selection.Layout.Integrity.FirstOrDefault(static item => item.Kind == "unknown")?.Id,
                 selection.Plan.Pre.Concat(selection.Plan.Steps).Concat(selection.Plan.Post).Any(static step => step.Kind == IcStepKind.Integrity),
                 runtime is null ? null : new RuleRunHostAdmission(runtime.Request, runtime.Processor,
-                    runtime.Confirmations, runtime.BindingId, runtime.LayoutId)));
+                    runtime.Confirmations, runtime.BindingId, runtime.LayoutId))
+            {
+                Scripts = resolved.Saved is { } saved ? ScriptDeclarations(saved) : null,
+            });
         });
     }
 

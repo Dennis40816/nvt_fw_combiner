@@ -13,7 +13,7 @@ internal static class RunCliCommandHandler
 {
     internal const string Usage = "nfc run <built-in-binding | rule-file> [--ic <IC>] --input <slot>=<file> ... " +
         "[--option <id>=<value>] [--out <file | directory-with-trailing-separator>] [--name <filename>] [--report <file>] [--yes] " +
-        "[--allow-script <sha256> (reserved; refused)]. Built-in bindings require --ic; omit --ic for rule files.";
+        "[--allow-script <sha256> (repeatable)]. Built-in bindings require --ic; omit --ic for rule files.";
 
     internal static async Task<int> RunAsync(string[] args, IRuleRunService service, TextWriter output, CancellationToken token)
     {
@@ -28,9 +28,7 @@ internal static class RunCliCommandHandler
             return 2;
         }
         RunCliArguments arguments = ((RunCliParseResult.Parsed)parsed).Arguments;
-        RuleRunResult result = arguments.ReservedScriptSha256 is { } digest
-            ? new RuleRunResult.Blocked("rule.script.not-supported", digest)
-            : await service.RunAsync(arguments.Request, token).ConfigureAwait(false);
+        RuleRunResult result = await service.RunAsync(arguments.Request, token).ConfigureAwait(false);
         await output.WriteLineAsync(Serialize(result)).ConfigureAwait(false);
         return ExitCode(result);
     }
@@ -58,13 +56,14 @@ internal static class RunCliCommandHandler
                 completed.Receipt.OutputSha256, [], [.. completed.Report.Checks.Select(static issue =>
                     new RunCliJsonIssue(issue.Code, issue.Severity, issue.OperationId, issue.Message))], null)
             {
+                UserScripts = completed.Report.UserScripts,
                 Evidence = [.. completed.Report.CheckEvidence.Select(static item => new RunCliJsonEvidence(item.Cause.Code,
                     item.Severity, item.Cause.SubjectId, item.Cause.Variant, [.. item.Locations]))],
             },
             RuleRunResult.Blocked blocked => new("blocked", blocked.Code, blocked.Subject, null, null, [], [], null),
             RuleRunResult.ConfirmationRequired required => new("confirmation-required", "rule.confirmation.required", null,
-                null, null, [.. required.Confirmations.Select(static item => new RunCliJsonConfirmation(item.Code, item.Subject))], [], null),
-            RuleRunResult.Failed failed => new("failed", failed.Code, failed.Subject, null, null, [], [], null),
+                null, null, [.. required.Confirmations.Select(static item => new RunCliJsonConfirmation(item.Code, item.Subject) { Sha256 = item.Sha256 })], [], null),
+            RuleRunResult.Failed failed => new("failed", failed.Code, failed.Subject, null, null, [], [], null) { UserScripts = failed.UserScripts },
             RuleRunResult.Cancelled cancelled => new("cancelled", cancelled.Code, null, null, null, [], [], null),
             _ => throw new ArgumentOutOfRangeException(nameof(result)),
         };
@@ -76,11 +75,19 @@ internal sealed record RunCliJsonResult(string Status, string? Code, string? Sub
     string? Sha256, RunCliJsonConfirmation[] Confirmations, RunCliJsonIssue[] Issues, string? Usage)
 {
     public RunCliJsonEvidence[] Evidence { get; init; } = [];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RuleRunScriptAudit? UserScripts { get; init; }
 }
 internal sealed record RunCliJsonEvidence(string Code, string Severity, string Subject, string Variant, CompositionIssueLocation[] Locations);
-internal sealed record RunCliJsonConfirmation(string Code, string Subject);
+internal sealed record RunCliJsonConfirmation(string Code, string Subject)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Sha256 { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Argument => Sha256 is { } hash ? "--allow-script " + hash : null;
+}
 internal sealed record RunCliJsonIssue(string Code, string Severity, string? Subject, string Message);
 
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(RunCliJsonResult))]
 internal sealed partial class RunCliJsonContext : JsonSerializerContext;

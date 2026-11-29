@@ -1,5 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
+using System.Collections.Frozen;
+
 namespace NvtFwCombiner.Application.UserScripts;
 
 /// <summary>Pure user-rule orchestration over the library, approval and existing staged-host ports.</summary>
@@ -38,22 +40,36 @@ public sealed class UserScriptSequence
                 return Finish(UserScriptSequenceCode.BuiltInScriptsForbidden, audit);
             }
 
+            if (request.InputSlots is { } inputs && request.Pre.Any(step =>
+                step.InputSlot is not { } slot || !inputs.ContainsKey(slot)))
+            {
+                return Finish(UserScriptSequenceCode.InvalidStageRequest, audit);
+            }
+            if (request.Post.Concat(request.RuleKind == UserScriptRuleKind.User ? request.Global : [])
+                .Any(static step => step.InputSlot is not null))
+            {
+                return Finish(UserScriptSequenceCode.InvalidStageRequest, audit);
+            }
+
             Dictionary<UserScriptIdentity, ReadOnlyMemory<byte>> sources = [];
-            UserScriptSequenceResult? refusal = await PrepareAsync(plan, sources, audit, cancellationToken).ConfigureAwait(false);
+            UserScriptSequenceResult? refusal = await PrepareAsync(request, plan, sources, audit, cancellationToken).ConfigureAwait(false);
             if (refusal is not null)
             {
                 return refusal;
             }
 
+            Dictionary<string, ReadOnlyMemory<byte>>? slots = request.InputSlots?.ToDictionary(StringComparer.Ordinal);
             StageResult pre = await RunPhaseAsync(UserScriptPhase.Pre, request.InitialBytes, request, plan, sources,
-                audit, cancellationToken).ConfigureAwait(false);
+                audit, cancellationToken, slots).ConfigureAwait(false);
             if (pre.Code is { } preFailure)
             {
                 return Finish(preFailure, audit);
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            UserScriptMappingResult mapped = await request.MapAsync(pre.Bytes, cancellationToken).ConfigureAwait(false);
+            UserScriptMappingResult mapped = request.MapInputsAsync is { } mapInputs
+                ? await mapInputs(slots!.ToFrozenDictionary(StringComparer.Ordinal), cancellationToken).ConfigureAwait(false)
+                : await request.MapAsync!(pre.Bytes, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             if (mapped.FailureCode is { } mappingFailure)
             {
@@ -80,7 +96,7 @@ public sealed class UserScriptSequence
         }
     }
 
-    private async ValueTask<UserScriptSequenceResult?> PrepareAsync(PlannedStep[] plan,
+    private async ValueTask<UserScriptSequenceResult?> PrepareAsync(UserScriptSequenceRequest request, PlannedStep[] plan,
         Dictionary<UserScriptIdentity, ReadOnlyMemory<byte>> sources, List<UserScriptSequenceAudit> audit,
         CancellationToken cancellationToken)
     {
@@ -107,7 +123,7 @@ public sealed class UserScriptSequence
             }
 
             string hash = step.Step.Script.Sha256;
-            if (!checkedHashes.Add(hash))
+            if (!checkedHashes.Add(hash) || request.AllowedScriptHashes.Contains(hash))
             {
                 continue;
             }
@@ -130,14 +146,24 @@ public sealed class UserScriptSequence
     private async ValueTask<StageResult> RunPhaseAsync(UserScriptPhase phase, ReadOnlyMemory<byte> initialBytes,
         UserScriptSequenceRequest sequence, PlannedStep[] plan,
         Dictionary<UserScriptIdentity, ReadOnlyMemory<byte>> sources, List<UserScriptSequenceAudit> audit,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, Dictionary<string, ReadOnlyMemory<byte>>? slots = null)
     {
         ReadOnlyMemory<byte> current = initialBytes;
         foreach (PlannedStep step in plan.Where(step => step.Phase == phase &&
             step.Disposition == UserScriptSequenceDisposition.NotStarted))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            UserScriptSequenceInvocation invocation = new(step.Step, phase, step.Number, sources[step.Step.Script], current);
+            if (phase == UserScriptPhase.Pre && slots is not null)
+            {
+                if (step.Step.InputSlot is not { } slot || !slots.TryGetValue(slot, out current))
+                {
+                    return new(ReadOnlyMemory<byte>.Empty, UserScriptSequenceCode.InvalidStageRequest);
+                }
+            }
+            UserScriptSequenceInvocation invocation = new(step.Step, phase, step.Number, sources[step.Step.Script], current)
+            {
+                AllowedScriptHashes = sequence.AllowedScriptHashes,
+            };
             UserScriptRequest request;
             try
             {
@@ -156,6 +182,7 @@ public sealed class UserScriptSequence
             UserScriptOutcome outcome;
             try
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 outcome = await _host.RunUserScriptAsync(request, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -175,6 +202,10 @@ public sealed class UserScriptSequence
             }
 
             current = outcome.OutputBytes;
+            if (phase == UserScriptPhase.Pre && slots is not null)
+            {
+                slots[step.Step.InputSlot!] = current;
+            }
         }
 
         return new(current, null);

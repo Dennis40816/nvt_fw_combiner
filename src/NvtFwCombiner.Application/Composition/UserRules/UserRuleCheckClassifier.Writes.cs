@@ -63,7 +63,7 @@ internal static partial class UserRuleCheckClassifier
     }
 
     private static void CheckScript(
-        UserRuleStepFacts step, string outputSpace, List<CompositionIssueReference> issues)
+        UserRuleStepFacts step, string outputSpace, List<CompositionIssueReference> issues, string? inputSlot = null)
     {
         if (step.Script is not { } script)
         {
@@ -84,7 +84,7 @@ internal static partial class UserRuleCheckClassifier
             return;
         }
         ByteRange[] allowed = [.. step.Writes.Select(static write => write.Range)];
-        FirmwareAddressedRange[] outside = [.. script.ChangedRanges
+        FirmwareAddressedRange[] outside = script.HostOutsideWrites is { } observed ? [.. observed] : [.. script.ChangedRanges
             .SelectMany(change => change.Range.Subtract(allowed))
             .Distinct().OrderBy(static range => range.Start).ThenBy(static range => range.EndExclusive)
             .Select(range => new FirmwareAddressedRange(outputSpace, range))];
@@ -92,13 +92,36 @@ internal static partial class UserRuleCheckClassifier
         {
             Add(issues, UserRuleCheckKind.ScriptWriteOutsideDeclaredRange, step.StepId,
                 new UserRuleCheckEvidence.Script(outputSpace, script, [.. outside]),
-                [.. outside.Select(range => OutputLocation(step.StepId, range))]);
+                [.. outside.Select(range => ScriptLocation(step.StepId, range, inputSlot))]);
         }
         if (script.BeforeLength != script.AfterLength)
         {
             Add(issues, UserRuleCheckKind.ScriptLengthChanged, step.StepId,
                 new UserRuleCheckEvidence.Script(outputSpace, script, [.. outside]), operationId: step.StepId);
         }
+        foreach (string slot in script.ChangedInputSlots)
+        {
+            Add(issues, UserRuleCheckKind.ScriptInputCopyChanged, step.StepId,
+                new UserRuleCheckEvidence.Script(outputSpace, script, [.. outside]),
+                [new CompositionIssueLocation(slot, slotId: slot, operationId: step.StepId)], slot, step.StepId);
+        }
+        foreach (UserRuleScriptWarning warning in script.Warnings)
+        {
+            CompositionIssueLocation[] locations = warning.Location is { } location
+                ? [ScriptLocation(step.StepId, location, inputSlot, warning.RegionId)]
+                : warning.RegionId is { } region
+                    ? [new CompositionIssueLocation(outputSpace, inputSlot, operationId: step.StepId, regionId: region)] : [];
+            Add(issues, UserRuleCheckKind.ScriptWarning, step.StepId, new UserRuleCheckEvidence.ScriptMessage(warning.Message),
+                locations, warning.Message, step.StepId);
+        }
+    }
+
+    private static CompositionIssueLocation ScriptLocation(string stepId, FirmwareAddressedRange range,
+        string? inputSlot, string? regionId = null)
+    {
+        return inputSlot is null ? OutputLocation(stepId, range, regionId)
+            : new CompositionIssueLocation(range.AddressSpaceId, inputSlot, operationId: stepId,
+                sourceRange: range.Range, regionId: regionId);
     }
 
     private static FirmwareAddressedRange? Intersect(FirmwareAddressedRange left, FirmwareAddressedRange right)

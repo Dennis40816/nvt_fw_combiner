@@ -23,6 +23,8 @@ internal enum UserRuleCheckKind
     ScriptLengthChanged,
     PaddingApplied,
     DpVersionUnreadable,
+    ScriptInputCopyChanged,
+    ScriptWarning,
 }
 
 // Each variant is unformatted evidence for the existing issue channel. CLI
@@ -49,6 +51,7 @@ internal abstract record UserRuleCheckEvidence
         string AddressSpaceId, UserRuleScriptOutcome Outcome,
         ImmutableArray<FirmwareAddressedRange> OutsideWrites) : UserRuleCheckEvidence;
     internal sealed record Naming(string MissingVersionText) : UserRuleCheckEvidence;
+    internal sealed record ScriptMessage(string Message) : UserRuleCheckEvidence;
 }
 
 internal sealed record CompositionIssueUserRuleDetail(
@@ -102,6 +105,10 @@ internal static class UserRuleCheckCodes
                 "A script changed bytes outside its declared write ranges."),
             UserRuleCheckKind.ScriptLengthChanged => ("user-rule.script.length-changed", CompositionIssueSeverity.Warning,
                 "A script changed the work image length."),
+            UserRuleCheckKind.ScriptInputCopyChanged => ("user-rule.script.input-copy-changed", CompositionIssueSeverity.Warning,
+                "A staged input copy changed; its changes were ignored."),
+            UserRuleCheckKind.ScriptWarning => ("user-rule.script.warning", CompositionIssueSeverity.Warning,
+                "A user script reported a warning."),
             UserRuleCheckKind.PaddingApplied => ("user-rule.input.padding-applied", CompositionIssueSeverity.Warning,
                 "Declared padding fills the unavailable part of an input read."),
             UserRuleCheckKind.DpVersionUnreadable => ("user-rule.naming.dp-version-unreadable", CompositionIssueSeverity.Warning,

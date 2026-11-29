@@ -20,6 +20,12 @@ internal sealed partial class RuleRunApplicationStages
                 return Block<ExecutedRunRule>(context, changes[0].Code, changes[0].OperationId ?? compiled.Admission.Bound.Rule.Id);
             }
             token.ThrowIfCancellationRequested();
+            if (((SourceRunRule)compiled.Admission.Bound.Rule).Declaration.IsSaved &&
+                authority.Preparation.Scripts is { } scriptPlan &&
+                (!scriptPlan.Pre.IsEmpty || !scriptPlan.Post.IsEmpty || !scriptPlan.Global.IsEmpty))
+            {
+                return await ExecuteScriptsAsync(context, compiled, scriptPlan, token).ConfigureAwait(false);
+            }
             Dictionary<string, IReadOnlyList<ExternalProcessInvocation>> commands = new(StringComparer.Ordinal);
             CompositionExecutionResult execution;
             if (authority is { Preparation.HostAdmission: { Processor: not null } host, Runner: { } runner, Inputs: { } inputs })
@@ -59,8 +65,15 @@ internal sealed partial class RuleRunApplicationStages
                     : Block<CheckedRunRule>(context, "rule.builtin.admission-required", rule.Id);
             }
             RuleRunSourceResult<RuleRunSavedFacts> result = await source.ReadSavedFactsAsync(authority.Preparation.Handle, token).ConfigureAwait(false);
-            return result is { IsFailure: false, Code: null, Value: { } facts } ? Ok(context, savedChecks.Check(executed, facts, rule.Notices))
-                : Stop<CheckedRunRule, RuleRunSavedFacts>(context, result);
+            if (result is not { IsFailure: false, Code: null, Value: { } facts })
+            {
+                return Stop<CheckedRunRule, RuleRunSavedFacts>(context, result);
+            }
+            if (executed.UserScripts is not null && source is IRuleRunScriptSource scriptSource)
+            {
+                facts = facts with { FinalIntegrity = scriptSource.ReadFinalIntegrity(authority.Preparation.Handle, executed.Execution.OutputBytes) };
+            }
+            return Ok(context, savedChecks.Check(executed, facts, rule.Notices));
         });
     }
 }

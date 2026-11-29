@@ -100,7 +100,7 @@ internal static partial class UserRuleCheckClassifier
     {
         (string code, string severity, string message) = UserRuleCheckCodes.Describe(kind);
         CompositionIssueLocation[] knownLocations = locations ?? [];
-        CompositionIssue issue = new(code, message, operationId ?? knownLocations.FirstOrDefault()?.OperationId, severity);
+        CompositionIssue issue = new(code, evidence is UserRuleCheckEvidence.ScriptMessage annotation ? annotation.Message : message, operationId ?? knownLocations.FirstOrDefault()?.OperationId, severity);
         CompositionIssueCauseRef cause = new(CompositionIssueSource.UserRule, code, subject, variant,
             knownLocations.FirstOrDefault());
         issues.Add(new CompositionIssueReference(cause, severity,

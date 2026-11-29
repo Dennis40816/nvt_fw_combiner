@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.RuleRun;
@@ -20,7 +21,7 @@ internal interface IRuleRunSavedCheckPolicy
 internal sealed partial class RuleRunApplicationStages(
     IRuleRunSource source, ISelectedFileContentInspector inspector,
     ICompositionExecutionDestinationProvider destinations, TimeProvider clock,
-    IRuleRunSavedCheckPolicy savedChecks) : IRuleRunStages
+    IRuleRunSavedCheckPolicy savedChecks, UserScriptSequence? scripts = null) : IRuleRunStages
 {
     public ValueTask<RuleRunStageResult<ResolvedRunRule>> ResolveAsync(RuleRunContext context, CancellationToken token)
     {

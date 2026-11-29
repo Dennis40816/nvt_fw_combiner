@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -43,7 +44,42 @@ public sealed record RuleRunHostAdmission(CompositionRunRequest Request, IExtern
 public sealed record RuleRunPreparation(RuleRunHandle Handle, string IcId, string ExperienceId,
     string BindingId, string LayoutId, long? IcCount, RuleRunNaming Naming,
     ImmutableArray<RuleRunSlot> Slots, string? UnknownIntegrityId, bool HasIntegritySteps,
-    RuleRunHostAdmission? HostAdmission);
+    RuleRunHostAdmission? HostAdmission)
+{
+    /// <summary>User-only declarations; built-in preparation must leave this absent.</summary>
+    public RuleRunScripts? Scripts { get; init; }
+}
+
+/// <summary>Immutable script declarations projected by the saved-rule adapter.</summary>
+public sealed record RuleRunScripts(ImmutableArray<UserScriptSequenceStep> Pre,
+    ImmutableArray<UserScriptSequenceStep> Post, ImmutableArray<UserScriptSequenceStep> Global,
+    ImmutableHashSet<UserScriptIdentity> SkippedGlobals);
+
+/// <summary>The single adapter projection of canonical plan/metadata facts into the staged protocol.</summary>
+public interface IRuleRunScriptSource
+{
+    /// <summary>Builds a request from declarations and existing readers, without executing or publishing.</summary>
+    UserScriptRequest CreateScriptRequest(RuleRunHandle handle, CompositionPlan plan,
+        UserScriptSequenceInvocation invocation, ImmutableDictionary<string, RuleRunSnapshot> inputs, string runId);
+
+    /// <summary>Projects existing pure calculator observations over the final bytes, without terminal policy.</summary>
+    ImmutableArray<RuleRunIntegrityObservation> ReadFinalIntegrity(RuleRunHandle handle, ReadOnlyMemory<byte> finalBytes);
+}
+
+/// <summary>Stored and calculated bytes, or an explicit inability to evaluate a declared final check.</summary>
+public sealed record RuleRunIntegrityObservation(string Id, RuleRunIntegrityObservationKind Kind, string? FailureCode,
+    ImmutableArray<byte> Stored, ImmutableArray<byte> Calculated);
+
+/// <summary>Calculator capability and final-byte readability are distinct facts.</summary>
+public enum RuleRunIntegrityObservationKind
+{
+    /// <summary>The complete stored and calculated values are available.</summary>
+    Calculated,
+    /// <summary>The declared check is supported, but the final image cannot supply its ranges.</summary>
+    Unreadable,
+    /// <summary>Coverage, address-space or calculator semantics are unsupported.</summary>
+    Unsupported,
+}
 
 /// <summary>Lowered Domain plan and explicit checks; neither constitutes execution admission.</summary>
 public sealed record RuleRunLoweredPlan(CompositionPlan Plan, ImmutableArray<CompiledValidationRequirement> Validations);
@@ -56,7 +92,11 @@ public sealed record RuleRunIntegrity(string Id, string? Kind, ImmutableArray<Fi
 
 /// <summary>Saved-only canonical layout facts; classification belongs to Application.</summary>
 public sealed record RuleRunSavedFacts(ImmutableArray<long> Sizes, ImmutableArray<RuleRunRegion> Regions,
-    ImmutableArray<RuleRunIntegrity> Integrity, bool RequiresDpVersion);
+    ImmutableArray<RuleRunIntegrity> Integrity, bool RequiresDpVersion)
+{
+    /// <summary>Final-byte observations are supplied only after the script sequence completes.</summary>
+    public ImmutableArray<RuleRunIntegrityObservation> FinalIntegrity { get; init; } = [];
+}
 
 /// <summary>Profiles and snapshot adapter port. It never executes, checks, names, reports or publishes a run.</summary>
 public interface IRuleRunSource

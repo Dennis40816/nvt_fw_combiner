@@ -150,6 +150,8 @@ public sealed partial class UserRuleCheckClassifierTests
             (UserRuleCheckKind.ScriptLengthChanged, "user-rule.script.length-changed", ScriptSuccess(16, 17, [])),
             (UserRuleCheckKind.PaddingApplied, "user-rule.input.padding-applied", Request([Read(15, 0)])),
             (UserRuleCheckKind.DpVersionUnreadable, "user-rule.naming.dp-version-unreadable", Request([]) with { DpVersion = UserRuleDpVersionStatus.Unreadable }),
+            (UserRuleCheckKind.ScriptInputCopyChanged, "user-rule.script.input-copy-changed", ScriptCopyNotice()),
+            (UserRuleCheckKind.ScriptWarning, "user-rule.script.warning", ScriptWarningNotice()),
         ];
     }
 

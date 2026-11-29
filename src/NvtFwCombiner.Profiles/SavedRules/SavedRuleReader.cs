@@ -41,8 +41,17 @@ internal static class SavedRuleReader
                 Text(document, "rule"), Text(document, "ic"), Text(document, "layout"),
                 OptionalText(document, "base"), OptionalText(document, "content-hash"), Values(document, "settings"),
                 [.. Items(document, "inputs").Select(input => new SavedRuleInput(Text(input, "id"), Text(input, "file")))],
-                pre, steps, post);
-            return new SavedRuleResult<SavedRuleDocument>(result, upgraded.Diagnostics);
+                pre, steps, post)
+            {
+                SkippedGlobalScripts = [.. Items(document, "skip-global-scripts").Select(item =>
+                    new SavedRuleSkippedScript(Text(item, "name"), Text(item, "sha256")))],
+            };
+            return result.SkippedGlobalScripts.Distinct().Count() != result.SkippedGlobalScripts.Length ||
+                (scope != SavedRuleScope.UserRule && !result.SkippedGlobalScripts.IsEmpty)
+                ? throw new SavedRuleAdmissionException(new SavedRuleDiagnostic(scope == SavedRuleScope.UserRule
+                    ? SavedRuleDiagnosticCode.DuplicateId : SavedRuleDiagnosticCode.ScriptOutsideUserRule,
+                    "skip-global-scripts", document.Mark, scope))
+                : new SavedRuleResult<SavedRuleDocument>(result, upgraded.Diagnostics);
         }
         catch (SavedRuleAdmissionException error)
         {
@@ -70,7 +79,14 @@ internal static class SavedRuleReader
         return Text(node, "kind") switch
         {
             "script" when scope == SavedRuleScope.UserRule =>
-                new SavedRuleStep.Script(Text(node, "name"), Values(node, "parameters")),
+                new SavedRuleStep.Script(Text(node, "name"), Values(node, "parameters"))
+                {
+                    Phase = OptionalText(node, "phase"),
+                    Sha256 = OptionalText(node, "sha256"),
+                    Language = OptionalText(node, "language"),
+                    InputSlot = OptionalText(node, "input"),
+                    TimeoutSeconds = Optional(node, "timeout") is { } timeout ? checked((int)Integer(timeout)) : 60,
+                },
             "script" => throw new SavedRuleAdmissionException(new SavedRuleDiagnostic(
                 SavedRuleDiagnosticCode.ScriptOutsideUserRule, Text(node, "name"), node.Mark, scope)),
             _ => new SavedRuleStep.BuiltIn(IcRuleBinder.Step(node)),

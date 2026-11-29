@@ -16,7 +16,7 @@ public sealed partial class UserScriptHostTests
     private static readonly byte[] ScriptSource = Encoding.UTF8.GetBytes("# synthetic script\n");
     private static readonly byte[] InputSource = [1, 2, 3];
 
-    private static UserScriptRequest CreateRequest(
+    internal static UserScriptRequest CreateRequest(
         IEnumerable<UserScriptRange>? writable = null,
         ReadOnlyMemory<byte>? script = null,
         UserScriptPhase phase = UserScriptPhase.Post,
@@ -118,7 +118,7 @@ public sealed partial class UserScriptHostTests
         }
     }
 
-    private static void CreateSymbolicLinkOrSkip(Action createLink)
+    internal static void CreateSymbolicLinkOrSkip(Action createLink)
     {
         try
         {

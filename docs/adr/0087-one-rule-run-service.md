@@ -110,9 +110,9 @@ expected bytes and composition roots are unchanged by this staged addition.
 After admission and route gates pass, the switch replaces the four mode front
 ends and shared authoring orchestration, five old CLI entry paths and mode GUI
 launch orchestration. It registers `run` and the shared Application port and
-removes the no-registration guards. The deletion inventory and current counts
-are in the [lane report](../../report-nfc-g2-run.md). Retained editing/inspection contracts move to their
-existing owners before their last caller is removed.
+removes the no-registration guards. The switch pull request lists the deletion
+inventory and the counts at its own head. Retained editing/inspection contracts
+move to their existing owners before their last caller is removed.
 
 ## Risks and unresolved gates
 

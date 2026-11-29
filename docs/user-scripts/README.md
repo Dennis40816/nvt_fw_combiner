@@ -6,9 +6,10 @@ accept its policy changes before enabling scripts.
 
 Scripts belong only to user Saved Rules. Built-in profiles, IC file presets and
 built-in rules cannot reference them. Global scripts run after user rules only.
-The dormant Application sequence and Infrastructure stores implement ordering,
-exact-hash approval and skips. Production rule selection, settings/import UI,
-CLI approval parsing and report text remain integration work.
+The dormant RuleRun adapter now connects the existing Application sequence,
+mapping executor and Infrastructure stores. It implements ordering, exact-hash
+approval, skips, CLI consent parsing and optional report audit. Production route
+selection and settings/import UI remain integration work.
 
 ## Staging and invocation
 
@@ -81,7 +82,8 @@ UTF-8 JSON, protocolVersion 1:
 are a rule-supplied object. Regions and fields are caller-declared IC facts.
 Region access is `write`, `read-only` or `hidden`; hidden is a helper visibility
 rule, not a confidentiality boundary. Field values are decoded JSON values;
-null means unavailable. Input length and lowercase SHA-256 describe the original
+null means unavailable. An unavailable or unsupported field location is also
+null; it is never guessed from a marker, filename or hash. Input length and lowercase SHA-256 describe the original
 copy. `outputLength` is the initial work.bin length.
 
 Every range names its address space and is half-open: `[start, end)`. This
@@ -133,8 +135,14 @@ Import stores script source in user data. Rules reference imported name plus
 SHA-256. Before any process starts, the host verifies source bytes and queries
 the approval-store port for that exact hash. A new hash returns `ApprovalRequired`;
 it never silently approves or executes. Content changes require approval again.
-Persistent approval storage is implemented behind that port. GUI confirmation
-and CLI `--allow-script <sha256>` parsing will be integrated separately.
+Persistent approval storage is implemented behind that port. The dormant CLI
+accepts repeatable `--allow-script <sha256>`: exactly 64 hex characters, with
+case-insensitive input normalized to lowercase. Prefixes, whitespace and other
+forms are refused. Each CLI grant lasts for this run only and is not persisted.
+Existing stored approvals still apply. Missing confirmations include each
+name/hash and the exact `--allow-script` argument to add. `--yes` does not
+approve scripts.
+GUI confirmation and production command dispatch remain integration work.
 
 Evidence records script identity, exact interpreter path/arguments, observed
 version, phase/step, parameters, exit code, duration, final 4 KiB of UTF-8 stderr,
@@ -157,8 +165,12 @@ preserve other processes' approvals. Revocation removes only the selected hash.
 
 For a user rule, the sequence runs ordered **pre scripts → mapping steps → post
 scripts → global scripts**. Each script receives the actual preceding work bytes.
-The caller supplies the initial pre work image and adapts the existing mapping
-stage to its final bytes. The complete applicable source/approval list is checked
+RuleRun supplies independent original input slots. Every pre step explicitly
+names its slot; its result replaces only that slot for mapping and later pre
+steps on the same slot. The existing compiler rebinds changed lengths before
+mapping; the existing engine executes once. `inputs/` continues to describe
+original snapshots. The compatibility single-image sequence callback remains
+available for existing callers. The complete applicable source/approval list is checked
 before the first process starts; the result lists all missing hashes together.
 
 Global scripts are configured by the caller in their declared order. A rule's
@@ -174,7 +186,23 @@ scripts and the failing/cancelled step. Warnings permit the sequence to continue
 The per-script immutable audit preserves interpreter/version, parameters,
 exit/duration, complete host mutation facts, length change, before/after work
 hashes, ignored input-copy changes, warnings and global skip/applicability.
-Report wording is a later lane; stable typed codes are available now.
+The unversioned CLI JSON adds an optional `userScripts` block with `steps`
+and `processedByUserScript`. Each step includes identity, phase/slot/number,
+disposition, parameters, interpreter path/arguments/version, exit code, duration,
+before/after work hashes, both lengths and delta, exact changed/outside ranges,
+ignored input copies, warnings, notes and bounded stderr. Report enums use their
+declared names (`Pre`, `Post`, `Global`, `SkippedByRule`); protocol phases stay
+lowercase. No-script runs omit this block and retain the exact previous JSON.
+Failed runs retain the completed and failing script audits without partial output.
+
+The saved-rule [v1 contract](../contracts/saved-rule-v1.md) defines script fields
+and positional phase defaults. All pre scripts precede mapping; post and global
+scripts follow it. The final Check stage consumes host warnings and evaluates
+supported integrity/validation checks on the final bytes. Known integrity
+mismatches and carriers lost to a length change warn; unknown calculators or
+coverage cannot pass. Cancellation or a
+newer run stops subsequent processes and publication. The staged host retains
+cleanup ownership for each invocation.
 
 **NFC cannot stop scripts from accessing the network or other files, starting
 processes or writing outside staging.** Staging, hashes and approval are not an

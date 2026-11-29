@@ -38,7 +38,8 @@ internal sealed class UserScriptProcessorAdapter(
             refusal = UserScriptOutcome.Unusable(request.Script, UserScriptFailureReason.IdentityMismatch,
                 "Script content does not match the declared SHA-256.");
         }
-        else if (!await approvals.IsApprovedAsync(request.Script.Sha256, cancellationToken).ConfigureAwait(false))
+        else if (!request.AllowedScriptHashes.Contains(request.Script.Sha256) &&
+            !await approvals.IsApprovedAsync(request.Script.Sha256, cancellationToken).ConfigureAwait(false))
         {
             refusal = UserScriptOutcome.RequireApproval(request.Script);
         }

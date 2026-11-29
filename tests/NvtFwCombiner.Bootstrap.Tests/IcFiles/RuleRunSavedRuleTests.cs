@@ -78,7 +78,7 @@ public sealed class RuleRunSavedRuleTests
         Assert.False(File.Exists(workspace.PathFor("report.json")));
     }
 
-    private static IcRuleCatalog Catalog()
+    internal static IcRuleCatalog Catalog()
     {
         SourceMark mark = new(1, 1);
         IcRegion region = new("flash", CompositionAddressSpaceIds.OutputImage, new ByteRange(0, 32),

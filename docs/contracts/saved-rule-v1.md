@@ -41,6 +41,28 @@ uses the existing IC declaration vocabulary:
 - `script`: `name` and `parameters` (a sequence of `{ id, value }` records).
   A name is a logical reference using letters, digits, dots, underscores and
   hyphens, starting with a letter or digit. It cannot carry a path or command.
+  Execution additionally requires an imported `.py`/`.ps1` filename, lowercase
+  `sha256` (64 hex digits), and `language` (`python` or `powershell`).
+  Optional `phase` is `pre` or `post`; `timeout` is an integer from 1 through
+  600 seconds (default 60). A pre script must explicitly name its `input`
+  slot; a post script must not name one.
+
+Within `steps`, an omitted script phase is **pre when a later built-in
+mapping/action remains**, otherwise post. The `pre` and `post` collections
+supply their respective default phases. Explicit `phase` overrides placement.
+All pre scripts run in declaration order before the complete compiled mapping
+stage; all post scripts run after that stage. Interleaving does not create
+another mapping executor.
+
+Optional root `skip-global-scripts` is an ordered sequence of exact
+`{ name, sha256 }` identities. Duplicate pairs, unknown properties and malformed
+digests are refused. Skips are user-rule-only and never grant execution.
+A changed global digest is a different identity and does not inherit an old skip.
+
+These are additive fields in unreleased v1, so the migration registry remains
+at version 1. The permanent original v1 fixture is unchanged. Older script
+references remain readable/editable; execution refuses missing hash, language
+or a required input slot with a typed reason rather than guessing them.
 
 Built-in steps may carry an optional `id`. All other fields and step kinds
 are refused. Endpoints must name `space` and `region`, with optional hexadecimal
@@ -51,8 +73,9 @@ null values and duplicate ids/keys are refused.
 
 Only a caller-established `UserRule` scope may admit a script in any of the
 three phases. A document cannot declare its own authority. This contract
-parses script references only; it provides no script registry, protocol,
-permissions, executable lookup or execution implementation.
+parses script references only. The unregistered RuleRun adapter projects them
+into the existing [user-script sequence](../user-scripts/README.md); parsing
+alone grants no approval, interpreter authority or production execution route.
 
 ## History, content changes and diagnostics
 

@@ -16,7 +16,12 @@ internal sealed record SavedRuleDocument(
     ImmutableArray<SavedRuleInput> Inputs,
     ImmutableArray<SavedRuleStep> Pre,
     ImmutableArray<SavedRuleStep> Steps,
-    ImmutableArray<SavedRuleStep> Post);
+    ImmutableArray<SavedRuleStep> Post)
+{
+    internal ImmutableArray<SavedRuleSkippedScript> SkippedGlobalScripts { get; init; } = [];
+}
+
+internal sealed record SavedRuleSkippedScript(string Name, string Sha256);
 
 internal sealed record SavedRuleValue(string Id, IcFactValue Value);
 
@@ -29,7 +34,14 @@ internal abstract record SavedRuleStep
 
     internal sealed record BuiltIn(IcStep Declaration) : SavedRuleStep;
 
-    internal sealed record Script(string Name, ImmutableArray<SavedRuleValue> Parameters) : SavedRuleStep;
+    internal sealed record Script(string Name, ImmutableArray<SavedRuleValue> Parameters) : SavedRuleStep
+    {
+        internal string? Phase { get; init; }
+        internal string? Sha256 { get; init; }
+        internal string? Language { get; init; }
+        internal string? InputSlot { get; init; }
+        internal int TimeoutSeconds { get; init; } = 60;
+    }
 }
 
 // Authority is supplied by the caller, never by a claim in document text.

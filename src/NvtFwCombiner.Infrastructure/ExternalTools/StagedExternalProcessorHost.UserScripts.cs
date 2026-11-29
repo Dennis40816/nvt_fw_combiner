@@ -161,6 +161,7 @@ public sealed partial class StagedExternalProcessorHost : IUserScriptHost
         IReadOnlyList<string> arguments,
         CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         ExternalProcessStartInfo command = new(interpreter.ExecutablePath, runDirectory, arguments,
             TimeSpan.FromSeconds(request.TimeoutSeconds), UserScriptEnvironment.Create(request.Language, runDirectory));
         TimeProvider clock = _userScriptAdapter!.TimeProvider;

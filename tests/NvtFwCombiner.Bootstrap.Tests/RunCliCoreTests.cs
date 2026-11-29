@@ -9,7 +9,7 @@ using NvtFwCombiner.Domain.Composition;
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>Tests argv parsing and the unregistered handler through its service port.</summary>
-public sealed class RunCliCoreTests
+public sealed partial class RunCliCoreTests
 {
     /// <summary>Malformed arguments, with stable typed parser categories.</summary>
     public static TheoryData<string[], string> InvalidCases =>
@@ -87,21 +87,6 @@ public sealed class RunCliCoreTests
         Assert.Equal(status, json.RootElement.GetProperty("status").GetString());
         Assert.Equal(["code", "confirmations", "evidence", "issues", "output", "sha256", "status", "subject", "usage"],
             json.RootElement.EnumerateObject().Select(static property => property.Name).Order(StringComparer.Ordinal));
-    }
-
-    /// <summary>A reserved script grant is refused before invoking the service.</summary>
-    [Fact]
-    public async Task ReservedScriptArgumentNeverCallsTheService()
-    {
-        StubService service = new();
-        using StringWriter output = new();
-
-        int exitCode = await RunCliCommandHandler.RunAsync(["rule.yaml", "--allow-script", new string('a', 64)], service, output, CancellationToken.None);
-
-        Assert.Equal(3, exitCode);
-        Assert.Equal(0, service.Calls);
-        using JsonDocument json = JsonDocument.Parse(output.ToString());
-        Assert.Equal("rule.script.not-supported", json.RootElement.GetProperty("code").GetString());
     }
 
     /// <summary>The handler forwards one immutable request and prints one JSON result.</summary>

@@ -3,10 +3,11 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using NvtFwCombiner.Application.RuleRun;
+using NvtFwCombiner.Application.UserScripts;
 
 namespace NvtFwCombiner.Cli;
 
-internal sealed record RunCliArguments(RuleRunRequest Request, string? ReservedScriptSha256);
+internal sealed record RunCliArguments(RuleRunRequest Request);
 internal abstract record RunCliParseResult
 {
     private RunCliParseResult() { }
@@ -27,7 +28,7 @@ internal static class RunCliArgumentParser
         }
         if (!CliOptionParser.TryParse(args[1..],
             ["--input", "--option", "--ic", "--out", "--name", "--report", "--allow-script"],
-            ["--input", "--option"], ["--yes"], TextWriter.Null, out ParsedCliOptions parsed))
+            ["--input", "--option", "--allow-script"], ["--yes"], TextWriter.Null, out ParsedCliOptions parsed))
         {
             return new RunCliParseResult.Invalid("cli.run.arguments.invalid", "arguments");
         }
@@ -39,8 +40,8 @@ internal static class RunCliArgumentParser
         {
             if (string.IsNullOrWhiteSpace(value)) { return new RunCliParseResult.Invalid("cli.run.value-empty", option); }
         }
-        string? digest = parsed.Values.GetValueOrDefault("--allow-script");
-        if (digest is not null && (digest.Length != 64 || digest.Any(static character => !char.IsAsciiHexDigit(character))))
+        List<string> hashes = parsed.GetValues("--allow-script");
+        if (hashes.Any(static hash => !UserScriptIdentity.IsValidSha256(hash)))
         {
             return new RunCliParseResult.Invalid("cli.run.script-hash-invalid", "--allow-script");
         }
@@ -54,8 +55,11 @@ internal static class RunCliArgumentParser
         RuleRunRequest request = new(reference, inputs.ToImmutableDictionary(StringComparer.Ordinal),
             options.ToImmutableDictionary(static pair => pair.Key, static pair => Scalar(pair.Value), StringComparer.Ordinal),
             output, parsed.Values.GetValueOrDefault("--name"), parsed.Values.GetValueOrDefault("--report"),
-            ConfirmAll: parsed.Flags.Contains("--yes"));
-        return new RunCliParseResult.Parsed(new RunCliArguments(request, digest?.ToLowerInvariant()));
+            ConfirmAll: parsed.Flags.Contains("--yes"))
+        {
+            AllowedScriptHashes = hashes.Select(static hash => hash.ToLowerInvariant()).ToImmutableHashSet(StringComparer.Ordinal),
+        };
+        return new RunCliParseResult.Parsed(new RunCliArguments(request));
     }
 
     private static RunCliParseResult.Invalid? ParseAssignments(List<string> values, Dictionary<string, string> target, string kind)

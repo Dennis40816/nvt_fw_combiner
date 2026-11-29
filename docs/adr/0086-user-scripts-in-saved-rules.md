@@ -2,7 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-11-30
-- Scope: 1.3.0 protocol, library and sequence preparation; no production route activation
+- Scope: 1.3.0 protocol, library, sequence and dormant RuleRun integration; no production route activation
 - Related: ADR 0002, ADR 0081, staged external processor host (#709)
 
 ## Context and owner authority
@@ -231,8 +231,9 @@ Storage failures are `InvalidName`, `NameCaseConflict`, `UnsafePath`, `TooLarge`
 `NotFound`, `HashMismatch`, `InvalidApprovalDocument`, `Unavailable`.
 The code-coverage contract tests enumerate every terminal, storage, audit and
 warning code; behavioral tests exercise order, skips, failures and storage
-refusals. Human-readable report projection and CLI `--allow-script` parsing
-remain later integration work.
+refusals. At this preparation checkpoint, report projection and CLI
+`--allow-script` parsing were pending; the dormant RuleRun integration below
+now implements both without activating a production route.
 
 ## Required policy amendments (quoted proposed text; not applied)
 
@@ -297,6 +298,76 @@ naming rules or UI behavior. Existing CRC/Legacy routes are unaffected. Future
 rule integration must supply canonical facts and use this host and the prepared
 library/approval stores, present warnings/audit evidence, and respect global
 ordering/skip settings without adding another execution model.
+
+## Dormant RuleRun integration (2026-11-30)
+
+Status remains **Proposed**. This local R2 change integrates the previously
+prepared owners inside the unregistered rule service; it activates no CLI,
+GUI, Bootstrap, built-in or IC route. Host compilation, tests and independent
+review remain outstanding.
+
+| Existing owner | Disposition | Extension |
+| --- | --- | --- |
+| `SavedRuleReader`, `SavedRuleWriter`, v1 schema | `extend-owner` | Add phase, hash, language, timeout, selected pre input and exact global skips; keep the original v1 fixture and migration version. |
+| `SavedRuleBinder.PrepareRunSelection` | `extend-owner` | Project built-in steps only into the same IC compiler; script references belong to the sequence. |
+| `RuleRunApplicationStages.ExecuteAsync` | `extend-owner` | User-only sequence with `CompositionEngine.ExecuteAsync` as its single mapping callback; preserve the no-script path. |
+| `UserScriptSequence`, staged host and approval ports | `extend-owner` / `reuse` | Per-slot pre copies and transient consent; retain host process, hash, diff, cleanup and persistent approval ownership. |
+| `IcRuleRunAdapter` | `extend-owner` | One request builder projects compiled geometry and canonical fields, delegating scalar decoding to `FirmwareMetadataField.TryDecode`. |
+| `UserRuleCheckClassifier`, saved check policy | `extend-owner` | Consume host findings directly; evaluate supported final checks after the last script. |
+| `RunCliArgumentParser`, source-generated report | `extend-owner` | Repeatable exact-hash consent and an optional audit block. |
+| Built-in/IC/production composition roots | `reject-duplicate` | No script dependency or registration is introduced. |
+
+The [saved-rule contract](../contracts/saved-rule-v1.md) owns positional phase
+defaults. Pre scripts replace only their explicitly selected invocation-local
+input slot. Original snapshots remain immutable and are what `inputs/` copies
+describe. If a pre result changes length, the same adapter/compiler recompiles
+input geometry before the single mapping execution. Post/global scripts adopt
+the current output bytes, including length changes.
+
+All applicable source and approval observations precede any process and the
+mapping callback. `RuleRunRequest.AllowedScriptHashes` and repeatable CLI
+`--allow-script` consent last for this run only; they never call the persistent
+approval writer. Existing persistent approvals still apply. `--yes` cannot
+grant script execution. Missing consent returns one `ConfirmationRequired`
+with each applicable name and SHA-256; skipped globals need no approval.
+
+The request builder uses compiled source-read/clone ranges for pre allowances
+and compiled output-write ranges for post/global allowances. It projects only
+the current work space as protocol `work`, clips declared facts to the current
+length, and never expands allowance to match observed script changes. Static
+scalar locations use existing checked region resolution and Domain decoding.
+Unsupported/dynamic locations or decoders remain declared fields with null
+location/value; no new marker decoder or firmware algorithm is invented.
+
+Check runs after the final script. Host outside writes, changed lengths,
+ignored input-copy edits and script messages are warnings in the existing
+classifier. Known final integrity mismatches or carriers made unreadable by a length change
+are warnings; unavailable coverage
+or unsupported calculators remain typed refusals. The existing pure calculator
+owns checksum/digest bytes. Explicit validation requirements retain their
+declared severity and supported evaluators. Unsupported final-output
+requirement types return `rule.saved.check-not-supported`; they cannot pass
+through the input-only uniform evaluator.
+
+The unversioned CLI envelope adds `userScripts` only when applicable declarations
+exist, including skipped globals. It records the complete host audit and
+`processedByUserScript`; output names are unchanged. A no-script run omits the
+block and preserves the old envelope byte for byte. Failed sequences retain
+completed and failing audit entries without usable bytes or publication.
+
+The service's existing generation/adoption gate also cancels a superseded run's
+token. The sequence checks it before mapping and each host invocation; the host
+checks it before every runner call, including the probe-to-script boundary.
+Publication retains the existing generation gate and atomic writer. Per-script
+staging lifetime remains owned by `ExternalStagingDirectory`.
+
+Removed dead behavior: the adapter's unconditional script refusal, the
+binder's built-in cast over script steps and the CLI reserved-grant refusal.
+The obsolete reserved-grant test is replaced by actual transient-consent tests.
+Compatibility sequence callbacks still have callers and are retained.
+Production not-registered guards remain; exact adapter allowances and built-in
+negative controls are extended. No AGENTS/SPEC amendment or activation waiver
+is implied.
 
 ## Verification and activation gates
 

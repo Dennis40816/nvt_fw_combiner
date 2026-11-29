@@ -40,6 +40,16 @@ internal static class SavedRuleWriter
 
         try
         {
+            if (!document.SkippedGlobalScripts.IsEmpty)
+            {
+                Line(text, 0, "skip-global-scripts", string.Empty);
+                foreach (SavedRuleSkippedScript skipped in document.SkippedGlobalScripts)
+                {
+                    Item(text, 2);
+                    Line(text, 4, "name", Quote(skipped.Name));
+                    Line(text, 4, "sha256", Quote(skipped.Sha256));
+                }
+            }
             Steps(text, "pre", document.Pre, scope);
             Steps(text, "steps", document.Steps, scope);
             Steps(text, "post", document.Post, scope);
@@ -81,6 +91,14 @@ internal static class SavedRuleWriter
                 Item(text, 2);
                 Line(text, 4, "kind", Quote("script"));
                 Line(text, 4, "name", Quote(script.Name));
+                if (script.Phase is { } phase) { Line(text, 4, "phase", Quote(phase)); }
+                if (script.Sha256 is { } sha256) { Line(text, 4, "sha256", Quote(sha256)); }
+                if (script.Language is { } language) { Line(text, 4, "language", Quote(language)); }
+                if (script.InputSlot is { } input) { Line(text, 4, "input", Quote(input)); }
+                if (script.TimeoutSeconds != 60)
+                {
+                    Line(text, 4, "timeout", script.TimeoutSeconds.ToString(CultureInfo.InvariantCulture));
+                }
                 Values(text, 4, "parameters", script.Parameters);
             }
             else

@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.RuleRun;
@@ -51,10 +53,19 @@ public sealed record RuleRunRequest(
     string? OutputName = null,
     string? ReportPath = null,
     ImmutableHashSet<string>? Confirmations = null,
-    bool ConfirmAll = false);
+    bool ConfirmAll = false)
+{
+    /// <summary>Exact-hash consent scoped to this run; general confirmation never grants script execution.</summary>
+    public ImmutableHashSet<string> AllowedScriptHashes { get; init; } = [];
+}
 
 /// <summary>A stable confirmation identity with its affected subject.</summary>
-public sealed record RuleRunConfirmation(string Code, string Subject);
+public sealed record RuleRunConfirmation(string Code, string Subject)
+{
+    /// <summary>Exact script digest when script consent is needed, otherwise absent.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Sha256 { get; init; }
+}
 
 /// <summary>Prepared audit evidence; publication is represented only by the final receipt.</summary>
 public sealed record RuleRunReport(
@@ -75,6 +86,16 @@ public sealed record RuleRunReport(
 
     /// <summary>Automatic-name provenance prepared before publication.</summary>
     public OutputNamingSummary? Naming { get; init; }
+    /// <summary>Absent for a run without scripts; includes every global skip when applicable.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RuleRunScriptAudit? UserScripts { get; init; }
+}
+
+/// <summary>Host evidence retained without reclassifying mutations or changing the output name.</summary>
+public sealed record RuleRunScriptAudit(ImmutableArray<UserScriptSequenceAudit> Steps)
+{
+    /// <summary>True only when an applicable user script actually returned usable bytes.</summary>
+    public bool ProcessedByUserScript => Steps.Any(static step => step.Disposition == UserScriptSequenceDisposition.Ran);
 }
 
 /// <summary>One rule slot's complete accepted content identity.</summary>
@@ -91,7 +112,12 @@ public abstract record RuleRunResult
     /// <summary>Every outstanding confirmation, collected before execution.</summary>
     public sealed record ConfirmationRequired(ImmutableArray<RuleRunConfirmation> Confirmations) : RuleRunResult;
     /// <summary>A stage failed without publishing output.</summary>
-    public sealed record Failed(string Code, string Subject) : RuleRunResult;
+    public sealed record Failed(string Code, string Subject) : RuleRunResult
+    {
+        /// <summary>Completed and failing script evidence, with no partial output.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public RuleRunScriptAudit? UserScripts { get; init; }
+    }
     /// <summary>The run was cancelled or superseded before publication.</summary>
     public sealed record Cancelled(string Code = "rule.run.cancelled") : RuleRunResult;
 }

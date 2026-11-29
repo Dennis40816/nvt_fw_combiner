@@ -37,6 +37,12 @@ internal static partial class UserRuleCheckClassifier
             step.RecalculatesIntegrityIds.Any(id => !layout.Integrity.Any(integrity => integrity.Id == id));
         return !invalid && (step.Script is not { } script || (Enum.IsDefined(script.Status) && !script.ChangedRanges.IsDefault &&
             script.BeforeLength is not < 0 && script.AfterLength is not < 0 &&
+            !script.ChangedInputSlots.IsDefault && script.ChangedInputSlots.All(static slot => !string.IsNullOrWhiteSpace(slot)) &&
+            !script.Warnings.IsDefault && script.Warnings.All(warning => warning is not null &&
+                !string.IsNullOrWhiteSpace(warning.Message) && (warning.Location is null ||
+                    (ValidRange(warning.Location) && warning.Location.AddressSpaceId == layout.OutputAddressSpaceId))) &&
+            (script.HostOutsideWrites is not { } outside || (!outside.IsDefault &&
+                outside.All(range => ValidRange(range) && range.AddressSpaceId == layout.OutputAddressSpaceId))) &&
             script.ChangedRanges.All(range => ValidRange(range) && range.AddressSpaceId == layout.OutputAddressSpaceId) &&
             (script.Status != UserRuleScriptStatus.Succeeded ||
                 (script.ExitCode == 0 && script.BeforeLength is not null && script.AfterLength is not null)) &&

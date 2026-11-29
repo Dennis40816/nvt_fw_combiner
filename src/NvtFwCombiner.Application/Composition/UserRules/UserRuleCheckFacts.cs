@@ -35,7 +35,14 @@ internal sealed record UserRuleScriptOutcome(
     int? ExitCode,
     long? BeforeLength,
     long? AfterLength,
-    ImmutableArray<FirmwareAddressedRange> ChangedRanges);
+    ImmutableArray<FirmwareAddressedRange> ChangedRanges)
+{
+    internal ImmutableArray<FirmwareAddressedRange>? HostOutsideWrites { get; init; }
+    internal ImmutableArray<string> ChangedInputSlots { get; init; } = [];
+    internal ImmutableArray<UserRuleScriptWarning> Warnings { get; init; } = [];
+}
+
+internal sealed record UserRuleScriptWarning(string Message, FirmwareAddressedRange? Location = null, string? RegionId = null);
 
 internal sealed record UserRuleStepFacts(string StepId)
 {

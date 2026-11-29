@@ -53,7 +53,7 @@ internal static partial class SavedRuleBinder
 
     private static ImmutableArray<IcStep> UserSteps(ImmutableArray<SavedRuleStep> steps)
     {
-        return [.. steps.Cast<SavedRuleStep.BuiltIn>().Select(static step => step.Declaration with
+        return [.. steps.OfType<SavedRuleStep.BuiltIn>().Select(static step => step.Declaration with
         {
             // The owner's user-rule policy is later-write-wins. Domain still
             // checks named half-open ranges; user-check reports every overlap.
