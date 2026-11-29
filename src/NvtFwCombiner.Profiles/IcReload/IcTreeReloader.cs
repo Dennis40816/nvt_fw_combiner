@@ -12,7 +12,7 @@ internal static class IcTreeReloader
 {
     internal static IcTreeUpdateResult Create(
         IEnumerable<IcFileSource> builtInSources, IEnumerable<IcFileSource> userSources,
-        ImmutableDictionary<string, string> builtInUnitHashes)
+        ImmutableDictionary<string, string> builtInUnitHashes, IcTreeSourceIdentity? builtInIdentity = null)
     {
         try
         {
@@ -28,7 +28,7 @@ internal static class IcTreeReloader
 
             RejectUserSchemas(user.Keys);
             ImmutableHashSet<string> all = builtIn.Keys.Concat(user.Keys).ToImmutableHashSet(StringComparer.Ordinal);
-            return Update(null, builtIn, user, builtInUnitHashes.WithComparers(StringComparer.Ordinal), all);
+            return Update(null, builtIn, user, builtInUnitHashes.WithComparers(StringComparer.Ordinal), all, builtInIdentity);
         }
         catch (IcChangeException error)
         {
@@ -73,7 +73,7 @@ internal static class IcTreeReloader
                 previous.UserSources.GetValueOrDefault(path) != updatedUser.GetValueOrDefault(path))
                 .ToImmutableHashSet(StringComparer.Ordinal);
             return changed.Count == 0 ? new IcTreeUpdateResult(previous, [], [], [])
-                : Update(previous, previous.BuiltInSources, updatedUser, previous.BuiltInUnitHashes, changed);
+                : Update(previous, previous.BuiltInSources, updatedUser, previous.BuiltInUnitHashes, changed, previous.BuiltInIdentity);
         }
         catch (IcChangeException error)
         {
@@ -92,7 +92,7 @@ internal static class IcTreeReloader
     private static IcTreeUpdateResult Update(
         IcTreeSnapshot? previous, ImmutableDictionary<string, string> builtIn,
         ImmutableDictionary<string, string> user, ImmutableDictionary<string, string> baseHashes,
-        ImmutableHashSet<string> changed)
+        ImmutableHashSet<string> changed, IcTreeSourceIdentity? builtInIdentity)
     {
         Dictionary<string, string> effective = builtIn.SetItems(user)
             .Where(static pair => !IsOverride(pair.Key))
@@ -127,12 +127,15 @@ internal static class IcTreeReloader
             foreach (string id in facts.IcIds)
             {
                 IcSnapshotUnit unit = previous is not null && !affected.Contains(path) && previous.Units.TryGetValue(id, out IcSnapshotUnit? old)
-                    ? old : IcOverrideApplier.BuildUnit(id, path, catalog, documents, graph, user, baseHashes, overrides, effective);
+                    ? old : IcOverrideApplier.BuildUnit(id, path, catalog, documents, graph, user, baseHashes, overrides, effective, builtInIdentity);
                 units.Add(id, unit);
             }
         }
 
-        IcTreeSnapshot snapshot = new(builtIn, user, baseHashes, documents, catalog, graph, overrides, units.ToImmutable());
+        IcTreeSnapshot snapshot = new(builtIn, user, baseHashes, documents, catalog, graph, overrides, units.ToImmutable())
+        {
+            BuiltInIdentity = builtInIdentity,
+        };
         ImmutableArray<IcChangeIssue> notices = [.. snapshot.Units.Values.SelectMany(static unit => unit.Notices)
             .Distinct().OrderBy(static issue => issue.Mark.SourcePath, StringComparer.Ordinal).ThenBy(static issue => issue.Subject, StringComparer.Ordinal)];
         return new IcTreeUpdateResult(snapshot, notices, [.. affected.Order(StringComparer.Ordinal)],

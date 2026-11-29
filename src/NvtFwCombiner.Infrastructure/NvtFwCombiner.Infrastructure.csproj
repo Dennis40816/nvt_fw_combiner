@@ -52,4 +52,5 @@
     <InternalsVisibleTo Include="NvtFwCombiner.UiSmoke.Tests" />
   </ItemGroup>
   <Import Project="..\..\eng\prebuilt-profile-catalog\NvtFwCombiner.ProfileAdmissionIdentity.targets" />
+  <Import Project="..\..\eng\ic-tree\NvtFwCombiner.BuiltInIcTree.targets" />
 </Project>

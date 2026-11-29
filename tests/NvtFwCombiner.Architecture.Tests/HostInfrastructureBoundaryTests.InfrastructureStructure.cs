@@ -26,7 +26,7 @@ public sealed partial class HostInfrastructureBoundaryTests
             StringComparison.Ordinal);
         string[] expectedCallers = ["Bundles/ProfileBundleFileSnapshot.cs", "Bundles/ProfileBundlePackageTrustIndex.cs",
             "Configuration/EventBufferFormatConfigurationStorage.cs",
-            "Configuration/ToolchainRuntimeConfigurationStorage.cs"];
+            "Configuration/ToolchainRuntimeConfigurationStorage.cs", "IcFiles/BuiltInIcTreeSource.cs"];
         Assert.Equal(expectedCallers.Order(StringComparer.Ordinal), snapshotCallers
             .Select(path => Path.GetRelativePath(infrastructureRoot, path).Replace('\\', '/')).Order(StringComparer.Ordinal));
         Assert.All(snapshotCallers, path => Assert.Equal(1,

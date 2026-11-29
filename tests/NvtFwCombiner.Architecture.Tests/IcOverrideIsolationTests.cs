@@ -33,9 +33,21 @@ public sealed partial class IcOverrideIsolationTests
         Assert.False(IsForbiddenConsumer("NvtFwCombiner.Profiles/IcReload/IcTreeReloader.cs", source));
     }
 
+    /// <summary>The captured built-in tree that feeds the reload seam has no production consumer.</summary>
+    [Fact]
+    public void BuiltInTreeCaptureRemainsUnselectedByProduction()
+    {
+        string root = Path.Combine(Root.FullName, "src");
+
+        Assert.DoesNotContain(Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories), path =>
+            !Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/').StartsWith("NvtFwCombiner.Infrastructure/IcFiles/", StringComparison.Ordinal) &&
+            File.ReadAllText(path).Contains("BuiltInIcTree", StringComparison.Ordinal));
+    }
+
     private static bool IsForbiddenConsumer(string path, string source)
     {
-        return !path.StartsWith("NvtFwCombiner.Profiles/IcOverrides/", StringComparison.Ordinal) &&
+        return !path.StartsWith("NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTree", StringComparison.Ordinal) &&
+            !path.StartsWith("NvtFwCombiner.Profiles/IcOverrides/", StringComparison.Ordinal) &&
             !path.StartsWith("NvtFwCombiner.Profiles/IcReload/", StringComparison.Ordinal) && ForbiddenSymbols().IsMatch(source);
     }
 

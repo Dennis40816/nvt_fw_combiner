@@ -21,7 +21,8 @@ internal static class IcOverrideApplier
         string icId, string path, IcRuleCatalog sourceCatalog,
         ImmutableDictionary<string, YamlMapping> sourceDocuments, IcDependencyGraph dependencies,
         ImmutableDictionary<string, string> userSources, ImmutableDictionary<string, string> baseHashes,
-        ImmutableDictionary<string, IcOverrideDocument> overrides, Dictionary<string, string> sourceText)
+        ImmutableDictionary<string, IcOverrideDocument> overrides, Dictionary<string, string> sourceText,
+        IcTreeSourceIdentity? builtInIdentity = null)
     {
         ImmutableDictionary<string, YamlMapping> documents = sourceDocuments;
         YamlMapping expanded = IcFileTreeLoader.ExpandedSnapshotDocument(documents[path], documents);
@@ -72,9 +73,10 @@ internal static class IcOverrideApplier
         };
         ImmutableDictionary<string, IcValueOrigin> origins = closure.ToImmutableDictionary(
             static source => source, source => new IcValueOrigin(userSources.ContainsKey(source)
-                ? IcValueOriginKind.UserFile : IcValueOriginKind.BuiltIn, source), StringComparer.Ordinal);
+                ? IcValueOriginKind.UserFile : IcValueOriginKind.BuiltIn, source,
+                userSources.ContainsKey(source) ? null : builtInIdentity), StringComparer.Ordinal);
         return new IcSnapshotUnit(icId, path, catalog, origins,
-            IcSnapshotProvenance.Values(documents, closure, userSources), report.ToImmutable(), notices.ToImmutable());
+            IcSnapshotProvenance.Values(documents, closure, userSources, builtInIdentity), report.ToImmutable(), notices.ToImmutable());
     }
 
     private static ImmutableArray<IcChangeIssue> BaseNotices(

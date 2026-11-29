@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <BuiltInIcTreeRoot>$(MSBuildThisFileDirectory)..\..\profiles\ic-files\</BuiltInIcTreeRoot>
+    <BuiltInIcTreePython Condition="'$(BuiltInIcTreePython)' == ''">python</BuiltInIcTreePython>
+    <_BuiltInIcTreeReceipt>$(BaseIntermediateOutputPath)ic-tree-receipt.json</_BuiltInIcTreeReceipt>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(BuiltInIcTreeRoot)**\*">
+      <WithCulture>false</WithCulture>
+      <LogicalName>$([System.String]::Copy('NvtFwCombiner.Infrastructure.IcFiles/%(RecursiveDir)%(Filename)%(Extension)').Replace('\', '/'))</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(_BuiltInIcTreeReceipt)"
+                      LogicalName="NvtFwCombiner.Infrastructure.IcTreeReceipt.json" />
+  </ItemGroup>
+  <Target Name="ValidateBuiltInIcTree" BeforeTargets="AssignTargetPaths">
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="&quot;$(BuiltInIcTreePython)&quot; &quot;$(MSBuildThisFileDirectory)build_receipt.py&quot; --root &quot;$(BuiltInIcTreeRoot).&quot; --output &quot;$(_BuiltInIcTreeReceipt)&quot;" />
+  </Target>
+</Project>
