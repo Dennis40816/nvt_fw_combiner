@@ -64,6 +64,11 @@ naming:
     locked: false
     tokens: []
     id: "nt51951-ctrlram-replace-fw1x-cascade"
+  -
+    template: "nt51926-general-replace.bin"
+    locked: false
+    tokens: []
+    id: "nt51926-general-replace-dp-single-candidate"
 plans:
   -
     id: "general-replace-for-nt51926-general-replace-full-flash-256k"
@@ -84,6 +89,32 @@ plans:
         input: "source"
         root: "flash-image"
         allowed-regions: ["flash-image"]
+        overlap: "reject"
+        length-policy: "exact"
+        on-protected: "warn"
+    option-defaults: []
+    pre: []
+    steps: []
+    post: []
+  -
+    id: "general-replace-nt51926-dp-single-candidate"
+    kind: "general-replace"
+    uses-inputs: ["reference-base", "source"]
+    initial:
+      kind: "clone"
+      input: "reference-base"
+      length:
+        extent: "output"
+    settings:
+      -
+        id: "recompute-header-crc"
+        type: "boolean"
+        default: true
+    user-mappings:
+      -
+        input: "source"
+        root: "output-image"
+        allowed-regions: ["general-replace-full-flash-dp-code"]
         overlap: "reject"
         length-policy: "exact"
         on-protected: "warn"

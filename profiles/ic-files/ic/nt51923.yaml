@@ -477,7 +477,13 @@ layouts:
           min: 1
     checks: []
     check-order: []
-    integrity: []
+    integrity:
+      -
+        id: "header-crc"
+        kind: "unknown"
+        reason: "Header/CRC coverage and algorithm are not declared by the built-in profiles or Legacy Combiner catalog. Declared processor stages retain their separate integrity and write-range contracts."
+        write-locations: []
+    include: []
 rules:
   -
     id: "nt51923-ctrlram-replace-fw141-cascade3@nt51923-ctrlram-fw141-cascade3-tp-work-240k"

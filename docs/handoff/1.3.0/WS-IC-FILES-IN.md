@@ -1,14 +1,110 @@
 # IC file import: local admission and evidence
 
-## Current state (host, 2026-11-28 11:2x, PC-NFC)
+## Current state (third independent review corrections, 2026-11-30)
+
+- Base: trunk `1.3.0` at `a7fe7d89b`. The delivery holds the IC data of the
+  rule comparison work, the corrections below and the bank region instances.
+  No C#, loader switch or built-in JSON is changed.
+- Bank region instances: the banks of NT51950 and NT51951 that relocate B name
+  `a-tp-placement` and `b-tp-placement`, the owners that the built-in family
+  maps use. The relocation transform of the NT51950 and NT51951 AB Merge plans
+  names both instances as its addend source, and every AB Merge plan requires an
+  addend source. The addend values are unchanged. A bank without
+  `region-instance` is named by its own `id`. The checker resolves both names,
+  requires the bank start difference to equal the addend, and compares the named
+  instances with the built-in family map.
+- `staged-sources` of an invocation is the ordered list of input slices that the
+  host copies into the staging image before the tool runs. The checker compares
+  the order, the source space and the target range with the built-in
+  `stagedSourceBindings`.
+- The NT51926 DP single candidate of General Replace admits its DP region only,
+  as ADR 0020 and the built-in access rules state. The checker compares the
+  admitted regions, the region range and the naming template of a General Replace
+  binding that has a built-in profile with the same ID. The other General
+  Replace bindings have no such profile and keep their earlier declaration.
+- Owner search/disposition: `reuse` the postbuild catalog and its DiffDLM policies,
+  built-in profile stages/views and version-bound family maps; `extend-owner`
+  `check_ic_files.py` and its pytest. AB arguments exist only in
+  `ExternalCombinerInvocationCatalog.cs`; the small
+  `scripts/ic_files_ab_invocations.json` pins them with that provenance,
+  and pytest compares the complete argument contracts with the C# source text.
+- Inventory: nine IC files (eleven IC identities), 60 YAML documents, 172 layouts,
+  175 rule/layout pairs, 171 fact sets, 94 canonical routes, 38 expected IDs,
+  132 inventory rows and 18 shared tool parameters. There are 53 invocations
+  (52 legacy, one footer) and 170 command instances. Cascade pins remain
+  **58 command IDs / 96 instances / 44 NF blocks / 43 layouts**.
+- Each legacy invocation must match one complete ordered catalog command list
+  for its declared processor owner, including family, mode and CRC. Every block
+  is compared for complete source/target geometry and order. Only the catalog's
+  active-record DiffDLM expansion is normalized. No block reference may hide an
+  offset/length. Every block endpoint uses its referenced region's address space;
+  NF follows the existing normal/VN/Diff convention through 25 explicit
+  `output-image` operation slices, with unchanged expanded ranges.
+- Same-ID profile bindings compare complete non-footer stage sets (86 bindings /
+  104 pairs). Stage ranges also cover reused same-ID stages in local, bank and
+  General layouts: 52 distinct invocations / 32 stage IDs. Read/write comparisons
+  use version-bound built-in map geometry, with cascade payload writes narrowed
+  by declared IC Count and Backup checked separately against the catalog policy.
+  The 49 bindings without a same-ID profile still lack full binding equivalence;
+  reused stage checks do not turn them into complete profile comparisons.
+- Removed 67 unused `diffdlm-input` layout selections and 17 unused `reference`
+  selections, plus 26 selections of two unused `dp-input` records without sizes
+  lists: six backing input records and three now-unselected fact sets.
+  Fifteen live fact sets formerly named `pre-diff-check` retain their used slices
+  under `active-diff-write` names. No unused extent/private slice remains.
+  Shared records count as used only through a consuming selecting layout;
+  unselected fact sets and private records fail validation. All 172 layout
+  projections retain complete invocation geometry; all 197 resolved route
+  selections compare equal after removing only the dead inputs and allowing
+  the authorized NT51951 document capacity addition. No DP input sizes changed.
+- IC document sizes must equal the set of fixed layout sizes in both directions.
+  NT51951 now includes `0x40000`. Any declared input `sizes` list on a same-ID
+  built-in exact-capacity route must equal that layout capacity. Absence of a
+  list does not assert an exact source envelope; host policy remains required.
+- YAML lock SHA-256:
+  `bc11dcf1892876720315b6522c1fd9f9643275b830e4645bd6035981cd97b5a9`.
+  This lock covers the 60 YAML sources; the AB reference JSON is independently
+  pinned by its C# provenance test.
+- Verification: formatter and `--check`, both checker modes and the two complete
+  pytest modules pass (205 tests). Measured checker times: normal 3.91 s,
+  fallback 3.15 s. No executed firmware parity is claimed.
+
+Known migration limits (loader-switch blockers):
+
+1. `catalog.json` `diffDlmPolicies` and host policy remain the only owners of
+   active source length and the uniform record check until the follow-up change
+   declares them. The loader switch must not remove either owner before that.
+   The separate `nfc-env-dlm` lane owns schema/loader/compiler source envelopes
+   and DiffDLM source checks; this delivery does not implement them.
+2. NT51950 and NT51951 256K Standard Merge layouts declare exact length only.
+   The built-in `sourceEnvelopeBinding` permits nonstandard source length with
+   a warning, and is not expressed here yet. The loader switch must not replace
+   that behavior before it is declared. The same restriction applies to the
+   nonstandard reference base of NT51950 CtrlRAM cascade.
+3. The non-Desay `dp-ab-input` of NT51950 and NT51951 declares a minimum length
+   only. The built-in slot requires the exact capacity. The loader switch must
+   not remove that check before the IC files declare it.
+4. The other General Replace plan admits the whole `flash-image`. Region access
+   and the processor requirement stay with the host policy. The loader switch
+   must not remove either owner before the IC files declare them.
+
+Not compared by the checker: the target space and target view of a processor
+stage, the `overlap` value of an integrity step, the tool binding of an
+invocation, and the `tp-b-work-length` extent. The current values match the
+built-in files. The route comparison with the built-in plans covers them in the
+follow-up loader work.
+
+All checkpoint text below is historical, superseded by this Current state section where it differs.
+
+## Historical state (review corrections, 2026-11-30)
 
 This section supersedes the admission and checkpoint text below where they differ.
 
-- Base: `1.3.0` at `434920c6e`. The import was rebased from `c3cc65875`.
+- Base of the third correction: `feature/1.3.0/ici-p1` at `18d86ab3bd0a89753149fad5daf40dcff29f5370`; lane `nfc-ici-p3`, retaining the uncommitted p2 patch. Earlier import bases and checkpoints below are historical.
 - `scripts/verify.py` is not changed and not an owned path. The two IC file checks run only through
   the repository-script pytest shards. Text below about a verifier registration is superseded.
 - `profiles/ic-files/**` is not authoritative yet. `profiles/built-in` stays the only runtime source
-  of firmware facts, and no loader, discovery or build reads `profiles/ic-files`. Each IC file starts
+  of firmware facts. `scripts/package.ps1` hashes all of `profiles`, including these files, into `embeddedProfileCatalogSha256`; no other runtime loader, discovery or build consumer reads these authoring files. Each IC file starts
   with a comment that it makes no firmware execution or byte-parity claim. The g.1 loader change is
   the migration seam that makes these files authoritative and deletes the old declarations.
 - ADR 0085 (IC file identity and hashing) is a Proposed draft outside this repository. It is not in
@@ -16,7 +112,44 @@ This section supersedes the admission and checkpoint text below where they diffe
 - Intentional drift gate: `scripts/check_ic_files.py` reads the canonical capability policy, the
   recipes and the built-in General Merge profiles, and pins the route and file counts. A contract
   change that adds a route therefore also needs the matching IC file change in the same pull request.
-  This keeps the two declarations equal until the g.1 loader removes the old one.
+  It compares the exact 94 canonical route IDs, 38 expected identities and 132 inventory rows; validates each declared selection against the IC binding/layout/plan; and compares ten General Merge recipes with the linked built-in profiles for setting bounds, filename template, logical output/overlap, extent and fill. It also compares non-footer integrity run sets (stage ID, kind and invocation profile ID) for every binding whose ID before `@` equals a built-in `profileId`: 86 bindings / 104 rule-layout pairs. All 49 bindings without a same-ID profile are listed as not compared. Optional vendor footers have a separate footer contract, not a `processorStages` entry. This does not establish full equality of firmware declarations.
+- Every IC document's `logical-output` declares `header-crc` as `unknown`, with no claimed write locations. A profile without processor stages does not establish `none`; Standard Merge rejects `kind: none` because no built-in evidence authorizes that treatment.
+- Cascade drift gate now checks every catalog command: 58 command IDs, 96
+  invocation/command instances, 44 NF blocks and 43 consuming layouts. NF
+  membership, staged source geometry, output geometry and complete block order
+  must match. Only the documented DiffDLM `diff` to ordered `diff-write-N`
+  expansion is normalized. All fifteen formerly missing NF blocks are present.
+- Latest local gates: formatter/check, normal and forced-fallback checker, and
+  both complete pytest files pass (121 cases). Task-only worktree temp use was
+  explicitly authorized after external access was denied; this does not change
+  the canonical verifier environment policy. Host review/integration remain pending.
+
+### 2026-11-30 third correction admission (lane nfc-ici-p3)
+
+State: local work authorized on `feature/1.3.0/ici-p1@18d86ab3b`, retaining
+the uncommitted p2 patch. Primary writer only; host reviews. No Git writes,
+dotnet, runtime changes, built-in JSON changes or DiffDLM workspace edits.
+The owner explicitly authorizes the remaining fifteen catalog NF blocks.
+
+Owner search: `reuse` `ctrlram-postbuild-v2/catalog.json` for ordered block
+identity, source space/offset/length and target range; `reuse` its `flash-map.json`
+for NF memory regions. NT51919 and NT51929 select cascade for counts 2 through 8;
+NT51950 selects generic cascade. Their NF maps are always visible and contain
+the complete declared target ranges. `LegacyCombinerPostbuildPlanCompiler.Resolve.cs`
+selects the cascade commands and expands only the DiffDLM template, preserving
+other blocks and their order. `BuiltInTpFlashMapCatalog.Postbuild.cs` filters NF
+only from selectable sources, not executable commands. `extend-owner` the
+existing checker and pytest; no new semantic type or execution path.
+
+Risk remains R3 by profile path. Scope: the IC source includes, source fact sets,
+legacy tool blocks, generated lock, checker/tests and this delivery's records.
+Acceptance: add exactly NT51919 x7, NT51929 x7 and NT51950 x1 NF blocks with
+catalog geometry/order; reject missing/extra NF in every cascade command;
+formatter/check, both checker modes and both pytest files. Host retains C#,
+independent review, integration and release evidence gates. External temp access
+was denied; the owner's task-only worktree temp exception applies and is cleaned
+up at the end. The user-level root is absent in this shell; the inherited process
+declaration supplies the existing external root without persistent changes.
 
 ## Dispatch and admission
 
@@ -44,7 +177,7 @@ This section supersedes the admission and checkpoint text below where they diffe
   bundle, runtime identity, override approval or Saved Rule design decisions.
 - Narrow gates: formatter pytest; structural checker pytest on the real imported
   tree, including both schema engines and malformed-input rejection.
-- Final local gate: `python scripts/verify.py --structure-only`.
+- Original final local gate: `python scripts/verify.py --structure-only` (historical import scope; the correction uses only the owner-listed Python gates).
 - Environment: owner-authorized process-only `.tmp/temp` and explicit pytest
   `--basetemp` under `.tmp`; no persistent environment changes or PYTEST_ADDOPTS.
 - Residual integration gates: independent review of the frozen local patch,
@@ -173,7 +306,7 @@ Final independent commands, with process-only `.tmp/temp` and no
 - `git diff --check`: exit 0. Primary privacy scan: 88 new/changed files,
   zero drive/account/machine-path matches.
 
-Residual gates remain the two open bugs above, the host's canonical verifier
+At that checkpoint, residual gates were the two bugs above and the host's canonical verifier
 rerun, future exact-head independent review/protected CI, and firmware-owner
 approval of the final R3 push. No Golden execution, integration readiness,
 commit, push, merge or publication is claimed.
@@ -184,8 +317,332 @@ report (under 400 words) is retained in ignored scratch as
 `.tmp/report-nfc-ic-files-in.md`; the host must transfer it to the requested
 destination. No sandbox bypass or permission/configuration change was attempted.
 
-## Host integration note (2026-11-28 11:1x, PC-NFC)
+## Host integration note (2026-11-28 11:1x)
 
 - The `verify.py` structure registration was removed. CI enforces the IC files through the repository-script pytest shards instead. This keeps `tests/scripts/test_authority_policy.py` (governance-owner) unchanged.
 - Host evidence in the external test area: `test_ic_files_fmt.py`, `test_ic_files_structure.py` and `test_authority_policy.py` passed (105 tests). `python scripts/verify.py --structure-only` passed.
 - Both bug records of this workstream are now fixed.
+
+
+### 2026-11-30 review corrections (lane nfc-ici-p1)
+
+State: committed as `18d86ab3b` and verified by the host; not a verification claim for later local corrections. The lane performed no Git write or dotnet execution.
+Risk: R3 path classification for profiles; no runtime loader or firmware bytes changed.
+Semantic owners: built-in profiles (`reuse`) for processor authority; the existing
+structure C checker and formatter (`extend-owner`) for authoring validation and
+located malformed-input errors. No second execution path or definition ID change.
+Search: built-in profile `mapBinding`, `processorStages`, `integrityDisposition`,
+IC layout includes, shared facts, tool invocations, route/reference inventories,
+`general_merge_checks`, `validate_links`, and formatter diagnostic boundaries.
+
+- NT51950: the first correction removed AB header/CRC runs and their private slices
+  from nine non-AB layouts. The second correction also removes the stale
+  `ab-header-crc` attachment from all eight AB layouts, retaining their authorized
+  `nt51950-ab-combiner` run and adding `header-crc` unknown records. All layouts,
+  including logical output, retain an explicit unknown treatment.
+  Standard Merge has no processor stage or declared CRC algorithm/coverage;
+  CtrlRAM retains its declared `recalculate-and-write` stage. Unknown remains unknown.
+- NT51926: the cross-IC audit found five extraneous CtrlRAM binding-ID integrity
+  declarations shared into unrelated layouts. Built-in Standard Merge and
+  General Replace declare no stage; CtrlRAM already has its correct stage.
+  Remove those extraneous declarations/slices/runs without changing the correct stages.
+- Validation: require a Standard Merge integrity treatment other than the optional
+  footer; bound every integrity `may-write` against its declared layout output or
+  initialized workspace, using half-open ranges; compare runs where the existing
+  inventory explicitly links built-in profiles (ten General Merge routes only).
+  Negative controls assert specific diagnostics, never arbitrary KeyError/Exception.
+  The fallback rejects unsupported schema keywords even in unselected branches.
+  Malformed formatter inputs surface located FormatError for missing keys/depth.
+- Four definition filenames were already renamed in the base: `nt51923-normal-tp-flash-header.yaml`,
+  `nt51926-normal-tp-flash-header.yaml`, `nt51927-type927-tp-flash-header.yaml`, and
+  `type-ab-tp-flash-header.yaml` now use `-tp-fw-header.yaml`. The confidential
+  reference check classifies files by name; content did not change, and every
+  offset is public in `profiles/built-in`. Definition IDs stay unchanged.
+- Owner decision, 2026-11-27 (Taiwan local time): Standard Merge uses `run-date-local`
+  for footer and filename. Built-in profiles still say `run-date-utc`; runtime does
+  not read these files yet; ADR 0034 and `docs/contracts/composition-profile-v2.md`
+  must be amended in the pull request that switches the loader.
+- Lock at `18d86ab3b`: 60 entries; SHA-256 `62eefc0b2095e5c2a90b1882733706855e0f7479a97d5c5c7eee2221509e5ad7`. The formatter prints no semantic tree digest.
+- Local formatter: `python -B scripts/ic_files.py fmt --root profiles/ic-files` passed, 60 source documents; final pass changed only the lock.
+- Local diff inspection: `git diff --check` exit 0. No independent review was started; the host owns review of this correction.
+- Host verification on `18d86ab3b`: formatter `--check`, checker in normal and forced-fallback modes, all 101 cases in `test_ic_files_fmt.py` / `test_ic_files_structure.py`, and `python scripts/verify.py --structure-only` passed. This supersedes the earlier local environment blocker; no dotnet result is claimed by this lane.
+- Pending for subsequent local changes: host review, host build/test and package-catalog hash impact check,
+  future exact-head protected CI and applicable firmware-owner approval. No Golden
+  execution, integration readiness or publication is claimed.
+
+### 2026-11-30 second correction (lane nfc-ici-p2)
+
+State: local patch on `18d86ab3bd0a89753149fad5daf40dcff29f5370`; no commit,
+index write, push, dotnet, delegated work or independent nested review. The host
+owns review and integration. Preserve the pre-existing untracked first-lane report.
+Risk remains R3 by path; these authoring sources still have no runtime loader.
+
+Admission: reuse built-in profiles for stage identity/kind/invocation and allowed
+write views; reuse `ExternalCombinerInvocationCatalog` for AB command offsets;
+reuse `ctrlram-postbuild-v2/catalog.json` for NF source/target geometry.
+Extend the existing checker and formatter as their single semantic owners.
+Search covered all built-in `profileId` declarations, IC bindings/includes,
+shared facts, tool invocations, `Tree.check_integrity`, `general_merge_checks`,
+formatter document reads and error boundaries, and both scoped pytest modules.
+No type, second execution path, support promotion or expected firmware bytes added.
+Owned changes are the owner-listed IC files/scripts/tests, this log, delivery bug
+records and the requested root report; all other paths remain read-only.
+
+Corrections and evidence:
+
+- Remove the three undeclared NT51950 AB invocations, three shared integrity
+  records, twelve private slices and eight layout attachments. Retain all eight
+  correct runs. The 512K/Desay runs use B offset `0x40000`; their three 4-byte
+  `ab-combiner-work` writes start at `0x4A100`, `0x4A110`, `0x4A130`. The 1024K
+  cascade and its Replace layouts use offset `0x80000`, with starts `0x8A100`,
+  `0x8A110`, `0x8A130`. These match the three built-in stages' allowed-write
+  views and the closed invocation catalog. Add unknown header/CRC to AB layouts.
+- All nine logical outputs have inline unknown header/CRC records with empty
+  write locations. Fixed-layout shared records retain their existing ranges;
+  every reason now describes unknown coverage/algorithm while preserving the
+  separate declared stage contract. Standard Merge rejects any `none` record,
+  including one alongside an unknown record.
+- Exact stage-set comparison covers 86 same-ID bindings / 104 pairs. All 49
+  unmatched bindings are printed, rather than inferred from an IC or layout name.
+  Existing ten General Merge checks and all 24 installed-engine negative controls
+  still pass. Optional footer runs remain governed separately from processor stages.
+- Scratch copies prove rejection: restoring NT51926's IC/facts/tool files from
+  `bc12941c6` reports five extra CtrlRAM stages on Standard Merge; restoring
+  NT51950's corresponding files from `18d86ab3b` reports extra `ab-header-crc`
+  on AB Merge cascade. Both fail specifically in `processor_stage_checks`.
+- Formatter required-key errors are converted only at configuration document
+  access, with the actual key and configuration path. Internal lookup exceptions
+  propagate; schema reference errors keep their existing located diagnostic.
+- `git apply --3way` was attempted as requested but shared-index lock creation
+  was denied. A read-only apply check found only the generated-lock hunk stale.
+  The remaining hunks applied cleanly with `git apply --exclude=profiles/ic-files/ic-files.lock.yaml`;
+  the formatter regenerated the lock. No shared index was changed.
+
+NF patch evidence (all ranges half-open): source space `postbuild-nf-ctrlram`,
+target space `output-image`. Catalog line numbers refer to
+`profiles/built-in/ctrlram-postbuild-v2/catalog.json`; data lines refer to
+`profiles/ic-files/tools/legacy-combiner.yaml` in this local patch.
+
+| Command / instances | Catalog NF line | Source offset | Length | Target range | Added data NF lines |
+| --- | --- | --- | --- | --- | --- |
+| `nt51932-cascade-merge-crc`, IC Count 2 through 8 | 4979 (geometry 4983-4986) | `0x0` | `0x1F90` | `[0x1FC00, 0x21B90)` | 5696, 10465, 10740, 11051, 11398, 11781, 12200 |
+| `nt51951-cascade-merge-crc`, IC Count 2 | 5307 (geometry 5311-5314) | `0x0` | `0x2A10` | `[0x22C00, 0x25610)` | 6330 |
+
+The delivered patch adds eight NF blocks, not all five IC commands named in its
+description. An owner question is pending about adding the remaining fifteen.
+No additional block is invented or silently admitted. Regression tests compare
+each delivered NF block's source offset, length and output range with the catalog.
+
+Complete cascade audit: 58 distinct catalog command IDs, all represented;
+96 distinct IC-document/invocation/command instances. Shared TP/full-flash
+layouts are deduplicated by invocation, while topology-specific runs remain distinct.
+Every common block's source offset, source length, target start and target length
+matches. This table records both directions of block-ID differences:
+
+| IC document | Distinct cascade commands | Catalog blocks missing in IC data | IC blocks absent by ID in catalog |
+| --- | --- | --- | --- |
+| `nt51917` | 13 | none | none |
+| `nt51923` | 2 | none | none |
+| `nt51925` | 3 | none | none |
+| `nt51926` | 4 | none | none |
+| `nt51927` | 13 | none | none |
+| `nt51928` | 13 | none | none |
+| `nt51929` (NT51919/29/32) | 6 | `nf`: NT51919 x7 and NT51929 x7; `diff`: all three merge commands x7 each | `diff-write-0` through `diff-write-6`, according to IC Count |
+| `nt51950` | 2 | `nf` x1; `diff` x1 | `diff-write-0` |
+| `nt51951` | 2 | `diff` x1 | `diff-write-0` |
+
+The `diff`/`diff-write-*` entries describe a representation difference, not a
+firmware parity verdict. Catalog NF authority for the remaining commands is at
+lines 1463/1467-1470 (NT51919), 4814/4818-4821 (NT51929), and 5144/5148-5151
+(NT51950). Lane `nfc-rx-bytes3` owns the DiffDLM staging decision. This lane
+does not edit `postbuild-diffdlm` workspace declarations or those block slices.
+
+Verification in this session:
+
+- All commands set process `NFC_TEST_AREA_ROOT` to the owner-specified root,
+  and `TEMP`, `TMP`, `TMPDIR` to its existing `temp` child. No persistent change.
+- Initial selected regression run: 8 failed, 1 passed, 100 deselected, demonstrating
+  the reported defects. Pytest automatically fell back to a worktree temp path;
+  this is red evidence, not a canonical test-area pass.
+- Explicit external `--basetemp` attempt: 7 failed, 2 setup errors, 100 deselected.
+  The setup errors were `PermissionError: [WinError 5]` creating the specified
+  directory; the data failures exposed emptied include selectors, subsequently fixed.
+- Next temp-independent regression selection: 6 passed, 1 failed, 102 deselected.
+  It exposed inappropriate fixed-layout write locations on logical output;
+  inline unknown records fixed it without changing existing fixed-layout values.
+- Final temp-independent subset: 20 passed, 91 deselected. This includes the
+  two real-tree checker engine tests, formatter lock check, all new stage-set
+  mutations, Standard Merge none rejection, logical unknown records and both
+  delivered NF geometry tests. The full 111-case suite is not claimed.
+- Direct checker, normal and `--force-fallback`: exit 0, 60 documents, 175 pairs,
+  94 routes, 38 expected identities, ten General Merge baselines, 86 stage bindings,
+  104 stage pairs, 49 not compared and 24 negative controls per engine. These
+  direct runs preceded the final logical-output projection; the final subset's
+  two subprocess tests verified the final projection with both engines.
+
+The final subset used the exact standard pytest command below, adding `-k` whose
+expression excludes every test function declaring `tree` or `tmp_path`, obtained
+from the AST of those two modules. No test body or assertion is skipped inside
+the selected cases. Temp-dependent execution awaits the pending task-only temp
+exception or host rerun. Full host commands after the required environment setup:
+
+```powershell
+python -B scripts/ic_files.py fmt --root profiles/ic-files --check
+python -B scripts/check_ic_files.py --root profiles/ic-files
+python -B scripts/check_ic_files.py --root profiles/ic-files --force-fallback
+python -B -m pytest tests/scripts/test_ic_files_fmt.py tests/scripts/test_ic_files_structure.py --basetemp="$env:TEMP/nfc-ici-p2-pytest" -q -p no:cacheprovider
+```
+
+Delivery bug records: `BUG-20261130-ici-p2-ab-stage`, `-stage-coverage`,
+`-none-treatment`, `-logical-unknown`, `-integrity-reason`, `-keyerror-boundary`,
+`-stale-state`, `-nf-blocks`, `-test-temp`. The last two retain open work.
+Final local inspection: `git diff --check`, added-text privacy scan, allowed-path
+inventory, probe cleanup and empty index diff all pass. The root report is
+`report-nfc-ici-p2.md` (469 whitespace-delimited words). The regenerated lock has
+60 entries, SHA-256 `9bb01b79afd2ed3126a81786b66ec75ad4692a05c0ea3003335ecd62cd331d98`.
+No fresh structure gate, C# build, Golden execution, independent review,
+integration readiness or publication is claimed for this local patch.
+
+### 2026-11-30 third correction completion (lane nfc-ici-p3)
+
+State: local and verified by the scoped Python gates; uncommitted patch on the
+same base, preserving p2. No command needed an owner decision or was stopped.
+This checkpoint supersedes p2's pending NF and task-temp questions for this delivery.
+
+Authoritative memory-map evidence is
+`profiles/built-in/ctrlram-postbuild-v2/flash-map.json`: NT51919 NF at line 245,
+NT51929 at 970, NT51950 at 1140. Their `NF_Ctrlram.bin` ranges are always visible;
+the staged source slice starts at zero and has the same complete NF length.
+The catalog selectors at lines 1508, 4859 and 5189 select cascade for counts
+2-8, 2-8 and generic cascade, respectively. Route inventory bindings at
+`scripts/ic_files_routes.json:263`, `:1478`, `:1792` and `:1816` resolve the
+named merge/CRC commands (the last two share NT51950's invocation).
+Each count-specific NT51919/29 layout contains the full mapped NF region.
+NT51950's TP and full-flash layouts share the same mapped NF region and run.
+`LegacyCombinerPostbuildPlanCompiler.Resolve.cs:28` selects cascade;
+`:120` retains non-DiffDLM blocks. The NF filter in
+`BuiltInTpFlashMapCatalog.Postbuild.cs:165` affects source selection only.
+
+All ranges below are half-open. Catalog references are in
+`profiles/built-in/ctrlram-postbuild-v2/catalog.json`; data references are in
+`profiles/ic-files/tools/legacy-combiner.yaml` after this correction.
+
+| Command / instances | Catalog NF line | Staged source space / range | Output-image range | Added data NF lines |
+| --- | --- | --- | --- | --- |
+| `nt51919-cascade-merge-crc`, counts 2-8 | 1463 | `postbuild-nf-ctrlram [0x0, 0x1F90)` | `[0x1FC00, 0x21B90)` | 5006, 6666, 6941, 7252, 7599, 7982, 8401 |
+| `nt51929-cascade-merge-crc`, counts 2-8 | 4814 | `postbuild-nf-ctrlram [0x0, 0x1F90)` | `[0x1FC00, 0x21B90)` | 5310, 8640, 8915, 9226, 9573, 9956, 10375 |
+| `nt51950-cascade-merge-crc`, count 2 | 5144 | `postbuild-nf-ctrlram [0x0, 0x2A10)` | `[0x22C00, 0x25610)` | 6091 |
+
+Relative to the saved p2 source snapshot: exactly fifteen blocks added (150
+lines); fourteen NT51919/29 source includes reuse p2's fact set; two NT51950
+includes use its new shared source fact set (`parts/nt51950.facts.yaml:1965`).
+The four source data files have additions only, with no removed or changed
+existing lines. Formatter rebuilt four of the lock's sixty entries.
+
+Order comparison covers all 58 IDs / 96 instances. The fifteen omissions were
+the only unexpected differences. Their corrected order is `normal`, expanded
+`diff-write-0..N`, `vn`, `nf`, `header-copy`. Every other command's complete
+block order matches. The existing DiffDLM representation remains unchanged;
+this comparison does not claim parity of DiffDLM bytes or staging workspaces.
+
+The checker now rejects missing or extra NF even in commands whose catalog NF
+set is empty; checks every consuming layout's source offset/length and output
+range; rejects changed block order and reordered DiffDLM record IDs. It compares
+the catalog directly, without a copied NF allowlist. Two executable negative
+controls delete a merge NF and add an unexpected NF to a header command. The
+pytest mutation matrix also covers order, source offset, length and target.
+The isolated `python -S` clone includes the catalog dependency and still passes.
+
+Verification on the final code/data patch:
+
+| Gate | Result |
+| --- | --- |
+| Before data correction: selected catalog/NF regressions | 4 failed, 2 passed, 28 deselected |
+| First implementation run | Checker rejected a mistaken use of the hex formatter as a parser; selected tests: 4 failed, 8 passed, 22 deselected. Corrected to explicit base-16 parsing. |
+| Corrected cascade regression selection | 12 passed, 22 deselected |
+| Formatter | 60 documents; changed only the lock (four stale entries) |
+| Formatter `--check` | Exit 0, no writes |
+| Normal checker | jsonschema Draft 2020-12, exit 0 |
+| Forced-fallback checker | fallback schema evaluator, exit 0 |
+| Both complete pytest files | 121 passed, 0 failed, 0 errors, 0 skipped, 0 deselected |
+
+Each checker reports 60 documents, 175 rule/layout pairs, 94 routes, 38 expected
+identities, 18 shared parameters, 10 General Merge baselines, 86 stage bindings /
+104 pairs, 49 stage bindings not compared, 58 cascade IDs / 96 instances /
+44 NF blocks / 43 layouts, and 26 negative controls.
+
+Exact local commands (process temp variables explicitly pinned to the
+owner-authorized worktree temp after the external write probe was denied):
+
+```powershell
+$declaredTestArea = [Environment]::GetEnvironmentVariable('NFC_TEST_AREA_ROOT', 'User')
+if ($declaredTestArea) { $env:NFC_TEST_AREA_ROOT = $declaredTestArea }
+if (-not $env:NFC_TEST_AREA_ROOT) { throw 'NFC_TEST_AREA_ROOT is undeclared' }
+$env:TEMP = Join-Path (Get-Location).Path '.tmp/nfc-ici-p3/temp'
+$env:TMP = $env:TEMP
+$env:TMPDIR = $env:TEMP
+python -B scripts/ic_files.py fmt --root profiles/ic-files
+python -B scripts/ic_files.py fmt --root profiles/ic-files --check
+python -B scripts/check_ic_files.py --root profiles/ic-files
+python -B scripts/check_ic_files.py --root profiles/ic-files --force-fallback
+python -B -m pytest tests/scripts/test_ic_files_fmt.py tests/scripts/test_ic_files_structure.py --basetemp="$env:TEMP/pytest-final" -q -p no:cacheprovider --tb=short
+```
+
+Delivery bugs: `BUG-20261130-ici-p2-nf-blocks` fixed locally;
+`BUG-20261130-ici-p3-cascade-checker` fixed locally;
+`BUG-20261130-ici-p2-test-temp` resolved for this task by explicit owner exception.
+External sandbox access remains denied; no persistent environment or verifier
+policy change is claimed. The task's temp and saved p2 snapshot are removed at
+completion. Root report: `report-nfc-ici-p3.md`.
+
+Lock SHA-256: `57e058c93e506caec82d096b7e728fb18768cc61bc57a86bdb2f3c067d7f31c6`.
+Every route retains the existing schema, reference, range, route, General Merge
+and stage gates; cascades additionally require this catalog comparison. Host
+must run `python scripts/verify.py --all` under the canonical external test-area
+preamble for build/full verification. No dotnet, firmware execution, Golden,
+independent review, integration or publication result is claimed by this lane.
+### 2026-11-30 AB manifest admission (lane nfc-abfin2)
+
+State: local work authorized; no Git write, dotnet or delegated review. The host
+owns build, execution and independent review. Scope is study option A only.
+Owner search: `ExternalCombinerInvocationCatalog` owns the closed host command
+(`reuse`); Domain's nullable `ExternalProcessorInvocation.ProtocolPlan` and the
+existing router/manifest host remain unchanged (`reuse`). `IcResolvedProcessor`
+and both IC lowering entries extend their existing admission (`extend-owner`).
+`V2BankReferenceAdmission`/`V2BankReferenceStages` remain the shared bank assembly
+owners (`reuse`). A second command catalog, executor, CRC implementation or AB
+protocol payload is rejected (`reject-duplicate`). Search covered those owners,
+`IcRuleCompiler.Processors`, `AssembleRuleBankReplace`, neutral plan comparison,
+and the certified-case execution harness. Profiles keeps its inward dependencies;
+the caller projects the existing host catalog into immutable typed resolution.
+
+The admission binds processor/tool/version, command family/mode/CRC, ordered
+artifacts and B offset to the declaration, then checks stage, read authority,
+equal bank geometry and exactly three B Header words. Null is admitted only for
+that resolved manifest command; a postbuild run still requires its typed payload.
+No profile, firmware byte, expected output/bound, support status, product plan,
+host protocol or V2 compiler change is authorized. Existing certified direct AB
+cases must execute through the IC plan and existing host. Remaining routes have
+plan evidence only. Build/test results and independent review remain host gates.
+
+Local completion checkpoint: the shared admission and immutable resolution are
+implemented in `IcRuleCompiler.ManifestInvocations.cs`; both lowering entries
+call it. The independent Bootstrap fixture reads the closed catalog and package
+manifest and compares every YAML argv before supplying resolution. Six Merge
+selections and twelve Replace bank selections require full neutral plan/naming
+equality; the three certified direct AB cases now require real IC-plan execution
+through the existing host, with exact expanded argv and full expected bytes and hashes. G3 retains all
+1 MiB of certified output. Other AB rows have no direct output Golden.
+Negative controls cover missing/unknown/mismatched resolution, tool metadata,
+mode/CRC/order/offset, artifacts, stage/space, read/write authority, firmware
+blocks, non-null AB payload and manifest evidence on a postbuild command.
+Synthetic engine tests cover independent A/B data, selected-bank preservation,
+three-word finalization, one finalizer and the retained cascade tails.
+
+`git diff --check` passed on the local patch. No dotnet or verifier ran: dotnet
+is forbidden for this lane and the user-level `NFC_TEST_AREA_ROOT` is absent.
+The host must run the commands in `report-nfc-abfin2.md`, review the patch and
+update the untouched route-regression pins after observing the new results.
+No independent review, executed Golden pass or integration readiness is claimed.
+The existing runtime/document assertion discrepancy is recorded as
+[BUG-20261130-ab-manifest-crc-assertion-documentation](../bugs/BUG-20261130-ab-manifest-crc-assertion-documentation.md).

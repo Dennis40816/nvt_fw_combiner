@@ -1,7 +1,7 @@
 # NFC 1.3.0 g.1 IC source. No firmware execution or byte-parity claim.
 schema-version: 1
 ic: ["NT51951"]
-sizes: ["0x37000", "0x80000", "0x100000"]
+sizes: ["0x37000", "0x40000", "0x80000", "0x100000"]
 layouts:
   -
     id: "nt51951-ab-desay-1024k"
@@ -10,9 +10,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x40000"
+        region-instance: "b-tp-placement"
     regions:
       -
         id: "a-bank"
@@ -291,16 +293,12 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
   -
     id: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
     size: "0x100000"
@@ -308,9 +306,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions:
       -
         id: "slice-steps-overlay-tpb-into-output-to-output-image"
@@ -418,16 +418,12 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-integrity-and-extents-a-bank"
@@ -463,7 +459,18 @@ layouts:
         access: "hidden"
         origin: "map"
     fields: []
-    inputs: []
+    inputs:
+      -
+        id: "dp-input"
+        kind: "dp"
+        required: true
+        sizes: ["0x40000"]
+        min-length: "0x1"
+        too-short: "reject"
+        too-long: "reject"
+        count:
+          min: 1
+          max: 1
     checks: []
     check-order: []
     integrity: []
@@ -471,16 +478,12 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
@@ -519,7 +522,18 @@ layouts:
         access: "hidden"
         origin: "map"
     fields: []
-    inputs: []
+    inputs:
+      -
+        id: "dp-input"
+        kind: "dp"
+        required: true
+        sizes: ["0x80000"]
+        min-length: "0x1"
+        too-short: "reject"
+        too-long: "reject"
+        count:
+          min: 1
+          max: 1
     checks: []
     check-order: []
     integrity: []
@@ -527,16 +541,12 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
@@ -575,7 +585,18 @@ layouts:
         access: "hidden"
         origin: "map"
     fields: []
-    inputs: []
+    inputs:
+      -
+        id: "dp-input"
+        kind: "dp"
+        required: true
+        sizes: ["0x100000"]
+        min-length: "0x1"
+        too-short: "reject"
+        too-long: "reject"
+        count:
+          min: 1
+          max: 1
     checks: []
     check-order: []
     integrity: []
@@ -583,16 +604,12 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
@@ -610,7 +627,16 @@ layouts:
     id: "nt51951-ctrlram-fw1x-cascade-tp-work"
     size: "0x37000"
     banks: []
-    regions: []
+    regions:
+      -
+        id: "slice-invocation-nt51951-fw1x-cascade-combiner-for-nt51951-ctrlram-fw1x-cascade-tp-work-nf-to-output-image"
+        space: "output-image"
+        start: "0x22C00"
+        end: "0x25610"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "hidden"
+        origin: "operation"
     fields: []
     inputs: []
     checks: []
@@ -620,8 +646,12 @@ layouts:
     include:
       -
         file: "parts/nt51951.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
+      -
+        file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -643,10 +673,8 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-and-extents-diffdlm-input"
-        region-refs: ["slice-invocation-nt51951-fw1x-cascade-combiner-placed-write-expected-backup-ic-count2-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-placed-write-within-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-stage-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-read-flash-image-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-header-crc-a11c-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-header-crc-a130-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-header-dlm-crc-a134-a180-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-vn-ctrlram-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-header-copy-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-diff-ctrlram-offset0bytes-length2320bytes-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base", "slice-invocation-nt51951-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm", "slice-invocation-nt51951-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input", "slice-invocation-nt51951-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input", "slice-invocation-nt51951-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-diff-write-index0-from-postbuild-diffdlm", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-diff-write-index0-to-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-header-crc-blocks-header-copy-final-to-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"]
-        input-refs: ["diffdlm-input"]
+        region-refs: ["slice-invocation-nt51951-fw1x-cascade-combiner-placed-write-expected-backup-ic-count2-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-placed-write-within-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-stage-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-read-flash-image-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-header-crc-a11c-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-header-crc-a130-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-header-dlm-crc-a134-a180-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-vn-ctrlram-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-header-copy-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-diff-ctrlram-offset0bytes-length2320bytes-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-diff-write-index0-from-postbuild-diffdlm", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-diff-write-index0-to-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51951-fw1x-cascade-combiner"]
-        extent-refs: ["postbuild-diffdlm-length"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base-for-nt51951-ctrlram-fw1x-cascade-tp-work"
@@ -655,7 +683,16 @@ layouts:
     id: "nt51951-ctrlram-fw1x-cascade-full-flash-ctrlram-replace"
     size: "0x80000"
     banks: []
-    regions: []
+    regions:
+      -
+        id: "slice-invocation-nt51951-fw1x-cascade-combiner-for-nt51951-ctrlram-fw1x-cascade-tp-work-nf-to-output-image"
+        space: "output-image"
+        start: "0x22C00"
+        end: "0x25610"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "hidden"
+        origin: "operation"
     fields: []
     inputs: []
     checks: []
@@ -665,8 +702,12 @@ layouts:
     include:
       -
         file: "parts/nt51951.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
+      -
+        file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -692,10 +733,8 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-and-extents-diffdlm-input"
-        region-refs: ["slice-invocation-nt51951-fw1x-cascade-combiner-placed-write-expected-backup-ic-count2-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-placed-write-within-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-stage-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-read-flash-image-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-header-crc-a11c-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-header-crc-a130-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-header-dlm-crc-a134-a180-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-vn-ctrlram-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-header-copy-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-diff-ctrlram-offset0bytes-length2320bytes-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base", "slice-invocation-nt51951-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm", "slice-invocation-nt51951-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input", "slice-invocation-nt51951-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input", "slice-invocation-nt51951-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-diff-write-index0-from-postbuild-diffdlm", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-diff-write-index0-to-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-header-crc-blocks-header-copy-final-to-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"]
-        input-refs: ["diffdlm-input"]
+        region-refs: ["slice-invocation-nt51951-fw1x-cascade-combiner-placed-write-expected-backup-ic-count2-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-placed-write-within-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-stage-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-read-flash-image-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-header-crc-a11c-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-header-crc-a130-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-header-dlm-crc-a134-a180-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-vn-ctrlram-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-header-copy-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-may-write-diff-ctrlram-offset0bytes-length2320bytes-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-diff-write-index0-from-postbuild-diffdlm", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-diff-write-index0-to-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51951-fw1x-cascade-combiner"]
-        extent-refs: ["postbuild-diffdlm-length"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-full-flash-tail"
@@ -714,12 +753,8 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
@@ -760,16 +795,12 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
@@ -803,9 +834,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -856,12 +889,8 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-integrity-and-extents-a-bank"
@@ -888,9 +917,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -941,12 +972,8 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-integrity-and-extents-a-bank"
@@ -973,9 +1000,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -1026,12 +1055,8 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-integrity-and-extents-a-bank"
@@ -1054,9 +1079,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -1107,12 +1134,8 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-integrity-and-extents-a-bank"
@@ -1144,17 +1167,17 @@ layouts:
     include:
       -
         file: "parts/nt51951.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
+      -
+        file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
@@ -1197,16 +1220,12 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
@@ -1252,7 +1271,13 @@ layouts:
           min: 1
     checks: []
     check-order: []
-    integrity: []
+    integrity:
+      -
+        id: "header-crc"
+        kind: "unknown"
+        reason: "Header/CRC coverage and algorithm are not declared by the built-in profiles or Legacy Combiner catalog. Declared processor stages retain their separate integrity and write-range contracts."
+        write-locations: []
+    include: []
 rules:
   -
     id: "nt51951-ab-merge-desay@nt51951-ab-desay-1024k"

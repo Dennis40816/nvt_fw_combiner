@@ -13,9 +13,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions:
       -
         id: "slice-steps-overlay-tpb-into-output-to-output-image"
@@ -116,8 +118,8 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-integrity-and-extents-a-bank"
-        region-refs: ["a-dp-after-tp", "b-dp-after-tp", "b-dp-before-tp", "a-bank", "b-bank", "b-tp-code", "b-cmi-dp-version", "b-dp-before-cmi", "b-dp-after-cmi-before-tp", "slice-invocation-ab-header-crc-may-read-a-bank-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-a-dp-after-tp-offset78080bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-a-dp-after-tp-offset78096bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-a-dp-after-tp-offset78128bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-read-ab-image-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-artifacts-a-bank-from-output-image", "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"]
-        integrity-refs: ["ab-header-crc", "nt51950-ab-combiner"]
+        region-refs: ["a-dp-after-tp", "b-dp-after-tp", "b-dp-before-tp", "a-bank", "b-bank", "b-tp-code", "b-cmi-dp-version", "b-dp-before-cmi", "b-dp-after-cmi-before-tp", "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-read-ab-image-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-artifacts-a-bank-from-output-image", "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"]
+        integrity-refs: ["nt51950-ab-combiner"]
         extent-refs: ["ab-combiner-work-length"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -127,8 +129,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        region-refs: ["slice-invocation-ab-header-crc-stage-ab-combiner-work", "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image", "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"]
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -146,8 +147,8 @@ layouts:
         input-refs: ["reference-base"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
+        fact-set: "shared-integrity-header-crc"
+        integrity-refs: ["header-crc"]
   -
     id: "nt51950-ab-desay-single-1024k"
     size: "0x100000"
@@ -155,9 +156,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x40000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -178,8 +181,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        region-refs: ["slice-invocation-ab-header-crc-stage-ab-combiner-work", "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image", "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"]
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -193,24 +195,24 @@ layouts:
         input-refs: ["reference-base"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-fields-and-inputs-and-integrity-dp-ab-input"
-        region-refs: ["a-dp-after-tp", "b-dp-after-tp", "b-dp-before-tp", "b-cmi-dp-version", "b-dp-before-cmi", "b-dp-after-cmi-before-tp", "dp-container-tail", "slice-invocation-ab-header-crc-may-read-ab-image-offset0bytes-length524288bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-read-ab-image-offset0bytes-length524288bytes-ab-combiner-work", "slice-steps-copy-dp-ab-image-from-dp-ab-input", "slice-steps-copy-dp-ab-image-to-output-image"]
+        region-refs: ["a-dp-after-tp", "b-dp-after-tp", "b-dp-before-tp", "b-cmi-dp-version", "b-dp-before-cmi", "b-dp-after-cmi-before-tp", "dp-container-tail", "slice-invocation-nt51950-ab-combiner-may-read-ab-image-offset0bytes-length524288bytes-ab-combiner-work", "slice-steps-copy-dp-ab-image-from-dp-ab-input", "slice-steps-copy-dp-ab-image-to-output-image"]
         field-refs: ["version-info"]
         input-refs: ["dp-ab-input"]
-        integrity-refs: ["ab-header-crc", "nt51950-ab-combiner"]
+        integrity-refs: ["nt51950-ab-combiner"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-extents-a-bank"
-        region-refs: ["a-bank", "b-bank", "b-tp-code", "slice-invocation-ab-header-crc-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-artifacts-a-bank-from-output-image", "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"]
+        region-refs: ["a-bank", "b-bank", "b-tp-code", "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-artifacts-a-bank-from-output-image", "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"]
         extent-refs: ["ab-combiner-work-length"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-slice-steps-import-postbuild-b-crc-to-output-image"
         region-refs: ["slice-steps-overlay-tpb-into-output-to-output-image", "slice-steps-copy-a-bank-to-combiner-work-from-output-image", "slice-steps-copy-a-bank-to-combiner-work-to-ab-combiner-work", "slice-steps-copy-b-bank-to-combiner-work-from-output-image", "slice-steps-copy-b-bank-to-combiner-work-to-ab-combiner-work", "slice-steps-import-postbuild-b-ilm-from-ab-combiner-work", "slice-steps-import-postbuild-b-ilm-to-output-image", "slice-steps-import-postbuild-b-dlm-from-ab-combiner-work", "slice-steps-import-postbuild-b-dlm-to-output-image", "slice-steps-import-postbuild-b-crc-from-ab-combiner-work", "slice-steps-import-postbuild-b-crc-to-output-image"]
+      -
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "shared-integrity-header-crc"
+        integrity-refs: ["header-crc"]
   -
     id: "nt51950-ab-desay-cascade-1024k"
     size: "0x100000"
@@ -218,9 +220,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x40000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -241,8 +245,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        region-refs: ["slice-invocation-ab-header-crc-stage-ab-combiner-work", "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image", "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"]
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -256,24 +259,24 @@ layouts:
         input-refs: ["reference-base"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-fields-and-inputs-and-integrity-dp-ab-input"
-        region-refs: ["a-dp-after-tp", "b-dp-after-tp", "b-dp-before-tp", "b-cmi-dp-version", "b-dp-before-cmi", "b-dp-after-cmi-before-tp", "dp-container-tail", "slice-invocation-ab-header-crc-may-read-ab-image-offset0bytes-length524288bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-read-ab-image-offset0bytes-length524288bytes-ab-combiner-work", "slice-steps-copy-dp-ab-image-from-dp-ab-input", "slice-steps-copy-dp-ab-image-to-output-image"]
+        region-refs: ["a-dp-after-tp", "b-dp-after-tp", "b-dp-before-tp", "b-cmi-dp-version", "b-dp-before-cmi", "b-dp-after-cmi-before-tp", "dp-container-tail", "slice-invocation-nt51950-ab-combiner-may-read-ab-image-offset0bytes-length524288bytes-ab-combiner-work", "slice-steps-copy-dp-ab-image-from-dp-ab-input", "slice-steps-copy-dp-ab-image-to-output-image"]
         field-refs: ["version-info"]
         input-refs: ["dp-ab-input"]
-        integrity-refs: ["ab-header-crc", "nt51950-ab-combiner"]
+        integrity-refs: ["nt51950-ab-combiner"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-extents-a-bank"
-        region-refs: ["a-bank", "b-bank", "b-tp-code", "slice-invocation-ab-header-crc-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-artifacts-a-bank-from-output-image", "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"]
+        region-refs: ["a-bank", "b-bank", "b-tp-code", "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-artifacts-a-bank-from-output-image", "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"]
         extent-refs: ["ab-combiner-work-length"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-slice-steps-import-postbuild-b-crc-to-output-image"
         region-refs: ["slice-steps-overlay-tpb-into-output-to-output-image", "slice-steps-copy-a-bank-to-combiner-work-from-output-image", "slice-steps-copy-a-bank-to-combiner-work-to-ab-combiner-work", "slice-steps-copy-b-bank-to-combiner-work-from-output-image", "slice-steps-copy-b-bank-to-combiner-work-to-ab-combiner-work", "slice-steps-import-postbuild-b-ilm-from-ab-combiner-work", "slice-steps-import-postbuild-b-ilm-to-output-image", "slice-steps-import-postbuild-b-dlm-from-ab-combiner-work", "slice-steps-import-postbuild-b-dlm-to-output-image", "slice-steps-import-postbuild-b-crc-from-ab-combiner-work", "slice-steps-import-postbuild-b-crc-to-output-image"]
+      -
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "shared-integrity-header-crc"
+        integrity-refs: ["header-crc"]
   -
     id: "nt51950-ab-merge-512k-ab-merge-banks"
     size: "0x80000"
@@ -281,9 +284,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x40000"
+        region-instance: "b-tp-placement"
     regions: []
     fields:
       -
@@ -319,8 +324,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        region-refs: ["slice-invocation-ab-header-crc-stage-ab-combiner-work", "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image", "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"]
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -338,12 +342,8 @@ layouts:
         input-refs: ["reference-base"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-extents-a-bank"
-        region-refs: ["a-bank", "b-bank", "b-tp-code", "slice-invocation-ab-header-crc-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-artifacts-a-bank-from-output-image", "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"]
+        region-refs: ["a-bank", "b-bank", "b-tp-code", "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-artifacts-a-bank-from-output-image", "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"]
         extent-refs: ["ab-combiner-work-length"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -352,13 +352,26 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-integrity-ab-image"
-        region-refs: ["ab-image", "a-dp-after-tp", "a-dp-before-tp", "b-dp-after-tp", "b-dp-before-tp", "a-cmi-dp-version", "a-dp-after-tp-before-cmi", "a-dp-after-cmi", "b-cmi-dp-version", "b-dp-after-tp-before-cmi", "b-dp-after-cmi", "slice-invocation-ab-header-crc-may-read-ab-image-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-read-ab-image-ab-combiner-work"]
-        integrity-refs: ["ab-header-crc", "nt51950-ab-combiner"]
+        region-refs: ["ab-image", "a-dp-after-tp", "a-dp-before-tp", "b-dp-after-tp", "b-dp-before-tp", "a-cmi-dp-version", "a-dp-after-tp-before-cmi", "a-dp-after-cmi", "b-cmi-dp-version", "b-dp-after-tp-before-cmi", "b-dp-after-cmi", "slice-invocation-nt51950-ab-combiner-may-read-ab-image-ab-combiner-work"]
+        integrity-refs: ["nt51950-ab-combiner"]
+      -
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "shared-integrity-header-crc"
+        integrity-refs: ["header-crc"]
   -
     id: "nt51950-ctrlram-fw1x-cascade-tp-work"
     size: "0x37000"
     banks: []
-    regions: []
+    regions:
+      -
+        id: "slice-invocation-nt51950-fw1x-cascade-combiner-for-nt51950-ctrlram-fw1x-cascade-tp-work-nf-to-output-image"
+        space: "output-image"
+        start: "0x22C00"
+        end: "0x25610"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "hidden"
+        origin: "operation"
     fields: []
     inputs: []
     checks: []
@@ -368,9 +381,12 @@ layouts:
     include:
       -
         file: "parts/nt51950.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
+      -
+        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        region-refs: ["slice-invocation-ab-header-crc-stage-ab-combiner-work", "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image", "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"]
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -387,16 +403,9 @@ layouts:
         region-refs: ["header-dlm-crc-a134-a180", "nf-ctrlram", "fw-config-backup"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-regions-and-integrity-ab-header-crc"
-        region-refs: ["slice-invocation-ab-header-crc-may-read-ab-combiner-work-offset0bytes-length524288bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303360bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303376bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303408bytes-length4bytes-ab-combiner-work"]
-        integrity-refs: ["ab-header-crc"]
-      -
-        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-and-extents-diffdlm-input"
-        region-refs: ["slice-invocation-nt51950-fw1x-cascade-combiner-placed-write-expected-backup-ic-count2-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-placed-write-within-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-stage-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-read-flash-image-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-header-crc-a11c-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-header-crc-a130-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-header-dlm-crc-a134-a180-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-vn-ctrlram-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-header-copy-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-diff-ctrlram-offset0bytes-length2320bytes-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base", "slice-invocation-nt51950-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm", "slice-invocation-nt51950-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input", "slice-invocation-nt51950-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input", "slice-invocation-nt51950-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-diff-write-index0-from-postbuild-diffdlm", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-diff-write-index0-to-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-header-crc-blocks-header-copy-final-to-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"]
-        input-refs: ["diffdlm-input"]
+        region-refs: ["slice-invocation-nt51950-fw1x-cascade-combiner-placed-write-expected-backup-ic-count2-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-placed-write-within-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-stage-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-read-flash-image-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-header-crc-a11c-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-header-crc-a130-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-header-dlm-crc-a134-a180-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-vn-ctrlram-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-header-copy-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-diff-ctrlram-offset0bytes-length2320bytes-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-diff-write-index0-from-postbuild-diffdlm", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-diff-write-index0-to-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51950-fw1x-cascade-combiner"]
-        extent-refs: ["postbuild-diffdlm-length"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-fields-version-info"
@@ -405,11 +414,24 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-inputs-reference-base-for-nt51950-ctrlram-fw1x-cascade-tp-work"
         input-refs: ["reference-base"]
+      -
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "shared-integrity-header-crc"
+        integrity-refs: ["header-crc"]
   -
     id: "nt51950-ctrlram-fw1x-cascade-full-flash-ctrlram-replace"
     size: "0x40000"
     banks: []
-    regions: []
+    regions:
+      -
+        id: "slice-invocation-nt51950-fw1x-cascade-combiner-for-nt51950-ctrlram-fw1x-cascade-tp-work-nf-to-output-image"
+        space: "output-image"
+        start: "0x22C00"
+        end: "0x25610"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "hidden"
+        origin: "operation"
     fields: []
     inputs: []
     checks: []
@@ -419,9 +441,12 @@ layouts:
     include:
       -
         file: "parts/nt51950.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
+      -
+        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        region-refs: ["slice-invocation-ab-header-crc-stage-ab-combiner-work", "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image", "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"]
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -442,16 +467,9 @@ layouts:
         region-refs: ["header-dlm-crc-a134-a180", "nf-ctrlram", "fw-config-backup"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-regions-and-integrity-ab-header-crc"
-        region-refs: ["slice-invocation-ab-header-crc-may-read-ab-combiner-work-offset0bytes-length524288bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303360bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303376bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303408bytes-length4bytes-ab-combiner-work"]
-        integrity-refs: ["ab-header-crc"]
-      -
-        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-and-extents-diffdlm-input"
-        region-refs: ["slice-invocation-nt51950-fw1x-cascade-combiner-placed-write-expected-backup-ic-count2-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-placed-write-within-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-stage-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-read-flash-image-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-header-crc-a11c-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-header-crc-a130-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-header-dlm-crc-a134-a180-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-vn-ctrlram-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-header-copy-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-diff-ctrlram-offset0bytes-length2320bytes-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-pre-clone-reference-diff-records-from-reference-base", "slice-invocation-nt51950-fw1x-cascade-combiner-pre-clone-reference-diff-records-to-postbuild-diffdlm", "slice-invocation-nt51950-fw1x-cascade-combiner-pre-diff-check-index0-from-diffdlm-input", "slice-invocation-nt51950-fw1x-cascade-combiner-pre-diff-active-index0-from-diffdlm-input", "slice-invocation-nt51950-fw1x-cascade-combiner-pre-diff-active-index0-to-postbuild-diffdlm", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-diff-write-index0-from-postbuild-diffdlm", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-diff-write-index0-to-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-header-crc-blocks-header-copy-final-to-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-artifacts-postbuild-diffdlm-from-postbuild-diffdlm"]
-        input-refs: ["diffdlm-input"]
+        region-refs: ["slice-invocation-nt51950-fw1x-cascade-combiner-placed-write-expected-backup-ic-count2-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-placed-write-within-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-stage-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-read-flash-image-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-header-crc-a11c-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-header-crc-a130-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-header-dlm-crc-a134-a180-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-vn-ctrlram-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-header-copy-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-may-write-diff-ctrlram-offset0bytes-length2320bytes-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-diff-write-index0-from-postbuild-diffdlm", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-diff-write-index0-to-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51950-fw1x-cascade-combiner-commands-nt51950-cascade-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51950-fw1x-cascade-combiner"]
-        extent-refs: ["postbuild-diffdlm-length"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-fields-version-info"
@@ -460,6 +478,10 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-full-flash-tail"
         region-refs: ["full-flash-tail"]
+      -
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "shared-integrity-header-crc"
+        integrity-refs: ["header-crc"]
   -
     id: "nt51950-ctrlram-fw200-single-tp-work"
     size: "0x37000"
@@ -474,8 +496,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        region-refs: ["slice-invocation-ab-header-crc-stage-ab-combiner-work", "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image", "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"]
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -483,18 +504,9 @@ layouts:
         input-refs: ["dp-ab-input"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-fields-gap-a120"
         region-refs: ["flash-image", "gap-prefix-offset00000", "header-crc-a11c", "gap-a120", "header-crc-a130", "gap-a180", "fw-config-source", "gap-fwconfig-to-nf", "normal-ctrlram", "vn-ctrlram", "header-copy", "gap-offset2d50c-to-diff", "diff-ctrlram", "gap-inactive-diff-record-to-fwconfig-backup", "gap-fwconfig-backup-to-end-flag"]
         field-refs: ["nt51950-fwconfig-backup-envelope", "tp-svn-header-copy", "common-fw-version"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-regions-and-integrity-ab-header-crc"
-        region-refs: ["slice-invocation-ab-header-crc-may-read-ab-combiner-work-offset0bytes-length524288bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303360bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303376bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303408bytes-length4bytes-ab-combiner-work"]
-        integrity-refs: ["ab-header-crc"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-fields-version-info"
@@ -512,6 +524,10 @@ layouts:
         fact-set: "shared-regions-and-integrity-nt51950-fw200-single-combiner"
         region-refs: ["slice-invocation-nt51950-fw200-single-combiner-stage-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-read-flash-image-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-header-crc-a11c-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-header-crc-a130-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-vn-ctrlram-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-header-copy-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-nf-from-postbuild-nf-ctrlram", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-nf-to-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51950-fw200-single-combiner"]
+      -
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "shared-integrity-header-crc"
+        integrity-refs: ["header-crc"]
   -
     id: "nt51950-ctrlram-fw200-single-full-flash-ctrlram-replace"
     size: "0x40000"
@@ -526,8 +542,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        region-refs: ["slice-invocation-ab-header-crc-stage-ab-combiner-work", "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image", "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"]
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -539,18 +554,9 @@ layouts:
         input-refs: ["reference-base"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-fields-gap-a120"
         region-refs: ["flash-image", "gap-prefix-offset00000", "header-crc-a11c", "gap-a120", "header-crc-a130", "gap-a180", "fw-config-source", "gap-fwconfig-to-nf", "normal-ctrlram", "vn-ctrlram", "header-copy", "gap-offset2d50c-to-diff", "diff-ctrlram", "gap-inactive-diff-record-to-fwconfig-backup", "gap-fwconfig-backup-to-end-flag"]
         field-refs: ["nt51950-fwconfig-backup-envelope", "tp-svn-header-copy", "common-fw-version"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-regions-and-integrity-ab-header-crc"
-        region-refs: ["slice-invocation-ab-header-crc-may-read-ab-combiner-work-offset0bytes-length524288bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303360bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303376bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303408bytes-length4bytes-ab-combiner-work"]
-        integrity-refs: ["ab-header-crc"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-fields-version-info"
@@ -568,6 +574,10 @@ layouts:
         fact-set: "shared-regions-and-integrity-nt51950-fw200-single-combiner"
         region-refs: ["slice-invocation-nt51950-fw200-single-combiner-stage-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-read-flash-image-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-header-crc-a11c-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-header-crc-a130-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-vn-ctrlram-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-header-copy-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-nf-from-postbuild-nf-ctrlram", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-nf-to-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51950-fw200-single-combiner"]
+      -
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "shared-integrity-header-crc"
+        integrity-refs: ["header-crc"]
   -
     id: "nt51950-standard-merge-256k"
     size: "0x40000"
@@ -593,7 +603,18 @@ layouts:
         access: "hidden"
         origin: "map"
     fields: []
-    inputs: []
+    inputs:
+      -
+        id: "dp-input"
+        kind: "dp"
+        required: true
+        sizes: ["0x40000"]
+        min-length: "0x1"
+        too-short: "reject"
+        too-long: "reject"
+        count:
+          min: 1
+          max: 1
     checks: []
     check-order: []
     integrity: []
@@ -601,8 +622,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        region-refs: ["slice-invocation-ab-header-crc-stage-ab-combiner-work", "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image", "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"]
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -614,15 +634,6 @@ layouts:
         input-refs: ["reference-base"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-regions-and-integrity-ab-header-crc"
-        region-refs: ["slice-invocation-ab-header-crc-may-read-ab-combiner-work-offset0bytes-length524288bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303360bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303376bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303408bytes-length4bytes-ab-combiner-work"]
-        integrity-refs: ["ab-header-crc"]
-      -
-        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-fields-version-info"
         field-refs: ["version-info"]
       -
@@ -630,6 +641,10 @@ layouts:
         fact-set: "shared-regions-and-fields-tp-svn"
         region-refs: ["unmapped-prefix", "customer-info", "tp-overlay", "slice-pre-check-non-uniform-dp-input-from-dp-input", "slice-pre-check-non-uniform-tp-input-from-tp-input", "slice-steps-overlay-tp-from-tp-input", "slice-steps-overlay-tp-to-output-image"]
         field-refs: ["firmware-config-general-parameters", "firmware-config-dp-replace", "nt51950-dpcmi-standard-merge", "nt51950-dpcmi-dp-replace", "tp-svn"]
+      -
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "shared-integrity-header-crc"
+        integrity-refs: ["header-crc"]
   -
     id: "nt51950-standard-merge-512k"
     size: "0x80000"
@@ -654,26 +669,27 @@ layouts:
         parent: "dp-container"
         access: "hidden"
         origin: "map"
-      -
-        id: "slice-invocation-ab-header-crc-may-read-dp-container-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x0"
-        end: "0x80000"
-        origin: "operation"
     fields: []
-    inputs: []
+    inputs:
+      -
+        id: "dp-input"
+        kind: "dp"
+        required: true
+        sizes: ["0x80000"]
+        min-length: "0x1"
+        too-short: "reject"
+        too-long: "reject"
+        count:
+          min: 1
+          max: 1
     checks: []
     check-order: []
-    integrity:
-      -
-        id: "ab-header-crc"
-        run: "ab-header-crc-for-nt51950-standard-merge-512k"
+    integrity: []
     include:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        region-refs: ["slice-invocation-ab-header-crc-stage-ab-combiner-work", "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image", "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"]
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -685,10 +701,6 @@ layouts:
         input-refs: ["reference-base"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-fields-version-info"
         field-refs: ["version-info"]
       -
@@ -698,8 +710,8 @@ layouts:
         field-refs: ["firmware-config-general-parameters", "firmware-config-dp-replace", "nt51950-dpcmi-standard-merge", "nt51950-dpcmi-dp-replace", "tp-svn"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-regions-slice-invocation-ab-header-crc-may-write-unmapped-suffix-offset73984bytes-length4bytes-ab-combiner-work"
-        region-refs: ["slice-invocation-ab-header-crc-may-write-unmapped-suffix-offset73984bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-unmapped-suffix-offset74000bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-unmapped-suffix-offset74032bytes-length4bytes-ab-combiner-work"]
+        fact-set: "shared-integrity-header-crc"
+        integrity-refs: ["header-crc"]
   -
     id: "nt51950-standard-merge-1024k"
     size: "0x100000"
@@ -724,26 +736,27 @@ layouts:
         parent: "dp-container"
         access: "hidden"
         origin: "map"
-      -
-        id: "slice-invocation-ab-header-crc-may-read-dp-container-offset0bytes-length524288bytes-ab-combiner-work"
-        space: "ab-combiner-work"
-        start: "0x0"
-        end: "0x80000"
-        origin: "operation"
     fields: []
-    inputs: []
+    inputs:
+      -
+        id: "dp-input"
+        kind: "dp"
+        required: true
+        sizes: ["0x100000"]
+        min-length: "0x1"
+        too-short: "reject"
+        too-long: "reject"
+        count:
+          min: 1
+          max: 1
     checks: []
     check-order: []
-    integrity:
-      -
-        id: "ab-header-crc"
-        run: "ab-header-crc-for-nt51950-standard-merge-1024k"
+    integrity: []
     include:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        region-refs: ["slice-invocation-ab-header-crc-stage-ab-combiner-work", "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image", "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"]
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -755,10 +768,6 @@ layouts:
         input-refs: ["reference-base"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-fields-version-info"
         field-refs: ["version-info"]
       -
@@ -768,8 +777,8 @@ layouts:
         field-refs: ["firmware-config-general-parameters", "firmware-config-dp-replace", "nt51950-dpcmi-standard-merge", "nt51950-dpcmi-dp-replace", "tp-svn"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-regions-slice-invocation-ab-header-crc-may-write-unmapped-suffix-offset73984bytes-length4bytes-ab-combiner-work"
-        region-refs: ["slice-invocation-ab-header-crc-may-write-unmapped-suffix-offset73984bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-unmapped-suffix-offset74000bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-unmapped-suffix-offset74032bytes-length4bytes-ab-combiner-work"]
+        fact-set: "shared-integrity-header-crc"
+        integrity-refs: ["header-crc"]
   -
     id: "nt51950-ab-merge-512k-ab-replace-banks-b-and-both"
     size: "0x80000"
@@ -777,9 +786,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x40000"
+        region-instance: "b-tp-placement"
     regions:
       -
         id: "slice-post-import-postbuild-b-ilm-from-ab-combiner-work"
@@ -866,8 +877,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        region-refs: ["slice-invocation-ab-header-crc-stage-ab-combiner-work", "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image", "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"]
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -875,18 +885,14 @@ layouts:
         input-refs: ["dp-ab-input"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-extents-a-bank"
-        region-refs: ["a-bank", "b-bank", "b-tp-code", "slice-invocation-ab-header-crc-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-artifacts-a-bank-from-output-image", "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"]
+        region-refs: ["a-bank", "b-bank", "b-tp-code", "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-artifacts-a-bank-from-output-image", "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"]
         extent-refs: ["ab-combiner-work-length"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-integrity-ab-image"
-        region-refs: ["ab-image", "a-dp-after-tp", "a-dp-before-tp", "b-dp-after-tp", "b-dp-before-tp", "a-cmi-dp-version", "a-dp-after-tp-before-cmi", "a-dp-after-cmi", "b-cmi-dp-version", "b-dp-after-tp-before-cmi", "b-dp-after-cmi", "slice-invocation-ab-header-crc-may-read-ab-image-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-read-ab-image-ab-combiner-work"]
-        integrity-refs: ["ab-header-crc", "nt51950-ab-combiner"]
+        region-refs: ["ab-image", "a-dp-after-tp", "a-dp-before-tp", "b-dp-after-tp", "b-dp-before-tp", "a-cmi-dp-version", "a-dp-after-tp-before-cmi", "a-dp-after-cmi", "b-cmi-dp-version", "b-dp-after-tp-before-cmi", "b-dp-after-cmi", "slice-invocation-nt51950-ab-combiner-may-read-ab-image-ab-combiner-work"]
+        integrity-refs: ["nt51950-ab-combiner"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-fields-tp-a-svn"
@@ -896,6 +902,10 @@ layouts:
         fact-set: "shared-fields-and-inputs-tp-b-svn"
         field-refs: ["tp-b-primary-firmware-config", "tp-b-fwconfig-backup", "tp-b-svn", "version-info"]
         input-refs: ["reference-base"]
+      -
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "shared-integrity-header-crc"
+        integrity-refs: ["header-crc"]
   -
     id: "nt51950-ab-merge-1024k-ab-replace-banks-b-and-both"
     size: "0x100000"
@@ -903,9 +913,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions:
       -
         id: "slice-post-import-postbuild-b-ilm-from-ab-combiner-work"
@@ -991,8 +1003,8 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-integrity-and-extents-a-bank"
-        region-refs: ["a-dp-after-tp", "b-dp-after-tp", "b-dp-before-tp", "a-bank", "b-bank", "b-tp-code", "b-cmi-dp-version", "b-dp-before-cmi", "b-dp-after-cmi-before-tp", "slice-invocation-ab-header-crc-may-read-a-bank-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-a-dp-after-tp-offset78080bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-a-dp-after-tp-offset78096bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-a-dp-after-tp-offset78128bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-read-ab-image-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-artifacts-a-bank-from-output-image", "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"]
-        integrity-refs: ["ab-header-crc", "nt51950-ab-combiner"]
+        region-refs: ["a-dp-after-tp", "b-dp-after-tp", "b-dp-before-tp", "a-bank", "b-bank", "b-tp-code", "b-cmi-dp-version", "b-dp-before-cmi", "b-dp-after-cmi-before-tp", "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-read-ab-image-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-artifacts-a-bank-from-output-image", "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"]
+        integrity-refs: ["nt51950-ab-combiner"]
         extent-refs: ["ab-combiner-work-length"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -1002,17 +1014,12 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        region-refs: ["slice-invocation-ab-header-crc-stage-ab-combiner-work", "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image", "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"]
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
         input-refs: ["dp-ab-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-fields-tp-a-svn"
@@ -1022,6 +1029,10 @@ layouts:
         fact-set: "shared-fields-and-inputs-tp-b-svn-for-nt51950-ab-merge-1024k-ab-replace-banks-a"
         field-refs: ["tp-b-primary-firmware-config", "tp-b-fwconfig-backup", "tp-b-svn", "version-info"]
         input-refs: ["reference-base"]
+      -
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "shared-integrity-header-crc"
+        integrity-refs: ["header-crc"]
   -
     id: "nt51950-ab-merge-512k-ab-replace-banks-a"
     size: "0x80000"
@@ -1029,9 +1040,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x40000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -1082,8 +1095,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        region-refs: ["slice-invocation-ab-header-crc-stage-ab-combiner-work", "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image", "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"]
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -1091,18 +1103,14 @@ layouts:
         input-refs: ["dp-ab-input"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-extents-a-bank"
-        region-refs: ["a-bank", "b-bank", "b-tp-code", "slice-invocation-ab-header-crc-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-artifacts-a-bank-from-output-image", "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"]
+        region-refs: ["a-bank", "b-bank", "b-tp-code", "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-artifacts-a-bank-from-output-image", "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"]
         extent-refs: ["ab-combiner-work-length"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-integrity-ab-image"
-        region-refs: ["ab-image", "a-dp-after-tp", "a-dp-before-tp", "b-dp-after-tp", "b-dp-before-tp", "a-cmi-dp-version", "a-dp-after-tp-before-cmi", "a-dp-after-cmi", "b-cmi-dp-version", "b-dp-after-tp-before-cmi", "b-dp-after-cmi", "slice-invocation-ab-header-crc-may-read-ab-image-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-read-ab-image-ab-combiner-work"]
-        integrity-refs: ["ab-header-crc", "nt51950-ab-combiner"]
+        region-refs: ["ab-image", "a-dp-after-tp", "a-dp-before-tp", "b-dp-after-tp", "b-dp-before-tp", "a-cmi-dp-version", "a-dp-after-tp-before-cmi", "a-dp-after-cmi", "b-cmi-dp-version", "b-dp-after-tp-before-cmi", "b-dp-after-cmi", "slice-invocation-nt51950-ab-combiner-may-read-ab-image-ab-combiner-work"]
+        integrity-refs: ["nt51950-ab-combiner"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-fields-tp-a-svn"
@@ -1112,6 +1120,10 @@ layouts:
         fact-set: "shared-fields-and-inputs-tp-b-svn"
         field-refs: ["tp-b-primary-firmware-config", "tp-b-fwconfig-backup", "tp-b-svn", "version-info"]
         input-refs: ["reference-base"]
+      -
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "shared-integrity-header-crc"
+        integrity-refs: ["header-crc"]
   -
     id: "nt51950-ab-merge-1024k-ab-replace-banks-a"
     size: "0x100000"
@@ -1119,9 +1131,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        region-instance: "a-tp-placement"
       -
         id: "b-bank"
         start: "0x80000"
+        region-instance: "b-tp-placement"
     regions: []
     fields: []
     inputs: []
@@ -1171,8 +1185,8 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-integrity-and-extents-a-bank"
-        region-refs: ["a-dp-after-tp", "b-dp-after-tp", "b-dp-before-tp", "a-bank", "b-bank", "b-tp-code", "b-cmi-dp-version", "b-dp-before-cmi", "b-dp-after-cmi-before-tp", "slice-invocation-ab-header-crc-may-read-a-bank-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-a-dp-after-tp-offset78080bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-a-dp-after-tp-offset78096bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-a-dp-after-tp-offset78128bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-read-ab-image-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-artifacts-a-bank-from-output-image", "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"]
-        integrity-refs: ["ab-header-crc", "nt51950-ab-combiner"]
+        region-refs: ["a-dp-after-tp", "b-dp-after-tp", "b-dp-before-tp", "a-bank", "b-bank", "b-tp-code", "b-cmi-dp-version", "b-dp-before-cmi", "b-dp-after-cmi-before-tp", "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-read-ab-image-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51950-ab-combiner-artifacts-a-bank-from-output-image", "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"]
+        integrity-refs: ["nt51950-ab-combiner"]
         extent-refs: ["ab-combiner-work-length"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -1182,17 +1196,12 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        region-refs: ["slice-invocation-ab-header-crc-stage-ab-combiner-work", "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image", "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"]
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-inputs-dp-ab-input"
         input-refs: ["dp-ab-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-fields-tp-a-svn"
@@ -1202,6 +1211,10 @@ layouts:
         fact-set: "shared-fields-and-inputs-tp-b-svn-for-nt51950-ab-merge-1024k-ab-replace-banks-a"
         field-refs: ["tp-b-primary-firmware-config", "tp-b-fwconfig-backup", "tp-b-svn", "version-info"]
         input-refs: ["reference-base"]
+      -
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "shared-integrity-header-crc"
+        integrity-refs: ["header-crc"]
   -
     id: "nt51950-ctrlram-fw1x-cascade-full-flash-general-replace"
     size: "0x40000"
@@ -1218,9 +1231,12 @@ layouts:
     include:
       -
         file: "parts/nt51950.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
+      -
+        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        region-refs: ["slice-invocation-ab-header-crc-stage-ab-combiner-work", "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image", "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"]
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -1232,10 +1248,6 @@ layouts:
         input-refs: ["reference-base"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-fields-gap-a120"
         region-refs: ["flash-image", "gap-prefix-offset00000", "header-crc-a11c", "gap-a120", "header-crc-a130", "gap-a180", "fw-config-source", "gap-fwconfig-to-nf", "normal-ctrlram", "vn-ctrlram", "header-copy", "gap-offset2d50c-to-diff", "diff-ctrlram", "gap-inactive-diff-record-to-fwconfig-backup", "gap-fwconfig-backup-to-end-flag"]
         field-refs: ["nt51950-fwconfig-backup-envelope", "tp-svn-header-copy", "common-fw-version"]
@@ -1243,11 +1255,6 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-nf-ctrlram"
         region-refs: ["header-dlm-crc-a134-a180", "nf-ctrlram", "fw-config-backup"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-regions-and-integrity-ab-header-crc"
-        region-refs: ["slice-invocation-ab-header-crc-may-read-ab-combiner-work-offset0bytes-length524288bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303360bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303376bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303408bytes-length4bytes-ab-combiner-work"]
-        integrity-refs: ["ab-header-crc"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-fields-version-info"
@@ -1260,6 +1267,10 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-checks-header-crc-a11c"
         check-refs: ["header-crc-a11c", "header-crc-a130", "header-dlm-crc-a134-a180"]
+      -
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "shared-integrity-header-crc"
+        integrity-refs: ["header-crc"]
   -
     id: "nt51950-ctrlram-fw200-single-full-flash-general-replace"
     size: "0x40000"
@@ -1277,8 +1288,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-inputs-and-integrity-source"
-        region-refs: ["slice-invocation-ab-header-crc-stage-ab-combiner-work", "slice-invocation-ab-header-crc-artifacts-a-bank-from-output-image", "slice-invocation-ab-header-crc-artifacts-b-bank-from-output-image"]
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "dp-input", "tp-input", "source"]
+        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51950.facts.yaml"
@@ -1290,18 +1300,9 @@ layouts:
         input-refs: ["reference-base"]
       -
         file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-diffdlm-input"
-        input-refs: ["diffdlm-input"]
-      -
-        file: "parts/nt51950.facts.yaml"
         fact-set: "shared-regions-and-fields-gap-a120"
         region-refs: ["flash-image", "gap-prefix-offset00000", "header-crc-a11c", "gap-a120", "header-crc-a130", "gap-a180", "fw-config-source", "gap-fwconfig-to-nf", "normal-ctrlram", "vn-ctrlram", "header-copy", "gap-offset2d50c-to-diff", "diff-ctrlram", "gap-inactive-diff-record-to-fwconfig-backup", "gap-fwconfig-backup-to-end-flag"]
         field-refs: ["nt51950-fwconfig-backup-envelope", "tp-svn-header-copy", "common-fw-version"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-regions-and-integrity-ab-header-crc"
-        region-refs: ["slice-invocation-ab-header-crc-may-read-ab-combiner-work-offset0bytes-length524288bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303360bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303376bytes-length4bytes-ab-combiner-work", "slice-invocation-ab-header-crc-may-write-ab-combiner-work-offset303408bytes-length4bytes-ab-combiner-work"]
-        integrity-refs: ["ab-header-crc"]
       -
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-fields-version-info"
@@ -1318,6 +1319,10 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-checks-header-crc-a11c"
         check-refs: ["header-crc-a11c", "header-crc-a130", "header-dlm-crc-a134-a180"]
+      -
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "shared-integrity-header-crc"
+        integrity-refs: ["header-crc"]
   -
     id: "logical-output"
     size:
@@ -1338,7 +1343,13 @@ layouts:
           min: 1
     checks: []
     check-order: []
-    integrity: []
+    integrity:
+      -
+        id: "header-crc"
+        kind: "unknown"
+        reason: "Header/CRC coverage and algorithm are not declared by the built-in profiles or Legacy Combiner catalog. Declared processor stages retain their separate integrity and write-range contracts."
+        write-locations: []
+    include: []
 rules:
   -
     id: "nt51950-ab-merge-cascade@nt51950-ab-merge-1024k"

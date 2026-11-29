@@ -38,6 +38,53 @@ def run_fmt(tree: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+def test_missing_configuration_key_returns_located_error_without_writes(tree: Path) -> None:
+    config = tree / "config.json"
+    write_json(config, {})
+    before = snapshot(tree)
+    result = run_fmt(tree, "--config", str(config))
+    assert result.returncode == 2
+    assert f"{config}:1: missing required key 'loaderSemanticVersion'" in result.stderr
+    assert "Traceback" not in result.stderr
+    assert snapshot(tree) == before
+
+
+def test_internal_key_error_is_not_reported_as_bad_configuration(tree: Path, monkeypatch) -> None:
+    before = snapshot(tree)
+
+    def fail(*_):
+        raise KeyError("internal-index")
+
+    monkeypatch.setattr(ic_files, "find_uses", fail)
+    with pytest.raises(KeyError, match="internal-index"):
+        ic_files.format_tree(tree, SCRIPT.with_name("ic_files_refs.json"), False)
+    assert snapshot(tree) == before
+
+
+def test_missing_nested_configuration_key_names_its_document(tree: Path) -> None:
+    config = tree / "config.json"
+    value = json.loads(SCRIPT.with_name("ic_files_refs.json").read_text(encoding="utf-8"))
+    del value["kinds"]["ic"]["folder"]
+    write_json(config, value)
+    before = snapshot(tree)
+    result = run_fmt(tree, "--config", str(config))
+    assert result.returncode == 2
+    assert f"{config}:1: missing required key 'folder'" in result.stderr
+    assert "Traceback" not in result.stderr
+    assert snapshot(tree) == before
+
+
+@pytest.mark.parametrize("flow", [True, False])
+def test_excessive_yaml_nesting_returns_located_error(flow: bool) -> None:
+    raw = (
+        "[" * 2000 + "0" + "]" * 2000
+        if flow
+        else "\n".join("  " * n + "nested:" for n in range(2000)) + "\n" + "  " * 2000 + "leaf: 0"
+    )
+    with pytest.raises(ic_files.FormatError, match="deep.yaml:1: input nesting exceeds the supported depth"):
+        ic_files.YamlDocument("deep.yaml", raw.encode())
+
+
 def snapshot(tree: Path) -> dict[str, bytes]:
     return {p.relative_to(tree).as_posix(): p.read_bytes() for p in tree.rglob("*") if p.is_file()}
 
