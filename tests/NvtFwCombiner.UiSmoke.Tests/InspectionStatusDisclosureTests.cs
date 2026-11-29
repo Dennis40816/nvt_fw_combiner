@@ -87,6 +87,12 @@ public sealed class InspectionStatusDisclosureTests
             var retryBounds = new Rect(Assert.IsType<Point>(retry.TranslatePoint(default, window)), retry.Bounds.Size);
             Assert.False(collapseBounds.Intersects(retryBounds),
                 $"{prefix} ({shell.SelectedLanguage}) Collapse {collapseBounds} must not overlap Retry {retryBounds}.");
+            // Both buttons sit inside the panel border and share one baseline.
+            Border frame = card.GetVisualDescendants().OfType<Border>().First();
+            Rect inside = new Rect(Assert.IsType<Point>(frame.TranslatePoint(default, window)), frame.Bounds.Size)
+                .Deflate(frame.BorderThickness);
+            Assert.True(inside.Contains(collapseBounds), $"{prefix} Collapse {collapseBounds} must stay inside {inside}.");
+            Assert.InRange(collapseBounds.Center.Y - retryBounds.Center.Y, -1, 1);
 
             Activate(window, collapse, keyboard, Key.Enter);
 

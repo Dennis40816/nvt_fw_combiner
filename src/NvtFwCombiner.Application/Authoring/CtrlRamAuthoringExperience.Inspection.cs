@@ -19,6 +19,10 @@ internal sealed partial class CtrlRamAuthoringExperience
     {
         ArgumentNullException.ThrowIfNull(slotPaths);
         ArgumentNullException.ThrowIfNull(acceptedSession);
+        if (!acceptedSession.HasCurrentInputInspection)
+        {
+            return null;
+        }
         ResolvedCapability? capability = acceptedSession.GetAcceptedCapability(
             AuthoringDerivedResultKind.Inspection);
         IReadOnlyDictionary<string, byte[]> acceptedInputBytes =

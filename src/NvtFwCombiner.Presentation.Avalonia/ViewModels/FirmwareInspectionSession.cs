@@ -8,6 +8,66 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal static class FirmwareInspectionProjection
 {
+    internal static bool IsInputInspectionOnly(ActiveSessionSnapshot? session)
+    {
+        return session?.ExactCapability?.CompiledComposition.Eligibility == CompiledCompositionEligibility.InputInspectionOnly;
+    }
+
+    internal static string ResolveAcceptedOutputFileName(
+        ICompositionOutputNaming outputNaming,
+        ActiveSessionSnapshot? session,
+        string fallback)
+    {
+        return IsInputInspectionOnly(session) ? fallback
+            : session?.HasCurrentInputInspection == true
+                ? outputNaming.ResolveAcceptedOutput(session).OutputName.FileName
+                : session?.ExactCapability?.CompiledComposition.V2Details
+                    .OutputNamingRequirement.FileNameTemplate ?? fallback;
+    }
+
+    internal static WorkflowInspectionOperationResult ResolveAdoptedBatchResult(
+        FirmwareInspectionBatchRequest request,
+        FirmwareInspectionBatchResult result,
+        Func<string, FirmwareSlotViewModel?> findSlot)
+    {
+        bool sourceFailed = result.FileStamps.Values.Any(static stamp => stamp is null);
+        AuthoringInputSlotStatus? blocked = request.Context.IsCtrlRamReplace
+            ? result.InspectionsById.Values
+                .Select(static inspection => inspection.InputSlotStatus)
+                .FirstOrDefault(static status => status?.BlocksBuild == true)
+            : null;
+        if (!sourceFailed && blocked is null)
+        {
+            return new(true);
+        }
+
+        bool shownOnInputs = request.Items
+            .Where(item => sourceFailed
+                ? result.FileStamps.GetValueOrDefault(item.Path) is null
+                : result.InspectionsById[item.SlotId].InputSlotStatus?.BlocksBuild == true)
+            .All(item => findSlot(item.SlotId)?.IsSemanticStateError == true);
+        return new(false, sourceFailed ? "input.artifact.read-failed" : blocked!.InspectionIssueCode,
+            ShownOnInputs: shownOnInputs);
+    }
+
+    internal static bool RequiresLayoutWithdrawal(FirmwareSlotViewModel? slot)
+    {
+        return slot is { IsInputUnread: true } || slot?.CurrentInspectionProjection?.InputSlotStatus?.InspectionIssueCode ==
+            InputArtifactInspectionIssueCodes.SourceUnreadable;
+    }
+
+    internal static Func<bool> CreateWithdrawalCheck(
+        FirmwareInspectionItemRequest[] rejected,
+        Func<string, FirmwareSlotViewModel?> findSlot,
+        Func<AuthoringRevision> inputRevision)
+    {
+        // Rebuilt slots lose the typed status, so an unreadable path stays withdrawn until the inputs change.
+        HashSet<string> typed = [.. rejected.Where(item => findSlot(item.SlotId) is { IsInputUnread: false }).Select(static item => item.SlotId)];
+        AuthoringRevision withdrawnAt = inputRevision();
+        return () => rejected.Any(item => findSlot(item.SlotId) is { } slot && slot.FilePath == item.Path &&
+            (slot.IsInputUnread || (typed.Contains(item.SlotId) && inputRevision() == withdrawnAt)));
+    }
+
     internal static bool SupportsFacts(FirmwareSlotViewModel slot, FirmwareInspectionSnapshot? inspection = null)
     {
         return (slot.SlotKind is FirmwareSlotKind.Base or FirmwareSlotKind.Dp or FirmwareSlotKind.Tp) && inspection?.InputSlotStatus is not { BlocksBuild: true, FileStamp: null };

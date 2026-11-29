@@ -200,6 +200,12 @@ internal sealed partial class ReplacePresentationViewModel
         _memoryDisplayContext = new();
         ActiveSessionSnapshot? acceptedSession =
             _ctrlRamReplaceSession.CurrentSnapshot;
+        if (FirmwareInspectionProjection.IsInputInspectionOnly(acceptedSession))
+        {
+            _memoryDisplayContext = new(IsUnavailable: true);
+            ApplyReplaceMemoryDisplay(string.Empty, [], []);
+            return;
+        }
         IReadOnlyList<MemoryCoverageSegmentViewModel> overview = [];
         (string rangeLabel, IReadOnlyList<MemoryMapRowViewModel> rows,
             IReadOnlyList<MemoryCoverageSegmentViewModel> coverageSegments) result;
@@ -324,7 +330,7 @@ internal sealed partial class ReplacePresentationViewModel
             ReplaceCoverageSegments, CtrlRamOverview, CtrlRamFocusLanes,
             HasCtrlRamFocusLayout, bank, GetReplaceMemorySlots(),
             IsGeneralReplaceModeSelected ? _generalReplaceAdmission : null,
-            BuildAvailability, Text.GetReplaceMemorySummary(SelectedReplaceMode)));
+            BuildAvailability, Text.GetReplaceMemorySummary(SelectedReplaceMode)), Text);
         NotifyOutputFileNamesChanged();
     }
 

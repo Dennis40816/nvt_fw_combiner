@@ -104,7 +104,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         AssertBaseTpSvnRetained(results[0].Inspection, baseInspection);
     }
 
-    /// <summary>An executable retained capability may publish a content Error, and readiness still refuses that session by throwing.</summary>
+    /// <summary>An executable retained capability may publish a content Error, and readiness still refuses that session.</summary>
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
@@ -360,12 +360,8 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
     private async Task AssertCtrlRamErrorReadinessRefusedAsync(
         IReadOnlyDictionary<string, string> paths, ActiveSessionSnapshot session)
     {
-        InvalidOperationException refused = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-        {
-            _ = await _host.Services.CtrlRamAuthoring.GetActionReadinessAsync(
-                "NT51929", "single", paths, session, TestContext.Current.CancellationToken);
-        });
-        Assert.Equal("CtrlRAM execution requires one current immutable inspection publication.", refused.Message);
+        Assert.Null(await _host.Services.CtrlRamAuthoring.GetActionReadinessAsync(
+            "NT51929", "single", paths, session, TestContext.Current.CancellationToken));
     }
 
     private async Task AssertCtrlRamExecutableReadinessAsync(

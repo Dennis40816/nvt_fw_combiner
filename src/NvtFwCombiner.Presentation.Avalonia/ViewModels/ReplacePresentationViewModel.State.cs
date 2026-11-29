@@ -103,7 +103,8 @@ internal sealed partial class ReplacePresentationViewModel
     }
 
     public string ReplaceOutputFileName => HasSelectedIc
-        ? ResolveAcceptedOutputFileName(
+        ? FirmwareInspectionProjection.ResolveAcceptedOutputFileName(
+            _compositionServices.OutputNaming,
             SelectedReplaceMode switch
             {
                 CtrlRamReplaceMode => _ctrlRamReplaceSession.CurrentSnapshot,
@@ -127,19 +128,10 @@ internal sealed partial class ReplacePresentationViewModel
             : throw new InvalidOperationException(
                 string.Join("; ", transition.Issues.Select(static issue => issue.Message)));
 
-        return ResolveAcceptedOutputFileName(
+        return FirmwareInspectionProjection.ResolveAcceptedOutputFileName(
+            _compositionServices.OutputNaming,
             acceptedSession,
             $"{SelectedIc.ToLowerInvariant()}-ctrlram-replace.bin");
-    }
-
-    private string ResolveAcceptedOutputFileName(
-        ActiveSessionSnapshot? session,
-        string fallback)
-    {
-        return session?.HasCurrentInputInspection == true
-            ? _compositionServices.OutputNaming.ResolveAcceptedOutput(session).OutputName.FileName
-            : session?.ExactCapability?.CompiledComposition.V2Details
-                .OutputNamingRequirement.FileNameTemplate ?? fallback;
     }
 
     public bool IsCtrlRamReplaceModeSelected => IsSelectedReplaceModeSupported &&
