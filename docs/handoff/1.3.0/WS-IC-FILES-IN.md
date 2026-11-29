@@ -10,7 +10,7 @@
   built-in profile stages/views and version-bound family maps; `extend-owner`
   `check_ic_files.py` and its pytest. AB arguments exist only in
   `ExternalCombinerInvocationCatalog.cs`; the small
-  `profiles/ic-files/references/ab-invocations.json` pins them with that provenance,
+  `scripts/ic_files_ab_invocations.json` pins them with that provenance,
   and pytest compares the complete argument contracts with the C# source text.
 - Inventory: nine IC files (eleven IC identities), 60 YAML documents, 172 layouts,
   175 rule/layout pairs, 171 fact sets, 94 canonical routes, 38 expected IDs,

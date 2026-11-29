@@ -246,7 +246,7 @@ def test_exact_capacity_input_list_matches_builtin_profile(checker) -> None:
 
 
 def test_ab_reference_is_pinned_to_csharp_catalog_source(checker) -> None:
-    reference = checker.read(IC_FILES / "references/ab-invocations.json")
+    reference = checker.read(checker.AB_INVOCATIONS_PATH)
     source = (REPOSITORY / reference["provenance"]).read_text(encoding="utf-8")
     declarations = re.findall(r'ExternalCombinerInvocationProfile\s+\w+\s*\{ get; \}\s*= new\((.*?)\]\);', source, re.S)
     actual = {}
@@ -430,6 +430,7 @@ def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
         "ic_files_refs.json",
         "ic_files_structure_refs.json",
         "ic_files_routes.json",
+        "ic_files_ab_invocations.json",
     ):
         destination = clone / "scripts" / name
         destination.parent.mkdir(parents=True, exist_ok=True)

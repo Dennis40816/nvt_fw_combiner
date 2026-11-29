@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT / "profiles/ic-files"
 REFERENCE_PATH = Path(__file__).with_name("ic_files_structure_refs.json")
 ROUTES_PATH = Path(__file__).with_name("ic_files_routes.json")
+AB_INVOCATIONS_PATH = Path(__file__).with_name("ic_files_ab_invocations.json")
 GROUP_REFS = {
     "regions": "region-refs",
     "fields": "field-refs",
@@ -1807,7 +1808,7 @@ def expanded_diff_blocks(policy, count):
 
 def catalog_invocations(tree):
     profiles = {p["processorId"]: p for p in postbuild_catalog()["profiles"]}
-    ab = read(tree.base / "references/ab-invocations.json")["invocations"]
+    ab = read(AB_INVOCATIONS_PATH)["invocations"]
     expected = {}
     for identity, run in tree.invocations.items():
         if run["kind"] == "vendor-footer":
