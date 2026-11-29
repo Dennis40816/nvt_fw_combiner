@@ -13,11 +13,7 @@ internal sealed partial class ShellTextResources
         "Preview display error. This does not block Build; input validation still applies.",
         "預覽顯示發生錯誤。此錯誤不會阻擋 Build；輸入檔案仍須通過驗證。");
 
-    public string MemoryShowFewerRegionsLabel => SelectLanguage("Show fewer regions", "收合區域列表");
-
-    public string MemoryFlashOverviewLabel => SelectLanguage("Flash overview", "Flash 全圖");
     public string MemoryCtrlRamDetailLabel => SelectLanguage("CtrlRAM detail", "CtrlRAM 局部位置");
-    public string MemoryZoomedLabel => SelectLanguage("Zoomed", "獨立比例");
     public string MemorySectionContextDetail => SelectLanguage("Location context only; replacement targets are shown below.", "僅標示位置；取代範圍見下方局部圖。");
     public string MemoryDpImageContextDetail => SelectLanguage(
         "DP image container outside the TP FW overlay. Replacement targets are shown below.",
@@ -62,12 +58,6 @@ internal sealed partial class ShellTextResources
             CtrlRamRegionRole.Other => "CtrlRAM",
             _ => throw new ArgumentOutOfRangeException(nameof(role)),
         };
-    }
-    public string MemoryLocalViewLabel => SelectLanguage("Local view · separate scale", "局部檢視 · 獨立比例");
-    public string MemoryLocalViewHint => SelectLanguage("Hover a slice or use arrow keys to inspect its range.", "移到切片或以方向鍵選擇，查看確切範圍。");
-    public string FormatMemorySliceCount(int count)
-    {
-        return SelectLanguage($"{count} slices", $"{count} 個切片");
     }
 
     public string MemoryCustomerInformationLabel => SelectLanguage("Customer information", "客戶資訊");
@@ -262,21 +252,6 @@ internal sealed partial class ShellTextResources
     public string GetMemoryCoveragePartialReplaceLabel()
     {
         return SelectLanguage("Partially replaced", "部分替換");
-    }
-
-    public string FormatSelectedCtrlRamCoverageSummary(int count)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(count);
-        return SelectLanguage(
-            $"Selected CtrlRAM regions · {count}",
-            $"已選取的 CtrlRAM 區域 · {count}");
-    }
-
-    public string FormatBaseFirmwareCoverageSummary()
-    {
-        return SelectLanguage(
-            "Base firmware (FlashCode / TP FW) · retained",
-            "基底韌體（FlashCode / TP FW）· 保留");
     }
 
     public string FormatMemoryCoveragePartialReplaceDetail(string sourceLabel)

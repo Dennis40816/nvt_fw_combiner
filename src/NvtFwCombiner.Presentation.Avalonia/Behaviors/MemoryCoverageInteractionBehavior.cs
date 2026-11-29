@@ -13,14 +13,6 @@ public sealed class MemoryCoverageInteractionBehavior : AvaloniaObject
     public static readonly AttachedProperty<bool> IsEnabledProperty =
         AvaloniaProperty.RegisterAttached<MemoryCoverageInteractionBehavior, Control, bool>("IsEnabled");
 
-    internal static readonly AttachedProperty<bool> IsRailProperty =
-        AvaloniaProperty.RegisterAttached<MemoryCoverageInteractionBehavior, Control, bool>("IsRail");
-    internal static readonly AttachedProperty<bool> RailActiveProperty =
-        AvaloniaProperty.RegisterAttached<MemoryCoverageInteractionBehavior, Control, bool>("RailActive");
-    // States whose legend rows stand for a target that has no row of its own; they take rail emphasis only.
-    internal static readonly AttachedProperty<IReadOnlyList<MemoryCoverageInteractionState>> RailContextProperty =
-        AvaloniaProperty.RegisterAttached<MemoryCoverageInteractionBehavior, Control, IReadOnlyList<MemoryCoverageInteractionState>>("RailContext", []);
-
     private static readonly AttachedProperty<InteractionLease?> LeaseProperty =
         AvaloniaProperty.RegisterAttached<MemoryCoverageInteractionBehavior, Control, InteractionLease?>(
             "Lease");
@@ -28,7 +20,6 @@ public sealed class MemoryCoverageInteractionBehavior : AvaloniaObject
     static MemoryCoverageInteractionBehavior()
     {
         _ = IsEnabledProperty.Changed.AddClassHandler<Control>(OnIsEnabledChanged);
-        _ = RailActiveProperty.Changed.AddClassHandler<Control>((control, change) => control.Classes.Set("railActive", change.NewValue is true));
     }
 
     private MemoryCoverageInteractionBehavior()
@@ -164,16 +155,13 @@ public sealed class MemoryCoverageInteractionBehavior : AvaloniaObject
 
     private static MemoryCoverageInteractionState[] ResolveStates(Control control)
     {
-        MemoryCoverageInteractionState[] own = control.DataContext switch
+        return control.DataContext switch
         {
             MemoryCoverageSegmentViewModel segment => [segment.Interaction],
             MemoryCoverageLogicalItemViewModel item => [item.Interaction],
             MemoryCoverageBarItem group => [.. group.Slices.Select(static slice => slice.Interaction).Distinct()],
-            MemoryFocusPositionViewModel { Lane: { } lane } => [.. lane.Ranges.Select(static slice => slice.Interaction).Distinct()],
             _ => [],
         };
-        IReadOnlyList<MemoryCoverageInteractionState> context = control.GetValue(RailContextProperty);
-        return context.Count == 0 ? own : [.. own.Concat(context).Distinct()];
     }
 
     private sealed class InteractionLease(MemoryCoverageInteractionState[] states)
@@ -207,7 +195,6 @@ public sealed class MemoryCoverageInteractionBehavior : AvaloniaObject
             {
                 state.SetPointerActive(owner, false);
                 state.SetFocusActive(owner, false);
-                state.SetRailActive(owner, false);
             }
             _states = next;
             Publish(owner);
@@ -220,7 +207,6 @@ public sealed class MemoryCoverageInteractionBehavior : AvaloniaObject
             {
                 state.SetPointerActive(owner, terminal && _pointerActive && owner.IsEffectivelyEnabled);
                 state.SetFocusActive(owner, terminal && _focusActive && owner.IsEffectivelyEnabled);
-                state.SetRailActive(owner, owner.GetValue(IsRailProperty) && owner.IsEffectivelyEnabled && (_pointerActive || _focusActive));
             }
         }
 

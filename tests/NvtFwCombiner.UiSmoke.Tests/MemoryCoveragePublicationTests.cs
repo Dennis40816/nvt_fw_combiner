@@ -1,12 +1,6 @@
 using System.Collections.Specialized;
 using System.Text.Json;
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
-using Avalonia.Markup.Xaml.Styling;
-using Avalonia.Threading;
-using Avalonia.VisualTree;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -139,56 +133,7 @@ public sealed class MemoryCoveragePublicationTests
         Assert.Same(host.Shell.Merge.OutputLayout.Current.Panel, panel.Model);
         Assert.Equal("等待來源對應", host.Model.Notice!.Title);
         Assert.Equal(Assert.Single(host.Shell.Merge.OutputLayout.Current.Rows).Detail, host.Model.Notice.Reason);
-        Assert.DoesNotContain(host.Window.GetVisualDescendants().OfType<MemoryCoverageBar>(), static bar => bar.IsEffectivelyVisible);
         AssertCompletePanel(host.Shell.Merge.OutputLayout.Current);
-    }
-
-    /// <summary>One <see cref="ResettableObservableCollection{T}.ReplaceAll"/> rebuilds the rail's
-    /// <c>MemoryLegend</c> children exactly once, instead of once per replaced segment.</summary>
-    [AvaloniaFact]
-    public void ReplaceAllRebuildsMemoryLegendExactlyOnce()
-    {
-        var collection = new ResettableObservableCollection<MemoryCoverageSegmentViewModel>();
-        var bar = new MemoryCoverageBar
-        {
-            ItemsSource = collection,
-            Labels = ShellTextResources.For(ShellLanguage.English),
-            ShowLegend = true,
-        };
-        var window = new Window
-        {
-            Width = 420,
-            Height = 640,
-            Content = new Border { Padding = new Thickness(16), Child = bar },
-        };
-        var sharedTemplatesUri = new Uri("avares://NvtFwCombiner.Presentation.Avalonia/Resources/MainWindowSharedTemplates.axaml");
-        window.Resources.MergedDictionaries.Add(new ResourceInclude(sharedTemplatesUri) { Source = sharedTemplatesUri });
-        window.Show();
-        try
-        {
-            Render();
-
-            StackPanel legend = Assert.IsType<StackPanel>(
-                bar.GetVisualDescendants().OfType<Control>().Single(control => control.Name == "MemoryLegend"));
-            int addedRowCount = 0;
-            legend.Children.CollectionChanged += (_, e) =>
-            {
-                if (e.Action == NotifyCollectionChangedAction.Add)
-                {
-                    addedRowCount += e.NewItems!.Count;
-                }
-            };
-
-            collection.ReplaceAll(MemoryCoverageBarProjectionTests.Example());
-            Render();
-
-            Assert.True(legend.Children.Count > 2, "The fixture must keep enough rows that per-item Add fan-out would be detected.");
-            Assert.Equal(legend.Children.Count, addedRowCount);
-        }
-        finally
-        {
-            window.Close();
-        }
     }
 
     private static void AssertCompletePanel(OutputLayoutPublication publication)
@@ -210,12 +155,5 @@ public sealed class MemoryCoveragePublicationTests
         Assert.True(
             actions.Count <= maxNotifications,
             $"Expected at most {maxNotifications} Reset notification(s), observed {actions.Count}.");
-    }
-
-    private static void Render()
-    {
-        Dispatcher.UIThread.RunJobs();
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        Dispatcher.UIThread.RunJobs();
     }
 }
