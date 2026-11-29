@@ -1,6 +1,6 @@
 # IC file import: local admission and evidence
 
-## Current state (third independent review corrections, 2026-11-30)
+## Current state (checker coverage corrections, 2026-11-30)
 
 - Base: trunk `1.3.0` at `a7fe7d89b`. The delivery holds the IC data of the
   rule comparison work, the corrections below and the bank region instances.
@@ -11,16 +11,21 @@
   names both instances as its addend source, and every AB Merge plan requires an
   addend source. The addend values are unchanged. A bank without
   `region-instance` is named by its own `id`. The checker resolves both names,
-  requires the bank start difference to equal the addend, and compares the named
-  instances with the built-in family map.
+  requires the bank start difference to equal the addend, and compares the complete
+  instance identity/start dictionary with every bound built-in map that declares
+  instances. Removing an instance, bank or start no longer skips comparison.
 - `staged-sources` of an invocation is the ordered list of input slices that the
   host copies into the staging image before the tool runs. The checker compares
-  the order, the source space and the target range with the built-in
-  `stagedSourceBindings`.
+  the order and complete source/target address spaces and half-open ranges with
+  the built-in `stagedSourceBindings`, including reused stages. A missing or empty
+  list fails when the built-in stage has bindings; no unstaged exception is needed.
 - The NT51926 DP single candidate of General Replace admits its DP region only,
   as ADR 0020 and the built-in access rules state. The checker compares the
-  admitted regions, the region range and the naming template of a General Replace
-  binding that has a built-in profile with the same ID. The other General
+  nonempty mappings, output root, admitted regions, region space/range and naming
+  template/lock for profiles whose `experience.experienceId` is `general-replace`.
+  Profile selection first matches the IC rule binding's `id` prefix before `@`
+  to the built-in `profileId`; it does not match the referenced rule ID, plan ID,
+  layout ID, IC name or invocation ID. The other General
   Replace bindings have no such profile and keep their earlier declaration.
 - Owner search/disposition: `reuse` the postbuild catalog and its DiffDLM policies,
   built-in profile stages/views and version-bound family maps; `extend-owner`
@@ -40,7 +45,8 @@
   offset/length. Every block endpoint uses its referenced region's address space;
   NF follows the existing normal/VN/Diff convention through 25 explicit
   `output-image` operation slices, with unchanged expanded ranges.
-- Same-ID profile bindings compare complete non-footer stage sets (86 bindings /
+- Bindings whose `id` prefix before `@` equals a built-in `profileId` compare
+  complete non-footer stage sets (86 bindings /
   104 pairs). Stage ranges also cover reused same-ID stages in local, bank and
   General layouts: 52 distinct invocations / 32 stage IDs. Read/write comparisons
   use version-bound built-in map geometry, with cascade payload writes narrowed
@@ -65,7 +71,7 @@
   `bc11dcf1892876720315b6522c1fd9f9643275b830e4645bd6035981cd97b5a9`.
   This lock covers the 60 YAML sources; the AB reference JSON is independently
   pinned by its C# provenance test.
-- Verification: formatter and `--check`, both checker modes and the two complete
+- Previous-checkpoint verification: formatter and `--check`, both checker modes and the two complete
   pytest modules pass (205 tests). Measured checker times: normal 3.91 s,
   fallback 3.15 s. No executed firmware parity is claimed.
 
@@ -88,11 +94,70 @@ Known migration limits (loader-switch blockers):
    and the processor requirement stay with the host policy. The loader switch
    must not remove either owner before the IC files declare them.
 
-Not compared by the checker: the target space and target view of a processor
-stage, the `overlap` value of an integrity step, the tool binding of an
-invocation, and the `tp-b-work-length` extent. The current values match the
-built-in files. The route comparison with the built-in plans covers them in the
-follow-up loader work.
+Not compared with a product owner by the checker (schema, reference, usage and
+range checks are not full product equivalence):
+
+1. Full binding equivalence for the 49 listed binding IDs whose prefix before
+   `@` has no built-in `profileId`; reused stage checks cover only the declared
+   stage identity/invocation, staged copies and read/write geometry. Route and
+   combination inventories prove declared selections, not support, promotion,
+   topology policy, IC Count applicability or evidence certification.
+2. Layout/region completeness and geometry outside consumed processor views,
+   command blocks, General Replace allowed regions and bank instance bases;
+   region kind, owner, access, alignment, origin and parent semantics; bank
+   instance template/shape, bank-processing selection, rebases and finalization.
+   Fixed size inventory equality is internal, not independent map equivalence.
+3. Input requiredness, kind, cardinality, source/container envelopes, minimum/
+   maximum length, short/long policies, normalization and extraction. Exact
+   capacity `sizes` are compared only when declared on matched bindings; a
+   missing list remains a migration gap, not proof of exact capacity.
+4. Metadata fields/locations/decoders, assertions, bits, relations, semantic
+   annotations, spans, series/groups, bindings, map selection, formatting and
+   missing-value policy. References are checked, not their product meanings.
+5. Complete rule operations and their pre/steps/post order, initialization/
+   clone, fills, copy/transform geometry, encoding, overlap, conditions and
+   settings/defaults. The addend-source delta, catalog command blocks and ten
+   General Merge recipe projections are narrower checks. General mapping
+   length/protection/overlap policy outside those recipe checks is not compared.
+6. Processor target space/view, authority and step overlap; artifact bindings,
+   execution ordering/options, integrity/check algorithms, coverage, stored
+   locations and recompute policy outside the compared stage/catalog geometry.
+   `unknown` remains unknown; the checker establishes neither `none` nor CRC bytes.
+7. Invocation tool binding and executable/version/hash policy, artifact semantics,
+   footer method-table values/conditions, placement marker/mismatch semantics,
+   and staging initialization/extents including `tp-b-work-length`. Catalog
+   argv and Backup/NF geometry comparisons do not establish those facts.
+8. Naming templates/tokens, decoders and override policy outside the ten General
+   Merge filename comparisons and the matched General Replace template/lock
+   check; General Merge lock/token policy is not independently compared.
+9. Source provenance, source/conversion hashes, lock freshness, runtime lowering,
+   complete output bytes and Golden evidence. Formatting/lock checks belong to
+   the formatter; this checker executes no firmware and proves no byte parity.
+
+### 2026-11-30 checker coverage correction (lane nfc-ici-chk)
+
+Admission: local R1 checker/test correction on `feature/1.3.0/ici-chk` at
+`24133f708391f38a9176cb9abca4da2021e87046`; primary writer, host reviews.
+`reuse` built-in profile experience/output/views/stages, version-bound family
+maps and the postbuild catalog; `extend-owner` the existing checker through
+`ic_files_profile_checks.py`. Search covered their declarations, checker callers,
+both schema engines, all `.get`/membership skip sites and structural pytest.
+No new type, product fact, firmware byte, IC source, schema, rule, part, lock,
+built-in profile or runtime behavior changes. The new module keeps the existing
+checker below its starting size; the isolated-clone fixture includes it.
+Each relocation/bank fault now asserts its own complete deterministic message.
+Negative coverage adds missing/empty staged copies, source range drift, empty
+General Replace mappings, root/lock/kind drift, missing/mis-spaced allowed
+regions, and incomplete/changed/extra bank instance sets (including bank-ID
+fallback). No stage with required staged copies has an authorized omission.
+
+Local `git diff --check` passed. No Python test/verifier or dotnet ran: the
+user-level test-area declaration is absent, although the process has an inherited
+root; no task-specific temp exception is assumed. Both checker modes, all IC
+pytest cases and the scoped host review remain pending. See
+`report-nfc-ici-chk.md` at the worktree root for commands, missing-key dispositions
+and remaining gaps; no new passing or integration-ready result is claimed.
+Delivery ledger: `BUG-20261130-ici-chk-comparison-skips`.
 
 All checkpoint text below is historical, superseded by this Current state section where it differs.
 

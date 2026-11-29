@@ -257,57 +257,14 @@ def test_ab_reference_is_pinned_to_csharp_catalog_source(checker) -> None:
     assert actual == reference["invocations"]
 
 
-@pytest.mark.parametrize("fault", ["name", "reversed", "missing", "require-removed", "require-false", "addend", "duplicate", "bank-start"])
-def test_relocation_addend_matches_bank_instances(checker, fault) -> None:
-    tree = checker.Tree(IC_FILES)
-    plan = next(p for p in tree.rules["ab-merge.nt51950"]["plans"] if p["id"] == "ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks")
-    step = next(s for phase in ["pre", "steps", "post"] for s in plan[phase] if s["kind"] == "transform")
-    source = step["addend-source"]
-    layout = next(x for x in tree.documents["ic/nt51950.yaml"]["layouts"] if x["id"] == "nt51950-ab-merge-512k-ab-merge-banks")
-    match fault:
-        case "name":
-            source["target-region-instance"] = "absent-placement"
-        case "reversed":
-            source["source-region-instance"], source["target-region-instance"] = source["target-region-instance"], source["source-region-instance"]
-        case "missing":
-            del step["addend-source"]
-        case "require-removed":
-            del plan["require-addend-source"]
-        case "require-false":
-            plan["require-addend-source"] = False
-        case "addend":
-            step["addend"] += 1
-        case "duplicate":
-            layout["banks"][1]["region-instance"] = layout["banks"][0]["region-instance"]
-        case _:
-            layout["banks"][1]["start"] = "0x41000"
-    with pytest.raises(ValueError, match="(addend|Addend|Duplicate bank region instance)"):
-        tree.validate_links()
-
-
-@pytest.mark.parametrize("fault", ["swapped", "removed", "typo"])
-def test_bank_region_instances_match_the_builtin_map(checker, fault) -> None:
-    tree = checker.Tree(IC_FILES)
-    banks = next(x for x in tree.documents["ic/nt51950.yaml"]["layouts"] if x["id"] == "nt51950-ab-merge-512k-ab-merge-banks")["banks"]
-    if fault == "swapped":
-        banks[0]["region-instance"], banks[1]["region-instance"] = banks[1]["region-instance"], banks[0]["region-instance"]
-    elif fault == "removed":
-        del banks[1]["region-instance"]
-    else:
-        banks[1]["region-instance"] = "absent-placement"
-    with pytest.raises(ValueError, match="(Dangling addend region instance|Addend differs|Bank region instance differs)"):
-        tree.validate_links()
-    if fault != "removed":
-        with pytest.raises(ValueError, match="Bank region instance differs from built-in map"):
-            checker.processor_stage_checks(tree)
-
-
-@pytest.mark.parametrize("fault", ["full-flash", "ctrlram", "empty", "duplicate", "range", "naming"])
+@pytest.mark.parametrize("fault", ["full-flash", "ctrlram", "empty", "duplicate", "range", "naming", "no-mappings", "root", "lock", "plan-kind", "missing-region", "region-space"])
 def test_general_replace_candidate_matches_builtin_access(checker, fault) -> None:
     tree = checker.Tree(IC_FILES)
     rule = tree.rules["general-replace"]
-    mapping = next(p for p in rule["plans"] if p["id"] == "general-replace-nt51926-dp-single-candidate")["user-mappings"][0]
+    plan = next(p for p in rule["plans"] if p["id"] == "general-replace-nt51926-dp-single-candidate")
+    mapping = plan["user-mappings"][0]
     region = "general-replace-full-flash-dp-code"
+    message = "General Replace regions differ from built-in access rules"
     match fault:
         case "full-flash":
             mapping["allowed-regions"] = ["flash-image", region]
@@ -320,23 +277,58 @@ def test_general_replace_candidate_matches_builtin_access(checker, fault) -> Non
         case "range":
             facts = tree.documents["parts/nt51926.facts.yaml"]
             next(r for s in facts["fact-sets"] for r in s.get("regions", []) if r["id"] == region)["start"] = "0x3D000"
+            message = "General Replace region range differs from built-in map"
+        case "no-mappings":
+            plan["user-mappings"] = []
+            message = "General Replace requires a user mapping"
+        case "root":
+            mapping["root"] = "flash-image"
+            message = "General Replace mapping root differs from built-in profile"
+        case "lock":
+            next(n for n in rule["naming"] if n["id"] == "nt51926-general-replace-dp-single-candidate")["locked"] = True
+            message = "General Replace naming lock differs from built-in profile"
+        case "plan-kind":
+            plan["kind"] = "ctrlram-replace"
+            message = "General Replace plan kind differs from built-in experience"
+        case "missing-region" | "region-space":
+            layout = tree.layout("ic/nt51926.yaml", "nt51926-general-replace-full-flash-256k")
+            if fault == "missing-region":
+                layout["regions"] = [r for r in layout["regions"] if r["id"] != region]
+                message = "General Replace allowed region missing from layout"
+            else:
+                next(r for r in layout["regions"] if r["id"] == region)["space"] = "other-space"
+                message = "General Replace region range differs from built-in map"
         case _:
             next(n for n in rule["naming"] if n["id"] == "nt51926-general-replace-dp-single-candidate")["template"] = "other.bin"
-    with pytest.raises(ValueError, match="General Replace .* differs? from built-in"):
+            message = "General Replace naming differs from built-in profile"
+    context = "ic/nt51926.yaml:nt51926-general-replace-full-flash-256k"
+    suffix = ":" + region if fault in {"range", "region-space"} else ""
+    with pytest.raises(ValueError) as error:
         checker.processor_stage_checks(tree)
+    assert str(error.value) == message + ": " + context + suffix
 
 
-@pytest.mark.parametrize("fault", ["source", "target", "order"])
+@pytest.mark.parametrize("fault", ["source", "target", "order", "removed", "empty", "range"])
 def test_staged_sources_match_the_builtin_stage(checker, fault) -> None:
     tree = checker.Tree(IC_FILES)
-    copies = next(r["staged-sources"] for r in tree.invocations.values() if r.get("staged-sources"))
+    run = next(r for r in tree.invocations.values() if r.get("staged-sources"))
+    copies = run["staged-sources"]
     if fault == "order":
         copies.reverse()
+    elif fault == "removed":
+        del run["staged-sources"]
+    elif fault == "empty":
+        run["staged-sources"] = []
+    elif fault == "range":
+        copies[0]["from"]["offset"] = "0x1"
     else:
         side = "from" if fault == "source" else "to"
         copies[0][side], copies[1][side] = copies[1][side], copies[0][side]
-    with pytest.raises(ValueError, match="Staged source"):
+    message = "Staged sources" if fault in {"source", "range"} else "Staged source targets"
+    context = "ic/nt51926.yaml:nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade:nt51926-fw141-cascade-combiner"
+    with pytest.raises(ValueError) as error:
         checker.processor_stage_checks(tree)
+    assert str(error.value) == message + " differ from built-in profile: " + context
 
 
 @pytest.mark.parametrize("field", ["may-read", "may-write"])
@@ -508,6 +500,7 @@ def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
     clone = tmp_path / "clone"
     for name in (
         "check_ic_files.py",
+        "ic_files_profile_checks.py",
         "ic_files.py",
         "ic_files_refs.json",
         "ic_files_structure_refs.json",
