@@ -739,8 +739,21 @@ def main(argv: list[str] | None = None) -> int:
     fmt.add_argument("--root", type=Path, required=True)
     fmt.add_argument("--check", action="store_true", help="report drift without writing")
     fmt.add_argument("--config", type=Path, default=Path(__file__).with_name("ic_files_refs.json"))
+    override_fmt = commands.add_parser("fmt-overrides", help="stamp user overrides against immutable built-ins")
+    override_fmt.add_argument("--root", type=Path, required=True)
+    override_fmt.add_argument("--built-in-root", type=Path, required=True)
+    override_fmt.add_argument("--check", action="store_true")
+    override_fmt.add_argument("--confirm-base-changes", action="store_true")
+    override_fmt.add_argument("--config", type=Path, default=Path(__file__).with_name("ic_files_refs.json"))
     args = parser.parse_args(argv)
     try:
+        if args.command == "fmt-overrides":
+            if __package__:
+                from .ic_override_fmt import format_user_overrides
+            else:
+                sys.modules.setdefault("ic_files", sys.modules[__name__])
+                from ic_override_fmt import format_user_overrides
+            return format_user_overrides(args.root, args.built_in_root, args.config, args.check, args.confirm_base_changes)
         return format_tree(args.root, args.config, args.check)
     except FormatError as error:
         print(error, file=sys.stderr)
