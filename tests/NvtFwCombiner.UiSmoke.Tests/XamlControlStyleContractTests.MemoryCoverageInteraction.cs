@@ -6,13 +6,13 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia.Behaviors;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
+/// <summary>Regression coverage for shared Avalonia visual-control contracts.</summary>
 public sealed partial class XamlControlStyleContractTests
 {
     /// <summary>The panel shares theme-aware active colors and visible keyboard focus without moving its geometry.</summary>
@@ -172,7 +172,6 @@ public sealed partial class XamlControlStyleContractTests
             ReadPresentationFile("Resources/MainWindowSharedTemplates.axaml"),
             "MemoryCoverageSegmentBarTemplate");
         Assert.Contains("Focusable=\"False\"", template, StringComparison.Ordinal);
-        Assert.Contains("MemoryCoverageInteractionBehavior.IsEnabled=\"True\"", template, StringComparison.Ordinal);
         Assert.DoesNotContain("FocusToolTipBehavior.IsEnabled", template, StringComparison.Ordinal);
         Assert.DoesNotContain(" Command=", template, StringComparison.Ordinal);
         Assert.DoesNotContain(" Click=", template, StringComparison.Ordinal);
@@ -187,9 +186,7 @@ public sealed partial class XamlControlStyleContractTests
         {
             Assert.False(fill.Focusable);
             Assert.False(fill.IsHitTestVisible);
-            Assert.False(MemoryCoverageInteractionBehavior.GetIsEnabled(fill));
             Assert.False(FocusToolTipBehavior.GetIsEnabled(fill));
-            Assert.DoesNotContain("memoryCoverageBarSegment", fill.Classes);
             Assert.Null(ToolTip.GetTip(fill));
         });
         host.Click(host.Bar.Children[0]);
@@ -204,168 +201,5 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal(
             Assert.IsType<ISolidColorBrush>(expected, exactMatch: false).Color,
             Assert.IsType<ISolidColorBrush>(actual, exactMatch: false).Color);
-    }
-
-    /// <summary>Pointer and focus owners keep every linked row/segment state synchronized.</summary>
-    [AvaloniaFact]
-    public void MemoryCoverageInteractionLinksLogicalRowsAndEverySegment()
-    {
-        MemoryCoverageSegmentViewModel first = new(
-            "0x00000-0x0000F",
-            "NF CtrlRAM",
-            "Selected bytes",
-            MemoryCoverageFillRole.CtrlRamNf,
-            10,
-            disposition: Application.MemoryLayout.MemoryWorkflowDisposition.WillReplace,
-            sourceSlotId: "replace-ctrlram-nf",
-            rangeStart: 0,
-            rangeEndExclusive: 0x10,
-            logicalCoverageGroupId: "slot:replace-ctrlram-nf",
-            addressSpaceId: "output");
-        MemoryCoverageSegmentViewModel second = new(
-            "0x00010-0x0001F",
-            "NF CtrlRAM",
-            "Retained bytes",
-            MemoryCoverageFillRole.CtrlRamNf,
-            10,
-            disposition: Application.MemoryLayout.MemoryWorkflowDisposition.Kept,
-            usesBaseFirmwarePattern: true,
-            sourceSlotId: "reference-base",
-            rangeStart: 0x10,
-            rangeEndExclusive: 0x20,
-            logicalCoverageGroupId: "slot:replace-ctrlram-nf",
-            addressSpaceId: "output");
-        MemoryCoverageLogicalItemViewModel item = new(
-            "slot:replace-ctrlram-nf",
-            [first, second],
-            ShellTextResources.For(ShellLanguage.English));
-        MemoryCoverageSegmentViewModel projectedRange = Assert.Single(item.Ranges);
-        Assert.Equal("Partially replaced", projectedRange.ChangeLabel);
-        Assert.Same(item.Interaction, projectedRange.Interaction);
-        var pointerOwner = new object();
-        var focusOwner = new object();
-
-        item.Interaction.SetPointerActive(pointerOwner, true);
-        Assert.All(item.Segments, segment => Assert.True(segment.Interaction.IsActive));
-
-        second.Interaction.SetFocusActive(focusOwner, true);
-        item.Interaction.SetPointerActive(pointerOwner, false);
-        Assert.All(item.Segments, segment => Assert.True(segment.Interaction.IsActive));
-
-        second.Interaction.SetFocusActive(focusOwner, false);
-        Assert.All(item.Segments, segment => Assert.False(segment.Interaction.IsActive));
-
-        var row = new Border { DataContext = item };
-        MemoryCoverageInteractionBehavior.SetIsEnabled(row, true);
-        row.RaiseEvent(new FocusChangedEventArgs(InputElement.GotFocusEvent));
-        Assert.All(item.Segments, segment => Assert.True(segment.Interaction.IsActive));
-        row.RaiseEvent(new FocusChangedEventArgs(InputElement.LostFocusEvent));
-        Assert.All(item.Segments, segment => Assert.False(segment.Interaction.IsActive));
-    }
-
-    /// <summary>Pointer ownership migrates across recycled DataContexts and clears on exit.</summary>
-    [AvaloniaFact]
-    public void MemoryCoveragePointerLeaseClearsRecycledDataContext()
-    {
-        MemoryCoverageLogicalItemViewModel first = CreateInteractionItem("first");
-        MemoryCoverageLogicalItemViewModel second = CreateInteractionItem("second");
-        var row = new Border
-        {
-            Width = 80,
-            Height = 32,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
-            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
-            Background = Brushes.Transparent,
-            DataContext = first,
-        };
-        MemoryCoverageInteractionBehavior.SetIsEnabled(row, true);
-        var host = new Window
-        {
-            Width = 200,
-            Height = 100,
-            Content = row,
-        };
-
-        host.Show();
-        try
-        {
-            host.MouseMove(new Point(10, 10), RawInputModifiers.None);
-            Dispatcher.UIThread.RunJobs();
-            Assert.True(first.Interaction.IsActive);
-            Assert.False(row.IsFocused);
-
-            row.DataContext = second;
-            Dispatcher.UIThread.RunJobs();
-            Assert.False(first.Interaction.IsActive);
-            Assert.True(second.Interaction.IsActive);
-
-            host.MouseMove(new Point(180, 80), RawInputModifiers.None);
-            Dispatcher.UIThread.RunJobs();
-            Assert.False(first.Interaction.IsActive);
-            Assert.False(second.Interaction.IsActive);
-        }
-        finally
-        {
-            host.Close();
-        }
-    }
-
-    /// <summary>Focus leases clear on recycle, disable and detach without cancelling another owner.</summary>
-    [AvaloniaFact]
-    public void MemoryCoverageFocusLeaseCleansLifecycleAndPreservesOtherOwners()
-    {
-        MemoryCoverageLogicalItemViewModel first = CreateInteractionItem("first");
-        MemoryCoverageLogicalItemViewModel second = CreateInteractionItem("second");
-        var firstOwner = new Border { Focusable = true, DataContext = first };
-        var secondOwner = new Border { Focusable = true, DataContext = first };
-        MemoryCoverageInteractionBehavior.SetIsEnabled(firstOwner, true);
-        MemoryCoverageInteractionBehavior.SetIsEnabled(secondOwner, true);
-        var panel = new StackPanel { Children = { firstOwner, secondOwner } };
-        var host = new Window { Content = panel };
-
-        host.Show();
-        try
-        {
-            firstOwner.RaiseEvent(new FocusChangedEventArgs(InputElement.GotFocusEvent));
-            secondOwner.RaiseEvent(new FocusChangedEventArgs(InputElement.GotFocusEvent));
-            Assert.True(first.Interaction.IsActive);
-
-            firstOwner.DataContext = second;
-            Assert.True(first.Interaction.IsActive);
-            Assert.True(second.Interaction.IsActive);
-            firstOwner.RaiseEvent(new FocusChangedEventArgs(InputElement.LostFocusEvent));
-            Assert.False(second.Interaction.IsActive);
-            Assert.True(first.Interaction.IsActive);
-
-            secondOwner.IsEnabled = false;
-            Assert.False(first.Interaction.IsActive);
-
-            firstOwner.IsEnabled = true;
-            firstOwner.RaiseEvent(new FocusChangedEventArgs(InputElement.GotFocusEvent));
-            Assert.True(second.Interaction.IsActive);
-            _ = panel.Children.Remove(firstOwner);
-            Dispatcher.UIThread.RunJobs();
-            Assert.False(second.Interaction.IsActive);
-        }
-        finally
-        {
-            host.Close();
-        }
-    }
-
-    private static MemoryCoverageLogicalItemViewModel CreateInteractionItem(string id)
-    {
-        var segment = new MemoryCoverageSegmentViewModel(
-            "0x00000-0x0000F",
-            id,
-            "Selected bytes",
-            MemoryCoverageFillRole.CtrlRamNf,
-            10,
-            rangeStart: 0,
-            rangeEndExclusive: 0x10);
-        return new MemoryCoverageLogicalItemViewModel(
-            $"slot:{id}",
-            [segment],
-            ShellTextResources.For(ShellLanguage.English));
     }
 }

@@ -15,8 +15,6 @@ internal sealed partial class ShellTextResources
 
     public string InputFilesTitle { get; private init; } = string.Empty;
 
-    public string OutputLayoutTitle { get; private init; } = string.Empty;
-
     public string OutputLayoutChangedStateLabel { get; private init; } = string.Empty;
 
     public string OutputLayoutKeptStateLabel { get; private init; } = string.Empty;
