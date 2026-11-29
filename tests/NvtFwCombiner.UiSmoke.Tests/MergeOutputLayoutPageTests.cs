@@ -181,6 +181,36 @@ public sealed class MergeOutputLayoutPageTests
         Assert.NotEmpty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
     }
 
+    /// <summary>Partial and wholly out-of-bounds source reads retain the Application error and recover after correction.</summary>
+    [AvaloniaTheory]
+    [InlineData("0x2", "[0x2, 0x6)")]
+    [InlineData("0x8", "[0x8, 0xC)")]
+    public async Task GeneralSourceReadOverflowKeepsThePagesFullReason(string sourceStart, string sourceRange)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("merge-layout-source-overflow");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadGeneralAsync(workspace);
+        GeneralMergeMappingViewModel mapping = Assert.Single(host.Shell.Merge.GeneralMergeMappings);
+        mapping.SourceStartAddress = sourceStart;
+        await host.SettleAsync();
+
+        GeneralAuthoringAdmissionIssue issue = Assert.Single(host.Shell.Merge.GeneralMergeAdmission!.Issues,
+            static candidate => candidate.Code == GeneralAuthoringIssueCodes.SourceOutOfBounds);
+        Assert.Equal($"General mapping '{mapping.MappingId}' source {sourceRange} exceeds its 4-byte input.", issue.Message);
+        Assert.False(host.Shell.Merge.CanBuildMerge);
+        Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
+        Assert.Equal($"{issue.Message} {issue.Code}", host.Model.Notice.Reason);
+        Assert.Equal(host.Shell.MergeBuildBlockerCard.Subject, host.Model.Notice.Title);
+        Assert.Equal(1, host.Model.ErrorCount);
+        Assert.Empty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
+
+        mapping.SourceStartAddress = "0x0";
+        await host.SettleAsync();
+        Assert.Null(host.Model.Notice);
+        Assert.Equal(0, host.Model.ErrorCount);
+        Assert.NotEmpty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
+    }
+
     /// <summary>One input warning is counted once across its multiple output slices, and no unhandled Issues action is shown.</summary>
     [AvaloniaFact]
     public async Task WarningCountUsesTheExistingInputDiagnostic()
@@ -209,7 +239,7 @@ public sealed class MergeOutputLayoutPageTests
         host.Render();
         Assert.Equal("NT51929", host.Shell.WorkflowSession.SelectedIc);
         Assert.Same(previous, host.Model);
-        Assert.NotNull(host.Shell.Merge.OutputLayout.Current.Map);
+        Assert.Same(previous, host.Shell.Merge.OutputLayout.Current.Panel);
         Assert.Null(host.Model.Notice);
         Assert.NotEmpty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
     }
@@ -221,22 +251,13 @@ public sealed class MergeOutputLayoutPageTests
         {
             Assert.Equal(OutputLayoutNoticeKind.Waiting, host.Model.Notice!.Kind);
             Assert.Equal(Assert.Single(host.Shell.Merge.OutputLayout.Current.Rows).Detail, host.Model.Notice.Reason);
-            Assert.Null(host.Shell.Merge.OutputLayout.Current.Map);
+            Assert.Equal(host.Shell.Merge.OutputLayout.Current.CoverageSegments, host.Model.Segments);
             Assert.False(host.Panel.FindControl<StackPanel>("LayoutMap")!.IsVisible);
             Assert.Empty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
             return;
         }
 
         Assert.Null(host.Model.Notice);
-        // The legacy operation map omits AB scratch-space steps; the panel uses canonical coverage instead.
-        if (mode == ExperienceIds.AbMerge)
-        {
-            Assert.Null(host.Shell.Merge.OutputLayout.Current.Map);
-        }
-        else
-        {
-            Assert.NotNull(host.Shell.Merge.OutputLayout.Current.Map);
-        }
         Assert.NotEmpty(host.Model.Rows);
         Assert.Equal(host.Shell.Merge.OutputLayout.Current.CoverageSegments, host.Model.Segments);
         Assert.Equal("0x00000", host.Model.StartAddress);

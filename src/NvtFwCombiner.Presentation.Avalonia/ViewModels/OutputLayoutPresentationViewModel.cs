@@ -10,7 +10,7 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed class OutputLayoutPresentationViewModel : ObservableObject
 {
     // Merge serializes preparation with its gate; Replace publishes on the UI thread.
-    private OutputLayoutPublication _current = new(string.Empty, [], [], [], null, null);
+    private OutputLayoutPublication _current = new(string.Empty, [], [], [], null);
     // One check per rejected source: true withdraws, null keeps it while another page is shown, false ends it.
     private readonly Dictionary<string, Func<bool?>> _rejections = new(StringComparer.Ordinal);
     private ShellTextResources? _withdrawalText;
@@ -36,7 +36,7 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
             ShellTextResources currentText = _withdrawalText!;
             var notice = new OutputLayoutNotice(OutputLayoutNoticeKind.Unavailable,
                 currentText.MemoryLayoutUnavailableTitle, currentText.BlockedInputDetail);
-            publication = new(string.Empty, [], [], [], null, null,
+            publication = new(string.Empty, [], [], [], null,
                 new([], errorCount: 1, notice: notice, text: currentText));
         }
         _ = SetProperty(ref _current, publication, nameof(Current));
@@ -70,16 +70,14 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
         string rangeLabel;
         IReadOnlyList<MemoryMapRowViewModel> rows;
         IReadOnlyList<MemoryCoverageSegmentViewModel> coverageSegments;
-        OutputMapModel? map = null;
         OutputLayoutNotice? notice = null;
         string capacityLabel = string.Empty;
         try
         {
-            if (authoring?.ExactCapability is { } capability)
+            if (authoring?.ExactCapability is not null)
             {
                 (rangeLabel, rows, coverageSegments) = UiCompositionRunner.GetMemoryDisplay(
                     services, authoring, text, out _, out MemoryLayoutSnapshot layout, admission);
-                map = OutputMapProjection.Create(layout, authoring, capability.CompiledComposition.Plan.OutputSpaceId, text);
                 capacityLabel = FormattableString.Invariant($"{layout.Capacity / 1024d:0.###} KiB");
             }
             else
@@ -97,7 +95,6 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
             rangeLabel = string.Empty;
             rows = [];
             coverageSegments = [];
-            map = null;
             notice = new(OutputLayoutNoticeKind.Unavailable, text.MemoryLayoutUnavailableTitle, text.MemoryLayoutUnavailableDetail);
         }
 
@@ -117,7 +114,7 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
             Array.AsReadOnly([.. logicalItems.SelectMany(static item => item.Ranges)]);
         (string start, string end) = MemoryCoverageBarProjection.OuterAddresses(coverageSegments);
         int slotErrors = currentSlots.Count(static slot => slot.IsSemanticStateError);
-        var panel = new OutputLayoutPanelModel(coverageSegments, capacityLabel, rangeLabel, start, end,
+        OutputLayoutPanelModel panel = new(coverageSegments, capacityLabel, rangeLabel, start, end,
             coverageRows, currentSlots.Length > 0 ? currentSlots.Count(static slot => slot.IsInputInspectionWarning)
                 : CountDiagnostics(coverageSegments, MemoryDiagnosticSeverity.Warning),
             admission is { Issues.Count: > 0 } ? admission.Issues.Count : slotErrors > 0 ? slotErrors
@@ -134,7 +131,6 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
             Array.AsReadOnly([.. rows]),
             Array.AsReadOnly([.. coverageSegments]),
             coverageRows,
-            map,
             authoring?.AuthoringRevision,
             panel);
         Publish(publication, text);
@@ -153,7 +149,6 @@ internal sealed record OutputLayoutPublication(
     IReadOnlyList<MemoryMapRowViewModel> Rows,
     IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageSegments,
     IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageRows,
-    OutputMapModel? Map,
     AuthoringRevision? Revision,
     OutputLayoutPanelModel? Panel = null)
 {

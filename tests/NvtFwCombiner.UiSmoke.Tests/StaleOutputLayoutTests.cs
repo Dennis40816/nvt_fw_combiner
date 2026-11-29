@@ -297,7 +297,7 @@ public sealed class StaleOutputLayoutTests
         string observed = Describe(current);
         TestContext.Current.TestOutputHelper!.WriteLine("After failure: " + observed);
         bool retainsRows = current.Rows.Any(row => successful.Rows.Any(previous => previous.RangeLabel == row.RangeLabel));
-        bool cleared = current.Map is null && current.CoverageSegments.Count == 0 && current.CoverageRows.Count == 0 &&
+        bool cleared = current.CoverageSegments.Count == 0 && current.CoverageRows.Count == 0 &&
             current.StartAddress.Length == 0 && current.EndAddress.Length == 0 && !retainsRows &&
             (current.Panel is null || (current.Panel.Segments.Count == 0 && current.Panel.RowSegments.Count == 0 &&
                 current.Panel.CoverageRows.Count == 0 && current.Panel.ContextRows.Count == 0 && current.Panel.Rows.Count == 0 &&
@@ -311,7 +311,6 @@ public sealed class StaleOutputLayoutTests
         MemoryCoverageSegmentViewModel? example = panel?.RowSegments.FirstOrDefault(static segment => segment.IsSelectedForWrite)
             ?? (publication.CoverageSegments.Count > 0 ? publication.CoverageSegments[0] : null);
         return FormattableString.Invariant($"rows={publication.Rows.Count}; coverageSegments={publication.CoverageSegments.Count}; coverageRows={publication.CoverageRows.Count}; ") +
-            FormattableString.Invariant($"mapRegions={publication.Map?.Regions.Count ?? 0}; mapBlocks={publication.Map?.Blocks.Count ?? 0}; ") +
             FormattableString.Invariant($"panelSegments={panel?.Segments.Count ?? 0}; panelRowSegments={panel?.RowSegments.Count ?? 0}; panelRows={panel?.Rows.Count ?? 0}; ") +
             FormattableString.Invariant($"panelWriteSegments={panel?.RowSegments.Count(static segment => segment.IsSelectedForWrite) ?? 0}; panelErrors={panel?.ErrorCount ?? 0}; ") +
             FormattableString.Invariant($"extent={publication.StartAddress}..{publication.EndAddress}; example={example?.AddressSpaceId} [0x{example?.RangeStart:X}, 0x{example?.RangeEndExclusive:X}); notice={panel?.Notice?.Kind.ToString() ?? "none"}");
