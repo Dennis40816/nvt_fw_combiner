@@ -1,57 +1,95 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
 using System.Collections.Immutable;
+using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.IcFiles;
+using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 internal static partial class IcRuleRouteComparisonFixture
 {
-    // IC identities and overlap are declaration facts. The host supplies only
+    // IC identity and explicit overlap remain declaration facts. An omitted
+    // runtime overlap uses the host's existing ReplaceExisting policy. The host supplies
     // its resolved protocol, dynamic placement policy and diagnostic sections.
     // Output assertions are not supplied by this authoring request.
     internal static IcResolvedProcessor ResolveDeclaredProcessor(IcExternalInvocation declaration, IcStep integrity,
-        ExternalProcessorProtocolPlan protocol, NvtFwCombiner.Profiles.V2.V2RuntimeReferenceReplacePostbuildPolicy? placement = null,
+        ExternalProcessorProtocolPlan protocol, V2RuntimeReferenceReplacePostbuildPolicy? placement = null,
         IReadOnlyList<ExternalProcessorWriteRangeSection>? hostSections = null)
     {
         string version = declaration.Tool.Version ?? throw new InvalidDataException("IC tool version is missing.");
-        OverlapPolicy overlap = integrity.Overlap ?? throw new InvalidDataException("IC processor overlap policy is missing.");
+        OverlapPolicy overlap = integrity.Overlap ?? OverlapPolicy.ReplaceExisting;
         return new IcResolvedProcessor(declaration.InvocationId, declaration.ToolId + "-" + version, protocol, overlap, placement)
         {
             WriteSections = hostSections is null ? [] : [.. hostSections],
         };
     }
 
-    internal static ImmutableArray<PlanDifference> CompareBeforeProcessorNarrowing(
-        CompiledComposition product, CompositionProfileDefinition profile, IcRuleSelection rule, IcExternalInvocation declaration)
+    internal static ImmutableArray<PlanDifference> CompareProcessorAuthority(
+        CompiledComposition product, CompositionProfileDefinition profile, IcRuleSelection rule, IcExternalInvocation declaration,
+        LegacyCombinerPostbuildCommandPlan command)
     {
         LegacyCombinerProfileProcessorStage stage = Assert.Single(profile.ProcessorStages.OfType<LegacyCombinerProfileProcessorStage>());
         CompositionOperation productOperation = Assert.Single(product.Plan.OrderedOperations,
             static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor);
         IReadOnlyList<CompiledResolvedPhysicalView> views = product.V2Details.RegionAccessContract.ResolvedViews;
-        // These ranges are the compiler's resolved product views, before the
-        // shared narrower subtracts CtrlRAM ranges. No IC geometry enters them.
-        ExternalProcessorInvocation expected = new(stage.InvocationProfileId, stage.ToolBindingId,
+        ExternalProcessorInvocation declared = new(stage.InvocationProfileId, stage.ToolBindingId,
             stage.AllowedReadViewIds.Select(id => Assert.Single(views, view => view.ViewId == id).Range),
             stage.AllowedWriteViewIds.Select(id => Assert.Single(views, view => view.ViewId == id).Range));
+        ExternalProcessorInvocation expected = new(declared.ProcessorId, declared.ToolBindingId,
+            declared.AllowedReadRanges, ResolveProductWriteAuthority(product, declared, command));
         IcAddressedRange target = IcRuleRanges.Resolve(rule.Layout, declaration.Stage);
         IcEndpoint[] writes = declaration.Placement is { } placement ? [.. declaration.MayWrite, placement.Within] : [.. declaration.MayWrite];
         ExternalProcessorInvocation actual = new(declaration.InvocationId, declaration.ToolId + "-" + declaration.Tool.Version,
             declaration.MayRead.Select(Resolve), writes.Select(Resolve));
         CompositionOperation expectedOperation = CompositionOperation.RunExternalProcessor("product-declared", 0,
-            productOperation.TargetSpaceId, productOperation.TargetRange, expected, productOperation.OverlapPolicy, "Product authority before narrowing");
+            productOperation.TargetSpaceId, productOperation.TargetRange, expected, productOperation.OverlapPolicy, "Product host-resolved authority");
         IcStep integrity = Assert.Single(rule.Plan.Pre.Concat(rule.Plan.Steps).Concat(rule.Plan.Post),
             step => step.Kind == IcStepKind.Integrity && step.Run == declaration.Id && IcRuleSelector.Matches(step.When, rule.Facts, step.Mark));
         CompositionOperation actualOperation = CompositionOperation.RunExternalProcessor("ic-declared", 0,
-            target.Space, target.Range, actual, integrity.Overlap ?? throw new InvalidDataException("Missing IC overlap policy."), "IC authority before narrowing");
-        return [.. NeutralPlanComparison.Compare(NeutralPlanComparison.Project([expectedOperation]), NeutralPlanComparison.Project([actualOperation]))
-            .Select(static difference => difference with { Path = "beforeNarrowing." + difference.Path })];
+            target.Space, target.Range, actual, integrity.Overlap ?? OverlapPolicy.ReplaceExisting, "IC declared authority");
+        return
+        [
+            .. NeutralPlanComparison.Compare(NeutralPlanComparison.Project([expectedOperation]), NeutralPlanComparison.Project([actualOperation]))
+                .Select(static difference => difference with { Path = "hostAuthority." + difference.Path }),
+            .. actual.AllowedWriteRanges.Where(range => range.Subtract(declared.AllowedWriteRanges).Count != 0)
+                .Select(range => new PlanDifference("staticDeclaration.writeContainment",
+                    string.Join(", ", declared.AllowedWriteRanges), range.ToString())),
+        ];
 
         ByteRange Resolve(IcEndpoint endpoint)
         {
             IcAddressedRange range = IcRuleRanges.Resolve(rule.Layout, endpoint);
             return range.Space == target.Space ? range.Range : throw new InvalidDataException("IC processor authority crosses address spaces.");
         }
+    }
+
+    // Reuse both production owners: the catalog-resolved command expands the
+    // active DiffDLM records, and the shared compiler narrows static authority.
+    // Complete staged sections retain all declared sources, independent of the
+    // small mapping selected by an individual comparison case.
+    private static ByteRange[] ResolveProductWriteAuthority(CompiledComposition product,
+        ExternalProcessorInvocation declared, LegacyCombinerPostbuildCommandPlan command)
+    {
+        CompositionOperation operation = Assert.Single(product.Plan.OrderedOperations,
+            static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor);
+        ByteRange[] staged = [.. LegacyCombinerPostbuildPlanCompiler.GetStagedFileBlocks(command)
+            .Select(static block => block.FirmwareRange)];
+        IReadOnlyList<ExternalProcessorWriteRangeSection> sections =
+            LegacyCombinerPostbuildPlanCompiler.GetAllowedWriteRangeSectionsForStagedSources(
+                command, product.V2Details.Provenance.ResolvedMap.ImageMap.CapacityBytes, staged, staged);
+        ByteRange[] ctrlRam = [.. product.V2Details.Provenance.ResolvedMap.ImageMap.Regions
+            .Where(static region => region.Owner == FirmwareRegionOwner.Tp &&
+                region.Kind == FirmwareRegionKind.CtrlRam)
+            .Select(static region => region.Range).Distinct().OrderBy(static range => range.Start).ThenBy(static range => range.Length)];
+        CompositionOperation[] writes = [.. sections.Where(section => ctrlRam.Any(range => range.Contains(section.Range))).Select((section, index) => CompositionOperation.CopyRange(
+            $"authority-{index}", index, "authority-source", section.Range, operation.TargetSpaceId, section.Range,
+            OverlapPolicy.Reject, "Product-resolved staged write section"))];
+        CompositionOperation staticOperation = CompositionOperation.RunExternalProcessor("static-authority", 0,
+            operation.TargetSpaceId, operation.TargetRange, declared, operation.OverlapPolicy, "Product static declaration");
+        return [.. V2CompositionPlanCompiler.NarrowRuleProcessorAuthority(ctrlRam, writes, [],
+            CreatePlacementPolicy(command, command.TopologyCount), sections, null, [staticOperation])[0].ExternalProcessorInvocation!.AllowedWriteRanges];
     }
 }

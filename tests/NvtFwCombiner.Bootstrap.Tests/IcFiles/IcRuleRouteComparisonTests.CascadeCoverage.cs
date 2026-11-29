@@ -7,7 +7,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Exercises full product-selected sources and all supported Perfect cascade counts.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    /// <summary>Gets every nonbank cascade selection, including fixed-source staging routes.</summary>
+    /// <summary>Gets every nonbank cascade selection, using live runtime bindings.</summary>
     public static TheoryData<string, string> FullCascadeSelections()
     {
         TheoryData<string, string> rows = [];

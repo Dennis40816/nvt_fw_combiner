@@ -18,7 +18,7 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         (IcRuleInventoryRoute route, IcRuleInventorySelection seed) = InventorySelection("NT51929", "nt51929-standard-merge-256k");
         IcRuleCatalog catalog = products.Catalog;
-        IcRuleSelection rule = LastSixRule(catalog, route, seed);
+        IcRuleSelection rule = SelectInventoryRule(catalog, route, seed);
         CompiledComposition product = CompileSelectedStandard(RouteIdentity(route.RouteId), rule);
         IcStep check = rule.Plan.Pre.Concat(rule.Plan.Steps).Concat(rule.Plan.Post)
             .First(static step => step.Kind == IcStepKind.CheckNonUniform);
@@ -31,7 +31,9 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             Plan = rule.Plan with
             {
-                Pre = Mutate(rule.Plan.Pre), Steps = Mutate(rule.Plan.Steps), Post = Mutate(rule.Plan.Post),
+                Pre = Mutate(rule.Plan.Pre),
+                Steps = Mutate(rule.Plan.Steps),
+                Post = Mutate(rule.Plan.Post),
             },
         };
         IcRuleCompileRequest request = new([.. product.Plan.AddressSpaces
@@ -47,9 +49,9 @@ public sealed partial class IcRuleRouteComparisonTests
         }
     }
 
-    private static ImmutableArray<PlanDifference> CompareBankValidations(V2RuntimeReferenceBankReplacePlan product, IcCompiledRulePlan candidate)
+    private ImmutableArray<PlanDifference> CompareBankValidations(V2RuntimeReferenceBankReplacePlan product, IcCompiledRulePlan candidate)
     {
-        CompiledComposition assembled = V2CompositionPlanCompiler.CompileAbRuntimeReferenceReplace(product);
+        CompiledComposition assembled = products.AssembleBankProduct(product);
         List<PlanDifference> differences = [.. NeutralPlanComparison.CompareValidations(
             [.. assembled.V2Details.Provenance.ValidationRequirements.Where(static validation => validation is not CompiledBankScopedValidation)],
             candidate.Validations)];

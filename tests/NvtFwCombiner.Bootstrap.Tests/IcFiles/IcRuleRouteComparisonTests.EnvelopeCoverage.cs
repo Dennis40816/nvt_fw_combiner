@@ -74,7 +74,7 @@ public sealed partial class IcRuleRouteComparisonTests
         }
         if (route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal))
         {
-            NvtFwCombiner.Domain.Composition.CompiledComposition product = IcRuleRouteComparisonFixture.CompileAb(RouteIdentity(route.RouteId), rule, length);
+            NvtFwCombiner.Domain.Composition.CompiledComposition product = CompileSelectedAb(RouteIdentity(route.RouteId), rule, length);
             IcRuleRouteComparisonResult comparison = CompareCompiled(product, IcRuleCompiler.Compile(catalog, rule, AbEnvelopeRequest(catalog, rule, length)));
             Assert.True(comparison.Compared && comparison.Status == "PASS", $"{route.RouteId} | {rule.Binding.Id} | {rule.Layout.Id} | {comparison.Detail}");
             return;

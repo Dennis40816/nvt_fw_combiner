@@ -35,9 +35,8 @@ public sealed partial class IcRuleRouteComparisonTests
         byte[] dp = new byte[length];
         byte[] tp = new byte[0x37000];
         Array.Fill(tp, (byte)0xA5);
-        registration.TryCompile(length, null, ["dp-input", "tp-input"],
-            [new FirmwareArtifactPayload("dp-input", dp)], out CompiledComposition? existing,
-            out IReadOnlyList<CompositionIssue> issues);
+        (CompiledComposition? existing, IReadOnlyList<CompositionIssue> issues) = CompileRegisteredProduct(
+            registration, length, null, ["dp-input", "tp-input"], [new FirmwareArtifactPayload("dp-input", dp)]);
         Assert.NotNull(existing);
         Assert.Empty(issues);
         IcRuleCompileRequest request = new([new IcResolvedInput("dp-input", "dp-input", length),
@@ -68,8 +67,8 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         (IcRuleCatalog catalog, IcRuleSelection rule) = EnvelopeSelection(ic, layout);
         BuiltInV2Registration registration = BuiltInV2RegistrationRegistry.StandardMergeByIc[ic];
-        registration.TryCompile(0x36FFF, null, ["dp-input", "tp-input"],
-            [new FirmwareArtifactPayload("dp-input", new byte[0x36FFF])], out CompiledComposition? existing, out IReadOnlyList<CompositionIssue> issues);
+        (CompiledComposition? existing, IReadOnlyList<CompositionIssue> issues) = CompileRegisteredProduct(
+            registration, 0x36FFF, null, ["dp-input", "tp-input"], [new FirmwareArtifactPayload("dp-input", new byte[0x36FFF])]);
 
         IcFileResult<IcCompiledRulePlan> candidate = IcRuleCompiler.Compile(catalog, rule,
             new IcRuleCompileRequest([new IcResolvedInput("dp-input", "dp-input", 0x36FFF),

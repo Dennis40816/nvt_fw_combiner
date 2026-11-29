@@ -22,7 +22,7 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         (IcRuleCatalog catalog, IcRuleSelection rule) = EnvelopeSelection(ic, layout);
         (IcRuleInventoryRoute route, IcRuleInventorySelection _) = InventorySelection(ic, layout);
-        CompiledComposition existing = IcRuleRouteComparisonFixture.CompileAb(RouteIdentity(route.RouteId), rule, length);
+        CompiledComposition existing = CompileSelectedAb(RouteIdentity(route.RouteId), rule, length);
 
         IcCompiledRulePlan candidate = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(
             IcRuleCompiler.Compile(catalog, rule, AbEnvelopeRequest(catalog, rule, length))).Value;
@@ -46,7 +46,7 @@ public sealed partial class IcRuleRouteComparisonTests
         (IcRuleInventoryRoute route, IcRuleInventorySelection _) = InventorySelection(ic, layout);
 
         InvalidDataException product = Assert.Throws<InvalidDataException>(() =>
-            IcRuleRouteComparisonFixture.CompileAb(RouteIdentity(route.RouteId), rule, length));
+            CompileSelectedAb(RouteIdentity(route.RouteId), rule, length));
         IcFileError refusal = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(
             IcRuleCompiler.Compile(catalog, rule, AbEnvelopeRequest(catalog, rule, length))).Error;
         Assert.Equal("profile.v2.plan.invalid-view", refusal.Subject);

@@ -63,22 +63,6 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.True(comparison.Compared, comparison.Detail);
     }
 
-    /// <summary>Compares the fixed-source stage and its declared overlap without inventing explicit mappings.</summary>
-    [Theory]
-    [InlineData("nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade")]
-    [InlineData("nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count2-nt51926-ctrlram-replace-fw141-cascade")]
-    public void FixedCascadeDeclarationReachesItsActualCompilerComparison(string layoutId)
-    {
-        (IcRuleInventoryRoute route, IcRuleInventorySelection selection) = InventorySelection("NT51926", layoutId);
-        IcRuleCatalog catalog = products.Catalog;
-
-        IcRuleRouteComparisonResult comparison = CompareSelection(catalog, RouteIdentity(route.RouteId), route, selection);
-
-        Assert.True(comparison.Compared, comparison.Detail);
-        Assert.True(comparison.Status == "PASS", comparison.Detail);
-        Assert.True(comparison.Detail.StartsWith("fixed-source staging contract:", StringComparison.Ordinal), comparison.Detail);
-    }
-
     /// <summary>Runs a concrete mapping through every canonical logical-output General Merge route.</summary>
     [Theory]
     [InlineData("NT51917")]
@@ -124,12 +108,9 @@ public sealed partial class IcRuleRouteComparisonTests
         IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
             IcRuleSelector.Select(catalog, route.IcId, selection.Binding, selection.Facts)).Value;
-        GeneralMergeV2CandidateRegistration registration = BuiltInV2RegistrationRegistry.GeneralMergeByIc[route.IcId];
         ExplicitMapping mapping = GeneralMapping(ExplicitMappingOperationKind.ReplaceRange, new ByteRange(0, 2));
 
-        V2CompositionPlanCompileResult old = registration.Bundle.CompileLogicalOutput(registration.ProfileId,
-            registration.ProfileVersion, route.IcId, new V2LogicalOutputCompileRequest(new GeneralMergeOutputInitializer(4),
-                [new V2ExplicitMappingInputBinding("source-1", "source", 2)], [mapping]));
+        V2CompositionPlanCompileResult old = CompileGeneralMergeProduct(route.IcId, 4, mapping);
         IcFileResult<IcCompiledRulePlan> candidate = IcRuleCompiler.Compile(catalog, rule,
             new IcRuleCompileRequest([new IcResolvedInput("source-1", "source", 2)], [mapping], []));
 
@@ -148,11 +129,10 @@ public sealed partial class IcRuleRouteComparisonTests
         IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
             IcRuleSelector.Select(catalog, route.IcId, selection.Binding, selection.Facts)).Value;
-        GeneralReplaceV2Registration registration = BuiltInV2RegistrationRegistry.GeneralReplaceByIc[route.IcId];
         ExplicitMapping mapping = GeneralMapping(ExplicitMappingOperationKind.ReplaceRange,
             new ByteRange(rule.Layout.Regions["normal-ctrlram"].Range.Start, 2));
 
-        V2CompositionPlanCompileResult old = registration.Compile(0x40000,
+        V2CompositionPlanCompileResult old = CompileGeneralReplaceProduct(route.IcId, 0x40000,
             [new AddressSpace("source-1", 2, AddressSpaceMutability.Immutable)], [mapping]);
         IcFileResult<IcCompiledRulePlan> candidate = IcRuleCompiler.Compile(catalog, rule,
             new IcRuleCompileRequest([new IcResolvedInput("reference", "reference-base", 0x40000),

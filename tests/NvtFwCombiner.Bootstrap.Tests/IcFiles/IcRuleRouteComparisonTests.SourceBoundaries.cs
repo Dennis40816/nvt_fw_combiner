@@ -55,7 +55,7 @@ public sealed partial class IcRuleRouteComparisonTests
         (IcRuleInventoryRoute route, IcRuleSelection rule, IcRuleCatalog catalog) = SelectCascade(routeId, binding);
         rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(catalog, route.IcId, binding,
             rule.Facts.Remove("dp-ab-input"))).Value;
-        CompiledComposition product = IcRuleRouteComparisonFixture.CompileAb(RouteIdentity(routeId), rule, includeDp: false);
+        CompiledComposition product = CompileSelectedAb(RouteIdentity(routeId), rule, includeDp: false);
         IcRuleCompileRequest request = AbEnvelopeRequest(catalog, rule, checked((int)rule.Layout.Size.Length!.Value));
         request = request with { Inputs = [.. request.Inputs.Where(static input => input.SlotId != "dp-ab-input")] };
 

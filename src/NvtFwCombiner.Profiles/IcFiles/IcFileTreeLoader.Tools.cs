@@ -52,11 +52,7 @@ internal static partial class IcFileTreeLoader
                 IcRuleBinder.Endpoint(Required(node, "stage")), [.. Items(node, "may-read").Select(IcRuleBinder.Endpoint)],
                 [.. Items(node, "may-write").Select(IcRuleBinder.Endpoint)], IcRuleBinder.Steps(node, "pre"), commands, artifacts,
                 Optional(node, "placed-write") is { } placed ? Placement(placed) : null,
-                new IcToolMetadata(OptionalText(tool, "version"), OptionalText(tool, "architecture"), OptionalText(tool, "platform")))
-            {
-                StagedSources = [.. Items(node, "staged-sources").Select(binding =>
-                    (IcRuleBinder.Endpoint(Required(binding, "from")), IcRuleBinder.Endpoint(Required(binding, "to"))))],
-            });
+                new IcToolMetadata(OptionalText(tool, "version"), OptionalText(tool, "architecture"), OptionalText(tool, "platform"))));
         }
 
         return invocations.ToImmutable();

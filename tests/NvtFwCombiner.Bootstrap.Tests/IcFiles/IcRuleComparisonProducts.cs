@@ -1,15 +1,18 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text.Json;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Profiles.IcFiles;
+using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Shares immutable product compilations within one comparison class fixture.</summary>
-public sealed class IcRuleComparisonProducts
+public sealed class IcRuleComparisonProducts : IDisposable
 {
     // Lazy protects publication and ConcurrentDictionary protects product reuse.
     // The xUnit class fixture owns this snapshot; no test changes its inputs.
@@ -18,6 +21,8 @@ public sealed class IcRuleComparisonProducts
     private readonly Lazy<CanonicalCtrlRamDefinition[]> _ctrlRamDefinitions = new(
         () => [.. CtrlRamV2RouteRegistry.All.SelectMany(CanonicalDynamicRouteInventory.CreateCtrlRamDefinitions)]);
     private readonly ConcurrentDictionary<CapabilityRouteIdentity, Lazy<CompiledComposition>> _canonicalProducts = new();
+    private readonly ConcurrentDictionary<(string Family, string Inputs), Lazy<object>> _compilations = new();
+    private readonly ConcurrentDictionary<V2RuntimeReferenceBankReplacePlan, Lazy<CompiledComposition>> _bankAssemblies = new();
     private readonly Lazy<IReadOnlyDictionary<string, BankReplaceRouteBinding>> _bankDefinitions;
 
     /// <summary>Creates one isolated comparison snapshot for xUnit's class lifetime.</summary>
@@ -45,5 +50,38 @@ public sealed class IcRuleComparisonProducts
     internal BankReplaceRouteBinding? FindBankDefinition(string routeId)
     {
         return _bankDefinitions.Value.GetValueOrDefault(routeId);
+    }
+
+    internal T GetOrCompile<T>(string family, object inputs, Func<T> compile) where T : notnull
+    {
+        // Keys contain the complete constructor inputs supplied by each caller.
+        // Lazy also caches refusals, so negative cases do not repeat a compile.
+        string key = JsonSerializer.Serialize(inputs);
+        return (T)_compilations.GetOrAdd((family, key), _ => new Lazy<object>(() => compile())).Value;
+    }
+
+    internal CompiledComposition AssembleBankProduct(V2RuntimeReferenceBankReplacePlan prepared)
+    {
+        return _bankAssemblies.GetOrAdd(prepared, static plan => new Lazy<CompiledComposition>(
+            () => V2CompositionPlanCompiler.CompileAbRuntimeReferenceReplace(plan))).Value;
+    }
+
+    internal static string HashBytes(ReadOnlySpan<byte> bytes)
+    {
+        return Convert.ToHexString(SHA256.HashData(bytes));
+    }
+
+    internal string DescribeCompilationCounts()
+    {
+        return $"Product compile attempts total={_canonicalProducts.Count + _compilations.Count + _bankAssemblies.Count}; canonical={_canonicalProducts.Count}; bank-assembly={_bankAssemblies.Count}; " +
+            string.Join("; ", _compilations.GroupBy(static pair => pair.Key.Family)
+                .OrderBy(static group => group.Key, StringComparer.Ordinal)
+                .Select(static group => $"{group.Key}={group.Count()}"));
+    }
+
+    /// <summary>Reports actual cache misses after all tests in this class have finished.</summary>
+    public void Dispose()
+    {
+        Console.WriteLine(DescribeCompilationCounts());
     }
 }

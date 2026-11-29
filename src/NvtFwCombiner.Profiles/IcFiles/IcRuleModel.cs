@@ -228,10 +228,7 @@ internal sealed record IcExternalInvocation(
     ImmutableArray<IcStep> Pre, ImmutableArray<IcToolCommand> Commands,
     ImmutableArray<IcToolArtifact> Artifacts,
     IcPlacement? Placement,
-    IcToolMetadata Tool) : IcInvocation(Id)
-{
-    internal ImmutableArray<(IcEndpoint From, IcEndpoint To)> StagedSources { get; init; } = [];
-}
+    IcToolMetadata Tool) : IcInvocation(Id);
 
 internal sealed record IcPlacement(
     string Marker, IcEndpoint Within, long Length,

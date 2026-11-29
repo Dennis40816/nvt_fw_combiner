@@ -16,9 +16,11 @@ public sealed class IcRuleRouteInventoryTests
         string[] actual = SelectionKeys(document);
         string[] expected = ReadLines("RouteSelectionInventory.txt");
 
-        Assert.Equal(197, actual.Length);
+        Assert.Equal(132, document.RootElement.GetProperty("routes").GetArrayLength());
+        Assert.Equal(174, document.RootElement.GetProperty("combinations").GetArrayLength());
+        Assert.Equal(193, actual.Length);
         Assert.Equal(expected, actual);
-        Assert.Equal(103, IcRuleRouteComparisonFixture.LoadRoutes().Sum(static route => route.Selections.Length));
+        Assert.Equal(101, IcRuleRouteComparisonFixture.LoadRoutes().Sum(static route => route.Selections.Length));
         Assert.All(IcRuleRouteComparisonFixture.LoadRoutes(), static route => Assert.NotEmpty(route.Selections));
     }
 

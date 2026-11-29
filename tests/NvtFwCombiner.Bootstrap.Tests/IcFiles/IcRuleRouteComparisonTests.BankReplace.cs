@@ -41,8 +41,27 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.Contains(result.Status, statuses);
     }
 
+    /// <summary>Perfect and Partial product AB Replace reject different A/B source bindings in one run.</summary>
+    [Theory]
+    [InlineData("NT51929")]
+    [InlineData("NT51950")]
+    public void ProductBankReplaceRefusesDifferentTpSources(string ic)
+    {
+        IcRuleInventoryRoute route = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes(), route =>
+            route.IcId == ic && route.Workflow.Contains("AB Replace", StringComparison.Ordinal) &&
+            route.Selections.Any(static seed => seed.Facts["ic-count"].Text == "2"));
+        IcRuleInventorySelection seed = route.Selections[0];
+        IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
+            products.Catalog, ic, seed.Binding, seed.Facts.SetItem("setting.banks", IcFactValue.String("both")))).Value;
+
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
+            CompareBankReplace(products.Catalog, RouteIdentity(route.RouteId), rule, differentSources: true));
+
+        Assert.Contains("Selected banks must share the same source bindings.", error.Message, StringComparison.Ordinal);
+    }
+
     private IcRuleRouteComparisonResult CompareBankReplace(
-        IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleSelection rule, int extraLength = 0)
+        IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleSelection rule, int extraLength = 0, bool differentSources = false)
     {
         BankReplaceRouteBinding? route = products.FindBankDefinition(identity.RouteId);
         if (route is null)
@@ -90,7 +109,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
         (V2RuntimeReferenceBankReplacePlan existing, IcBankReplaceCompileRequest request,
             ImmutableArray<PlanDifference> commandDifferences) =
-            PrepareBankComparison(catalog, route, rule, local, topology, bytes, mapping, declaration);
+            PrepareBankComparison(catalog, route, rule, local, topology, bytes, mapping, declaration, differentSources);
         IcFileResult<IcCompiledRulePlan> result = IcRuleCompiler.Compile(catalog, rule, request);
         if (result is IcFileResult<IcCompiledRulePlan>.Failure failure)
         {
@@ -115,10 +134,10 @@ public sealed partial class IcRuleRouteComparisonTests
                     $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")));
     }
 
-    private static (V2RuntimeReferenceBankReplacePlan Existing, IcBankReplaceCompileRequest Request,
+    private (V2RuntimeReferenceBankReplacePlan Existing, IcBankReplaceCompileRequest Request,
         ImmutableArray<PlanDifference> CommandDifferences) PrepareBankComparison(
         IcRuleCatalog catalog, BankReplaceRouteBinding route, IcRuleSelection rule, IcRuleSelection local, TopologySelection topology,
-        byte[] bytes, ExplicitMapping mapping, IcExternalInvocation declaration)
+        byte[] bytes, ExplicitMapping mapping, IcExternalInvocation declaration, bool differentSources = false)
     {
         LegacyCombinerPostbuildProfile profile = BuiltInPostbuildProfileCatalog.GetProfiles(route.Identity.IcId)
             .First(item => item.ProcessorId == route.Local.Route.Key.PostbuildProcessorId);
@@ -141,9 +160,17 @@ public sealed partial class IcRuleRouteComparisonTests
         FirmwareArtifactPayload reference = new("reference-base", bytes);
         CompiledComposition layout = CompileBankComparisonLayout(route, bytes);
         TrustedProfileBundleCatalog localCatalog = BuiltInV2BundleRegistry.GetSelectedBundleEvidence(route.Local.Route.BundleId).Catalog;
-        V2RuntimeReferenceBankReplacePlan existing = V2CompositionPlanCompiler.PrepareAbRuntimeReferenceReplace(
+        V2RuntimeReferenceBankReplacePlan existing = products.GetOrCompile("bank-replace",
+            new { route.Identity.RouteId, topology.ChipCount, Reference = IcRuleComparisonProducts.HashBytes(bytes), mapping, selectedBanks, differentSources },
+            () => V2CompositionPlanCompiler.PrepareAbRuntimeReferenceReplace(
             layout, reference, route.Definition, topology.ChipCount, localCatalog,
-            [.. selectedBanks.Select(bank => new V2RuntimeReferenceBankReplaceRequest(bank, replace))]);
+            [.. selectedBanks.Select(bank => new V2RuntimeReferenceBankReplaceRequest(bank,
+                differentSources && bank == "b-bank" ? new V2RuntimeReferenceReplaceCompileRequest(
+                    [.. replace.Bindings.Select(static binding => binding.SlotId == "ctrlram-source"
+                        ? new V2ExplicitMappingInputBinding("different-bank-source", binding.SlotId, binding.ExactLengthBytes) : binding)],
+                    [new ExplicitMapping(mapping.MappingId, mapping.Sequence, mapping.OperationKind, "different-bank-source",
+                        mapping.SourceRange, mapping.TargetSpaceId, mapping.TargetRange, mapping.OverlapPolicy, mapping.Alignment, mapping.Reason)],
+                    postbuildPolicy: placement, postbuildWriteRangeSections: sections, processorProtocolPlan: command.ProtocolPlan) : replace))]));
         IcStep integrity = Assert.Single(local.Plan.Pre.Concat(local.Plan.Steps).Concat(local.Plan.Post),
             step => step.Kind == IcStepKind.Integrity && step.Run == declaration.Id && IcRuleSelector.Matches(step.When, local.Facts, step.Mark));
         IcResolvedProcessor resolution = IcRuleRouteComparisonFixture.ResolveDeclaredProcessor(declaration, integrity,
@@ -164,14 +191,14 @@ public sealed partial class IcRuleRouteComparisonTests
         ImmutableArray<PlanDifference> differences =
         [
             .. CompareToolCommandFacts(local.Layout, declaration, command.Commands, profile.ProcessorId),
-            .. existing.Banks.SelectMany(bank => IcRuleRouteComparisonFixture.CompareBeforeProcessorNarrowing(bank.LocalComposition,
-                Assert.Single(localCatalog.Profiles, entry => entry.Profile.ProfileId == route.Local.Route.ProfileId).Profile, local, declaration)
+            .. existing.Banks.SelectMany(bank => IcRuleRouteComparisonFixture.CompareProcessorAuthority(bank.LocalComposition,
+                Assert.Single(localCatalog.Profiles, entry => entry.Profile.ProfileId == route.Local.Route.ProfileId).Profile, local, declaration, command)
                 .Select(difference => difference with { Path = bank.BankInstanceId + "." + difference.Path })),
         ];
         return (existing, request, differences);
     }
 
-    private static CompiledComposition CompileBankComparisonLayout(BankReplaceRouteBinding route, byte[]? reference = null)
+    private CompiledComposition CompileBankComparisonLayout(BankReplaceRouteBinding route, byte[]? reference = null)
     {
         IReadOnlyList<FirmwareImageMap> maps = route.Layout.GetMapVariants(out _, out IReadOnlyList<CompositionIssue> mapIssues);
         FirmwareImageMap[] selected = [.. maps.Where(map => map.MapId == route.Definition.Layout.MapId)];
@@ -181,10 +208,10 @@ public sealed partial class IcRuleRouteComparisonTests
         }
 
         TopologySelection? topology = HeadlessRouteSelection.CreateTopologySelection(map.Applicability.TopologyRequirement, map.MapId);
-        route.Layout.TryCompile(reference?.LongLength ?? map.CapacityBytes, topology, ["dp-ab-input"],
+        (CompiledComposition? compiled, IReadOnlyList<CompositionIssue> issues) = CompileRegisteredProduct(
+            route.Layout, reference?.LongLength ?? map.CapacityBytes, topology, ["dp-ab-input"],
             reference is not null && reference.LongLength != map.CapacityBytes
                 ? [new FirmwareArtifactPayload("dp-ab-input", reference)] : [],
-            out CompiledComposition? compiled, out IReadOnlyList<CompositionIssue> issues,
             explicitMapId: route.Layout.MapSelectionPrerequisite is null ? null : map.MapId);
         return compiled is not null && issues.Count == 0 ? compiled
             : throw new InvalidDataException("Existing bank layout: " + string.Join("; ", issues.Select(static issue => issue.Code + ": " + issue.Message)));

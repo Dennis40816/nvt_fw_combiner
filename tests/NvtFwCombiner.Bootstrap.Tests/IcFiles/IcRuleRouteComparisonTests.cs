@@ -11,8 +11,14 @@ using NvtFwCombiner.Profiles.IcFiles;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Accounts for every canonical route while comparing the two compiled plan contracts.</summary>
-public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output, IcRuleComparisonProducts products) : IClassFixture<IcRuleComparisonProducts>
+public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output, IcRuleComparisonProducts products) : IClassFixture<IcRuleComparisonProducts>, IDisposable
 {
+    /// <summary>Attaches cumulative fixture compile counts to each completed test's captured output.</summary>
+    public void Dispose()
+    {
+        output.WriteLine(products.DescribeCompilationCounts());
+    }
+
     /// <summary>Verifies every canonical route is accounted for and at least one CtrlRAM route is compared.</summary>
     [Fact]
     public void EveryCanonicalRouteHasAnExplicitComparisonOrBlocker()

@@ -39,7 +39,7 @@ public sealed partial class IcRuleRouteComparisonTests
         }
         if (rule.Plan.UserMappings.IsEmpty)
         {
-            return CompareFixedCtrlRam(catalog, identity, inventory, rule, declaration, run);
+            return new IcRuleRouteComparisonResult("BLOCKED", false, "no live nonbank fixed replacement rule");
         }
         CanonicalCtrlRamDefinition? definition = products.FindCtrlRamDefinition(identity);
         if (definition is null)
@@ -102,16 +102,46 @@ public sealed partial class IcRuleRouteComparisonTests
             sourceEnvelope: ResolveProductReferenceEnvelope(comparison.Definition, comparison.Reference.LengthBytes));
     }
 
-    private static IcRuleRouteComparisonResult CompileAndCompareCtrlRam(IcRuleCatalog catalog, CtrlRamComparisonCase comparison,
+    private IcRuleRouteComparisonResult CompileAndCompareCtrlRam(IcRuleCatalog catalog, CtrlRamComparisonCase comparison,
         V2RuntimeReferenceReplaceCompileRequest request)
     {
         CanonicalCtrlRamDefinition definition = comparison.Definition;
         LegacyCombinerPostbuildCommandPlan command = comparison.Command;
         int count = command.TopologyCount;
-        V2CompositionPlanCompileResult product = BuiltInV2BundleRegistry.All[definition.Route.BundleId].CompileRuntimeReferenceReplace(
+        object inputs = new
+        {
+            definition.Route.BundleId,
+            definition.Route.ProfileId,
+            definition.Route.ProfileVersion,
+            comparison.Inventory.IcId,
+            Count = count,
+            Reference = IcRuleComparisonProducts.HashBytes(comparison.Reference.Bytes),
+            request.Bindings,
+            request.Mappings,
+            request.FirmwareVersionEdit,
+            request.PostbuildWriteRangeSections,
+            request.ProcessorProtocolPlan,
+            request.SourceEnvelope,
+            Placement = request.PostbuildPolicy is { } policy ? new
+            {
+                policy.PolicyId,
+                policy.SourceAddressSpaceId,
+                policy.RequiredNonuniformSourceRanges,
+                policy.UniformSourceIssueCode,
+                policy.DeclaredProcessorAuthority,
+                policy.ResolvedProcessorAuthority,
+                policy.ExpectedFirmwareConfigBackupStart,
+                policy.FirmwareConfigBackupLength,
+                policy.InvalidPlacementIssueCode,
+                policy.InactiveMutationIssueCode,
+                policy.UnexpectedPlacementIssueCode,
+            } : null,
+        };
+        V2CompositionPlanCompileResult product = products.GetOrCompile("ctrlram", inputs,
+            () => BuiltInV2BundleRegistry.All[definition.Route.BundleId].CompileRuntimeReferenceReplace(
             definition.Route.ProfileId, definition.Route.ProfileVersion, comparison.Inventory.IcId, ExperienceIds.CtrlRamReplace,
             new TopologySelection(count, count == 1 ? "single" : "cascade", TopologySelectionSource.Requested, "ic-number"),
-            [comparison.Reference], request);
+            [comparison.Reference], request));
         if (product.CompiledComposition is not { } existing)
         {
             return new IcRuleRouteComparisonResult("BLOCKED", false, "existing CtrlRAM compiler: " +
@@ -121,6 +151,10 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             return new IcRuleRouteComparisonResult("BLOCKED", false, $"existing compiler selected map {existing.V2Details.Provenance.ResolvedMap.ImageMap.MapId}, expected {definition.Map.MapId}");
         }
+        CompositionProfileDefinition profile = Assert.Single(BuiltInV2BundleRegistry.GetSelectedBundleEvidence(definition.Route.BundleId).Catalog.Profiles,
+            entry => entry.Profile.ProfileId == definition.Route.ProfileId).Profile;
+        ImmutableArray<PlanDifference> authority = IcRuleRouteComparisonFixture.CompareProcessorAuthority(
+            existing, profile, comparison.Rule, comparison.Declaration, command);
         IcResolvedProcessor resolution = IcRuleRouteComparisonFixture.ResolveDeclaredProcessor(comparison.Declaration,
             comparison.Integrity, command.ProtocolPlan, request.PostbuildPolicy, request.PostbuildWriteRangeSections);
         IcRuleCompileRequest candidateRequest = new([.. request.Bindings.Select(static binding =>
@@ -129,15 +163,16 @@ public sealed partial class IcRuleRouteComparisonTests
         IcFileResult<IcCompiledRulePlan> result = IcRuleCompiler.Compile(catalog, comparison.Rule, candidateRequest);
         if (result is IcFileResult<IcCompiledRulePlan>.Failure failure)
         {
-            return Block("IC-rule compile", failure.Error);
+            return authority.IsEmpty ? Block("IC-rule compile", failure.Error)
+                : new IcRuleRouteComparisonResult("DIFF", true, "IC-rule compile rejected: " + failure.Error.Code + "; " +
+                    string.Join("; ", authority.Select(static difference =>
+                        $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")));
         }
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)result).Value;
         AssertEnvelopeMetadata(existing, compiled);
-        CompositionProfileDefinition profile = Assert.Single(BuiltInV2BundleRegistry.GetSelectedBundleEvidence(definition.Route.BundleId).Catalog.Profiles,
-            entry => entry.Profile.ProfileId == definition.Route.ProfileId).Profile;
         ImmutableArray<PlanDifference> differences =
         [
-            .. IcRuleRouteComparisonFixture.CompareBeforeProcessorNarrowing(existing, profile, comparison.Rule, comparison.Declaration),
+            .. authority,
             .. CompareToolCommandFacts(comparison.Rule.Layout, comparison.Declaration, command.Commands, command.Profile.ProcessorId),
             .. CompareSourceCheckFacts(comparison.Rule.Layout, command.Profile.DiffDlmPolicy is { } diff && diff.AppliesTo(count) ? diff : null, count),
             .. NeutralPlanComparison.Compare(existing.Plan, compiled.Plan),
