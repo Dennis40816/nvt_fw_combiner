@@ -17,7 +17,7 @@ internal sealed partial class FirmwareSlotViewModel
 
     public IssueCardViewModel? IssueCard => !HasIssueCard ? null
         : !SelectionReadinessOwnsSemanticText && InputIssueStatus is { IsTerminal: true } status
-            ? _issueText.CreateInputIssueCard(status, Title)
+            ? _issueText.CreateInputIssueCard(status, Title).CompactWhenUnreadable(status, _issueText.Language)
             : _issueText.CreateIssueCard(Title, SemanticStateDetail, IsSemanticStateError);
 
     private string _checkingLabel = "Checking";
@@ -101,6 +101,10 @@ internal sealed partial class FirmwareSlotViewModel
         : string.Join(": ", new[] { SemanticStateLabel, SemanticStateDetail }.Where(static value => value.Length > 0));
 
     public string SemanticStateText => IssueCard is { } card ? card.VisibleText : SemanticStateAutomationText;
+
+    /// <summary>The output layout panel does not repeat a reason that it can name in a few words.</summary>
+    public string OutputLayoutErrorText => IssueCard is { OutputLayoutText.Length: > 0 } card
+        ? card.OutputLayoutText : SemanticStateText;
 
     public string SemanticStateIconPathData => SemanticState switch
     {
