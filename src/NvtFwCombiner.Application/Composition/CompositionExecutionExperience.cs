@@ -608,7 +608,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         return $"{prefix}-{action}-{timestamp}-{suffix}";
     }
 
-    private static (string Directory, string FileName) ResolveOutputTarget(
+    internal static (string Directory, string FileName) ResolveOutputTarget(
         string firstInputPath,
         bool build,
         string? outputPath,

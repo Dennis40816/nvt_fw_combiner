@@ -6,7 +6,7 @@ namespace NvtFwCombiner.Application.Composition;
 
 public sealed partial class CompositionRunService
 {
-    private async ValueTask<BoundInputs> ReadInputsAsync(
+    internal async ValueTask<BoundInputs> ReadInputsAsync(
         CompositionRunRequest request,
         CancellationToken cancellationToken)
     {
@@ -369,7 +369,7 @@ public sealed partial class CompositionRunService
             : null;
     }
 
-    private sealed record BoundInputs(
+    internal sealed record BoundInputs(
         IReadOnlyDictionary<string, byte[]> InputBytes,
         IReadOnlyList<InputArtifactSummary> InputSummaries,
         IReadOnlyList<CompositionIssue> Issues,
@@ -384,7 +384,7 @@ public sealed partial class CompositionRunService
             StringComparer.Ordinal.Equals(binding.AddressSpaceId, addressSpaceId)).SlotId;
     }
 
-    private sealed record InputDiagnosticIssue(
+    internal sealed record InputDiagnosticIssue(
         string SlotId,
         CompositionIssue Issue,
         InputDiagnosticEvidence Evidence);

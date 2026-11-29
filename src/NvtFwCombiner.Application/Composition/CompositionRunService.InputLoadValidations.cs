@@ -59,7 +59,7 @@ public sealed partial class CompositionRunService
         ];
     }
 
-    private sealed record InputLoadValidationEvaluation(
+    internal sealed record InputLoadValidationEvaluation(
         ValidationRunSummary Summary,
         CompositionIssue? Issue,
         InputDiagnosticEvidence? DiagnosticEvidence);

@@ -28,14 +28,14 @@ internal sealed record OutputNameTokenValue(
             "ic", numberOnly ? canonicalIcId[2..] : canonicalIcId, null, null, "compiled-profile");
     }
 
-    internal static OutputNameTokenValue ForDate(DateTimeOffset resolvedAtUtc)
+    internal static OutputNameTokenValue ForDate(DateTimeOffset resolvedAtUtc, bool useLocalDate = false)
     {
         return new OutputNameTokenValue(
             "date",
-            resolvedAtUtc.UtcDateTime.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
+            (useLocalDate ? resolvedAtUtc.DateTime : resolvedAtUtc.UtcDateTime).ToString("yyyyMMdd", CultureInfo.InvariantCulture),
             null,
             null,
-            "utc-clock");
+            useLocalDate ? "run-date-local" : "utc-clock");
     }
 
     internal string TokenId => BankId is null ? FieldId : $"{FieldId}-{BankId}";

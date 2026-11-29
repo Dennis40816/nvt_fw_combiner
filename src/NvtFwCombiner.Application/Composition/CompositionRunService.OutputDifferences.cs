@@ -6,7 +6,7 @@ namespace NvtFwCombiner.Application.Composition;
 
 public sealed partial class CompositionRunService
 {
-    private static List<OutputDifferenceSummary> CreateOutputDifferences(
+    internal static List<OutputDifferenceSummary> CreateOutputDifferences(
         CompositionRunRequest request,
         CompositionExecutionResult execution,
         IReadOnlyDictionary<string, byte[]> inputBytes,
@@ -100,7 +100,7 @@ public sealed partial class CompositionRunService
             OutputDifferenceClassifications.PreservedReference;
     }
 
-    private static IEnumerable<CompositionIssue> CreateOutputDifferenceIssues(
+    internal static IEnumerable<CompositionIssue> CreateOutputDifferenceIssues(
         IEnumerable<OutputDifferenceSummary> outputDifferences)
     {
         return outputDifferences

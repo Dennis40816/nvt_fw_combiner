@@ -206,7 +206,8 @@ public sealed partial class RetirementBoundaryTests
         [
             .. Directory.GetFiles(Path.Combine(Root.FullName, "src"), "*.cs", SearchOption.AllDirectories)
                 .Where(path => !path.StartsWith(seam, StringComparison.OrdinalIgnoreCase))
-                .Where(path => File.ReadAllText(path).Contains("IcRuleCompiler", StringComparison.Ordinal)),
+                .Where(path => File.ReadAllText(path).Contains("IcRuleCompiler", StringComparison.Ordinal))
+                .Where(path => !IsAllowedRuleCompilerCaller(Path.GetRelativePath(Root.FullName, path))),
         ];
 
         Assert.Empty(callers);

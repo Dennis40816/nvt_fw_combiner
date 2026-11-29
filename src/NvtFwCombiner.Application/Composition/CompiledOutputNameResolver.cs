@@ -60,7 +60,7 @@ internal static partial class CompiledOutputNameResolver
         DateTimeOffset startedAtUtc,
         OutputNamingAdmissionIdentity? admission = null,
         CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null,
-        bool markUnverified = false)
+        bool markUnverified = false, DateTimeOffset? runDateLocal = null)
     {
         ArgumentNullException.ThrowIfNull(output);
         ArgumentException.ThrowIfNullOrWhiteSpace(requestedFileName);
@@ -129,7 +129,7 @@ internal static partial class CompiledOutputNameResolver
                 causes,
                 ctrlRamVersionEdit);
         tokenValues.Add(tpVersion);
-        tokenValues.Add(OutputNameTokenValue.ForDate(startedAtUtc));
+        tokenValues.Add(OutputNameTokenValue.ForDate(runDateLocal ?? startedAtUtc, runDateLocal.HasValue));
         string automaticFileName = ResolveTemplate(output.FileNameTemplate, tokenValues);
         List<OutputNamingTokenSummary> tokens = [.. tokenValues.Select(static token => token.Summary)];
         if (markUnverified)
@@ -178,7 +178,7 @@ internal static partial class CompiledOutputNameResolver
             automaticFileName,
             actualFileName,
             isExplicitOverride,
-            "utc",
+            runDateLocal.HasValue ? "run-date-local" : "utc",
             startedAtUtc,
             tokens,
             admission is null

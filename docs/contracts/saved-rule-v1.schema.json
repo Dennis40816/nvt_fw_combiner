@@ -1,0 +1,320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/nfc/schemas/saved-rule-v1.schema.json",
+  "title": "NFC Saved Rule YAML v1",
+  "description": "New format, separate from legacy Saved Composition Rule JSON v1/v2. Identity is declared ids; content-hash is only an IC snapshot change notice.",
+  "type": "object",
+  "properties": {
+    "schema-version": {
+      "const": 1
+    },
+    "rule": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ic": {
+      "type": "string",
+      "minLength": 1
+    },
+    "layout": {
+      "type": "string",
+      "minLength": 1
+    },
+    "base": {
+      "type": "string",
+      "minLength": 1
+    },
+    "content-hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "not": {
+        "pattern": "[^0-9a-f]"
+      }
+    },
+    "settings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/value"
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "file"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "pre": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    },
+    "post": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    }
+  },
+  "required": [
+    "schema-version",
+    "rule",
+    "ic",
+    "layout",
+    "inputs",
+    "pre",
+    "steps",
+    "post"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "value": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": [
+            "string",
+            "integer",
+            "boolean"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "endpoint": {
+      "type": "object",
+      "properties": {
+        "space": {
+          "type": "string",
+          "minLength": 1
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1
+        },
+        "offset": {
+          "type": "string",
+          "pattern": "^0x[0-9A-Fa-f]+$",
+          "not": {
+            "pattern": "[^0-9A-Fa-fx]"
+          }
+        },
+        "length": {
+          "type": "string",
+          "pattern": "^0x[0-9A-Fa-f]+$",
+          "not": {
+            "pattern": "[^0-9A-Fa-fx]"
+          }
+        }
+      },
+      "required": [
+        "space",
+        "region"
+      ],
+      "additionalProperties": false
+    },
+    "step": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "fill"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "to": {
+              "$ref": "#/$defs/endpoint"
+            },
+            "fill": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]{1,2}$",
+              "not": {
+                "pattern": "[^0-9A-Fa-fx]"
+              }
+            },
+            "overlap": {
+              "enum": [
+                "reject",
+                "replace-existing"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "to",
+            "fill",
+            "overlap"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "patch"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "to": {
+              "$ref": "#/$defs/endpoint"
+            },
+            "scalar": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^0x[0-9A-Fa-f]+$",
+                  "not": {
+                    "pattern": "[^0-9A-Fa-fx]"
+                  }
+                }
+              ]
+            },
+            "encoding": {
+              "type": "string",
+              "minLength": 1
+            },
+            "overlap": {
+              "enum": [
+                "reject",
+                "replace-existing"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "to",
+            "scalar",
+            "encoding",
+            "overlap"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "transform"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "from": {
+              "$ref": "#/$defs/endpoint"
+            },
+            "to": {
+              "$ref": "#/$defs/endpoint"
+            },
+            "addend": {
+              "type": "integer"
+            },
+            "encoding": {
+              "type": "string",
+              "minLength": 1
+            },
+            "overlap": {
+              "enum": [
+                "reject",
+                "replace-existing"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "from",
+            "to",
+            "addend",
+            "encoding",
+            "overlap"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "integrity"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "run": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "kind",
+            "run"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "script"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+              "not": {
+                "pattern": "[^A-Za-z0-9._-]"
+              }
+            },
+            "parameters": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/value"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "name",
+            "parameters"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

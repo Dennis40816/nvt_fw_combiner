@@ -6,7 +6,7 @@ using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
-internal static class IcRuleSelector
+internal static partial class IcRuleSelector
 {
     internal static IcFileResult<IcRuleSelection> Select(
         IcRuleCatalog catalog, string icId, string bindingId, IReadOnlyDictionary<string, IcFactValue> facts)
@@ -66,7 +66,7 @@ internal static class IcRuleSelector
             ? number : throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, new SourceMark(1, 1), value.Text));
     }
 
-    private static void ApplySetting(
+    internal static void ApplySetting(
         ImmutableDictionary<string, IcFactValue>.Builder active, IcSetting setting, string prefix, SourceMark mark)
     {
         string key = prefix + setting.Id;

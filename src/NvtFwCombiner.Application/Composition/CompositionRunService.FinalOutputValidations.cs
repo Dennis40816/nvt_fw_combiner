@@ -6,7 +6,7 @@ namespace NvtFwCombiner.Application.Composition;
 
 public sealed partial class CompositionRunService
 {
-    private static List<FinalOutputValidationEvaluation> EvaluateFinalOutput(
+    internal static List<FinalOutputValidationEvaluation> EvaluateFinalOutput(
         CompiledComposition compiledComposition,
         IReadOnlyDictionary<string, byte[]> inputBytes,
         ReadOnlyMemory<byte> outputBytes)
@@ -214,7 +214,7 @@ public sealed partial class CompositionRunService
                 CompositionIssueSeverity.Warning);
     }
 
-    private sealed record FinalOutputValidationEvaluation(
+    internal sealed record FinalOutputValidationEvaluation(
         ValidationRunSummary Summary,
         CompositionIssue? Issue)
     {

@@ -5,18 +5,19 @@ namespace NvtFwCombiner.Application.Composition;
 
 public sealed partial class CompositionRunService
 {
-    private async ValueTask<CompositionExecutionResult> ExecutePlanAsync(
+    internal async ValueTask<CompositionExecutionResult> ExecutePlanAsync(
         CompositionRunRequest request,
         BoundInputs boundInputs,
         IDictionary<string, IReadOnlyList<ExternalProcessInvocation>> executedCommandsByOperationId,
         CompositionRunProgressPublisher progressPublisher,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        CompositionPlan? rulePlan = null)
     {
-        var input = new CompositionExecutionInput(boundInputs.InputBytes);
+        CompositionExecutionInput input = new(boundInputs.InputBytes);
         return _externalProcessor is null
-            ? CompositionEngine.Execute(request.CompiledComposition.Plan, input)
+            ? CompositionEngine.Execute(rulePlan ?? request.CompiledComposition.Plan, input)
             : await CompositionEngine.ExecuteAsync(
-                request.CompiledComposition.Plan,
+                rulePlan ?? request.CompiledComposition.Plan,
                 input,
                 (operation, inputBytes, stagedSources, stagedArtifacts, token) =>
                     TransformExternalProcessorAsync(
@@ -28,8 +29,7 @@ public sealed partial class CompositionRunService
                         executedCommandsByOperationId,
                         progressPublisher,
                         token),
-                cancellationToken)
-            .ConfigureAwait(false);
+                cancellationToken).ConfigureAwait(false);
     }
 
     private async ValueTask<CompositionExternalProcessorResult> TransformExternalProcessorAsync(

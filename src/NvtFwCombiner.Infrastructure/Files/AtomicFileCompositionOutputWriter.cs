@@ -40,6 +40,7 @@ public sealed class AtomicFileCompositionOutputWriter : ICompositionOutputWriter
                 await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             File.Move(tempPath, destinationPath, _overwrite);
             return new CompositionOutputCommitReceipt(
                 destinationPath,

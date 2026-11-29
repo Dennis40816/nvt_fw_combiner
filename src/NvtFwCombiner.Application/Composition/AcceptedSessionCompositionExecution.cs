@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Collections.Immutable;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Ports;
@@ -21,13 +22,13 @@ internal sealed record ProcessorLeaseAdmission(
 /// Executes one exact accepted authoring session through the shared composition
 /// service using immutable accepted bytes after any required Build-start identity check.
 /// </summary>
-internal static class AcceptedSessionCompositionExecution
+internal static partial class AcceptedSessionCompositionExecution
 {
     /// <summary>
     /// Reopens fixed-workflow selections for identity only before Build admission
     /// (owner decisions 203 and 311). Execution still consumes accepted bytes.
     /// </summary>
-    internal static async ValueTask VerifySelectedFilesAsync(
+    internal static async ValueTask<ImmutableArray<CompositionIssue>> CheckSelectedFilesAsync(
         IReadOnlyList<InputArtifactBinding> bindings,
         ISelectedFileContentInspector inspector,
         CancellationToken cancellationToken)
@@ -77,10 +78,7 @@ internal static class AcceptedSessionCompositionExecution
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        if (issues.Count != 0)
-        {
-            throw new CompositionPreRunRefusalException(issues);
-        }
+        return [.. issues];
     }
 
     /// <summary>

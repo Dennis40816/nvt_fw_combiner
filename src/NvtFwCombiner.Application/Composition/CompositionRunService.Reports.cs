@@ -8,7 +8,7 @@ public sealed partial class CompositionRunService
 {
     private static readonly string EmptySha256 = ToSha256Hex([]);
 
-    private static CompositionRunReport CreateReport(
+    internal static CompositionRunReport CreateReport(
         CompositionRunRequest request,
         CompositionExecutionResult execution,
         IReadOnlyList<InputArtifactSummary> inputSummaries,
@@ -23,10 +23,10 @@ public sealed partial class CompositionRunService
         IReadOnlyList<ValidationRunSummary>? validations = null,
         Dictionary<string, IReadOnlyList<ExternalProcessInvocation>>? executedCommandsByOperationId = null,
         CompositionOutputBundleDeliverySummary? bundleDelivery = null,
-        IReadOnlyList<InputDiagnosticIssue>? inputDiagnosticIssues = null)
+        IReadOnlyList<InputDiagnosticIssue>? inputDiagnosticIssues = null, CompositionPlan? executedPlan = null)
     {
         OperationRunSummary[] operations = [
-            .. request.CompiledComposition.Plan.OrderedOperations.Select(operation =>
+            .. (executedPlan ?? request.CompiledComposition.Plan).OrderedOperations.Select(operation =>
             {
                 IReadOnlyList<ExternalProcessInvocation> executedCommands = executedCommandsByOperationId is not null &&
                     executedCommandsByOperationId.TryGetValue(

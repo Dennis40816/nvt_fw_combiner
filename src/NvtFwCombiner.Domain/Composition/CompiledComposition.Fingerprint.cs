@@ -286,10 +286,13 @@ public sealed partial class CompiledComposition
     private static void AppendOperationExecutionSemantics(
         StringBuilder builder,
         CompositionOperation operation,
-        string prefix)
+        string prefix, bool includeIdentity = true)
     {
-        AppendField(builder, $"{prefix}.id", operation.OperationId);
-        AppendInteger(builder, $"{prefix}.sequence", operation.Sequence);
+        if (includeIdentity)
+        {
+            AppendField(builder, $"{prefix}.id", operation.OperationId);
+            AppendInteger(builder, $"{prefix}.sequence", operation.Sequence);
+        }
         AppendEnum(builder, $"{prefix}.kind", operation.Kind);
         AppendField(builder, $"{prefix}.source-space", operation.SourceSpaceId ?? string.Empty);
         AppendRange(builder, $"{prefix}.source-range", operation.SourceRange);

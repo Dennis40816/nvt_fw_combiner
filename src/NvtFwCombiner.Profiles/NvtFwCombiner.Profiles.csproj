@@ -5,6 +5,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="..\..\docs\contracts\saved-rule-v1.schema.json"
+                      LogicalName="NvtFwCombiner.Profiles.SavedRules.saved-rule-v1.schema.json" />
     <InternalsVisibleTo Include="NvtFwCombiner.ProfileContract.Tests" />
     <InternalsVisibleTo Include="NvtFwCombiner.CatalogProbe" />
     <InternalsVisibleTo Include="NvtFwCombiner.Infrastructure" />

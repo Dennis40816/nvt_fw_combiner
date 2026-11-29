@@ -1,0 +1,57 @@
+using System.Collections.Immutable;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
+
+namespace NvtFwCombiner.Application.Composition.UserRules;
+
+// Staged use-case facts, not another plan or executor. The future user-rule
+// caller must resolve these from the canonical layout and observed run facts.
+internal sealed record UserRuleResolvedLayout(
+    string OutputAddressSpaceId,
+    long Capacity,
+    ImmutableArray<long> Sizes,
+    ImmutableArray<UserRuleRegion> Regions,
+    ImmutableArray<UserRuleIntegrity> Integrity);
+
+internal sealed record UserRuleRegion(
+    string Id, FirmwareAddressedRange Location, RegionAccessKind Access);
+
+internal enum UserRuleIntegrityKind { Crc, Checksum, None, Unknown }
+
+internal sealed record UserRuleIntegrity(
+    string Id, UserRuleIntegrityKind Kind, ImmutableArray<FirmwareAddressedRange> Coverage);
+
+internal sealed record UserRuleRegionReference(string AddressSpaceId, string RegionId);
+
+// A missing length is an unreadable input, not a zero-byte input. Padding is
+// an explicit fill byte, never an inferred permission to read beyond a file.
+internal sealed record UserRuleRead(
+    string InputId, FirmwareAddressedRange Location, long? InputLength, byte? Padding = null);
+
+internal enum UserRuleScriptStatus { Succeeded, NonZeroExit, TimedOut, InterpreterNotFound, InputUnreadable }
+
+internal sealed record UserRuleScriptOutcome(
+    UserRuleScriptStatus Status,
+    int? ExitCode,
+    long? BeforeLength,
+    long? AfterLength,
+    ImmutableArray<FirmwareAddressedRange> ChangedRanges);
+
+internal sealed record UserRuleStepFacts(string StepId)
+{
+    // Order is execution order, including pre and post steps. Writes are the
+    // declared targets, also serving as a script's declared write allowance.
+    internal ImmutableArray<FirmwareAddressedRange> Writes { get; init; } = [];
+    internal ImmutableArray<UserRuleRead> Reads { get; init; } = [];
+    internal ImmutableArray<UserRuleRegionReference> RegionReferences { get; init; } = [];
+    internal ImmutableArray<string> RecalculatesIntegrityIds { get; init; } = [];
+    internal UserRuleScriptOutcome? Script { get; init; }
+}
+
+internal enum UserRuleDpVersionStatus { NotApplicable, Readable, Unreadable }
+
+internal sealed record UserRuleCheckRequest(
+    UserRuleResolvedLayout Layout,
+    ImmutableArray<UserRuleStepFacts> Steps,
+    long? RequestedOutputLength = null,
+    UserRuleDpVersionStatus DpVersion = UserRuleDpVersionStatus.NotApplicable);
