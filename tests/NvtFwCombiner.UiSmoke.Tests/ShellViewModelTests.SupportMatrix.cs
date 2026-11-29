@@ -44,13 +44,13 @@ public sealed partial class ShellNavigationSystemTests
             SupportMatrixCellStatus.ReviewedEvidence,
             nt51929.Cells.Single(static cell => cell.WorkflowLabel == "Standard Merge").Status);
         Assert.Equal(
-            "Verified",
+            "Available",
             nt51929.Cells.Single(static cell => cell.WorkflowLabel == "Standard Merge").StatusLabel);
         Assert.Equal(
             SupportMatrixCellStatus.ReviewRequired,
             nt51929.Cells.Single(static cell => cell.WorkflowLabel == "CtrlRAM Replace").Status);
         Assert.Equal(
-            "Some unverified",
+            "Experimental",
             nt51929.Cells.Single(static cell => cell.WorkflowLabel == "CtrlRAM Replace").StatusLabel);
         Assert.All(
             viewModel.Settings.SupportMatrix.Rows,
@@ -133,7 +133,7 @@ public sealed partial class ShellNavigationSystemTests
 
         settings.Refresh(ShellTextResources.For(ShellLanguage.ChineseTraditional));
 
-        Assert.Equal("已阻擋", settings.SupportMatrix.IcRows[0].Cells[1].StatusLabel);
+        Assert.Equal("—", settings.SupportMatrix.IcRows[0].Cells[1].StatusLabel);
     }
 
     /// <summary>The matrix displays Available and Unavailable as independent typed policy facts.</summary>
@@ -293,7 +293,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal("未驗證（僅有定義）", row.EvidenceLabel);
         Assert.Equal("1 條路徑", settings.SupportMatrix.RouteCountLabel);
         Assert.Equal("目前版本", settings.SupportMatrix.CatalogStateLabel);
-        Assert.Equal("已阻擋", settings.SupportMatrix.IcRows[0].Cells[0].StatusLabel);
+        Assert.Equal("—", settings.SupportMatrix.IcRows[0].Cells[0].StatusLabel);
         Assert.Equal("執行", ShellTextResources.For(ShellLanguage.ChineseTraditional).SupportMatrixExecutionLabel);
         Assert.Equal("證據", ShellTextResources.For(ShellLanguage.ChineseTraditional).SupportMatrixEvidenceLabel);
         Assert.Equal("部分未驗證", ShellTextResources.For(ShellLanguage.ChineseTraditional).SupportMatrixReviewRequiredLabel);

@@ -20,6 +20,33 @@ internal sealed class SupportMatrixPresentationViewModel(
 
     private readonly ICanonicalSupportMatrixQuery _query =
         query ?? throw new ArgumentNullException(nameof(query));
+    private DisclosureStatusViewModel? _developerStatusNotice;
+
+    public ShellTextResources Text { get; private set; } = ShellTextResources.For(ShellLanguage.English);
+
+    public SupportMatrixTextResources UserText { get; private set; } = new(ShellLanguage.English);
+
+    public SupportMatrixPresentationViewModel? DeveloperDetails => ShowDeveloperDetails ? this : null;
+
+    public bool ShowDeveloperDetails
+    {
+        get;
+        set
+        {
+            if (!SetProperty(ref field, value))
+            {
+                return;
+            }
+
+            foreach (SupportMatrixCellViewModel cell in IcRows.SelectMany(static row => row.Cells))
+            {
+                cell.ShowDeveloperDetails = value;
+            }
+
+            UpdateStatusNotice();
+            OnPropertyChanged(nameof(DeveloperDetails));
+        }
+    }
 
     public ObservableCollection<SupportMatrixRowViewModel> Rows { get; } = [];
 
@@ -56,6 +83,8 @@ internal sealed class SupportMatrixPresentationViewModel(
     internal void Refresh(ShellTextResources text)
     {
         ArgumentNullException.ThrowIfNull(text);
+        Text = text;
+        UserText = new SupportMatrixTextResources(text.Language);
         CanonicalSupportMatrixQueryResult result = _query.Query();
         AuthoringSummary = result.Matrix?.AuthoringSummary;
         ReplaceItems(
@@ -73,7 +102,10 @@ internal sealed class SupportMatrixPresentationViewModel(
             : $"{result.Matrix.SourceSha256[..12]}…";
         ResolutionToken = result.Matrix?.ResolutionToken.ToString() ??
             text.NotAvailableLabel;
-        StatusNotice = CreateStatusNotice(result, text);
+        _developerStatusNotice = CreateStatusNotice(result, text);
+        UpdateStatusNotice();
+        OnPropertyChanged(nameof(Text));
+        OnPropertyChanged(nameof(UserText));
         OnPropertyChanged(nameof(HasRows));
         OnPropertyChanged(nameof(HasStatusNotice));
         OnPropertyChanged(nameof(IsStale));
@@ -83,6 +115,13 @@ internal sealed class SupportMatrixPresentationViewModel(
         OnPropertyChanged(nameof(CatalogVersion));
         OnPropertyChanged(nameof(SourceHash));
         OnPropertyChanged(nameof(ResolutionToken));
+    }
+
+    private void UpdateStatusNotice()
+    {
+        StatusNotice = _developerStatusNotice is { } notice && !ShowDeveloperDetails
+            ? new DisclosureStatusViewModel(notice.Tone, notice.Title, notice.Detail)
+            : _developerStatusNotice;
         OnPropertyChanged(nameof(StatusNotice));
     }
 
@@ -153,7 +192,10 @@ internal sealed class SupportMatrixPresentationViewModel(
                             StringComparer.Ordinal.Equals(
                                 row.WorkflowId,
                                 workflow.WorkflowId)),
-                        text)))),
+                        text)
+                    {
+                        ShowDeveloperDetails = ShowDeveloperDetails,
+                    }))),
         ];
         ReplaceItems(IcRows, icRows);
     }

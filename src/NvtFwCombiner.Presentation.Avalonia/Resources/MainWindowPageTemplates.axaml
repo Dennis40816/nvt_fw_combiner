@@ -267,6 +267,23 @@
   </Border>
 </DataTemplate>
 
+<DataTemplate x:Key="SupportMatrixDeveloperCellTemplate" DataType="vm:SupportMatrixCellViewModel">
+  <StackPanel Margin="6" Spacing="{DynamicResource NfcSpace8}">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
+      <TextBlock Classes="sectionTitle" Text="{Binding IcId}" />
+      <Label Grid.Column="1" Classes="compactBadge neutralBadge reportBadge" Content="{Binding StatusLabel}" />
+    </Grid>
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
+      <TextBlock Classes="bodyStrongText" Text="{Binding WorkflowLabel}" />
+      <TextBlock Grid.Column="1" Classes="captionText" Text="{Binding RouteCountLabel}" />
+    </Grid>
+    <TextBlock Classes="fieldLabel" Text="{Binding DecisionHeading}" />
+    <ItemsControl
+        ItemTemplate="{StaticResource SupportMatrixHoverRouteTemplate}"
+        ItemsSource="{Binding Routes}" />
+  </StackPanel>
+</DataTemplate>
+
 <DataTemplate x:Key="SupportMatrixCellTemplate" DataType="vm:SupportMatrixCellViewModel">
   <Border
       AutomationProperties.AccessibilityView="Content"
@@ -288,20 +305,14 @@
       MinWidth="160">
     <ToolTip.Tip>
       <ToolTip IsHitTestVisible="False" Width="560">
-      <StackPanel Margin="6" Spacing="{DynamicResource NfcSpace8}">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
-          <TextBlock Classes="sectionTitle" Text="{Binding IcId}" />
-          <Label Grid.Column="1" Classes="compactBadge neutralBadge reportBadge" Content="{Binding StatusLabel}" />
-        </Grid>
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
-          <TextBlock Classes="bodyStrongText" Text="{Binding WorkflowLabel}" />
-          <TextBlock Grid.Column="1" Classes="captionText" Text="{Binding RouteCountLabel}" />
-        </Grid>
-        <TextBlock Classes="fieldLabel" Text="{Binding DecisionHeading}" />
-        <ItemsControl
-            ItemTemplate="{StaticResource SupportMatrixHoverRouteTemplate}"
-            ItemsSource="{Binding Routes}" />
-      </StackPanel>
+        <StackPanel>
+          <TextBlock Margin="6" Classes="supportMatrixText" Text="{Binding AccessibleLabel}" IsVisible="{Binding !ShowDeveloperDetails}" />
+          <ContentControl HorizontalContentAlignment="Stretch" Content="{Binding DeveloperDetails}" IsVisible="{Binding ShowDeveloperDetails}">
+            <ContentControl.DataTemplates>
+              <StaticResource ResourceKey="SupportMatrixDeveloperCellTemplate" />
+            </ContentControl.DataTemplates>
+          </ContentControl>
+        </StackPanel>
       </ToolTip>
     </ToolTip.Tip>
     <Grid>
@@ -323,6 +334,64 @@
       ItemTemplate="{StaticResource SupportMatrixCellTemplate}"
       ItemsPanel="{StaticResource HorizontalSupportMatrixPanel}"
       ItemsSource="{Binding Cells}" />
+</DataTemplate>
+
+<DataTemplate x:Key="SupportMatrixDeveloperSubtitleTemplate" DataType="vm:SupportMatrixPresentationViewModel">
+  <TextBlock Classes="pageSubtitle" Text="{Binding Text.SupportMatrixSubtitle}" TextWrapping="Wrap" />
+</DataTemplate>
+
+<DataTemplate x:Key="SupportMatrixDeveloperCatalogTemplate" DataType="vm:SupportMatrixPresentationViewModel">
+  <WrapPanel Margin="0,8,0,10">
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace4}">
+      <TextBlock Classes="supportMatrixText" Text="{Binding Text.SupportMatrixCatalogLabel}" />
+      <TextBlock Classes="supportMatrixText" Text="{Binding CatalogVersion}" />
+    </StackPanel>
+    <TextBlock Classes="supportMatrixText" Margin="16,0" Text="·" />
+    <TextBlock Classes="supportMatrixText" Text="{Binding RouteCountLabel}" />
+    <TextBlock Classes="supportMatrixText" Margin="16,0" Text="·" />
+    <TextBlock Classes="supportMatrixText" Text="{Binding CatalogStateLabel}" />
+  </WrapPanel>
+</DataTemplate>
+
+<DataTemplate x:Key="SupportMatrixDeveloperFooterTemplate" DataType="vm:SupportMatrixPresentationViewModel">
+  <StackPanel Spacing="{DynamicResource NfcSpace12}">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}" Margin="8,8,8,4" IsVisible="{Binding HasRows}">
+      <WrapPanel>
+        <StackPanel Margin="0,0,24,4" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
+          <Path Width="14" Height="14" Data="M3 11L8 16L19 5" Stretch="Uniform" Stroke="{DynamicResource NfcSuccessTextBrush}" StrokeThickness="2.2" />
+          <TextBlock Classes="supportMatrixText" Text="{Binding Text.SupportMatrixReviewedEvidenceLabel}" />
+        </StackPanel>
+        <StackPanel Margin="0,0,24,4" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
+          <Path Width="13" Height="13" Data="M4 2H13L18 7V20H4Z M13 2V7H18 M8 11H14 M8 15H14" Stretch="Uniform" Stroke="{DynamicResource NfcInfoTextBrush}" StrokeThickness="1.5" />
+          <TextBlock Classes="supportMatrixText" Text="{Binding Text.SupportMatrixContractOnlyLabel}" />
+        </StackPanel>
+        <StackPanel Margin="0,0,24,4" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
+          <Path Width="14" Height="14" Data="M11 2L21 20H1Z M11 8V13 M11 17V17.2" Stretch="Uniform" Stroke="{DynamicResource NfcWarningTextBrush}" StrokeThickness="1.8" />
+          <TextBlock Classes="supportMatrixText" Text="{Binding Text.SupportMatrixReviewRequiredLabel}" />
+        </StackPanel>
+        <StackPanel Margin="0,0,24,4" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
+          <Path Width="14" Height="14" Data="M11 2A9 9 0 1 0 11 20A9 9 0 1 0 11 2 M5 5L17 17" Stretch="Uniform" Stroke="{DynamicResource NfcDangerTextBrush}" StrokeThickness="1.8" />
+          <TextBlock Classes="supportMatrixText" Text="{Binding Text.SupportMatrixBlockedLabel}" />
+        </StackPanel>
+        <StackPanel Margin="0,0,0,4" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
+          <TextBlock Classes="supportMatrixLegend notDeclared" Text="—" />
+          <TextBlock Classes="supportMatrixText" Text="{Binding Text.SupportMatrixNotDeclaredLabel}" />
+        </StackPanel>
+      </WrapPanel>
+      <TextBlock Grid.Column="1" Classes="mutedText" MaxWidth="200" Text="{Binding Text.SupportMatrixHoverHint}" TextWrapping="Wrap" />
+    </Grid>
+    <Border Classes="panelSurface" BorderThickness="1">
+      <Expander x:Name="SupportMatrixCatalogDetails" Classes="inlineDisclosure" IsExpanded="False"
+                Header="{Binding Text.SupportMatrixCatalogDetailsLabel}" AutomationProperties.Name="{Binding Text.SupportMatrixCatalogDetailsLabel}">
+        <StackPanel Spacing="{DynamicResource NfcSpace8}">
+          <TextBlock Classes="fieldLabel" Text="{Binding Text.SupportMatrixSourceHashLabel}" />
+          <TextBlock Classes="technicalCaption" Text="{Binding SourceHash}" />
+          <TextBlock Classes="fieldLabel" Text="{Binding Text.SupportMatrixResolutionTokenLabel}" />
+          <TextBlock Classes="technicalCaption" Text="{Binding ResolutionToken}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Expander>
+    </Border>
+  </StackPanel>
 </DataTemplate>
 
 <DataTemplate x:Key="SettingsModalContentTemplate" DataType="vm:MainWindowViewModel">
@@ -528,21 +597,30 @@
             IsVisible="{Binding Settings.IsVersionSelected}" />
 
 
-        <StackPanel IsVisible="{Binding Settings.IsSupportMatrixOpen}" Margin="0,0,12,0" Spacing="{DynamicResource NfcSpace12}">
+        <StackPanel x:Name="SupportMatrixPage" IsVisible="{Binding Settings.IsSupportMatrixOpen}" Margin="0,0,12,0" Spacing="{DynamicResource NfcSpace12}">
           <StackPanel Spacing="{DynamicResource NfcSpace4}">
-            <TextBlock Classes="pageTitle" Text="{Binding Text.SupportMatrixTitle}" />
-            <TextBlock Classes="pageSubtitle" Text="{Binding Text.SupportMatrixSubtitle}" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
+              <TextBlock Classes="pageTitle" Text="{Binding Text.SupportMatrixTitle}" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}" VerticalAlignment="Center">
+                <TextBlock Classes="strongText" VerticalAlignment="Center" Text="{Binding Settings.SupportMatrix.UserText.DeveloperDetails}" />
+                <ToggleSwitch x:Name="SupportMatrixDeveloperToggle"
+                              Width="42" MinHeight="24" OnContent="{x:Null}" OffContent="{x:Null}"
+                              IsVisible="{Binding Settings.IsSupportMatrixOpen}"
+                              AutomationProperties.Name="{Binding Settings.SupportMatrix.UserText.DeveloperDetails}"
+                              IsChecked="{Binding Settings.SupportMatrix.ShowDeveloperDetails, Mode=TwoWay}" />
+              </StackPanel>
+            </Grid>
+            <ContentControl HorizontalContentAlignment="Stretch" Content="{Binding Settings.SupportMatrix.DeveloperDetails}" IsVisible="{Binding Settings.SupportMatrix.ShowDeveloperDetails}">
+              <ContentControl.DataTemplates>
+                <StaticResource ResourceKey="SupportMatrixDeveloperSubtitleTemplate" />
+              </ContentControl.DataTemplates>
+            </ContentControl>
           </StackPanel>
-          <WrapPanel Margin="0,8,0,10">
-            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace4}">
-              <TextBlock Classes="supportMatrixText" Text="{Binding Text.SupportMatrixCatalogLabel}" />
-              <TextBlock Classes="supportMatrixText" Text="{Binding Settings.SupportMatrix.CatalogVersion}" />
-            </StackPanel>
-            <TextBlock Classes="supportMatrixText" Margin="16,0" Text="·" />
-            <TextBlock Classes="supportMatrixText" Text="{Binding Settings.SupportMatrix.RouteCountLabel}" />
-            <TextBlock Classes="supportMatrixText" Margin="16,0" Text="·" />
-            <TextBlock Classes="supportMatrixText" Text="{Binding Settings.SupportMatrix.CatalogStateLabel}" />
-          </WrapPanel>
+          <ContentControl HorizontalContentAlignment="Stretch" Content="{Binding Settings.SupportMatrix.DeveloperDetails}" IsVisible="{Binding Settings.SupportMatrix.ShowDeveloperDetails}">
+            <ContentControl.DataTemplates>
+              <StaticResource ResourceKey="SupportMatrixDeveloperCatalogTemplate" />
+            </ContentControl.DataTemplates>
+          </ContentControl>
           <ContentControl
               Content="{Binding Settings.SupportMatrix.StatusNotice}"
               ContentTemplate="{StaticResource DisclosureStatusTemplate}"
@@ -579,42 +657,11 @@
               </ScrollViewer>
             </Grid>
           </Border>
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}" Margin="8,8,8,4" IsVisible="{Binding Settings.SupportMatrix.HasRows}">
-            <WrapPanel>
-              <StackPanel Margin="0,0,24,4" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
-                <Path Width="14" Height="14" Data="M3 11L8 16L19 5" Stretch="Uniform" Stroke="{DynamicResource NfcSuccessTextBrush}" StrokeThickness="2.2" />
-                <TextBlock Classes="supportMatrixText" Text="{Binding Text.SupportMatrixReviewedEvidenceLabel}" />
-              </StackPanel>
-              <StackPanel Margin="0,0,24,4" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
-                <Path Width="13" Height="13" Data="M4 2H13L18 7V20H4Z M13 2V7H18 M8 11H14 M8 15H14" Stretch="Uniform" Stroke="{DynamicResource NfcInfoTextBrush}" StrokeThickness="1.5" />
-                <TextBlock Classes="supportMatrixText" Text="{Binding Text.SupportMatrixContractOnlyLabel}" />
-              </StackPanel>
-              <StackPanel Margin="0,0,24,4" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
-                <Path Width="14" Height="14" Data="M11 2L21 20H1Z M11 8V13 M11 17V17.2" Stretch="Uniform" Stroke="{DynamicResource NfcWarningTextBrush}" StrokeThickness="1.8" />
-                <TextBlock Classes="supportMatrixText" Text="{Binding Text.SupportMatrixReviewRequiredLabel}" />
-              </StackPanel>
-              <StackPanel Margin="0,0,24,4" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
-                <Path Width="14" Height="14" Data="M11 2A9 9 0 1 0 11 20A9 9 0 1 0 11 2 M5 5L17 17" Stretch="Uniform" Stroke="{DynamicResource NfcDangerTextBrush}" StrokeThickness="1.8" />
-                <TextBlock Classes="supportMatrixText" Text="{Binding Text.SupportMatrixBlockedLabel}" />
-              </StackPanel>
-              <StackPanel Margin="0,0,0,4" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
-                <TextBlock Classes="supportMatrixLegend notDeclared" Text="—" />
-                <TextBlock Classes="supportMatrixText" Text="{Binding Text.SupportMatrixNotDeclaredLabel}" />
-              </StackPanel>
-            </WrapPanel>
-            <TextBlock Grid.Column="1" Classes="mutedText" MaxWidth="200" Text="{Binding Text.SupportMatrixHoverHint}" TextWrapping="Wrap" />
-          </Grid>
-          <Border Classes="panelSurface" BorderThickness="1">
-            <Expander x:Name="SupportMatrixCatalogDetails" Classes="inlineDisclosure" IsExpanded="False"
-                      Header="{Binding Text.SupportMatrixCatalogDetailsLabel}" AutomationProperties.Name="{Binding Text.SupportMatrixCatalogDetailsLabel}">
-              <StackPanel Spacing="{DynamicResource NfcSpace8}">
-                <TextBlock Classes="fieldLabel" Text="{Binding Text.SupportMatrixSourceHashLabel}" />
-                <TextBlock Classes="technicalCaption" Text="{Binding Settings.SupportMatrix.SourceHash}" />
-                <TextBlock Classes="fieldLabel" Text="{Binding Text.SupportMatrixResolutionTokenLabel}" />
-                <TextBlock Classes="technicalCaption" Text="{Binding Settings.SupportMatrix.ResolutionToken}" TextWrapping="Wrap" />
-              </StackPanel>
-            </Expander>
-          </Border>
+          <ContentControl HorizontalContentAlignment="Stretch" Content="{Binding Settings.SupportMatrix.DeveloperDetails}" IsVisible="{Binding Settings.SupportMatrix.ShowDeveloperDetails}">
+            <ContentControl.DataTemplates>
+              <StaticResource ResourceKey="SupportMatrixDeveloperFooterTemplate" />
+            </ContentControl.DataTemplates>
+          </ContentControl>
         </StackPanel>
       </Grid>
       </ScrollViewer>
