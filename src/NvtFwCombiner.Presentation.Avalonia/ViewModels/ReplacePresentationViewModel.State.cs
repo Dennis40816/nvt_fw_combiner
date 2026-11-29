@@ -136,10 +136,12 @@ internal sealed partial class ReplacePresentationViewModel
         ActiveSessionSnapshot? session,
         string fallback)
     {
-        return session?.HasCurrentInputInspection == true
-            ? _compositionServices.OutputNaming.ResolveAcceptedOutput(session).OutputName.FileName
-            : session?.ExactCapability?.CompiledComposition.V2Details
-                .OutputNamingRequirement.FileNameTemplate ?? fallback;
+        // An inspection-only session cannot name an output.
+        return FirmwareInspectionProjection.IsInputInspectionOnly(session) ? fallback
+            : session?.HasCurrentInputInspection == true
+                ? _compositionServices.OutputNaming.ResolveAcceptedOutput(session).OutputName.FileName
+                : session?.ExactCapability?.CompiledComposition.V2Details
+                    .OutputNamingRequirement.FileNameTemplate ?? fallback;
     }
 
     public bool IsCtrlRamReplaceModeSelected => IsSelectedReplaceModeSupported &&

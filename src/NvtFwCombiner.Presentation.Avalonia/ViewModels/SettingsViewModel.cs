@@ -192,8 +192,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
                 : pendingValue;
         }
 
-        ReplaceRows(
-            OverviewRows,
+        OverviewRows.ReplaceRows(
             [
                 new SettingSummaryViewModel(
                     chinese ? "應用程式版本" : "App version",
@@ -216,8 +215,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
                     CatalogStatus(chinese ? "可編輯" : "Authoring available")),
             ]);
 
-        ReplaceRows(
-            CapabilityRows,
+        CapabilityRows.ReplaceRows(
             [
                 new SettingSummaryViewModel(
                     chinese ? "CtrlRAM Replace 可用的 IC" : "CtrlRAM Replace available ICs",
@@ -264,14 +262,5 @@ internal sealed partial class SettingsViewModel : ObservableObject
         }
 
         SelectedSection = section;
-    }
-
-    private static void ReplaceRows<T>(ObservableCollection<T> target, IEnumerable<T> rows)
-    {
-        target.Clear();
-        foreach (T row in rows)
-        {
-            target.Add(row);
-        }
     }
 }
