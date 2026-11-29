@@ -84,7 +84,7 @@
   uses: []
 -
   path: "ic/nt51917.yaml"
-  sha256: "e93070b1a294a0d05fd1e8877e2d20efb4c251eaf7b2108bc44a021779b2e444"
+  sha256: "12c80efe96a04fdf7e8765a1eec28a5c378f51def37295daa83a6a00fa980521"
   uses: ["definitions/firmware-config-general-parameters.yaml", "parts/nt51917.facts.yaml", "rules/ctrlram-replace.nt51917.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "ic/nt51923.yaml"
@@ -96,11 +96,11 @@
   uses: ["parts/nt51925.facts.yaml", "rules/ctrlram-replace.nt51925.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "ic/nt51926.yaml"
-  sha256: "6878ce95c59e69c633c4263b9cf652331ac557f4430b321f61cf894288914ccf"
+  sha256: "c6cc181dada0cbbf2523c36260ee16b677238cd75a99dfb950603b9755f4edfc"
   uses: ["definitions/dpcmi.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51926-normal-tp-fw-header.yaml", "definitions/tp-svn.yaml", "parts/nt51926.facts.yaml", "rules/ctrlram-replace.nt51926.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "ic/nt51927.yaml"
-  sha256: "8b2e3993e6a98304075f3fdcbef6c963f148839ae7c08469f32c4901312cb7c2"
+  sha256: "c128a05ec606eeaa58fdf6924055038aca8c95062b2aabfe190d10cab6cdc67b"
   uses: ["definitions/firmware-config-general-parameters.yaml", "parts/nt51927.facts.yaml", "rules/ctrlram-replace.nt51927.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "ic/nt51928.yaml"
@@ -132,7 +132,7 @@
   uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51925-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51925-fwconfig-backup-envelope.yaml", "definitions/nt51926-normal-tp-fw-header.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51926.facts.yaml"
-  sha256: "58e4cf1a4fc382bc2e95b805e43490f436b370bd7af1b9bc829565f3eba8b7da"
+  sha256: "c26db8a48b3765aabe4cfae3e963dd1eb55c4ab3d198663af4706cdea3633319"
   uses: ["definitions/field-common-fw-version-from-nt51926-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/nt51925-fwconfig-backup-envelope.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51927.dp-code.yaml"
@@ -196,7 +196,7 @@
   uses: ["tools/legacy-combiner.yaml"]
 -
   path: "rules/ctrlram-replace.nt51926.yaml"
-  sha256: "04d8327c21bbdea08d2a84873610f1ec4eac480bcb4f4394f537cb7fabd20ffe"
+  sha256: "fb7eaaa17f09e9545abf8b2ec09999afdc560e094fc77c4f3d3e82a3d789c503"
   uses: ["tools/legacy-combiner.yaml"]
 -
   path: "rules/ctrlram-replace.nt51927.yaml"
@@ -224,7 +224,7 @@
   uses: []
 -
   path: "rules/general-replace.yaml"
-  sha256: "b8dd17eba7e7ae95a495bdf9df9a47ad629679d955d9ebbaacef7b6ec814d49f"
+  sha256: "bdc3213eeaf2f2561ea62d1972e8b544f0366ac8d1eab1c76f4f58c36118e2e7"
   uses: []
 -
   path: "rules/standard-merge.yaml"
@@ -236,5 +236,5 @@
   uses: []
 -
   path: "tools/legacy-combiner.yaml"
-  sha256: "4015ca723a89746818a0a1053c6e7ca40550dc1427f1554b0c90e8dfde3072eb"
+  sha256: "107ad36b1b841320bdf8cdfc8483b45d68dd0a95b0e91918447c388d6a71801d"
   uses: []

@@ -14,7 +14,6 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         ["route-7-nt51917-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output"] = "nt51917-general-merge.bin",
         ["route-7-nt51917-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k|nt51917-standard-merge-gen-flash-alias@nt51927-standard-merge-256k|nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias|standard-merge-for-nt51919-standard-merge-256k"] = "standard",
-        ["route-7-nt51917-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k|nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k|nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash|standard-merge-for-nt51919-standard-merge-256k"] = "standard",
         ["route-7-nt51919-8-ab-merge-13-selector-free-21-nt51919-ab-merge-512k|nt51919-ab-merge-alias@nt51919-ab-merge-512k|nt51919-ab-merge-512k-ab-merge-ic-count1|ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1"] = "bank",
         ["route-7-nt51919-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output"] = "nt51919-general-merge.bin",
         ["route-7-nt51919-14-standard-merge-13-selector-free-27-nt51919-standard-merge-256k|nt51919-standard-merge-gen-flash-alias@nt51919-standard-merge-256k|nt51919-standard-merge-256k|standard-merge-for-nt51919-standard-merge-256k"] = "standard",
@@ -25,7 +24,6 @@ public sealed partial class IcRuleRouteComparisonTests
         ["route-7-nt51926-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output"] = "nt51926-general-merge.bin",
         ["route-7-nt51926-14-standard-merge-13-selector-free-27-nt51926-standard-merge-256k|nt51926-standard-merge-gen-flash@nt51926-standard-merge-256k|nt51926-standard-merge-256k|standard-merge-for-nt51919-standard-merge-256k"] = "standard",
         ["route-7-nt51927-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output"] = "nt51927-general-merge.bin",
-        ["route-7-nt51927-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k|nt51917-standard-merge-gen-flash-alias@nt51927-standard-merge-256k|nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias|standard-merge-for-nt51919-standard-merge-256k"] = "standard",
         ["route-7-nt51927-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k|nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k|nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash|standard-merge-for-nt51919-standard-merge-256k"] = "standard",
         ["route-7-nt51928-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output"] = "nt51928-general-merge.bin",
         ["route-7-nt51928-14-standard-merge-13-selector-free-31-nt51928-dual-capacity-256k-512k|nt51928-standard-merge-gen-flash@nt51928-standard-merge-256k|nt51928-standard-merge-256k|standard-merge-for-nt51928-standard-merge-256k"] = "standard",

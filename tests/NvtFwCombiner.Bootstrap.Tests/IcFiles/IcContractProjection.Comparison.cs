@@ -11,7 +11,10 @@ using NvtFwCombiner.Profiles.IcFiles;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 internal sealed record IcContractProjectionComparisonResult(
-    ImmutableArray<PlanDifference> Differences, ImmutableArray<IcFileError> Blockers);
+    ImmutableArray<PlanDifference> Differences, ImmutableArray<IcFileError> Blockers)
+{
+    internal IcNamingConsumerCase? NamingConsumer { get; init; }
+}
 
 // Compares complete public values, including concrete discriminators and every
 // sequence element. Collection implementation types do not change a contract.
@@ -24,7 +27,8 @@ internal static class IcContractStructuralComparer
             return expected is null && actual is null ? null : Difference(path, expected, actual);
         }
         Type expectedType = expected.GetType();
-        if (expected is string || expectedType.IsPrimitive || expectedType.IsEnum || expected is decimal)
+        if (expected is string || expectedType.IsPrimitive || expectedType.IsEnum ||
+            expected is decimal or DateTime or DateTimeOffset or TimeSpan or Guid)
         {
             return expectedType == actual.GetType() && expected.Equals(actual) ? null : Difference(path, expected, actual);
         }
@@ -114,7 +118,10 @@ public sealed partial class IcRuleRouteComparisonTests
         FirmwareMapGeometry? expectedMemory =
             (existing.V2Details.Provenance.Context as MapBoundV2CompilationContext)?.ResolvedMap.ImageMap.Geometry;
         CompareProjected("MemoryGeometry", expectedMemory, projection.MemoryGeometry, differences);
-        return new IcContractProjectionComparisonResult([.. differences], projection.MissingFacts);
+        return new IcContractProjectionComparisonResult([.. differences], projection.MissingFacts)
+        {
+            NamingConsumer = new IcNamingConsumerCase(existing, selection, compiled),
+        };
     }
 
     private static void CompareProjected<T>(string path, T expected, IcFileResult<T> projected, List<PlanDifference> differences)
