@@ -141,7 +141,10 @@ internal static partial class IcFileTreeLoader
         return new IcFacts(path, Strings(document, "ic"), [.. Items(document, "sizes").Select(Hex)], topology,
             Items(document, "layouts").Select(layout => BindLayout(ExpandLayout(layout, documents), definitions))
                 .ToImmutableDictionary(static layout => layout.Id, StringComparer.Ordinal),
-            Items(document, "rules").Select(IcRuleBinder.Binding).ToImmutableDictionary(static binding => binding.Id, StringComparer.Ordinal));
+            Items(document, "rules").Select(IcRuleBinder.Binding).ToImmutableDictionary(static binding => binding.Id, StringComparer.Ordinal))
+        {
+            MetadataViews = ReadMetadataViews(document),
+        };
     }
 
     private static YamlMapping ExpandLayout(YamlNode node, ImmutableDictionary<string, YamlMapping> documents)
@@ -225,13 +228,18 @@ internal static partial class IcFileTreeLoader
                 [.. Items(node, "integrity").Select(IcRuleBinder.Integrity)],
                 [.. Items(node, "fields").Select(field => IcMetadataBinding.Locate(field, definitions))],
                 [.. (hasOrder ? [.. order.Select(id => checks[id])] : Items(node, "checks")).Select(Check)],
-                [.. Items(node, "banks").Select(bank => new IcBank(Text(bank, "id"), Hex(Required(bank, "start"))))],
+                [.. Items(node, "banks").Select(bank => new IcBank(Text(bank, "id"), Hex(Required(bank, "start"))) { RegionInstance = OptionalText(bank, "region-instance") })],
                 [.. Items(node, "bank-processing").Select(bank => new IcBankProcessing(Text(bank, "bank"), Text(bank, "rule"),
                     [.. Items(bank, "address-rebases").Select(rebase => new IcAddressRebase(
                         IcRuleBinder.Endpoint(Required(rebase, "stored-at")), Hex(Required(rebase, "image-base")),
                         Hex(Required(rebase, "local-base")), Boolean(Required(rebase, "restore"))))], OptionalText(bank, "finalize")))],
                 Optional(node, "recompute") is { } recompute ? new IcRecompute(Text(recompute, "rule"), Text(recompute, "run")) : null,
-                regionIssues, node.Mark);
+                regionIssues, node.Mark)
+            {
+                MetadataMembership = ReadMetadataMembership(node),
+                SourceEnvelope = IcSourceContracts.Envelope(node),
+                SourceChecks = IcSourceContracts.Checks(node),
+            };
     }
 
     private static IcCheck Check(YamlNode node)

@@ -17,11 +17,18 @@ internal static partial class IcMetadataProjector
         List<IcMetadataBindingProjection> bindings = [];
         List<IcMetadataSelectionProjection> selections = [];
         List<string> requiredStructures = [];
+        List<IcCommonFirmwareVersionProjection> formatted = [];
+        List<FirmwareAbFormatPolicy> policies = [];
         List<IcFileError> errors = [];
         HashSet<string> ids = new(StringComparer.Ordinal);
-        Dictionary<string, FirmwareMetadataStructureDefinition> definitions = new(StringComparer.Ordinal);
+        Dictionary<string, (string SourceId, FirmwareMetadataStructureDefinition Definition)> definitions = new(StringComparer.Ordinal);
         foreach (IcLocatedField field in layout.Fields)
         {
+            if (layout.MetadataMembership is { } membership && !membership.Contains(field.Id, StringComparer.Ordinal))
+            {
+                continue;
+            }
+
             if (!ids.Add(field.Id))
             {
                 errors.Add(new IcFileError(IcFileErrorCode.DuplicateId, field.Resolved.Declaration.Mark, field.Id));
@@ -36,49 +43,19 @@ internal static partial class IcMetadataProjector
             }
 
             IcMetadataProjection value = ((IcFileResult<IcMetadataProjection>.Success)result).Value;
-            // The loader admits globally unique definition ids and permits
-            // only placement overrides. Preserve that shared logical identity,
-            // which Domain A/B policy validation requires across artifacts.
-            foreach (FirmwareMetadataStructure structure in value.Structures)
-            {
-                string definitionId = structure.Definition.DefinitionId;
-                if (definitions.TryGetValue(definitionId, out FirmwareMetadataStructureDefinition? shared))
-                {
-                    if (shared.LengthBytes != structure.LengthBytes)
-                    {
-                        errors.Add(new IcFileError(IcFileErrorCode.InvalidField, field.Resolved.Declaration.Mark,
-                            "definition.length", field.Id));
-                        continue;
-                    }
-
-                    structures.Add(new FirmwareMetadataStructure(structure.StructureId, structure.ArtifactBindingId, shared, structure.Locator));
-                }
-                else
-                {
-                    definitions.Add(definitionId, structure.Definition);
-                    structures.Add(structure);
-                }
-            }
+            AddStructures(field, value.Structures, structures, definitions, errors);
 
             bindings.AddRange(value.Bindings);
             selections.AddRange(value.Selections);
             requiredStructures.AddRange(value.RequiredStructureIds);
+            formatted.AddRange(value.FormattedProjections);
+            policies.AddRange(value.FormatPolicies);
         }
 
-        foreach (FirmwareMetadataStructure structure in structures)
-        {
-            if (structure.Locator is FirmwareMetadataFieldSelectedLocator selected &&
-                !structures.Any(candidate => candidate.StructureId == selected.PrerequisiteStructureId &&
-                    candidate.Fields.Any(field => field.FieldId == selected.PrerequisiteFieldId &&
-                        field.Encoding == FirmwareMetadataEncoding.UnsignedInteger)))
-            {
-                errors.Add(new IcFileError(IcFileErrorCode.DanglingReference,
-                    layout.Fields.First(field => field.Id == structure.StructureId).Resolved.Declaration.Mark,
-                    selected.PrerequisiteStructureId, selected.PrerequisiteFieldId));
-            }
-        }
+        ValidateSelectedPrerequisites(layout, structures, errors);
 
         // Unknown integrity is retained as a blocker, never converted to none.
+        ValidateFormattedTargets(layout, structures, formatted, errors);
         errors.AddRange(layout.Integrity.Where(static integrity => integrity.Kind == "unknown")
             .Select(integrity => new IcFileError(IcFileErrorCode.MissingFact, layout.Mark,
                 $"integrity.{integrity.Id}", integrity.Reason)));
@@ -86,6 +63,8 @@ internal static partial class IcMetadataProjector
             [.. bindings], [.. selections], [.. errors])
         {
             RequiredStructureIds = [.. requiredStructures],
+            FormattedProjections = [.. formatted],
+            FormatPolicies = [.. policies],
         };
     }
 
@@ -107,6 +86,11 @@ internal static partial class IcMetadataProjector
             if (kind == "group")
             {
                 return LocatedGroup(layout, source);
+            }
+
+            if (kind == "projection")
+            {
+                return ProjectFormatted(source, id);
             }
 
             if (kind != "structure")
@@ -154,14 +138,10 @@ internal static partial class IcMetadataProjector
             throw Error(children[0], IcFileErrorCode.MissingFact, "group.domain-structure");
         }
 
-        foreach (YamlNode policy in source.List("format-policy"))
-        {
-            _ = Value(ProjectFormatPolicy(policy));
-            throw Error(policy, IcFileErrorCode.MissingFact, "format-policy.structure-bindings");
-        }
+        FirmwareAbFormatPolicy[] policies = [.. source.List("format-policy").Select(node => Value(ProjectFormatPolicy(node)))];
 
         source.Finish();
-        return new IcMetadataProjection([], [], [], []);
+        return new IcMetadataProjection([], [], [], []) { FormatPolicies = [.. policies] };
     }
 
     private static IcFileResult<T> Attempt<T>(YamlNode source, Func<T> project)
@@ -261,6 +241,10 @@ internal sealed record IcMetadataProjection(
     internal bool IsComplete => Errors.IsEmpty;
 
     internal ImmutableArray<string> RequiredStructureIds { get; init; } = [];
+
+    internal ImmutableArray<IcCommonFirmwareVersionProjection> FormattedProjections { get; init; } = [];
+
+    internal ImmutableArray<FirmwareAbFormatPolicy> FormatPolicies { get; init; } = [];
 }
 
 internal sealed record IcMetadataBindingProjection(

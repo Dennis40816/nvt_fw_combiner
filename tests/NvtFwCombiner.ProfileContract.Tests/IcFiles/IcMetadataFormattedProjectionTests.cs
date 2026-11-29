@@ -1,0 +1,60 @@
+// Copyright (c) 2026 MSP/FW3. All rights reserved.
+
+using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.IcFiles;
+
+namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
+
+/// <summary>Checks typed formatter targets without interpreting or decoding firmware bytes.</summary>
+public sealed class IcMetadataFormattedProjectionTests
+{
+    private const string Declaration = """
+        id: "version"
+        kind: "projection"
+        required: false
+        decoder: "common-fw-version"
+        target: "common-firmware-version"
+        from-fields: ["meta.value", "minor.value", "additional.value"]
+        """;
+
+    /// <summary>The three target roles retain exact typed field references.</summary>
+    [Fact]
+    public void CommonVersionProjectionHasTypedMajorMinorAndAdditionalTargets()
+    {
+        IcLocatedField field = IcMetadataTestFactory.Field(Declaration);
+
+        IcMetadataProjection projection = IcFileAssertions.Success(IcMetadataProjector.ProjectField(IcMetadataTestFactory.Layout(field), field));
+
+        IcCommonFirmwareVersionProjection formatted = Assert.Single(projection.FormattedProjections);
+        Assert.Equal("version", formatted.Id);
+        Assert.Equal(new IcMetadataFieldTarget("meta", new FirmwareMetadataReferenceTarget(FirmwareMetadataReferenceTargetKind.Field, "value")), formatted.Major);
+        Assert.Equal("minor", formatted.Minor.StructureId);
+        Assert.Equal("additional", formatted.Additional.StructureId);
+        Assert.Empty(projection.Structures);
+    }
+
+    /// <summary>Unsupported targets, incomplete component lists and unread keys cannot admit.</summary>
+    [Theory]
+    [InlineData("common-firmware-version", "unowned", IcFileErrorCode.InvalidField)]
+    [InlineData("from-fields: [\"meta.value\", \"minor.value\", \"additional.value\"]", "from-fields: []", IcFileErrorCode.InvalidField)]
+    [InlineData("target:", "unused: true\ntarget:", IcFileErrorCode.UnknownField)]
+    public void InvalidFormatterContractFailsClosed(string before, string after, object expectedCode)
+    {
+        IcLocatedField field = IcMetadataTestFactory.Field(Declaration.Replace(before, after, StringComparison.Ordinal));
+
+        _ = IcFileAssertions.Failure(IcMetadataProjector.ProjectField(IcMetadataTestFactory.Layout(field), field), (IcFileErrorCode)expectedCode);
+    }
+
+    /// <summary>Typed references are checked against actual projected structures and fields.</summary>
+    [Fact]
+    public void MissingFormatterDependencyRemainsATypedBlocker()
+    {
+        IcLocatedField field = IcMetadataTestFactory.Field(Declaration);
+
+        IcMetadataProjection projection = IcMetadataProjector.Project(IcMetadataTestFactory.Layout(field));
+
+        Assert.False(projection.IsComplete);
+        Assert.All(projection.Errors, static error => Assert.Equal(IcFileErrorCode.DanglingReference, error.Code));
+        Assert.Equal(3, projection.Errors.Length);
+    }
+}

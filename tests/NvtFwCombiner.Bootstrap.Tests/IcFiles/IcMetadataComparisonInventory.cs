@@ -46,8 +46,6 @@ internal static partial class IcMetadataComparisonInventory
             ic/nt51925.yaml|nt51925-ctrlram-fw200-cascade-full-flash-256k-general-replace|nt51925-ctrlram-replace-candidate/families/nt51925-ctrlram-replace.json|nt51925-ctrlram-fw200-cascade-full-flash-256k|0
             ic/nt51925.yaml|nt51925-ctrlram-fw200-single-full-flash-256k-general-replace|nt51925-ctrlram-replace-candidate/families/nt51925-ctrlram-replace.json|nt51925-ctrlram-fw200-single-full-flash-256k|0
             ic/nt51926.yaml|nt51926-standard-merge-256k|nt51923-standard-merge/families/nt51923-nt51926.json|nt51926-standard-merge-256k|3
-            ic/nt51926.yaml|nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade|nt51926-ctrlram-replace-candidate/families/nt51926-ctrlram-replace.json|nt51926-ctrlram-fw141-tp-work-240k|4
-            ic/nt51926.yaml|nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count2-nt51926-ctrlram-replace-fw141-cascade|nt51926-ctrlram-replace-candidate/families/nt51926-ctrlram-replace.json|nt51926-ctrlram-fw141-full-flash-256k|4
             ic/nt51926.yaml|nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade|nt51926-ctrlram-replace-candidate/families/nt51926-ctrlram-replace.json|nt51926-ctrlram-fw141-tp-work-240k|4
             ic/nt51926.yaml|nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade|nt51926-ctrlram-replace-candidate/families/nt51926-ctrlram-replace.json|nt51926-ctrlram-fw141-full-flash-256k|4
             ic/nt51926.yaml|nt51926-ctrlram-fw141-tp-work-240k-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single|nt51926-ctrlram-replace-candidate/families/nt51926-ctrlram-replace.json|nt51926-ctrlram-fw141-tp-work-240k|4
@@ -57,7 +55,6 @@ internal static partial class IcMetadataComparisonInventory
             ic/nt51926.yaml|nt51926-ctrlram-fw200-tp-work-240k-ic-count1|nt51926-ctrlram-replace-candidate/families/nt51926-ctrlram-replace.json|nt51926-ctrlram-fw200-tp-work-240k|4
             ic/nt51926.yaml|nt51926-ctrlram-fw200-full-flash-256k-ctrlram-replace-ic-count1|nt51926-ctrlram-replace-candidate/families/nt51926-ctrlram-replace.json|nt51926-ctrlram-fw200-full-flash-256k|4
             ic/nt51926.yaml|nt51926-general-replace-full-flash-256k|nt51926-ctrlram-replace-candidate/families/nt51926-ctrlram-replace.json|nt51926-general-replace-full-flash-256k|5
-            ic/nt51926.yaml|nt51926-ctrlram-fw141-full-flash-256k-general-replace-ic-count2-nt51926-ctrlram-replace-fw141-cascade|nt51926-ctrlram-replace-candidate/families/nt51926-ctrlram-replace.json|nt51926-ctrlram-fw141-full-flash-256k|4
             ic/nt51926.yaml|nt51926-ctrlram-fw141-full-flash-256k-general-replace-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade|nt51926-ctrlram-replace-candidate/families/nt51926-ctrlram-replace.json|nt51926-ctrlram-fw141-full-flash-256k|4
             ic/nt51926.yaml|nt51926-ctrlram-fw141-full-flash-256k-general-replace-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single|nt51926-ctrlram-replace-candidate/families/nt51926-ctrlram-replace.json|nt51926-ctrlram-fw141-full-flash-256k|4
             ic/nt51926.yaml|nt51926-ctrlram-fw200-full-flash-256k-general-replace-ic-count2|nt51926-ctrlram-replace-candidate/families/nt51926-ctrlram-replace.json|nt51926-ctrlram-fw200-full-flash-256k|4
@@ -99,12 +96,12 @@ internal static partial class IcMetadataComparisonInventory
             ic/nt51929.yaml|nt51932-standard-merge-256k|nt51929-standard-merge/families/nt51929-nt51932.json|nt51932-standard-merge-256k|3
             ic/nt51929.yaml|nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace|nt51932-ctrlram-replace-candidate/families/nt51932-ctrlram-replace.json|nt51932-ctrlram-fw1x-single-full-flash|9
             ic/nt51929.yaml|nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2|nt51932-ctrlram-replace-candidate/families/nt51932-ctrlram-replace.json|nt51932-ctrlram-fw200-cascade-full-flash|9
-            ic/nt51929.yaml|nt51929-ab-merge-512k-ab-replace-ic-count1|nt51919-nt51929-nt51932-ab-merge/families/nt51919-nt51929-nt51932-ab-merge.json|nt51929-ab-merge-512k|7
-            ic/nt51929.yaml|nt51919-ab-merge-512k-ab-replace-ic-count1|nt51919-nt51929-nt51932-ab-merge/families/nt51919-nt51929-nt51932-ab-merge.json|nt51919-ab-merge-512k|7
-            ic/nt51929.yaml|nt51919-ab-merge-512k-ab-replace-ic-count2|nt51919-nt51929-nt51932-ab-merge/families/nt51919-nt51929-nt51932-ab-merge.json|nt51919-ab-merge-512k|7
-            ic/nt51929.yaml|nt51929-ab-merge-512k-ab-replace-ic-count2|nt51919-nt51929-nt51932-ab-merge/families/nt51919-nt51929-nt51932-ab-merge.json|nt51929-ab-merge-512k|7
-            ic/nt51929.yaml|nt51932-ab-merge-512k-ab-replace-ic-count1|nt51919-nt51929-nt51932-ab-merge/families/nt51919-nt51929-nt51932-ab-merge.json|nt51932-ab-merge-512k|7
-            ic/nt51929.yaml|nt51932-ab-merge-512k-ab-replace-ic-count2|nt51919-nt51929-nt51932-ab-merge/families/nt51919-nt51929-nt51932-ab-merge.json|nt51932-ab-merge-512k|7
+            ic/nt51929.yaml|nt51929-ab-merge-512k-ab-replace-ic-count1|nt51919-nt51929-nt51932-ab-merge/families/nt51919-nt51929-nt51932-ab-merge.json|nt51929-ab-merge-512k|16
+            ic/nt51929.yaml|nt51919-ab-merge-512k-ab-replace-ic-count1|nt51919-nt51929-nt51932-ab-merge/families/nt51919-nt51929-nt51932-ab-merge.json|nt51919-ab-merge-512k|16
+            ic/nt51929.yaml|nt51919-ab-merge-512k-ab-replace-ic-count2|nt51919-nt51929-nt51932-ab-merge/families/nt51919-nt51929-nt51932-ab-merge.json|nt51919-ab-merge-512k|16
+            ic/nt51929.yaml|nt51929-ab-merge-512k-ab-replace-ic-count2|nt51919-nt51929-nt51932-ab-merge/families/nt51919-nt51929-nt51932-ab-merge.json|nt51929-ab-merge-512k|16
+            ic/nt51929.yaml|nt51932-ab-merge-512k-ab-replace-ic-count1|nt51919-nt51929-nt51932-ab-merge/families/nt51919-nt51929-nt51932-ab-merge.json|nt51932-ab-merge-512k|16
+            ic/nt51929.yaml|nt51932-ab-merge-512k-ab-replace-ic-count2|nt51919-nt51929-nt51932-ab-merge/families/nt51919-nt51929-nt51932-ab-merge.json|nt51932-ab-merge-512k|16
             ic/nt51929.yaml|nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count3|nt51929-ctrlram-replace-candidate/families/nt51929-ctrlram-replace.json|nt51929-ctrlram-fw1x-cascade-full-flash|8
             ic/nt51929.yaml|nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count4|nt51929-ctrlram-replace-candidate/families/nt51929-ctrlram-replace.json|nt51929-ctrlram-fw1x-cascade-full-flash|8
             ic/nt51929.yaml|nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count5|nt51929-ctrlram-replace-candidate/families/nt51929-ctrlram-replace.json|nt51929-ctrlram-fw1x-cascade-full-flash|8
@@ -207,6 +204,7 @@ internal static partial class IcMetadataComparisonInventory
             13 => Expected13(),
             14 => Expected14(),
             15 => Expected15(),
+            16 => Expected16(),
             _ => throw new ArgumentOutOfRangeException(nameof(key)),
         };
     }

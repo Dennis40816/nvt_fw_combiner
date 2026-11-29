@@ -94,12 +94,12 @@ public sealed class IcMetadataCertifiedDecodeTests(ITestOutputHelper output)
         Assert.Equal(Values(baseline), Values(candidate));
         Assert.Equal(Relations(baseline), Relations(candidate));
         Assert.False(projected.IsComplete);
-        output.WriteLine("INCOMPLETE: two certified A/B backups compare; primary/SVN locators and format variants remain blocked.");
+        output.WriteLine("INCOMPLETE: two certified A/B backups compare; unknown integrity remains blocked.");
     }
 
-    /// <summary>A certified Type-AB family input does not invent missing allowed regions in IC placements.</summary>
+    /// <summary>Certified Type-AB structures decode identically after declared allowed regions are supplied.</summary>
     [Fact]
-    public void CertifiedTypeAbInputCannotSupplyMissingPlacementFacts()
+    public void CertifiedTypeAbInputDecodesEqualMetadataAfterDeclaredPlacementFacts()
     {
         const string caseId = "nt51929-ab-t05-d06";
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase("ab-merge", caseId);
@@ -115,10 +115,13 @@ public sealed class IcMetadataCertifiedDecodeTests(ITestOutputHelper output)
 
         Assert.Equal(4, baseline.Results.Count);
         Assert.All(baseline.Results, static result => Assert.Equal(MetadataInspectionState.Value, result.State));
-        Assert.Empty(projected.Structures);
+        MetadataInspectionSnapshot candidate = Inspect(map, "NT51929", [.. projected.Structures], inputs, "ab-merge", topology);
+        Assert.All(candidate.Results, static result => Assert.Equal(MetadataInspectionState.Value, result.State));
+        Assert.Equal(Values(baseline), Values(candidate));
+        Assert.Equal(Relations(baseline), Relations(candidate));
         Assert.Contains(projected.Errors, static error => error.Code == IcFileErrorCode.MissingField && error.Subject == "at.within");
         Assert.False(projected.IsComplete);
-        output.WriteLine("BLOCKED: certified product structures decode, but IC placements lack allowed regions. No candidate decode parity is claimed.");
+        output.WriteLine("INCOMPLETE: certified Type-AB structures compare; version-info formatted targets and unknown integrity remain blocked.");
     }
 
     private static FirmwareArtifactPayload[] ReadInputs(JsonElement goldenCase, string caseId)

@@ -1,6 +1,111 @@
 # IC file import: local admission and evidence
 
-## Current state (review corrections, 2026-11-30)
+## Current state (unregistered profile removed, 2026-11-30)
+
+- Base: trunk `1.3.0` at `a7fe7d89b`. The delivery holds the IC data of the
+  rule comparison work, the corrections below and the bank region instances.
+  No C#, loader switch or built-in JSON is changed.
+- Bank region instances: the banks of NT51950 and NT51951 that relocate B name
+  `a-tp-placement` and `b-tp-placement`, the owners that the built-in family
+  maps use. The relocation transform of the NT51950 and NT51951 AB Merge plans
+  names both instances as its addend source, and every AB Merge plan requires an
+  addend source. The addend values are unchanged. A bank without
+  `region-instance` is named by its own `id`. The checker resolves both names,
+  requires the bank start difference to equal the addend, and compares the named
+  instances with the built-in family map.
+- The IC files do not carry `nt51926-ctrlram-replace-fw141-cascade`. The package
+  trust index never registers this profile, so no product run can select it
+  (decision 269, R61 evaluation). Its two bindings and the General Replace binding
+  that used its tool invocation matched the same conditions as the
+  `fw141-runtime-cascade` bindings. The three bindings, their three layouts, plan,
+  naming, invocation and the facts that only they used are gone. The built-in
+  profile, the tests and the Golden case that use it as a reference are unchanged.
+- Only that profile declares `stagedSourceBindings`, so the `staged-sources`
+  property is gone too. The checker refuses a bound built-in stage that has one.
+- The checker refuses a binding or a naming reference that uses a built-in profile
+  without a registration in the package trust index. ADR 0072 keeps
+  `nt51950-ab-merge-desay` and `nt51951-ab-merge-desay` as unpublished candidates,
+  so a pinned list admits those two.
+- The NT51926 DP single candidate of General Replace admits its DP region only,
+  as ADR 0020 and the built-in access rules state. The checker compares the
+  admitted regions, the region range and the naming template of a General Replace
+  binding that has a built-in profile with the same ID. The other General
+  Replace bindings have no such profile and keep their earlier declaration.
+- Owner search/disposition: `reuse` the postbuild catalog and its DiffDLM policies,
+  built-in profile stages/views and version-bound family maps; `extend-owner`
+  `check_ic_files.py` and its pytest. AB arguments exist only in
+  `ExternalCombinerInvocationCatalog.cs`; the small
+  `scripts/ic_files_ab_invocations.json` pins them with that provenance,
+  and pytest compares the complete argument contracts with the C# source text.
+- Inventory: nine IC files (eleven IC identities), 60 YAML documents, 169 layouts,
+  172 rule/layout pairs, 169 fact sets, 94 canonical routes, 38 expected IDs,
+  132 inventory rows and 18 shared tool parameters. There are 52 invocations
+  (51 legacy, one footer) and 168 command instances. Cascade pins are
+  **58 command IDs / 94 instances / 43 NF blocks / 41 layouts**.
+- Each legacy invocation must match one complete ordered catalog command list
+  for its declared processor owner, including family, mode and CRC. Every block
+  is compared for complete source/target geometry and order. Only the catalog's
+  active-record DiffDLM expansion is normalized. No block reference may hide an
+  offset/length. Every block endpoint uses its referenced region's address space;
+  NF follows the existing normal/VN/Diff convention through 25 explicit
+  `output-image` operation slices, with unchanged expanded ranges.
+- Same-ID profile bindings compare complete non-footer stage sets (84 bindings /
+  102 pairs). Stage ranges also cover reused same-ID stages in local, bank and
+  General layouts: 51 distinct invocations / 32 stage IDs. Read/write comparisons
+  use version-bound built-in map geometry, with cascade payload writes narrowed
+  by declared IC Count and Backup checked separately against the catalog policy.
+  The 48 bindings without a same-ID profile still lack full binding equivalence;
+  reused stage checks do not turn them into complete profile comparisons.
+- Removed 67 unused `diffdlm-input` layout selections and 17 unused `reference`
+  selections, plus 26 selections of two unused `dp-input` records without sizes
+  lists: six backing input records and three now-unselected fact sets.
+  Fifteen live fact sets formerly named `pre-diff-check` retain their used slices
+  under `active-diff-write` names. No unused extent/private slice remains.
+  Shared records count as used only through a consuming selecting layout;
+  unselected fact sets and private records fail validation. At that step all 172
+  layout projections retained complete invocation geometry and all 197 resolved route
+  selections compare equal after removing only the dead inputs and allowing
+  the authorized NT51951 document capacity addition. No DP input sizes changed.
+- IC document sizes must equal the set of fixed layout sizes in both directions.
+  NT51951 now includes `0x40000`. Any declared input `sizes` list on a same-ID
+  built-in exact-capacity route must equal that layout capacity. Absence of a
+  list does not assert an exact source envelope; host policy remains required.
+- YAML lock SHA-256:
+  `d0c57908bee7b84faa429b2b85702c1f998f7b73a98281aeacb720787f2f1b12`.
+  This lock covers the 60 YAML sources; the AB reference JSON is independently
+  pinned by its C# provenance test.
+- Verification: formatter and `--check`, both checker modes and the two complete
+  pytest modules pass (208 tests). Measured checker times: normal 3.91 s,
+  fallback 3.15 s. No executed firmware parity is claimed.
+
+Known migration limits (loader-switch blockers):
+
+1. `catalog.json` `diffDlmPolicies` and host policy remain the only owners of
+   active source length and the uniform record check until the follow-up change
+   declares them. The loader switch must not remove either owner before that.
+   The separate `nfc-env-dlm` lane owns schema/loader/compiler source envelopes
+   and DiffDLM source checks; this delivery does not implement them.
+2. NT51950 and NT51951 256K Standard Merge layouts declare exact length only.
+   The built-in `sourceEnvelopeBinding` permits nonstandard source length with
+   a warning, and is not expressed here yet. The loader switch must not replace
+   that behavior before it is declared. The same restriction applies to the
+   nonstandard reference base of NT51950 CtrlRAM cascade.
+3. The non-Desay `dp-ab-input` of NT51950 and NT51951 declares a minimum length
+   only. The built-in slot requires the exact capacity. The loader switch must
+   not remove that check before the IC files declare it.
+4. The other General Replace plan admits the whole `flash-image`. Region access
+   and the processor requirement stay with the host policy. The loader switch
+   must not remove either owner before the IC files declare them.
+
+Not compared by the checker: the target space and target view of a processor
+stage, the `overlap` value of an integrity step, the tool binding of an
+invocation, and the `tp-b-work-length` extent. The current values match the
+built-in files. The route comparison with the built-in plans covers them in the
+follow-up loader work.
+
+All checkpoint text below is historical, superseded by this Current state section where it differs.
+
+## Historical state (review corrections, 2026-11-30)
 
 This section supersedes the admission and checkpoint text below where they differ.
 

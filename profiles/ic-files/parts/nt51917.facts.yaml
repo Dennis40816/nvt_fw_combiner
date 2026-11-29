@@ -1941,8 +1941,8 @@ fact-sets:
                 field: "jira-high"
             uses: ["validation", "output-naming", "display", "version"]
       -
-        id: "nt51927-type927-tp-flash-header"
-        definition: "nt51927-type927-tp-flash-header"
+        id: "nt51927-927-tp-flash-header"
+        definition: "nt51927-927-tp-flash-header"
         at:
           space: "tp-input"
           region: "tp-code"

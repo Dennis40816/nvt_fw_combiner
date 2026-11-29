@@ -84,6 +84,117 @@
         "additionalProperties": false
       },
       "description": "Explicit historical source identities in this document. Resolve previous-id to current-id. No implicit aliases, counters or content hashes define a current identity."
+    },
+    "metadata-views": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "family": {
+                "type": "string",
+                "minLength": 1
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "content-hash": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "family",
+              "version",
+              "content-hash"
+            ],
+            "additionalProperties": false
+          },
+          "map": {
+            "type": "string",
+            "minLength": 1
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "capacity": {
+            "type": "string",
+            "pattern": "^0x[0-9A-Fa-f]+$"
+          },
+          "bindings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "structure": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "targets": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/targetRef"
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                "evidence-refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "id",
+                "structure",
+                "targets",
+                "evidence-refs"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "evidence-refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "map",
+          "members",
+          "capacity",
+          "bindings",
+          "evidence-refs"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [
@@ -627,6 +738,10 @@
               "start": {
                 "type": "string",
                 "pattern": "^0x[0-9A-Fa-f]+$"
+              },
+              "region-instance": {
+                "type": "string",
+                "minLength": 1
               }
             },
             "required": [
@@ -724,6 +839,135 @@
           "items": {
             "$ref": "#/$defs/include"
           }
+        },
+        "metadata-membership": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "source-envelope": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "merge",
+                "reference"
+              ]
+            },
+            "input": {
+              "type": "string",
+              "minLength": 1
+            },
+            "template-map": {
+              "type": "string",
+              "minLength": 1
+            },
+            "root-region": {
+              "type": "string",
+              "minLength": 1
+            },
+            "when-absent": {
+              "enum": [
+                "reject",
+                "resolved-map"
+              ]
+            },
+            "expected-lengths": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^0x[0-9A-Fa-f]+$"
+              },
+              "minItems": 1,
+              "maxItems": 8,
+              "uniqueItems": true
+            },
+            "coverage": {
+              "const": "declared-ranges"
+            },
+            "warning-code": {
+              "enum": [
+                "DP_NONSTANDARD_SIZE_WARNING"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "input",
+            "template-map",
+            "root-region",
+            "when-absent",
+            "expected-lengths",
+            "coverage",
+            "warning-code"
+          ]
+        },
+        "source-checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "input": {
+                "type": "string",
+                "minLength": 1
+              },
+              "target-region": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minimum-length": {
+                "type": "string",
+                "pattern": "^0x[0-9A-Fa-f]+$"
+              },
+              "nonuniform-ranges": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "space": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "start": {
+                      "type": "string",
+                      "pattern": "^0x[0-9A-Fa-f]+$"
+                    },
+                    "end": {
+                      "type": "string",
+                      "pattern": "^0x[0-9A-Fa-f]+$"
+                    }
+                  },
+                  "required": [
+                    "space",
+                    "start",
+                    "end"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1
+              },
+              "length-issue-code": {
+                "const": "input.address-space.length-mismatch"
+              },
+              "uniform-issue-code": {
+                "const": "ctrlram.diffdlm.placeholder"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "input",
+              "target-region",
+              "minimum-length",
+              "nonuniform-ranges",
+              "length-issue-code",
+              "uniform-issue-code"
+            ]
+          },
+          "minItems": 1
         }
       },
       "required": [
@@ -792,6 +1036,10 @@
             ],
             "additionalProperties": false
           }
+        },
+        "definition-id": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
@@ -805,7 +1053,61 @@
     "locator": {
       "oneOf": [
         {
-          "$ref": "#/$defs/endpoint"
+          "type": "object",
+          "properties": {
+            "space": {
+              "type": "string",
+              "minLength": 1
+            },
+            "start": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "end": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "within": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "space",
+            "start",
+            "end"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "space": {
+              "type": "string",
+              "minLength": 1
+            },
+            "region": {
+              "type": "string",
+              "minLength": 1
+            },
+            "offset": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "length": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "within": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "space",
+            "region"
+          ],
+          "additionalProperties": false
         },
         {
           "type": "object",

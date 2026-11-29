@@ -38,7 +38,7 @@ public sealed class IcMetadataProjectionComparisonTests(ITestOutputHelper output
 
         string[] measured = Measure(layout, family.GetStructuresForMap(mapId));
 
-        output.WriteLine($"{file}/{layoutId} | {(measured.Length == 0 ? "EQUAL" : "INCOMPLETE")} | {familyPath}/{mapId}");
+        output.WriteLine($"{file}/{layoutId} | {(IsMetadataEqual(measured) ? "EQUAL" : "INCOMPLETE")} | {familyPath}/{mapId}");
         output.WriteLine(string.Join(Environment.NewLine, measured));
         Assert.Equal(IcMetadataComparisonInventory.Expected(pins), measured);
     }
@@ -52,7 +52,7 @@ public sealed class IcMetadataProjectionComparisonTests(ITestOutputHelper output
             .Where(static id => id != "logical-output").Select(id => (pair.Key, id)))];
         (string File, string Layout)[] paired = [.. IcMetadataComparisonInventory.Rows().Select(static row => (row.File, row.Layout)).Distinct()];
 
-        Assert.Equal(163, declared.Length);
+        Assert.Equal(160, declared.Length);
         Assert.Equal(declared.OrderBy(static row => row.File, StringComparer.Ordinal).ThenBy(static row => row.Layout, StringComparer.Ordinal),
             paired.OrderBy(static row => row.File, StringComparer.Ordinal).ThenBy(static row => row.Layout, StringComparer.Ordinal));
     }
@@ -71,6 +71,21 @@ public sealed class IcMetadataProjectionComparisonTests(ITestOutputHelper output
 
         Assert.NotEqual(complete, removed);
         Assert.Contains("Structures[dpcmi]: <absent> != <present>", removed);
+    }
+
+    /// <summary>Counts exact metadata equality while retaining unknown integrity as a separate blocker.</summary>
+    [Fact]
+    public void MetadataEqualRowsRetainOnlyTheUnknownIntegrityBlocker()
+    {
+        int count = IcMetadataComparisonInventory.Rows().Count(row => IsMetadataEqual(Measure(
+            fixture.Catalog.Ics[row.File].Layouts[row.Layout], fixture.Families[row.Family].GetStructuresForMap(row.Map))));
+
+        Assert.Equal(142, count);
+    }
+
+    private static bool IsMetadataEqual(string[] differences)
+    {
+        return differences.All(static difference => difference == "Error[integrity.header-crc]: MissingFact:integrity.header-crc");
     }
 
     internal static FirmwareFamilyResolutionDefinition LoadFamily(string relativePath)

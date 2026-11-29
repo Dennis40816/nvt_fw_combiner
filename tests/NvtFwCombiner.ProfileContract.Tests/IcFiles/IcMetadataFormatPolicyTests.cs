@@ -47,19 +47,29 @@ public sealed class IcMetadataFormatPolicyTests
         Assert.Equal(("IC", "common", "map"), (variant.MemberId, variant.FormatId, variant.MapId));
     }
 
-    /// <summary>The built-in IC policy has no variants and cannot equal the product policy.</summary>
+    /// <summary>The declared six product variants survive source-schema and typed-policy projection.</summary>
     [Fact]
-    public void BuiltInMissingVariantsIsPinnedAsABlocker()
+    public void BuiltInPolicyRetainsAllSixDeclaredVariants()
     {
         IcFileSource source = Assert.Single(IcFileTreeLoaderTests.Snapshot(),
             static source => source.Path == "definitions/field-nt51950-partial-family-ab-event-buffer.yaml");
         YamlMapping declaration = (YamlMapping)IcDocument.WithSource(IcFileAssertions.Success(RestrictedYamlReader.Read(source.Text)), source.Path);
         YamlNode policy = Assert.Single(IcDocument.Items(declaration, "format-policy"));
 
-        IcFileError error = IcFileAssertions.Failure(IcMetadataProjector.ProjectFormatPolicy(policy), IcFileErrorCode.MissingField);
+        FirmwareAbFormatPolicy projected = IcFileAssertions.Success(IcMetadataProjector.ProjectFormatPolicy(policy));
+
+        Assert.Equal(6, projected.Variants.Count);
+    }
+
+    /// <summary>Missing explicit variants remain a located typed failure.</summary>
+    [Fact]
+    public void MissingVariantsRemainATypedBlocker()
+    {
+        string text = Policy[..Policy.IndexOf("variants:", StringComparison.Ordinal)];
+
+        IcFileError error = IcFileAssertions.Failure(IcMetadataProjector.ProjectFormatPolicy(IcMetadataTestFactory.Parse(text)), IcFileErrorCode.MissingField);
 
         Assert.Equal("variants", error.Subject);
-        Assert.Equal(source.Path, error.SourcePath);
     }
 
     /// <summary>A future policy extension cannot silently bypass the strict consumer.</summary>

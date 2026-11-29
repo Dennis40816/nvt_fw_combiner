@@ -51,7 +51,10 @@ internal static partial class IcMetadataProjector
         string? within, YamlNode node)
     {
         string region = within ?? throw Error(node, IcFileErrorCode.MissingField, "at.within");
-        return new FirmwareAbsoluteRangeLocator(new FirmwareAddressedRange(RegionSpace(layout, region, node), endpoint.Range), region);
+        string physicalSpace = RegionSpace(layout, region, node);
+        return layout.Regions[region].Range.Contains(endpoint.Range)
+            ? new FirmwareAbsoluteRangeLocator(new FirmwareAddressedRange(physicalSpace, endpoint.Range), region)
+            : throw Error(node, IcFileErrorCode.RegionOutsideParent, "at.within");
     }
 
     private static string RegionSpace(IcLayout layout, string id, YamlNode node)

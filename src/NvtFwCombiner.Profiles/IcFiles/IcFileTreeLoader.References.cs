@@ -13,6 +13,11 @@ internal static partial class IcFileTreeLoader
         ImmutableDictionary<string, IcRule> rules, ImmutableDictionary<string, IcInvocation> invocations)
     {
         ImmutableDictionary<string, YamlNode> layouts = Index(Items(document, "layouts"));
+        foreach (IcLayout layout in ic.Layouts.Values)
+        {
+            IcSourceContracts.Validate(layout);
+        }
+
         foreach (IcRuleBinding binding in ic.Bindings.Values)
         {
             YamlNode bindingNode = Find(Index(Items(document, "rules")), binding.Id, document);
@@ -30,6 +35,7 @@ internal static partial class IcFileTreeLoader
                 IcNaming naming = Find(rule.Naming, link.NamingId, bindingNode);
                 YamlNode rawLayout = ExpandLayout(Find(layouts, link.LayoutId, bindingNode), documents);
                 CheckPlanLinks(ic, layout, plan, bindingNode, rules, invocations);
+                IcSourceContracts.ValidatePlan(layout, plan);
                 ImmutableDictionary<string, YamlNode> fields = layout.Fields.ToImmutableDictionary(
                     static field => field.Id, static field => (YamlNode)field.Resolved.Declaration, StringComparer.Ordinal);
                 // Structure C's script currently checks metadata references only.
@@ -94,6 +100,8 @@ internal static partial class IcFileTreeLoader
                 foreach (IcBank bank in layout.Banks)
                 {
                     Require(layout.Regions.TryGetValue(bank.Id, out IcRegion? region) && region.Range.Start == bank.Start, rawLayout, bank.Id);
+                    Require(layout.Banks.Count(other => other.InstanceId == bank.InstanceId) == 1 &&
+                        (bank.RegionInstance is null || !layout.Regions.ContainsKey(bank.RegionInstance)), rawLayout, bank.InstanceId);
                 }
             }
         }

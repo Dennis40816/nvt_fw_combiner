@@ -33,6 +33,7 @@ internal sealed record IcRuleCompileRequest(
 // status and no fabricated V2 bundle provenance or source identity/hash.
 internal sealed record IcCompiledRulePlan(CompositionPlan Plan, IcNaming Naming)
 {
+    internal SourceEnvelopeExtent? SourceEnvelope { get; init; }
     internal ImmutableArray<CompiledValidationRequirement> Validations { get; init; } = [];
     internal ImmutableArray<FirmwareArtifactPayload> CapturedReferences { get; init; } = [];
     internal ImmutableDictionary<string, ImmutableArray<CompiledValidationRequirement>> BankValidations { get; init; } = [];
@@ -63,6 +64,7 @@ internal static partial class IcRuleCompiler
             return new IcFileResult<IcCompiledRulePlan>.Success(new IcCompiledRulePlan(plan, selection.Naming)
             {
                 Validations = [.. state.Validations],
+                SourceEnvelope = state.Envelope,
             });
         }
         catch (IcBindingException error)
@@ -96,6 +98,7 @@ internal static partial class IcRuleCompiler
 
         internal void Initialize()
         {
+            AdmitSourceContracts();
             _ = Value(IcFileIdIndex.Create(request.Inputs.Select(input => new IdDeclaration("binding", input.BindingId, selection.Plan.Mark))));
             foreach (IcResolvedInput input in request.Inputs)
             {
@@ -108,7 +111,11 @@ internal static partial class IcRuleCompiler
                 Spaces.Add(input.BindingId, V2RuleInputGeometry.CreateRuleInputAddressSpace(
                     declaration, input.BindingId, input.Length, selection.Plan.Mark,
                     isCloneSource: selection.Plan.Initial.Kind == IcInitialKind.Clone &&
-                        StringComparer.Ordinal.Equals(selection.Plan.Initial.Input, input.SlotId)));
+                        StringComparer.Ordinal.Equals(selection.Plan.Initial.Input, input.SlotId),
+                    envelope: Envelope is { } envelope &&
+                        input.SlotId == envelope.SourceSlotId ? envelope : null,
+                    isExactCapacity: selection.Layout.SourceEnvelope is { Reference: false } declaredEnvelope &&
+                        input.SlotId == declaredEnvelope.Binding.SourceSlotId && input.Length == selection.Layout.Size.Length));
             }
 
             foreach (string slot in selection.Plan.UsesInputs)
@@ -123,6 +130,7 @@ internal static partial class IcRuleCompiler
             }
 
             AddInitialization(CompositionAddressSpaceIds.OutputImage, selection.Plan.Initial);
+            LowerSourceChecks();
         }
 
         internal void Append(ImmutableArray<IcStep> steps)
@@ -208,6 +216,10 @@ internal static partial class IcRuleCompiler
         private void AddInitialization(string targetSpace, IcInitial initial, long? capacity = null)
         {
             long length = capacity ?? ResolveExtent(initial.Length ?? selection.Layout.Size);
+            if (targetSpace == CompositionAddressSpaceIds.OutputImage && Envelope is { } envelope)
+            {
+                length = envelope.ActualOutputLength;
+            }
             IcResolvedInput? source = initial.Input is { } slot
                 ? request.Inputs.FirstOrDefault(input => input.SlotId == slot) : null;
             if (initial.Kind == IcInitialKind.Clone && source is null)
@@ -264,10 +276,13 @@ internal static partial class IcRuleCompiler
                 ? Input(addressed.Space).BindingId
                 : Spaces.TryGetValue(addressed.Space, out AddressSpace? declared) && declared.Mutability == AddressSpaceMutability.Mutable
                     ? addressed.Space : throw Error(IcFileErrorCode.DanglingReference, addressed.Space);
-            return endpoint is IcEndpoint.Region { Offset: 0, Length: null } reference && reference.RegionId == selection.Plan.Initial.Root &&
+            IcAddressedRange resolved = endpoint is IcEndpoint.Region { Offset: 0, Length: null } reference && reference.RegionId == selection.Plan.Initial.Root &&
                 selection.Plan.Initial.SizeWithoutSource is not null
                 ? new IcAddressedRange(space, new ByteRange(addressed.Range.Start, Spaces[CompositionAddressSpaceIds.OutputImage].Length))
                 : addressed with { Space = space };
+            return Envelope is not null && !Spaces[space].Contains(resolved.Range)
+                ? throw Error(IcFileErrorCode.InvalidCompilation, "profile.v2.plan.invalid-view")
+                : resolved;
         }
 
         private IcResolvedInput Input(string slot)
