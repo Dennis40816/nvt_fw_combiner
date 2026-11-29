@@ -335,9 +335,9 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal("Passed", validation.GetProperty("Status").GetString());
     }
 
-    /// <summary>Build reuses accepted CtrlRAM bytes even when the selected path changes later.</summary>
+    /// <summary>Build blocks a changed CtrlRAM selection and keeps the previous report.</summary>
     [Fact]
-    public async Task CtrlRamBuildReusesAcceptedBytesAfterSelectedPathChanges()
+    public async Task CtrlRamBuildBlocksAfterSelectedPathChanges()
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ctrlram-stale-build");
@@ -346,7 +346,8 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.True(viewModel.Replace.PreviewReplaceCommand.CanExecute(null));
         await viewModel.Replace.PreviewReplaceCommand.ExecuteAsync(null);
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
-        string previewSha256 = viewModel.Reports.LoadedReport.OutputSha256;
+        ReportReviewViewModel previousReport = viewModel.Reports.LoadedReport;
+        string previousReportJson = viewModel.Reports.LoadedReportJson;
         FirmwareSlotViewModel replacement = viewModel.Replace.ReplaceSlots.Single(static slot =>
             slot.HasFile && slot.SlotId != CompositionSlotIds.ReplaceBase);
         string replacementPath = Assert.IsType<string>(replacement.FilePath);
@@ -357,9 +358,13 @@ public sealed partial class CtrlRamWorkflowTests
 
         await viewModel.Replace.BuildReplaceAsync(outputPath);
 
-        Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
-        Assert.True(File.Exists(outputPath));
-        Assert.Equal(previewSha256, viewModel.Reports.LoadedReport.OutputSha256);
+        Assert.False(viewModel.RunSession.LastRunResult.Succeeded);
+        Assert.Equal("Build blocked", viewModel.RunSession.LastRunResult.Title);
+        Assert.Equal("No output", viewModel.RunSession.LastRunResult.Output);
+        Assert.Contains("input.artifact.content-snapshot-mismatch", viewModel.RunSession.LastRunResult.Detail, StringComparison.Ordinal);
+        Assert.False(File.Exists(outputPath));
+        Assert.Same(previousReport, viewModel.Reports.LoadedReport);
+        Assert.Equal(previousReportJson, viewModel.Reports.LoadedReportJson);
     }
 
     /// <summary>IC, number, and slot changes revoke both Preserve and Edit confirmation intent.</summary>
@@ -419,9 +424,9 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.False(succeeded);
     }
 
-    /// <summary>Build confirmation and execution retain the immutable bytes accepted by the verified session.</summary>
+    /// <summary>Confirmation retains accepted facts, while Build blocks a changed Base and keeps the previous report.</summary>
     [Fact]
-    public async Task CtrlRamFirmwareVersionBuildConfirmationUsesAcceptedBytesAfterDiskMutation()
+    public async Task CtrlRamFirmwareVersionBuildConfirmationRetainsFactsButBuildBlocksDiskMutation()
     {
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         using var golden = StandardMergeGoldenManifest.Load();
@@ -432,7 +437,8 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.True(viewModel.Replace.PreviewReplaceCommand.CanExecute(null));
         await viewModel.Replace.PreviewReplaceCommand.ExecuteAsync(null);
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
-        string acceptedOutputSha256 = viewModel.Reports.LoadedReport.OutputSha256;
+        ReportReviewViewModel previousReport = viewModel.Reports.LoadedReport;
+        string previousReportJson = viewModel.Reports.LoadedReportJson;
         Assert.True(await viewModel.Replace.TryOpenCtrlRamFirmwareVersionModalAsync(cancellationToken));
         string basePath = Assert.IsType<string>(viewModel.Replace.ReplaceBaseSlot.FilePath);
         byte[] changed = File.ReadAllBytes(basePath);
@@ -448,9 +454,13 @@ public sealed partial class CtrlRamWorkflowTests
         string outputPath = workspace.PathFor("accepted-session-output.bin");
         await viewModel.Replace.BuildReplaceAsync(outputPath);
 
-        Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
-        Assert.True(File.Exists(outputPath));
-        Assert.Equal(acceptedOutputSha256, viewModel.Reports.LoadedReport.OutputSha256);
+        Assert.False(viewModel.RunSession.LastRunResult.Succeeded);
+        Assert.Equal("Build blocked", viewModel.RunSession.LastRunResult.Title);
+        Assert.Equal("No output", viewModel.RunSession.LastRunResult.Output);
+        Assert.Contains("input.artifact.content-snapshot-mismatch", viewModel.RunSession.LastRunResult.Detail, StringComparison.Ordinal);
+        Assert.False(File.Exists(outputPath));
+        Assert.Same(previousReport, viewModel.Reports.LoadedReport);
+        Assert.Equal(previousReportJson, viewModel.Reports.LoadedReportJson);
     }
 
     /// <summary>Open and Edit use canonical inspection facts even when the accepted Base path changes or disappears.</summary>
@@ -498,6 +508,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.True(succeeded);
         Assert.NotNull(edit);
 
+        _ = workspace.Write(Path.GetFileName(basePath), baseBytes);
         string outputPath = workspace.PathFor($"{mutation}-output.bin");
         await viewModel.Replace.BuildReplaceAsync(outputPath, edit);
 
