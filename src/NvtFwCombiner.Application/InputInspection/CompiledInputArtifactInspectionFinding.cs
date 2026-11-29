@@ -11,8 +11,8 @@ namespace NvtFwCombiner.Application.InputInspection;
 /// <param name="IssueCode">The stable issue code.</param>
 /// <param name="SourceRange">The source range the finding is about, when it has one.</param>
 /// <param name="SubjectId">
-/// What the finding is about inside the slot: the validation rule id for a range finding, the admission
-/// operation id or else the address space for the inspection summary, and the slot id for advisories and
+/// What the finding is about inside the slot: the validation rule id for a range finding, the
+/// inspection operation id or else the address space for the inspection summary, and the slot id for advisories and
 /// unreadable sources. Use it only as part of the identity, not as a typed reference.
 /// </param>
 public sealed record CompiledInputArtifactFindingIdentity(
@@ -40,10 +40,19 @@ public sealed record CompiledInputArtifactInspectionFinding(
                 inspection.IssueCode,
                 inspection.DiagnosticEvidence?.SourceRange ??
                     (inspection.AdmissionIssue is null ? inspection.IgnoredTrailingRange : null),
-                inspection.AdmissionIssue?.OperationId ?? inspection.AddressSpaceId),
+                inspection.IssueOperationId ?? inspection.AdmissionIssue?.OperationId ?? inspection.AddressSpaceId),
             inspection.BlocksBuild ? CompositionIssueSeverity.Error : CompositionIssueSeverity.Warning,
             inspection.NextAction,
             inspection.DiagnosticEvidence,
             inspection.AdmissionIssue);
+    }
+
+    internal bool MatchesSummary(CompiledInputArtifactInspectionResult inspection)
+    {
+        string? operationId = inspection.IssueOperationId ?? inspection.AdmissionIssue?.OperationId;
+        return Identity.IssueCode == inspection.IssueCode && DiagnosticEvidence == inspection.DiagnosticEvidence &&
+            NextAction == inspection.NextAction &&
+            (Issue is { } issue ? issue.OperationId == operationId :
+                Identity.SubjectId == (operationId ?? inspection.AddressSpaceId));
     }
 }
