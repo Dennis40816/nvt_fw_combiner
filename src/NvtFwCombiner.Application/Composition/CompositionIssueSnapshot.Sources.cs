@@ -12,8 +12,12 @@ namespace NvtFwCombiner.Application.Composition;
 public abstract record CompositionIssueNavigationTarget;
 /// <summary>An input picker or input detail.</summary>
 public sealed record CompositionIssueSlotTarget(string SlotId) : CompositionIssueNavigationTarget;
+/// <summary>An authoring setting with an owner-published typed identity, independent of byte geometry.</summary>
+public abstract record CompositionIssueSettingsTarget : CompositionIssueNavigationTarget;
 /// <summary>An authored mapping row.</summary>
-public sealed record CompositionIssueMappingTarget(string MappingId) : CompositionIssueNavigationTarget;
+public sealed record CompositionIssueMappingTarget(string MappingId) : CompositionIssueSettingsTarget;
+/// <summary>An output naming token, identified by its owner's token key rather than display text.</summary>
+public sealed record CompositionIssueOutputNameTokenTarget(string TokenId) : CompositionIssueSettingsTarget;
 /// <summary>An owner-published operation.</summary>
 public sealed record CompositionIssueOperationTarget(string OperationId) : CompositionIssueNavigationTarget;
 /// <summary>The existing readiness owner's corrective action.</summary>
@@ -60,10 +64,22 @@ public sealed record CompositionIssueSystemDetail(ActionableSystemDiagnostic Dia
 public sealed record CompositionIssueTpSvnDetail(TpSvnObservation Observation) : CompositionIssueDetail;
 
 /// <summary>Explicit source binding for an owner-decoded TP SVN observation.</summary>
+/// <param name="Identity">The accepted authoring publication identity.</param>
+/// <param name="SlotId">The inspected input slot.</param>
+/// <param name="Observation">The original owner-decoded observation.</param>
+/// <param name="RegionId">Optional unchanged CtrlRAM BankId. A range with a RegionId is a coordinate inside the bank; the UI must not use it to mark or find a place in the output layout.</param>
 public sealed record CompositionIssueTpSvnInput(
     CompositionIssueSnapshotIdentity Identity,
     string SlotId,
-    TpSvnObservation Observation);
+    TpSvnObservation Observation,
+    string? RegionId = null);
+
+/// <summary>
+/// Binds an owner result to its acquisition scope. Capture both together; never retag an old result
+/// with a later snapshot identity. Owners without native scope require this explicit binding.
+/// </summary>
+public sealed record CompositionIssueScopedInput<T>(CompositionIssueSnapshotIdentity Identity, T Value)
+    where T : class;
 
 /// <summary>Owner-published correlation for one naming issue; issue identity is retained by reference.</summary>
 public sealed record CompositionOutputNameIssueCause(

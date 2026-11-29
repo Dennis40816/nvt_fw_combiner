@@ -33,6 +33,10 @@ public sealed partial class CompositionIssueSnapshotTests
             "source-" + slotId, slotId, 6, Hash, 4, expectedLengths ?? [4], new ByteRange(0, 4), Hash,
             new ByteRange(4, 2), severity, code, severity == CompiledInputArtifactInspectionSeverity.Blocking,
             CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes);
+        if (inspection is { Severity: not CompiledInputArtifactInspectionSeverity.Valid })
+        {
+            inspection = inspection with { Findings = [CompiledInputArtifactInspectionFinding.FromSummary(inspection)] };
+        }
         AuthoringSlotLifecycle health = lifecycle ?? (severity switch
         {
             CompiledInputArtifactInspectionSeverity.Valid => observation is null
@@ -66,5 +70,67 @@ public sealed partial class CompositionIssueSnapshotTests
         return new CompositionIssueOccurrence(new CompositionIssueOccurrenceId(Identity, cause), severity,
             references,
             new CompositionIssueSlotTarget(slot.SlotId));
+    }
+
+    private static ActiveSessionSnapshot TpSvnSession(
+        AuthoringInputSlotStatus? status = null, bool publishInspection = true,
+        AuthoringRevision? revision = null, string workflowId = ExperienceIds.StandardMerge,
+        bool includeStatuses = true, ResolvedCapability? exactCapability = null, ResolutionToken? publication = null)
+    {
+        ResolvedCapability capability = exactCapability ?? CreateCapability(workflowId,
+            metadataPlan: Metadata.TpSvnMetadataProjectorTests.CreatePlan(0, spaceId: TpSpace).Definition, sourceSpaceId: TpSpace);
+        AuthoringRevision currentRevision = revision ?? Identity.Revision;
+        CompiledInputSpaceBinding binding = Assert.Single(capability.CompiledComposition.V2Details.InputContract.SpaceBindings);
+        status ??= InspectWithWorkflowOwner(capability, currentRevision,
+            new InputSelectionMemberReadiness(binding.SlotId, true, ResolvedChildReadiness.Ready, true, null, null),
+            binding.AddressSpaceId, new byte[4], "source.bin");
+        CapabilityRouteIdentity route = capability.Identity;
+        return new ActiveSessionSnapshot(workflowId, publication ?? capability.ResolutionToken, currentRevision, route.RouteId,
+            capability.CapabilityFingerprint, true, route.IcId, route.IcCountVariant, route.MapVariant,
+            [route.IcId], [route.IcCountVariant],
+            [new AuthoringSlotState(binding.SlotId, "source.bin",
+                new FileStamp(4, "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"),
+                status.InspectionLifecycle!.Value,
+                status.InspectionLifecycle == AuthoringSlotLifecycle.Error
+                    ? new AuthoringSlotIssueReference(AuthoringDerivedResultKind.Inspection, "inspection", status.InspectionIssueCode!) : null,
+                acceptedBytes: includeStatuses ? null : new byte[4])], null, null,
+            publishInspection ? [new AuthoringDerivedPublication(AuthoringDerivedResultKind.Inspection,
+                "inspection", capability.CompiledComposition.CompilationFingerprint)] : [],
+            capability.CompiledComposition.CompilationFingerprint, capability, includeStatuses ? [status] : []);
+    }
+
+    private static AuthoringInputSlotStatus ForeignTpSvnStatus(ActiveSessionSnapshot original, int field)
+    {
+        AuthoringInputSlotStatus status = Assert.Single(original.InputSlotStatuses);
+        CapabilityRouteIdentity route = original.ExactCapability!.Identity;
+        return new AuthoringInputSlotStatus(
+            field == 0 ? new CapabilityRouteIdentity(route.IcId, route.WorkflowId, route.IcCountVariant, "other-map") : route,
+            field == 1 ? new ResolutionToken("other-publication") : status.ResolutionToken,
+            field == 2 ? status.AuthoringRevision.Next() : status.AuthoringRevision,
+            field == 3 ? new string('b', 64) : status.CapabilityFingerprint,
+            field == 4 ? new string('b', 64) : status.CompilationFingerprint,
+            field == 8 ? status.SelectionReadiness with { SlotId = "other-slot" } : status.SelectionReadiness,
+            status.AddressSpaceId, status.InspectionLifecycle,
+            field == 5 ? new FileStamp(4, new string('b', 64)) : status.FileStamp,
+            field == 7 ? status.Inspection! with { ActualSha256 = new string('b', 64) } : status.Inspection,
+            field == 6 ? "other.bin" : status.SelectedPathHint, status.Observation,
+            status.AcceptedBytes, tpSvnObservations: status.TpSvnObservations);
+    }
+
+    private static CompositionIssueSnapshotIdentity TpSvnIdentity(ActiveSessionSnapshot session)
+    {
+        return new CompositionIssueSnapshotIdentity(session.WorkflowId, session.SelectedRouteId,
+            session.AuthoringRevision, session.ResolutionToken, CompositionIssueStage.Authoring);
+    }
+
+    private static CompositionIssueOccurrence ExpectedTpSvn(
+        CompositionIssueSnapshotIdentity identity, string slotId, TpSvnObservation observation, ByteRange sourceRange, string? regionId = null)
+    {
+        CompositionIssueLocation location = new("flash", slotId, sourceRange: sourceRange, regionId: regionId);
+        CompositionIssueCauseRef cause = new(CompositionIssueSource.TpSvn,
+            "metadata.tp-svn.not-stamped", slotId, "NotStamped", location);
+        return new CompositionIssueOccurrence(new CompositionIssueOccurrenceId(identity, cause), CompositionIssueSeverity.Warning,
+            [new CompositionIssueReference(cause, CompositionIssueSeverity.Warning,
+                new CompositionIssueTpSvnDetail(observation), [location])], new CompositionIssueSlotTarget(slotId));
     }
 }

@@ -84,6 +84,9 @@ public sealed record CompiledInputArtifactInspectionResult(
     bool BlocksBuild,
     CompiledInputArtifactInspectionNextAction NextAction)
 {
+    /// <summary>All evaluated findings in stable publication order, independently of the legacy summary.</summary>
+    public IReadOnlyList<CompiledInputArtifactInspectionFinding> Findings { get; internal init; } = [];
+
     /// <summary>Optional path-free evidence from the same compiled validation evaluation.</summary>
     public InputDiagnosticEvidence? DiagnosticEvidence { get; init; }
 
@@ -195,12 +198,14 @@ public static class CompiledInputArtifactInspectionService
                     nameof(addressSpaceId)),
             };
         inspection = ApplySourceEnvelopeWarning(details, slot, inspection) with { IssueOperationId = addressSpaceId };
-        return !inspection.BlocksBuild && slot.ArtifactClass == CompiledInputArtifactClass.TpFirmware &&
+        inspection = PublishSummary(inspection);
+        if (!inspection.BlocksBuild && slot.ArtifactClass == CompiledInputArtifactClass.TpFirmware &&
             inspection.AcceptedSnapshotRange is { } accepted &&
             FirmwareConfigChipCountDiagnostics.AssessPositive(
                 sourceBytes.Span.Slice(checked((int)accepted.Start), checked((int)accepted.Length)),
-                CompiledInputArtifactObservationService.DeclaredNvtEndFlag(composition), addressSpaceId, out _) is { } countIssue
-            ? inspection with
+                CompiledInputArtifactObservationService.DeclaredNvtEndFlag(composition), addressSpaceId, out _) is { } countIssue)
+        {
+            inspection = inspection with
             {
                 Severity = CompiledInputArtifactInspectionSeverity.Blocking,
                 IssueCode = countIssue.Code,
@@ -208,9 +213,25 @@ public static class CompiledInputArtifactInspectionService
                 IssueOperationId = countIssue.OperationId,
                 BlocksBuild = true,
                 NextAction = CompiledInputArtifactInspectionNextAction.SelectCompatibleInput,
-            }
-            : CompiledReferenceBankInspection.Inspect(composition, addressSpaceId, sourceBytes,
-                ApplyInputLoadValidation(composition, addressSpaceId, sourceBytes, inspection));
+            };
+            inspection = PublishSummary(inspection);
+        }
+        return CompiledReferenceBankInspection.Inspect(composition, addressSpaceId, sourceBytes,
+            ApplyInputLoadValidation(composition, addressSpaceId, sourceBytes, inspection));
+    }
+
+    /// <summary>Preserves evaluated findings and publishes a missing non-Valid primary exactly once.</summary>
+    internal static CompiledInputArtifactInspectionResult PublishSummary(
+        CompiledInputArtifactInspectionResult inspection)
+    {
+        return inspection.Severity == CompiledInputArtifactInspectionSeverity.Valid ||
+            inspection.Findings.Any(finding => finding.MatchesSummary(inspection))
+            ? inspection
+            : inspection with
+            {
+                Findings = Array.AsReadOnly<CompiledInputArtifactInspectionFinding>(
+                    [.. inspection.Findings, CompiledInputArtifactInspectionFinding.FromSummary(inspection)]),
+            };
     }
 
     private static CompiledInputArtifactInspectionResult ApplySourceEnvelopeWarning(
@@ -354,22 +375,40 @@ public static class CompiledInputArtifactInspectionService
         ReadOnlyMemory<byte> sourceBytes,
         CompiledInputArtifactInspectionResult inspection)
     {
+        InputLoadValidationEvaluationResult[] evaluations = [.. composition.V2Details.Provenance.ValidationRequirements
+            .OfType<CompiledUniformInputRangeValidation>()
+            .Where(requirement => StringComparer.Ordinal.Equals(
+                requirement.AddressSpaceId,
+                addressSpaceId))
+            .OrderByDescending(static requirement => requirement.Severity)
+            .Select(requirement => CompiledInputLoadValidationEvaluator.Evaluate(sourceBytes.Span, requirement))
+        ];
+        inspection = inspection with
+        {
+            Findings = Array.AsReadOnly<CompiledInputArtifactInspectionFinding>(
+            [
+                .. inspection.Findings,
+                .. evaluations.SelectMany(static evaluation => evaluation.RangeFindings)
+                    .Select(finding =>
+                    {
+                        CompositionIssue issue = finding.Issue;
+                        InputDiagnosticEvidence evidence = finding.DiagnosticEvidence;
+                        return new CompiledInputArtifactInspectionFinding(
+                            new CompiledInputArtifactFindingIdentity(inspection.SlotId, addressSpaceId,
+                                issue.Code, evidence.SourceRange, issue.OperationId),
+                            issue.Severity, CompiledInputArtifactInspectionNextAction.None, evidence, issue);
+                    }),
+            ]),
+        };
         if (inspection.BlocksBuild)
         {
             return inspection;
         }
 
-        InputLoadValidationEvaluationResult? failed = composition.V2Details.Provenance.ValidationRequirements
-            .OfType<CompiledUniformInputRangeValidation>()
-            .Where(requirement => StringComparer.Ordinal.Equals(
-                requirement.AddressSpaceId,
-                addressSpaceId))
-            .Where(static requirement => requirement.Severity != CompiledValidationSeverity.Info)
-            .OrderByDescending(static requirement => requirement.Severity)
-            .Select(requirement => CompiledInputLoadValidationEvaluator.Evaluate(sourceBytes.Span, requirement))
-            .FirstOrDefault(static evaluation => evaluation.Issue is not null);
+        InputLoadValidationEvaluationResult? failed = evaluations.FirstOrDefault(static evaluation =>
+            evaluation.Issue is { Severity: not CompositionIssueSeverity.Info });
         bool blocksBuild = failed?.Issue?.Severity == CompositionIssueSeverity.Error;
-        return failed is null || (!blocksBuild &&
+        return PublishSummary(failed is null || (!blocksBuild &&
                 inspection.Severity != CompiledInputArtifactInspectionSeverity.Valid)
             ? inspection
             : inspection with
@@ -383,7 +422,7 @@ public static class CompiledInputArtifactInspectionService
                 BlocksBuild = blocksBuild,
                 NextAction = CompiledInputArtifactInspectionNextAction.None,
                 DiagnosticEvidence = failed.DiagnosticEvidence,
-            };
+            });
     }
 
     private static (CompiledInputSpaceBinding Binding, CompiledInputSlotRequirement Slot) ResolveBinding(

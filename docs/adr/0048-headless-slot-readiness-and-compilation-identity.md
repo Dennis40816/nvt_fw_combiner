@@ -221,6 +221,20 @@ headless state or fingerprint definitions. #208 also owns deletion of the
 temporary DP pilot authoring-revision adapter after all six desktop workflows
 publish through their canonical Application sessions.
 
+### Pending inspection classification amendment (2026-11-29)
+
+The existing readiness owner, `CapabilityActionBlocker.PendingKind`, publishes
+`InspectionRunning` for an `InputPending` blocker whose retained `InputLifecycle`
+is `Checking`; all other input-pending lifecycles retain `RequiredInput`.
+`CapabilityChildReadiness` and the blocker retain this optional typed lifecycle
+from the session slot or inspection status. A Checking session slot remains
+Checking even when an accompanying status has another lifecycle.
+Both pre-compilation and exact-capability producers retain this fact, including
+the Preview/Build resolution performed after runtime refresh. The snapshot
+projector consumes the owner result and keeps readiness precedence over a
+transient reason with the same cause. Messages, next actions, issue codes,
+severity, blocker order and action availability remain unchanged.
+
 ## Alternatives
 
 - Treat a selected file as immediately verified: rejected because file

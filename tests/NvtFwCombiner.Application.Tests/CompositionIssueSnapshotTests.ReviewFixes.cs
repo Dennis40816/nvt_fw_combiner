@@ -6,7 +6,6 @@ using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Tests.Authoring;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Tests;
 
@@ -42,7 +41,7 @@ public sealed partial class CompositionIssueSnapshotTests
             capability.ResolutionToken, CompositionIssueStage.Authoring);
 
         CapabilityActionAvailability availability = ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(session, route.WorkflowId);
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity, availability, [blocked]);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity, new(identity, availability), [blocked]);
 
         CapabilityActionBlocker blocker = Assert.Single(availability.Blockers);
         CompositionIssueOccurrence warning = Assert.Single(snapshot.Occurrences,
@@ -82,24 +81,18 @@ public sealed partial class CompositionIssueSnapshotTests
             IssueOperationId = operationId,
             AdmissionIssue = issue,
         };
-        CompositionPlan plan = new(ImageInitialization.Reference("output", "reference", 6),
-            [new AddressSpace("reference", 6, AddressSpaceMutability.Immutable),
-                new AddressSpace("output", 6, AddressSpaceMutability.Mutable)], []);
-        CompiledComposition composition = CompiledCompositionTestFactory.Create(plan,
-            new TestCompiledCompositionIdentity("synthetic", "1.0.0", "NT-SYNTHETIC", ExperienceIds.CtrlRamReplace,
-                ExperienceIds.CtrlRamReplace, CompositionKind.Replace), "test.bin");
-        CompiledReferenceBank bank = new("b-bank", "bank-work", new ByteRange(6, 6),
-            new FirmwareArtifactPayload("ab-replace/b/reference", new byte[6]).Identity, composition);
+        local = local with { Findings = [CompiledInputArtifactInspectionFinding.FromSummary(local)] };
+        CompiledReferenceBank bank = SyntheticReferenceBank();
 
         CompiledInputArtifactInspectionResult projected = CompiledReferenceBankInspection.ProjectFinding(
-            bank, local, original.Inspection!, 12);
+            bank, local, original.Inspection! with { Findings = [] }, 12);
         CompositionIssue projectedIssue = Assert.IsType<CompositionIssue>(projected.AdmissionIssue);
         AuthoringInputSlotStatus slot = new(Route, Token, Identity.Revision, Hash, Hash,
             original.SelectionReadiness, original.AddressSpaceId, original.InspectionLifecycle, null, projected);
         CompositionOutputNameIssueCause namingCause = CompositionOutputNameIssueCause.FromInput(projectedIssue,
             slot.SlotId, slot.AddressSpaceId, projected.IgnoredTrailingRange);
         CompositionOutputNamePreview naming = new("test.bin", null, [projectedIssue], [namingCause]);
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, Availability(), [slot], naming: naming);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, Availability()), [slot], naming: new(Identity, naming));
 
         Assert.Equal($"b-bank/{operationId}", projected.IssueOperationId);
         Assert.Equal(projectedIssue.OperationId, projected.IssueOperationId);
@@ -157,10 +150,10 @@ public sealed partial class CompositionIssueSnapshotTests
         CompositionIssuePendingReason firstPending = new(CompositionIssuePendingKind.RequiredInput, first);
         CompositionIssuePendingReason secondPending = new(CompositionIssuePendingKind.RequiredInput, second);
 
-        CompositionIssueSnapshot forward = CompositionIssueSnapshotProjector.Project(Identity, Availability(), [],
-            naming: forwardNaming, transientReasons: [firstPending, secondPending]);
-        CompositionIssueSnapshot reverse = CompositionIssueSnapshotProjector.Project(Identity, Availability(), [],
-            naming: reverseNaming, transientReasons: [secondPending, firstPending]);
+        CompositionIssueSnapshot forward = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, Availability()), [],
+            naming: new(Identity, forwardNaming), transientReasons: [firstPending, secondPending]);
+        CompositionIssueSnapshot reverse = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, Availability()), [],
+            naming: new(Identity, reverseNaming), transientReasons: [secondPending, firstPending]);
 
         Assert.Equal([first, second], forward.Occurrences.Select(static occurrence => occurrence.OccurrenceId.Cause));
         Assert.Equal(forward.Occurrences.Select(static occurrence => occurrence.OccurrenceId),

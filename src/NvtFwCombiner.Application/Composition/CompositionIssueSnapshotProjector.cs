@@ -2,6 +2,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -10,38 +11,42 @@ namespace NvtFwCombiner.Application.Composition;
 public static partial class CompositionIssueSnapshotProjector
 {
     /// <summary>
-    /// Projects results captured for the supplied scope. General and system results are supplied
-    /// by their current owner; identity-bearing inputs are rejected when stale.
+    /// Projects results captured for the supplied scope. Scoped owner results are rejected when
+    /// stale; system diagnostics retain their owner's global/workflow applicability. An optional matching
+    /// memory layout supplies declared write keys only; issue ranges and classifications are retained.
     /// </summary>
     public static CompositionIssueSnapshot Project(
         CompositionIssueSnapshotIdentity identity,
-        CapabilityActionAvailability availability,
+        CompositionIssueScopedInput<CapabilityActionAvailability> availability,
         IReadOnlyList<AuthoringInputSlotStatus> inputSlots,
-        GeneralAuthoringAdmissionResult? generalAdmission = null,
-        CompositionOutputNamePreview? naming = null,
+        CompositionIssueScopedInput<GeneralAuthoringAdmissionResult>? generalAdmission = null,
+        CompositionIssueScopedInput<CompositionOutputNamePreview>? naming = null,
         SystemInformationSnapshot? systemInformation = null,
         IReadOnlyList<CompositionIssueTpSvnInput>? tpSvn = null,
-        IReadOnlyList<CompositionIssuePendingReason>? transientReasons = null)
+        IReadOnlyList<CompositionIssuePendingReason>? transientReasons = null,
+        MemoryLayoutSnapshot? memoryLayout = null)
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(availability);
         ArgumentNullException.ThrowIfNull(inputSlots);
         ValidateIdentity(identity);
+        ValidateLayoutIdentity(identity, memoryLayout);
+        CapabilityActionAvailability currentAvailability = RequireScope(identity, availability);
+        GeneralAuthoringAdmissionResult? currentAdmission = generalAdmission is null ? null : RequireScope(identity, generalAdmission);
+        CompositionOutputNamePreview? currentNaming = naming is null ? null : RequireScope(identity, naming);
         Dictionary<CompositionIssueCauseRef, CompositionIssueOccurrence> occurrences = [];
         Dictionary<CompositionIssueCauseRef, CompositionIssuePendingReason> pending = [];
-        foreach (CompositionIssuePendingReason reason in transientReasons ?? [])
-        {
-            pending.Add(reason.Cause, reason);
-        }
-        AddInputs(occurrences, pending, identity, inputSlots);
-        AddGeneral(occurrences, identity, generalAdmission);
-        AddNaming(occurrences, identity, naming);
+        AddInputs(occurrences, identity, inputSlots);
+        AddGeneral(occurrences, identity, currentAdmission);
+        AddNaming(occurrences, identity, currentNaming);
         AddSystem(occurrences, identity, systemInformation);
         AddTpSvn(occurrences, identity, tpSvn);
-        foreach (CapabilityActionBlocker blocker in availability.Blockers)
+        // Readiness takes precedence over transient publications; within each source the first cause wins.
+        foreach (CapabilityActionBlocker blocker in currentAvailability.Blockers)
         {
             CompositionIssueCauseRef reference = new(CompositionIssueSource.Capability,
-                blocker.Code, blocker.SubjectId, blocker.Dimension.ToString());
+                blocker.Code, blocker.SubjectId, blocker.RuntimeDependencyIssueCode is { } dependencyCode
+                    ? $"{blocker.Dimension}:{dependencyCode}" : blocker.Dimension.ToString());
             if (blocker.PendingKind is { } kind)
             {
                 _ = pending.TryAdd(reference, new CompositionIssuePendingReason(kind, reference, blocker.Message,
@@ -60,9 +65,22 @@ public static partial class CompositionIssueSnapshotProjector
                 new CompositionIssueBlockerDetail(blocker), [],
                 new CompositionIssueReadinessTarget(blocker.NextAction, blocker.SubjectId));
         }
+        foreach (CompositionIssuePendingReason reason in transientReasons ?? [])
+        {
+            _ = pending.TryAdd(reason.Cause, reason);
+        }
         return new CompositionIssueSnapshot(identity,
-            [.. OrderByCause(occurrences.Values, static occurrence => occurrence.OccurrenceId.Cause)],
+            [.. OrderByCause(occurrences.Values.Select(occurrence => Locate(occurrence, memoryLayout)),
+                static occurrence => occurrence.OccurrenceId.Cause)],
             [.. OrderByCause(pending.Values, static reason => reason.Cause)]);
+    }
+
+    private static T RequireScope<T>(CompositionIssueSnapshotIdentity identity, CompositionIssueScopedInput<T> input)
+        where T : class
+    {
+        return input.Identity == identity && input.Value is not null
+            ? input.Value
+            : throw new ArgumentException("Owner results must match the complete snapshot acquisition scope.", nameof(input));
     }
 
     private static IOrderedEnumerable<T> OrderByCause<T>(IEnumerable<T> items, Func<T, CompositionIssueCauseRef> cause)
@@ -98,7 +116,7 @@ public static partial class CompositionIssueSnapshotProjector
                 continue;
             }
             CompositionIssueLocation location = new(input.Observation.Range.AddressSpaceId, input.SlotId,
-                sourceRange: input.Observation.Range.Range);
+                sourceRange: input.Observation.Range.Range, regionId: input.RegionId);
             CompositionIssueCauseRef cause = new(CompositionIssueSource.TpSvn, code, input.SlotId,
                 input.Observation.Anomaly.ToString(), location);
             Add(occurrences, identity, cause, cause, input.Observation.Severity!,
@@ -142,9 +160,7 @@ public static partial class CompositionIssueSnapshotProjector
         {
             return;
         }
-        if (naming.OutputNaming?.Admission is { } admission &&
-            (admission.RouteId != identity.RouteId || admission.AuthoringRevision != identity.Revision.Value ||
-             admission.ResolutionToken != identity.Publication?.Value))
+        if (!MatchesNamingScope(identity, naming))
         {
             throw new ArgumentException("Output naming issues must match the snapshot scope.", nameof(naming));
         }
@@ -165,10 +181,19 @@ public static partial class CompositionIssueSnapshotProjector
             CompositionIssueNavigationTarget? target = origin?.Location?.SlotId is { } slot
                 ? new CompositionIssueSlotTarget(slot)
                 : origin is null && issue.OperationId is { } operation
-                    ? new CompositionIssueOperationTarget(operation) : null;
+                    ? new CompositionIssueOperationTarget(operation)
+                    : origin is not null ? new CompositionIssueOutputNameTokenTarget(origin.TokenId) : null;
             Add(occurrences, identity, origin?.Cause ?? reference, reference, issue.Severity,
                 new CompositionIssueNamingDetail(issue), locations, target);
         }
+    }
+
+    /// <summary>Whether a recorded naming admission belongs to this scope; a name without one has no scope to compare.</summary>
+    internal static bool MatchesNamingScope(CompositionIssueSnapshotIdentity identity, CompositionOutputNamePreview naming)
+    {
+        return naming.OutputNaming?.Admission is not { } admission ||
+            (admission.RouteId == identity.RouteId && admission.AuthoringRevision == identity.Revision.Value &&
+             admission.ResolutionToken == identity.Publication?.Value);
     }
 
     private static void AddSystem(

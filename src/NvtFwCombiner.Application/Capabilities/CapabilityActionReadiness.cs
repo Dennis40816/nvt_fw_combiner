@@ -21,7 +21,8 @@ public sealed record CapabilityAdmissionSnapshot
         bool executionAdmitted,
         CapabilityEvidenceStatus evidenceStatus,
         CapabilityPublicationStatus publicationStatus,
-        CapabilityActionBlocker? executionBlocker = null)
+        CapabilityActionBlocker? executionBlocker = null,
+        CompiledCompositionEligibility? compilationEligibility = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(routeId);
         ArgumentException.ThrowIfNullOrWhiteSpace(capabilityFingerprint);
@@ -66,6 +67,12 @@ public sealed record CapabilityAdmissionSnapshot
                 nameof(executionBlocker));
         }
 
+        if ((compilationEligibility is { } eligibility && !Enum.IsDefined(eligibility)) ||
+            (compilationEligibility == CompiledCompositionEligibility.InputInspectionOnly && executionAdmitted))
+        {
+            throw new ArgumentException("Inspection-only compilation cannot admit execution.", nameof(compilationEligibility));
+        }
+
         RouteId = routeId;
         CapabilityFingerprint = capabilityFingerprint;
         CompilationFingerprint = compilationFingerprint;
@@ -76,6 +83,7 @@ public sealed record CapabilityAdmissionSnapshot
         ExecutionBlocker = executionBlocker;
         EvidenceStatus = evidenceStatus;
         PublicationStatus = publicationStatus;
+        CompilationEligibility = compilationEligibility;
     }
 
     /// <summary>Stable exact-route identity.</summary>
@@ -98,6 +106,9 @@ public sealed record CapabilityAdmissionSnapshot
 
     /// <summary>Compiler-proved engine execution admission.</summary>
     public bool ExecutionAdmitted { get; }
+
+    /// <summary>Compiler-owned eligibility retained for actions that cannot consume an inspection shape.</summary>
+    public CompiledCompositionEligibility? CompilationEligibility { get; }
 
     /// <summary>Optional exact execution blocker used by every action consumer.</summary>
     public CapabilityActionBlocker? ExecutionBlocker { get; }
@@ -123,7 +134,8 @@ public sealed record CapabilityAdmissionSnapshot
             capability.Authoring.Value,
             capability.ExecutionAdmitted,
             capability.Evidence.Value,
-            capability.Publication.Value);
+            capability.Publication.Value,
+            compilationEligibility: capability.CompiledComposition.Eligibility);
     }
 
 }
@@ -136,7 +148,8 @@ public sealed record CapabilityChildReadiness
         string childId,
         ResolvedChildReadiness readiness,
         string? issueCode = null,
-        string? message = null)
+        string? message = null,
+        AuthoringSlotLifecycle? inputLifecycle = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(childId);
         if (!Enum.IsDefined(readiness))
@@ -145,6 +158,11 @@ public sealed record CapabilityChildReadiness
                 nameof(readiness),
                 readiness,
                 "Capability children must use the closed readiness vocabulary.");
+        }
+
+        if (inputLifecycle is { } lifecycle && !Enum.IsDefined(lifecycle))
+        {
+            throw new ArgumentOutOfRangeException(nameof(inputLifecycle));
         }
 
         if ((issueCode is null) != (message is null) ||
@@ -161,6 +179,7 @@ public sealed record CapabilityChildReadiness
         Readiness = readiness;
         IssueCode = issueCode;
         Message = message;
+        InputLifecycle = inputLifecycle;
     }
 
     /// <summary>Stable child/slot/prerequisite identity.</summary>
@@ -174,6 +193,9 @@ public sealed record CapabilityChildReadiness
 
     /// <summary>Operator-safe source detail when blocked.</summary>
     public string? Message { get; }
+
+    /// <summary>Original session or inspection lifecycle, retained for pending classification.</summary>
+    public AuthoringSlotLifecycle? InputLifecycle { get; }
 }
 
 /// <summary>Readiness dimension that owns one check-time blocker.</summary>
@@ -234,12 +256,17 @@ public sealed record CapabilityActionBlocker(
     /// <summary>Original dependency disposition, retained even when the legacy blocker code is unchanged.</summary>
     public ResolvedChildReadiness? DependencyReadiness { get; init; }
 
+    /// <summary>Original input lifecycle; only pending input blockers use it for classification.</summary>
+    public AuthoringSlotLifecycle? InputLifecycle { get; init; }
+
     /// <summary>Pending refusals remain separate from terminal errors without changing availability.</summary>
     public CompositionIssuePendingKind? PendingKind => DependencyReadiness == ResolvedChildReadiness.PendingInput
         ? CompositionIssuePendingKind.RuntimeRefresh
         : Code switch
         {
-            CapabilityActionReadinessIssueCodes.InputPending => CompositionIssuePendingKind.RequiredInput,
+            CapabilityActionReadinessIssueCodes.InputPending => InputLifecycle == AuthoringSlotLifecycle.Checking
+                ? CompositionIssuePendingKind.InspectionRunning
+                : CompositionIssuePendingKind.RequiredInput,
             CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale => CompositionIssuePendingKind.RuntimeRefresh,
             _ => null,
         };
@@ -396,6 +423,10 @@ public static class CapabilityActionReadinessResolver
 
         List<RankedBlocker> preview = [];
         AddAuthoringBlocker(admission, preview);
+        if (admission.CompilationEligibility == CompiledCompositionEligibility.InputInspectionOnly)
+        {
+            AddExecutionBlocker(admission, preview);
+        }
         AddPendingInputBlockers(inputs, preview);
 
         List<RankedBlocker> build = CreateBuildBlockers(admission, inputs);
@@ -538,8 +569,10 @@ public static class CapabilityActionReadinessResolver
                             input.Message!,
                             CapabilityReadinessNextAction.CorrectInput)
                         {
-                            Cause = new CompositionIssueCauseRef(
-                                CompositionIssueSource.Input, input.IssueCode!, input.ChildId),
+                            Cause = input.IssueCode == CapabilityActionReadinessIssueCodes.InputBlocked
+                                ? new CompositionIssueCauseRef(CompositionIssueSource.Capability, input.IssueCode, input.ChildId,
+                                    CapabilityReadinessDimension.Input.ToString())
+                                : new CompositionIssueCauseRef(CompositionIssueSource.Input, input.IssueCode!, input.ChildId),
                         }));
                     break;
                 case ResolvedChildReadiness.PendingInput:
@@ -550,7 +583,10 @@ public static class CapabilityActionReadinessResolver
                             CapabilityReadinessDimension.Input,
                             input.ChildId,
                             "Load the required input before continuing.",
-                            CapabilityReadinessNextAction.LoadRequiredInput)));
+                            CapabilityReadinessNextAction.LoadRequiredInput)
+                        {
+                            InputLifecycle = input.InputLifecycle,
+                        }));
                     break;
                 case ResolvedChildReadiness.NotApplicable:
                 case ResolvedChildReadiness.Ready:
@@ -578,7 +614,10 @@ public static class CapabilityActionReadinessResolver
                     CapabilityReadinessDimension.Input,
                     input.ChildId,
                     "Load the required input before continuing.",
-                    CapabilityReadinessNextAction.LoadRequiredInput)));
+                    CapabilityReadinessNextAction.LoadRequiredInput)
+                {
+                    InputLifecycle = input.InputLifecycle,
+                }));
         }
     }
 

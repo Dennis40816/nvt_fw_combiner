@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -69,9 +70,10 @@ public sealed record CompositionIssueLocation
         string? operationId = null,
         ByteRange? sourceRange = null,
         ByteRange? outputRange = null,
-        string? regionId = null)
+        string? regionId = null,
+        MemoryLayoutOutputWriteKey? outputWriteKey = null)
     {
-        if (addressSpaceId is null && slotId is null && mappingId is null && operationId is null && regionId is null)
+        if (addressSpaceId is null && slotId is null && mappingId is null && operationId is null && regionId is null && outputWriteKey is null)
         {
             throw new ArgumentException("An issue location requires at least one owner-published identity.");
         }
@@ -95,6 +97,7 @@ public sealed record CompositionIssueLocation
         SourceRange = sourceRange;
         OutputRange = outputRange;
         RegionId = regionId;
+        OutputWriteKey = outputWriteKey;
     }
 
     /// <summary>Owner-published space, or absent when unknown.</summary>
@@ -111,6 +114,8 @@ public sealed record CompositionIssueLocation
     public ByteRange? OutputRange { get; }
     /// <summary>Canonical region when explicitly published.</summary>
     public string? RegionId { get; }
+    /// <summary>Exact declared source/output relation in this publication's MemoryLayoutSnapshot.OutputWrites.</summary>
+    public MemoryLayoutOutputWriteKey? OutputWriteKey { get; }
 }
 
 /// <summary>Transient action refusal, kept outside terminal occurrences and severity groups.</summary>
@@ -202,6 +207,9 @@ public sealed class CompositionIssueSnapshot
     public CompositionIssueSnapshotIdentity Identity { get; }
     /// <summary>One occurrence per canonical cause.</summary>
     public IReadOnlyList<CompositionIssueOccurrence> Occurrences { get; }
+    /// <summary>Counts distinct terminal warning occurrences in this publication.</summary>
+    public int WarningOccurrenceCount => Occurrences.Count(static occurrence =>
+        occurrence.Severity == CompositionIssueSeverity.Warning);
     /// <summary>Pending reasons do not contribute terminal occurrences.</summary>
     public IReadOnlyList<CompositionIssuePendingReason> PendingReasons { get; }
     /// <summary>Complete group membership derived only from this publication.</summary>
@@ -211,10 +219,23 @@ public sealed class CompositionIssueSnapshot
                 group.Key, [.. group.Select(static occurrence => occurrence.OccurrenceId)]))
             .ToArray());
 
-    /// <summary>Allows a blocker, slot or naming surface to refer to the same occurrence.</summary>
+    /// <summary>Returns the unique occurrence for a cause reference, or null when absent or ambiguous.</summary>
     public CompositionIssueOccurrenceId? FindOccurrence(CompositionIssueCauseRef causeRef)
     {
         ArgumentNullException.ThrowIfNull(causeRef);
-        return Occurrences.FirstOrDefault(occurrence => occurrence.CauseRefs.Contains(causeRef))?.OccurrenceId;
+        CompositionIssueOccurrenceId? match = null;
+        foreach (CompositionIssueOccurrence occurrence in Occurrences)
+        {
+            if (!occurrence.CauseRefs.Contains(causeRef))
+            {
+                continue;
+            }
+            if (match is not null)
+            {
+                return null;
+            }
+            match = occurrence.OccurrenceId;
+        }
+        return match;
     }
 }
