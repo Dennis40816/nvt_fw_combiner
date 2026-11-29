@@ -80,7 +80,7 @@ public sealed partial class IcRuleRouteComparisonTests
         }
         return existing is null
             ? new IcRuleRouteComparisonResult("BLOCKED", false, "existing General compiler rejected the shared typed mapping")
-            : CompareCompiled(existing, IcRuleCompiler.Compile(catalog, rule, request),
+            : CompareCompiled(existing, rule, IcRuleCompiler.Compile(catalog, rule, request),
                 expandedIcId: rule.Plan.Kind == ExperienceIds.GeneralMerge ? route.IcId : null);
     }
 
@@ -91,7 +91,7 @@ public sealed partial class IcRuleRouteComparisonTests
     }
 
     private static IcRuleRouteComparisonResult CompareCompiled(
-        CompiledComposition existing, IcFileResult<IcCompiledRulePlan> result, CompositionPlan? comparisonPlan = null,
+        CompiledComposition existing, IcRuleSelection rule, IcFileResult<IcCompiledRulePlan> result, CompositionPlan? comparisonPlan = null,
         string? expandedIcId = null)
     {
         if (result is IcFileResult<IcCompiledRulePlan>.Failure failure)
@@ -106,7 +106,10 @@ public sealed partial class IcRuleRouteComparisonTests
         return new IcRuleRouteComparisonResult(differences.IsEmpty ? "PASS" : "DIFF", true,
             differences.IsEmpty ? "operation/address-space contracts and naming template/override equal" :
                 string.Join("; ", differences.Select(static difference =>
-                    $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")));
+                    $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
+        {
+            Projection = CompareContractProjection(existing, rule, compiled),
+        };
     }
 
     // The V2 General Merge profiles store one already expanded name per IC.
@@ -130,28 +133,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             return new IcRuleRouteComparisonResult("BLOCKED", false, "no exact fixed-source comparison profile");
         }
-        CtrlRamV2Route route = CtrlRamV2RouteRegistry.All.First(item => item.Key.IcId == inventory.IcId &&
-            item.Key.Branch == LegacyCombinerPostbuildBranch.Cascade);
-        BuiltInV2Bundle bundle = BuiltInV2BundleRegistry.All[route.BundleId];
-        FirmwareFamilyResolutionDefinition family = bundle.GetFirmwareFamily(profileId, profileVersion);
-        FirmwareImageMap map = family.ImageMaps.First(item => item.MapId == identity.MapVariant);
-        if (!TryBuildReference(family, map, checked((int)map.CapacityBytes), rule.Facts, out byte[] reference, out string blocker))
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false, blocker);
-        }
-
-        V2CompositionPlanCompileResult old = bundle.Compile(profileId, profileVersion, inventory.IcId,
-            ExperienceIds.CtrlRamReplace, map.CapacityBytes,
-            [new FirmwareArtifactPayload(CompositionAddressSpaceIds.ReferenceBase, reference)]);
-        if (old.CompiledComposition is not { } existing)
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false,
-                "existing fixed CtrlRAM compiler: " + string.Join(", ", old.Issues.Select(static issue => issue.Code)));
-        }
-        if (existing.V2Details.Provenance.ResolvedMap.ImageMap.MapId != identity.MapVariant)
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false, "fixed-source compiler selected another canonical map");
-        }
+        CompiledComposition existing = CompileFixedCtrlRam(identity, rule, profileId, profileVersion);
         CompositionOperation processor = existing.Plan.OrderedOperations.First(static operation =>
             operation.Kind == CompositionOperationKind.RunExternalProcessor);
         ExternalProcessorInvocation invocation = processor.ExternalProcessorInvocation!;
@@ -174,7 +156,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 ? CompositionOperation.RunExternalProcessor(operation.OperationId, operation.Sequence, operation.TargetSpaceId,
                     operation.TargetRange, bound, operation.OverlapPolicy, operation.Reason, operation.Provenance)
                 : operation));
-        IcRuleRouteComparisonResult comparison = CompareCompiled(existing, IcRuleCompiler.Compile(catalog, rule, request), comparisonPlan);
+        IcRuleRouteComparisonResult comparison = CompareCompiled(existing, rule, IcRuleCompiler.Compile(catalog, rule, request), comparisonPlan);
         return comparison with
         {
             Status = !tools.IsEmpty && comparison.Compared ? "DIFF" : comparison.Status,

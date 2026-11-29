@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Collections.Immutable;
+using System.Globalization;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
@@ -37,7 +38,23 @@ internal static class IcRuleBankTestSupport
         return new IcResolvedProcessor("synthetic-processor", "synthetic-tool", protocol, OverlapPolicy.ReplaceExisting, policy);
     }
 
-    internal static IcRuleCompileRequest MergeRequest(IcRuleSelection selection)
+    // Pure admission tests use a declaration-shaped test double. Bootstrap tests
+    // independently resolve the real closed host catalog, never expected ranges.
+    internal static IcResolvedProcessor ManifestProcessor(IcExternalInvocation declaration)
+    {
+        IcToolParameters parameters = declaration.Commands[0].Parameters;
+        string binding = declaration.ToolId + "-" + declaration.Tool.Version;
+        return new IcResolvedProcessor(declaration.InvocationId, binding, null, OverlapPolicy.ReplaceExisting)
+        {
+            ManifestInvocation = new IcResolvedManifestInvocation(declaration.InvocationId, binding,
+                declaration.ToolId, declaration.Tool, parameters.Family,
+                [parameters.Mode, parameters.Crc!,
+                 .. parameters.ArtifactOrder.Select(static id => "{staging.artifact." + id + "}"),
+                 "{staging.outputBin}", "0x" + parameters.BOffset.GetValueOrDefault().ToString("X", CultureInfo.InvariantCulture)]),
+        };
+    }
+
+    internal static IcRuleCompileRequest MergeRequest(IcRuleSelection selection, IcRuleCatalog? catalog = null)
     {
         ImmutableArray<IcResolvedInput> inputs = [.. selection.Plan.UsesInputs.Select(slot =>
         {
@@ -48,7 +65,8 @@ internal static class IcRuleBankTestSupport
         })];
         ImmutableDictionary<string, IcResolvedProcessor> processors = selection.Plan.Steps
             .Where(static step => step.Kind == IcStepKind.Integrity)
-            .ToImmutableDictionary(static step => step.Run!, static _ => Processor(), StringComparer.Ordinal);
+            .ToImmutableDictionary(static step => step.Run!, step =>
+                ManifestProcessor((IcExternalInvocation)(catalog ?? Catalog()).Invocations[step.Run!]), StringComparer.Ordinal);
         return new IcRuleCompileRequest(inputs, [], processors);
     }
 }

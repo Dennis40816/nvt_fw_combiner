@@ -3,9 +3,9 @@
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 
-namespace NvtFwCombiner.Profiles.V2;
+namespace NvtFwCombiner.Profiles.Composition;
 
-internal static class V2RuleInputGeometry
+internal static class RuleInputGeometry
 {
     // Structure C is another declaration producer for this input-geometry
     // owner. Domain retains normalization, length checks and runtime warnings.

@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.V2;
 
-namespace NvtFwCombiner.Profiles.V2;
+namespace NvtFwCombiner.Profiles.Composition;
 
-internal static class V2PostbuildPlacementRules
+internal static class PostbuildPlacementRules
 {
     // Both declaration compilers use this owner before authority narrowing.
     // It admits an already count-resolved host policy; it never locates bytes.

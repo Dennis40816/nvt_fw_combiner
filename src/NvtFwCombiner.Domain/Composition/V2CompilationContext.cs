@@ -33,6 +33,17 @@ public abstract class V2CompilationContext
         FamilyContentHash = familyContentHash;
     }
 
+    /// <summary>Compilation purpose without any source identity claim.</summary>
+    public CompositionContextFacts ContractFacts => new(
+        this switch
+        {
+            LogicalOutputV2CompilationContext => V2CompilationContextKind.LogicalOutput,
+            RuntimeReferenceReplaceV2CompilationContext or RuntimeReferenceBankReplaceV2CompilationContext =>
+                V2CompilationContextKind.RuntimeReferenceReplace,
+            ResolvedMapV2CompilationContext => V2CompilationContextKind.ResolvedMap,
+            _ => throw new InvalidOperationException("Unknown compilation context."),
+        }, ModeId);
+
     /// <summary>Exact trusted firmware family identifier.</summary>
     public string FamilyId { get; }
 

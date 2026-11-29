@@ -688,8 +688,8 @@ layouts:
         region-refs: ["vn-ctrlram-fw141", "gap-offset32c30", "gap-offset33050", "gap-offset3b800"]
       -
         file: "parts/nt51926.facts.yaml"
-        fact-set: "shared-regions-full-flash-dp-code"
-        region-refs: ["full-flash-unmapped-gap", "full-flash-dp-code"]
+        fact-set: "nt51926-general-replace-full-flash-tail"
+        region-refs: ["general-replace-full-flash-unmapped-gap", "general-replace-full-flash-dp-code"]
       -
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-regions-header-crc-18"
@@ -1284,8 +1284,8 @@ rules:
     plan-bindings:
       -
         layout: "nt51926-general-replace-full-flash-256k"
-        plan: "general-replace-for-nt51926-general-replace-full-flash-256k"
-        naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+        plan: "general-replace-nt51926-dp-single-candidate"
+        naming-ref: "nt51926-general-replace-dp-single-candidate"
   -
     id: "general-replace@nt51926-ctrlram-fw141-full-flash-256k"
     ic-refs: ["NT51926"]

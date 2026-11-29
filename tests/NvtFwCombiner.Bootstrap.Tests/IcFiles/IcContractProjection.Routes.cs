@@ -1,0 +1,102 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Collections.Immutable;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Infrastructure.Capabilities;
+using NvtFwCombiner.Profiles.IcFiles;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>Characterizes complete projected contracts independently of the existing plan comparison verdict.</summary>
+public sealed partial class IcRuleRouteComparisonTests
+{
+    /// <summary>Accounts for all selections, requiring complete equality for every component successfully projected.</summary>
+    [Fact]
+    public void EveryContractSelectionHasFullValuesOrExactMissingFactPins()
+    {
+        List<ContractRouteObservation> observations = ObserveContractSelections();
+
+        Assert.Equal(94, observations.Select(static observation => observation.RouteId).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(103, observations.Count);
+        Assert.Contains(observations, static observation => observation.Projection is not null);
+        Assert.All(observations, AssertContractObservation);
+    }
+
+    /// <summary>Prevents the characterization pins from being reported as complete production parity.</summary>
+    [Fact]
+    [Trait("Category", "IcContractParityGate")]
+    public void ProductionContractParityRequiresNoMissingOrDifferentValues()
+    {
+        List<ContractRouteObservation> observations = ObserveContractSelections();
+
+        Assert.All(observations, static observation =>
+        {
+            Assert.True(observation.Projection is not null, observation.Key + ": BLOCKED: " + observation.Detail);
+            IcContractProjectionComparisonResult projection = Assert.IsType<IcContractProjectionComparisonResult>(observation.Projection);
+            Assert.Empty(projection.Blockers);
+            Assert.Empty(projection.Differences);
+        });
+    }
+
+    private List<ContractRouteObservation> ObserveContractSelections()
+    {
+        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        ImmutableArray<IcRuleInventoryRoute> routes = IcRuleRouteComparisonFixture.LoadRoutes();
+        Dictionary<string, CapabilityRouteIdentity> identities = BuiltInCanonicalCapabilityPolicy.Load().Routes
+            .ToDictionary(static route => route.Identity.RouteId, static route => route.Identity, StringComparer.Ordinal);
+        List<ContractRouteObservation> observations = [];
+        foreach (IcRuleInventoryRoute route in routes)
+        {
+            foreach (IcRuleInventorySelection selection in route.Selections)
+            {
+                IcRuleRouteComparisonResult result;
+                try
+                {
+                    result = CompareSelection(catalog, identities[route.RouteId], route, selection);
+                }
+                catch (Exception error) when (error is InvalidDataException or InvalidOperationException or
+                    ArgumentException or KeyNotFoundException or OverflowException or IcBindingException)
+                {
+                    result = new IcRuleRouteComparisonResult("BLOCKED", false, error.GetType().Name + ": " + error.Message);
+                }
+                ContractRouteObservation observation = new(route.RouteId, selection.Binding, selection.Layout,
+                    selection.Plan, result.Detail, result.Projection);
+                observations.Add(observation);
+                string disposition = result.Projection is null ? "BLOCKED" :
+                    result.Projection.Blockers.IsEmpty && result.Projection.Differences.IsEmpty ? "EQUAL" : "PINNED-OR-DIFFERENT";
+                output.WriteLine(observation.Key + " | " + disposition);
+                foreach (IcFileError blocker in result.Projection?.Blockers ?? [])
+                {
+                    output.WriteLine("  MISSING " + blocker.Subject + ": " + blocker.RelatedSubject);
+                }
+                foreach (PlanDifference difference in result.Projection?.Differences ?? [])
+                {
+                    output.WriteLine("  DIFF " + difference.Path + ": expected=" + difference.Expected + ", actual=" + difference.Actual);
+                }
+            }
+        }
+        return observations;
+    }
+
+    private static void AssertContractObservation(ContractRouteObservation observation)
+    {
+        if (observation.Projection is not { } projection)
+        {
+            // Existing route regression tests own exact compile blockers. This
+            // is an accounting row, never a full-value comparison or a pass.
+            Assert.False(string.IsNullOrWhiteSpace(observation.Detail));
+            return;
+        }
+        string[] expected = ProjectionPins()[observation.Key];
+        Assert.Equal(expected, projection.Blockers.Select(static blocker => blocker.Subject).Order(StringComparer.Ordinal));
+        Assert.All(projection.Blockers, static blocker => Assert.Equal(IcFileErrorCode.MissingFact, blocker.Code));
+        Assert.True(projection.Differences.IsEmpty, observation.Key + ": " + string.Join("; ",
+            projection.Differences.Select(static difference => difference.Path + ": expected=" + difference.Expected + ", actual=" + difference.Actual)));
+    }
+
+    private sealed record ContractRouteObservation(
+        string RouteId, string Binding, string Layout, string Plan, string Detail, IcContractProjectionComparisonResult? Projection)
+    {
+        internal string Key => string.Join("|", RouteId, Binding, Layout, Plan);
+    }
+}

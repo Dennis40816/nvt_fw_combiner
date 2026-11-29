@@ -1,8 +1,8 @@
 // Copyright (c) 2026. All rights reserved.
 
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
@@ -65,7 +65,7 @@ public sealed partial class IcRuleInputGeometryTests
     [Fact]
     public void ExactCloneSourceKeepsExistingAddressSpaceContract()
     {
-        AddressSpace space = V2RuleInputGeometry.CreateRuleInputAddressSpace(
+        AddressSpace space = RuleInputGeometry.CreateRuleInputAddressSpace(
             Declaration("reject"), "input", 2, new SourceMark(1, 1), isCloneSource: true);
 
         Assert.Equal(2, space.Length);

@@ -953,7 +953,7 @@
           "binding": "nt51926-general-replace-dp-single-candidate@nt51926-general-replace-full-flash-256k",
           "layout": "nt51926-general-replace-full-flash-256k",
           "rule": "general-replace",
-          "plan": "general-replace-for-nt51926-general-replace-full-flash-256k",
+          "plan": "general-replace-nt51926-dp-single-candidate",
           "facts": {
             "reference-base": "present",
             "ctrlram-source": "present",
@@ -5306,7 +5306,7 @@
       "binding": "nt51926-general-replace-dp-single-candidate@nt51926-general-replace-full-flash-256k",
       "layout": "nt51926-general-replace-full-flash-256k",
       "rule": "general-replace",
-      "plan": "general-replace-for-nt51926-general-replace-full-flash-256k",
+      "plan": "general-replace-nt51926-dp-single-candidate",
       "ic-count": 1
     },
     {

@@ -163,7 +163,10 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output)
         ];
         return new IcRuleRouteComparisonResult(differences.IsEmpty ? "PASS" : "DIFF", true,
             differences.IsEmpty ? "operation/address-space contracts and naming template/override equal" : string.Join("; ", differences.Select(
-                static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")));
+                static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
+        {
+            Projection = CompareContractProjection(existing, rule, compiled),
+        };
     }
 
     private static IcRuleRouteComparisonResult CompareCtrlRam(
@@ -329,7 +332,10 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output)
         ];
         return new IcRuleRouteComparisonResult(differences.IsEmpty ? "PASS" : "DIFF", true,
             differences.IsEmpty ? "operation/address-space contracts, naming template/override and declared tool commands equal; shared resolved host protocol" : string.Join("; ", differences.Select(
-                static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")));
+                static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
+        {
+            Projection = CompareContractProjection(existing, rule, compiled),
+        };
     }
 
     private static bool TryBuildReference(
@@ -509,5 +515,8 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output)
             $"{phase}: {error.Code} {error.SourcePath}:{error.Mark.Line} {error.Subject}");
     }
 
-    private sealed record IcRuleRouteComparisonResult(string Status, bool Compared, string Detail);
+    private sealed record IcRuleRouteComparisonResult(string Status, bool Compared, string Detail)
+    {
+        internal IcContractProjectionComparisonResult? Projection { get; init; }
+    }
 }

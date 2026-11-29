@@ -2,9 +2,9 @@
 
 using System.Collections.Immutable;
 using System.Globalization;
-using System.Numerics;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.V2;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
@@ -16,10 +16,11 @@ internal sealed record IcResolvedInput(string BindingId, string SlotId, long Len
 // marker resolution. These are typed results of that existing owner, never an
 // executable path or an arbitrary script supplied by a rule.
 internal sealed record IcResolvedProcessor(
-    string ProcessorId, string ToolBindingId, ExternalProcessorProtocolPlan Protocol,
+    string ProcessorId, string ToolBindingId, ExternalProcessorProtocolPlan? Protocol,
     OverlapPolicy OverlapPolicy,
     V2RuntimeReferenceReplacePostbuildPolicy? Placement = null)
 {
+    internal IcResolvedManifestInvocation? ManifestInvocation { get; init; }
     internal ImmutableArray<ExternalProcessorWriteRangeSection> WriteSections { get; init; } = [];
     internal ImmutableArray<ExternalProcessorOutputAssertion> Assertions { get; init; } = [];
 }
@@ -105,7 +106,7 @@ internal static partial class IcRuleCompiler
                     throw Error(IcFileErrorCode.DanglingReference, input.SlotId);
                 }
 
-                Spaces.Add(input.BindingId, V2RuleInputGeometry.CreateRuleInputAddressSpace(
+                Spaces.Add(input.BindingId, RuleInputGeometry.CreateRuleInputAddressSpace(
                     declaration, input.BindingId, input.Length, selection.Plan.Mark,
                     isCloneSource: selection.Plan.Initial.Kind == IcInitialKind.Clone &&
                         StringComparer.Ordinal.Equals(selection.Plan.Initial.Input, input.SlotId)));
@@ -252,8 +253,7 @@ internal static partial class IcRuleCompiler
                 SourceRange = source?.Range,
                 FillByte = step.Fill,
                 PatchBytes = step.Kind == IcStepKind.Patch ? Patch(step.Scalar!, width, order) : [],
-                Transform = step.Kind == IcStepKind.Transform ? new ScalarTransform(width, order,
-                    new BigInteger(step.Addend!.Value), null, ScalarTransformOverflowPolicy.Reject) : null,
+                Transform = step.Kind == IcStepKind.Transform ? LowerScalarTransform(selection, step, width, order) : null,
             };
             Operations.Add(Value(StepLowering.Lower(resolved)));
         }

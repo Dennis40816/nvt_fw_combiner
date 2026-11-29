@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
@@ -62,15 +63,15 @@ internal static partial class IcRuleCompiler
             {
                 V2LogicalOutputCompileRequest logical = new(new GeneralMergeOutputInitializer(capacity,
                     selection.Plan.Initial.Fill!.Value), bindings, request.Mappings);
-                plan = V2GeneralRuleLowering.LowerRuleLogicalOutput(policy.Input, logical, issues);
+                plan = GeneralRuleLowering.LowerRuleLogicalOutput(policy.Input, logical, issues);
             }
             else
             {
                 ValidateGeneralReplaceTargets(policy);
                 FirmwareRegion[] regions = [.. selection.Layout.Regions.Values
-                    .Where(static region => region.Origin == "map").Select(ProjectGeneralRegion)];
+                    .Where(static region => region.Origin == "map").Select(region => IcContractProjector.ProjectRegion(region, selection.Plan.Mark))];
                 CompiledRegionAccessContract access = GeneralAccess(policy, regions);
-                plan = V2GeneralRuleLowering.LowerRuleReferenceReplace(selection.Plan.Initial.Input!, policy.Input,
+                plan = GeneralRuleLowering.LowerRuleReferenceReplace(selection.Plan.Initial.Input!, policy.Input,
                     capacity, regions, access, new V2RuntimeReferenceReplaceCompileRequest(bindings, request.Mappings), issues);
             }
 
@@ -79,10 +80,17 @@ internal static partial class IcRuleCompiler
 
         private void ValidateGeneralReplaceTargets(IcMappingPolicy policy)
         {
-            if (!selection.Layout.Regions.TryGetValue(policy.Root, out IcRegion? root) || root.Origin != "map" ||
-                policy.AllowedRegions.IsEmpty)
+            IcAddressedRange root = GeneralMappingRoot(policy);
+            if (policy.AllowedRegions.IsEmpty)
             {
                 throw Error(IcFileErrorCode.InvalidField, "general-mapping-policy");
+            }
+            foreach (string id in policy.AllowedRegions)
+            {
+                if (!selection.Layout.Regions.ContainsKey(id))
+                {
+                    throw Error(IcFileErrorCode.MissingFact, id);
+                }
             }
             if (selection.Layout.Regions.Values.Any(region => region.Origin == "map" && region.Space != root.Space))
             {
@@ -97,6 +105,22 @@ internal static partial class IcRuleCompiler
                     throw Error(IcFileErrorCode.InvalidField, mapping.MappingId);
                 }
             }
+        }
+
+        private IcAddressedRange GeneralMappingRoot(IcMappingPolicy policy)
+        {
+            if (policy.Root != CompositionAddressSpaceIds.OutputImage)
+            {
+                return selection.Layout.Regions.TryGetValue(policy.Root, out IcRegion? region) && region.Origin == "map"
+                    ? new IcAddressedRange(region.Space, region.Range)
+                    : throw Error(IcFileErrorCode.MissingFact, "general-mapping-policy.root");
+            }
+
+            string[] spaces = [.. selection.Layout.Regions.Values.Where(static region => region.Origin == "map")
+                .Select(static region => region.Space).Distinct(StringComparer.Ordinal)];
+            return spaces is [string space]
+                ? new IcAddressedRange(space, new ByteRange(0, Spaces[CompositionAddressSpaceIds.OutputImage].Length))
+                : throw Error(IcFileErrorCode.UnsupportedPlan, "general-address-space");
         }
 
         private CompiledRegionAccessContract GeneralAccess(IcMappingPolicy policy, FirmwareRegion[] regions)
@@ -123,46 +147,5 @@ internal static partial class IcRuleCompiler
             return new CompiledRegionAccessContract(requirements, []);
         }
 
-        private FirmwareRegion ProjectGeneralRegion(IcRegion region)
-        {
-            FirmwareRegionOwner owner = region.Owner switch
-            {
-                "system" => FirmwareRegionOwner.System,
-                "dp" => FirmwareRegionOwner.Dp,
-                "tp" => FirmwareRegionOwner.Tp,
-                "ldc" => FirmwareRegionOwner.Ldc,
-                "register" => FirmwareRegionOwner.Register,
-                "customer" => FirmwareRegionOwner.Customer,
-                "shared" => FirmwareRegionOwner.Shared,
-                "reserved" => FirmwareRegionOwner.Reserved,
-                "unknown" => FirmwareRegionOwner.Unknown,
-                _ => throw Error(IcFileErrorCode.UnsupportedPlan, region.Id),
-            };
-            FirmwareRegionKind kind = region.Kind switch
-            {
-                "image" => FirmwareRegionKind.Image,
-                "code" => FirmwareRegionKind.Code,
-                "header" => FirmwareRegionKind.Header,
-                "data" => FirmwareRegionKind.Data,
-                "command" => FirmwareRegionKind.Command,
-                "firmware-config" => FirmwareRegionKind.FirmwareConfig,
-                "ctrlram" => FirmwareRegionKind.CtrlRam,
-                "customer-information" => FirmwareRegionKind.CustomerInformation,
-                "checksum" => FirmwareRegionKind.Checksum,
-                "padding" => FirmwareRegionKind.Padding,
-                "reserved" => FirmwareRegionKind.Reserved,
-                "unmapped" => FirmwareRegionKind.Unmapped,
-                _ => throw Error(IcFileErrorCode.UnsupportedPlan, region.Id),
-            };
-            FirmwareWriteConstraint constraint = region.Access switch
-            {
-                "explicit" => FirmwareWriteConstraint.ExplicitRange,
-                "whole" => FirmwareWriteConstraint.WholeRegion,
-                "hidden" or "read-only" => FirmwareWriteConstraint.Forbidden,
-                _ => throw Error(IcFileErrorCode.UnsupportedPlan, region.Id),
-            };
-            return new FirmwareRegion(region.Id, region.Parent, owner, kind, region.Range, constraint,
-                checked((int)(region.Alignment ?? 1)));
-        }
     }
 }

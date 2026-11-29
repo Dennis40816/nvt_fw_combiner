@@ -1,9 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Collections.Immutable;
-using System.Globalization;
 using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Profiles.IcFiles;
@@ -59,47 +57,13 @@ public sealed partial class IcRuleRouteComparisonTests
         CompiledComposition existing = IcRuleRouteComparisonFixture.CompileAb(identity, rule);
         ImmutableDictionary<string, IcResolvedProcessor>.Builder processors =
             ImmutableDictionary.CreateBuilder<string, IcResolvedProcessor>(StringComparer.Ordinal);
-        List<PlanDifference> commandDifferences = [];
         foreach (IcStep step in rule.Plan.Pre.Concat(rule.Plan.Steps).Concat(rule.Plan.Post)
             .Where(step => step.Kind == IcStepKind.Integrity && IcRuleSelector.Matches(step.When, rule.Facts, step.Mark)))
         {
             IcExternalInvocation declaration = catalog.Invocations[step.Run!] as IcExternalInvocation
                 ?? throw new InvalidDataException("AB integrity invocation is not an external processor.");
-            CompositionOperation[] matches = [.. existing.Plan.OrderedOperations.Where(operation => operation.OperationId == step.Id &&
-                operation.Kind == CompositionOperationKind.RunExternalProcessor)];
-            CompositionOperation old = matches is [CompositionOperation match] ? match
-                : throw new InvalidDataException("No unique existing AB processor operation.");
-            ExternalProcessorInvocation invocation = old.ExternalProcessorInvocation!;
-            ExternalCombinerInvocationProfile? host = ExternalCombinerInvocationCatalog.All.FirstOrDefault(item =>
-                item.ProcessorId == invocation.ProcessorId && item.ToolBindingId == invocation.ToolBindingId);
-            if (host is null || declaration.Commands is not [IcToolCommand command] || !command.Blocks.IsEmpty ||
-                command.Parameters.Crc is null || command.Parameters.BOffset is null)
-            {
-                return new IcRuleRouteComparisonResult("BLOCKED", false, "AB command has no unique canonical host argument contract");
-            }
-
-            string[] arguments = [command.Parameters.Mode, command.Parameters.Crc,
-                .. command.Parameters.ArtifactOrder.Select(static id => "{staging.artifact." + id + "}"),
-                "{staging.outputBin}", "0x" + command.Parameters.BOffset.Value.ToString("X", CultureInfo.InvariantCulture)];
-            commandDifferences.AddRange(NeutralPlanComparison.CompareContractValues(
-                [new NeutralValue("tool.invocation", host.ProcessorId), new NeutralValue("tool.family", host.InputMode),
-                 new NeutralValue("tool.arguments", string.Join("|", host.ArgumentTemplate))],
-                [new NeutralValue("tool.invocation", declaration.InvocationId), new NeutralValue("tool.family", command.Parameters.Family),
-                 new NeutralValue("tool.arguments", string.Join("|", arguments))]));
-            if (invocation.ProtocolPlan is not { } protocol)
-            {
-                return new IcRuleRouteComparisonResult("BLOCKED", false,
-                    $"canonical host {host.ProcessorId} uses manifest InputMode={host.InputMode} with ProtocolPlan=null; " +
-                    "ExternalProcessorRouter dispatches this to ExternalCombinerProcessor, not a typed protocol compiler; " +
-                    "declared command inspected, but no existing typed host protocol can be supplied without a new protocol contract");
-            }
-
-            processors.Add(step.Run!, new IcResolvedProcessor(invocation.ProcessorId, invocation.ToolBindingId,
-                protocol, old.OverlapPolicy)
-            {
-                WriteSections = [.. invocation.AllowedWriteRangeSections],
-                Assertions = [.. invocation.OutputAssertions],
-            });
+            processors.Add(step.Run!, IcRuleRouteComparisonFixture.ResolveManifestProcessor(
+                declaration, step.Overlap ?? OverlapPolicy.ReplaceExisting));
         }
 
         IcResolvedInput[] inputs = [.. existing.Plan.AddressSpaces.Where(static space => space.Mutability == AddressSpaceMutability.Immutable)
@@ -112,7 +76,7 @@ public sealed partial class IcRuleRouteComparisonTests
         }
 
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)candidate).Value;
-        ImmutableArray<PlanDifference> differences = [.. commandDifferences,
+        ImmutableArray<PlanDifference> differences = [
             .. NeutralPlanComparison.Compare(existing.Plan, compiled.Plan),
             .. CompareNeutralExecution(existing.Plan, compiled.Plan),
             .. NeutralPlanComparison.CompareNaming(existing.V2Details.OutputNamingRequirement.FileNameTemplate,
@@ -120,6 +84,9 @@ public sealed partial class IcRuleRouteComparisonTests
         return new IcRuleRouteComparisonResult(differences.IsEmpty ? "PASS" : "DIFF", true,
             differences.IsEmpty ? "AB operation/address-space, naming and host argument contracts equal; complete synthetic output bytes compared when no external processor exists" :
                 string.Join("; ", differences.Select(static difference =>
-                    $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")));
+                    $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
+        {
+            Projection = CompareContractProjection(existing, rule, compiled),
+        };
     }
 }

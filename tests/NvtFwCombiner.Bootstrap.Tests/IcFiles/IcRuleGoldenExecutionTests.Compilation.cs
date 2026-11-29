@@ -46,6 +46,12 @@ public sealed partial class IcRuleGoldenExecutionTests
                 }
 
                 IcCompiledRulePlan compiled = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(candidate).Value;
+                if (request.Processors.Values.Any(static processor => processor.ManifestInvocation is not null))
+                {
+                    Assert.Empty(NeutralPlanComparison.Compare(existing.Plan, compiled.Plan));
+                    Assert.Empty(NeutralPlanComparison.CompareNaming(existing.V2Details.OutputNamingRequirement.FileNameTemplate,
+                        existing.V2Details.OutputNamingRequirement.AllowOverride, compiled.Naming.Template, !compiled.Naming.Locked));
+                }
                 CompositionExecutionResult actual = await ExecutePlanAsync(compiled.Plan, route.Inputs, goldenCase, runId);
                 Assert.True(actual.Status == CompositionExecutionStatus.Succeeded, IssueCodes(actual.Issues));
                 AssertSameBytes(baseline.OutputBytes.Span, actual.OutputBytes.Span);
@@ -145,9 +151,7 @@ public sealed partial class IcRuleGoldenExecutionTests
             ExternalProcessorInvocation invocation = Assert.IsType<ExternalProcessorInvocation>(old.ExternalProcessorInvocation);
             if (invocation.ProtocolPlan is not { } protocol)
             {
-                // The manifest adapter's null protocol is valid for the product. The IC
-                // compiler requires a resolved protocol; leave it absent and measure its
-                // real typed MissingFact result instead of inventing another command path.
+                processors.Add(step.Run!, IcRuleRouteComparisonFixture.ResolveManifestProcessor(declaration, old.OverlapPolicy));
                 continue;
             }
 

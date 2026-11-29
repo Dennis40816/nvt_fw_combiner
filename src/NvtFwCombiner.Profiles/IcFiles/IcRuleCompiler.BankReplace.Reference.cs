@@ -243,9 +243,8 @@ internal static partial class IcRuleCompiler
         ImmutableArray<(IcAddressRebase Declaration, ByteRange LocalRange)> rebases = BankRebases(selection, capacity, views["b-bank"]);
         CompositionOperation[] relocation = [.. rebases.Select((item, index) => CompositionOperation.TransformScalar(
             $"bank-address-{index}", index, "tp-b-work", item.LocalRange, "tp-b-work", item.LocalRange,
-            new ScalarTransform(ScalarTransformWidth.FourBytes, ScalarTransformByteOrder.LittleEndian,
-                delta, null, ScalarTransformOverflowPolicy.Reject,
-                ScalarTransformAddendSource.RegionInstanceDelta("a-bank", "b-bank")),
+            BankDeltaTransform(selection, ScalarTransformWidth.FourBytes, ScalarTransformByteOrder.LittleEndian,
+                ScalarTransformAddendSource.RegionInstanceDelta("a-bank", "b-bank"), delta),
             OverlapPolicy.ReplaceExisting, "Declared IC bank-local address rebase."))];
         if (rebases.All(static item => item.Declaration.Restore))
         {
@@ -271,6 +270,7 @@ internal static partial class IcRuleCompiler
             throw BankError(selection, IcFileErrorCode.MissingFact, "resolved typed AB finalizer");
         }
 
+        AdmitResolvedProcessor(selection, declaration, processor);
         AdmitRuleBankFinalizer(selection, declaration);
 
         IcAddressedRange stage = IcRuleRanges.Resolve(selection.Layout, declaration.Stage);
