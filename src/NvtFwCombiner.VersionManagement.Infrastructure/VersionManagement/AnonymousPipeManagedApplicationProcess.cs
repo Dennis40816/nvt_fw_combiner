@@ -37,8 +37,8 @@ public sealed class AnonymousPipeManagedApplicationProcess : IManagedApplication
         IManagedProcessTermination termination,
         Action<ProcessStartInfo>? beforeStartValidation = null,
         Action? afterProcessCreation = null,
-        CancellationToken deadlineSignal = default,
-        Action? afterLifetimeAcquisition = null)
+        Action? afterLifetimeAcquisition = null,
+        CancellationToken deadlineSignal = default)
     {
         _statePath = Path.GetFullPath(statePath ?? JsonVersionManagerStateStore.GetDefaultPath());
         _termination = termination ?? throw new ArgumentNullException(nameof(termination));

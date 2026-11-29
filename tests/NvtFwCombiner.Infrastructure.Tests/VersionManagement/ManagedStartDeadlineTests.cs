@@ -19,7 +19,7 @@ public sealed class ManagedStartDeadlineTests
         ManualTimeProvider time = new();
         TaskCompletionSource entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        ManagedStartDeadline deadline = new(Timeout.InfiniteTimeSpan, caller.Token, timeProvider: time);
+        ManagedStartDeadline deadline = new(Timeout.InfiniteTimeSpan, caller.Token) { CleanupTime = time };
         Task<ManagedProcessStartResult> start = deadline.RunAsync<ManagedProcessStartResult>(async () =>
         {
             Assert.True(await lease.WaitAsync(0, TestContext.Current.CancellationToken));
@@ -68,7 +68,7 @@ public sealed class ManagedStartDeadlineTests
         TaskCompletionSource entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource<bool> creation = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        ManagedStartDeadline deadline = new(Timeout.InfiniteTimeSpan, caller.Token, timeProvider: time);
+        ManagedStartDeadline deadline = new(Timeout.InfiniteTimeSpan, caller.Token) { CleanupTime = time };
         Task<ManagedProcessStartResult> start = deadline.RunAsync<ManagedProcessStartResult>(async () =>
         {
             entered.SetResult();
@@ -109,7 +109,7 @@ public sealed class ManagedStartDeadlineTests
         TaskCompletionSource entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource exited = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        ManagedStartDeadline deadline = new(Timeout.InfiniteTimeSpan, caller.Token, expiry.Token, time);
+        ManagedStartDeadline deadline = new(Timeout.InfiniteTimeSpan, caller.Token, expiry.Token) { CleanupTime = time };
         Task<ManagedProcessStartResult> start = deadline.RunAsync<ManagedProcessStartResult>(async () =>
         {
             Assert.True(deadline.TryBeginCreation());
@@ -153,7 +153,7 @@ public sealed class ManagedStartDeadlineTests
         TaskCompletionSource entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource exited = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        ManagedStartDeadline deadline = new(Timeout.InfiniteTimeSpan, caller.Token, expiry.Token, time);
+        ManagedStartDeadline deadline = new(Timeout.InfiniteTimeSpan, caller.Token, expiry.Token) { CleanupTime = time };
         Task<ManagedProcessStartResult> start = deadline.RunAsync<ManagedProcessStartResult>(async () =>
         {
             Assert.True(deadline.TryBeginCreation());

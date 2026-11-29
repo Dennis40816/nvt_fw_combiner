@@ -6,21 +6,20 @@ internal sealed class ManagedStartDeadline
     private static readonly TimeSpan CleanupWaitTimeout =
         2 * ManagedProcessTermination.DefaultWaitTimeout;
     private readonly CancellationTokenSource _deadline;
-    private readonly TimeProvider _timeProvider;
     private int _creationStarted;
 
     internal ManagedStartDeadline(
         TimeSpan readyDeadline,
         CancellationToken cancellationToken,
-        CancellationToken testDeadlineSignal = default,
-        TimeProvider? timeProvider = null)
+        CancellationToken testDeadlineSignal = default)
     {
-        _timeProvider = timeProvider ?? TimeProvider.System;
         _deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, testDeadlineSignal);
         _deadline.CancelAfter(readyDeadline);
     }
 
     internal CancellationToken Token => _deadline.Token;
+
+    internal TimeProvider CleanupTime { get; init; } = TimeProvider.System;
 
     // Called inside the global process-start gate, after the final repository validation.
     internal bool TryBeginCreation()
@@ -61,7 +60,7 @@ internal sealed class ManagedStartDeadline
             {
                 TResult result = await worker.WaitAsync(
                         CleanupWaitTimeout,
-                        _timeProvider,
+                        CleanupTime,
                         CancellationToken.None)
                     .ConfigureAwait(false);
                 if (!cancelledBeforeCreation)

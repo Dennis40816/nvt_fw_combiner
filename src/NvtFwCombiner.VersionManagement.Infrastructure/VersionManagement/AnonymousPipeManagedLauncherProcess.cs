@@ -74,8 +74,8 @@ internal sealed class AnonymousPipeManagedLauncherProcess : IManagedLauncherProc
         Action<ProcessStartInfo>? beforeStartValidation = null,
         ManagedImmutableBootstrapIdentity? inheritedBootstrapIdentity = null,
         Action? afterProcessCreation = null,
-        CancellationToken deadlineSignal = default,
-        Action? afterLifetimeAcquisition = null)
+        Action? afterLifetimeAcquisition = null,
+        CancellationToken deadlineSignal = default)
     {
         _termination = termination ?? throw new ArgumentNullException(nameof(termination));
         _admission = admission ?? throw new ArgumentNullException(nameof(admission));
