@@ -188,12 +188,32 @@ internal sealed partial class CtrlRamAuthoringExperience
             AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(capability!),
             selected.ToDictionary(
                 static input => input.InspectionId,
-                input => statuses[input.CtrlRamReplaceAddressSpaceId!],
+                input => input.CtrlRamReplaceAddressSpaceId == CompositionAddressSpaceIds.ReferenceBase &&
+                    baseInspection is not null && baseInspection.ResolutionToken == capability!.ResolutionToken &&
+                    statuses[input.CtrlRamReplaceAddressSpaceId!].Inspection is not null
+                    ? RetainCtrlRamTpSvn(statuses[input.CtrlRamReplaceAddressSpaceId!], baseInspection)
+                    : statuses[input.CtrlRamReplaceAddressSpaceId!],
                 StringComparer.Ordinal),
             [])
         {
             CtrlRamBaseInspection = baseInspection,
         };
+    }
+
+    internal static AuthoringInputSlotStatus RetainCtrlRamTpSvn(
+        AuthoringInputSlotStatus referenceStatus, CtrlRamBaseInspection inspection)
+    {
+        bool matches = referenceStatus.WorkflowId == ExperienceIds.CtrlRamReplace &&
+            referenceStatus.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase &&
+            referenceStatus.IsTerminal && referenceStatus.CompilationFingerprint is not null &&
+            referenceStatus.FileStamp == inspection.ReferenceStamp &&
+            referenceStatus.ResolutionToken == inspection.ResolutionToken;
+        return matches
+            ? referenceStatus.WithTpSvnObservations(inspection.StandardTpSvn is { } standard
+                ? [new AuthoringTpSvnObservation(null, standard)]
+                : inspection.Banks.Where(static bank => bank.TpSvn is not null)
+                    .Select(static bank => new AuthoringTpSvnObservation(bank.BankId, bank.TpSvn!)))
+            : throw new ArgumentException("TP SVN classification must match the exact Reference inspection capture and publication.", nameof(inspection));
     }
 
     private static bool HasExpectedPaths(

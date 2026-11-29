@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
@@ -10,6 +11,8 @@ internal static class AuthoringInputSlotInspectionTestSupport
         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     internal const string SourceSpace = "source-input";
     internal const string SourceSlot = "source-input-slot";
+    internal const string TpSpace = CompositionAddressSpaceIds.TpInput;
+    internal const string TpSlot = TpSpace + "-slot";
 
     internal static ResolvedCapability CreateCapability(
         string workflowId,
@@ -20,7 +23,8 @@ internal static class AuthoringInputSlotInspectionTestSupport
         bool includeExternalProcessor = false,
         bool tpMaximum = false,
         MetadataPlanDefinition? metadataPlan = null,
-        IReadOnlyList<CompiledValidationRequirement>? validationRequirements = null)
+        IReadOnlyList<CompiledValidationRequirement>? validationRequirements = null,
+        string sourceSpaceId = SourceSpace)
     {
         bool replace = workflowId is ExperienceIds.DpReplace or ExperienceIds.CtrlRamReplace;
         InputOversizePolicy sourcePolicy = workflowId switch
@@ -31,7 +35,7 @@ internal static class AuthoringInputSlotInspectionTestSupport
             _ => InputOversizePolicy.Reject,
         };
         var source = new AddressSpace(
-            SourceSpace,
+            sourceSpaceId,
             4,
             AddressSpaceMutability.Immutable,
             inputOversizePolicy: sourcePolicy);
@@ -52,7 +56,7 @@ internal static class AuthoringInputSlotInspectionTestSupport
             ? CompositionOperation.ReplaceRange(
                 "replace-source",
                 100,
-                SourceSpace,
+                sourceSpaceId,
                 new ByteRange(0, 4),
                 "output-image",
                 new ByteRange(targetStart, 4),
@@ -61,7 +65,7 @@ internal static class AuthoringInputSlotInspectionTestSupport
             : CompositionOperation.CopyRange(
                 "copy-source",
                 100,
-                SourceSpace,
+                sourceSpaceId,
                 new ByteRange(0, 4),
                 "output-image",
                 new ByteRange(targetStart, 4),
@@ -107,7 +111,7 @@ internal static class AuthoringInputSlotInspectionTestSupport
             inputRolesByAddressSpace: observeAbVersion
                 ? new Dictionary<string, string>(StringComparer.Ordinal)
                 {
-                    [SourceSpace] = "tp-a",
+                    [sourceSpaceId] = "tp-a",
                 }
                 : null,
             outputRequiredTokenIds: observeAbVersion
@@ -135,12 +139,27 @@ internal static class AuthoringInputSlotInspectionTestSupport
             token);
     }
 
+    /// <summary>Calls the owner retention directly. It is not evidence for the resolver wiring, which the Bootstrap tests cover.</summary>
+    internal static AuthoringInputSlotStatus InspectWithWorkflowOwner(
+        ResolvedCapability capability, AuthoringRevision revision, InputSelectionMemberReadiness readiness,
+        string addressSpaceId, ReadOnlyMemory<byte>? capturedBytes, string? selectedPathHint = null)
+    {
+        AuthoringInputSlotStatus status = AuthoringInputSlotInspectionService.Inspect(
+            capability, revision, readiness, addressSpaceId, capturedBytes, selectedPathHint);
+        return capability.Identity.WorkflowId switch
+        {
+            ExperienceIds.StandardMerge => StandardMergeAuthoringExperience.RetainStandardTpSvn(capability, status, capturedBytes),
+            ExperienceIds.AbMerge => AbMergeAuthoringExperience.RetainAbTpSvn(capability, status),
+            _ => status,
+        };
+    }
+
     internal static ResolvedCapabilityRoute CreateRoute(string workflowId)
     {
         var identity = new CapabilityRouteIdentity(
             "NT-HEADLESS",
             workflowId,
-            "none",
+            workflowId == ExperienceIds.AbMerge ? "selector-free" : "none",
             $"{workflowId}-map");
         var contract = new CanonicalCapabilityCompilationContract(
             $"synthetic-{workflowId}",
