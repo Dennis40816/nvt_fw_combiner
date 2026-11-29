@@ -505,3 +505,48 @@ and stage gates; cascades additionally require this catalog comparison. Host
 must run `python scripts/verify.py --all` under the canonical external test-area
 preamble for build/full verification. No dotnet, firmware execution, Golden,
 independent review, integration or publication result is claimed by this lane.
+### 2026-11-30 AB manifest admission (lane nfc-abfin2)
+
+State: local work authorized; no Git write, dotnet or delegated review. The host
+owns build, execution and independent review. Scope is study option A only.
+Owner search: `ExternalCombinerInvocationCatalog` owns the closed host command
+(`reuse`); Domain's nullable `ExternalProcessorInvocation.ProtocolPlan` and the
+existing router/manifest host remain unchanged (`reuse`). `IcResolvedProcessor`
+and both IC lowering entries extend their existing admission (`extend-owner`).
+`V2BankReferenceAdmission`/`V2BankReferenceStages` remain the shared bank assembly
+owners (`reuse`). A second command catalog, executor, CRC implementation or AB
+protocol payload is rejected (`reject-duplicate`). Search covered those owners,
+`IcRuleCompiler.Processors`, `AssembleRuleBankReplace`, neutral plan comparison,
+and the certified-case execution harness. Profiles keeps its inward dependencies;
+the caller projects the existing host catalog into immutable typed resolution.
+
+The admission binds processor/tool/version, command family/mode/CRC, ordered
+artifacts and B offset to the declaration, then checks stage, read authority,
+equal bank geometry and exactly three B Header words. Null is admitted only for
+that resolved manifest command; a postbuild run still requires its typed payload.
+No profile, firmware byte, expected output/bound, support status, product plan,
+host protocol or V2 compiler change is authorized. Existing certified direct AB
+cases must execute through the IC plan and existing host. Remaining routes have
+plan evidence only. Build/test results and independent review remain host gates.
+
+Local completion checkpoint: the shared admission and immutable resolution are
+implemented in `IcRuleCompiler.ManifestInvocations.cs`; both lowering entries
+call it. The independent Bootstrap fixture reads the closed catalog and package
+manifest and compares every YAML argv before supplying resolution. Six Merge
+selections and twelve Replace bank selections require full neutral plan/naming
+equality; the three certified direct AB cases now require real IC-plan execution
+through the existing host, with exact expanded argv and full expected bytes and hashes. G3 retains all
+1 MiB of certified output. Other AB rows have no direct output Golden.
+Negative controls cover missing/unknown/mismatched resolution, tool metadata,
+mode/CRC/order/offset, artifacts, stage/space, read/write authority, firmware
+blocks, non-null AB payload and manifest evidence on a postbuild command.
+Synthetic engine tests cover independent A/B data, selected-bank preservation,
+three-word finalization, one finalizer and the retained cascade tails.
+
+`git diff --check` passed on the local patch. No dotnet or verifier ran: dotnet
+is forbidden for this lane and the user-level `NFC_TEST_AREA_ROOT` is absent.
+The host must run the commands in `report-nfc-abfin2.md`, review the patch and
+update the untouched route-regression pins after observing the new results.
+No independent review, executed Golden pass or integration readiness is claimed.
+The existing runtime/document assertion discrepancy is recorded as
+[BUG-20261130-ab-manifest-crc-assertion-documentation](../bugs/BUG-20261130-ab-manifest-crc-assertion-documentation.md).

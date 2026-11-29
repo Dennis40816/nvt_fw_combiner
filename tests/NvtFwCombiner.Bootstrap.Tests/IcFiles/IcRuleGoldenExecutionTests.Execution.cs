@@ -63,6 +63,7 @@ public sealed partial class IcRuleGoldenExecutionTests
                     invocation.AllowedWriteRanges, stagedSources: stagedSources, stagedArtifacts: stagedArtifacts,
                     resolvedIcCount: count, protocolPlan: invocation.ProtocolPlan), cancellationToken);
                 Assert.NotEmpty(result.ExecutedCommands);
+                AssertManifestExecutedCommand(invocation, result);
                 return result.Succeeded ? CompositionExternalProcessorResult.Success(result.OutputBytes)
                     : CompositionExternalProcessorResult.Failed(result.Issues);
             }, TestContext.Current.CancellationToken);

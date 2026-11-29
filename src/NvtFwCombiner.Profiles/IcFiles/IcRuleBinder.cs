@@ -32,7 +32,10 @@ internal static class IcRuleBinder
                 Text(mapping, "root"), Strings(mapping, "allowed-regions"), Overlap(mapping),
                 Text(mapping, "length-policy"), Text(mapping, "on-protected")))],
             [.. Items(node, "option-defaults").Select(Setting)],
-            Steps(node, "pre"), Steps(node, "steps"), Steps(node, "post"), node.Mark);
+            Steps(node, "pre"), Steps(node, "steps"), Steps(node, "post"), node.Mark)
+        {
+            RequireAddendSource = Optional(node, "require-addend-source") is { } required && Boolean(required),
+        };
     }
 
     internal static IcInitial Initial(YamlNode node)
@@ -147,6 +150,9 @@ internal static class IcRuleBinder
             Scalar = Optional(node, "scalar") is YamlScalar scalar ? scalar.Text : null,
             Encoding = OptionalText(node, "encoding"),
             Addend = Optional(node, "addend") is { } addend ? Integer(addend) : null,
+            AddendSource = Optional(node, "addend-source") is { } source
+                ? ScalarTransformAddendSource.RegionInstanceDelta(Text(source, "source-region-instance"),
+                    Text(source, "target-region-instance")) : null,
             Run = OptionalText(node, "run"),
             Initial = Optional(node, "initial") is { } initial ? Initial(initial) : null,
             FromFields = Strings(node, "from-fields"),

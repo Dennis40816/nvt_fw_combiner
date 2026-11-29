@@ -130,28 +130,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             return new IcRuleRouteComparisonResult("BLOCKED", false, "no exact fixed-source comparison profile");
         }
-        CtrlRamV2Route route = CtrlRamV2RouteRegistry.All.First(item => item.Key.IcId == inventory.IcId &&
-            item.Key.Branch == LegacyCombinerPostbuildBranch.Cascade);
-        BuiltInV2Bundle bundle = BuiltInV2BundleRegistry.All[route.BundleId];
-        FirmwareFamilyResolutionDefinition family = bundle.GetFirmwareFamily(profileId, profileVersion);
-        FirmwareImageMap map = family.ImageMaps.First(item => item.MapId == identity.MapVariant);
-        if (!TryBuildReference(family, map, checked((int)map.CapacityBytes), rule.Facts, out byte[] reference, out string blocker))
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false, blocker);
-        }
-
-        V2CompositionPlanCompileResult old = bundle.Compile(profileId, profileVersion, inventory.IcId,
-            ExperienceIds.CtrlRamReplace, map.CapacityBytes,
-            [new FirmwareArtifactPayload(CompositionAddressSpaceIds.ReferenceBase, reference)]);
-        if (old.CompiledComposition is not { } existing)
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false,
-                "existing fixed CtrlRAM compiler: " + string.Join(", ", old.Issues.Select(static issue => issue.Code)));
-        }
-        if (existing.V2Details.Provenance.ResolvedMap.ImageMap.MapId != identity.MapVariant)
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false, "fixed-source compiler selected another canonical map");
-        }
+        CompiledComposition existing = CompileFixedCtrlRam(identity, rule, profileId, profileVersion);
         CompositionOperation processor = existing.Plan.OrderedOperations.First(static operation =>
             operation.Kind == CompositionOperationKind.RunExternalProcessor);
         ExternalProcessorInvocation invocation = processor.ExternalProcessorInvocation!;

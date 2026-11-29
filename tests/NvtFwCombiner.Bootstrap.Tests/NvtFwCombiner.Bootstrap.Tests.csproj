@@ -14,6 +14,8 @@
     <ProjectReference Include="..\NvtFwCombiner.TestSupport\NvtFwCombiner.TestSupport.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\NvtFwCombiner.ProfileContract.Tests\IcFiles\IcMetadataStructuralComparer.cs"
+             Link="IcFiles\IcMetadataStructuralComparer.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\LegacyCombinerPostbuildCatalogAlias.cs"
              Link="LegacyCombinerPostbuildCatalogAlias.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\CompiledCompositionTestFactory.cs"

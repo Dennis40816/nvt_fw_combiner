@@ -6,7 +6,7 @@ using NvtFwCombiner.Profiles.IcFiles;
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
 /// <summary>Exercises partial-family Common and container-tail AB staging.</summary>
-public sealed class IcRuleBankCombinerTests
+public sealed partial class IcRuleBankCombinerTests
 {
     /// <summary>Explicit non-Common layouts retain their container tail and B processor write coordinates.</summary>
     [Theory]
@@ -19,7 +19,7 @@ public sealed class IcRuleBankCombinerTests
         IcRuleSelection selection = IcRuleBankTestSupport.Select(catalog, ic, binding, count);
 
         IcCompiledRulePlan compiled = IcFileAssertions.Success(IcRuleCompiler.Compile(
-            catalog, selection, IcRuleBankTestSupport.MergeRequest(selection)));
+            catalog, selection, IcRuleBankTestSupport.MergeRequest(selection, catalog)));
 
         Assert.Equal(0x100000, compiled.Plan.OutputInitialization.Capacity);
         Assert.Equal(new ByteRange(0x80000, 0x80000), selection.Layout.Regions["dp-container-tail"].Range);
@@ -40,7 +40,7 @@ public sealed class IcRuleBankCombinerTests
         IcRuleCatalog catalog = IcRuleBankTestSupport.Catalog();
         IcRuleSelection selection = IcRuleBankTestSupport.Select(catalog, "NT51950",
             "nt51950-ab-merge-desay@nt51950-ab-desay-single-1024k");
-        IcRuleCompileRequest request = IcRuleBankTestSupport.MergeRequest(selection) with { Processors = [] };
+        IcRuleCompileRequest request = IcRuleBankTestSupport.MergeRequest(selection, catalog) with { Processors = [] };
 
         _ = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection, request), IcFileErrorCode.MissingFact);
     }
@@ -56,7 +56,7 @@ public sealed class IcRuleBankCombinerTests
         IcRuleSelection selection = IcRuleBankTestSupport.Select(catalog, ic, binding, count);
 
         IcCompiledRulePlan compiled = IcFileAssertions.Success(IcRuleCompiler.Compile(catalog, selection,
-            IcRuleBankTestSupport.MergeRequest(selection)));
+            IcRuleBankTestSupport.MergeRequest(selection, catalog)));
 
         CompositionOperation relocation = Assert.Single(compiled.Plan.OrderedOperations,
             static operation => operation.Kind == CompositionOperationKind.TransformScalar);

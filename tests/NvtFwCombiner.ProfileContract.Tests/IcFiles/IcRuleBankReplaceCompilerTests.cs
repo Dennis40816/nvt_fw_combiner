@@ -31,7 +31,7 @@ public sealed partial class IcRuleBankReplaceCompilerTests
         Assert.Equal(new ByteRange(0x40000, 0x40000), result.Plan.OrderedOperations[^1].TargetRange);
     }
 
-    /// <summary>Explicitly resolved test protocols permit partial bank plans while preserving the unselected bank tail.</summary>
+    /// <summary>Explicit manifest resolutions permit partial bank plans while preserving the unselected bank tail.</summary>
     [Theory]
     [InlineData("NT51950", 1, "nt51950-ab-merge-512k", 0x40000, 0x40000)]
     [InlineData("NT51950", 2, "nt51950-ab-merge-1024k", 0x80000, 0x40000)]
@@ -52,7 +52,7 @@ public sealed partial class IcRuleBankReplaceCompilerTests
         Assert.Equal(localLength, result.CapturedReferences[2].LengthBytes);
     }
 
-    /// <summary>The compiler refuses a partial bank finalizer that lacks an explicitly resolved protocol.</summary>
+    /// <summary>The compiler refuses a partial bank finalizer that lacks an explicitly resolved finalizer.</summary>
     [Fact]
     public void PartialBWithoutResolvedFinalizerFailsClosed()
     {
@@ -276,12 +276,7 @@ public sealed partial class IcRuleBankReplaceCompilerTests
         string finalizer = selection.Layout.BankProcessing[1].Finalize
             ?? throw new InvalidDataException("No declared partial finalizer.");
         IcExternalInvocation declaration = (IcExternalInvocation)catalog.Invocations[finalizer];
-        IcResolvedProcessor finalizerProcessor = processor with
-        {
-            ProcessorId = declaration.InvocationId,
-            ToolBindingId = "legacy-combiner-1.13.0",
-            Placement = null,
-        };
+        IcResolvedProcessor finalizerProcessor = IcRuleBankTestSupport.ManifestProcessor(declaration);
         return new IcBankReplaceCompileRequest(new IcRuleCompileRequest([reference, source], [],
             ImmutableDictionary<string, IcResolvedProcessor>.Empty.Add(finalizer, finalizerProcessor)),
             new FirmwareArtifactPayload("reference-base", bytes), reference, topology,

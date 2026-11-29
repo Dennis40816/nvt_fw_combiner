@@ -142,7 +142,10 @@ internal sealed record IcRulePlan(
     ImmutableArray<IcStep> Pre,
     ImmutableArray<IcStep> Steps,
     ImmutableArray<IcStep> Post,
-    SourceMark Mark);
+    SourceMark Mark)
+{
+    internal bool RequireAddendSource { get; init; }
+}
 
 internal sealed record IcSetting(
     string Id, string Type, IcFactValue? Default, ImmutableArray<string> Values,
@@ -171,6 +174,7 @@ internal sealed record IcStep(
     internal string? Scalar { get; init; }
     internal string? Encoding { get; init; }
     internal long? Addend { get; init; }
+    internal ScalarTransformAddendSource? AddendSource { get; init; }
     internal string? Run { get; init; }
     internal IcInitial? Initial { get; init; }
     internal ImmutableArray<string> FromFields { get; init; } = [];
@@ -214,7 +218,10 @@ internal sealed record IcExternalInvocation(
     ImmutableArray<IcStep> Pre, ImmutableArray<IcToolCommand> Commands,
     ImmutableArray<IcToolArtifact> Artifacts,
     IcPlacement? Placement,
-    IcToolMetadata Tool) : IcInvocation(Id);
+    IcToolMetadata Tool) : IcInvocation(Id)
+{
+    internal ImmutableArray<(IcEndpoint From, IcEndpoint To)> StagedSources { get; init; } = [];
+}
 
 internal sealed record IcPlacement(
     string Marker, IcEndpoint Within, long Length,

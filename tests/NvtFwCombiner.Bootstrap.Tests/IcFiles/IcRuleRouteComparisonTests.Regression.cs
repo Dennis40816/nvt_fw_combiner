@@ -63,7 +63,7 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.True(comparison.Compared, comparison.Detail);
     }
 
-    /// <summary>Reports the actual fixed-source overlap blocker instead of requiring nonexistent explicit mappings.</summary>
+    /// <summary>Compares the fixed-source stage and its declared overlap without inventing explicit mappings.</summary>
     [Theory]
     [InlineData("nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade")]
     [InlineData("nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count2-nt51926-ctrlram-replace-fw141-cascade")]
@@ -74,11 +74,9 @@ public sealed partial class IcRuleRouteComparisonTests
 
         IcRuleRouteComparisonResult comparison = CompareSelection(catalog, RouteIdentity(route.RouteId), route, selection);
 
-        Assert.False(comparison.Compared, comparison.Detail);
-        Assert.Equal("BLOCKED", comparison.Status);
+        Assert.True(comparison.Compared, comparison.Detail);
+        Assert.True(comparison.Status == "PASS", comparison.Detail);
         Assert.True(comparison.Detail.StartsWith("fixed-source staging contract:", StringComparison.Ordinal), comparison.Detail);
-        Assert.Contains("IC-rule compile: InvalidCompilation", comparison.Detail, StringComparison.Ordinal);
-        Assert.Contains("overlaps earlier operation", comparison.Detail, StringComparison.Ordinal);
     }
 
     /// <summary>Runs a concrete mapping through every canonical logical-output General Merge route.</summary>
@@ -104,7 +102,7 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.True(comparison.Compared, comparison.Detail);
     }
 
-    /// <summary>Reports the imported General Replace DP authorization gap without changing imported facts.</summary>
+    /// <summary>Compares the DP mapping authorized by the exact General Replace candidate.</summary>
     [Fact]
     public void GeneralReplaceReportsDeclaredDpMappingGap()
     {
@@ -114,9 +112,8 @@ public sealed partial class IcRuleRouteComparisonTests
 
         IcRuleRouteComparisonResult comparison = CompareSelection(catalog, RouteIdentity(route.RouteId), route, selection);
 
-        Assert.Equal("BLOCKED", comparison.Status);
-        Assert.Contains("IC-rule compile: InvalidField", comparison.Detail, StringComparison.Ordinal);
-        Assert.Contains("route-comparison-general", comparison.Detail, StringComparison.Ordinal);
+        Assert.True(comparison.Compared, comparison.Detail);
+        Assert.True(comparison.Status == "PASS", comparison.Detail);
     }
 
     /// <summary>Both General Merge paths reject ReplaceRange rather than silently lowering a different operation.</summary>

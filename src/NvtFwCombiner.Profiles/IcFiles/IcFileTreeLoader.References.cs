@@ -168,7 +168,9 @@ internal static partial class IcFileTreeLoader
         foreach (IcExternalInvocation processor in processors)
         {
             IcEndpoint[] endpoints = [processor.Stage, .. processor.MayRead, .. processor.MayWrite,
-                .. processor.Artifacts.Select(static artifact => artifact.From)];
+                .. processor.Artifacts.Select(static artifact => artifact.From),
+                .. processor.StagedSources.Select(static binding => binding.From),
+                .. processor.StagedSources.Select(static binding => binding.To)];
             Require(endpoints.All(endpoint => spaces.Contains(endpoint.Space)), node,
                 endpoints.FirstOrDefault(endpoint => !spaces.Contains(endpoint.Space))?.Space ?? "space");
         }

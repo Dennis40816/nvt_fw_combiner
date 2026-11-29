@@ -83,18 +83,11 @@ public sealed partial class IcRuleRouteComparisonTests
 
         (V2RuntimeReferenceBankReplacePlan existing, IcBankReplaceCompileRequest request,
             ImmutableArray<PlanDifference> commandDifferences) =
-            PrepareBankComparison(route, rule, local, topology, bytes, mapping, declaration);
+            PrepareBankComparison(catalog, route, rule, local, topology, bytes, mapping, declaration);
         IcFileResult<IcCompiledRulePlan> result = IcRuleCompiler.Compile(catalog, rule, request);
         if (result is IcFileResult<IcCompiledRulePlan>.Failure failure)
         {
-            CompositionOperation? finalizer = existing.Plan.OrderedOperations.FirstOrDefault(static operation =>
-                operation.OperationId == "ab-replace/b-finalize");
-            return failure.Error.Code == IcFileErrorCode.MissingFact && failure.Error.Subject == "resolved typed AB finalizer" &&
-                finalizer?.ExternalProcessorInvocation is { ProtocolPlan: null } unresolved
-                ? new IcRuleRouteComparisonResult("BLOCKED", false,
-                    $"AB finalizer {unresolved.ProcessorId} uses the canonical manifest host with ProtocolPlan=null; " +
-                    "the local postbuild protocol is resolved, but no typed AB finalizer protocol exists in the current host")
-                : Block("IC-rule captured AB Replace compile", failure.Error);
+            return Block("IC-rule captured AB Replace compile", failure.Error);
         }
 
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)result).Value;
@@ -114,7 +107,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
     private static (V2RuntimeReferenceBankReplacePlan Existing, IcBankReplaceCompileRequest Request,
         ImmutableArray<PlanDifference> CommandDifferences) PrepareBankComparison(
-        BankReplaceRouteBinding route, IcRuleSelection rule, IcRuleSelection local, TopologySelection topology,
+        IcRuleCatalog catalog, BankReplaceRouteBinding route, IcRuleSelection rule, IcRuleSelection local, TopologySelection topology,
         byte[] bytes, ExplicitMapping mapping, IcExternalInvocation declaration)
     {
         LegacyCombinerPostbuildProfile profile = BuiltInPostbuildProfileCatalog.GetProfiles(route.Identity.IcId)
@@ -152,7 +145,15 @@ public sealed partial class IcRuleRouteComparisonTests
         };
         IcResolvedInput referenceBinding = new("reference-base", "reference-base", bytes.Length);
         IcResolvedInput source = new("bank-source", "ctrlram-source", 2);
-        IcBankReplaceCompileRequest request = new(new IcRuleCompileRequest([referenceBinding, source], [], []),
+        ImmutableDictionary<string, IcResolvedProcessor>.Builder finalizers =
+            ImmutableDictionary.CreateBuilder<string, IcResolvedProcessor>(StringComparer.Ordinal);
+        foreach (IcBankProcessing bank in rule.Layout.BankProcessing.Where(bank =>
+            selectedBanks.Contains(bank.Bank, StringComparer.Ordinal) && bank.Finalize is not null))
+        {
+            IcExternalInvocation finalizer = Assert.IsType<IcExternalInvocation>(catalog.Invocations[bank.Finalize!]);
+            finalizers.Add(finalizer.Id, IcRuleRouteComparisonFixture.ResolveManifestProcessor(finalizer));
+        }
+        IcBankReplaceCompileRequest request = new(new IcRuleCompileRequest([referenceBinding, source], [], finalizers.ToImmutable()),
             reference, referenceBinding, topology,
             [.. selectedBanks.Select(bank => new IcBankReplaceRequest(bank, [mapping], source, resolution))]);
         return (existing, request, CompareToolCommandFacts(local.Layout, declaration, command.Commands, profile.ProcessorId));

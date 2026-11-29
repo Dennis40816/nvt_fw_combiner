@@ -67,6 +67,10 @@ plans:
           region: "slice-steps-relocate-tpb-ilm-to-tp-b-work"
         addend: 262144
         encoding: "u32le"
+        addend-source:
+          kind: "region-instance-delta"
+          source-region-instance: "a-bank"
+          target-region-instance: "b-bank"
       -
         kind: "transform"
         id: "relocate-tpb-dlm"
@@ -79,6 +83,10 @@ plans:
           region: "slice-steps-relocate-tpb-dlm-to-tp-b-work"
         addend: 262144
         encoding: "u32le"
+        addend-source:
+          kind: "region-instance-delta"
+          source-region-instance: "a-bank"
+          target-region-instance: "b-bank"
       -
         kind: "transform"
         id: "relocate-tpb-diff"
@@ -91,6 +99,10 @@ plans:
           region: "slice-steps-relocate-tpb-diff-to-tp-b-work"
         addend: 262144
         encoding: "u32le"
+        addend-source:
+          kind: "region-instance-delta"
+          source-region-instance: "a-bank"
+          target-region-instance: "b-bank"
       -
         kind: "copy"
         id: "copy-tpb"
@@ -102,3 +114,4 @@ plans:
           space: "output-image"
           region: "slice-steps-copy-tpb-to-output-image"
     post: []
+    require-addend-source: true

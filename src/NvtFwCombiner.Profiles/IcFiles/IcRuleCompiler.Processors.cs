@@ -23,6 +23,7 @@ internal static partial class IcRuleCompiler
                 throw Error(IcFileErrorCode.MissingFact, step.Run);
             }
 
+            AdmitResolvedProcessor(selection, declaration, resolution);
             IcLocator.Marker? marker = AdmitPlacementDeclaration(declaration, resolution);
             Append(declaration.Pre);
             IcAddressedRange target = Range(declaration.Stage);
@@ -44,6 +45,7 @@ internal static partial class IcRuleCompiler
             })];
             ExternalProcessorInvocation processor = new(resolution.ProcessorId, resolution.ToolBindingId,
                 reads.Select(static range => range.Range), writes.Select(static range => range.Range),
+                stagedSourceBindings: LowerStagedSources(declaration, target, writes),
                 stagedArtifactBindings: artifacts, outputAssertions: resolution.Assertions, protocolPlan: resolution.Protocol);
             CompositionOperation operation = Value(StepLowering.Lower(new ResolvedStep(step.Id ?? declaration.Id, Operations.Count,
                 CompositionOperationKind.RunExternalProcessor, target.Space, target.Range,
