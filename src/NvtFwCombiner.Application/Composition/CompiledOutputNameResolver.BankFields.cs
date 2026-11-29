@@ -65,21 +65,8 @@ internal static partial class CompiledOutputNameResolver
             "utc",
             startedAtUtc,
             tokens);
-        List<CompositionIssue> issues = [];
-        if (dpA.ParserId == "compiled-profile-dummy-dp;fill=0xFF")
-        {
-            issues.Add(new CompositionIssue(
-                "output-naming.dummy-dp",
-                "Dummy DP: non-TP output regions are filled with 0xFF.",
-                severity: CompositionIssueSeverity.Info));
-        }
-
-        issues.AddRange(tokens.Where(static token => !token.IsKnown).Select(token => new CompositionIssue(
-                "output-naming.metadata-unknown",
-                $"AB Code filename token '{token.TokenId}' could not be read from its accepted immutable input snapshot; '{token.Value}' was used.",
-                token.SourceAddressSpaceId,
-                CompositionIssueSeverity.Warning)));
-        return new OutputNameResolution(actualFileName, summary, issues);
+        (CompositionIssue[] issues, CompositionOutputNameIssueCause[] causes) = CreateIssueCauses(request, dpA, tokenValues);
+        return new OutputNameResolution(actualFileName, summary, issues, causes);
     }
 
     private static OutputNameTokenValue ReadDpToken(
@@ -128,7 +115,7 @@ internal static partial class CompiledOutputNameResolver
                 kind,
                 cmiRegionId,
                 snapshot);
-        return version.IsKnown
+        OutputNameTokenValue token = version.IsKnown
             ? KnownDpToken(bankId, version, hash)
             : UnknownToken(
                 output,
@@ -137,6 +124,7 @@ internal static partial class CompiledOutputNameResolver
                 CompositionAddressSpaceIds.DpAbInput,
                 hash,
                 "cmi-reg16-18");
+        return token with { WasDecodedFromAcceptedSnapshot = true };
     }
 
     private static OutputNameTokenValue KnownDpToken(
@@ -181,7 +169,7 @@ internal static partial class CompiledOutputNameResolver
             ? CompiledInputArtifactObservationService.DecodeTp(kind, snapshot,
                 CompiledInputArtifactObservationService.DeclaredNvtEndFlag(request.CompiledComposition))
             : null;
-        return version?.IsKnown == true
+        OutputNameTokenValue token = version?.IsKnown == true
             ? new OutputNameTokenValue(
                 "tp",
                 FormattableString.Invariant($"T{version.Major:X2}{version.Minor:X2}"),
@@ -190,6 +178,7 @@ internal static partial class CompiledOutputNameResolver
                 "fwconfig-backup",
                 bankId)
             : UnknownToken(output, "tp", bankId, addressSpaceId, hash, "fwconfig-backup");
+        return token with { WasDecodedFromAcceptedSnapshot = accepted };
     }
 
     private static OutputNameTokenValue UnknownToken(

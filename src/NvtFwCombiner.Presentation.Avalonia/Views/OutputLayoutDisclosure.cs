@@ -25,8 +25,9 @@ internal sealed class OutputLayoutDisclosure
             Command = Toggle,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Center,
         };
-        Grid header = OutputLayoutVisuals.Grid(chevronFirst ? "16,*" : "*,16");
+        Grid header = chevronFirst ? OutputLayoutVisuals.MarkerGrid("*") : OutputLayoutVisuals.Grid("*,16");
         Grid.SetColumn(label, chevronFirst ? 1 : 0);
         header.Children.Add(label);
         Grid.SetColumn(_chevron, chevronFirst ? 0 : 1);

@@ -29,6 +29,6 @@ internal static class CtrlRamZoomDisplay
             range.PreservationDetails, range.ProcessingFacts,
             Array.AsReadOnly(parts.Select(static part => new CtrlRamZoomFill(
                 part.RangeStart!.Value, part.RangeEndExclusive!.Value,
-                $"NfcMemory{part.FillRole}FillBrush", part.UsesKeptPattern)).ToArray()));
+                $"NfcMemory{part.FillRole}FillBrush", part.UsesKeptPattern)).ToArray()), range.FillLabelForegroundResourceKey);
     }
 }

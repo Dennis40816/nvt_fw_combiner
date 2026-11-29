@@ -137,10 +137,11 @@ public static class AcceptedSessionOutputNameResolver
             summaries,
             resolvedAtUtc,
             ctrlRamVersionEdit);
-        var preview = new CompositionOutputNamePreview(
+        CompositionOutputNamePreview preview = new(
             resolution.FileName,
             resolution.Summary,
-            resolution.Issues);
+            resolution.Issues,
+            resolution.IssueCauses);
         return !preview.CanUseAutomaticName
             ? throw new InvalidOperationException(string.Join(
                 Environment.NewLine,

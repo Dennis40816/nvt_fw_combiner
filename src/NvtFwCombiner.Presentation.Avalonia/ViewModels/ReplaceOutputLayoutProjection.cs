@@ -48,8 +48,10 @@ internal static class ReplaceOutputLayoutProjection
         if (useFocusLayout)
         {
             // Overview facts remain reachable even when differently attributed coverage overlaps them.
+            // A named section is covered only by a row that will be listed; unmapped space is no section.
             visibleRows = [.. visibleRows, .. rail.Where(region => region.IsPrimaryContent &&
-                !visibleRows.Any(row => row.AddressSpaceId == region.AddressSpaceId &&
+                !visibleRows.Any(row => (region.ContentRole == MemoryContentRole.Unmapped || OutputLayoutPanelModel.IsListed(row)) &&
+                    row.AddressSpaceId == region.AddressSpaceId &&
                     row.ContentRole == region.ContentRole && row.RangeStart <= region.RangeStart &&
                     region.RangeEndExclusive <= row.RangeEndExclusive))];
         }

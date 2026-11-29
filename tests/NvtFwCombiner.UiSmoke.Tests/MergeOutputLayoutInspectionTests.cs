@@ -61,7 +61,7 @@ public sealed class MergeOutputLayoutInspectionTests
         Assert.True(host.Panel.FindControl<StackPanel>("LayoutMap")!.IsVisible);
         Assert.NotEmpty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
         string reason = Assert.Single(host.Model.InputErrors);
-        Assert.Equal(selected.SemanticStateAutomationText, reason);
+        Assert.Equal(selected.SemanticStateText, reason);
         IssueCardViewModel issue = Assert.IsType<IssueCardViewModel>(selected.IssueCard);
         Assert.NotEmpty(issue.Summary);
         Assert.Contains(issue.Summary, reason, StringComparison.Ordinal);
@@ -79,7 +79,7 @@ public sealed class MergeOutputLayoutInspectionTests
         host.Render();
         string translated = Assert.Single(host.Model.InputErrors);
         Assert.NotEqual(reason, translated);
-        Assert.Equal(selected.SemanticStateAutomationText, translated);
+        Assert.Equal(selected.SemanticStateText, translated);
         _ = Assert.Single(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
             block => block.IsEffectivelyVisible && block.Text == translated);
         Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == reason);

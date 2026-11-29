@@ -250,6 +250,10 @@ internal sealed class MemoryCoverageSegmentViewModel
 
     public MemoryCoverageFillRole FillRole { get; }
 
+    /// <summary>Shared theme foreground for text drawn directly on this range's fill.</summary>
+    public string FillLabelForegroundResourceKey => FillRole is MemoryCoverageFillRole.Neutral or MemoryCoverageFillRole.Kept
+        ? "NfcTextStrongBrush" : "NfcSurfaceBrush";
+
     public double BarWidth { get; }
 
     public MemoryWorkflowDisposition Disposition { get; }

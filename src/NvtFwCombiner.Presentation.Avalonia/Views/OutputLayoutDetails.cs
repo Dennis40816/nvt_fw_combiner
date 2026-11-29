@@ -54,6 +54,7 @@ internal sealed class OutputLayoutDetails
         Technical = new(OutputLayoutVisuals.Text(text.Shell.MemoryProcessingDetailsLabel, "bodyEmphasisText"),
             technical, text.Shell.MemoryProcessingDetailsLabel, "OutputLayout.Technical", technicalExpanded);
         Technical.Header.Tag = new OutputLayoutPanelPresenter.FocusAnchor(key, null, "technical");
+        Technical.Header.Classes.Add("outputLayoutTechnical");
         content.Children.Add(new Border { Classes = { "outputLayoutDivider" } });
         content.Children.Add(Technical.Root);
         Root = OutputLayoutVisuals.Indent(new Border { Classes = { "outputLayoutDetail" }, Child = OutputLayoutVisuals.Indent(content) });

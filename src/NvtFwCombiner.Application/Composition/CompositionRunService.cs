@@ -76,9 +76,9 @@ public sealed partial class CompositionRunService
                 startedAtUtc)
             : OutputNameResolution.Static(request.OutputFileName));
         return new CompositionOutputNamePreview(
-            outputName.FileName,
-            outputName.Summary,
-            [.. boundInputs.Issues, .. boundInputs.AdvisoryIssues, .. outputName.Issues]);
+            outputName,
+            [.. boundInputs.Issues, .. boundInputs.AdvisoryIssues],
+            boundInputs.IssueCauses);
     }
 
     /// <summary>Executes the request without committing output.</summary>

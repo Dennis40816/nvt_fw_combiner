@@ -39,8 +39,12 @@ public sealed partial class XamlControlStyleContractTests
         host.Layout();
         ContentPresenter presenter = Assert.Single(row.GetVisualDescendants().OfType<ContentPresenter>(),
             static control => control.Name == "PART_ContentPresenter");
-        Assert.Equal(new Thickness(2), presenter.BorderThickness);
-        AssertOutputLayoutBrush(presenter.BorderBrush, "NfcAccentBorderStrongBrush", useDarkTheme);
+        Assert.Equal(new Thickness(0, 0, 0, 1), presenter.BorderThickness);
+        Avalonia.Controls.Shapes.Rectangle outline = Assert.Single(row.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Rectangle>(),
+            static shape => shape.Name == "OutputLayoutFocusOutline");
+        Assert.True(outline.IsVisible);
+        Assert.Equal(2, outline.StrokeThickness);
+        AssertOutputLayoutBrush(outline.Stroke, "NfcAccentBorderStrongBrush", useDarkTheme);
         host.Key(Key.Enter, PhysicalKey.Enter);
         Assert.True(OutputLayoutPanelTestHost.Body(row).IsVisible);
 

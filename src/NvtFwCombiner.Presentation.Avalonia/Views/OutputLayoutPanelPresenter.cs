@@ -1,5 +1,4 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
-using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
@@ -202,22 +201,18 @@ internal sealed class OutputLayoutPanelPresenter
             StackPanel body = OutputLayoutVisuals.Stack("NfcSpace4");
             foreach (OutputLayoutPanelRow row in rows) { body.Children.Add(BuildRow(row, previous).Disclosure.Root); }
             Grid header = OutputLayoutVisuals.Grid("Auto,*,Auto");
-            Control pattern = kind == OutputLayoutGroupKind.Kept
-                ? OutputLayoutVisuals.Swatch(_owner, rows[0].Members[0]) : new Border { Width = 16, Height = 10 };
-            if (pattern is Border && kind != OutputLayoutGroupKind.Kept)
-            {
-                OutputLayoutVisuals.Resource(pattern, Border.BackgroundProperty, "NfcMemoryNeutralFillBrush");
-            }
+            Control pattern = OutputLayoutVisuals.GroupSwatch(_owner, rows[0].Members[0], kind == OutputLayoutGroupKind.Kept);
             header.Children.Add(pattern);
             string groupTitle = GroupTitle(kind, model);
             TextBlock title = OutputLayoutVisuals.Text(groupTitle, "bodyEmphasisText");
             Grid.SetColumn(title, 1);
             header.Children.Add(title);
             TextBlock count = OutputLayoutVisuals.Text(FormattableString.Invariant($"{rows.Sum(static row => row.Members.Count)}"), "captionText");
+            count.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(count, 2);
             header.Children.Add(count);
             var group = new OutputLayoutDisclosure(header, body, groupTitle, $"OutputLayout.Group.{kind}",
-                groups.GetValueOrDefault(kind, kind != OutputLayoutGroupKind.NotWritten), chevronFirst: true);
+                groups.GetValueOrDefault(kind, kind is not (OutputLayoutGroupKind.NotWritten or OutputLayoutGroupKind.Kept)), chevronFirst: true);
             group.Header.Tag = new FocusAnchor(null, kind, "group");
             _groups.Add(kind, group);
             StackPanel container = OutputLayoutVisuals.Stack();
@@ -275,7 +270,7 @@ internal sealed class OutputLayoutPanelPresenter
         {
             WireZoom(zoom, laneLink, key);
         }
-        Grid header = OutputLayoutVisuals.Grid("Auto,Auto,*,Auto");
+        Grid header = OutputLayoutVisuals.MarkerGrid("10,*,Auto");
         header.Children.Add(OutputLayoutVisuals.Pin(row.PinLabel));
         Control swatch = OutputLayoutVisuals.Swatch(_owner, segment);
         Grid.SetColumn(swatch, 1);
@@ -287,6 +282,7 @@ internal sealed class OutputLayoutPanelPresenter
         header.Children.Add(labels);
         string states = string.Join(" · ", row.Members.Select(Text.Badge).Where(static state => state.Length > 0).Distinct());
         TextBlock badge = OutputLayoutVisuals.Text(states, "outputLayoutBadge");
+        badge.VerticalAlignment = VerticalAlignment.Center;
         MemoryDiagnosticSeverity severity = row.Members.Max(static member => member.DiagnosticSeverity);
         badge.Classes.Set("warning", severity == MemoryDiagnosticSeverity.Warning);
         badge.Classes.Set("error", severity == MemoryDiagnosticSeverity.Error);
@@ -395,14 +391,26 @@ internal sealed class OutputLayoutPanelPresenter
     {
         OutputLayoutVisuals.Name(_bar, $"{Text.Title}. {model.RangeLabel}", "OutputLayout.Bar");
         AutomationProperties.SetAccessibilityView(_bar, AccessibilityView.Content);
-        IEnumerable<MemoryCoverageSegmentViewModel> railSegments = model.Segments.Concat(
+        MemoryCoverageSegmentViewModel[] railSegments = [.. model.Segments.Concat(
             model.LaneLinks.SelectMany(static link => link.Lane.Ranges).SelectMany(Parts))
-            .DistinctBy(OutputLayoutRowIdentity.For);
+            .DistinctBy(OutputLayoutRowIdentity.For)];
         foreach (MemoryCoverageSegmentViewModel segment in railSegments)
         {
             if (model.RangeFor(segment) is null) { continue; }
             // Supporting regions such as headers keep their place on the scale but stay blank, as on the old rail.
-            if (!segment.IsPrimaryContent) { _bar.Children.Add(new Border { DataContext = segment, Height = 34 }); continue; }
+            if (!segment.IsPrimaryContent)
+            {
+                Border supporting = new()
+                {
+                    DataContext = segment,
+                    Height = 34,
+                    IsHitTestVisible = false,
+                };
+                OutputLayoutVisuals.Name(supporting, segment.AccessibleDetail, $"OutputLayout.Block.{_bar.Children.Count}");
+                AutomationProperties.SetAccessibilityView(supporting, AccessibilityView.Content);
+                _bar.Children.Add(supporting);
+                continue;
+            }
             Panel content = new()
             {
                 Children = { OutputLayoutVisuals.Fill(_owner, segment) },
@@ -414,8 +422,7 @@ internal sealed class OutputLayoutPanelPresenter
                 label.TextTrimming = TextTrimming.CharacterEllipsis;
                 label.HorizontalAlignment = HorizontalAlignment.Center;
                 label.VerticalAlignment = VerticalAlignment.Center;
-                OutputLayoutVisuals.Resource(label, TextBlock.ForegroundProperty,
-                    segment.FillRole is MemoryCoverageFillRole.Neutral or MemoryCoverageFillRole.Kept ? "NfcTextStrongBrush" : "NfcSurfaceBrush");
+                OutputLayoutVisuals.Resource(label, TextBlock.ForegroundProperty, segment.FillLabelForegroundResourceKey);
                 content.Children.Add(label);
             }
             var block = new Border
@@ -429,13 +436,19 @@ internal sealed class OutputLayoutPanelPresenter
             };
             Entry? entry = _entries.Values.FirstOrDefault(item => item.Row.Members.Any(member =>
                 Parts(member).Contains(segment)));
+            // A listed row with no block of its own keeps the larger block that contains it.
             entry ??= _entries.Values.FirstOrDefault(item => item.Row.Members.Any(member =>
-                model.RangeFor(member) is { } rowRange && model.RangeFor(segment) is { } blockRange &&
-                rowRange.Space == blockRange.Space && rowRange.Start >= blockRange.Start &&
-                rowRange.EndExclusive <= blockRange.EndExclusive));
+                !Parts(member).Intersect(railSegments).Any() &&
+                model.RangeFor(member) is { } row && model.RangeFor(segment) is { } outer && row.Space == outer.Space &&
+                row.Start >= outer.Start && row.EndExclusive <= outer.EndExclusive));
             if (entry is not null) { WireMapTarget(block, entry.Key, "block"); }
-            else { block.Focusable = false; }
+            else
+            {
+                block.Focusable = false;
+                block.IsHitTestVisible = false;
+            }
             OutputLayoutVisuals.Name(block, segment.AccessibleDetail, $"OutputLayout.Block.{_bar.Children.Count}");
+            AutomationProperties.SetAccessibilityView(block, AccessibilityView.Content);
             _bar.Children.Add(block);
         }
     }
@@ -610,20 +623,12 @@ internal sealed class OutputLayoutPanelPresenter
             {
                 continue;
             }
-            Border pin = OutputLayoutVisuals.Pin(row.PinLabel);
-            pin.Measure(Size.Infinity);
-            double width = Math.Max(24, pin.DesiredSize.Width + 4);
+            double width = OutputLayoutVisuals.MeasurePinWidth(_pins, row.PinLabel);
             double center = _pins.Bounds.Width * (first.Start + ((last.EndExclusive - first.Start) / 2d) - start) / length;
             candidates.Add(new(index, center, width));
         }
         IReadOnlyList<OutputLayoutPanelPinLayout.Cluster> clusters = OutputLayoutPanelPinLayout.Arrange(
-            candidates, _pins.Bounds.Width, indices =>
-            {
-                string label = ClusterLabel(model, indices);
-                Border measured = OutputLayoutVisuals.Pin(label);
-                measured.Measure(Size.Infinity);
-                return Math.Max(24, measured.DesiredSize.Width + 4);
-            });
+            candidates, _pins.Bounds.Width, indices => OutputLayoutVisuals.MeasurePinWidth(_pins, ClusterLabel(model, indices)));
         foreach (OutputLayoutPanelPinLayout.Cluster cluster in clusters)
         {
             AddPinCluster(model, cluster, clusterRows);

@@ -50,7 +50,8 @@ public sealed class MemoryCoverageDpFieldTests
                 (item.RangeStart == start + 0x401A) && (item.RangeEndExclusive == start + 0x401D));
             Assert.Contains(dp, host.Model.ContextRows);
 
-            MemoryCoverageSegmentViewModel member = host.Model.RowSegments.First(item => item.IsPrimaryContent &&
+            // Unnamed base context has no row, so the DP facts must stay reachable from a listed one.
+            MemoryCoverageSegmentViewModel member = host.Model.Rows.SelectMany(static row => row.Members).First(item =>
                 (item.AddressSpaceId == dp.AddressSpaceId) && (item.RangeStart < dp.RangeEndExclusive) &&
                 (dp.RangeStart < item.RangeEndExclusive));
             host.Open(member);

@@ -109,10 +109,13 @@ internal static class MemoryCoverageBarProjection
                 FormattableString.Invariant($"0x{ranged.Max(static slice => slice.RangeEndExclusive!.Value) - 1:X5}"));
     }
 
-    internal static IReadOnlyList<MemoryCoverageBarItem> Create(IReadOnlyList<MemoryCoverageSegmentViewModel> slices)
+    /// <summary><paramref name="scale"/> is the full width that "small" is measured against, when the
+    /// slices are only part of it.</summary>
+    internal static IReadOnlyList<MemoryCoverageBarItem> Create(
+        IReadOnlyList<MemoryCoverageSegmentViewModel> slices, double? scale = null)
     {
         ArgumentNullException.ThrowIfNull(slices);
-        double total = slices.Sum(static slice => slice.BarWidth);
+        double total = scale ?? slices.Sum(static slice => slice.BarWidth);
         var result = new List<MemoryCoverageBarItem>();
         for (int index = 0; index < slices.Count;)
         {
