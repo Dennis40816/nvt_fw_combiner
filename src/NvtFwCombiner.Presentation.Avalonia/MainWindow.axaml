@@ -393,6 +393,7 @@
           <ContentControl
               x:Name="MergeInspectionStatusCard"
               Width="334"
+              Margin="0,0,6,0"
               Padding="12,10"
               Focusable="True"
               KeyboardNavigation.IsTabStop="False"
@@ -429,6 +430,7 @@
           <ContentControl
               x:Name="ReplaceInspectionStatusCard"
               Width="334"
+              Margin="0,0,6,0"
               Padding="12,10"
               Focusable="True"
               KeyboardNavigation.IsTabStop="False"

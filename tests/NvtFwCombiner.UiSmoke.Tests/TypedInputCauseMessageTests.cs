@@ -61,9 +61,22 @@ public sealed class TypedInputCauseMessageTests
         Assert.Equal(expected, slot.InputInspectionStatus);
         Assert.Equal(expected, card.Summary);
         Assert.Equal(code, card.DiagnosticCode);
-        Assert.Equal(chinese
+        // The unreadable sentence stands alone on the card; the panel names the input in a few words.
+        bool unreadable = code == InputArtifactInspectionIssueCodes.SourceUnreadable;
+        Assert.Equal(unreadable ? string.Empty : chinese
             ? "所選 BIN 有輸入錯誤，請查看其狀態並選擇相容的 BIN。"
             : "The selected BIN has an input error; review its status and select a compatible BIN.", card.Action);
+        if (unreadable)
+        {
+            Assert.Equal(expected, slot.SemanticStateText);
+            Assert.Equal(chinese ? $"無法讀取 {slot.Title}。" : $"{slot.Title} can't be read.", slot.OutputLayoutErrorText);
+            Assert.Contains(slot.Title, slot.SemanticStateAutomationText, StringComparison.Ordinal);
+            Assert.Contains(code, slot.SemanticStateAutomationText, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.Equal(slot.SemanticStateText, slot.OutputLayoutErrorText);
+        }
         Assert.True(slot.BlocksBuild);
         Assert.True(card.IsError);
     }

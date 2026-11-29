@@ -32,6 +32,28 @@ public sealed class UnreadableInputBatchTests
         AssertFailedBatch(shell, readable, locked);
     }
 
+    /// <summary>A language switch also translates the card and the output layout line of the locked input.</summary>
+    [AvaloniaTheory]
+    [InlineData(ExperienceIds.StandardMerge)]
+    [InlineData(ExperienceIds.AbMerge)]
+    public async Task LanguageSwitchTranslatesLockedInput(string mode)
+    {
+        using var workspace = TempWorkspace.Create("unreadable-input-batch-language");
+        MainWindowViewModel shell = await PresentationTestHost.CreateConfiguredFormatViewModelAsync(workspace);
+        (_, FirmwareSlotViewModel locked) = await LoadAsync(shell, workspace, mode);
+        using var fileLock = new FileStream(locked.FilePath!, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        await shell.WorkflowSession.SetSlotFileAsync(locked.SlotId, locked.FilePath!, TestContext.Current.CancellationToken);
+
+        shell.SelectedLanguage = "Traditional Chinese";
+
+        Assert.Equal(ShellTextResources.For(ShellLanguage.ChineseTraditional).FirmwareSlotErrorLabel, locked.SemanticStateLabel);
+        Assert.Equal($"無法讀取 {locked.Title}。", Assert.Single(shell.Merge.OutputLayout.Current.Panel!.InputErrors));
+
+        shell.SelectedLanguage = "English";
+
+        Assert.Equal($"{locked.Title} can't be read.", Assert.Single(shell.Merge.OutputLayout.Current.Panel!.InputErrors));
+    }
+
     /// <summary>Retry acquires a fresh complete batch after an adopted unreadable result consumed the old leases.</summary>
     [AvaloniaTheory]
     [InlineData(ExperienceIds.StandardMerge)]
@@ -88,7 +110,8 @@ public sealed class UnreadableInputBatchTests
         Assert.False(shell.Merge.CanBuildMerge);
         OutputLayoutPanelModel panel = shell.Merge.OutputLayout.Current.Panel!;
         Assert.Equal(1, panel.ErrorCount);
-        Assert.Equal(locked.SemanticStateText, Assert.Single(panel.InputErrors));
+        Assert.Equal($"{locked.Title} can't be read.", Assert.Single(panel.InputErrors));
+        Assert.Equal(locked.IssueCard!.Summary, locked.SemanticStateText);
     }
 
     private static async Task<(FirmwareSlotViewModel Readable, FirmwareSlotViewModel Locked)> LoadAsync(
