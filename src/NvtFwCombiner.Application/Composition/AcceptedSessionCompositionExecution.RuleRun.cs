@@ -8,6 +8,11 @@ namespace NvtFwCombiner.Application.Composition;
 
 internal static partial class AcceptedSessionCompositionExecution
 {
+    internal static IArtifactReader CreateRuleSnapshotReader(IReadOnlyDictionary<string, byte[]> artifacts)
+    {
+        return new AcceptedSessionExecutionInputs.AcceptedArtifactReader(artifacts);
+    }
+
     // Compatibility only: old mode callers retain their existing exception
     // contract. RuleRun consumes the typed check result from the same owner.
     // Delete this wrapper after the last old mode caller moves to RuleRun.

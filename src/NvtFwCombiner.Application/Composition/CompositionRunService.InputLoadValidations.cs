@@ -58,9 +58,4 @@ public sealed partial class CompositionRunService
                     DiagnosticEvidence: null)),
         ];
     }
-
-    internal sealed record InputLoadValidationEvaluation(
-        ValidationRunSummary Summary,
-        CompositionIssue? Issue,
-        InputDiagnosticEvidence? DiagnosticEvidence);
 }

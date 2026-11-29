@@ -6,7 +6,7 @@ namespace NvtFwCombiner.Application.Composition;
 
 public sealed partial class CompositionRunService
 {
-    internal async ValueTask<BoundInputs> ReadInputsAsync(
+    private async ValueTask<BoundInputs> ReadInputsAsync(
         CompositionRunRequest request,
         CancellationToken cancellationToken)
     {
@@ -369,25 +369,11 @@ public sealed partial class CompositionRunService
             : null;
     }
 
-    internal sealed record BoundInputs(
-        IReadOnlyDictionary<string, byte[]> InputBytes,
-        IReadOnlyList<InputArtifactSummary> InputSummaries,
-        IReadOnlyList<CompositionIssue> Issues,
-        IReadOnlyList<CompositionIssue> AdvisoryIssues,
-        IReadOnlyList<InputLoadValidationEvaluation> InputLoadValidations,
-        IReadOnlyList<InputDiagnosticIssue> InputDiagnosticIssues,
-        IReadOnlyList<CompositionOutputNameIssueCause> IssueCauses);
-
     private static string ResolveSlotId(CompiledComposition composition, string addressSpaceId)
     {
         return composition.V2Details.InputContract.SpaceBindings.Single(binding =>
             StringComparer.Ordinal.Equals(binding.AddressSpaceId, addressSpaceId)).SlotId;
     }
-
-    internal sealed record InputDiagnosticIssue(
-        string SlotId,
-        CompositionIssue Issue,
-        InputDiagnosticEvidence Evidence);
 
     private sealed record ArtifactReadSnapshot(byte[] Bytes, string Sha256);
 }

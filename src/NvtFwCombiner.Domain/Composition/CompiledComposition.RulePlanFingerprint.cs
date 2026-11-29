@@ -8,10 +8,10 @@ namespace NvtFwCombiner.Domain.Composition;
 
 public sealed partial class CompiledComposition
 {
-    // The plan-only identity is audit evidence, never execution/support admission.
+    /// <summary>Returns the plan-only identity of every executable plan fact. It is never support admission.</summary>
     // Reuse the canonical serializers. Authoring ids, reasons and provenance
     // do not change execution; order and every executable processor fact do.
-    internal static string FingerprintRulePlan(CompositionPlan plan)
+    public static string FingerprintRulePlan(CompositionPlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);
         StringBuilder builder = new("nfc.rule-plan.v1\n");

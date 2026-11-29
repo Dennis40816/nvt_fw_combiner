@@ -630,7 +630,7 @@ internal sealed class AcceptedSessionExecutionInputs
         ]);
     }
 
-    private sealed class AcceptedArtifactReader(
+    internal sealed class AcceptedArtifactReader(
         IReadOnlyDictionary<string, byte[]> artifacts) : IArtifactReader
     {
         public ValueTask<ReadOnlyMemory<byte>> ReadAsync(

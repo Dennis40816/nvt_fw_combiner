@@ -4,10 +4,31 @@ namespace NvtFwCombiner.Architecture.Tests;
 
 internal static partial class RepositoryBoundaryTestSupport
 {
+    internal const string RuleCompilerAdapterPath = "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.Execution.cs";
+    internal const string SavedRuleAdapterPath = "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.cs";
+
     internal static bool IsAllowedRuleCompilerCaller(string relativePath)
     {
         string path = relativePath.Replace('\\', '/');
         return path.StartsWith("src/NvtFwCombiner.Profiles/IcFiles/", StringComparison.Ordinal) ||
-            path == "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.Execution.cs";
+            string.Equals(path, RuleCompilerAdapterPath, StringComparison.Ordinal);
+    }
+
+    internal static bool IsSavedRuleAdapter(string relativePath)
+    {
+        return string.Equals(relativePath.Replace('\\', '/'), SavedRuleAdapterPath, StringComparison.Ordinal);
+    }
+
+    internal static void AssertRuleAdapterExistsAndStaysUnregistered(string relativePath)
+    {
+        Assert.True(File.Exists(Path.Combine(Root.FullName, relativePath)));
+        string sourceRoot = Path.Combine(Root.FullName, "src");
+        string adapterRoot = Path.Combine(sourceRoot, "NvtFwCombiner.Infrastructure", "RuleRun") + Path.DirectorySeparatorChar;
+        string[] outsideAdapter = [.. Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories)
+            .Where(static path => !HasPathSegment(path, "bin") && !HasPathSegment(path, "obj"))
+            .Where(path => !path.StartsWith(adapterRoot, StringComparison.OrdinalIgnoreCase))];
+        Assert.NotEmpty(outsideAdapter);
+        Assert.DoesNotContain(outsideAdapter, static path =>
+            File.ReadAllText(path).Contains("IcRuleRunAdapter", StringComparison.Ordinal));
     }
 }

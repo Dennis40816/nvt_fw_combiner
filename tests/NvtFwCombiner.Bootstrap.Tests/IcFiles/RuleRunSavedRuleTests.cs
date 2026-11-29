@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using System.Text;
 using System.Text.Json;
+using NvtFwCombiner.Application.Composition.UserRules;
 using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.Tests.VersionManagement;
 using NvtFwCombiner.Domain.Composition;
@@ -32,7 +33,7 @@ public sealed class RuleRunSavedRuleTests
         IcRuleRunAdapter adapter = Adapter(catalog, workspace);
         RuleRunRequest request = new(new RuleReference.SavedFile(path), [],
             [], new RuleOutputTarget.Directory(workspace.PathFor("output")), "user.bin");
-        using RuleRunService service = new(adapter, new ManualTimeProvider());
+        using RuleRunService service = new(Stages(adapter, workspace), new ManualTimeProvider());
 
         RuleRunResult.Completed result = Assert.IsType<RuleRunResult.Completed>(await service.RunAsync(request, CancellationToken.None));
 
@@ -66,7 +67,7 @@ public sealed class RuleRunSavedRuleTests
         _ = workspace.Write("input.bin", [0xA5]);
         string path = workspace.Write("user.yaml", Encoding.UTF8.GetBytes(Document(region.Id)));
         _ = Directory.CreateDirectory(workspace.PathFor("output"));
-        using RuleRunService service = new(Adapter(catalog, workspace), new ManualTimeProvider());
+        using RuleRunService service = new(Stages(Adapter(catalog, workspace), workspace), new ManualTimeProvider());
 
         RuleRunResult.Blocked result = Assert.IsType<RuleRunResult.Blocked>(await service.RunAsync(new RuleRunRequest(
             new RuleReference.SavedFile(path), [], [],
@@ -102,10 +103,16 @@ public sealed class RuleRunSavedRuleTests
             ImmutableDictionary<string, IcRule>.Empty.Add(rule.Id, rule), []);
     }
 
+    private static RuleRunApplicationStages Stages(IcRuleRunAdapter adapter, TempWorkspace workspace)
+    {
+        return new RuleRunApplicationStages(adapter, new FileContentSnapshotInspector([workspace.Root]),
+            new ProtectedCompositionDestinationProvider(), new ManualTimeProvider(), new SavedRunCheckPolicy());
+    }
+
     private static IcRuleRunAdapter Adapter(IcRuleCatalog catalog, TempWorkspace workspace)
     {
         return new IcRuleRunAdapter(catalog, SavedRuleIdHistory.Create([], [], SavedRuleScope.UserRule).Value!,
-            [], new LocalFileStore(), new FileContentSnapshotInspector([workspace.Root]), new ManualTimeProvider());
+            [], new LocalFileStore(), new FileContentSnapshotInspector([workspace.Root]));
     }
 
     private static string Document(string region)

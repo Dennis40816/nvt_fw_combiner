@@ -12,8 +12,7 @@ internal sealed record RuleRunContext(RuleRunRequest Request, AuthoringRevision 
 internal abstract record ResolvedRunRule(string Id);
 internal sealed record RuleRunInput(string Path, ImmutableArray<byte> Bytes, FileStamp Stamp);
 internal sealed record BoundRunRule(ResolvedRunRule Rule, ImmutableDictionary<string, RuleRunInput> Inputs);
-internal abstract record RuleRunAuthority;
-internal sealed record AdmittedRunRule(BoundRunRule Bound, RuleRunAuthority Authority,
+internal sealed record AdmittedRunRule(BoundRunRule Bound, RuleRunAdmissionState Authority,
     ImmutableArray<RuleRunConfirmation> Confirmations);
 internal sealed record CompiledRunRule(AdmittedRunRule Admission, CompositionPlan Plan, string Fingerprint)
 {

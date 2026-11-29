@@ -8,7 +8,7 @@ public sealed partial class CompositionRunService
 {
     private static readonly string EmptySha256 = ToSha256Hex([]);
 
-    internal static CompositionRunReport CreateReport(
+    private static CompositionRunReport CreateReport(
         CompositionRunRequest request,
         CompositionExecutionResult execution,
         IReadOnlyList<InputArtifactSummary> inputSummaries,

@@ -6,6 +6,7 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.Composition.UserRules;
 using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.Tests.VersionManagement;
 using NvtFwCombiner.Domain.Composition;
@@ -23,7 +24,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 // neutral comparison helpers without modifying the other lane's test files.
 public sealed partial class IcRuleRouteComparisonTests
 {
-    /// <summary>The current Standard IC integrity gap is a typed blocker, never a fabricated parity pass.</summary>
+    /// <summary>Without an accepted host plan, an unknown integrity declaration stops the rule.</summary>
     [Fact]
     public async Task RuleRunStandardMergeRetainsUnknownIntegrityBlocker()
     {
@@ -33,13 +34,17 @@ public sealed partial class IcRuleRouteComparisonTests
         IcRuleSelection selected = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
             IcRuleSelector.Select(catalog, route.IcId, inventory.Binding, inventory.Facts)).Value;
         IcRuleRunAdapter adapter = new(catalog, SavedRuleIdHistory.Create([], [], SavedRuleScope.UserRule).Value!,
-            [], new LocalFileStore(), new FileContentSnapshotInspector([workspace.Root]), new ManualTimeProvider());
-        RuleRunContext context = new(new RuleRunRequest(new RuleReference.SavedFile("unused.yaml"),
+            [], new LocalFileStore(), new FileContentSnapshotInspector([workspace.Root]));
+        RuleRunContext context = new(new RuleRunRequest(new RuleReference.BuiltIn(inventory.Binding, route.IcId, []),
             [], []), new AuthoringRevision(1), DateTimeOffset.UnixEpoch);
-        AdmittedRunRule admitted = new(new BoundRunRule(new ResolvedIcRunRule(selected, null, null, []),
-            []), new IcRunAuthority(selected, new IcRuleCompileRequest([], [], []), null, null, null), []);
+        RuleRunDeclaration declaration = new(selected.Binding.Id, new IcRunHandle(selected, null, null, []), false, null, []);
+        RuleRunPreparation preparation = (await adapter.PrepareAsync(context.Request, declaration, [], CancellationToken.None)).Value!;
+        AdmittedRunRule admitted = new(new BoundRunRule(new SourceRunRule(declaration), []),
+            new RuleRunAdmissionState(preparation, null, null), []);
+        RuleRunApplicationStages stages = new(adapter, new FileContentSnapshotInspector([workspace.Root]),
+            new ProtectedCompositionDestinationProvider(), new ManualTimeProvider(), new SavedRunCheckPolicy());
 
-        RuleRunStageResult<CompiledRunRule> result = await adapter.CompileAsync(context, admitted, CancellationToken.None);
+        RuleRunStageResult<CompiledRunRule> result = await stages.CompileAsync(context, admitted, CancellationToken.None);
 
         RuleRunResult.Blocked blocked = Assert.IsType<RuleRunResult.Blocked>(result.Outcome);
         Assert.Equal("rule.integrity.unknown", blocked.Code);
@@ -81,12 +86,12 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         RunParityFixture fixture = CreateCtrlRamRunFixture(workspace);
-        IcRuleRunAdapter adapter = CreateRunAdapter(fixture, workspace);
+        RuleRunApplicationStages stages = CreateRunStages(fixture, workspace);
         RuleRunContext context = new(fixture.Request, new AuthoringRevision(1), fixture.Clock.GetUtcNow());
-        ResolvedRunRule rule = (await adapter.ResolveAsync(context, CancellationToken.None)).Value!;
-        BoundRunRule bound = (await adapter.BindAsync(context, rule, CancellationToken.None)).Value!;
-        AdmittedRunRule admitted = (await adapter.AdmitAsync(context, bound, CancellationToken.None)).Value!;
-        CompiledRunRule compiled = (await adapter.CompileAsync(context, admitted, CancellationToken.None)).Value!;
+        ResolvedRunRule rule = (await stages.ResolveAsync(context, CancellationToken.None)).Value!;
+        BoundRunRule bound = (await stages.BindAsync(context, rule, CancellationToken.None)).Value!;
+        AdmittedRunRule admitted = (await stages.AdmitAsync(context, bound, CancellationToken.None)).Value!;
+        CompiledRunRule compiled = (await stages.CompileAsync(context, admitted, CancellationToken.None)).Value!;
         string path = fixture.Request.Inputs.First().Value;
         using (FileStream stream = File.Open(path, FileMode.Open, FileAccess.ReadWrite))
         {
@@ -95,7 +100,7 @@ public sealed partial class IcRuleRouteComparisonTests
             stream.WriteByte((byte)(original ^ 0xFF));
         }
 
-        RuleRunStageResult<ExecutedRunRule> result = await adapter.ExecuteAsync(context, compiled, CancellationToken.None);
+        RuleRunStageResult<ExecutedRunRule> result = await stages.ExecuteAsync(context, compiled, CancellationToken.None);
 
         RuleRunResult.Blocked blocked = Assert.IsType<RuleRunResult.Blocked>(result.Outcome);
         Assert.Equal(CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch, blocked.Code);
@@ -103,26 +108,64 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.False(Directory.Exists(workspace.PathFor("output")));
     }
 
-    /// <summary>Current admission cannot authorize a different mapping even when all selected files match.</summary>
-    [Fact]
-    public async Task RuleRunRejectsAdmissionForDifferentPlan()
+    /// <summary>Accepted admission of one plan cannot authorize a plan that differs by one written byte.</summary>
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 2)]
+    public async Task RuleRunRejectsAdmissionForDifferentPlan(int targetOffset, int length)
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         RunParityFixture fixture = CreateCtrlRamRunFixture(workspace);
+        Assert.Contains(UnknownIntegrity(fixture), static id => id == "header-crc");
         ExplicitMapping original = fixture.Runtime.Compilation.Mappings[0];
+        Assert.Equal(2, original.TargetRange.Length);
         ExplicitMapping changed = new(original.MappingId, original.Sequence, original.OperationKind,
-            original.SourceBindingId, new ByteRange(original.SourceRange.Start, 1), original.TargetSpaceId,
-            new ByteRange(original.TargetRange.Start, 1), original.OverlapPolicy, original.Alignment, original.Reason);
+            original.SourceBindingId, new ByteRange(original.SourceRange.Start, length), original.TargetSpaceId,
+            new ByteRange(original.TargetRange.Start + targetOffset, length), original.OverlapPolicy, original.Alignment, original.Reason);
         fixture = fixture with
         {
             Runtime = fixture.Runtime with { Compilation = fixture.Runtime.Compilation with { Mappings = [changed] } },
         };
-        using RuleRunService service = new(CreateRunAdapter(fixture, workspace), fixture.Clock);
+        using RuleRunService service = new(CreateRunStages(fixture, workspace), fixture.Clock);
 
         RuleRunResult.Blocked result = Assert.IsType<RuleRunResult.Blocked>(await service.RunAsync(fixture.Request, CancellationToken.None));
 
         Assert.Equal("rule.compile.current-plan-mismatch", result.Code);
         Assert.False(Directory.Exists(workspace.PathFor("output")));
+    }
+
+    /// <summary>A saved rule stays blocked by unknown integrity even when a host plan is present.</summary>
+    [Fact]
+    public async Task RuleRunSavedRuleKeepsUnknownIntegrityBlockerWithHostPlan()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        RunParityFixture fixture = CreateCtrlRamRunFixture(workspace);
+        RuleRunApplicationStages stages = CreateRunStages(fixture, workspace);
+        RuleRunContext context = new(fixture.Request, new AuthoringRevision(1), fixture.Clock.GetUtcNow());
+        ResolvedRunRule rule = (await stages.ResolveAsync(context, CancellationToken.None)).Value!;
+        BoundRunRule bound = (await stages.BindAsync(context, rule, CancellationToken.None)).Value!;
+        AdmittedRunRule admitted = (await stages.AdmitAsync(context, bound, CancellationToken.None)).Value!;
+        Assert.NotNull(admitted.Authority.Preparation.HostAdmission);
+        RuleRunDeclaration declaration = ((SourceRunRule)rule).Declaration;
+        AdmittedRunRule saved = admitted with
+        {
+            Bound = bound with { Rule = new SourceRunRule(declaration with { IsSaved = true }) },
+        };
+
+        RuleRunStageResult<CompiledRunRule> result = await stages.CompileAsync(context, saved, CancellationToken.None);
+
+        RuleRunResult.Blocked blocked = Assert.IsType<RuleRunResult.Blocked>(result.Outcome);
+        Assert.Equal("rule.integrity.unknown", blocked.Code);
+        Assert.Equal("header-crc", blocked.Subject);
+        Assert.Null(result.Value);
+    }
+
+    private static IEnumerable<string> UnknownIntegrity(RunParityFixture fixture)
+    {
+        return fixture.Catalog.Ics.Values.SelectMany(static ic => ic.Layouts.Values)
+            .Where(layout => layout.Id == fixture.Runtime.LayoutId)
+            .SelectMany(static layout => layout.Integrity).Where(static item => item.Kind == "unknown")
+            .Select(static item => item.Id);
     }
 
     private static async Task AssertRunParityAsync(RunParityFixture fixture, TempWorkspace workspace)
@@ -132,7 +175,7 @@ public sealed partial class IcRuleRouteComparisonTests
         CompositionRunResult expected = await current.PreviewAsync(fixture.Runtime.Request, CancellationToken.None);
         Assert.True(expected.Succeeded, string.Join("; ", expected.Report.Issues.Select(static issue => issue.Code)));
         _ = Directory.CreateDirectory(workspace.PathFor("output"));
-        using RuleRunService service = new(CreateRunAdapter(fixture, workspace), fixture.Clock);
+        using RuleRunService service = new(CreateRunStages(fixture, workspace), fixture.Clock);
 
         RuleRunResult actual = await service.RunAsync(fixture.Request, CancellationToken.None);
 
@@ -144,11 +187,18 @@ public sealed partial class IcRuleRouteComparisonTests
             completed.Report.Checks.Select(static issue => (issue.Code, issue.Severity)));
     }
 
+    private static RuleRunApplicationStages CreateRunStages(RunParityFixture fixture, TempWorkspace workspace,
+        IRuleRunSavedCheckPolicy? savedChecks = null)
+    {
+        return new RuleRunApplicationStages(CreateRunAdapter(fixture, workspace), new FileContentSnapshotInspector([workspace.Root]),
+            new ProtectedCompositionDestinationProvider(), fixture.Clock, savedChecks ?? new SavedRunCheckPolicy());
+    }
+
     private static IcRuleRunAdapter CreateRunAdapter(RunParityFixture fixture, TempWorkspace workspace)
     {
         SavedRuleIdHistory history = SavedRuleIdHistory.Create([], [], SavedRuleScope.UserRule).Value!;
         return new IcRuleRunAdapter(fixture.Catalog, history, [],
-            new LocalFileStore(), new FileContentSnapshotInspector([workspace.Root]), fixture.Clock,
+            new LocalFileStore(), new FileContentSnapshotInspector([workspace.Root]),
             (_, _, _, _) => ValueTask.FromResult<IcRuleRuntimeContext?>(fixture.Runtime));
     }
 

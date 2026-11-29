@@ -54,6 +54,8 @@ public sealed partial class RuleRunBoundaryTests
     [Theory]
     [InlineData("src/NvtFwCombiner.Profiles/IcFiles/IcRuleCompiler.cs", true)]
     [InlineData("src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.Execution.cs", true)]
+    [InlineData("src/NvtFwCombiner.Infrastructure/Other/IcRuleRunAdapter.Execution.cs", false)]
+    [InlineData("src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.Execution.cs.extra", false)]
     [InlineData("src/NvtFwCombiner.Cli/OtherHandler.cs", false)]
     [InlineData("src/NvtFwCombiner.Bootstrap/CompositionHostServices.cs", false)]
     public void CompilerCallerGuardHasPositiveAndNegativeControls(string path, bool allowed)
@@ -61,6 +63,19 @@ public sealed partial class RuleRunBoundaryTests
         ArgumentNullException.ThrowIfNull(path);
 
         Assert.Equal(allowed, IsAllowedRuleCompilerCaller(path));
+    }
+
+    /// <summary>The Saved Rule exclusion admits exactly one full relative path.</summary>
+    [Theory]
+    [InlineData("src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.cs", true)]
+    [InlineData("src/NvtFwCombiner.Infrastructure/Other/IcRuleRunAdapter.cs", false)]
+    [InlineData("src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.cs.extra", false)]
+    [InlineData("src/NvtFwCombiner.Bootstrap/IcRuleRunAdapter.cs", false)]
+    public void SavedAdapterGuardHasPositiveAndNegativeControls(string path, bool allowed)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+
+        Assert.Equal(allowed, IsSavedRuleAdapter(path));
     }
 
     // Delete the no-registration guard only in the switch PR which removes the

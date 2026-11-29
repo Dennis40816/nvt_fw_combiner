@@ -33,7 +33,7 @@ internal sealed class RuleRunFakeStages : IRuleRunStages
     }
     public ValueTask<RuleRunStageResult<AdmittedRunRule>> AdmitAsync(RuleRunContext context, BoundRunRule bound, CancellationToken token)
     {
-        return StepAsync(context, "admission", new AdmittedRunRule(bound, new FakeAuthority(), Confirmations), token);
+        return StepAsync(context, "admission", new AdmittedRunRule(bound, AdmissionState(), Confirmations), token);
     }
     public ValueTask<RuleRunStageResult<CompiledRunRule>> CompileAsync(RuleRunContext context, AdmittedRunRule admitted, CancellationToken token)
     {
@@ -82,5 +82,12 @@ internal sealed class RuleRunFakeStages : IRuleRunStages
     }
 
     private sealed record FakeRule() : ResolvedRunRule("test");
-    private sealed record FakeAuthority : RuleRunAuthority;
+    private static RuleRunAdmissionState AdmissionState()
+    {
+        RuleRunPreparation preparation = new(new FakeHandle(), "ic", "test", "binding", "layout", null,
+            new RuleRunNaming("name", "output.bin", false, []), [], null, false, null);
+        return new RuleRunAdmissionState(preparation, null, null);
+    }
+
+    private sealed record FakeHandle : RuleRunHandle;
 }

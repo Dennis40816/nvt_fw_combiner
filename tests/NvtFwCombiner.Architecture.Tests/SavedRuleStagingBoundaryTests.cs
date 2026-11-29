@@ -15,13 +15,14 @@ public sealed class SavedRuleStagingBoundaryTests
     [Fact]
     public void ProductionCompositionRootsDoNotReferenceStagedSavedRules()
     {
+        AssertRuleAdapterExistsAndStaysUnregistered(SavedRuleAdapterPath);
+        Assert.True(ReferencesStagedFormat(ReadText(SavedRuleAdapterPath)));
         string sourceRoot = Path.Combine(Root.FullName, "src");
         string stagedRoot = Path.Combine(sourceRoot, "NvtFwCombiner.Profiles", "SavedRules") + Path.DirectorySeparatorChar;
         string[] externalSources = [.. Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories)
             .Where(path => !HasPathSegment(path, "bin") && !HasPathSegment(path, "obj"))
             .Where(path => !path.StartsWith(stagedRoot, StringComparison.OrdinalIgnoreCase))
-            .Where(path => Path.GetRelativePath(Root.FullName, path).Replace('\\', '/') !=
-                "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.cs")];
+            .Where(path => !IsSavedRuleAdapter(Path.GetRelativePath(Root.FullName, path)))];
 
         Assert.NotEmpty(externalSources);
         Assert.DoesNotContain(externalSources, path => ReferencesStagedFormat(ReadText(Path.GetRelativePath(Root.FullName, path))));

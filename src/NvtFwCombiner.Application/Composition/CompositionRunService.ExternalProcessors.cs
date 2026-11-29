@@ -5,7 +5,7 @@ namespace NvtFwCombiner.Application.Composition;
 
 public sealed partial class CompositionRunService
 {
-    internal async ValueTask<CompositionExecutionResult> ExecutePlanAsync(
+    private async ValueTask<CompositionExecutionResult> ExecutePlanAsync(
         CompositionRunRequest request,
         BoundInputs boundInputs,
         IDictionary<string, IReadOnlyList<ExternalProcessInvocation>> executedCommandsByOperationId,
