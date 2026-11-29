@@ -1,6 +1,77 @@
 # IC file import: local admission and evidence
 
-## Current state (review corrections, 2026-11-30)
+## Current state (second independent review corrections, 2026-11-30)
+
+- Base: `feature/1.3.0/ici-p4` at `e913ff16556032fbdc01f4e5043c6bacf45ab293`,
+  the g2-rule-exec tip with the final IC data. Previous corrections are present
+  in this committed base; this delivery is a local patch awaiting host review.
+  No Git writes, C#, loader switch, built-in JSON or DP input sizes are changed.
+- Owner search/disposition: `reuse` the postbuild catalog and its DiffDLM policies,
+  built-in profile stages/views and version-bound family maps; `extend-owner`
+  `check_ic_files.py` and its pytest. AB arguments exist only in
+  `ExternalCombinerInvocationCatalog.cs`; the small
+  `profiles/ic-files/references/ab-invocations.json` pins them with that provenance,
+  and pytest compares the complete argument contracts with the C# source text.
+- Inventory: nine IC files (eleven IC identities), 60 YAML documents, 172 layouts,
+  175 rule/layout pairs, 171 fact sets, 94 canonical routes, 38 expected IDs,
+  132 inventory rows and 18 shared tool parameters. There are 53 invocations
+  (52 legacy, one footer) and 170 command instances. Cascade pins remain
+  **58 command IDs / 96 instances / 44 NF blocks / 43 layouts**.
+- Each legacy invocation must match one complete ordered catalog command list
+  for its declared processor owner, including family, mode and CRC. Every block
+  is compared for complete source/target geometry and order. Only the catalog's
+  active-record DiffDLM expansion is normalized. No block reference may hide an
+  offset/length. Every block endpoint uses its referenced region's address space;
+  NF follows the existing normal/VN/Diff convention through 25 explicit
+  `output-image` operation slices, with unchanged expanded ranges.
+- Same-ID profile bindings compare complete non-footer stage sets (86 bindings /
+  104 pairs). Stage ranges also cover reused same-ID stages in local, bank and
+  General layouts: 52 distinct invocations / 32 stage IDs. Read/write comparisons
+  use version-bound built-in map geometry, with cascade payload writes narrowed
+  by declared IC Count and Backup checked separately against the catalog policy.
+  The 49 bindings without a same-ID profile still lack full binding equivalence;
+  reused stage checks do not turn them into complete profile comparisons.
+- Removed 67 unused `diffdlm-input` layout selections and 17 unused `reference`
+  selections, plus 26 selections of two unused `dp-input` records without sizes
+  lists: six backing input records and three now-unselected fact sets.
+  Fifteen live fact sets formerly named `pre-diff-check` retain their used slices
+  under `active-diff-write` names. No unused extent/private slice remains.
+  Shared records count as used only through a consuming selecting layout;
+  unselected fact sets and private records fail validation. All 172 layout
+  projections retain complete invocation geometry; all 197 resolved route
+  selections compare equal after removing only the dead inputs and allowing
+  the authorized NT51951 document capacity addition. No DP input sizes changed.
+- IC document sizes must equal the set of fixed layout sizes in both directions.
+  NT51951 now includes `0x40000`. Any declared input `sizes` list on a same-ID
+  built-in exact-capacity route must equal that layout capacity. Absence of a
+  list does not assert an exact source envelope; host policy remains required.
+- YAML lock SHA-256:
+  `bb0852767ccc40f4701278134c991cdc94764195bcb3ef0a130af027fc8d654c`.
+  This lock covers the 60 YAML sources; the AB reference JSON is independently
+  pinned by its C# provenance test.
+- Verification: formatter and `--check`, both checker modes and the two complete
+  pytest modules pass: 185 tests in 297.71 s. Commands are recorded in
+  `report-nfc-ici-p4.md`. Measured checker times: normal 3.91 s, fallback 3.15 s.
+  The external temp write was denied; the authorized task-only worktree fallback
+  is removed at completion. Host retains build, runtime/Golden, independent
+  review and integration gates. No executed firmware parity is claimed.
+
+Known migration limits (loader-switch blockers):
+
+1. `catalog.json` `diffDlmPolicies` and host policy remain the only owners of
+   active source length and the uniform record check until the follow-up change
+   declares them. The loader switch must not remove either owner before that.
+   The separate `nfc-env-dlm` lane owns schema/loader/compiler source envelopes
+   and DiffDLM source checks; this delivery does not implement them.
+2. NT51950 and NT51951 256K Standard Merge layouts declare exact length only.
+   The built-in `sourceEnvelopeBinding` permits nonstandard source length with
+   a warning, and is not expressed here yet. The loader switch must not replace
+   that behavior before it is declared. The same restriction applies to the
+   nonstandard reference base of NT51950 CtrlRAM cascade.
+
+All checkpoint text below is historical, superseded by this Current state section where it differs.
+
+## Historical state (review corrections, 2026-11-30)
 
 This section supersedes the admission and checkpoint text below where they differ.
 
