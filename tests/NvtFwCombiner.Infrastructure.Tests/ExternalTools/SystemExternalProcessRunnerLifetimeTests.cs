@@ -495,6 +495,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         string inner = WriteScript(
             workspace,
             "inner.ps1",
+            "Write-Output 'before-reader-stop'\r\n" +
             $"$ping = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\\PING.EXE') -ArgumentList '-n {HelperLifetimeSeconds + 1} 127.0.0.91' -NoNewWindow -PassThru\r\n" +
             $"Set-Content -LiteralPath '{pingPidFile}' -Value $ping.Id\r\n" +
             $"Set-Content -LiteralPath '{innerPidFile}' -Value $PID\r\n" +
@@ -506,7 +507,8 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             $"@ping -n {HelperLifetimeSeconds + 1} 127.0.0.92 >nul");
         var phases = new PhaseRecorder();
         TimeSpan timeout = TimeSpan.FromSeconds(3);
-        SystemExternalProcessRunner runner = CreateRunner(ExternalProcessCleanupTiming.Default, KillTree, phases);
+        ExternalProcessCapacity capacity = new(1);
+        SystemExternalProcessRunner runner = CreateRunner(ExternalProcessCleanupTiming.Default, KillTree, phases, budget: capacity);
         int pingPid = 0;
         var clock = Stopwatch.StartNew();
         // The orphan and outer outlive the run by design, so they must not keep the disposable workspace open.
@@ -527,6 +529,9 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
 
             Assert.True(result.TimedOut);
             Assert.Equal(ExternalProcessCleanup.OutputStreamHeldOpen, result.Cleanup);
+            Assert.Contains("before-reader-stop\r\n", result.StandardOutput, StringComparison.Ordinal);
+            Assert.False(phases.HasReached(ExternalProcessRunnerPhase.Detached));
+            Assert.Equal(0, capacity.InUse);
             TimeSpan cleanup = phases.Between(ExternalProcessRunnerPhase.TimeoutSignaled, ExternalProcessRunnerPhase.Returning);
             Assert.True(cleanup < ExternalProcessCleanupTiming.Default.Deadline + SchedulingMargin, $"Cleanup took {cleanup}.");
         }

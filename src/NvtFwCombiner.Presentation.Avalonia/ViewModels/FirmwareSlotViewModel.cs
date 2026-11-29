@@ -176,6 +176,10 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
 
     public bool IsInputInspectionBlocking => InputInspectionSeverity == FirmwareInputInspectionSeverity.Blocking;
 
+    /// <summary>Gets whether the selected file is still being read or could not be read as selected.</summary>
+    internal bool IsInputUnread => IsInputInspectionPending ||
+        InputAvailabilityIssue is MemoryInputAvailabilityIssue.InspectionFailed or MemoryInputAvailabilityIssue.ContentChanged;
+
     public bool IsInputInspectionWarning => InputInspectionSeverity == FirmwareInputInspectionSeverity.Warning;
 
     public bool IsInputInspectionValid => InputInspectionSeverity == FirmwareInputInspectionSeverity.Valid;

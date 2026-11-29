@@ -53,7 +53,10 @@ public sealed class FileContentSnapshotInspector
             {
                 Mode = FileMode.Open,
                 Access = FileAccess.Read,
-                Share = FileShare.Read,
+                // The exact-length read and the hash detect a change, so an identity check does not need a write lock.
+                Share = mode == SelectedFileContentInspectionMode.IdentityOnly
+                    ? FileShare.ReadWrite | FileShare.Delete
+                    : FileShare.Read,
                 Options = FileOptions.Asynchronous | FileOptions.SequentialScan,
                 BufferSize = 64 * 1024,
             });

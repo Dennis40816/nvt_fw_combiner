@@ -50,6 +50,9 @@ internal static class SystemActivityText
         {
             SystemActivityCodes.ApplicationStarted => Pick(text, "Application started", "應用程式已啟動"),
             SystemActivityCodes.StartupReady => Pick(text, "Application ready", "應用程式已就緒"),
+            SystemActivityCodes.DiagnosticActivated when activity.Diagnostic is not null => Pick(text,
+                "A system issue was detected; select Refresh in System activity to check the current status.",
+                "偵測到系統問題，請在「系統活動」按「重新整理」確認目前狀態。"),
             SystemActivityCodes.DiagnosticActivated => Pick(text, "System issue detected", "偵測到系統問題"),
             SystemActivityCodes.DiagnosticResolved => Pick(text, "System issue resolved", "系統問題已解除"),
             SystemActivityCodes.SystemRefreshed => Pick(text, "System information refreshed", "系統資訊已重新整理"),
@@ -64,11 +67,11 @@ internal static class SystemActivityText
             SystemActivityCodes.BuildStarted => Pick(text, "Build started", "Build 已開始"),
             SystemActivityCodes.PreviewCompleted => Pick(text, "Preview completed", "預覽已完成"),
             SystemActivityCodes.BuildCompleted => Pick(text, "Build completed", "Build 已完成"),
-            SystemActivityCodes.PreviewFailed => Pick(text, "Preview needs attention", "預覽需要處理"),
-            SystemActivityCodes.BuildFailed => Pick(text, "Build failed", "Build 失敗"),
+            SystemActivityCodes.PreviewFailed => Pick(text, "Preview needs attention; check Run reports for details.", "Preview 需要確認，請到「執行報告」查看詳細內容。"),
+            SystemActivityCodes.BuildFailed => Pick(text, "Build failed; check Run reports for details.", "Build 失敗，請到「執行報告」查看詳細內容。"),
             SystemActivityCodes.DiagnosticsRefreshRequested => Pick(text, "Refresh requested", "已要求重新整理"),
             SystemActivityCodes.DiagnosticsExported => Pick(text, "Activity exported", "活動紀錄已匯出"),
-            SystemActivityCodes.DiagnosticsExportFailed => Pick(text, "Activity export failed", "活動紀錄匯出失敗"),
+            SystemActivityCodes.DiagnosticsExportFailed => text.DiagnosticsExportFailedLabel,
             _ => activity.Code,
         };
     }

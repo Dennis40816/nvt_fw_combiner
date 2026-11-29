@@ -14,7 +14,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
         CtrlRamReplaceRunContext context,
         ResolvedCapability capability)
     {
-        if (context.ValidationIssues.Count != 0 || context.BaseBytes is null ||
+        if (!capability.ExecutionAdmitted || context.ValidationIssues.Count != 0 || context.BaseBytes is null ||
             context.CommandPlan is null ||
             !CtrlRamV2RouteRegistry.TryResolve(context.CommandPlan, out CtrlRamV2Route? route))
         {
@@ -31,7 +31,8 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
         ICanonicalCapabilityQuery catalog,
         CtrlRamReplaceRunContext context,
         out ResolvedCapability? capability,
-        out IReadOnlyList<CompositionIssue> issues)
+        out IReadOnlyList<CompositionIssue> issues,
+        CtrlRamCompilationPurpose purpose = CtrlRamCompilationPurpose.Execution)
     {
         capability = null;
         if (context.ValidationIssues.Count != 0 || context.BaseBytes is null ||
@@ -62,6 +63,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             return false;
         }
 
+        // The map-input contract uses Requested; its count is projected from the admitted plan.
         V2CompositionPlanCompileResult compile = CompileCtrlRamV2(
             context,
             route,
@@ -69,7 +71,9 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                 context.CommandPlan.TopologyCount,
                 context.CommandPlan.Selector.Token,
                 TopologySelectionSource.Requested,
-                "ic-number"),
+                context.PostbuildProfile.TopologySource == TopologySelectionSource.Derived
+                    ? "base-fwconfig.chip-number"
+                    : "ic-number"),
             reference);
         if (!compile.IsCompiled)
         {
@@ -77,7 +81,9 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             return false;
         }
 
-        CompiledComposition composition = compile.CompiledComposition!;
+        CompiledComposition composition = purpose == CtrlRamCompilationPurpose.InputInspection
+            ? compile.CompiledComposition!.RestrictToInputInspection()
+            : compile.CompiledComposition!;
         capability = resolution.Route!.BindCompilation(
                 composition,
                 CreateCtrlRamReportMetadataPlan(route),

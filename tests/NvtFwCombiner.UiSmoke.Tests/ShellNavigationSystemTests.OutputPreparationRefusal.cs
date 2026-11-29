@@ -109,6 +109,21 @@ public sealed partial class ShellNavigationSystemTests
 
     private sealed class HeldOutputPreparation(ICompositionOutputNaming inner) : ICompositionOutputNaming
     {
+        /// <summary>Forwards snapshot-aware preparation without changing the existing test gate.</summary>
+        public ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
+            ActiveSessionSnapshot acceptedSession, CompositionOutputPreparation outputPreparation,
+            CompositionIssueSnapshot issues, CancellationToken cancellationToken)
+        {
+            return inner.PrepareBundleProposalAsync(acceptedSession, outputPreparation, issues, cancellationToken);
+        }
+
+        /// <summary>Forwards snapshot-aware freshness without changing the existing test gate.</summary>
+        public ValueTask<bool> IsProposalCurrentAsync(CompositionOutputBundleProposal proposal,
+            CompositionIssueSnapshot currentIssues, CancellationToken cancellationToken)
+        {
+            return inner.IsProposalCurrentAsync(proposal, currentIssues, cancellationToken);
+        }
+
         public CompositionOutputBundleValidationIssue? ValidateName(string value)
         {
             return inner.ValidateName(value);

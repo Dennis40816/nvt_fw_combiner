@@ -23,6 +23,7 @@ public sealed class AnonymousPipeManagedApplicationProcess : IManagedApplication
     private readonly IManagedProcessTermination _termination;
     private readonly Action<ProcessStartInfo>? _beforeStartValidation;
     private readonly Action? _afterProcessCreation;
+    private readonly Action? _afterLifetimeAcquisition;
     private readonly CancellationToken _deadlineSignal;
 
     /// <summary>Creates a process adapter, optionally propagating an exact custom version-state path.</summary>
@@ -36,6 +37,7 @@ public sealed class AnonymousPipeManagedApplicationProcess : IManagedApplication
         IManagedProcessTermination termination,
         Action<ProcessStartInfo>? beforeStartValidation = null,
         Action? afterProcessCreation = null,
+        Action? afterLifetimeAcquisition = null,
         CancellationToken deadlineSignal = default)
     {
         _statePath = Path.GetFullPath(statePath ?? JsonVersionManagerStateStore.GetDefaultPath());
@@ -43,6 +45,7 @@ public sealed class AnonymousPipeManagedApplicationProcess : IManagedApplication
         _beforeStartValidation = beforeStartValidation;
         _deadlineSignal = deadlineSignal;
         _afterProcessCreation = afterProcessCreation;
+        _afterLifetimeAcquisition = afterLifetimeAcquisition;
     }
 
     /// <inheritdoc />
@@ -91,11 +94,12 @@ public sealed class AnonymousPipeManagedApplicationProcess : IManagedApplication
             lifetime = ManagedProcessLifetimeLease.TryAcquire(
                 _statePath,
                 ManagedProcessLifetimeKind.Application);
-            deadline.Token.ThrowIfCancellationRequested();
+            _afterLifetimeAcquisition?.Invoke();
             if (lifetime is null)
             {
                 return new(ManagedProcessStartOutcome.TerminationUnconfirmed, null);
             }
+            deadline.Token.ThrowIfCancellationRequested();
             using var pipe = new AnonymousPipeServerStream(
                 PipeDirection.In,
                 HandleInheritability.None);

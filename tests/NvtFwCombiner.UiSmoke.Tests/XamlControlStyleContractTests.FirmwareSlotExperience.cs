@@ -45,7 +45,7 @@ public sealed partial class XamlControlStyleContractTests
             slotCard,
             StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding SemanticStateLabel}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding SemanticStateAutomationText}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("Text=\"{Binding SemanticStateText}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("Classes.pendingInput=\"{Binding IsSemanticStatePendingInput}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("IsEnabled=\"{Binding CanSelectFile}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("DragDrop.AllowDrop=\"{Binding CanSelectFile}\"", slotCard, StringComparison.Ordinal);

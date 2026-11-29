@@ -116,6 +116,12 @@ internal sealed partial class StandardMergeAuthoringExperience :
     {
         public string WorkflowId => ExperienceIds.StandardMerge;
 
+        public AuthoringInputSlotStatus RetainInputObservations(
+            ResolvedCapability capability, AuthoringInputSlotStatus status, ReadOnlyMemory<byte>? capturedBytes)
+        {
+            return RetainStandardTpSvn(capability, status, capturedBytes);
+        }
+
         public CompiledAuthoringWorkflowDiscovery Discover(string icId)
         {
             if (owner._compiler.TryGetPublishedStandardVersionRoute(icId,

@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
 
@@ -39,11 +40,13 @@ public sealed record OutputNamingAdmissionIdentity
         ArgumentNullException.ThrowIfNull(capability);
         ArgumentOutOfRangeException.ThrowIfNegative(currentAuthoringRevision);
         CapabilityPublicationCoherence.ValidateResolved(capability);
-        return new OutputNamingAdmissionIdentity(
-            capability.Identity.RouteId,
-            capability.CompiledComposition.CompilationFingerprint,
-            capability.ResolutionToken,
-            currentAuthoringRevision);
+        return capability.CompiledComposition.Eligibility == CompiledCompositionEligibility.InputInspectionOnly
+            ? throw new ArgumentException("Input inspection compilations cannot authorize output naming.", nameof(capability))
+            : new OutputNamingAdmissionIdentity(
+                capability.Identity.RouteId,
+                capability.CompiledComposition.CompilationFingerprint,
+                capability.ResolutionToken,
+                currentAuthoringRevision);
     }
 
     /// <summary>Stable exact capability route.</summary>

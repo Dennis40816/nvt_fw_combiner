@@ -14,16 +14,12 @@ public sealed partial class CompositionRunService
         Dictionary<string, ArtifactReadSnapshot> artifactSnapshots = new(StringComparer.Ordinal);
         List<InputArtifactSummary> inputSummaries = [];
         List<InputDiagnosticIssue> inputDiagnosticIssues = [];
+        List<CompositionOutputNameIssueCause> inputIssueCauses = [];
         List<CompositionIssue> issues = ValidateArtifactBindings(request);
         if (issues.Count > 0)
         {
-            return new BoundInputs(
-                inputBytes,
-                inputSummaries,
-                issues,
-                [],
-                CreateSkippedInputLoadValidations(request.CompiledComposition),
-                inputDiagnosticIssues);
+            return new BoundInputs(inputBytes, inputSummaries, issues, [],
+                CreateSkippedInputLoadValidations(request.CompiledComposition), inputDiagnosticIssues, inputIssueCauses);
         }
 
         foreach (string addressSpaceId in request.CompiledComposition.Plan.RequiredInputAddressSpaceIds)
@@ -45,16 +41,17 @@ public sealed partial class CompositionRunService
         }
 
         AddBankReferenceInputs(request.CompiledComposition, inputBytes, issues);
-        ValidateV2InputLengthRequirements(request, inputBytes, issues, inputDiagnosticIssues);
+        ValidateV2InputLengthRequirements(request, inputBytes, issues, inputDiagnosticIssues, inputIssueCauses);
         if (issues.Count == 0 && request.CompiledComposition.V2Details.Provenance.Context is not LogicalOutputV2CompilationContext)
         {
             foreach (CompiledInputSpaceBinding binding in request.CompiledComposition.V2Details.InputContract.SpaceBindings.Where(binding =>
                 request.CompiledComposition.V2Details.InputContract.Slots.Any(slot => slot.SlotId == binding.SlotId && slot.ArtifactClass == CompiledInputArtifactClass.TpFirmware)))
             {
                 if (inputBytes.TryGetValue(binding.AddressSpaceId, out byte[]? bytes) &&
-                    CompiledInputArtifactInspectionService.Inspect(request.CompiledComposition, binding.AddressSpaceId, bytes).AdmissionIssue is { } countIssue)
+                    CompiledInputArtifactInspectionService.Inspect(request.CompiledComposition, binding.AddressSpaceId, bytes) is { AdmissionIssue: { } countIssue } inspection)
                 {
                     issues.Add(countIssue);
+                    inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(countIssue, binding.SlotId, inspection.DiagnosticEvidence?.AddressSpaceId ?? binding.AddressSpaceId, inspection.DiagnosticEvidence?.SourceRange));
                 }
             }
         }
@@ -79,25 +76,23 @@ public sealed partial class CompositionRunService
                 ResolveSlotId(request.CompiledComposition, evaluation.DiagnosticEvidence!.AddressSpaceId),
                 evaluation.Issue!,
                 evaluation.DiagnosticEvidence!)));
+        inputIssueCauses.AddRange(inputDiagnosticIssues.Select(static diagnostic => CompositionOutputNameIssueCause.FromInput(
+            diagnostic.Issue, diagnostic.SlotId, diagnostic.Evidence.AddressSpaceId, diagnostic.Evidence.SourceRange)));
         if (issues.Count == 0)
         {
             ValidateAbMergeTopologyMetadata(request, inputBytes, issues);
         }
 
-        return new BoundInputs(
-            inputBytes,
-            inputSummaries,
-            issues,
-            advisoryIssues,
-            inputLoadValidations,
-            inputDiagnosticIssues);
+        return new BoundInputs(inputBytes, inputSummaries, issues, advisoryIssues,
+            inputLoadValidations, inputDiagnosticIssues, inputIssueCauses);
     }
 
     private static void ValidateV2InputLengthRequirements(
         CompositionRunRequest request,
         Dictionary<string, byte[]> inputBytes,
         List<CompositionIssue> issues,
-        List<InputDiagnosticIssue> inputDiagnosticIssues)
+        List<InputDiagnosticIssue> inputDiagnosticIssues,
+        List<CompositionOutputNameIssueCause> inputIssueCauses)
     {
         V2CompiledCompositionDetails details = request.CompiledComposition.V2Details;
 
@@ -119,6 +114,7 @@ public sealed partial class CompositionRunService
                     $"Input bytes for logical binding '{binding.AddressSpaceId}' must exactly match its compiled length (actual {bytes.LongLength} bytes, expected {addressSpaces[binding.AddressSpaceId].Length} bytes).",
                     binding.AddressSpaceId);
                 issues.Add(issue);
+                inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(issue, binding.SlotId, binding.AddressSpaceId));
             }
 
             return;
@@ -147,6 +143,7 @@ public sealed partial class CompositionRunService
                         CompositionIssueCodes.InputAddressSpaceLengthMismatch,
                         $"Input bytes for address space '{binding.AddressSpaceId}' must exactly match the compiled length (actual {bytes.LongLength} bytes, expected {exact.Bytes} bytes).",
                         binding.AddressSpaceId));
+                    inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(issues[^1], binding.SlotId, binding.AddressSpaceId));
                     break;
                 case CompiledExactResolvedMapCapacityInputLengthRequirement exact
                     when slot.Normalization is CompiledNoInputNormalization &&
@@ -155,6 +152,7 @@ public sealed partial class CompositionRunService
                         CompositionIssueCodes.InputAddressSpaceLengthMismatch,
                         $"Input bytes for address space '{binding.AddressSpaceId}' must exactly match the resolved-map capacity (actual {bytes.LongLength} bytes, expected {exact.Bytes} bytes).",
                         binding.AddressSpaceId));
+                    inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(issues[^1], binding.SlotId, binding.AddressSpaceId));
                     break;
                 case CompiledSourceViewCoverageInputLengthRequirement { MaximumBytes: { } maximumBytes }
                     when bytes.LongLength > maximumBytes:
@@ -162,6 +160,7 @@ public sealed partial class CompositionRunService
                         CompositionIssueCodes.InputAddressSpaceLengthMismatch,
                         $"Input bytes for address space '{binding.AddressSpaceId}' exceed the 256 KiB maximum (actual {bytes.LongLength} bytes, maximum {maximumBytes} bytes).",
                         binding.AddressSpaceId));
+                    inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(issues[^1], binding.SlotId, binding.AddressSpaceId));
                     break;
                 case CompiledSourceViewCoverageInputLengthRequirement
                 { RequiredEndExclusive: { } declaredEnd } declaredPrefix when bytes.LongLength < declaredEnd:
@@ -376,7 +375,8 @@ public sealed partial class CompositionRunService
         IReadOnlyList<CompositionIssue> Issues,
         IReadOnlyList<CompositionIssue> AdvisoryIssues,
         IReadOnlyList<InputLoadValidationEvaluation> InputLoadValidations,
-        IReadOnlyList<InputDiagnosticIssue> InputDiagnosticIssues);
+        IReadOnlyList<InputDiagnosticIssue> InputDiagnosticIssues,
+        IReadOnlyList<CompositionOutputNameIssueCause> IssueCauses);
 
     private static string ResolveSlotId(CompiledComposition composition, string addressSpaceId)
     {

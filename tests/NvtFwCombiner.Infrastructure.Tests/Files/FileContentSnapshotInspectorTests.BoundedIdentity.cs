@@ -34,6 +34,26 @@ public sealed partial class FileContentSnapshotInspectorTests
         Assert.Equal(identity.DisplayNameHint, capture.DisplayNameHint);
     }
 
+    /// <summary>An identity check accepts an unchanged file that another program holds open for writing.</summary>
+    [Fact]
+    public async Task InspectAsyncIdentityOnlyReadsFileOpenForWriting()
+    {
+        using var workspace = TempWorkspace.Create();
+        byte[] bytes = [1, 2, 3, 4];
+        string path = workspace.Write("open.bin", bytes);
+        var inspector = new FileContentSnapshotInspector([workspace.Root]);
+        await using var writer = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+
+        SelectedFileContentInspection identity = await inspector.InspectAsync(
+            path, bytes.Length, TestContext.Current.CancellationToken,
+            SelectedFileContentInspectionMode.IdentityOnly);
+
+        Assert.Equal(new FileStamp(bytes.Length, Convert.ToHexStringLower(SHA256.HashData(bytes))), identity.FileStamp);
+        _ = await Assert.ThrowsAsync<IOException>(() => inspector.InspectAsync(
+            path, bytes.Length, TestContext.Current.CancellationToken,
+            SelectedFileContentInspectionMode.CaptureBytes).AsTask());
+    }
+
     /// <summary>Partial positive reads continue until the entire admitted content has been hashed.</summary>
     [Fact]
     public async Task HashExactLengthAsyncAccumulatesPartialReadsAcrossBufferBoundary()

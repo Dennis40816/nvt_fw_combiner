@@ -3,10 +3,12 @@
 Status: open, not reproduced (owner decision 2026-11-28 12:11: record it, keep it open; the owner sends a screenshot the next time it appears)
 Severity: P2 (the memory preview only; Build and output bytes are not reported as affected)
 Found: 2026-11-16, owner report on the Desktop app.
-Where: CtrlRAM Replace screen, memory layout preview (`ReplacePresentationViewModel.HasMemoryLayoutDisplayError`).
+Where: CtrlRAM Replace screen, memory layout preview (`ReplacePresentationViewModel.HasMemoryLayoutDisplayError` at `c3cc658`. `903ec4eb8`, 2026-11-28 22:02, removed this property when the new output layout panel replaced the preview).
 Observed (owner report): with a TP FW Base loaded and two of the three CtrlRAM inputs loaded ("2 / 3 targets selected"), the memory preview showed the orange display error instead of the layout. The report named NT51951 and NT51950 single cases with the Normal and VN inputs.
 Expected: the preview shows the accepted memory layout for the TP FW Base and the loaded inputs.
+Evidence: the probe results below.
 Owner: PC-NFC.
+Resolution: none. The probes ran before the new output layout panel. They do not cover that panel.
 
 ## What was tried (2026-11-28, on 1.3.0 at `c3cc658`, local probes, not committed)
 
@@ -35,9 +37,10 @@ A headless UiSmoke probe was also written. It drives `MainWindowViewModel` throu
 
 ## Remaining suspect (not verified)
 
-The screen may build the display regions from a different source than the projection probe. It uses `FirmwareInspectionSnapshot.CtrlRamDisplay` (`BuiltInFirmwareInspection.cs`), which reads the regions from the inspection's FW config. It falls back to `ProjectCtrlRamInspectionDisplay`, or to the Base-less `GetDiscoveryDisplay` display (`ReplacePresentationViewModel.Memory.cs`). The compiled capability resolves its postbuild profile and chip count from the FW config backup (`BuiltInCtrlRamAuthoringAdapter.Context.cs`). A mismatch between those two sources is the next thing to check.
+The screen may build the display regions from a different source than the projection probe. It uses `FirmwareInspectionSnapshot.CtrlRamDisplay` (`BuiltInFirmwareInspection.cs`), which reads the regions from the inspection's FW config. It falls back to `ProjectCtrlRamInspectionDisplay` (`BuiltInFirmwareInspection.cs`, called through `FirmwareInspectionSession.cs`), or to the Base-less `GetDiscoveryDisplay` display (`ReplacePresentationViewModel.Memory.cs`). The compiled capability resolves its postbuild profile and chip count from the FW config backup (`BuiltInCtrlRamAuthoringAdapter.Context.cs`). A mismatch between those two sources is the next thing to check.
 
 ## Next step
 
 - When the owner sees it again: a screenshot, the IC, the topology, the Common FW version, and which inputs were loaded, in which order.
+- Check first whether the new output layout panel can show the same error. The orange error of the old preview no longer exists.
 - Then re-run the projection with the inspection-built display regions for that exact state.
