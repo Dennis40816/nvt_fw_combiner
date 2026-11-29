@@ -20,8 +20,6 @@ internal static partial class V2CompositionPlanCompiler
             return [.. processorOperations];
         }
 
-        CompositionOperation processor = processorOperations.Single();
-        ExternalProcessorInvocation declared = processor.ExternalProcessorInvocation!;
         ByteRange[] canonicalCtrlRamRanges =
         [
             .. resolvedMap.ImageMap.Regions
@@ -33,7 +31,26 @@ internal static partial class V2CompositionPlanCompiler
                 .OrderBy(static range => range.Start)
                 .ThenBy(static range => range.Length),
         ];
-        var allowedWrites = new List<ByteRange>();
+        return NarrowRuleProcessorAuthority(canonicalCtrlRamRanges, mappingOperations,
+            postbuildFirmwareVersionWrites, postbuildPolicy, postbuildWriteRangeSections,
+            processorProtocolPlan, processorOperations);
+    }
+
+    // Shared by profile and structure C binding. The range subtraction and
+    // mapping-based authority narrowing retain one semantic owner.
+    internal static CompositionOperation[] NarrowRuleProcessorAuthority(
+        IReadOnlyList<ByteRange> canonicalCtrlRamRanges,
+        IReadOnlyList<CompositionOperation> mappingOperations,
+        IReadOnlyList<ByteRange> postbuildFirmwareVersionWrites,
+        V2RuntimeReferenceReplacePostbuildPolicy? postbuildPolicy,
+        IReadOnlyList<ExternalProcessorWriteRangeSection> postbuildWriteRangeSections,
+        ExternalProcessorProtocolPlan? processorProtocolPlan,
+        CompositionOperation[] processorOperations)
+    {
+        CompositionOperation processor = processorOperations is [CompositionOperation only]
+            ? only : throw new ArgumentException("Authority narrowing requires one processor operation.", nameof(processorOperations));
+        ExternalProcessorInvocation declared = processor.ExternalProcessorInvocation!;
+        List<ByteRange> allowedWrites = [];
         foreach (ByteRange declaredRange in declared.AllowedWriteRanges)
         {
             IReadOnlyList<ByteRange> nonCtrlRam = [declaredRange];
@@ -67,7 +84,7 @@ internal static partial class V2CompositionPlanCompiler
         [
             .. allowedWrites,
         ];
-        var invocation = new ExternalProcessorInvocation(
+        ExternalProcessorInvocation invocation = new(
             declared.ProcessorId,
             declared.ToolBindingId,
             declared.AllowedReadRanges,

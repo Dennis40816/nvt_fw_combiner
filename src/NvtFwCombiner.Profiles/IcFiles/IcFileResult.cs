@@ -2,7 +2,7 @@
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
-internal readonly record struct SourceMark(int Line, int Column);
+internal readonly record struct SourceMark(int Line, int Column, string? SourcePath = null);
 
 internal enum IcFileErrorCode
 {
@@ -38,13 +38,22 @@ internal enum IcFileErrorCode
     AmbiguousVariant,
     UnsupportedStepKind,
     InvalidStepFields,
+    InvalidDocument,
+    MissingField,
+    UnknownField,
+    InvalidField,
+    UnsupportedPlan,
+    InvalidCompilation,
 }
 
 internal sealed record IcFileError(
     IcFileErrorCode Code,
     SourceMark Mark,
     string? Subject = null,
-    string? RelatedSubject = null);
+    string? RelatedSubject = null)
+{
+    internal string? SourcePath => Mark.SourcePath;
+}
 
 internal abstract record IcFileResult<T>
 {

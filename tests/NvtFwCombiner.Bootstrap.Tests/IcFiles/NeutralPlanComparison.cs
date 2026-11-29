@@ -15,7 +15,12 @@ internal sealed record NeutralOperation(
     ByteRange TargetRange,
     OverlapPolicy OverlapPolicy,
     ImmutableArray<ByteRange> WriteRanges,
-    string? ProcessorId);
+    string? ProcessorId)
+{
+    internal ImmutableArray<NeutralValue> ContractValues { get; init; } = [];
+}
+
+internal sealed record NeutralValue(string Path, string? Value);
 
 internal sealed record PlanDifference(string Path, string? Expected, string? Actual);
 
@@ -80,7 +85,7 @@ internal static class NeutralPlanComparison
         Func<string, CompositionPlan> compileCandidate)
     {
         return [.. routeIds.Select(routeId => new RoutePlanComparison(routeId,
-            Compare(Project(compileExisting(routeId)), Project(compileCandidate(routeId)))))];
+            Compare(compileExisting(routeId), compileCandidate(routeId))))];
     }
 
     internal static ImmutableArray<NeutralOperation> Project(CompositionPlan plan)
@@ -93,7 +98,38 @@ internal static class NeutralPlanComparison
         return [.. orderedOperations.Select(static operation => new NeutralOperation(
             operation.Kind, operation.SourceSpaceId, operation.SourceRange,
             operation.TargetSpaceId, operation.TargetRange, operation.OverlapPolicy,
-            [.. operation.DeclaredWriteRanges], operation.ExternalProcessorInvocation?.ProcessorId))];
+            [.. operation.DeclaredWriteRanges], operation.ExternalProcessorInvocation?.ProcessorId)
+        {
+            ContractValues = ProjectContractValues(operation),
+        })];
+    }
+
+    internal static ImmutableArray<PlanDifference> Compare(CompositionPlan expected, CompositionPlan actual)
+    {
+        List<PlanDifference> differences = [];
+        AddValue("outputSpaceId", expected.OutputSpaceId, actual.OutputSpaceId, differences);
+        CompareInitializations(expected.Initializations, actual.Initializations, differences);
+        CompareAddressSpaces(expected.AddressSpaces, actual.AddressSpaces, differences);
+        differences.AddRange(Compare(Project(expected), Project(actual)));
+        return [.. differences];
+    }
+
+    internal static ImmutableArray<PlanDifference> CompareNaming(
+        string? expectedTemplate, bool expectedAllowOverride,
+        string? actualTemplate, bool actualAllowOverride)
+    {
+        List<PlanDifference> differences = [];
+        AddValue("naming.template", expectedTemplate, actualTemplate, differences);
+        AddValue("naming.allowOverride", expectedAllowOverride, actualAllowOverride, differences);
+        return [.. differences];
+    }
+
+    internal static ImmutableArray<PlanDifference> CompareContractValues(
+        IReadOnlyList<NeutralValue> expected, IReadOnlyList<NeutralValue> actual)
+    {
+        List<PlanDifference> differences = [];
+        CompareValues(string.Empty, [.. expected], [.. actual], differences);
+        return [.. differences];
     }
 
     internal static ImmutableArray<PlanDifference> Compare(
@@ -138,6 +174,188 @@ internal static class NeutralPlanComparison
         }
 
         AddValue(path + ".processorId", expected.ProcessorId, actual.ProcessorId, differences);
+        CompareValues(path, expected.ContractValues, actual.ContractValues, differences);
+    }
+
+    private static ImmutableArray<NeutralValue> ProjectContractValues(CompositionOperation operation)
+    {
+        List<NeutralValue> values = [];
+        Add("fillByte", operation.FillByte);
+        Add("patchBytes", Convert.ToHexString(operation.PatchBytes.Span));
+        ScalarTransform? transform = operation.ScalarTransform;
+        Add("scalarTransform.width", transform?.Width);
+        Add("scalarTransform.byteOrder", transform?.ByteOrder);
+        Add("scalarTransform.addend", transform?.Addend);
+        Add("scalarTransform.expectedBefore", transform?.ExpectedBefore);
+        Add("scalarTransform.overflowPolicy", transform?.OverflowPolicy);
+        Add("scalarTransform.addendSource.kind", transform?.AddendSource.Kind);
+        Add("scalarTransform.addendSource.sourceRegionInstanceId", transform?.AddendSource.SourceRegionInstanceId);
+        Add("scalarTransform.addendSource.targetRegionInstanceId", transform?.AddendSource.TargetRegionInstanceId);
+
+        ExternalProcessorInvocation? invocation = operation.ExternalProcessorInvocation;
+        Add("processor.toolBindingId", invocation?.ToolBindingId);
+        if (invocation is not null)
+        {
+            AddRanges("processor.allowedReadRanges", invocation.AllowedReadRanges);
+            AddRanges("processor.allowedWriteRangeSections", [.. invocation.AllowedWriteRangeSections.Select(static section => section.Range)]);
+            for (int index = 0; index < invocation.AllowedWriteRangeSections.Count; index++)
+            {
+                ExternalProcessorWriteRangeSection section = invocation.AllowedWriteRangeSections[index];
+                Add($"processor.allowedWriteRangeSections[{index}].sectionId", section.SectionId);
+                Add($"processor.allowedWriteRangeSections[{index}].sourceRange", section.SourceRange);
+            }
+
+            Add("processor.stagedSourceBindings.count", invocation.StagedSourceBindings.Count);
+            for (int index = 0; index < invocation.StagedSourceBindings.Count; index++)
+            {
+                ExternalProcessorStagedSourceBinding binding = invocation.StagedSourceBindings[index];
+                Add($"processor.stagedSourceBindings[{index}].sourceSpaceId", binding.SourceSpaceId);
+                Add($"processor.stagedSourceBindings[{index}].sourceRange", binding.SourceRange);
+                Add($"processor.stagedSourceBindings[{index}].firmwareRange", binding.FirmwareRange);
+            }
+
+            Add("processor.stagedArtifactBindings.count", invocation.StagedArtifactBindings.Count);
+            for (int index = 0; index < invocation.StagedArtifactBindings.Count; index++)
+            {
+                ExternalProcessorStagedArtifactBinding binding = invocation.StagedArtifactBindings[index];
+                Add($"processor.stagedArtifactBindings[{index}].artifactId", binding.ArtifactId);
+                Add($"processor.stagedArtifactBindings[{index}].sourceSpaceId", binding.SourceSpaceId);
+                Add($"processor.stagedArtifactBindings[{index}].sourceRange", binding.SourceRange);
+            }
+
+            Add("processor.outputAssertions.count", invocation.OutputAssertions.Count);
+            for (int index = 0; index < invocation.OutputAssertions.Count; index++)
+            {
+                ExternalProcessorOutputAssertion assertion = invocation.OutputAssertions[index];
+                Add($"processor.outputAssertions[{index}].range", assertion.Range);
+                Add($"processor.outputAssertions[{index}].expectedBytes", Convert.ToHexString(assertion.ExpectedBytes.Span));
+            }
+        }
+
+        ProjectProtocolValues(invocation?.ProtocolPlan, values);
+
+        return [.. values];
+
+        void Add<T>(string path, T value)
+        {
+            values.Add(new NeutralValue(path, Render(value)));
+        }
+
+        void AddRanges(string path, IReadOnlyList<ByteRange> ranges)
+        {
+            Add(path + ".count", ranges.Count);
+            for (int index = 0; index < ranges.Count; index++)
+            {
+                Add($"{path}[{index}]", ranges[index]);
+            }
+        }
+    }
+
+    private static void ProjectProtocolValues(ExternalProcessorProtocolPlan? protocol, List<NeutralValue> values)
+    {
+        Add("processor.protocol.id", protocol?.ProtocolId);
+        Add("processor.protocol.targetFileName", protocol?.TargetFileName);
+        if (protocol is null)
+        {
+            return;
+        }
+
+        Add("processor.protocol.commands.count", protocol.Commands.Count);
+        for (int commandIndex = 0; commandIndex < protocol.Commands.Count; commandIndex++)
+        {
+            ExternalProcessorProtocolCommand command = protocol.Commands[commandIndex];
+            string prefix = $"processor.protocol.commands[{commandIndex}]";
+            Add(prefix + ".commandId", command.CommandId);
+            Add(prefix + ".retainShortOutputTail", command.RetainShortOutputTail);
+            Add(prefix + ".arguments.count", command.Arguments.Count);
+            for (int argumentIndex = 0; argumentIndex < command.Arguments.Count; argumentIndex++)
+            {
+                Add($"{prefix}.arguments[{argumentIndex}]", command.Arguments[argumentIndex]);
+            }
+
+            Add(prefix + ".blocks.count", command.Blocks.Count);
+            for (int blockIndex = 0; blockIndex < command.Blocks.Count; blockIndex++)
+            {
+                ExternalProcessorProtocolBlock block = command.Blocks[blockIndex];
+                string blockPrefix = $"{prefix}.blocks[{blockIndex}]";
+                Add(blockPrefix + ".blockId", block.BlockId);
+                Add(blockPrefix + ".sourceKind", block.SourceKind);
+                Add(blockPrefix + ".sourceFileName", block.SourceFileName);
+                Add(blockPrefix + ".sourceOffset", block.SourceOffset);
+                Add(blockPrefix + ".firmwareRange", block.FirmwareRange);
+                Add(blockPrefix + ".stagedArtifactId", block.StagedArtifactId);
+            }
+        }
+
+        void Add<T>(string path, T value)
+        {
+            values.Add(new NeutralValue(path, Render(value)));
+        }
+    }
+
+    private static void CompareInitializations(
+        IReadOnlyList<ImageInitialization> expected, IReadOnlyList<ImageInitialization> actual,
+        List<PlanDifference> differences)
+    {
+        AddValue("initializations.count", expected.Count, actual.Count, differences);
+        for (int index = 0; index < Math.Min(expected.Count, actual.Count); index++)
+        {
+            string path = $"initializations[{index}]";
+            AddValue(path + ".targetSpaceId", expected[index].TargetSpaceId, actual[index].TargetSpaceId, differences);
+            AddValue(path + ".kind", expected[index].Kind, actual[index].Kind, differences);
+            AddValue(path + ".capacity", expected[index].Capacity, actual[index].Capacity, differences);
+            AddValue(path + ".fillByte", expected[index].FillByte, actual[index].FillByte, differences);
+            AddValue(path + ".referenceSpaceId", expected[index].ReferenceSpaceId, actual[index].ReferenceSpaceId, differences);
+        }
+    }
+
+    private static void CompareAddressSpaces(
+        IReadOnlyList<AddressSpace> expected, IReadOnlyList<AddressSpace> actual,
+        List<PlanDifference> differences)
+    {
+        AddressSpace[] left = [.. expected.OrderBy(static space => space.AddressSpaceId, StringComparer.Ordinal)];
+        AddressSpace[] right = [.. actual.OrderBy(static space => space.AddressSpaceId, StringComparer.Ordinal)];
+        AddValue("addressSpaces.count", left.Length, right.Length, differences);
+        for (int index = 0; index < Math.Min(left.Length, right.Length); index++)
+        {
+            string path = $"addressSpaces[{index}]";
+            AddValue(path + ".id", left[index].AddressSpaceId, right[index].AddressSpaceId, differences);
+            AddValue(path + ".length", left[index].Length, right[index].Length, differences);
+            AddValue(path + ".mutability", left[index].Mutability, right[index].Mutability, differences);
+            AddValue(path + ".inputPaddingByte", left[index].InputPaddingByte, right[index].InputPaddingByte, differences);
+            AddValue(path + ".inputOversizePolicy", left[index].InputOversizePolicy, right[index].InputOversizePolicy, differences);
+            AddValue(path + ".unexpectedInputLengthIssueCode", left[index].UnexpectedInputLengthIssueCode,
+                right[index].UnexpectedInputLengthIssueCode, differences);
+            CompareLengths(path + ".allowedInputLengths", left[index].AllowedInputLengths,
+                right[index].AllowedInputLengths, differences);
+            CompareLengths(path + ".expectedInputLengths", left[index].ExpectedInputLengths,
+                right[index].ExpectedInputLengths, differences);
+        }
+    }
+
+    private static void CompareLengths(string path, IReadOnlyList<long> expected, IReadOnlyList<long> actual,
+        List<PlanDifference> differences)
+    {
+        AddValue(path + ".count", expected.Count, actual.Count, differences);
+        for (int index = 0; index < Math.Min(expected.Count, actual.Count); index++)
+        {
+            AddValue($"{path}[{index}]", expected[index], actual[index], differences);
+        }
+    }
+
+    private static void CompareValues(string path, ImmutableArray<NeutralValue> expected,
+        ImmutableArray<NeutralValue> actual, List<PlanDifference> differences)
+    {
+        Dictionary<string, string?> left = expected.ToDictionary(static value => value.Path,
+            static value => value.Value, StringComparer.Ordinal);
+        Dictionary<string, string?> right = actual.ToDictionary(static value => value.Path,
+            static value => value.Value, StringComparer.Ordinal);
+        foreach (string key in left.Keys.Union(right.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal))
+        {
+            _ = left.TryGetValue(key, out string? leftValue);
+            _ = right.TryGetValue(key, out string? rightValue);
+            AddValue(path.Length == 0 ? key : path + "." + key, leftValue, rightValue, differences);
+        }
     }
 
     private static void CompareRange(string path, ByteRange? expected, ByteRange? actual, List<PlanDifference> differences)
