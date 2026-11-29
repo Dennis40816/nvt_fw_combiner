@@ -23,18 +23,15 @@ internal static partial class IcRuleCompiler
                 throw Error(IcFileErrorCode.MissingFact, step.Run);
             }
 
-            // The old V2 caller validates resolved placement before narrowing.
-            // Until that admission is shared, neither declared nor unsolicited
-            // placement may reach the authority-changing helper from this path.
-            if (declaration.Placement is not null || resolution.Placement is not null)
-            {
-                throw Error(IcFileErrorCode.UnsupportedPlan, "placed-write");
-            }
-
+            IcLocator.Marker? marker = AdmitPlacementDeclaration(declaration, resolution);
             Append(declaration.Pre);
             IcAddressedRange target = Range(declaration.Stage);
             IcAddressedRange[] reads = [.. declaration.MayRead.Select(Range)];
             IcAddressedRange[] writes = [.. declaration.MayWrite.Select(Range)];
+            if (declaration.Placement is { } placed)
+            {
+                writes = [.. writes, Range(placed.Within)];
+            }
             if (reads.Concat(writes).Any(range => range.Space != target.Space))
             {
                 throw Error(IcFileErrorCode.InvalidStepFields, declaration.Id);
@@ -54,6 +51,7 @@ internal static partial class IcRuleCompiler
             {
                 Processor = processor,
             }));
+            AdmitPlacedWrite(declaration, resolution, marker, operation);
             if (selection.Plan.Kind == ExperienceIds.CtrlRamReplace && !selection.Plan.UserMappings.IsEmpty)
             {
                 HashSet<string> mappingIds = request.Mappings.Select(static mapping => mapping.MappingId).ToHashSet(StringComparer.Ordinal);

@@ -126,28 +126,10 @@ internal static partial class V2CompositionPlanCompiler
             return;
         }
 
-        bool sourceValidationIsValid =
-            postbuildPolicy.SourceAddressSpaceId is null ||
-            (bindings.TryGetValue(
-                 postbuildPolicy.SourceAddressSpaceId,
-                 out V2ExplicitMappingInputBinding? sourceBinding) &&
-             postbuildPolicy.RequiredNonuniformSourceRanges.All(range =>
-                 range.EndExclusive <= sourceBinding.ExactLengthBytes &&
-                 mappingOperations.Any(mapping =>
-                     StringComparer.Ordinal.Equals(
-                         mapping.SourceSpaceId,
-                         postbuildPolicy.SourceAddressSpaceId) &&
-                     mapping.SourceRange == range)));
-        bool validShape =
-            sourceValidationIsValid &&
-            truncatesCtrlRamSources &&
-            resolvedMap.TopologySelection is { ChipCount: >= 2 } &&
-            resolvedMap.CapacityBytes >= postbuildPolicy.DeclaredProcessorAuthority.EndExclusive &&
-            mappingOperations.All(mapping =>
-                !mapping.TargetRange.Overlaps(postbuildPolicy.ResolvedProcessorAuthority)) &&
-            processorOperations.Length == 1 &&
-            postbuildPolicy.DeclaredProcessorAuthority.Subtract(
-                processorOperations[0].ExternalProcessorInvocation!.AllowedWriteRanges).Count == 0;
+        bool validShape = IsRulePostbuildPolicyValid(postbuildPolicy, truncatesCtrlRamSources,
+            resolvedMap.TopologySelection?.ChipCount, resolvedMap.CapacityBytes,
+            bindings.ToDictionary(static pair => pair.Key, static pair => pair.Value.ExactLengthBytes, StringComparer.Ordinal),
+            mappingOperations, processorOperations);
         if (!validShape)
         {
             issues.Add(new CompositionIssue(
