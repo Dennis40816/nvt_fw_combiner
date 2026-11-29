@@ -258,88 +258,6 @@ layouts:
         region-refs: ["slice-invocation-nt51927-fw141-single-combiner-stage-output-image", "slice-invocation-nt51927-fw141-single-combiner-may-read-flash-image-output-image", "slice-invocation-nt51927-fw141-single-combiner-may-write-header-crc-023c-output-image", "slice-invocation-nt51927-fw141-single-combiner-may-write-header-crc-024c-output-image", "slice-invocation-nt51927-fw141-single-combiner-may-write-header-crc-026c-output-image", "slice-invocation-nt51927-fw141-single-combiner-may-write-header-crc-027c-output-image", "slice-invocation-nt51927-fw141-single-combiner-may-write-nf-master-output-image", "slice-invocation-nt51927-fw141-single-combiner-may-write-normal-master-output-image", "slice-invocation-nt51927-fw141-single-combiner-may-write-mp-master-output-image", "slice-invocation-nt51927-fw141-single-combiner-may-write-vn-master-output-image", "slice-invocation-nt51927-fw141-single-combiner-may-write-header-copy-master-output-image", "slice-invocation-nt51927-fw141-single-combiner-may-write-final-header-backup-output-image", "slice-invocation-nt51927-fw141-single-combiner-may-write-fw-config-backup-copy-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-master-ctrlram-blocks-base-from-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-master-ctrlram-blocks-base-to-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-master-ctrlram-blocks-nf-master-from-postbuild-nf-ctrlram", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-master-ctrlram-blocks-nf-master-to-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-master-ctrlram-blocks-normal-master-from-postbuild-normal-ctrlram", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-master-ctrlram-blocks-normal-master-to-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-master-ctrlram-blocks-mp-master-from-postbuild-mp-ctrlram", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-master-ctrlram-blocks-mp-master-to-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-master-ctrlram-blocks-vn-master-from-postbuild-vn-ctrlram", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-master-ctrlram-blocks-vn-master-to-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-fw-config-backup-blocks-base-from-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-fw-config-backup-blocks-base-to-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-fw-config-backup-blocks-fw-config-backup-from-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-fw-config-backup-blocks-fw-config-backup-to-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-header-master-blocks-base-from-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-header-master-blocks-base-to-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-header-master-blocks-header-master-from-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-header-master-blocks-header-master-to-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-final-header-backup-blocks-base-from-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-final-header-backup-blocks-base-to-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-final-header-backup-blocks-final-header-backup-from-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-final-header-backup-blocks-final-header-backup-to-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-header-refresh-master-blocks-base-from-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-header-refresh-master-blocks-base-to-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-header-refresh-master-blocks-header-refresh-master-from-output-image", "slice-invocation-nt51927-fw141-single-combiner-commands-nt51927-single-header-refresh-master-blocks-header-refresh-master-to-output-image"]
         integrity-refs: ["nt51927-fw141-single-combiner"]
   -
-    id: "nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias"
-    size: "0x40000"
-    banks: []
-    regions: []
-    fields:
-      -
-        id: "firmware-config-general-parameters"
-        definition: "firmware-config-general-parameters"
-        at:
-          kind: "marker"
-          space: "tp-input"
-          search:
-            space: "tp-input"
-            start: "0x0"
-            end: "0x35000"
-          bytes: "004e5654"
-          offset: -4092
-          length: "0x29"
-          within: "tp-code"
-          match: "unique"
-        required: false
-        bindings:
-          -
-            id: "firmware-config-general-parameters-inspection"
-            input: "tp-input"
-            targets:
-              -
-                field: "tp-firmware-version"
-              -
-                field: "tp-firmware-version-complement"
-              -
-                field: "sensor-count-x"
-              -
-                field: "sensor-count-y"
-              -
-                field: "display-resolution-x"
-              -
-                field: "display-resolution-y"
-              -
-                field: "maximum-operable-fingers"
-              -
-                field: "report-irq-type"
-              -
-                field: "tp-firmware-subversion"
-              -
-                field: "tp-resolution-x"
-              -
-                field: "tp-resolution-y"
-              -
-                field: "observed-ic-count"
-              -
-                field: "outermost-ic-master-enable"
-              -
-                field: "common-firmware-major-version"
-              -
-                field: "common-firmware-minor-version"
-              -
-                field: "common-firmware-additional-version"
-              -
-                field: "pid"
-            uses: ["validation", "output-naming", "display", "version"]
-    inputs: []
-    checks: []
-    check-order: []
-    integrity: []
-    include:
-      -
-        file: "parts/nt51927.facts.yaml"
-        fact-set: "shared-fields-and-inputs-and-integrity-source"
-        field-refs: ["version-info"]
-        input-refs: ["tp-input", "dp-input", "ctrlram-source", "source"]
-        integrity-refs: ["header-crc", "vendor-footer"]
-      -
-        file: "parts/nt51927.facts.yaml"
-        fact-set: "shared-inputs-reference-base-for-nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace"
-        input-refs: ["reference-base"]
-      -
-        file: "parts/nt51927.facts.yaml"
-        fact-set: "shared-regions-and-fields-dpcmi"
-        region-refs: ["flash-image", "unmapped-gap", "tp-code", "dp-code", "slice-pre-check-non-uniform-dp-input-from-dp-input", "slice-pre-check-non-uniform-tp-input-from-tp-input", "slice-steps-copy-tp-from-tp-input", "slice-steps-copy-tp-to-output-image", "slice-steps-copy-dp-from-dp-input", "slice-steps-copy-dp-to-output-image"]
-        field-refs: ["dpcmi", "nt51927-type927-tp-flash-header", "tp-svn"]
-  -
     id: "nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash"
     size: "0x40000"
     banks: []
@@ -779,25 +697,6 @@ rules:
         layout: "nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51927-ctrlram-fw141-single-tp-work-212k"
         naming-ref: "nt51927-ctrlram-replace-fw132-twochip"
-  -
-    id: "nt51917-standard-merge-gen-flash-alias@nt51927-standard-merge-256k"
-    ic-refs: ["NT51927"]
-    rule: "standard-merge"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "tp-input"
-                kind: "present"
-            use: "nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias"
-    plan-bindings:
-      -
-        layout: "nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias"
-        plan: "standard-merge-for-nt51919-standard-merge-256k"
-        naming-ref: "nt51917-standard-merge-gen-flash-alias"
   -
     id: "nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k"
     ic-refs: ["NT51927"]

@@ -186,19 +186,6 @@
             "ic-count": 1,
             "reference-base.length": 262144
           }
-        },
-        {
-          "file": "ic/nt51917.yaml",
-          "binding": "nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k",
-          "layout": "nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash",
-          "rule": "standard-merge",
-          "plan": "standard-merge-for-nt51919-standard-merge-256k",
-          "facts": {
-            "tp-input": "present",
-            "dp-input": "present",
-            "ic-count": 1,
-            "reference-base.length": 262144
-          }
         }
       ],
       "ic-count-variant": "selector-free"
@@ -796,24 +783,6 @@
       "selections": [
         {
           "file": "ic/nt51926.yaml",
-          "binding": "nt51926-ctrlram-replace-fw141-cascade@nt51926-ctrlram-fw141-full-flash-256k",
-          "layout": "nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count2-nt51926-ctrlram-replace-fw141-cascade",
-          "rule": "ctrlram-replace.nt51926",
-          "plan": "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade",
-          "facts": {
-            "reference-base": "present",
-            "normal-ctrlram-input": "present",
-            "diff-ctrlram-input": "present",
-            "mp-ctrlram-input": "present",
-            "vn-ctrlram-input": "present",
-            "nf-ctrlram-input": "present",
-            "ic-count": 2,
-            "reference-base.length": 262144,
-            "fields.common-fw-version": "1.0.0"
-          }
-        },
-        {
-          "file": "ic/nt51926.yaml",
           "binding": "nt51926-ctrlram-replace-fw141-runtime-cascade@nt51926-ctrlram-fw141-full-flash-256k",
           "layout": "nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade",
           "rule": "ctrlram-replace.nt51926",
@@ -836,24 +805,6 @@
       "workflow": "ctrlram-replace",
       "routeId": "route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-34-nt51926-ctrlram-fw141-tp-work-240k",
       "selections": [
-        {
-          "file": "ic/nt51926.yaml",
-          "binding": "nt51926-ctrlram-replace-fw141-cascade@nt51926-ctrlram-fw141-tp-work-240k",
-          "layout": "nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade",
-          "rule": "ctrlram-replace.nt51926",
-          "plan": "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade",
-          "facts": {
-            "reference-base": "present",
-            "normal-ctrlram-input": "present",
-            "diff-ctrlram-input": "present",
-            "mp-ctrlram-input": "present",
-            "vn-ctrlram-input": "present",
-            "nf-ctrlram-input": "present",
-            "ic-count": 2,
-            "reference-base.length": 245760,
-            "fields.common-fw-version": "1.0.0"
-          }
-        },
         {
           "file": "ic/nt51926.yaml",
           "binding": "nt51926-ctrlram-replace-fw141-runtime-cascade@nt51926-ctrlram-fw141-tp-work-240k",
@@ -1161,19 +1112,6 @@
       "workflow": "standard-merge",
       "routeId": "route-7-nt51927-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k",
       "selections": [
-        {
-          "file": "ic/nt51927.yaml",
-          "binding": "nt51917-standard-merge-gen-flash-alias@nt51927-standard-merge-256k",
-          "layout": "nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias",
-          "rule": "standard-merge",
-          "plan": "standard-merge-for-nt51919-standard-merge-256k",
-          "facts": {
-            "tp-input": "present",
-            "dp-input": "present",
-            "ic-count": 1,
-            "reference-base.length": 262144
-          }
-        },
         {
           "file": "ic/nt51927.yaml",
           "binding": "nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k",
@@ -2535,19 +2473,6 @@
         },
         {
           "file": "ic/nt51917.yaml",
-          "binding": "nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k",
-          "layout": "nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash",
-          "rule": "standard-merge",
-          "plan": "standard-merge-for-nt51919-standard-merge-256k",
-          "facts": {
-            "tp-input": "present",
-            "dp-input": "present",
-            "ic-count": 1,
-            "reference-base.length": 262144
-          }
-        },
-        {
-          "file": "ic/nt51917.yaml",
           "binding": "general-replace@nt51927-ctrlram-fw132-twochip-full-flash",
           "layout": "nt51927-ctrlram-fw132-twochip-full-flash-general-replace",
           "rule": "general-replace",
@@ -2998,24 +2923,6 @@
       "selections": [
         {
           "file": "ic/nt51926.yaml",
-          "binding": "general-replace@nt51926-ctrlram-fw141-full-flash-256k",
-          "layout": "nt51926-ctrlram-fw141-full-flash-256k-general-replace-ic-count2-nt51926-ctrlram-replace-fw141-cascade",
-          "rule": "general-replace",
-          "plan": "general-replace-for-nt51926-general-replace-full-flash-256k",
-          "facts": {
-            "reference-base": "present",
-            "normal-ctrlram-input": "present",
-            "diff-ctrlram-input": "present",
-            "mp-ctrlram-input": "present",
-            "vn-ctrlram-input": "present",
-            "nf-ctrlram-input": "present",
-            "ic-count": 2,
-            "reference-base.length": 262144,
-            "fields.common-fw-version": "1.0.0"
-          }
-        },
-        {
-          "file": "ic/nt51926.yaml",
           "binding": "general-replace@nt51926-ctrlram-fw141-full-flash-256k@nt51926-ctrlram-replace-fw141-runtime-cascade",
           "layout": "nt51926-ctrlram-fw141-full-flash-256k-general-replace-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade",
           "rule": "general-replace",
@@ -3112,24 +3019,6 @@
             "dp-input": "present",
             "ic-count": 1,
             "reference-base.length": 262144
-          }
-        },
-        {
-          "file": "ic/nt51926.yaml",
-          "binding": "general-replace@nt51926-ctrlram-fw141-full-flash-256k",
-          "layout": "nt51926-ctrlram-fw141-full-flash-256k-general-replace-ic-count2-nt51926-ctrlram-replace-fw141-cascade",
-          "rule": "general-replace",
-          "plan": "general-replace-for-nt51926-general-replace-full-flash-256k",
-          "facts": {
-            "reference-base": "present",
-            "normal-ctrlram-input": "present",
-            "diff-ctrlram-input": "present",
-            "mp-ctrlram-input": "present",
-            "vn-ctrlram-input": "present",
-            "nf-ctrlram-input": "present",
-            "ic-count": 2,
-            "reference-base.length": 262144,
-            "fields.common-fw-version": "1.0.0"
           }
         },
         {
@@ -3247,21 +3136,7 @@
       "ic": "NT51927",
       "workflow": "16-byte output footer / default off",
       "expected": "expected:NT51927:footer",
-      "selections": [
-        {
-          "file": "ic/nt51927.yaml",
-          "binding": "nt51917-standard-merge-gen-flash-alias@nt51927-standard-merge-256k",
-          "layout": "nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias",
-          "rule": "standard-merge",
-          "plan": "standard-merge-for-nt51919-standard-merge-256k",
-          "facts": {
-            "tp-input": "present",
-            "dp-input": "present",
-            "ic-count": 1,
-            "reference-base.length": 262144
-          }
-        }
-      ]
+      "selections": []
     },
     {
       "id": "c-2c4d8c6610dc",
@@ -3270,19 +3145,6 @@
       "workflow": "New map / read-only regions, DP version, checks, steps",
       "expected": "expected:NT51927:new-map",
       "selections": [
-        {
-          "file": "ic/nt51927.yaml",
-          "binding": "nt51917-standard-merge-gen-flash-alias@nt51927-standard-merge-256k",
-          "layout": "nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias",
-          "rule": "standard-merge",
-          "plan": "standard-merge-for-nt51919-standard-merge-256k",
-          "facts": {
-            "tp-input": "present",
-            "dp-input": "present",
-            "ic-count": 1,
-            "reference-base.length": 262144
-          }
-        },
         {
           "file": "ic/nt51927.yaml",
           "binding": "nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k",
@@ -4287,28 +4149,6 @@
       "ic-count": 1
     },
     {
-      "id": "selection-b75eabbfc438",
-      "route": "c-4514c775d60b",
-      "ic": "NT51926",
-      "file": "ic/nt51926.yaml",
-      "binding": "nt51926-ctrlram-replace-fw141-cascade@nt51926-ctrlram-fw141-tp-work-240k",
-      "layout": "nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade",
-      "rule": "ctrlram-replace.nt51926",
-      "plan": "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade",
-      "ic-count": 2
-    },
-    {
-      "id": "selection-24880b1410da",
-      "route": "c-912f6d07fd30",
-      "ic": "NT51926",
-      "file": "ic/nt51926.yaml",
-      "binding": "nt51926-ctrlram-replace-fw141-cascade@nt51926-ctrlram-fw141-full-flash-256k",
-      "layout": "nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count2-nt51926-ctrlram-replace-fw141-cascade",
-      "rule": "ctrlram-replace.nt51926",
-      "plan": "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade",
-      "ic-count": 2
-    },
-    {
       "id": "selection-b53882836e96",
       "route": "c-4514c775d60b",
       "ic": "NT51926",
@@ -4474,32 +4314,10 @@
       "ic-count": 1
     },
     {
-      "id": "selection-842a9b823466",
-      "route": "c-58eb69d9403b",
-      "ic": "NT51927",
-      "file": "ic/nt51927.yaml",
-      "binding": "nt51917-standard-merge-gen-flash-alias@nt51927-standard-merge-256k",
-      "layout": "nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias",
-      "rule": "standard-merge",
-      "plan": "standard-merge-for-nt51919-standard-merge-256k",
-      "ic-count": 1
-    },
-    {
       "id": "selection-86ff5df0664f",
       "route": "c-58eb69d9403b",
       "ic": "NT51927",
       "file": "ic/nt51927.yaml",
-      "binding": "nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k",
-      "layout": "nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash",
-      "rule": "standard-merge",
-      "plan": "standard-merge-for-nt51919-standard-merge-256k",
-      "ic-count": 1
-    },
-    {
-      "id": "selection-ca5bc851844c",
-      "route": "c-9a51bc834321",
-      "ic": "NT51917",
-      "file": "ic/nt51917.yaml",
       "binding": "nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k",
       "layout": "nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash",
       "rule": "standard-merge",
@@ -5429,17 +5247,6 @@
       "rule": "general-replace",
       "plan": "general-replace-for-nt51926-general-replace-full-flash-256k",
       "ic-count": 1
-    },
-    {
-      "id": "selection-457d302c0c86",
-      "route": "c-5e7dbda52eee",
-      "ic": "NT51926",
-      "file": "ic/nt51926.yaml",
-      "binding": "general-replace@nt51926-ctrlram-fw141-full-flash-256k",
-      "layout": "nt51926-ctrlram-fw141-full-flash-256k-general-replace-ic-count2-nt51926-ctrlram-replace-fw141-cascade",
-      "rule": "general-replace",
-      "plan": "general-replace-for-nt51926-general-replace-full-flash-256k",
-      "ic-count": 2
     },
     {
       "id": "selection-83cee7c943b3",

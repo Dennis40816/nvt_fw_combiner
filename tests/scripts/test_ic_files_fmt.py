@@ -587,10 +587,14 @@ def test_recovery_failure_preserves_original_backup_and_reports_its_path(
 
     monkeypatch.setattr(ic_files.os, "replace", fail_publish_and_recovery)
     with pytest.raises(
-        ic_files.FormatError, match="recovery incomplete;.*original backup:"
+        ic_files.FormatError, match="write failed; recovery incomplete;"
     ) as failure:
         ic_files.format_tree(tree, SCRIPT.with_name("ic_files_refs.json"), False)
     backups = list(tree.rglob(".ic-files-*.tmp"))
     assert len(backups) == 1
     assert backups[0].read_bytes() == original
-    assert str(backups[0]) in str(failure.value)
+    path = tree / "overrides/demo.yaml"
+    assert str(failure.value) == (
+        f"{path}:1: write failed; recovery incomplete; "
+        f"{path}: synthetic persistent replacement failure; original backup: {backups[0]}"
+    )

@@ -1,6 +1,6 @@
 # IC file import: local admission and evidence
 
-## Current state (checker coverage corrections, 2026-11-30)
+## Current state (checker follow-up of PR 753, 2026-11-30)
 
 - Base: trunk `1.3.0` at `a7fe7d89b`. The delivery holds the IC data of the
   rule comparison work, the corrections below and the bank region instances.
@@ -14,11 +14,26 @@
   requires the bank start difference to equal the addend, and compares the complete
   instance identity/start dictionary with every bound built-in map that declares
   instances. Removing an instance, bank or start no longer skips comparison.
-- `staged-sources` of an invocation is the ordered list of input slices that the
-  host copies into the staging image before the tool runs. The checker compares
-  the order and complete source/target address spaces and half-open ranges with
-  the built-in `stagedSourceBindings`, including reused stages. A missing or empty
-  list fails when the built-in stage has bindings; no unstaged exception is needed.
+- The IC files do not carry `nt51926-ctrlram-replace-fw141-cascade`. The package
+  trust index never registers this profile, so no product run can select it
+  (decision 269, R61 evaluation). Its two bindings and the General Replace binding
+  that used its tool invocation matched the same conditions as the
+  `fw141-runtime-cascade` bindings. The three bindings, their three layouts, plan,
+  naming, invocation and the facts that only they used are gone. The built-in
+  profile, the tests and the Golden case that use it as a reference are unchanged.
+- Only that profile declares `stagedSourceBindings`, so the `staged-sources`
+  property is gone too. The checker refuses a bound or reused built-in stage
+  that requires staged sources, with the same diagnostic on both paths.
+- The checker refuses a binding or a naming reference that uses a built-in profile
+  without a registration in the package trust index. ADR 0072's 2026-09-21
+  decision disables the Desay specialization and retains its closed definitions
+  for future explicit readmission. A pinned list retains `nt51950-ab-merge-desay`
+  and `nt51951-ab-merge-desay` for authoring comparison only; this is not runtime
+  availability. Registered binding profiles must match the registration IC, and retained
+  definitions must match the IC applicability of their profile-bound family maps.
+  Naming references reuse templates and do not select a profile; their existing
+  unregistered-profile refusal remains. Every `sourceIdentities` name must occur
+  in the authoring documents or their aliases; 73 unused names were removed.
 - The NT51926 DP single candidate of General Replace admits its DP region only,
   as ADR 0020 and the built-in access rules state. The checker compares the
   nonempty mappings, output root, admitted regions, region space/range and naming
@@ -33,11 +48,11 @@
   `ExternalCombinerInvocationCatalog.cs`; the small
   `scripts/ic_files_ab_invocations.json` pins them with that provenance,
   and pytest compares the complete argument contracts with the C# source text.
-- Inventory: nine IC files (eleven IC identities), 60 YAML documents, 172 layouts,
-  175 rule/layout pairs, 171 fact sets, 94 canonical routes, 38 expected IDs,
-  132 inventory rows and 18 shared tool parameters. There are 53 invocations
-  (52 legacy, one footer) and 170 command instances. Cascade pins remain
-  **58 command IDs / 96 instances / 44 NF blocks / 43 layouts**.
+- Inventory: nine IC files (eleven IC identities), 60 YAML documents, 169 layouts,
+  172 rule/layout pairs, 169 fact sets, 94 canonical routes, 38 expected IDs,
+  132 inventory rows and 18 shared tool parameters. There are 52 invocations
+  (51 legacy, one footer) and 168 command instances. Cascade pins are
+  **58 command IDs / 94 instances / 43 NF blocks / 41 layouts**.
 - Each legacy invocation must match one complete ordered catalog command list
   for its declared processor owner, including family, mode and CRC. Every block
   is compared for complete source/target geometry and order. Only the catalog's
@@ -46,12 +61,14 @@
   NF follows the existing normal/VN/Diff convention through 25 explicit
   `output-image` operation slices, with unchanged expanded ranges.
 - Bindings whose `id` prefix before `@` equals a built-in `profileId` compare
-  complete non-footer stage sets (86 bindings /
-  104 pairs). Stage ranges also cover reused same-ID stages in local, bank and
-  General layouts: 52 distinct invocations / 32 stage IDs. Read/write comparisons
+  complete non-footer stage sets (84 bindings / 102 pairs). Stage ranges also
+  cover reused same-ID stages in local, bank and General layouts: 51 distinct
+  invocations / 31 stage IDs. These counts are emitted by the checker and tied
+  to this paragraph by `test_stage_coverage_counts_match_current_document`.
+  Read/write comparisons
   use version-bound built-in map geometry, with cascade payload writes narrowed
   by declared IC Count and Backup checked separately against the catalog policy.
-  The 49 bindings without a same-ID profile still lack full binding equivalence;
+  The 48 bindings without a same-ID profile still lack full binding equivalence;
   reused stage checks do not turn them into complete profile comparisons.
 - Removed 67 unused `diffdlm-input` layout selections and 17 unused `reference`
   selections, plus 26 selections of two unused `dp-input` records without sizes
@@ -59,8 +76,8 @@
   Fifteen live fact sets formerly named `pre-diff-check` retain their used slices
   under `active-diff-write` names. No unused extent/private slice remains.
   Shared records count as used only through a consuming selecting layout;
-  unselected fact sets and private records fail validation. All 172 layout
-  projections retain complete invocation geometry; all 197 resolved route
+  unselected fact sets and private records fail validation. At that step all 172
+  layout projections retained complete invocation geometry and all 197 resolved route
   selections compare equal after removing only the dead inputs and allowing
   the authorized NT51951 document capacity addition. No DP input sizes changed.
 - IC document sizes must equal the set of fixed layout sizes in both directions.
@@ -68,12 +85,16 @@
   built-in exact-capacity route must equal that layout capacity. Absence of a
   list does not assert an exact source envelope; host policy remains required.
 - YAML lock SHA-256:
-  `bc11dcf1892876720315b6522c1fd9f9643275b830e4645bd6035981cd97b5a9`.
+  `d0c57908bee7b84faa429b2b85702c1f998f7b73a98281aeacb720787f2f1b12`.
   This lock covers the 60 YAML sources; the AB reference JSON is independently
   pinned by its C# provenance test.
 - Previous-checkpoint verification: formatter and `--check`, both checker modes and the two complete
-  pytest modules pass (205 tests). Measured checker times: normal 3.91 s,
+  pytest modules pass (208 tests). Measured checker times: normal 3.91 s,
   fallback 3.15 s. No executed firmware parity is claimed.
+- PR 753 follow-up is a local patch, not a new passing checkpoint. Strict
+  registration IC comparison rejects the pre-existing crossed Standard Merge
+  bindings in `ic/nt51917.yaml` and `ic/nt51927.yaml`. No YAML repair or alias
+  exception is authorized in this lane; host resolution is required.
 
 Known migration limits (loader-switch blockers):
 
@@ -97,9 +118,9 @@ Known migration limits (loader-switch blockers):
 Not compared with a product owner by the checker (schema, reference, usage and
 range checks are not full product equivalence):
 
-1. Full binding equivalence for the 49 listed binding IDs whose prefix before
+1. Full binding equivalence for the 48 listed binding IDs whose prefix before
    `@` has no built-in `profileId`; reused stage checks cover only the declared
-   stage identity/invocation, staged copies and read/write geometry. Route and
+   stage identity/invocation, staged-source refusal and read/write geometry. Route and
    combination inventories prove declared selections, not support, promotion,
    topology policy, IC Count applicability or evidence certification.
 2. Layout/region completeness and geometry outside consumed processor views,
@@ -133,6 +154,60 @@ range checks are not full product equivalence):
 9. Source provenance, source/conversion hashes, lock freshness, runtime lowering,
    complete output bytes and Golden evidence. Formatting/lock checks belong to
    the formatter; this checker executes no firmware and proves no byte parity.
+
+### 2026-11-30 PR 753 checker follow-up (lane nfc-ici-chk2)
+
+Admission: local R1 checker/test correction on `feature/1.3.0/ici-chk`,
+HEAD `7f0996a83298bee38c4bc65b2fdf83ced6008f51`, merging
+`a816f8b2e3389b321ff24410888319ef47881718` in file content only. Host owns
+index resolution, review, build and integration; no Git write, dotnet, subagent
+or nested review is authorized. Mutable surfaces are this log, the checker,
+its existing profile comparison module, source identity inventory, script tests
+and the requested root report. No YAML, built-in profile or firmware byte changed.
+
+Owner search: `reuse` the package trust index's explicit registration IC and the
+retained profiles' version-bound map applicability; `extend-owner` the existing
+`ic_files_profile_checks.py` registration comparison and `check_ic_files.py`
+identity validation/stage diagnostics. No new type or execution path is needed;
+`reject-duplicate` name-derived IC selection and UI/runtime policy copies.
+Naming references remain template references, not profile selectors. Retain
+the original unregistered-profile refusal for both binding and naming IDs.
+
+The conflict resolution retains complete General Replace and bank comparisons,
+removes the obsolete staged range comparison and its six tests, and preserves
+the built-in staged-source refusal. Reused-stage failures retain their range
+context except that an unsupported staged-source requirement reports exactly
+the same refusal as the same-ID path. Stage coverage counts are measured from
+consuming layouts and checked against the current document. The source identity
+inventory loses exactly 73 names (six newly unused and 67 older unused names).
+Negative test regexes identify the specific refusal, and formatter recovery
+also compares the complete located diagnostic and retained backup path.
+
+Delivery findings recorded within this lane's authorized document scope:
+
+- `BUG-20261130-ici-chk2-registration-ic` (P2, fixed in this branch): the strict
+  registration IC comparison found two crossed Standard Merge bindings.
+  `package-trust-index.json` registers each of the two profiles for one IC, and
+  `ic/nt51917.yaml` and `ic/nt51927.yaml` each also bound the profile of the
+  other IC. Both bindings of one file matched the same facts, and their layouts
+  differ in the metadata fields. The crossed binding and its layout are removed
+  from each file, with seven route rows. The naming template reference stays.
+- `BUG-20261130-ici-chk2-test-dependency` (P2, open environment): the requested
+  `python -m pytest tests/scripts -k ic_files -q` selection cannot finish
+  collection because the interpreter lacks `yaml` (30 collection errors).
+  Targeted IC modules do not require that dependency. No environment install
+  or repository dependency change is part of this correction. Although the
+  process temp variables were explicitly set to the owner-specified external
+  root, `tempfile.gettempdir()` falls back to the worktree; generated test
+  artifacts were removed. Temp-dependent results are not a canonical
+  external-test-area pass.
+
+After the data correction the host ran formatter `--check`, both checker modes
+and `python -m pytest tests/scripts -k ic_files`. Both checker modes pass. The
+test run returned 222 passed and 2 failed. The two failures pinned the old
+counts. The data now has 170 rule/layout pairs, 82 stage bindings and 100 stage
+pairs, and both cases pass with the new counts.
+No firmware execution, Golden, integration readiness or publication is claimed.
 
 ### 2026-11-30 checker coverage correction (lane nfc-ici-chk)
 

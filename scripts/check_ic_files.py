@@ -302,6 +302,12 @@ def validate_identity_aliases(documents):
                 "Ambiguous historical identity " + new,
             )
             aliases[new] = old
+    used = {
+        node for document in documents.values() for _, node, _ in walk(document)
+        if isinstance(node, str)
+    }
+    unused = source_identity_names() - used
+    require(not unused, "Unused source identity: " + ", ".join(sorted(unused)))
     return aliases
 
 
@@ -1666,9 +1672,8 @@ def check_stage_contract(tree, profile, layout, document, file, stage_ids=None):
                 item = next(i for i in layout["integrity"] if i["id"] == stage["processorStageId"])
                 run = tree.invocations[item["run"]]
                 context = file + ":" + layout["id"] + ":" + item["id"]
-                profile_checks.check_staged_sources(
-                    run, stage, views, regions, layout_regions, context,
-                )
+                # The IC files have no declaration for staged sources, so a built-in stage must not need one.
+                require(not stage["stagedSourceBindings"], "Built-in staged sources have no IC file declaration: " + context)
                 for field, view_ids in [("may-read", stage["allowedReadViewIds"]), ("may-write", stage["allowedWriteViewIds"])]:
                     expected_ranges = [builtin_view_range(views[v], regions) for v in view_ids]
                     policy = invocation_policy(run)
@@ -1685,7 +1690,21 @@ def check_stage_contract(tree, profile, layout, document, file, stage_ids=None):
                     require(sorted(actual_ranges) == sorted(expected_ranges), "Processor " + field + " ranges differ from built-in profile: " + context + "; expected=" + repr(sorted(expected_ranges)) + "; actual=" + repr(sorted(actual_ranges)))
 
 
+def registered_profile_ics():
+    index = read(ROOT / "profiles/built-in/package-trust-index.json")
+    registered = {}
+    for bundle in index["bundles"]:
+        for item in bundle["runtimeRegistrations"]:
+            registered.setdefault(item["profileId"], set()).add(item["icId"])
+    return registered
+
+
+def registered_profile_checks(tree):
+    profile_checks.registered_profile_checks(tree, builtin_documents(), registered_profile_ics())
+
+
 def processor_stage_checks(tree):
+    registered_profile_checks(tree)
     profiles = {}
     for profile in builtin_documents():
         if not isinstance(profile, dict) or "profileId" not in profile:
@@ -1697,6 +1716,8 @@ def processor_stage_checks(tree):
     checked = 0
     pairs = 0
     not_compared = []
+    compared_invocations = set()
+    compared_stages = set()
     for file, document in tree.documents.items():
         if not file.startswith("ic/"):
             continue
@@ -1768,8 +1789,14 @@ def processor_stage_checks(tree):
                     else:
                         break
                 else:
-                    raise ValueError("Processor reused stage ranges differ from built-in profile: " + file + ":" + layout["id"] + ":" + item["id"] + "; " + "; ".join(failures))
-    return checked, pairs, not_compared
+                    context = file + ":" + layout["id"] + ":" + item["id"]
+                    staged_refusal = "Built-in staged sources have no IC file declaration: " + context
+                    if all(failure == staged_refusal for failure in failures):
+                        raise ValueError(staged_refusal)
+                    raise ValueError("Processor reused stage ranges differ from built-in profile: " + context + "; " + "; ".join(failures))
+                compared_invocations.add(item["run"])
+                compared_stages.add(item["id"])
+    return checked, pairs, not_compared, len(compared_invocations), len(compared_stages)
 
 
 @functools.lru_cache(maxsize=1)
@@ -2303,8 +2330,9 @@ def main(argv=None):
         general_merge_checks(tree),
         "baseline request extents retained; 11 owner-approved typed settings",
     )
-    bindings, pairs, not_compared = processor_stage_checks(tree)
+    bindings, pairs, not_compared, invocations, stages = processor_stage_checks(tree)
     print("PASS built-in processor stages:", bindings, "bindings;", pairs, "rule/layout pairs")
+    print("PASS built-in stage coverage:", invocations, "distinct invocations /", stages, "stage IDs")
     commands, instances, nf_blocks, layouts = cascade_command_checks(tree)
     print(
         "PASS cascade catalog:", commands, "command IDs;", instances,
