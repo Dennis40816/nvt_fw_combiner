@@ -144,6 +144,7 @@ public sealed partial class CompositionIssueSnapshotTests
         {
             DiagnosticEvidence = evidence,
         };
+        inspection = inspection with { Findings = [CompiledInputArtifactInspectionFinding.FromSummary(inspection)] };
         AuthoringInputSlotStatus slot = new(Route, Token, Identity.Revision, Hash, Hash,
             new InputSelectionMemberReadiness("a", true, ResolvedChildReadiness.Ready, true, null, null), "source-a",
             AuthoringSlotLifecycle.Warning, null, inspection);

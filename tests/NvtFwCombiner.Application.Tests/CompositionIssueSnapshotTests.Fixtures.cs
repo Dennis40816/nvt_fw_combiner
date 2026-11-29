@@ -33,6 +33,10 @@ public sealed partial class CompositionIssueSnapshotTests
             "source-" + slotId, slotId, 6, Hash, 4, expectedLengths ?? [4], new ByteRange(0, 4), Hash,
             new ByteRange(4, 2), severity, code, severity == CompiledInputArtifactInspectionSeverity.Blocking,
             CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes);
+        if (inspection is { Severity: not CompiledInputArtifactInspectionSeverity.Valid })
+        {
+            inspection = inspection with { Findings = [CompiledInputArtifactInspectionFinding.FromSummary(inspection)] };
+        }
         AuthoringSlotLifecycle health = lifecycle ?? (severity switch
         {
             CompiledInputArtifactInspectionSeverity.Valid => observation is null

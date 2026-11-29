@@ -198,7 +198,7 @@ public static class CompiledInputArtifactInspectionService
                     nameof(addressSpaceId)),
             };
         inspection = ApplySourceEnvelopeWarning(details, slot, inspection) with { IssueOperationId = addressSpaceId };
-        inspection = AppendSummaryFinding(inspection);
+        inspection = PublishSummary(inspection);
         if (!inspection.BlocksBuild && slot.ArtifactClass == CompiledInputArtifactClass.TpFirmware &&
             inspection.AcceptedSnapshotRange is { } accepted &&
             FirmwareConfigChipCountDiagnostics.AssessPositive(
@@ -214,16 +214,18 @@ public static class CompiledInputArtifactInspectionService
                 BlocksBuild = true,
                 NextAction = CompiledInputArtifactInspectionNextAction.SelectCompatibleInput,
             };
-            inspection = AppendSummaryFinding(inspection);
+            inspection = PublishSummary(inspection);
         }
         return CompiledReferenceBankInspection.Inspect(composition, addressSpaceId, sourceBytes,
             ApplyInputLoadValidation(composition, addressSpaceId, sourceBytes, inspection));
     }
 
-    private static CompiledInputArtifactInspectionResult AppendSummaryFinding(
+    /// <summary>Preserves evaluated findings and publishes a missing non-Valid primary exactly once.</summary>
+    internal static CompiledInputArtifactInspectionResult PublishSummary(
         CompiledInputArtifactInspectionResult inspection)
     {
-        return inspection.Severity == CompiledInputArtifactInspectionSeverity.Valid
+        return inspection.Severity == CompiledInputArtifactInspectionSeverity.Valid ||
+            inspection.Findings.Any(finding => finding.MatchesSummary(inspection))
             ? inspection
             : inspection with
             {
@@ -406,7 +408,7 @@ public static class CompiledInputArtifactInspectionService
         InputLoadValidationEvaluationResult? failed = evaluations.FirstOrDefault(static evaluation =>
             evaluation.Issue is { Severity: not CompositionIssueSeverity.Info });
         bool blocksBuild = failed?.Issue?.Severity == CompositionIssueSeverity.Error;
-        return failed is null || (!blocksBuild &&
+        return PublishSummary(failed is null || (!blocksBuild &&
                 inspection.Severity != CompiledInputArtifactInspectionSeverity.Valid)
             ? inspection
             : inspection with
@@ -420,7 +422,7 @@ public static class CompiledInputArtifactInspectionService
                 BlocksBuild = blocksBuild,
                 NextAction = CompiledInputArtifactInspectionNextAction.None,
                 DiagnosticEvidence = failed.DiagnosticEvidence,
-            };
+            });
     }
 
     private static (CompiledInputSpaceBinding Binding, CompiledInputSlotRequirement Slot) ResolveBinding(

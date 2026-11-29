@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.InputInspection;
-using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
 
@@ -28,53 +27,45 @@ public static partial class CompositionIssueSnapshotProjector
         }
     }
 
-    // A1 integration seam: replace only this method with the owner's complete finding list.
-    // Delete the primary-result adaptation when that list is available; never run an evaluator here.
     private static SlotFinding[] ReadCurrentSlotFindings(AuthoringInputSlotStatus slot)
     {
-        List<SlotFinding> findings = [];
-        if (slot.Inspection is { Severity: not CompiledInputArtifactInspectionSeverity.Valid } inspection)
+        CompiledInputArtifactInspectionResult? inspection = slot.Inspection;
+        CompiledInputArtifactInspectionFinding? summary = inspection is { Severity: not CompiledInputArtifactInspectionSeverity.Valid }
+            ? slot.InspectionFindings.FirstOrDefault(finding => finding.MatchesSummary(inspection))
+            : null;
+        CompiledInputArtifactInspectionResult? retained = inspection is null || summary is null ? null : inspection with
         {
-            string severity = inspection.Severity switch
-            {
-                CompiledInputArtifactInspectionSeverity.Blocking => CompositionIssueSeverity.Error,
-                CompiledInputArtifactInspectionSeverity.Warning => CompositionIssueSeverity.Warning,
-                CompiledInputArtifactInspectionSeverity.Valid => CompositionIssueSeverity.Info,
-                _ => throw new ArgumentOutOfRangeException(nameof(slot)),
-            };
+            ExpectedOuterLengths = Array.AsReadOnly([.. inspection.ExpectedOuterLengths]),
+        };
+        List<SlotFinding> findings = [];
+        foreach (CompiledInputArtifactInspectionFinding finding in slot.InspectionFindings)
+        {
+            bool isSummary = ReferenceEquals(finding, summary);
+            string? operationId = finding.Issue?.OperationId ?? (isSummary ? inspection!.IssueOperationId : null);
             List<CompositionIssueLocation> locations = [];
-            if (inspection.DiagnosticEvidence is { SourceRange: { } source } evidence)
+            if (finding.Identity.SourceRange is { } source)
             {
-                locations.Add(new CompositionIssueLocation(evidence.AddressSpaceId, slot.SlotId,
-                    operationId: inspection.IssueOperationId, sourceRange: source));
+                locations.Add(new CompositionIssueLocation(finding.DiagnosticEvidence?.AddressSpaceId ?? finding.Identity.AddressSpaceId,
+                    slot.SlotId, operationId: operationId, sourceRange: source));
             }
-            if (inspection.IgnoredTrailingRange is { } trailing)
+            if (isSummary && inspection!.IgnoredTrailingRange is { } trailing)
             {
                 locations.Add(new CompositionIssueLocation(slot.AddressSpaceId, slot.SlotId,
-                    operationId: inspection.IssueOperationId, sourceRange: trailing));
+                    operationId: operationId, sourceRange: trailing));
             }
             if (locations.Count == 0)
             {
-                locations.Add(new CompositionIssueLocation(slot.AddressSpaceId, slot.SlotId, operationId: inspection.IssueOperationId));
+                locations.Add(new CompositionIssueLocation(isSummary ? slot.AddressSpaceId : finding.Identity.AddressSpaceId,
+                    slot.SlotId, operationId: operationId));
             }
-            CompiledInputArtifactInspectionResult retained = inspection with
-            {
-                ExpectedOuterLengths = Array.AsReadOnly([.. inspection.ExpectedOuterLengths]),
-            };
-            findings.Add(new SlotFinding(new CompositionIssueCauseRef(CompositionIssueSource.Input, inspection.IssueCode, slot.SlotId,
-                Location: locations[0]), severity,
-                new CompositionIssueInputDetail(retained, inspection.NextAction), [.. locations.Distinct()]));
+            CompositionIssueLocation? identityLocation = isSummary || finding.Identity.SourceRange is not null || operationId is not null
+                ? locations[0] : null;
+            string variant = !isSummary && finding.Issue is null && finding.Identity.SubjectId != slot.SlotId
+                ? finding.Identity.SubjectId ?? string.Empty : string.Empty;
+            findings.Add(new SlotFinding(new CompositionIssueCauseRef(CompositionIssueSource.Input,
+                finding.Identity.IssueCode, slot.SlotId, variant, identityLocation), finding.Severity,
+                new CompositionIssueInputDetail(isSummary ? retained : null, finding.NextAction), [.. locations.Distinct()]));
         }
-        else if (slot.IsTerminal && slot.BlocksBuild && slot.InspectionIssueCode is { } code)
-        {
-            findings.Add(new SlotFinding(new CompositionIssueCauseRef(CompositionIssueSource.Input, code, slot.SlotId), CompositionIssueSeverity.Error,
-                new CompositionIssueInputDetail(null, slot.InspectionNextAction),
-                [new CompositionIssueLocation(slot.AddressSpaceId, slot.SlotId)]));
-        }
-        findings.AddRange(slot.InspectionAdvisories.Select(advisory => new SlotFinding(
-            new CompositionIssueCauseRef(CompositionIssueSource.Input, advisory.IssueCode, slot.SlotId), CompositionIssueSeverity.Warning,
-            new CompositionIssueInputDetail(null, advisory.NextAction),
-            [new CompositionIssueLocation(slot.AddressSpaceId, slot.SlotId)])));
         return [.. findings];
     }
 
