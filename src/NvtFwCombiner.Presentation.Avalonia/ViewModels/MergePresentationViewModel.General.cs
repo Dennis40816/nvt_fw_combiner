@@ -238,6 +238,7 @@ internal sealed partial class MergePresentationViewModel
                 {
                     _generalMergeAdmission = prepared.Admission ?? _generalMergeAdmission;
                     _generalMergeActionReadiness = prepared.Readiness;
+                    Issues.AcceptGeneral(prepared.AcceptedSession, prepared.Admission);
                     if (prepared.AcceptedSession?.DraftState is GeneralMergeDraftState accepted)
                     {
                         _generalMergeDraft = accepted;

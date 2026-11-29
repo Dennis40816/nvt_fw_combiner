@@ -70,9 +70,9 @@ public sealed class InspectionStatusDisclosureTests
             Flush();
             string prefix = merge ? "Merge" : "Replace";
             string otherPrefix = merge ? "Replace" : "Merge";
-            ContentControl card = Assert.IsType<ContentControl>(window.FindControl<Control>($"{prefix}InspectionStatusCard"));
-            Button collapse = Assert.IsType<Button>(window.FindControl<Control>($"{prefix}InspectionCollapseButton"));
-            Button reopen = Assert.IsType<Button>(window.FindControl<Control>($"{prefix}InspectionReopenButton"));
+            ContentControl card = Assert.IsType<ContentControl>(window.GetVisualDescendants().OfType<Control>().Single(control => control.Name == $"{prefix}InspectionStatusCard"));
+            Button collapse = Assert.IsType<Button>(window.GetVisualDescendants().OfType<Control>().Single(control => control.Name == $"{prefix}InspectionCollapseButton"));
+            Button reopen = Assert.IsType<Button>(window.GetVisualDescendants().OfType<Control>().Single(control => control.Name == $"{prefix}InspectionReopenButton"));
             string diagnostic = active.Loading.Detail;
             string otherDiagnostic = other.Loading.Detail;
             Assert.Same(active.Loading, card.Content);
@@ -94,12 +94,15 @@ public sealed class InspectionStatusDisclosureTests
                 .Deflate(frame.BorderThickness);
             Assert.True(inside.Contains(collapseBounds), $"{prefix} Collapse {collapseBounds} must stay inside {inside}.");
             Assert.InRange(collapseBounds.Center.Y - retryBounds.Center.Y, -1, 1);
-            // The visible frame ends on the right edge of the output layout panel above it.
+            // Merge disclosure shares the output action column; Replace retains its layout anchor.
             OutputLayoutPanel layout = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(),
                 static panel => panel.IsEffectivelyVisible);
-            double layoutRight = Assert.IsType<Point>(layout.TranslatePoint(default, window)).X + layout.Bounds.Width;
+            Control anchor = merge
+                ? window.GetVisualDescendants().OfType<Border>().Single(control => control.Name == "MergeOutputActionPanel")
+                : layout;
+            double layoutRight = Assert.IsType<Point>(anchor.TranslatePoint(default, window)).X + anchor.Bounds.Width;
             double frameRight = Assert.IsType<Point>(frame.TranslatePoint(default, window)).X + frame.Bounds.Width;
-            Assert.InRange(frameRight - layoutRight, -1, 1);
+            Assert.InRange(frameRight + (merge ? card.Padding.Right : 0) - layoutRight, -1, 1);
 
             Activate(window, collapse, keyboard, Key.Enter);
 
@@ -121,13 +124,22 @@ public sealed class InspectionStatusDisclosureTests
             Flush();
             Point position = Assert.IsType<Point>(reopen.TranslatePoint(default, window));
             Assert.InRange(window.Bounds.Width - position.X - reopen.Bounds.Width, 20, 28);
-            Assert.InRange(window.Bounds.Height - position.Y - reopen.Bounds.Height, 0, 150);
+            if (merge)
+            {
+                Border output = window.GetVisualDescendants().OfType<Border>().Single(control => control.Name == "MergeOutputActionPanel");
+                double outputTop = Assert.IsType<Point>(output.TranslatePoint(default, window)).Y;
+                Assert.InRange(outputTop - position.Y - reopen.Bounds.Height, 0, 16);
+            }
+            else
+            {
+                Assert.InRange(window.Bounds.Height - position.Y - reopen.Bounds.Height, 0, 150);
+            }
 
             (merge ? shell.ShowReplaceCommand : shell.ShowMergeCommand).Execute(null);
             Flush();
             Assert.False(reopen.IsEffectivelyVisible);
-            Assert.True(window.FindControl<ContentControl>($"{otherPrefix}InspectionStatusCard")!.IsEffectivelyVisible);
-            Assert.False(window.FindControl<Button>($"{otherPrefix}InspectionReopenButton")!.IsEffectivelyVisible);
+            Assert.True(window.GetVisualDescendants().OfType<ContentControl>().Single(control => control.Name == $"{otherPrefix}InspectionStatusCard").IsEffectivelyVisible);
+            Assert.False(window.GetVisualDescendants().OfType<Button>().Single(control => control.Name == $"{otherPrefix}InspectionReopenButton").IsEffectivelyVisible);
             (merge ? shell.ShowMergeCommand : shell.ShowReplaceCommand).Execute(null);
             Flush();
             Assert.True(reopen.IsEffectivelyVisible);
