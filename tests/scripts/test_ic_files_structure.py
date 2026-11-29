@@ -134,9 +134,9 @@ def test_every_cascade_command_matches_catalog_nf_and_block_order(checker) -> No
     tree = checker.Tree(IC_FILES)
     commands, instances, nf_blocks, layouts = checker.cascade_command_checks(tree)
     assert commands == 58
-    assert instances == 96
-    assert nf_blocks == 44
-    assert layouts == 43
+    assert instances == 94
+    assert nf_blocks == 43
+    assert layouts == 41
 
 
 @pytest.mark.parametrize("fault", ["missing-command", "other-ic", "mode", "crc"])
@@ -326,17 +326,40 @@ def test_general_replace_candidate_matches_builtin_access(checker, fault) -> Non
         checker.processor_stage_checks(tree)
 
 
-@pytest.mark.parametrize("fault", ["source", "target", "order"])
-def test_staged_sources_match_the_builtin_stage(checker, fault) -> None:
+def test_builtin_staged_sources_have_no_ic_file_declaration(checker, monkeypatch) -> None:
+    documents = copy.deepcopy(checker.builtin_documents())
+    profile = next(p for p in documents if isinstance(p, dict) and p.get("profileId") == "nt51926-ctrlram-replace-fw141-runtime-cascade")
+    profile["processorStages"][0]["stagedSourceBindings"] = [{"sourceViewId": "a", "targetViewId": "b"}]
+    monkeypatch.setattr(checker, "builtin_documents", lambda: documents)
+    with pytest.raises(ValueError, match="Built-in staged sources have no IC file declaration"):
+        checker.processor_stage_checks(checker.Tree(IC_FILES))
+
+
+@pytest.mark.parametrize("fault", ["binding", "naming"])
+def test_bindings_use_registered_profiles_only(checker, fault) -> None:
     tree = checker.Tree(IC_FILES)
-    copies = next(r["staged-sources"] for r in tree.invocations.values() if r.get("staged-sources"))
-    if fault == "order":
-        copies.reverse()
+    binding = next(b for b in tree.documents["ic/nt51926.yaml"]["rules"] if b["id"].startswith("nt51926-ctrlram-replace-fw141-runtime-cascade@"))
+    if fault == "binding":
+        binding["id"] = "nt51926-ctrlram-replace-fw141-cascade@nt51926-ctrlram-fw141-tp-work-240k"
     else:
-        side = "from" if fault == "source" else "to"
-        copies[0][side], copies[1][side] = copies[1][side], copies[0][side]
-    with pytest.raises(ValueError, match="Staged source"):
-        checker.processor_stage_checks(tree)
+        binding["plan-bindings"][0]["naming-ref"] = "nt51926-ctrlram-replace-fw141-cascade"
+    with pytest.raises(ValueError, match="unregistered built-in profile"):
+        checker.registered_profile_checks(tree)
+
+
+@pytest.mark.parametrize("change", ["registered", "unused", "unregistered-profile"])
+def test_candidate_profile_list_stays_exact(checker, monkeypatch, change) -> None:
+    tree = checker.Tree(IC_FILES)
+    registered = checker.registered_profile_ids()
+    if change == "registered":
+        monkeypatch.setattr(checker, "registered_profile_ids", lambda: registered | {"nt51950-ab-merge-desay"})
+    elif change == "unused":
+        rules = tree.documents["ic/nt51951.yaml"]["rules"]
+        rules[:] = [b for b in rules if not b["id"].startswith("nt51951-ab-merge-desay@")]
+    else:
+        monkeypatch.setattr(checker, "registered_profile_ids", lambda: registered - {"nt51950-ab-merge"})
+    with pytest.raises(ValueError, match="unregistered built-in profile" if change == "unregistered-profile" else "Candidate profile list is stale"):
+        checker.registered_profile_checks(tree)
 
 
 @pytest.mark.parametrize("field", ["may-read", "may-write"])
@@ -362,7 +385,7 @@ def test_every_reused_builtin_stage_rejects_range_drift(checker, field, fault) -
                     run[field][0]["offset"] = "0x1"
                 with pytest.raises(ValueError, match="Processor (may-read|may-write|reused stage) ranges differ"):
                     checker.processor_stage_checks(tree)
-    assert len(checked) == 52
+    assert len(checked) == 51
 
 
 @pytest.mark.parametrize("block", ["normal", "vn", "nf", "diff-write-0", "header-copy"])
@@ -454,11 +477,11 @@ def test_repository_ic_files_pass_both_engines_without_writes(
     result = run_checker(IC_FILES, *arguments)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "60 documents / 5 document types" in result.stdout
-    assert "175 rule/layout pairs" in result.stdout
+    assert "172 rule/layout pairs" in result.stdout
     assert "94 canonical routeId values once; 38 exact expected IDs" in result.stdout
-    assert "PASS built-in processor stages: 86 bindings; 104 rule/layout pairs" in result.stdout
-    assert "NOT COMPARED (no same-id built-in profile): 49 bindings" in result.stdout
-    assert result.stdout.count("  NOT COMPARED:") == 49
+    assert "PASS built-in processor stages: 84 bindings; 102 rule/layout pairs" in result.stdout
+    assert "NOT COMPARED (no same-id built-in profile): 48 bindings" in result.stdout
+    assert result.stdout.count("  NOT COMPARED:") == 48
     assert "PASS negative controls:" in result.stdout
     engine = (
         "jsonschema Draft 2020-12"

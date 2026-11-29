@@ -1738,17 +1738,8 @@ def check_stage_contract(tree, profile, layout, document, file, stage_ids=None):
                 item = next(i for i in layout["integrity"] if i["id"] == stage["processorStageId"])
                 run = tree.invocations[item["run"]]
                 context = file + ":" + layout["id"] + ":" + item["id"]
-                if stage_ids is None:
-                    copies = [
-                        (reference_range(c["from"], layout_regions, context)[0], reference_range(c["to"], layout_regions, context))
-                        for c in run.get("staged-sources", [])
-                    ]
-                    targets = [builtin_view_range(views[b["targetViewId"]], regions) for b in stage["stagedSourceBindings"]]
-                    require([c[1] for c in copies] in ([], targets), "Staged source targets differ from built-in profile: " + context)
-                    require(
-                        all(c[0] == views[b["sourceViewId"]]["spaceId"] for c, b in zip(copies, stage["stagedSourceBindings"])),
-                        "Staged sources differ from built-in profile: " + context,
-                    )
+                # The IC files have no declaration for staged sources, so a built-in stage must not need one.
+                require(not stage["stagedSourceBindings"], "Built-in staged sources have no IC file declaration: " + context)
                 for field, view_ids in [("may-read", stage["allowedReadViewIds"]), ("may-write", stage["allowedWriteViewIds"])]:
                     expected_ranges = [builtin_view_range(views[v], regions) for v in view_ids]
                     policy = invocation_policy(run)
@@ -1765,7 +1756,36 @@ def check_stage_contract(tree, profile, layout, document, file, stage_ids=None):
                     require(sorted(actual_ranges) == sorted(expected_ranges), "Processor " + field + " ranges differ from built-in profile: " + context + "; expected=" + repr(sorted(expected_ranges)) + "; actual=" + repr(sorted(actual_ranges)))
 
 
+# ADR 0072 keeps these AB profiles as executable candidates. The product does not register them.
+CANDIDATE_PROFILE_IDS = frozenset({"nt51950-ab-merge-desay", "nt51951-ab-merge-desay"})
+
+
+def registered_profile_ids():
+    index = read(ROOT / "profiles/built-in/package-trust-index.json")
+    return {item["profileId"] for bundle in index["bundles"] for item in bundle["runtimeRegistrations"]}
+
+
+def registered_profile_checks(tree):
+    """A binding, and the naming that it selects, must not use a built-in profile that the product never registers."""
+    builtin = {p["profileId"] for p in builtin_documents() if isinstance(p, dict) and "profileId" in p}
+    unregistered = builtin - registered_profile_ids()
+    used = set()
+    for file, document in tree.documents.items():
+        if not file.startswith("ic/"):
+            continue
+        for binding in document["rules"]:
+            references = {binding["id"].split("@", 1)[0]}
+            references |= {link["naming-ref"] for link in binding["plan-bindings"] if "naming-ref" in link}
+            used |= references
+            require(
+                not references & (unregistered - CANDIDATE_PROFILE_IDS),
+                "Binding uses an unregistered built-in profile: " + file + ":" + binding["id"],
+            )
+    require(CANDIDATE_PROFILE_IDS <= used & unregistered, "Candidate profile list is stale")
+
+
 def processor_stage_checks(tree):
+    registered_profile_checks(tree)
     profiles = {}
     for profile in builtin_documents():
         if not isinstance(profile, dict) or "profileId" not in profile:
