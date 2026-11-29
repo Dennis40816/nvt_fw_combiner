@@ -71,7 +71,7 @@ internal static class AcceptedSessionCompositionExecution
             {
                 issues.Add(new CompositionIssue(
                     CompositionPlanningIssueCodes.InputArtifactReadFailed,
-                    $"Unable to verify artifact binding '{binding.BindingId}' ({exception.GetType().Name}); the run was not started.",
+                    $"Unable to read artifact binding '{binding.BindingId}' ({exception.GetType().Name}); it may be missing or locked by another program. The run was not started.",
                     binding.BindingId));
             }
         }

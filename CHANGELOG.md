@@ -17,7 +17,7 @@ Later changes remain assigned by the canonical roadmap.
 
 ### Fixed
 
-- Standard Merge, AB Merge and CtrlRAM Replace now block Build before creating output when a selected file no longer matches its accepted length and SHA-256 or cannot be read. Passing checks still execute accepted bytes. Preview and General are unchanged. Clearing the affected selection and showing the R43 toast remain pending.
+- Standard Merge, AB Merge and CtrlRAM Replace now block Build before creating output when a selected file no longer matches its accepted length and SHA-256 or cannot be read. Select the file again to use its new content. Preview and the General workflows are unchanged.
 
 ## [1.2.2]
 

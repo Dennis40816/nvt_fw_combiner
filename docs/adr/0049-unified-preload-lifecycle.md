@@ -326,11 +326,9 @@ fixed-workflow behavior. ADR 0044's separate General Merge/Replace reopen
 contract remains unchanged.
 
 **Dated clarification (2026-11-29; decisions 203 and 311):** Before admission,
-Standard Merge, AB Merge and CtrlRAM Replace Build compare each selected path's
-current length and SHA-256 with its accepted stamp and refuse any difference.
-Execution uses accepted bytes; current path content never enters execution.
-Preview does not check paths. No repeat metadata decode or Build-confirmation
-lease reread is introduced. General retains ADR 0044.
+Standard Merge, AB Merge and CtrlRAM Replace Build read each selected path again
+only to check its identity. Execution still uses the accepted bytes. The dated
+clarification in `SPEC.md` defines the check.
 
 ADR 0027's restart-only external-environment boundary is superseded for
 `v0.10.5`. Explicit refresh materializes a candidate behind that one
