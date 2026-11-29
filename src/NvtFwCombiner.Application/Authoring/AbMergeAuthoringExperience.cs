@@ -157,6 +157,12 @@ internal sealed partial class AbMergeAuthoringExperience :
 
         public string WorkflowId => ExperienceIds.AbMerge;
 
+        public AuthoringInputSlotStatus RetainInputObservations(
+            ResolvedCapability capability, AuthoringInputSlotStatus status, ReadOnlyMemory<byte>? capturedBytes)
+        {
+            return RetainAbTpSvn(capability, status);
+        }
+
         public CompiledAuthoringWorkflowDiscovery Discover(string icId)
         {
             ResolvedCapability? capability = inspectionCapability;

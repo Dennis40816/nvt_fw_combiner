@@ -123,6 +123,111 @@ public sealed partial class CompositionIssueSnapshotTests
         Assert.Equal<byte>([0, 0, 0, 0], first.RawBytes.ToArray());
     }
 
+    /// <summary>Two CtrlRAM banks with identical local ranges and anomalies remain two complete occurrences.</summary>
+    [Fact]
+    public void TpSvnBanksWithIdenticalLocalRangesRemainDistinctOccurrences()
+    {
+        TpSvnObservation first = new("tp-svn", new FirmwareAddressedRange("flash", new ByteRange(0xA024, 4)), [0, 0, 0, 0]);
+        TpSvnObservation second = new("tp-svn", new FirmwareAddressedRange("flash", new ByteRange(0xA024, 4)), [0, 0, 0, 0]);
+
+        CompositionIssueSnapshot actual = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, Availability()), [],
+            tpSvn: [new(Identity, "base", second, "b-bank"), new(Identity, "base", first, "a-bank")]);
+
+        CompositionIssueOccurrence[] expected = [ExpectedTpSvn(Identity, "base", first, new ByteRange(0xA024, 4), "a-bank"),
+            ExpectedTpSvn(Identity, "base", second, new ByteRange(0xA024, 4), "b-bank")];
+        AssertCompleteFindingSnapshot(Identity, expected, actual);
+        Assert.Equal([new CompositionIssueOccurrenceId(Identity, expected[0].OccurrenceId.Cause),
+            new CompositionIssueOccurrenceId(Identity, expected[1].OccurrenceId.Cause)], Assert.Single(actual.Groups).Members);
+        Assert.Same(first, Assert.IsType<CompositionIssueTpSvnDetail>(Assert.Single(actual.Occurrences[0].Details)).Observation);
+        Assert.Same(second, Assert.IsType<CompositionIssueTpSvnDetail>(Assert.Single(actual.Occurrences[1].Details)).Observation);
+    }
+
+    /// <summary>A single bank observation retains its unchanged bank ID and local source coordinates.</summary>
+    [Theory]
+    [InlineData("a-bank")]
+    [InlineData("b-bank")]
+    public void SingleTpSvnBankObservationIsRetained(string bankId)
+    {
+        TpSvnObservation observation = new("tp-svn", new FirmwareAddressedRange("flash", new ByteRange(0x7024, 4)), [0, 0, 0, 0]);
+
+        CompositionIssueSnapshot actual = CompositionIssueSnapshotProjector.Project(Identity, new(Identity, Availability()), [],
+            tpSvn: [new CompositionIssueTpSvnInput(Identity, "base", observation, bankId)]);
+
+        AssertCompleteFindingSnapshot(Identity, [ExpectedTpSvn(Identity, "base", observation, new ByteRange(0x7024, 4), bankId)], actual);
+    }
+
+    /// <summary>Repeated projection wraps the accepted observation without reinspection or a second instance.</summary>
+    [Fact]
+    public void AcceptedTpSvnInputsReuseTheExactObservationAndCompleteScope()
+    {
+        ActiveSessionSnapshot session = TpSvnSession();
+        CompositionIssueSnapshotIdentity identity = TpSvnIdentity(session);
+        AuthoringInputSlotStatus status = Assert.Single(session.InputSlotStatuses);
+        TpSvnObservation observation = Assert.Single(status.TpSvnObservations).Observation;
+
+        IReadOnlyList<CompositionIssueTpSvnInput> first = CompositionIssueSnapshotProjector.CreateTpSvnInputs(session, identity);
+        IReadOnlyList<CompositionIssueTpSvnInput> second = CompositionIssueSnapshotProjector.CreateTpSvnInputs(session, identity);
+        CompositionIssueSnapshot actual = CompositionIssueSnapshotProjector.Project(identity, new(identity, Availability()),
+            session.InputSlotStatuses, tpSvn: first);
+
+        Assert.Equal([new CompositionIssueTpSvnInput(identity, TpSlot, observation)], first);
+        Assert.Equal(first, second);
+        Assert.Same(observation, Assert.Single(first).Observation);
+        Assert.Same(observation, Assert.Single(second).Observation);
+        Assert.Equal(new FileStamp(4, "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"), status.FileStamp);
+        AssertCompleteFindingSnapshot(identity, [ExpectedTpSvn(identity, TpSlot, observation, new ByteRange(0, 4))], actual);
+    }
+
+    /// <summary>A terminal Error batch still supplies its TP SVN warning without requiring all accepted bytes.</summary>
+    [Fact]
+    public void TerminalErrorInspectionStillProjectsItsTpSvnWarning()
+    {
+        ResolvedCapability capability = CreateCapability(ExperienceIds.StandardMerge,
+            validationRequirement: CompiledValidationRequirements.RejectUniformInputRanges("uniform", CompiledValidationSeverity.Error,
+                "input.uniform", TpSpace, [new ByteRange(0, 4)]),
+            metadataPlan: Metadata.TpSvnMetadataProjectorTests.CreatePlan(0, spaceId: TpSpace).Definition, sourceSpaceId: TpSpace);
+        AuthoringInputSlotStatus status = InspectWithWorkflowOwner(capability, Identity.Revision,
+            new InputSelectionMemberReadiness(TpSlot, true, ResolvedChildReadiness.Ready, true, null, null),
+            TpSpace, new byte[4], "source.bin");
+        CapabilityRouteIdentity route = capability.Identity;
+        ActiveSessionSnapshot session = new(route.WorkflowId, capability.ResolutionToken, Identity.Revision, route.RouteId,
+            capability.CapabilityFingerprint, true, route.IcId, route.IcCountVariant, route.MapVariant,
+            [route.IcId], [route.IcCountVariant],
+            [new AuthoringSlotState(TpSlot, "source.bin", status.FileStamp, AuthoringSlotLifecycle.Error,
+                new AuthoringSlotIssueReference(AuthoringDerivedResultKind.Inspection, "inspection", "input.uniform"))],
+            null, null, [new AuthoringDerivedPublication(AuthoringDerivedResultKind.Inspection, "inspection",
+                capability.CompiledComposition.CompilationFingerprint)], capability.CompiledComposition.CompilationFingerprint, capability, [status]);
+        CompositionIssueSnapshotIdentity identity = TpSvnIdentity(session);
+
+        IReadOnlyList<CompositionIssueTpSvnInput> inputs = CompositionIssueSnapshotProjector.CreateTpSvnInputs(session, identity);
+        CompositionIssueSnapshot actual = CompositionIssueSnapshotProjector.Project(identity, new(identity, Availability()), [status], tpSvn: inputs);
+
+        CompositionIssueLocation location = new(TpSpace, TpSlot, operationId: "uniform", sourceRange: new ByteRange(0, 4));
+        CompositionIssueCauseRef cause = new(CompositionIssueSource.Input, "input.uniform", TpSlot, Location: location);
+        CompositionIssueOccurrence[] expected =
+        [ExpectedFinding(identity, cause, CompositionIssueSeverity.Error, status.Inspection,
+            CompiledInputArtifactInspectionNextAction.None, location),
+         ExpectedTpSvn(identity, TpSlot, Assert.Single(status.TpSvnObservations).Observation, new ByteRange(0, 4))];
+        AssertCompleteFindingSnapshot(identity, expected, actual);
+        Assert.False(session.HasCurrentInputInspection);
+        Assert.True(status.BlocksBuild);
+        Assert.Null(status.AcceptedBytes);
+    }
+
+    /// <summary>General Merge and Replace declare no TP SVN value even when their bytes resemble a stamp.</summary>
+    [Theory]
+    [InlineData(ExperienceIds.GeneralMerge)]
+    [InlineData(ExperienceIds.GeneralReplace)]
+    public void GeneralSessionHasNoTpSvnInputs(string workflowId)
+    {
+        ActiveSessionSnapshot session = TpSvnSession(workflowId: workflowId);
+
+        IReadOnlyList<CompositionIssueTpSvnInput> inputs = CompositionIssueSnapshotProjector.CreateTpSvnInputs(session, TpSvnIdentity(session));
+
+        Assert.Empty(Assert.Single(session.InputSlotStatuses).TpSvnObservations);
+        Assert.Empty(inputs);
+    }
+
     /// <summary>Group identity includes severity and cause variant in addition to the issue code.</summary>
     [Fact]
     public void SameCodeWithDifferentSeverityOrVariantStaysInSeparateGroups()

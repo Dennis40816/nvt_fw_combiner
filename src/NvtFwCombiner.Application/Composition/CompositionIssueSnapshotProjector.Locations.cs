@@ -28,6 +28,11 @@ public static partial class CompositionIssueSnapshotProjector
             HashSet<CompositionIssueLocation> knownLocations = [.. reference.Locations];
             foreach (CompositionIssueLocation location in reference.Locations)
             {
+                if (reference.Detail is CompositionIssueTpSvnDetail && location.RegionId is not null)
+                {
+                    // A bank-local observation is not an output-layout coordinate.
+                    continue;
+                }
                 if (location.OutputWriteKey is { } key && !layout.OutputWrites.Values.Any(write => write.Key == key))
                 {
                     throw new ArgumentException("An issue write key must reference a declared write of this layout.", nameof(layout));

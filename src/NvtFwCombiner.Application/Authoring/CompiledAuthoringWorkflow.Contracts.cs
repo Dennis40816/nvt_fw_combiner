@@ -11,6 +11,15 @@ public interface ICompiledAuthoringWorkflowResolver
     /// <summary>Workflow identity permanently owned by this resolver.</summary>
     string WorkflowId { get; }
 
+    /// <summary>Attaches workflow-owned observations once, using this inspection's captured bytes.</summary>
+    AuthoringInputSlotStatus RetainInputObservations(
+        ResolvedCapability capability,
+        AuthoringInputSlotStatus status,
+        ReadOnlyMemory<byte>? capturedBytes)
+    {
+        return status;
+    }
+
     /// <summary>Returns the reviewed route and complete authoring membership before exact compilation.</summary>
     CompiledAuthoringWorkflowDiscovery Discover(string icId);
 

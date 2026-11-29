@@ -116,7 +116,7 @@ public static partial class CompositionIssueSnapshotProjector
                 continue;
             }
             CompositionIssueLocation location = new(input.Observation.Range.AddressSpaceId, input.SlotId,
-                sourceRange: input.Observation.Range.Range);
+                sourceRange: input.Observation.Range.Range, regionId: input.RegionId);
             CompositionIssueCauseRef cause = new(CompositionIssueSource.TpSvn, code, input.SlotId,
                 input.Observation.Anomaly.ToString(), location);
             Add(occurrences, identity, cause, cause, input.Observation.Severity!,
