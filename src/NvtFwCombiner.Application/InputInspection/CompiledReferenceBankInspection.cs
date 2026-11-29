@@ -25,14 +25,15 @@ internal static class CompiledReferenceBankInspection
             VerifiedBankReferenceInputs.Add(composition, slices, issues);
             if (issues.Count != 0)
             {
-                return inspection with
+                return CompiledInputArtifactInspectionService.PublishSummary(inspection with
                 {
                     BlocksBuild = true,
                     Severity = CompiledInputArtifactInspectionSeverity.Blocking,
                     IssueCode = issues[0].Code,
                     AdmissionIssue = issues[0],
+                    IssueOperationId = issues[0].OperationId,
                     NextAction = CompiledInputArtifactInspectionNextAction.SelectCompatibleInput,
-                };
+                });
             }
         }
         foreach (CompiledReferenceBank bank in context.Banks)
@@ -40,24 +41,62 @@ internal static class CompiledReferenceBankInspection
             string localId = slices is null ? addressSpaceId : bank.LocalComposition.Plan.OutputInitialization.ReferenceSpaceId!;
             CompiledInputArtifactInspectionResult local = CompiledInputArtifactInspectionService.Inspect(
                 bank.LocalComposition, localId, slices is null ? bytes : slices[bank.Reference.ArtifactId]);
-            if (local.Severity > inspection.Severity || local.BlocksBuild)
-            {
-                inspection = inspection with
-                {
-                    Severity = local.Severity,
-                    BlocksBuild = local.BlocksBuild,
-                    IssueCode = local.IssueCode,
-                    NextAction = local.NextAction,
-                    DiagnosticEvidence = VerifiedBankReferenceInputs.ProjectDiagnostic(bank, local.DiagnosticEvidence, context.Reference.LengthBytes),
-                    AdmissionIssue = VerifiedBankReferenceInputs.ProjectIssue(bank, local.AdmissionIssue),
-                };
-            }
+            inspection = local.Severity > inspection.Severity || local.BlocksBuild
+                ? ProjectFinding(bank, local, inspection, context.Reference.LengthBytes)
+                : ProjectFindings(bank, local, inspection, context.Reference.LengthBytes);
             if (inspection.BlocksBuild)
             {
                 break;
             }
         }
         return inspection;
+    }
+
+    internal static CompiledInputArtifactInspectionResult ProjectFinding(CompiledReferenceBank bank,
+        CompiledInputArtifactInspectionResult local, CompiledInputArtifactInspectionResult inspection, long referenceLength)
+    {
+        CompiledInputArtifactInspectionResult projected = inspection with
+        {
+            Severity = local.Severity,
+            BlocksBuild = local.BlocksBuild,
+            IssueCode = local.IssueCode,
+            IssueOperationId = VerifiedBankReferenceInputs.ProjectOperationId(bank, local.IssueOperationId),
+            NextAction = local.NextAction,
+            DiagnosticEvidence = VerifiedBankReferenceInputs.ProjectDiagnostic(bank, local.DiagnosticEvidence, referenceLength),
+            AdmissionIssue = VerifiedBankReferenceInputs.ProjectIssue(bank, local.AdmissionIssue),
+        };
+        return CompiledInputArtifactInspectionService.PublishSummary(
+            ProjectFindings(bank, local, projected, referenceLength));
+    }
+
+    private static CompiledInputArtifactInspectionResult ProjectFindings(CompiledReferenceBank bank,
+        CompiledInputArtifactInspectionResult local, CompiledInputArtifactInspectionResult inspection, long referenceLength)
+    {
+        return inspection with
+        {
+            Findings = Array.AsReadOnly<CompiledInputArtifactInspectionFinding>(
+            [
+                .. inspection.Findings,
+                .. local.Findings.Select(finding =>
+                {
+                    InputDiagnosticEvidence? evidence = VerifiedBankReferenceInputs.ProjectDiagnostic(
+                        bank, finding.DiagnosticEvidence, referenceLength);
+                    return finding with
+                    {
+                        Identity = finding.Identity with
+                        {
+                            SlotId = inspection.SlotId,
+                            SourceRange = evidence?.SourceRange ?? VerifiedBankReferenceInputs.ProjectSourceRange(
+                                bank, finding.Identity.AddressSpaceId, finding.Identity.SourceRange),
+                            SubjectId = VerifiedBankReferenceInputs.ProjectOperationId(bank,
+                                finding.MatchesSummary(local) ? local.IssueOperationId : finding.Identity.SubjectId),
+                        },
+                        DiagnosticEvidence = evidence,
+                        Issue = VerifiedBankReferenceInputs.ProjectIssue(bank, finding.Issue),
+                    };
+                }),
+            ]),
+        };
     }
 
     internal static CompiledInputArtifactObservationResult Observe(CompiledComposition composition,

@@ -1,5 +1,23 @@
 # IC file import: local admission and evidence
 
+## Current state (host, 2026-11-28 11:2x, PC-NFC)
+
+This section supersedes the admission and checkpoint text below where they differ.
+
+- Base: `1.3.0` at `434920c6e`. The import was rebased from `c3cc65875`.
+- `scripts/verify.py` is not changed and not an owned path. The two IC file checks run only through
+  the repository-script pytest shards. Text below about a verifier registration is superseded.
+- `profiles/ic-files/**` is not authoritative yet. `profiles/built-in` stays the only runtime source
+  of firmware facts, and no loader, discovery or build reads `profiles/ic-files`. Each IC file starts
+  with a comment that it makes no firmware execution or byte-parity claim. The g.1 loader change is
+  the migration seam that makes these files authoritative and deletes the old declarations.
+- ADR 0085 (IC file identity and hashing) is a Proposed draft outside this repository. It is not in
+  `docs/adr` yet.
+- Intentional drift gate: `scripts/check_ic_files.py` reads the canonical capability policy, the
+  recipes and the built-in General Merge profiles, and pins the route and file counts. A contract
+  change that adds a route therefore also needs the matching IC file change in the same pull request.
+  This keeps the two declarations equal until the g.1 loader removes the old one.
+
 ## Dispatch and admission
 
 - Outcome: import the owner-delivered structure C sources, formatter and

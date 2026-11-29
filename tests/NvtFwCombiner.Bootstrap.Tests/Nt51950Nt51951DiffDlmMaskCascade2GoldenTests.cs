@@ -646,13 +646,14 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
         byte[] reference)
     {
         bytes[CompositionSlotIds.ReplaceBase] = reference;
+        using TempWorkspace workspace = TempWorkspace.Create("ctrlram-envelope-build");
+        paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new(ExperienceIds.CtrlRamReplace), member, number, paths, bytes, null);
         Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
         ActiveSessionSnapshot session = prepared.AcceptedSession!;
         _ = Assert.IsType<RuntimeReferenceReplaceV2CompilationContext>(
             session.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
-        using TempWorkspace workspace = TempWorkspace.Create("ctrlram-envelope-build");
         CompositionRunResult built = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
             BootstrapTestHost.Canonical, session, paths, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);

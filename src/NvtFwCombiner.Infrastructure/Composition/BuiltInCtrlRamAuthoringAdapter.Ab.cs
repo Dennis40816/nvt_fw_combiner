@@ -117,7 +117,8 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
 
     private CtrlRamAuthoringCompilation ResolveAb(string icId, string number,
         IReadOnlyDictionary<string, string> slotPaths, AbCtrlRamDraftState draft,
-        IReadOnlyDictionary<string, byte[]>? captured)
+        IReadOnlyDictionary<string, byte[]>? captured,
+        CtrlRamCompilationPurpose purpose = CtrlRamCompilationPurpose.Execution)
     {
         var expected = new Dictionary<string, string>(StringComparer.Ordinal);
         CapabilityRouteResolutionResult available = ResolveAbReferenceRoute(icId, number);
@@ -188,7 +189,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                 byte[] slice = bytes.AsSpan(checked((int)range.Start), checked((int)range.Length)).ToArray();
                 inputs[CompositionSlotIds.ReplaceBase] = slice;
                 CtrlRamReplaceRunContext local = CreateCtrlRamReplaceRunContext(_projection, icId, number, slotPaths,
-                    bankId == "a-bank" ? draft.AVersion : draft.BVersion, inputs);
+                    bankId == "a-bank" ? draft.AVersion : draft.BVersion, inputs, purpose);
                 if (local.ValidationIssues.Count != 0)
                 {
                     return new(null, expected, local.ValidationIssues.Select(issue =>
@@ -218,6 +219,9 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             }
             CompiledComposition compiled = localBundle.CompileBankReplace(layout,
                 referencePayload, definition, nativeCount, requests);
+            compiled = purpose == CtrlRamCompilationPurpose.InputInspection
+                ? compiled.RestrictToInputInspection()
+                : compiled;
             ResolvedCapability capability = available.Route!.BindCompilation(compiled,
                 runtimeReferenceProof: RuntimeReferenceCompilationProof.CreateBankReplace(compiled, plans))
                 .BindCtrlRamExecutionPlan(new AcceptedCtrlRamExecutionPlan(IcNumberSelection.FromToken(number), draft, advisories));

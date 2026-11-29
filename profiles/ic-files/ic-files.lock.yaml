@@ -55,7 +55,7 @@
   sha256: "385e1b94876df3d0ac652ea5cc6f4659003080ec45c6fef5d4dcf88988fdcd3b"
   uses: []
 -
-  path: "definitions/nt51923-normal-tp-flash-header.yaml"
+  path: "definitions/nt51923-normal-tp-fw-header.yaml"
   sha256: "9814e9b78c210c226d7ebd085d228210110ea5896102ebe59b056cc869478fd1"
   uses: []
 -
@@ -63,7 +63,7 @@
   sha256: "aaecf6a684f164e3f3960af927f8e3cd03188d690e10415a16c5a031c0a5164b"
   uses: []
 -
-  path: "definitions/nt51926-normal-tp-flash-header.yaml"
+  path: "definitions/nt51926-normal-tp-fw-header.yaml"
   sha256: "e8bd927d8f795cc8dc6e592289c89ee3d331e1da06ac554cf5b3241f0d22850c"
   uses: []
 -
@@ -71,7 +71,7 @@
   sha256: "394a52a3b9007d18635e0374ec679d84080ff0345a33fde96870ea0929645b4b"
   uses: []
 -
-  path: "definitions/nt51927-type927-tp-flash-header.yaml"
+  path: "definitions/nt51927-type927-tp-fw-header.yaml"
   sha256: "0245e2f4570d099e4791310e279ed0aa686d9f402f4e05d4a3041a03cdbfe6d0"
   uses: []
 -
@@ -79,7 +79,7 @@
   sha256: "01bf615d7597ea29ad538ef7775a84d05989974c68c72326477a2481581e813e"
   uses: []
 -
-  path: "definitions/type-ab-tp-flash-header.yaml"
+  path: "definitions/type-ab-tp-fw-header.yaml"
   sha256: "eed51c46d1e0d000427aa23f117ab88ea803a2c01456be02ff1a0c8b4b0abcb4"
   uses: []
 -
@@ -89,7 +89,7 @@
 -
   path: "ic/nt51923.yaml"
   sha256: "e70467d008403fb47ff78a4f809b20c191e62c3c7b67d4edb10a19515f750457"
-  uses: ["definitions/dpcmi.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51923-normal-tp-flash-header.yaml", "definitions/tp-svn.yaml", "parts/nt51923.facts.yaml", "rules/ctrlram-replace.nt51923.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
+  uses: ["definitions/dpcmi.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51923-normal-tp-fw-header.yaml", "definitions/tp-svn.yaml", "parts/nt51923.facts.yaml", "rules/ctrlram-replace.nt51923.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "ic/nt51925.yaml"
   sha256: "10dbc6ceda2ca9a4e1766edbfeabd72e5aa558a3cbdf168e9864e119a7fc984c"
@@ -97,7 +97,7 @@
 -
   path: "ic/nt51926.yaml"
   sha256: "1d790867c3ff774636c5648bf74cfce2335ee8115665179a4b846c5a27ec799b"
-  uses: ["definitions/dpcmi.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51926-normal-tp-flash-header.yaml", "definitions/tp-svn.yaml", "parts/nt51926.facts.yaml", "rules/ctrlram-replace.nt51926.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
+  uses: ["definitions/dpcmi.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51926-normal-tp-fw-header.yaml", "definitions/tp-svn.yaml", "parts/nt51926.facts.yaml", "rules/ctrlram-replace.nt51926.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "ic/nt51927.yaml"
   sha256: "100bc8f9e41cadcc6790138b1e59b717409be2e681e89fed216a8a8abecc4fe4"
@@ -121,7 +121,7 @@
 -
   path: "parts/nt51917.facts.yaml"
   sha256: "8e93cadf3bad744223816628d4fe31617f1fa0a1431984a5151bfd861616dc6e"
-  uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51927-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/nt51927-type927-tp-flash-header.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
+  uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51927-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/nt51927-type927-tp-fw-header.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51923.facts.yaml"
   sha256: "dc405a287eec6324638368c1a1bab1d042524380b8462b61a0673fc9b5d16dea"
@@ -129,7 +129,7 @@
 -
   path: "parts/nt51925.facts.yaml"
   sha256: "cd77f345899c6bf6922b85c7134264ae7ca8e39a4435c5d92db5421b811cb3bd"
-  uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51925-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51925-fwconfig-backup-envelope.yaml", "definitions/nt51926-normal-tp-flash-header.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
+  uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51925-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51925-fwconfig-backup-envelope.yaml", "definitions/nt51926-normal-tp-fw-header.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51926.facts.yaml"
   sha256: "5937995c3d0741b19a1646ea41950ee157e6001bf455ca63f720d47c5624183d"
@@ -141,7 +141,7 @@
 -
   path: "parts/nt51927.facts.yaml"
   sha256: "f51d09c9073aac68d208287cc399298e04d4a06404b16a98860e2a01b6c44aa0"
-  uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51927-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/nt51927-type927-tp-flash-header.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
+  uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51927-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/nt51927-type927-tp-fw-header.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51927.tp-code.yaml"
   sha256: "8d1fc40dad15992715cd0ff6ab1e77eeaee609e0365ee568189a21391d8d8345"
@@ -149,11 +149,11 @@
 -
   path: "parts/nt51928.facts.yaml"
   sha256: "e2460eeac81bf06a9f20da277cbf673dee6c9d9f120ffa915a02b2c209606657"
-  uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51928-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/nt51927-type927-tp-flash-header.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
+  uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51928-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/nt51927-type927-tp-fw-header.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51929.facts.yaml"
   sha256: "7f203701a659d548bdcfc01b812ce4981c30d451cd9e331d3e310278f500f441"
-  uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51929-fwconfig-envelope.yaml", "definitions/field-common-fw-version-from-nt51932-fwconfig-backup-envelope.yaml", "definitions/field-version-info-dp-tp.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/tp-svn.yaml", "definitions/type-ab-tp-flash-header.yaml", "tools/integrity-methods.yaml"]
+  uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51929-fwconfig-envelope.yaml", "definitions/field-common-fw-version-from-nt51932-fwconfig-backup-envelope.yaml", "definitions/field-version-info-dp-tp.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/tp-svn.yaml", "definitions/type-ab-tp-fw-header.yaml", "tools/integrity-methods.yaml"]
 -
   path: "parts/nt51950.facts.yaml"
   sha256: "6ed5225bda9bc1cec262d27fd303623bf3c9521056811593d7ac2b7b904711ab"

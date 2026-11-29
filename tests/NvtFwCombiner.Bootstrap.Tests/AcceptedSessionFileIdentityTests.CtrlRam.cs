@@ -18,7 +18,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         JsonElement[] artifacts = [.. fixtureCase.GetProperty("artifacts").EnumerateArray()];
         string sharedPath = CanonicalGoldenTestData.ArtifactPath(artifacts.Single(artifact =>
             artifact.GetProperty("artifactId").GetString() == "expected-output"));
-        var paths = new Dictionary<string, string>(StringComparer.Ordinal)
+        Dictionary<string, string> paths = new(StringComparer.Ordinal)
         {
             [CompositionSlotIds.ReplaceBase] = sharedPath,
             ["replace-ctrlram-normal"] = sharedPath,
@@ -55,15 +55,15 @@ public sealed partial class AcceptedSessionFileIdentityTests
         AssertOperationProjection(accepted, result);
     }
 
-    /// <summary>CtrlRAM Build and bundle delivery retain the exact accepted bytes after the source is changed or removed.</summary>
+    /// <summary>CtrlRAM Build refuses changed or missing selections before creating any bundle artifacts.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CtrlRamReplaceAcceptedSessionBuildsBundleAfterSourceMutation(
+    public async Task CtrlRamReplaceAcceptedSessionRefusesBundleAfterSourceMutation(
         bool deleteSource)
     {
         ReloadCatalog();
-        using var workspace = TempWorkspace.Create("nfc-ctrlram-accepted-content");
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-ctrlram-accepted-content");
         JsonElement fixtureCase = CanonicalGoldenTestData.LoadDirectCase(
             "ctrlram-replace",
             "nt51926-fw200-single-auto-prj-597-20260718");
@@ -76,7 +76,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
             "accepted-normal-ctrlram.bin",
             File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(artifacts.Single(artifact =>
                 artifact.GetProperty("artifactId").GetString() == "normal-ctrlram-input"))));
-        var paths = new Dictionary<string, string>(StringComparer.Ordinal)
+        Dictionary<string, string> paths = new(StringComparer.Ordinal)
         {
             [CompositionSlotIds.ReplaceBase] = basePath,
             ["replace-ctrlram-normal"] = replacementPath,
@@ -116,8 +116,9 @@ public sealed partial class AcceptedSessionFileIdentityTests
             MutateFirstByte(replacementPath);
         }
 
-        CompositionRunResult built = await CtrlRamReplaceTestSupport
-            .ExecuteAcceptedWithProcessorAsync(
+        string bundleName = deleteSource ? "ctrlram_deleted_source" : "ctrlram_changed_source";
+        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
+            CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
                 _host.Canonical,
                 accepted,
                 paths,
@@ -125,38 +126,18 @@ public sealed partial class AcceptedSessionFileIdentityTests
                 outputPath: null,
                 new PassThroughProcessor(),
                 TestContext.Current.CancellationToken,
-                proposal.CreateIntent(
-                    workspace.Root,
-                    deleteSource ? "ctrlram_deleted_source" : "ctrlram_changed_source"));
+                proposal.CreateIntent(workspace.Root, bundleName)).AsTask());
 
         Assert.True(baseline.Succeeded, CompositionRunReportJson.Serialize(baseline));
-        Assert.True(built.Succeeded, CompositionRunReportJson.Serialize(built));
-        Assert.Equal(baseline.OutputSha256, built.OutputSha256);
-        Assert.Equal(baseline.OutputBytes.ToArray(), built.OutputBytes.ToArray());
-        CompositionOutputBundleDeliverySummary delivery = Assert.IsType<CompositionOutputBundleDeliverySummary>(
-            built.Report.BundleDelivery);
-        Assert.Equal(1 + proposal.Sources.Count, delivery.Artifacts.Count);
-        CompositionOutputBundleDeliveredArtifactSummary output = Assert.Single(
-            delivery.Artifacts,
-            static artifact => artifact.Role == "output");
+        CompositionIssue issue = Assert.Single(refusal.Issues);
+        Assert.Equal(deleteSource ? "input.artifact.read-failed" : "input.artifact.content-snapshot-mismatch", issue.Code);
+        Assert.Equal("replace-ctrlram-normal", issue.OperationId);
+        Assert.Empty(Directory.GetDirectories(workspace.Root));
+        string[] remainingInputs = deleteSource
+            ? ["accepted-base.bin"]
+            : ["accepted-base.bin", "accepted-normal-ctrlram.bin"];
         Assert.Equal(
-            built.OutputBytes.ToArray(),
-            File.ReadAllBytes(Path.Combine(delivery.ResolvedDirectory, output.DeliveredFileName)));
-        foreach (CompositionOutputBundleSourceSummary source in proposal.Sources)
-        {
-            CompositionOutputBundleDeliveredArtifactSummary delivered = Assert.Single(
-                delivery.Artifacts,
-                artifact => artifact.Role == "source" && artifact.BindingId == source.BindingId);
-            AuthoringInputSlotStatus status = accepted.InputSlotStatuses.Single(candidate =>
-                candidate.SlotId == source.SlotId);
-            byte[] deliveredBytes = File.ReadAllBytes(
-                Path.Combine(delivery.ResolvedDirectory, delivered.DeliveredFileName));
-            Assert.Equal(source.OriginalFileName, delivered.DeliveredFileName);
-            Assert.Equal(source.Size, delivered.Size);
-            Assert.Equal(source.Sha256, delivered.Sha256);
-            Assert.Equal(status.AcceptedBytes!.Value.ToArray(), deliveredBytes);
-            Assert.Equal(status.FileStamp!.Value, FileStamp.FromBytes(deliveredBytes));
-        }
-        AssertOperationProjection(accepted, built);
+            remainingInputs,
+            Directory.GetFiles(workspace.Root).Select(Path.GetFileName).Order(StringComparer.Ordinal));
     }
 }

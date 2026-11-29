@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 
 namespace NvtFwCombiner.Infrastructure.Tests.ExternalTools;
@@ -227,6 +229,31 @@ public sealed class BuiltInPostbuildProfileCatalogTests
         JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
         JsonObject profile = Assert.IsType<JsonObject>(root["profiles"]![0]);
         profile["firmwareConfigWriteRoute"] = "infer-from-ic";
+        byte[] bytes = Encoding.UTF8.GetBytes(root.ToJsonString());
+
+        _ = Assert.Throws<InvalidDataException>(() =>
+            BuiltInPostbuildProfileCatalog.Load(bytes, Hash(bytes)));
+    }
+
+    /// <summary>Only NT51925 FW2 declares base FWConfig authority; omitted sources retain request selection.</summary>
+    [Fact]
+    public void LoadDeclaresBaseFirmwareConfigOnlyForNt51925Fw2()
+    {
+        LegacyCombinerPostbuildProfile derived = Assert.Single(BuiltInPostbuildProfileCatalog.All,
+            static profile => profile.TopologySource == TopologySelectionSource.Derived);
+
+        Assert.Equal("nfc.nt51925.ctrlram-postbuild-v1", derived.ProcessorId);
+        Assert.Equal("2.0.0", derived.EffectiveCommonFwVersion.ToString());
+        Assert.All(BuiltInPostbuildProfileCatalog.All.Where(profile => !ReferenceEquals(profile, derived)),
+            static profile => Assert.Equal(TopologySelectionSource.Requested, profile.TopologySource));
+    }
+
+    /// <summary>Unknown topology source declarations cannot fall back to request authority.</summary>
+    [Fact]
+    public void LoadRejectsUnknownTopologySource()
+    {
+        JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
+        FindProfile(root, "nfc.nt51925.ctrlram-postbuild-v1")["topologySource"] = "filename";
         byte[] bytes = Encoding.UTF8.GetBytes(root.ToJsonString());
 
         _ = Assert.Throws<InvalidDataException>(() =>

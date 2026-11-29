@@ -1,5 +1,20 @@
 # BUG-20261002-accepted-bytes-null-conditional: three `AcceptedBytes` properties return an empty memory instead of null
 
+Status: fixed.
+Resolution (2026-11-29): `AuthoringSlotState.AcceptedBytes` and `GeneralSelectedFileInspection.AcceptedBytes`
+now use `(ReadOnlyMemory<byte>?)null` for the null-array branch, preserving the existing no-copy memory wrapper
+for retained bytes. No additional site was changed; the Standard Merge and CtrlRAM call sites remain owned by
+PRs #722 and #723 respectively. This supersedes the plan in the historical record below to fix the two
+properties with the `1.2.4` R02-03 change: the new tests fail first on the old expression, so the fix no longer
+waits for a reachable path. The historical Status and Owner lines describe that earlier plan.
+Tests: `AuthoringSessionStateTests.SlotAcceptedBytesDistinguishesMissingEmptyAndPopulatedContent` and
+`GeneralSelectedFileContentTests.GeneralAcceptedBytesDistinguishesMissingEmptyAndPopulatedContent` cover null,
+empty and populated arrays through the existing constructors, plus repeated-access memory identity. Both fail
+at `Assert.Null(missingBytes)` with the old expression: the host ran both with the two getters reverted and saw
+"Value of type 'Nullable<ReadOnlyMemory<byte>>' has a value". With the fix, the Application tests pass.
+
+## Historical record (2026-10-02, retained)
+
 Status: open for two properties (latent, not reachable today); the third is fixed on the R02-02 branch
 Severity: P3 today (no production path observes it). It becomes a P2 the moment General inspection stops capturing
 bytes (`1.2.4`): an inspection without bytes would be rejected with an argument error, or accepted silently for a

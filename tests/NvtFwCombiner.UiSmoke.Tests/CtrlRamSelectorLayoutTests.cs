@@ -100,16 +100,10 @@ public sealed class CtrlRamSelectorLayoutTests
                 Rect actionBounds = BoundsInWindow(action, window);
                 Assert.InRange(actionBounds.Left, headerBounds.Left, headerBounds.Right);
                 Assert.True(actionBounds.Right <= headerBounds.Right + 0.5);
-                if (width == 980)
-                {
-                    Assert.True(actionBounds.Top >= BoundsInWindow(pageSubtitle, window).Bottom + 12);
-                }
-                else
-                {
-                    Assert.True(actionBounds.Left >= titleBounds.Right);
-                }
+                // The narrow page stacks the output panel, so the header keeps its actions beside the title.
+                Assert.True(actionBounds.Left >= titleBounds.Right);
             }
-            Dictionary<string, string?> selectedPaths = shell.Replace.ReplaceSlots.ToDictionary(slot => slot.SlotId, slot => slot.FilePath);
+            var selectedPaths = shell.Replace.ReplaceSlots.ToDictionary(slot => slot.SlotId, slot => slot.FilePath);
             FirmwareSlotCard baseCard = Assert.Single(window.GetVisualDescendants().OfType<FirmwareSlotCard>(),
                 c => ReferenceEquals(c.DataContext, shell.Replace.ReplaceBaseSlot));
             Border baseBorder = Assert.Single(baseCard.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("firmwareSlot"));
@@ -119,9 +113,10 @@ public sealed class CtrlRamSelectorLayoutTests
             Border inputPanel = baseCard.GetVisualAncestors().OfType<Border>().First(border => border.Classes.Contains("roomyPanel"));
             TextBlock inputTitle = inputPanel.GetVisualDescendants().OfType<TextBlock>().Single(block => block.Text == shell.Text.InputFilesTitle);
             Assert.InRange(Math.Abs(BoundsInWindow(inputTitle, window).Left - baseBounds.Left), 0, 0.5);
-            MemoryCoverageBar outputRail = Assert.Single(window.GetVisualDescendants().OfType<MemoryCoverageBar>(), rail => rail.IsEffectivelyVisible);
-            Border outputPanel = outputRail.GetVisualAncestors().OfType<Border>().First(border => border.Classes.Contains("panelSurface"));
-            Assert.InRange(Math.Abs(BoundsInWindow(inputPanel, window).Top - BoundsInWindow(outputPanel, window).Top), 0, 0.5);
+            OutputLayoutPanel outputPanel = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(),
+                static panel => panel.IsEffectivelyVisible);
+            Assert.Same(shell.Replace.OutputLayout.Current.Panel, outputPanel.Model);
+            AssertOutputPanelAlignment(window, inputPanel, outputPanel);
             if (selected)
             {
                 Button filename = Assert.Single(baseCard.GetVisualDescendants().OfType<Button>(),
@@ -170,6 +165,9 @@ public sealed class CtrlRamSelectorLayoutTests
                 Assert.InRange(Math.Abs(bounds.Right - baseBounds.Right), 0, 0.5);
                 Assert.Equal(new Thickness(0, 1, 0, 0), group.BorderThickness);
                 Expander expander = Assert.Single(group.GetVisualDescendants().OfType<Expander>());
+                Assert.Contains("inlineDisclosure", expander.Classes);
+                Assert.True(expander.IsExpanded);
+                Assert.Equal(Colors.Transparent, Assert.IsType<ISolidColorBrush>(expander.Background, exactMatch: false).Color);
                 TextBlock groupTitle = Assert.Single(expander.GetVisualDescendants().OfType<TextBlock>(), block => block.Classes.Contains("cardTitle"));
                 Assert.Equal(FontWeight.Bold, groupTitle.FontWeight);
                 Assert.InRange(Math.Abs(BoundsInWindow(groupTitle, window).Left - baseBounds.Left), 0, 0.5);
@@ -261,9 +259,7 @@ public sealed class CtrlRamSelectorLayoutTests
                 Rect resizedTitle = BoundsInWindow(pageTitle, window);
                 Rect resizedMode = BoundsInWindow(mode, window);
                 Assert.InRange(pageTitle.TextLayout.WidthIncludingTrailingWhitespace, 1, resizedTitle.Width + 0.5);
-                Assert.True(resizedWidth == 980
-                    ? resizedMode.Top >= BoundsInWindow(pageSubtitle, window).Bottom + 12
-                    : resizedMode.Left >= resizedTitle.Right);
+                Assert.True(resizedMode.Left >= resizedTitle.Right);
                 Assert.Equal(selectedMode, mode.SelectedItem);
                 Assert.Equal(selectedPaths, shell.Replace.ReplaceSlots.ToDictionary(slot => slot.SlotId, slot => slot.FilePath));
                 if (selected)
@@ -279,7 +275,7 @@ public sealed class CtrlRamSelectorLayoutTests
                     Assert.True(shell.Replace.ReplaceBaseSlot.IsAdditionalFirmwareFactsExpanded);
                 }
                 Rect resizedBase = BoundsInWindow(baseBorder, window);
-                Assert.InRange(Math.Abs(BoundsInWindow(inputPanel, window).Top - BoundsInWindow(outputPanel, window).Top), 0, 0.5);
+                AssertOutputPanelAlignment(window, inputPanel, outputPanel);
                 foreach (FirmwareSlotCard input in groups.SelectMany(group => group.GetVisualDescendants().OfType<FirmwareSlotCard>()))
                 {
                     Rect inputBounds = BoundsInWindow(Assert.Single(input.GetVisualDescendants().OfType<Border>(),
@@ -316,8 +312,8 @@ public sealed class CtrlRamSelectorLayoutTests
         FirmwareSlotCard[] cards = [.. window.GetVisualDescendants().OfType<FirmwareSlotCard>().Where(card => card.IsEffectivelyVisible)];
         Assert.NotEmpty(cards);
         Border inputPanel = cards[0].GetVisualAncestors().OfType<Border>().First(border => border.Classes.Contains("roomyPanel"));
-        Border outputPanel = Assert.Single(window.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("memoryInfoPanel") && border.IsEffectivelyVisible);
-        Assert.InRange(Math.Abs(BoundsInWindow(inputPanel, window).Top - BoundsInWindow(outputPanel, window).Top), 0, 0.5);
+        OutputLayoutPanel outputPanel = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(), static panel => panel.IsEffectivelyVisible);
+        AssertOutputPanelAlignment(window, inputPanel, outputPanel);
         TextBlock title = inputPanel.GetVisualDescendants().OfType<TextBlock>().First(block => block.Classes.Contains("sectionTitle") && block.IsEffectivelyVisible);
         Rect titleBounds = BoundsInWindow(title, window);
         foreach (FirmwareSlotCard card in cards)
@@ -325,6 +321,23 @@ public sealed class CtrlRamSelectorLayoutTests
             Rect bounds = BoundsInWindow(card, window);
             Assert.InRange(Math.Abs(bounds.Left - titleBounds.Left), 0, 0.5);
             Assert.InRange(Math.Abs(bounds.Right - BoundsInWindow(cards[0], window).Right), 0, 0.5);
+        }
+    }
+
+    /// <summary>Both pages retain their two-column grid while narrow output panels span it below the inputs.</summary>
+    private static void AssertOutputPanelAlignment(Window window, Border inputPanel, OutputLayoutPanel outputPanel)
+    {
+        Grid layout = Assert.IsType<Grid>(outputPanel.Parent);
+        Assert.Equal(2, layout.ColumnDefinitions.Count);
+        if (Grid.GetColumnSpan(outputPanel) == 2)
+        {
+            Assert.True(BoundsInWindow(outputPanel, window).Top >= BoundsInWindow(inputPanel, window).Bottom);
+            Assert.InRange(Math.Abs(BoundsInWindow(outputPanel, window).Left - BoundsInWindow(inputPanel, window).Left), 0, 0.5);
+            Assert.InRange(Math.Abs(outputPanel.Bounds.Width - inputPanel.Bounds.Width), 0, 0.5);
+        }
+        else
+        {
+            Assert.InRange(Math.Abs(BoundsInWindow(inputPanel, window).Top - BoundsInWindow(outputPanel, window).Top), 0, 0.5);
         }
     }
 

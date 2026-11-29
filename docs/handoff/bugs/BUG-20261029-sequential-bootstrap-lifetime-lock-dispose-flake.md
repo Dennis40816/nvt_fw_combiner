@@ -1,6 +1,6 @@
 # BUG-20261029-sequential-bootstrap-lifetime-lock-dispose-flake: test cleanup found the bootstrap lifetime lock still open once on CI
 
-Status: open; cause found and test fix proposed in pull request 660; close after its non-draft CI passes
+Status: fixed (test fix merged through #660, merge `9c95dafc3`)
 Severity: P3 (test flake; no product failure is known)
 Found: 2026-10-29, Claude Code NFC session (Claude Opus 5.5), from pull request 619 run `40740533693`
 (job `123006345544`) at `b28d80f8` (release notes, predecessor comparison declarations and the 1.2.2 board;
@@ -40,3 +40,15 @@ Related: `BUG-20261009-blocked-validation-expiry-rollback-start-flake` and
 Release impact: board decision 193 makes the release source CI reject any observed flaky test, even with this
 record, so a release commit needs a run in which this test passes on its first attempt.
 Owner: NFC session (pull request 660).
+
+Resolution: closed on 2026-11-29 after source inspection at `a08ba948d`.
+Commit `2672ba810` waits for the Bootstrap lease before deleting the workspace.
+Commit `3d921fc60` preserves an earlier assertion if cleanup also fails.
+Merge `9c95dafc3` integrates both changes. All three commits are ancestors of this checkout.
+`tests/NvtFwCombiner.Infrastructure.Tests/VersionManagement/AnonymousPipeManagedApplicationProcessTests.Bootstrap.Descendants.cs:321`
+waits for the lease. Line 332 then disposes the workspace through the shared helper.
+`tests/NvtFwCombiner.Infrastructure.Tests/VersionManagement/AnonymousPipeManagedApplicationProcessTests.Support.cs:191`
+asserts that the lease exited. Line 209 defines the cleanup helper that preserves both failures.
+The regression at `AnonymousPipeManagedApplicationProcessTests.Bootstrap.Descendants.cs:337` checks that preservation.
+This closes the test cleanup defect. The product handle-close window remains a separate record.
+The historical non-draft CI result was not rechecked. No tests were run during this closure.

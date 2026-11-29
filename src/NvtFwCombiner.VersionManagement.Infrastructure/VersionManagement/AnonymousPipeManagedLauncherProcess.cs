@@ -55,6 +55,7 @@ internal sealed class AnonymousPipeManagedLauncherProcess : IManagedLauncherProc
     private readonly IManagedProcessTermination _termination;
     private readonly Action<ProcessStartInfo>? _beforeStartValidation;
     private readonly Action? _afterProcessCreation;
+    private readonly Action? _afterLifetimeAcquisition;
     private readonly CancellationToken _deadlineSignal;
 
     internal AnonymousPipeManagedLauncherProcess()
@@ -73,6 +74,7 @@ internal sealed class AnonymousPipeManagedLauncherProcess : IManagedLauncherProc
         Action<ProcessStartInfo>? beforeStartValidation = null,
         ManagedImmutableBootstrapIdentity? inheritedBootstrapIdentity = null,
         Action? afterProcessCreation = null,
+        Action? afterLifetimeAcquisition = null,
         CancellationToken deadlineSignal = default)
     {
         _termination = termination ?? throw new ArgumentNullException(nameof(termination));
@@ -80,6 +82,7 @@ internal sealed class AnonymousPipeManagedLauncherProcess : IManagedLauncherProc
         _beforeStartValidation = beforeStartValidation;
         _deadlineSignal = deadlineSignal;
         _afterProcessCreation = afterProcessCreation;
+        _afterLifetimeAcquisition = afterLifetimeAcquisition;
         _inheritedBootstrapIdentity = inheritedBootstrapIdentity;
     }
 
@@ -137,11 +140,12 @@ internal sealed class AnonymousPipeManagedLauncherProcess : IManagedLauncherProc
             lifetime = ManagedProcessLifetimeLease.TryAcquire(
                 statePath,
                 ManagedProcessLifetimeKind.Launcher);
-            deadline.Token.ThrowIfCancellationRequested();
+            _afterLifetimeAcquisition?.Invoke();
             if (lifetime is null)
             {
                 return Failure(LauncherProcessStartOutcome.TerminationUnconfirmed);
             }
+            deadline.Token.ThrowIfCancellationRequested();
             using var pipe = new AnonymousPipeServerStream(PipeDirection.In, HandleInheritability.None);
             var startInfo = new ProcessStartInfo
             {

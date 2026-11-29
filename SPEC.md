@@ -1569,6 +1569,14 @@ to each `0.10.x` version.
   revision change, or explicit Reload. Bootstrap path-based inspection,
   `FirmwareInspectionAdapter`, `WorkbenchFirmwareInspection*`, and equivalent
   duplicate inspection DTOs/services are migration-only and are deleted.
+  **Dated clarification (2026-11-29; decisions 203 and 311):** This clarification
+  supersedes the words "cannot reopen paths" above for one identity check at
+  Build start, in the desktop application and in the CLI. Before admission,
+  Standard Merge, AB Merge and CtrlRAM Replace Build compare each selected
+  path's current length and SHA-256 with its accepted stamp and refuse any
+  difference. Execution uses accepted bytes; current path content never enters
+  execution. Preview does not check paths. There is no repeat metadata decode
+  or Build-confirmation lease reread. General retains ADR 0044.
 - The 2026-08-09 memory-projection decision makes the Application
   `MemoryLayoutProjector` the only owner of semantic memory and input-slot
   projection. It consumes the exact accepted session and its canonical
@@ -1680,8 +1688,8 @@ to each `0.10.x` version.
   supported legacy Combiner.exe protocol adapter may remain only when its
   wire/argv/staging contract is genuinely distinct. Every compiled processor
   operation follows one route: its Profiles-owned compiled processor plan
-  enters Application `IExternalProcessor`, `ExternalProcessorRouter` selects
-  exactly one registered protocol adapter, and the adapter uses the shared
+  enters Application `IExternalProcessor`, the staged external processor host
+  selects exactly one registered protocol adapter, and the adapter uses the shared
   staging, process, diff, declared-range, assertion, cleanup, and audit safety
   owners. Runtime `LegacyCombinerPostbuildPlanner` and any IC/workflow-based
   command-plan reconstruction are deleted; the command plan is fixed during

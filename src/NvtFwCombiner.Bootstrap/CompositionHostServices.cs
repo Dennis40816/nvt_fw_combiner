@@ -76,9 +76,11 @@ public sealed partial class CompositionHostServices
         AbMergeAuthoring = abMergeAuthoring;
         ExternalEnvironment = externalEnvironment ??
             throw new ArgumentNullException(nameof(externalEnvironment));
+        IntegrityRecomputeFactsQuery = new BuiltInIntegrityRecomputeFactsQuery(projection);
+        FileContentSnapshotInspector contentInspector = new();
         GeneralAuthoring = new GeneralAuthoringExperience(
             new BuiltInGeneralAuthoringPlanner(catalog, compiler, projection),
-            new FileContentSnapshotInspector(),
+            contentInspector,
             externalEnvironment,
             new SystemClock());
         var artifactClassification = new FirmwareArtifactClassificationResolver(catalog, compiler);
@@ -93,7 +95,8 @@ public sealed partial class CompositionHostServices
             standardMergeAuthoring,
             abMergeAuthoring,
             ctrlRamAuthoring,
-            artifactClassification);
+            artifactClassification,
+            contentInspector);
         var artifactIdentityPolicy = new FileSystemCompositionArtifactIdentityPolicy();
         var bundleDestinationValidator =
             new FileSystemCompositionOutputBundleDestinationValidator();
@@ -113,7 +116,8 @@ public sealed partial class CompositionHostServices
             },
               externalEnvironment.IsCurrent,
               new SystemClock(),
-              abMergeAuthoring);
+              abMergeAuthoring,
+              contentInspector);
         RawBinaryEditorFileSessions = new RawBinaryEditorFileSessionFactory();
         LocalFiles = localFiles ?? new LocalFileStore();
     }
@@ -280,6 +284,9 @@ public sealed partial class CompositionHostServices
 
     /// <summary>Gets the focused General Merge and Replace authoring owner.</summary>
     public IGeneralAuthoring GeneralAuthoring { get; }
+
+    /// <summary>Gets the recompute confirmation facts port for General Replace.</summary>
+    public IIntegrityRecomputeFactsQuery IntegrityRecomputeFactsQuery { get; }
 
     /// <summary>Gets the focused CtrlRAM Replace authoring owner.</summary>
     public ICtrlRamAuthoring CtrlRamAuthoring { get; }

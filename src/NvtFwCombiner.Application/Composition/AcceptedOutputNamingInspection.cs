@@ -59,6 +59,10 @@ public sealed class AcceptedOutputNamingInspection
         ArgumentOutOfRangeException.ThrowIfNegative(currentAuthoringRevision);
         ArgumentNullException.ThrowIfNull(currentArtifacts);
         CapabilityPublicationCoherence.ValidateResolved(capability);
+        if (capability.CompiledComposition.Eligibility == CompiledCompositionEligibility.InputInspectionOnly)
+        {
+            throw new ArgumentException("Input inspection compilations cannot accept output naming.", nameof(capability));
+        }
         FirmwareArtifactPayload[] artifacts = [.. currentArtifacts];
         return !MetadataInspectionPublicationGate.IsCurrent(
                    snapshot,

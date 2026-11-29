@@ -30,6 +30,8 @@ public sealed class AbCtrlRamAuthoringTests
         paths["replace-ctrlram-normal"] = Path.Combine(Path.GetTempPath(), "captured-950-normal.bin");
         bytes["replace-ctrlram-normal"] = reference.AsSpan(0x25610, 0x5C00).ToArray();
         bytes["replace-ctrlram-normal"][0] ^= 0x5A;
+        using TempWorkspace workspace = TempWorkspace.Create("ab-950-single-build");
+        paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation result = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new(ExperienceIds.CtrlRamReplace), "NT51950", "single", paths, bytes,
             new AbCtrlRamDraftState(AbCtrlRamBankSelection.B));
@@ -38,7 +40,6 @@ public sealed class AbCtrlRamAuthoringTests
             result.AcceptedSession!.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
         Assert.Equal("b-bank", Assert.Single(context.Banks).BankId);
         Assert.Equal("nt51950-ctrlram-replace-fw200-single", context.Banks[0].LocalComposition.V2Details.ProfileId);
-        using TempWorkspace workspace = TempWorkspace.Create("ab-950-single-build");
         CompositionRunResult built = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
             BootstrapTestHost.Canonical, result.AcceptedSession, paths, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
@@ -48,7 +49,7 @@ public sealed class AbCtrlRamAuthoringTests
         Assert.Equal(reference.AsSpan(0x4A100, 4).ToArray(), built.OutputBytes.Slice(0x4A100, 4).ToArray());
         Assert.Equal(reference.AsSpan(0x4A110, 4).ToArray(), built.OutputBytes.Slice(0x4A110, 4).ToArray());
         await AssertMatchesLocalControlsAsync("NT51950", "single", AbCtrlRamBankSelection.B,
-            reference, paths, bytes, built.OutputBytes, 0x40000, 0x40000);
+            reference, bytes, built.OutputBytes, 0x40000, 0x40000);
     }
 
     /// <summary>Single-bank selection changes only that bank; Both uses the same shared source.</summary>
@@ -69,11 +70,12 @@ public sealed class AbCtrlRamAuthoringTests
         paths["replace-ctrlram-normal"] = Path.Combine(Path.GetTempPath(), "captured-950-normal.bin");
         bytes["replace-ctrlram-normal"] = reference.AsSpan(0x25610, 0x5C00).ToArray();
         bytes["replace-ctrlram-normal"][0] ^= 0x5A;
+        using TempWorkspace workspace = TempWorkspace.Create("ab-950-selection-build");
+        paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new(ExperienceIds.CtrlRamReplace), "NT51950", "single", paths, bytes,
             new AbCtrlRamDraftState(selection));
         Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
-        using TempWorkspace workspace = TempWorkspace.Create("ab-950-selection-build");
         CompositionRunResult built = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
             BootstrapTestHost.Canonical, prepared.AcceptedSession!, paths, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
@@ -88,7 +90,7 @@ public sealed class AbCtrlRamAuthoringTests
             Assert.Equal(bytes["replace-ctrlram-normal"][0], built.OutputBytes.Span[0x40000 + 0x25610]);
         }
         await AssertMatchesLocalControlsAsync("NT51950", "single", selection,
-            reference, paths, bytes, built.OutputBytes, 0x40000, 0x40000);
+            reference, bytes, built.OutputBytes, 0x40000, 0x40000);
     }
 
     /// <summary>The remaining exact Partial-family routes build B via their existing local profile.</summary>
@@ -130,11 +132,12 @@ public sealed class AbCtrlRamAuthoringTests
         paths["replace-ctrlram-normal"] = Path.Combine(Path.GetTempPath(), "captured-partial-normal.bin");
         bytes["replace-ctrlram-normal"] = source.AsSpan(0x25610, 0x5C00).ToArray();
         bytes["replace-ctrlram-normal"][0] ^= 0x5A;
+        using TempWorkspace workspace = TempWorkspace.Create("ab-partial-build");
+        paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new(ExperienceIds.CtrlRamReplace), member, number, paths, bytes,
             new AbCtrlRamDraftState(AbCtrlRamBankSelection.B));
         Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
-        using TempWorkspace workspace = TempWorkspace.Create("ab-partial-build");
         CompositionRunResult built = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
             BootstrapTestHost.Canonical, prepared.AcceptedSession!, paths, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
@@ -147,7 +150,7 @@ public sealed class AbCtrlRamAuthoringTests
                 built.OutputBytes.Slice(bankLength + localLength, bankLength - localLength).ToArray());
         }
         await AssertMatchesLocalControlsAsync(member, number, AbCtrlRamBankSelection.B,
-            reference, paths, bytes, built.OutputBytes, localLength, bankLength);
+            reference, bytes, built.OutputBytes, localLength, bankLength);
     }
 
     /// <summary>A three-IC AB Reference reaches the accepted bank planner for each Perfect-family member.</summary>
@@ -189,11 +192,12 @@ public sealed class AbCtrlRamAuthoringTests
         paths["replace-ctrlram-normal"] = Path.Combine(Path.GetTempPath(), "captured-cascade-normal.bin");
         bytes["replace-ctrlram-normal"] = original.AsSpan(0x21B90, 0x4A00).ToArray();
         bytes["replace-ctrlram-normal"][0] ^= 0x5A;
+        using TempWorkspace workspace = TempWorkspace.Create("ab-cascade-build");
+        paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new(ExperienceIds.CtrlRamReplace), "NT51932", "cascade_2to8", paths, bytes,
             new AbCtrlRamDraftState(AbCtrlRamBankSelection.B));
         Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
-        using TempWorkspace workspace = TempWorkspace.Create("ab-cascade-build");
         CompositionRunResult result = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
             BootstrapTestHost.Canonical, prepared.AcceptedSession!, paths, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
@@ -245,11 +249,12 @@ public sealed class AbCtrlRamAuthoringTests
         }
         (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = Inputs();
         byte[] original = bytes[CompositionSlotIds.ReplaceBase];
+        using TempWorkspace workspace = TempWorkspace.Create("ab-single-32-backup");
+        paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new(ExperienceIds.CtrlRamReplace), "NT51932", "single", paths, bytes,
             new AbCtrlRamDraftState(AbCtrlRamBankSelection.B));
         Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
-        using TempWorkspace workspace = TempWorkspace.Create("ab-single-32-backup");
         CompositionRunResult result = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
             BootstrapTestHost.Canonical, prepared.AcceptedSession!, paths, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
@@ -355,10 +360,11 @@ public sealed class AbCtrlRamAuthoringTests
         byte[] original = bytes[CompositionSlotIds.ReplaceBase];
         var state = new AuthoringSessionState(ExperienceIds.CtrlRamReplace);
         var draft = new AbCtrlRamDraftState(banks, editA ? new(0x21, 0x32) : null, editB ? new(0x29, 0x41) : null);
+        using TempWorkspace workspace = TempWorkspace.Create("ab-authoring-build");
+        paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             state, "NT51929", "single", paths, bytes, draft);
         Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
-        using TempWorkspace workspace = TempWorkspace.Create("ab-authoring-build");
         CompositionRunResult output = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
             BootstrapTestHost.Canonical, prepared.AcceptedSession!, paths, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
@@ -550,7 +556,7 @@ public sealed class AbCtrlRamAuthoringTests
     }
 
     private static async Task AssertMatchesLocalControlsAsync(string member, string number,
-        AbCtrlRamBankSelection selection, byte[] reference, Dictionary<string, string> paths,
+        AbCtrlRamBankSelection selection, byte[] reference,
         Dictionary<string, byte[]> bytes, ReadOnlyMemory<byte> actual, int localLength, int bankLength)
     {
         byte[] expected = [.. reference];
@@ -575,15 +581,16 @@ public sealed class AbCtrlRamAuthoringTests
             Dictionary<string, byte[]> localBytes = bytes.ToDictionary(static entry => entry.Key,
                 static entry => entry.Value, StringComparer.Ordinal);
             localBytes[CompositionSlotIds.ReplaceBase] = localReference;
+            using TempWorkspace workspace = TempWorkspace.Create("ab-partial-local-control");
+            Dictionary<string, string> localPaths = CompositionExecutionTestSupport.WriteInputFiles(workspace, localBytes);
             CtrlRamAuthoringSessionPreparation localPrepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
-                new AuthoringSessionState(ExperienceIds.CtrlRamReplace), member, number, paths, localBytes);
+                new AuthoringSessionState(ExperienceIds.CtrlRamReplace), member, number, localPaths, localBytes);
             Assert.True(localPrepared.Succeeded,
                 string.Join("; ", localPrepared.Issues.Select(static issue => issue.Message)));
             Assert.IsNotType<RuntimeReferenceBankReplaceV2CompilationContext>(
                 localPrepared.AcceptedSession!.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
-            using TempWorkspace workspace = TempWorkspace.Create("ab-partial-local-control");
             CompositionRunResult local = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
-                BootstrapTestHost.Canonical, localPrepared.AcceptedSession, paths, true,
+                BootstrapTestHost.Canonical, localPrepared.AcceptedSession, localPaths, true,
                 workspace.PathFor("local.bin"), ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor,
                 TestContext.Current.CancellationToken);
             Assert.Equal(CompositionExecutionStatus.Succeeded, local.Status);
@@ -608,7 +615,7 @@ public sealed class AbCtrlRamAuthoringTests
 
     internal static (Dictionary<string, string> Paths, Dictionary<string, byte[]> Bytes) Inputs()
     {
-        // Intentionally nonexistent paths: every byte must come from the one captured dictionary.
+        // Authoring-only callers use captured bytes. Build callers write matching input files first.
         return (new(StringComparer.Ordinal)
         {
             [CompositionSlotIds.ReplaceBase] = Path.Combine(Path.GetTempPath(), "captured-ab-reference.bin"),

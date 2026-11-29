@@ -116,6 +116,8 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
         foreach (FirmwareInspectionSnapshotInput input in inputs)
         {
             byte[]? primaryImage = ReadOnce(input.Path);
+            _ = standardMergeInputBatch.Statuses.TryGetValue(
+                input.InspectionId, out AuthoringInputSlotStatus? standardMergeStatus);
             FirmwareMetadataPlanAuthority metadataAuthority = primaryImage is null
                 ? FirmwareMetadataPlanAuthority.NotApplicable
                 : inspection._metadataPlanAuthority.Resolve(
@@ -135,7 +137,9 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 input.StandardMergeAddressSpaceId,
                 metadataAuthority,
                 input.CtrlRamReplaceAddressSpaceId == CompositionAddressSpaceIds.ReferenceBase
-                    ? ctrlRamInputBatch.CtrlRamBaseInspection : null);
+                    ? ctrlRamInputBatch.CtrlRamBaseInspection : null,
+                input.StandardMergeAddressSpaceId is not null
+                    ? standardMergeStatus?.TpSvnObservations ?? [] : null);
             if (!string.IsNullOrWhiteSpace(input.AbMergeAddressSpaceId))
             {
                 AuthoringInputSlotStatus status = abMergeInputBatch.Statuses[input.InspectionId];
@@ -171,9 +175,6 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
 
             if (input.StandardMergeAddressSpaceId is not null)
             {
-                _ = standardMergeInputBatch.Statuses.TryGetValue(
-                    input.InspectionId,
-                    out AuthoringInputSlotStatus? standardMergeStatus);
                 snapshot = snapshot with
                 {
                     InputSlotStatus = standardMergeStatus,
@@ -239,7 +240,8 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
         ResolvedCapability? exactCapability = null,
         string? standardMergeAddressSpaceId = null,
         FirmwareMetadataPlanAuthority? metadataAuthority = null,
-        CtrlRamBaseInspection? baseInspection = null)
+        CtrlRamBaseInspection? baseInspection = null,
+        IReadOnlyList<AuthoringTpSvnObservation>? tpSvnObservations = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -354,6 +356,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
         // classification, and the Standard TP stamp from the exact plan. Neither depends on FWConfig validity.
         TpSvnObservation? standardTpSvn = baseInspection is not null
             ? isCurrentStandardBase ? baseInspection.StandardTpSvn : null
+            : tpSvnObservations is not null ? tpSvnObservations.SingleOrDefault()?.Observation
             : StringComparer.Ordinal.Equals(standardMergeAddressSpaceId, CompositionAddressSpaceIds.TpInput) &&
               metadataAuthority.IsApplicable && metadataAuthority.Plan is { } svnPlan
                 ? TpSvnMetadataProjector.Read(svnPlan, CompositionAddressSpaceIds.TpInput, image)

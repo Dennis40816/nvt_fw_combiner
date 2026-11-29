@@ -15,8 +15,6 @@ internal sealed partial class ShellTextResources
 
     public string InputFilesTitle { get; private init; } = string.Empty;
 
-    public string OutputLayoutTitle { get; private init; } = string.Empty;
-
     public string OutputLayoutChangedStateLabel { get; private init; } = string.Empty;
 
     public string OutputLayoutKeptStateLabel { get; private init; } = string.Empty;
@@ -118,8 +116,6 @@ internal sealed partial class ShellTextResources
         "沒有 SVN stamp。InsertPID.py 可能沒有執行。");
 
     public string ModeSettingsLabel => SelectLanguage("Mode settings", "模式設定");
-
-    public string CtrlRamViewBankLabel => SelectLanguage("View bank B", "檢視 B Bank");
 
     public string FormatCtrlRamBankView(bool bankB, bool selected)
     {
