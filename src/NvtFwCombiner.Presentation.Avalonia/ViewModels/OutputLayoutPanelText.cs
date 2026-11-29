@@ -48,11 +48,19 @@ internal sealed class OutputLayoutPanelText(ShellTextResources shell)
     }
     internal string Badge(MemoryCoverageSegmentViewModel segment)
     {
-        return segment.FillRole == MemoryCoverageFillRole.Conflict ? Conflict
+        return !HasBadge(segment) ? string.Empty
+            : segment.FillRole == MemoryCoverageFillRole.Conflict ? Conflict
             : segment.DiagnosticSeverity == MemoryDiagnosticSeverity.Warning ? Warning
             : segment.ObservedChange != MemoryObservedChange.NotObserved
                 ? shell.GetOutputLayoutStateLabel(segment.Disposition, segment.ObservedChange)
-                : MemoryCoverageBarProjection.IsPartialReplacement(segment.DisplayParts) ? Partial : string.Empty;
+                : Partial;
+    }
+    internal static bool HasBadge(MemoryCoverageSegmentViewModel segment)
+    {
+        return segment.FillRole == MemoryCoverageFillRole.Conflict ||
+            segment.DiagnosticSeverity == MemoryDiagnosticSeverity.Warning ||
+            segment.ObservedChange != MemoryObservedChange.NotObserved ||
+            MemoryCoverageBarProjection.IsPartialReplacement(segment.DisplayParts);
     }
     private string Pick(string english, string chinese)
     {

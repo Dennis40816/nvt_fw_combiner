@@ -312,7 +312,8 @@ public sealed partial class XamlControlStyleContractTests
             100, 300, "Mixed BIN", MemoryWorkflowDisposition.Kept,
             role: MemoryCoverageFillRole.CtrlRamNormal, artifact: "mixed");
         MemoryCoverageSegmentViewModel kept = OutputLayoutPanelTestHost.Slice(
-            300, 600, "Base", MemoryWorkflowDisposition.Kept, role: MemoryCoverageFillRole.Kept);
+            300, 600, "Base", MemoryWorkflowDisposition.Kept, role: MemoryCoverageFillRole.Kept,
+            contentRole: MemoryContentRole.Reserved);
         MemoryCoverageSegmentViewModel changed = OutputLayoutPanelTestHost.Slice(
             600, 900, "TP BIN", observed: MemoryObservedChange.Changed, role: MemoryCoverageFillRole.Tp);
         OutputLayoutPanelModel model = new([written, retained, kept, changed],

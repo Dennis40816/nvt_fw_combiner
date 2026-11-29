@@ -67,9 +67,10 @@ internal sealed class OutputLayoutPanelTestHost : IDisposable
         button => AutomationProperties.GetAutomationId(button) == "OutputLayout.Technical");
     }
 
+    /// <summary>Transforms the complete control bounds into the host window's coordinate space.</summary>
     internal Rect Bounds(Control control)
     {
-        return new(control.TranslatePoint(default, Window)!.Value, control.Bounds.Size);
+        return new Rect(control.Bounds.Size).TransformToAABB(control.TransformToVisual(Window)!.Value);
     }
 
     internal void Click(Control target)

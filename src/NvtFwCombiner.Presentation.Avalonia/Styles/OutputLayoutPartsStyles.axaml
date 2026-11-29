@@ -40,9 +40,6 @@
     <Setter Property="Background" Value="{DynamicResource NfcMemoryTrackBrush}" />
     <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
   </Style>
-  <Style Selector="Border.layoutPartUnderline">
-    <Setter Property="Background" Value="{DynamicResource NfcAccentBrush}" />
-  </Style>
   <Style Selector="Border.layoutPartBankTrack">
     <Setter Property="CornerRadius" Value="{DynamicResource NfcPillCornerRadius}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcMemoryAddressBorderBrush}" />
@@ -60,6 +57,7 @@
       <ControlTemplate>
         <Grid>
           <ContentPresenter Name="PartContent" Content="{TemplateBinding Content}"
+                            Padding="{TemplateBinding Padding}"
                             ContentTemplate="{TemplateBinding ContentTemplate}" Background="{TemplateBinding Background}"
                             TextElement.Foreground="{TemplateBinding Foreground}"
                             HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -72,6 +70,10 @@
   </Style>
   <Style Selector="Button.layoutPartPosition">
     <Setter Property="MinHeight" Value="24" />
+    <!-- The outline keeps clear of the heading, which stays on the facts column. -->
+    <Setter Property="Margin" Value="-8,0" />
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Background" Value="{DynamicResource NfcMemoryPanelSurfaceBrush}" />
     <Setter Property="HorizontalContentAlignment" Value="Left" />
   </Style>

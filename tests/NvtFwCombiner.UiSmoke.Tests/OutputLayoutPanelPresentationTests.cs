@@ -86,6 +86,7 @@ public sealed class OutputLayoutPanelPresentationTests
         Assert.Equal(2, model.Rows.Count);
         Assert.Same(context, model.Rows[0].Members[0]);
         Assert.Same(physical, model.Rows[1].Members[0]);
+        host.Click(host.Group(OutputLayoutGroupKind.Kept));
         host.Click(host.Row("2"));
         CtrlRamZoomBar zoom = Assert.Single(OutputLayoutPanelTestHost.Body(host.Row("2"))
             .GetVisualDescendants().OfType<CtrlRamZoomBar>());
@@ -126,7 +127,7 @@ public sealed class OutputLayoutPanelPresentationTests
         Assert.Equal("Kept from base", AutomationProperties.GetName(host.Group(OutputLayoutGroupKind.Kept)));
         Assert.Equal("Not written", AutomationProperties.GetName(host.Group(OutputLayoutGroupKind.NotWritten)));
         Assert.True(OutputLayoutPanelTestHost.Body(host.Group(OutputLayoutGroupKind.Write)).IsVisible);
-        Assert.True(OutputLayoutPanelTestHost.Body(host.Group(OutputLayoutGroupKind.Kept)).IsVisible);
+        Assert.False(OutputLayoutPanelTestHost.Body(host.Group(OutputLayoutGroupKind.Kept)).IsVisible);
         Assert.False(OutputLayoutPanelTestHost.Body(host.Group(OutputLayoutGroupKind.NotWritten)).IsVisible);
         Assert.Contains(host.Group(OutputLayoutGroupKind.Kept).GetVisualDescendants().OfType<Border>(),
             static border => border.IsEffectivelyVisible && border.Background is DrawingBrush);
