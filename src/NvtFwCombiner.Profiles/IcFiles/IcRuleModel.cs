@@ -38,7 +38,11 @@ internal sealed record IcLayout(
     ImmutableArray<IcBankProcessing> BankProcessing,
     IcRecompute? Recompute,
     ImmutableArray<IcFileError> RegionIssues,
-    SourceMark Mark);
+    SourceMark Mark)
+{
+    internal IcSourceEnvelope? SourceEnvelope { get; init; }
+    internal ImmutableArray<IcSourceCheck> SourceChecks { get; init; } = [];
+}
 
 internal sealed record IcCheck(
     string Id, IcAddressedRange StoredAt, ImmutableArray<IcAddressedRange> Covers,

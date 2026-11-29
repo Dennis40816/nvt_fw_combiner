@@ -30,11 +30,6 @@ naming:
     tokens: []
     id: "nt51925-ctrlram-replace-fw141-runtime-cascade"
   -
-    template: "nt51926-ctrlram-replace-fw141-cascade.bin"
-    locked: false
-    tokens: []
-    id: "nt51926-ctrlram-replace-fw141-cascade"
-  -
     template: "nt51927-ctrlram-replace.bin"
     locked: false
     tokens: []
@@ -114,7 +109,7 @@ plans:
       -
         input: "source"
         root: "output-image"
-        allowed-regions: ["flash-image", "general-replace-full-flash-dp-code"]
+        allowed-regions: ["general-replace-full-flash-dp-code"]
         overlap: "reject"
         length-policy: "exact"
         on-protected: "warn"

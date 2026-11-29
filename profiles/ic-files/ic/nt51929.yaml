@@ -183,6 +183,18 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-fields-common-fw-version"
         field-refs: ["nt51929-fwconfig-envelope", "common-fw-version"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x1400"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51919"
     size: "0x40000"
@@ -407,6 +419,18 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image"
         region-refs: ["slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-expected-backup-ic-count2-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-expected-backup-ic-count3-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-expected-backup-ic-count4-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-expected-backup-ic-count5-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-expected-backup-ic-count6-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-expected-backup-ic-count7-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-expected-backup-ic-count8-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-may-read-flash-image-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-header-crc-index7100-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-header-crc-index7118-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-header-dlm-crc-index7128-index7144-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-vn-ctrlram-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-header-copy-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset0bytes-length2960bytes-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index0-from-postbuild-diffdlm", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index0-to-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-header-crc-blocks-header-copy-final-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x1400"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51929"
     size: "0x40000"
@@ -884,6 +908,18 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-stage-output-image"
         region-refs: ["slice-invocation-nt51932-fw200-cascade-combiner-placed-write-expected-backup-ic-count2-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-placed-write-expected-backup-ic-count3-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-placed-write-expected-backup-ic-count4-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-placed-write-expected-backup-ic-count5-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-placed-write-expected-backup-ic-count6-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-placed-write-expected-backup-ic-count7-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-placed-write-expected-backup-ic-count8-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-stage-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-may-read-flash-image-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-may-write-header-crc-index7100-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-may-write-header-crc-index7118-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-may-write-header-dlm-crc-index7128-index7144-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-may-write-vn-ctrlram-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-may-write-header-copy-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset0bytes-length2960bytes-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index0-from-postbuild-diffdlm", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index0-to-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-header-crc-blocks-header-copy-final-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x1400"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51929-ab-merge-512k-ab-replace-ic-count1"
     size: "0x80000"
@@ -1341,6 +1377,22 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index1"
         region-refs: ["slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset5120bytes-length2960bytes-output-image", "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index1-from-postbuild-diffdlm", "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index1-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x2800"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count4"
     size: "0x40000"
@@ -1418,6 +1470,26 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index2"
         region-refs: ["slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset10240bytes-length2960bytes-output-image", "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index2-from-postbuild-diffdlm", "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index2-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x3C00"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count5"
     size: "0x40000"
@@ -1499,6 +1571,30 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index3"
         region-refs: ["slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset15360bytes-length2960bytes-output-image", "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index3-from-postbuild-diffdlm", "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index3-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x5000"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count6"
     size: "0x40000"
@@ -1584,6 +1680,34 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index4"
         region-refs: ["slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset20480bytes-length2960bytes-output-image", "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index4-from-postbuild-diffdlm", "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index4-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x6400"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+          -
+            space: "ctrlram-source"
+            start: "0x5000"
+            end: "0x5B90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count7"
     size: "0x40000"
@@ -1673,6 +1797,38 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index5"
         region-refs: ["slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset25600bytes-length2960bytes-output-image", "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index5-from-postbuild-diffdlm", "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index5-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x7800"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+          -
+            space: "ctrlram-source"
+            start: "0x5000"
+            end: "0x5B90"
+          -
+            space: "ctrlram-source"
+            start: "0x6400"
+            end: "0x6F90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count8"
     size: "0x40000"
@@ -1780,6 +1936,42 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index5"
         region-refs: ["slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset25600bytes-length2960bytes-output-image", "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index5-from-postbuild-diffdlm", "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index5-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x8C00"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+          -
+            space: "ctrlram-source"
+            start: "0x5000"
+            end: "0x5B90"
+          -
+            space: "ctrlram-source"
+            start: "0x6400"
+            end: "0x6F90"
+          -
+            space: "ctrlram-source"
+            start: "0x7800"
+            end: "0x8390"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count3"
     size: "0x40000"
@@ -1853,6 +2045,22 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1"
         region-refs: ["slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset5120bytes-length2960bytes-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index1-from-postbuild-diffdlm", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index1-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x2800"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count4"
     size: "0x40000"
@@ -1930,6 +2138,26 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index2"
         region-refs: ["slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset10240bytes-length2960bytes-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index2-from-postbuild-diffdlm", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index2-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x3C00"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count5"
     size: "0x40000"
@@ -2011,6 +2239,30 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index3"
         region-refs: ["slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset15360bytes-length2960bytes-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index3-from-postbuild-diffdlm", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index3-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x5000"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count6"
     size: "0x40000"
@@ -2096,6 +2348,34 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index4"
         region-refs: ["slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset20480bytes-length2960bytes-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index4-from-postbuild-diffdlm", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index4-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x6400"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+          -
+            space: "ctrlram-source"
+            start: "0x5000"
+            end: "0x5B90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count7"
     size: "0x40000"
@@ -2185,6 +2465,38 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index5"
         region-refs: ["slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset25600bytes-length2960bytes-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index5-from-postbuild-diffdlm", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index5-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x7800"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+          -
+            space: "ctrlram-source"
+            start: "0x5000"
+            end: "0x5B90"
+          -
+            space: "ctrlram-source"
+            start: "0x6400"
+            end: "0x6F90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count8"
     size: "0x40000"
@@ -2292,6 +2604,42 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index5"
         region-refs: ["slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset25600bytes-length2960bytes-output-image", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index5-from-postbuild-diffdlm", "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index5-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x8C00"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+          -
+            space: "ctrlram-source"
+            start: "0x5000"
+            end: "0x5B90"
+          -
+            space: "ctrlram-source"
+            start: "0x6400"
+            end: "0x6F90"
+          -
+            space: "ctrlram-source"
+            start: "0x7800"
+            end: "0x8390"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count3"
     size: "0x40000"
@@ -2365,6 +2713,22 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index1"
         region-refs: ["slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset5120bytes-length2960bytes-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index1-from-postbuild-diffdlm", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index1-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x2800"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count4"
     size: "0x40000"
@@ -2442,6 +2806,26 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index2"
         region-refs: ["slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset10240bytes-length2960bytes-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index2-from-postbuild-diffdlm", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index2-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x3C00"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count5"
     size: "0x40000"
@@ -2523,6 +2907,30 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index3"
         region-refs: ["slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset15360bytes-length2960bytes-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index3-from-postbuild-diffdlm", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index3-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x5000"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count6"
     size: "0x40000"
@@ -2608,6 +3016,34 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index4"
         region-refs: ["slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset20480bytes-length2960bytes-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index4-from-postbuild-diffdlm", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index4-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x6400"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+          -
+            space: "ctrlram-source"
+            start: "0x5000"
+            end: "0x5B90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count7"
     size: "0x40000"
@@ -2697,6 +3133,38 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index5"
         region-refs: ["slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset25600bytes-length2960bytes-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index5-from-postbuild-diffdlm", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index5-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x7800"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+          -
+            space: "ctrlram-source"
+            start: "0x5000"
+            end: "0x5B90"
+          -
+            space: "ctrlram-source"
+            start: "0x6400"
+            end: "0x6F90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count8"
     size: "0x40000"
@@ -2804,6 +3272,42 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index5"
         region-refs: ["slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset25600bytes-length2960bytes-output-image", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index5-from-postbuild-diffdlm", "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index5-to-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x8C00"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+          -
+            space: "ctrlram-source"
+            start: "0x5000"
+            end: "0x5B90"
+          -
+            space: "ctrlram-source"
+            start: "0x6400"
+            end: "0x6F90"
+          -
+            space: "ctrlram-source"
+            start: "0x7800"
+            end: "0x8390"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
     id: "nt51929-ctrlram-fw1x-cascade-full-flash-general-replace-for-nt51919-ic-count2"
     size: "0x40000"

@@ -11,8 +11,20 @@ internal static class V2RuleInputGeometry
     // owner. Domain retains normalization, length checks and runtime warnings.
     internal static AddressSpace CreateRuleInputAddressSpace(
         IcInput declaration, string bindingId, long actualLength, SourceMark mark,
-        bool isCloneSource = false)
+        bool isCloneSource = false, SourceEnvelopeExtent? envelope = null, bool isExactCapacity = false)
     {
+        if (envelope is not null)
+        {
+            return envelope.SourceSlotId != declaration.Id || envelope.ActualOutputLength != actualLength
+                ? throw InvalidInput()
+                : isCloneSource
+                ? new AddressSpace(bindingId, envelope.ActualOutputLength, AddressSpaceMutability.Immutable)
+                : new AddressSpace(bindingId, envelope.ActualOutputLength, AddressSpaceMutability.Immutable,
+                    allowedInputLengths: [envelope.ActualOutputLength],
+                    expectedInputLengths: envelope.ExpectedOuterLengths,
+                    unexpectedInputLengthIssueCode: envelope.UnexpectedLengthIssueCode);
+        }
+
         InputOversizePolicy oversize = declaration.TooLong switch
         {
             "reject" => InputOversizePolicy.Reject,
@@ -55,7 +67,7 @@ internal static class V2RuleInputGeometry
             ? throw InvalidInput()
             : new AddressSpace(bindingId, length, AddressSpaceMutability.Immutable,
                 inputPaddingByte: declaration.Padding, inputOversizePolicy: oversize,
-                allowedInputLengths: !isCloneSource && !declaration.Sizes.IsEmpty &&
+                allowedInputLengths: !isCloneSource && (isExactCapacity || !declaration.Sizes.IsEmpty) &&
                     declaration.Padding is null && oversize == InputOversizePolicy.Reject ? [length] : null,
                 expectedInputLengths: declaration.ContainerSizes.IsEmpty ? null : declaration.ContainerSizes);
 

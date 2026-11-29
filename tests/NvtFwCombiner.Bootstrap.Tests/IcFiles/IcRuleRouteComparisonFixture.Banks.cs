@@ -29,7 +29,7 @@ internal static partial class IcRuleRouteComparisonFixture
             CompositionPlanningIssueCodes.ReplaceCtrlRamFirmwareConfigBackupPlacementUnexpected);
     }
 
-    internal static CompiledComposition CompileAb(CapabilityRouteIdentity identity, IcRuleSelection rule)
+    internal static CompiledComposition CompileAb(CapabilityRouteIdentity identity, IcRuleSelection rule, int? sourceLength = null)
     {
         BuiltInV2Registration registration = BuiltInV2RegistrationRegistry.FindAbMergeRegistration(identity.IcId, identity.MapVariant)
             ?? BuiltInV2RegistrationRegistry.FindUniqueAbMergeRegistration(identity.IcId)
@@ -47,7 +47,8 @@ internal static partial class IcRuleRouteComparisonFixture
         FirmwareImageMap selected = matches is [FirmwareImageMap map] ? map
             : throw new InvalidDataException("AB geometry does not identify exactly one trusted map.");
         TopologySelection? topology = HeadlessRouteSelection.CreateTopologySelection(selected.Applicability.TopologyRequirement, selected.MapId);
-        registration.TryCompile(selected.CapacityBytes, topology, rule.Plan.UsesInputs, [],
+        registration.TryCompile(sourceLength ?? selected.CapacityBytes, topology, rule.Plan.UsesInputs,
+            sourceLength is { } length ? [new FirmwareArtifactPayload("dp-ab-input", new byte[length])] : [],
             out CompiledComposition? compiled, out IReadOnlyList<CompositionIssue> issues,
             explicitMapId: registration.MapSelectionPrerequisite is null ? null : selected.MapId);
         return compiled is not null && issues.Count == 0 &&

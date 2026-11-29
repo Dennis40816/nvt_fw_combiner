@@ -159,7 +159,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 new IcResolvedInput("source-1", "source", 2)], [mapping], []));
 
         Assert.Null(old.CompiledComposition);
-        Assert.Equal("profile.v2.runtime-reference-replace.processor-required",
+        Assert.Equal(mapping.MappingId,
             Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(candidate).Error.Subject);
     }
 
@@ -210,13 +210,8 @@ public sealed partial class IcRuleRouteComparisonTests
 
     private static string[] ExpectedNonPassRows()
     {
-        // Pinned from the executed comparison of all 94 routes: 91 PASS, 3 DIFF, 0 BLOCKED.
+        // Pinned from the executed comparison of all 94 routes: 94 PASS, 0 DIFF, 0 BLOCKED.
         // A pin is not a pass. Remove a row when its route passes.
-        return
-        [
-            "route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps|DIFF|addressSpaces[1].allowedInputLengths.count: expected=1, actual=0",
-            "route-7-nt51950-8-ab-merge-9-2-plus-ic-23-nt51950-ab-cascade-maps|DIFF|addressSpaces[1].allowedInputLengths.count: expected=1, actual=0",
-            "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|DIFF|addressSpaces[1].allowedInputLengths.count: expected=1, actual=0",
-        ];
+        return [];
     }
 }

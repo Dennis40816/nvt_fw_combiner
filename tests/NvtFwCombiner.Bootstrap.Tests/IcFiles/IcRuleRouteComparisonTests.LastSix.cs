@@ -258,8 +258,8 @@ public sealed partial class IcRuleRouteComparisonTests
 
     /// <summary>Both compilers refuse header, TP and unmapped targets outside the product's legal DP route.</summary>
     [Theory]
-    [InlineData(0x18, nameof(IcFileErrorCode.InvalidCompilation))]
-    [InlineData(0x22800, nameof(IcFileErrorCode.InvalidCompilation))]
+    [InlineData(0x18, nameof(IcFileErrorCode.InvalidField))]
+    [InlineData(0x22800, nameof(IcFileErrorCode.InvalidField))]
     [InlineData(0x3C000, nameof(IcFileErrorCode.InvalidField))]
     public void GeneralReplaceCompilersRefuseUnauthorizedMapping(long start, string expectedCode)
     {

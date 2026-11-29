@@ -37,14 +37,10 @@ public sealed partial class IcRuleInputGeometryTests
 
     /// <summary>DP capacity minus or plus one byte is refused by the canonical IC-rule compiler.</summary>
     [Theory]
-    [InlineData("NT51950", "256k", 0x40000, -1)]
-    [InlineData("NT51950", "256k", 0x40000, 1)]
     [InlineData("NT51950", "512k", 0x80000, -1)]
     [InlineData("NT51950", "512k", 0x80000, 1)]
     [InlineData("NT51950", "1024k", 0x100000, -1)]
     [InlineData("NT51950", "1024k", 0x100000, 1)]
-    [InlineData("NT51951", "256k", 0x40000, -1)]
-    [InlineData("NT51951", "256k", 0x40000, 1)]
     [InlineData("NT51951", "512k", 0x80000, -1)]
     [InlineData("NT51951", "512k", 0x80000, 1)]
     [InlineData("NT51951", "1024k", 0x100000, -1)]
@@ -59,6 +55,27 @@ public sealed partial class IcRuleInputGeometryTests
 
         Assert.Equal("dp-input", error.Subject);
         Assert.Equal(selection.Plan.Mark, error.Mark);
+    }
+
+    /// <summary>The template layout keeps the product envelope and its warning for a nonstandard DP length.</summary>
+    [Theory]
+    [InlineData("NT51950", -1)]
+    [InlineData("NT51950", 1)]
+    [InlineData("NT51951", -1)]
+    [InlineData("NT51951", 1)]
+    public void StandardMergeTemplateDeclaresNonstandardDpLength(string icId, int delta)
+    {
+        ArgumentNullException.ThrowIfNull(icId);
+        (IcRuleCatalog catalog, IcRuleSelection selection) = SelectDpCapacity(icId, "256k");
+
+        IcCompiledRulePlan plan = IcFileAssertions.Success(IcRuleCompiler.Compile(
+            catalog, selection, DpCapacityRequest(checked(0x40000 + delta))));
+
+        SourceEnvelopeExtent envelope = Assert.IsType<SourceEnvelopeExtent>(plan.SourceEnvelope);
+        Assert.Equal(0x40000 + delta, envelope.ActualOutputLength);
+        Assert.Equal(0x40000, envelope.LayoutTemplateCapacity);
+        Assert.Equal([0x40000L, 0x80000L, 0x100000L], envelope.ExpectedOuterLengths);
+        Assert.Equal("DP_NONSTANDARD_SIZE_WARNING", envelope.UnexpectedLengthIssueCode);
     }
 
     /// <summary>Clone sources keep the existing V2 length contract while exact-size admission remains enforced.</summary>

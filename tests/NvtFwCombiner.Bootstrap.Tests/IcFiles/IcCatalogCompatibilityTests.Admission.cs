@@ -130,10 +130,10 @@ public sealed partial class IcCatalogCompatibilityTests
             [publication with { Axes = axes }]);
 
         Assert.Null(result.Projection);
-        // Both explicitly selected Standard layouts reject the relabeling.
+        // The only selected Standard layout rejects the relabeling.
         IcCatalogCompatibilityComparison.AssertIssues(
-            [new IcCatalogIssue(IcCatalogIssueCode.WorkflowMismatch, axes, "ic/nt51917.yaml", ExperienceIds.StandardMerge),
-                new IcCatalogIssue(IcCatalogIssueCode.WorkflowMismatch, axes, "ic/nt51917.yaml", ExperienceIds.StandardMerge)], result.Issues);
+            [new IcCatalogIssue(IcCatalogIssueCode.WorkflowMismatch, axes, "ic/nt51917.yaml", ExperienceIds.StandardMerge)],
+            result.Issues);
     }
 
     /// <summary>Policy and route joins are exact and closed in both directions.</summary>
