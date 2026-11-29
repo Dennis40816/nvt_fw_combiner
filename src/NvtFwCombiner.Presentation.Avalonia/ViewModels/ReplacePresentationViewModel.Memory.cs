@@ -79,6 +79,7 @@ internal sealed partial class ReplacePresentationViewModel
 
     internal void PrepareAcceptedModeContextState(bool preserveSlotFiles = false)
     {
+        _generalReplacePreparationFailure = null;
         RefreshReplaceModeState(preserveSlotFiles: preserveSlotFiles);
         PrepareReplaceMemoryMapState();
     }
@@ -88,10 +89,10 @@ internal sealed partial class ReplacePresentationViewModel
         ClearCtrlRamInspectionDisplay();
         ReplaceSlots.Clear();
         ReplaceRegionGroupBuilder.UpdateSlotGroups(ReplaceSlotGroups, [], Text);
-        _generalReplaceAuthoringStates = [];
         _generalReplaceDraft = null;
         _generalReplaceAdmission = null;
         _generalReplaceActionReadiness = null;
+        _generalReplacePreparationFailure = null;
         _generalReplaceDiagnosticPreviewReport = null;
         foreach (GeneralReplaceMappingViewModel mapping in GeneralReplaceMappings)
         {
@@ -315,6 +316,12 @@ internal sealed partial class ReplacePresentationViewModel
 
     private void PublishReplaceMemoryContext()
     {
+        if (IsGeneralReplaceModeSelected && _generalReplacePreparationFailure is { } failure)
+        {
+            OutputLayout.PublishPreparationFailure(failure, Text);
+            NotifyOutputFileNamesChanged();
+            return;
+        }
         OutputLayoutBankDisplay? bank = HasCtrlRamBankView ? new(IsViewingCtrlRamBankB,
             Text.FormatCtrlRamBankView(false, IsCtrlRamBothBanksSelected || IsCtrlRamBankASelected),
             Text.FormatCtrlRamBankView(true, IsCtrlRamBothBanksSelected || IsCtrlRamBankBSelected),
@@ -324,7 +331,7 @@ internal sealed partial class ReplacePresentationViewModel
             ReplaceCoverageSegments, CtrlRamOverview, CtrlRamFocusLanes,
             HasCtrlRamFocusLayout, bank, GetReplaceMemorySlots(),
             IsGeneralReplaceModeSelected ? _generalReplaceAdmission : null,
-            BuildAvailability, Text.GetReplaceMemorySummary(SelectedReplaceMode)));
+            BuildAvailability, Text.GetReplaceMemorySummary(SelectedReplaceMode)), Text);
         NotifyOutputFileNamesChanged();
     }
 
@@ -372,11 +379,8 @@ internal sealed partial class ReplacePresentationViewModel
 
     private MemoryPendingPrerequisite GetPendingReplaceMemoryPrerequisite()
     {
-        return SelectedReplaceMode switch
-        {
-            CtrlRamReplaceMode => MemoryPendingPrerequisite.CtrlRamReplacement,
-            _ => MemoryPendingPrerequisite.BaseBin,
-        };
+        return SelectedReplaceMode == CtrlRamReplaceMode
+            ? MemoryPendingPrerequisite.CtrlRamReplacement : MemoryPendingPrerequisite.BaseBin;
     }
 
     private void RefreshReplaceModeState(

@@ -287,6 +287,7 @@ internal sealed partial class MergePresentationViewModel
         }
 
         InspectionLifecycles[_selectedMergeMode].Invalidate();
+        _generalMergePreparationFailure = null;
         _selectedMergeMode = mode;
         _stateBindings.PublishAcceptedModeContext();
         _stateBindings.RefreshNumberChoices();
@@ -370,6 +371,7 @@ internal sealed partial class MergePresentationViewModel
 
     internal void RefreshContextState()
     {
+        _generalMergePreparationFailure = null;
         RefreshMergeSlotRequirements();
         PrepareMergeMemoryMapState();
         PublishFullContext();

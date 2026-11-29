@@ -21,6 +21,7 @@ internal sealed partial class ReplacePresentationViewModel
         ClearCtrlRamActionReadiness();
         _generalReplaceAdmission = null;
         _generalReplaceActionReadiness = null;
+        _generalReplacePreparationFailure = null;
         _generalReplaceDiagnosticPreviewReport = null;
         InspectionLifecycles[CtrlRamReplaceMode].Invalidate();
         InspectionLifecycles[GeneralReplaceMode].Invalidate();

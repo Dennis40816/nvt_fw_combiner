@@ -168,7 +168,7 @@ internal sealed partial class MergePresentationViewModel
         MergeSlots.Clear();
         _abMergeAddressSpaceBySlotId.Clear();
         _abMergeBindingsByAddressSpace.Clear();
-        CompiledAuthoringSelectionSnapshot projection = ResolveAbMergeAuthoringSnapshot();
+        CompiledAuthoringSelectionSnapshot projection = ResolveAbMergeAuthoringSnapshot(SelectedIc, GetSelectedAbMergeTopologyToken());
         foreach (CompiledAuthoringInputBinding input in projection.InputBindings)
         {
             _abMergeBindingsByAddressSpace.Add(input.AddressSpaceId, input);

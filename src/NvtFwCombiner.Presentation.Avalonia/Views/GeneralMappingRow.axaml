@@ -3,23 +3,27 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
+    xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
     x:Name="Root"
     x:DataType="vm:GeneralMappingRowViewModel">
   <UserControl.DataTemplates>
     <DataTemplate DataType="{x:Type vm:GeneralMergeMappingViewModel}" x:DataType="vm:GeneralMergeMappingViewModel">
       <Grid ColumnDefinitions="118,118,108" ColumnSpacing="{DynamicResource NfcSpace8}">
         <TextBox
+            behaviors:GeneralFieldCommitBehavior.IsEnabled="True"
             AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.SourceStartLabel}"
             Classes="technicalCenteredInput addressInput"
             Text="{Binding SourceStartAddress, Mode=TwoWay}"
             PlaceholderText="{ReflectionBinding $parent[Window].DataContext.Text.SourceStartLabel}" />
         <TextBox
+            behaviors:GeneralFieldCommitBehavior.IsEnabled="True"
             AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.TargetStartLabel}"
             Classes="technicalCenteredInput addressInput"
             Grid.Column="1"
             Text="{Binding TargetStartAddress, Mode=TwoWay}"
             PlaceholderText="{ReflectionBinding $parent[Window].DataContext.Text.TargetStartLabel}" />
         <TextBox
+            behaviors:GeneralFieldCommitBehavior.IsEnabled="True"
             AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.LengthLabel}"
             Classes="technicalCenteredInput addressInput"
             Grid.Column="2"
@@ -43,12 +47,14 @@
           </ComboBox.ItemTemplate>
         </ComboBox>
         <TextBox
+            behaviors:GeneralFieldCommitBehavior.IsEnabled="True"
             AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.TargetStartLabel}"
             Classes="technicalCenteredInput addressInput"
             Grid.Column="1"
             Text="{Binding TargetStartAddress, Mode=TwoWay}"
             PlaceholderText="{ReflectionBinding $parent[Window].DataContext.Text.StartLabel}" />
         <TextBox
+            behaviors:GeneralFieldCommitBehavior.IsEnabled="True"
             AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.LengthLabel}"
             Classes="technicalCenteredInput addressInput"
             Grid.Column="2"
@@ -111,6 +117,7 @@
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource NfcSpace8}">
           <TextBlock Classes="technicalValue" Text="{Binding SourceKindIcon}" VerticalAlignment="Center" />
           <TextBox
+              behaviors:GeneralFieldCommitBehavior.IsEnabled="True"
               Grid.Column="1"
               AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.GeneralSourceValueLabel}"
               Text="{ReflectionBinding InlineValue, Mode=TwoWay}"

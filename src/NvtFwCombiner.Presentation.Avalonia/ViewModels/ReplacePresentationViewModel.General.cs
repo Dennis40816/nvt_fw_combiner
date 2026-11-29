@@ -9,8 +9,8 @@ internal sealed partial class ReplacePresentationViewModel
 {
     internal WindowPublicationLease? WindowPublication { get; set; }
 
-    private IReadOnlyList<AuthoringMappingState> _generalReplaceAuthoringStates = [];
     private GeneralMappingDraftState? _generalReplaceDraft;
+    private GeneralAuthoringSessionPreparation? _generalReplacePreparationFailure;
     private GeneralAuthoringAdmissionResult? _generalReplaceAdmission;
     private string? _preparedGeneralReplaceAdmissionIc;
     private GeneralAuthoringAdmissionResult? _preparedGeneralReplaceAdmission;
@@ -19,6 +19,12 @@ internal sealed partial class ReplacePresentationViewModel
     private bool _isApplyingGeneralReplacePreparation;
 
     internal GeneralAuthoringAdmissionResult? GeneralReplaceAdmission => IsGeneralReplaceModeSelected ? _generalReplaceAdmission : null;
+
+    internal void CommitGeneralField()
+    {
+        OutputLayout.WithdrawWhile(GeneralReplaceMode, () => !IsGeneralReplaceModeSelected ? null : _generalReplaceDraft is null &&
+            GeneralReplaceMappings.Any(static mapping => mapping.HasSource || mapping.UsesInlineSource), Text);
+    }
 
     internal void AddGeneralReplaceMapping()
     {
@@ -42,20 +48,10 @@ internal sealed partial class ReplacePresentationViewModel
             _ = _generalReplaceSession.SetSlotFile(referenceSpaceId, null, null);
         }
 
-        _generalReplaceAuthoringStates =
-        [
-            .. GeneralReplaceMappings
-                .Where(mapping => mapping.HasSource)
-                .Select(mapping => GeneralAuthoringMappingUseCase.CreateGeneralReplaceAuthoringState(
-                    mapping.MappingId,
-                    mapping.SelectedSource.Kind,
-                    mapping.UsesFileSource ? mapping.FilePath! : mapping.InlineValue,
-                    mapping.TargetStartAddress,
-                    mapping.Length,
-                    mapping.UsesFileSource ? mapping.AcceptedFileStamp : null)),
-        ];
+        IReadOnlyList<AuthoringMappingState> states = CreateGeneralReplaceAuthoringStates();
         _generalReplaceAdmission = null;
         _generalReplaceActionReadiness = null;
+        _generalReplacePreparationFailure = null;
         _generalReplaceDiagnosticPreviewReport = null;
         long? inspectedCapacity = _stateBindings.GetInspectedFileLength(ReplaceBaseSlot);
         bool isAuthorable = HasSelectedIc &&
@@ -76,9 +72,9 @@ internal sealed partial class ReplacePresentationViewModel
         }
         GeneralMappingDraftState? draft = null;
         IReadOnlyList<CompositionIssue> draftIssues = [];
-        bool hasDraft = _generalReplaceAuthoringStates.Count > 0 &&
+        bool hasDraft = states.Count > 0 &&
             GeneralAuthoringMappingUseCase.TryCreateGeneralReplaceAuthoringDraft(
-                _generalReplaceAuthoringStates,
+                states,
                 out draft,
                 out draftIssues);
         _generalReplaceDraft = hasDraft ? draft : null;
@@ -90,10 +86,7 @@ internal sealed partial class ReplacePresentationViewModel
             inspectedCapacity is long capacity &&
             capacity > 0)
         {
-            if (string.Equals(
-                _preparedGeneralReplaceAdmissionIc,
-                SelectedIc,
-                StringComparison.Ordinal))
+            if (StringComparer.Ordinal.Equals(_preparedGeneralReplaceAdmissionIc, SelectedIc))
             {
                 _generalReplaceAdmission = _preparedGeneralReplaceAdmission;
                 _preparedGeneralReplaceAdmissionIc = null;
@@ -125,12 +118,9 @@ internal sealed partial class ReplacePresentationViewModel
         }
     }
 
-    private void ValidateGeneralReplaceContextRefresh(string icId)
+    private IReadOnlyList<AuthoringMappingState> CreateGeneralReplaceAuthoringStates()
     {
-        _preparedGeneralReplaceAdmissionIc = null;
-        _preparedGeneralReplaceAdmission = null;
-        IReadOnlyList<AuthoringMappingState> states =
-        [
+        return [
             .. GeneralReplaceMappings
                 .Where(mapping => mapping.HasSource)
                 .Select(mapping => GeneralAuthoringMappingUseCase.CreateGeneralReplaceAuthoringState(
@@ -141,6 +131,13 @@ internal sealed partial class ReplacePresentationViewModel
                     mapping.Length,
                     mapping.UsesFileSource ? mapping.AcceptedFileStamp : null)),
         ];
+    }
+
+    private void ValidateGeneralReplaceContextRefresh(string icId)
+    {
+        _preparedGeneralReplaceAdmissionIc = null;
+        _preparedGeneralReplaceAdmission = null;
+        IReadOnlyList<AuthoringMappingState> states = CreateGeneralReplaceAuthoringStates();
         long? inspectedCapacity = _stateBindings.GetInspectedFileLength(ReplaceBaseSlot);
         if (states.Count == 0 ||
             inspectedCapacity is not > 0 ||
@@ -154,9 +151,7 @@ internal sealed partial class ReplacePresentationViewModel
 
         GeneralAuthoringAdmissionResult? admission =
             _compositionServices.GeneralAuthoring.GetReplaceAdmission(
-            icId,
-            inspectedCapacity.Value,
-            draft!);
+                icId, inspectedCapacity.Value, draft);
         _preparedGeneralReplaceAdmissionIc = icId;
         _preparedGeneralReplaceAdmission = admission;
     }
@@ -203,6 +198,7 @@ internal sealed partial class ReplacePresentationViewModel
                 {
                     _generalReplaceAdmission = prepared.Admission ?? _generalReplaceAdmission;
                     _generalReplaceActionReadiness = prepared.Readiness;
+                    _generalReplacePreparationFailure = prepared.Succeeded || prepared.Admission is { IsAdmitted: false } ? null : prepared;
                     _generalReplaceDiagnosticPreviewReport = prepared.DiagnosticPreviewReport;
                     ApplyGeneralReplaceAuthoringIssues(
                         _generalReplaceAdmission?.Issues.SelectMany(static issue =>
@@ -286,10 +282,10 @@ internal sealed partial class ReplacePresentationViewModel
             _isApplyingGeneralReplacePreparation = false;
         }
 
-        _generalReplaceAuthoringStates = [];
         _generalReplaceDraft = null;
         _generalReplaceAdmission = null;
         _generalReplaceActionReadiness = null;
+        _generalReplacePreparationFailure = null;
         _generalReplaceDiagnosticPreviewReport = null;
         InspectionLifecycles[GeneralReplaceMode].Invalidate();
     }
