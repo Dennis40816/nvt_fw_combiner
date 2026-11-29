@@ -25,14 +25,15 @@ internal sealed partial class MergePresentationViewModel
         {
             if (AbMergeSlotsByAddressSpace.TryGetValue(input.AddressSpaceId, out FirmwareSlotViewModel? slot))
             {
-                slot.ApplyDisplayText(
-                    ShellTextResources.GetAbSlotTitle(input.Role),
-                    Text.GetAbSlotDescription(input),
-                    Text.RequiredLabel,
-                    Text.OptionalLabel,
-                    Text.NoBinSelectedLabel);
+                ApplyAbSlotText(slot, input);
             }
         }
     }
 
+    private void ApplyAbSlotText(FirmwareSlotViewModel slot, CompiledAuthoringInputBinding input)
+    {
+        slot.ApplyDisplayText(ShellTextResources.GetAbSlotTitle(input.Role), Text.GetAbSlotDescription(input),
+            Text.RequiredLabel, Text.OptionalLabel, Text.NoBinSelectedLabel);
+        slot.ApplyExperienceText(Text);
+    }
 }

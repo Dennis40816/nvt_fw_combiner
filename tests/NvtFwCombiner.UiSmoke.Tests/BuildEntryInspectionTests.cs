@@ -1,8 +1,10 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -292,7 +294,16 @@ public sealed class BuildEntryInspectionTests(ShellViewModelTestHostFixture fixt
             source.PropertyChanged += OnChanged;
             try
             {
-                Button build = Assert.IsType<Button>(window.FindControl<Control>(buttonName));
+                // Materialize the workspace template without starting another window startup/inspection cycle.
+                if (buttonName == "MergeBuildButton")
+                {
+                    window.FindControl<ContentControl>("MergePageHost")!.Content = viewModel.Merge;
+                }
+                window.ApplyTemplate();
+                window.Measure(new Size(1280, 800));
+                window.Arrange(new Rect(0, 0, 1280, 800));
+                Button build = Assert.Single(window.GetVisualDescendants().OfType<Button>(),
+                    control => control.Name == buttonName);
                 build.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 if (predicate())
                 {

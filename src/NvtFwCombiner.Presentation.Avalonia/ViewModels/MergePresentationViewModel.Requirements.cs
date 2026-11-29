@@ -182,12 +182,7 @@ internal sealed partial class MergePresentationViewModel
                 _abMergeSlotsByAddressSpace.Add(input.AddressSpaceId, slot);
             }
 
-            slot.ApplyDisplayText(
-                ShellTextResources.GetAbSlotTitle(input.Role),
-                Text.GetAbSlotDescription(input),
-                Text.RequiredLabel,
-                Text.OptionalLabel,
-                Text.NoBinSelectedLabel);
+            ApplyAbSlotText(slot, input);
             _abMergeAddressSpaceBySlotId[input.SlotId] = input.AddressSpaceId;
             MergeSlots.Add(slot);
         }

@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -153,7 +154,9 @@ public sealed class CapabilityDisclosureTests
             shell.ShowMergeCommand.Execute(null);
             shell.WorkflowSession.SelectedIc = "NT51928";
             if (chinese) { shell.SelectedLanguage = "Traditional Chinese"; }
-            TextBlock merge = Assert.IsType<TextBlock>(window.FindControl<Control>("MergeOutputVerificationNotice"));
+            window.UpdateLayout();
+            TextBlock merge = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
+                control => control.Name == "MergeOutputVerificationNotice");
             Assert.True(merge.IsVisible);
             Assert.Equal(VerificationText.OutputSentence(shell.Text), merge.Text);
             shell.ShowReplaceCommand.Execute(null);

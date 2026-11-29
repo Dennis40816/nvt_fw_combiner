@@ -251,7 +251,8 @@ public sealed partial class XamlControlStyleContractTests
 
         foreach ((string path, int fields, int groups, int columns) in new[]
                  {
-                     ("MainWindow.axaml", 3, 0, 2),
+                     ("MainWindow.axaml", 2, 0, 1),
+                     ("Views/MergeWorkspace.axaml", 1, 0, 1),
                      ("Resources/MainWindowWorkflowTemplates.axaml", 8, 5, 0),
                      ("Resources/MainWindowSharedTemplates.axaml", 0, 0, 0),
                  })
@@ -276,10 +277,11 @@ public sealed partial class XamlControlStyleContractTests
             XElement[] workspaceCallers = [.. document.Descendants().Where(element =>
                 (string?)element.Attribute("ColumnSpacing") == "{DynamicResource NfcWorkspaceColumnSpacing}")];
             Assert.Equal(columns, workspaceCallers.Length);
-            Assert.All(workspaceCallers.Where(static element => (string?)element.Attribute("Classes") != "mergeLayout"), static element =>
+            Assert.All(workspaceCallers, element =>
             {
                 Assert.Equal("Grid", element.Name.LocalName);
-                Assert.Equal("1.15*,430", (string?)element.Attribute("ColumnDefinitions"));
+                Assert.Equal(path == "Views/MergeWorkspace.axaml" ? "*,360" : "1.15*,430",
+                    (string?)element.Attribute("ColumnDefinitions"));
             });
         }
 
@@ -376,7 +378,7 @@ public sealed partial class XamlControlStyleContractTests
             "DragDrop.AllowDrop=\"{Binding CanSelectFile}\"",
             ReadPresentationFile("Views/FirmwareSlotCard.axaml"),
             StringComparison.Ordinal);
-        var shell = XDocument.Parse(ReadPresentationFile("MainWindow.axaml"));
+        var shell = XDocument.Parse(ReadPresentationFile("Views/MergeWorkspace.axaml"));
         XElement mergeBlocker = Assert.Single(shell.Descendants(), element =>
             element.Name.LocalName == "Border" &&
             (string?)element.Attribute("IsVisible") == "{Binding HasMergeBuildBlocker}");
