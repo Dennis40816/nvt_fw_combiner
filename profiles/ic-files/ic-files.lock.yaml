@@ -108,7 +108,7 @@
   uses: ["parts/nt51927.dp-code.yaml", "parts/nt51927.tp-code.yaml", "parts/nt51928.facts.yaml", "rules/ctrlram-replace.nt51928.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "ic/nt51929.yaml"
-  sha256: "e5eebb0a00f5e1a5492c916fc2a35f0ebba126a532a88034c81adf00ec264993"
+  sha256: "0dbd001e7cb617e3c60392c1526c0614aa641e5ce4e15deb9c3d14d11fed30df"
   uses: ["parts/nt51929.facts.yaml", "rules/ab-merge.nt51929.yaml", "rules/ab-replace.nt51929.yaml", "rules/ctrlram-replace.nt51929.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "ic/nt51950.yaml"
@@ -116,7 +116,7 @@
   uses: ["definitions/field-version-info-dp-tp.yaml", "parts/nt51950.facts.yaml", "rules/ab-merge.nt51950.yaml", "rules/ab-replace.nt51950-and-nt51951.yaml", "rules/ctrlram-replace.nt51950.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "ic/nt51951.yaml"
-  sha256: "bb5185fb21f930731145de52c1dfc2229b555b94e81268fcd5b834fa5bc7d021"
+  sha256: "642f719b33b547dfa05b0e02316f50b75994d890f9938cd71c40aa7650dbb9f9"
   uses: ["definitions/field-version-info-dp-tp.yaml", "parts/nt51951.facts.yaml", "rules/ab-merge.nt51951.yaml", "rules/ab-replace.nt51950-and-nt51951.yaml", "rules/ctrlram-replace.nt51951.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51917.facts.yaml"
@@ -152,7 +152,7 @@
   uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51928-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/nt51927-type927-tp-flash-header.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51929.facts.yaml"
-  sha256: "7f203701a659d548bdcfc01b812ce4981c30d451cd9e331d3e310278f500f441"
+  sha256: "a169b424715b65324b294383e13153c3ce53a9c076eba1383ccf4803978320cb"
   uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51929-fwconfig-envelope.yaml", "definitions/field-common-fw-version-from-nt51932-fwconfig-backup-envelope.yaml", "definitions/field-version-info-dp-tp.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/tp-svn.yaml", "definitions/type-ab-tp-flash-header.yaml", "tools/integrity-methods.yaml"]
 -
   path: "parts/nt51950.facts.yaml"
@@ -160,7 +160,7 @@
   uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51950-fwconfig-backup-envelope.yaml", "definitions/field-nt51950-partial-family-ab-event-buffer.yaml", "definitions/field-version-info-dp-tp.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51951.facts.yaml"
-  sha256: "3df958f0faaf9ffa0ba160a146926196ac3e4f79b508c97f8f4b0b864b90aea6"
+  sha256: "2f27699ce1eb5b1fd7147f8ffeb7f574b33a2655ec057d04fc854a0585dab4dd"
   uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51951-fwconfig-backup-envelope.yaml", "definitions/field-nt51950-partial-family-ab-event-buffer.yaml", "definitions/field-version-info-dp-tp.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "rules/ab-merge.nt51929.yaml"
@@ -236,5 +236,5 @@
   uses: []
 -
   path: "tools/legacy-combiner.yaml"
-  sha256: "049de9100240af77e72b849daeefa7c3d4eafa798d24733818a5275877b9d9c3"
+  sha256: "75b8ebc622154b2e48f745fd0f60c1eb0d898f42cda6f661b5cc36a75487ebbe"
   uses: []

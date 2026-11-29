@@ -864,6 +864,10 @@ layouts:
     include:
       -
         file: "parts/nt51929.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
+      -
+        file: "parts/nt51929.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
         input-refs: ["tp-input", "dp-input", "dp-ab-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
@@ -2336,6 +2340,10 @@ layouts:
     include:
       -
         file: "parts/nt51929.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
+      -
+        file: "parts/nt51929.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
         input-refs: ["tp-input", "dp-input", "dp-ab-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
@@ -2402,6 +2410,10 @@ layouts:
         run: "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count4"
     extents: []
     include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
       -
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
@@ -2474,6 +2486,10 @@ layouts:
         run: "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count5"
     extents: []
     include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
       -
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
@@ -2550,6 +2566,10 @@ layouts:
         run: "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count6"
     extents: []
     include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
       -
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
@@ -2630,6 +2650,10 @@ layouts:
         run: "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count7"
     extents: []
     include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
       -
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
@@ -2750,6 +2774,10 @@ layouts:
         run: "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count8"
     extents: []
     include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
       -
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
@@ -3088,6 +3116,10 @@ layouts:
       rule: "nt51932-ctrlram-replace-fw200-cascade@nt51932-ctrlram-fw200-cascade-full-flash"
       run: "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2"
     include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
       -
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
@@ -3831,6 +3863,10 @@ layouts:
     include:
       -
         file: "parts/nt51929.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
+      -
+        file: "parts/nt51929.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
         input-refs: ["tp-input", "dp-input", "dp-ab-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
@@ -3886,6 +3922,10 @@ layouts:
       rule: "nt51932-ctrlram-replace-fw200-cascade@nt51932-ctrlram-fw200-cascade-full-flash"
       run: "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count4"
     include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
       -
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
@@ -3945,6 +3985,10 @@ layouts:
     include:
       -
         file: "parts/nt51929.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
+      -
+        file: "parts/nt51929.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
         input-refs: ["tp-input", "dp-input", "dp-ab-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
@@ -4000,6 +4044,10 @@ layouts:
       rule: "nt51932-ctrlram-replace-fw200-cascade@nt51932-ctrlram-fw200-cascade-full-flash"
       run: "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count6"
     include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
       -
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
@@ -4059,6 +4107,10 @@ layouts:
     include:
       -
         file: "parts/nt51929.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
+      -
+        file: "parts/nt51929.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
         input-refs: ["tp-input", "dp-input", "dp-ab-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
@@ -4114,6 +4166,10 @@ layouts:
       rule: "nt51932-ctrlram-replace-fw200-cascade@nt51932-ctrlram-fw200-cascade-full-flash"
       run: "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count8"
     include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
       -
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"

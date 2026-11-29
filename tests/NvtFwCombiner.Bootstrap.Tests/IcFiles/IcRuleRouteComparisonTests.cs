@@ -14,7 +14,7 @@ using NvtFwCombiner.Profiles.V2;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Accounts for every canonical route while comparing the two compiled plan contracts.</summary>
-public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
+public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output)
 {
     /// <summary>Verifies every canonical route is accounted for and at least one CtrlRAM route is compared.</summary>
     [Fact]
@@ -88,7 +88,8 @@ public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
         IcRuleInventoryRoute route, IcRuleInventorySelection inventorySelection)
     {
         if (!route.Workflow.StartsWith("standard-merge", StringComparison.Ordinal) &&
-            !route.Workflow.StartsWith("ctrlram-replace", StringComparison.Ordinal))
+            !route.Workflow.StartsWith("ctrlram-replace", StringComparison.Ordinal) &&
+            !route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal))
         {
             return new IcRuleRouteComparisonResult("BLOCKED", false,
                 $"{route.Workflow} compiler family is outside the current typed IC-rule compiler.");
@@ -118,6 +119,11 @@ public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
         if (route.Workflow.StartsWith("ctrlram-replace", StringComparison.Ordinal))
         {
             return CompareCtrlRam(catalog, identity, route, rule);
+        }
+
+        if (route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal))
+        {
+            return CompareAbMerge(catalog, identity, rule);
         }
 
         CompiledComposition existing;
@@ -161,7 +167,7 @@ public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
         if (!rule.Layout.Banks.IsEmpty)
         {
             return new IcRuleRouteComparisonResult("BLOCKED", false,
-                "bank processing and address rebases are outside the current typed IC-rule compiler");
+                "bank-processing requires captured reference bytes, exact trusted bank-local parents and V2 normalization/finalization admission; this fixture supplies lengths only");
         }
 
         IcStep[] integritySteps = [.. rule.Plan.Pre.Concat(rule.Plan.Steps).Concat(rule.Plan.Post)
@@ -172,12 +178,6 @@ public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
         {
             return new IcRuleRouteComparisonResult("BLOCKED", false,
                 "processor step or typed invocation is not unique");
-        }
-
-        if (declaration.Placement is not null)
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false,
-                "placed-write is not supported by the current typed IC-rule compiler");
         }
 
         if (declaration.Commands.Any(static command =>
@@ -242,6 +242,8 @@ public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
         int count = rule.Facts.TryGetValue("ic-count", out IcFactValue? countFact)
             ? checked((int)IcRuleSelector.ParseInteger(countFact)) : definition.Selector.MinimumCount;
         LegacyCombinerPostbuildCommandPlan command = profile.ResolvePlan(definition.Selector, count);
+        V2RuntimeReferenceReplacePostbuildPolicy? placement =
+            IcRuleRouteComparisonFixture.CreatePlacementPolicy(declaration, profile, count);
         if (command.Commands.SelectMany(static item => item.Blocks).Any(static block =>
             block.SourceKind != LegacyCombinerBlockSourceKind.FirmwareImage && block.StagedArtifactId is null))
         {
@@ -263,6 +265,7 @@ public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
                 TopologySelectionSource.Requested, "ic-number"),
             [new FirmwareArtifactPayload("reference-base", reference)],
             new V2RuntimeReferenceReplaceCompileRequest(bindings, [mapping],
+                postbuildPolicy: placement,
                 postbuildWriteRangeSections: writeSections,
                 processorProtocolPlan: command.ProtocolPlan));
         if (old.CompiledComposition is null)
@@ -289,7 +292,7 @@ public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
         ImmutableArray<PlanDifference> toolDifferences = CompareToolCommandFacts(
             rule.Layout, declaration, command.Commands, profile.ProcessorId);
         IcResolvedProcessor resolution = new(oldProcessor.ProcessorId, oldProcessor.ToolBindingId,
-            command.ProtocolPlan, processorOperations[0].OverlapPolicy)
+            command.ProtocolPlan, processorOperations[0].OverlapPolicy, placement)
         {
             WriteSections = [.. oldProcessor.AllowedWriteRangeSections],
             Assertions = [.. oldProcessor.OutputAssertions],
@@ -448,13 +451,13 @@ public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
             {
                 LegacyCombinerBlockArgument block = command.Blocks[blockIndex];
                 string blockPath = $"{path}.blocks[{blockIndex}]";
-                expected.Add(new NeutralValue(blockPath + ".id", block.BlockId));
                 expected.Add(new NeutralValue(blockPath + ".sourceSpace", block.SourceKind ==
                     LegacyCombinerBlockSourceKind.FirmwareImage
                     ? CompositionAddressSpaceIds.OutputImage
                     : block.StagedArtifactId ?? throw new InvalidDataException(
                         "Nonfirmware block lacks a declared staged artifact ID.")));
                 expected.Add(new NeutralValue(blockPath + ".sourceOffset", block.SourceOffset.ToString(CultureInfo.InvariantCulture)));
+                expected.Add(new NeutralValue(blockPath + ".sourceLength", block.FirmwareRange.Length.ToString(CultureInfo.InvariantCulture)));
                 expected.Add(new NeutralValue(blockPath + ".targetSpace", CompositionAddressSpaceIds.OutputImage));
                 expected.Add(new NeutralValue(blockPath + ".target", block.FirmwareRange.ToString()));
             }
@@ -473,10 +476,11 @@ public sealed class IcRuleRouteComparisonTests(ITestOutputHelper output)
             {
                 IcStep block = command.Blocks[blockIndex];
                 string blockPath = $"{path}.blocks[{blockIndex}]";
-                actual.Add(new NeutralValue(blockPath + ".id", block.Id));
                 actual.Add(new NeutralValue(blockPath + ".sourceSpace", block.From!.Space));
                 actual.Add(new NeutralValue(blockPath + ".sourceOffset",
                     IcRuleRanges.Resolve(layout, block.From!).Range.Start.ToString(CultureInfo.InvariantCulture)));
+                actual.Add(new NeutralValue(blockPath + ".sourceLength",
+                    IcRuleRanges.Resolve(layout, block.From!).Range.Length.ToString(CultureInfo.InvariantCulture)));
                 actual.Add(new NeutralValue(blockPath + ".targetSpace", block.To!.Space));
                 actual.Add(new NeutralValue(blockPath + ".target", IcRuleRanges.Resolve(layout, block.To!).Range.ToString()));
             }

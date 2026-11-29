@@ -2435,3 +2435,16 @@ fact-sets:
         covers: "unknown"
         algorithm: "unknown"
         reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."
+  -
+    id: "shared-regions-postbuild-nf-ctrlram"
+    regions:
+      -
+        id: "postbuild-nf-ctrlram-bytes"
+        space: "postbuild-nf-ctrlram"
+        start: "0x0"
+        end: "0x1F90"
+        origin: "operation"
+    fields: []
+    inputs: []
+    integrity: []
+    checks: []

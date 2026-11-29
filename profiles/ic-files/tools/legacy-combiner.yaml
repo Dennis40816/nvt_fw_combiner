@@ -8459,6 +8459,16 @@ invocations:
               region: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -9345,6 +9355,16 @@ invocations:
             to:
               space: "output-image"
               region: "slice-invocation-nt51951-fw1x-cascade-combiner-commands-nt51951-cascade-merge-crc-blocks-vn-to-output-image"
+          -
+            kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
           -
             kind: "copy"
             id: "header-copy"
@@ -13472,6 +13492,16 @@ invocations:
               region: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-vn-to-output-image"
           -
             kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
+          -
+            kind: "copy"
             id: "header-copy"
             overlap: "replace-existing"
             from:
@@ -13735,6 +13765,16 @@ invocations:
             to:
               space: "output-image"
               region: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-vn-to-output-image"
+          -
+            kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
           -
             kind: "copy"
             id: "header-copy"
@@ -14036,6 +14076,16 @@ invocations:
             to:
               space: "output-image"
               region: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-vn-to-output-image"
+          -
+            kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
           -
             kind: "copy"
             id: "header-copy"
@@ -14373,6 +14423,16 @@ invocations:
             to:
               space: "output-image"
               region: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-vn-to-output-image"
+          -
+            kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
           -
             kind: "copy"
             id: "header-copy"
@@ -14746,6 +14806,16 @@ invocations:
             to:
               space: "output-image"
               region: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-vn-to-output-image"
+          -
+            kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
           -
             kind: "copy"
             id: "header-copy"
@@ -15155,6 +15225,16 @@ invocations:
             to:
               space: "output-image"
               region: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-vn-to-output-image"
+          -
+            kind: "copy"
+            id: "nf"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-nf-ctrlram"
+              region: "postbuild-nf-ctrlram-bytes"
+            to:
+              space: "output-image"
+              region: "nf-ctrlram"
           -
             kind: "copy"
             id: "header-copy"

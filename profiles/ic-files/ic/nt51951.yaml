@@ -620,6 +620,10 @@ layouts:
     include:
       -
         file: "parts/nt51951.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
+      -
+        file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
         input-refs: ["dp-input", "tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
         integrity-refs: ["header-crc", "vendor-footer"]
@@ -663,6 +667,10 @@ layouts:
     integrity: []
     extents: []
     include:
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
@@ -1142,6 +1150,10 @@ layouts:
       rule: "nt51951-ctrlram-replace-fw1x-cascade@nt51951-ctrlram-fw1x-cascade-full-flash"
       run: "nt51951-fw1x-cascade-combiner-for-nt51951-ctrlram-fw1x-cascade-tp-work"
     include:
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "shared-regions-postbuild-nf-ctrlram"
+        region-refs: ["postbuild-nf-ctrlram-bytes"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"

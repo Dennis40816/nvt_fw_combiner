@@ -42,21 +42,7 @@ internal static partial class IcRuleCompiler
     {
         try
         {
-            if (selection.Plan.Kind is not (ExperienceIds.CtrlRamReplace or ExperienceIds.StandardMerge))
-            {
-                return Failure(selection, IcFileErrorCode.UnsupportedPlan, selection.Plan.Kind);
-            }
-
-            // Bank lowering and its address rebases remain with the next rule family.
-            if (!selection.Layout.Banks.IsEmpty)
-            {
-                return Failure(selection, IcFileErrorCode.UnsupportedPlan, "bank-processing");
-            }
-
-            if (!selection.Layout.RegionIssues.IsEmpty)
-            {
-                return new IcFileResult<IcCompiledRulePlan>.Failure(selection.Layout.RegionIssues[0]);
-            }
+            AdmitBankLayout(selection);
 
             Compilation state = new(catalog, selection, request);
             state.Initialize();

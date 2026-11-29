@@ -8,7 +8,7 @@ using NvtFwCombiner.Profiles.IcFiles;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Positive and negative controls for the facts both typed tool declarations can express.</summary>
-public sealed class IcRuleToolCommandComparisonTests
+public sealed partial class IcRuleToolCommandComparisonTests
 {
     /// <summary>Verifies equivalent command facts compare equal without inferring artifact order from staged file bindings.</summary>
     [Fact]
@@ -80,12 +80,13 @@ public sealed class IcRuleToolCommandComparisonTests
     }
 
     private static IcExternalInvocation Declaration(
-        string mode, string sourceSpace = "artifact-a", string targetSpace = CompositionAddressSpaceIds.OutputImage)
+        string mode, string sourceSpace = "artifact-a", string targetSpace = CompositionAddressSpaceIds.OutputImage,
+        string blockId = "block", long sourceOffset = 0, long sourceLength = 2, long targetStart = 10, long targetLength = 2)
     {
         SourceMark mark = new(1, 1);
-        IcEndpoint from = new IcEndpoint.Absolute(sourceSpace, new ByteRange(0, 2), mark);
-        IcEndpoint to = new IcEndpoint.Absolute(targetSpace, new ByteRange(10, 2), mark);
-        IcStep block = new(IcStepKind.Copy, "block", new IcWhen([]), OverlapPolicy.ReplaceExisting, mark)
+        IcEndpoint from = new IcEndpoint.Absolute(sourceSpace, new ByteRange(sourceOffset, sourceLength), mark);
+        IcEndpoint to = new IcEndpoint.Absolute(targetSpace, new ByteRange(targetStart, targetLength), mark);
+        IcStep block = new(IcStepKind.Copy, blockId, new IcWhen([]), OverlapPolicy.ReplaceExisting, mark)
         {
             From = from,
             To = to,
@@ -95,9 +96,9 @@ public sealed class IcRuleToolCommandComparisonTests
             to, [to], [to], [], [command], [], null, new IcToolMetadata(null, null, null));
     }
 
-    private static LegacyCombinerPostbuildCommand LegacyCommand(string mode)
+    private static LegacyCombinerPostbuildCommand LegacyCommand(string mode, string blockId = "block")
     {
-        LegacyCombinerBlockArgument block = new("block", LegacyCombinerBlockSourceKind.StagedFile,
+        LegacyCombinerBlockArgument block = new(blockId, LegacyCombinerBlockSourceKind.StagedFile,
             "staged.bin", 0, new ByteRange(10, 2), stagedArtifactId: "artifact-a");
         return new LegacyCombinerPostbuildCommand("command", LegacyCombinerCommandFamily.NormalMode,
             mode, null, [block]);

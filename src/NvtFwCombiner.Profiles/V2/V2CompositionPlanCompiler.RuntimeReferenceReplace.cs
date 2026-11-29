@@ -160,36 +160,9 @@ internal static partial class V2CompositionPlanCompiler
         IReadOnlyList<CompiledValidationRequirement> placementValidations =
             request.PostbuildPolicy is { } placement
                 ?
-                [
-                    CompiledValidationRequirements.FirmwareConfigBackupPlacementAuthority(
-                        "verify-nvt-fwconfig-backup-authority",
-                        placement.InvalidPlacementIssueCode,
-                        placement.InactiveMutationIssueCode,
-                        referenceBinding.BindingId,
-                        placement.ResolvedProcessorAuthority,
-                        placement.FirmwareConfigBackupLength),
-                    CompiledValidationRequirements.FirmwareConfigBackupExpectedAddress(
-                        "verify-nvt-fwconfig-backup-expected-address",
-                        placement.UnexpectedPlacementIssueCode,
-                        placement.ExpectedFirmwareConfigBackupStart),
-                ]
+                CreateRulePlacementValidations(placement, referenceBinding.BindingId)
                 : [];
-        IReadOnlyList<CompiledValidationRequirement> inputValidations =
-            request.PostbuildPolicy is
-            {
-                SourceAddressSpaceId: { } sourceAddressSpaceId,
-                UniformSourceIssueCode: { } uniformSourceIssueCode,
-            } sourcePolicy
-                ?
-                [
-                    CompiledValidationRequirements.RejectUniformInputRanges(
-                        "verify-dynamic-diffdlm-active-source-records",
-                        CompiledValidationSeverity.Error,
-                        uniformSourceIssueCode,
-                        sourceAddressSpaceId,
-                        sourcePolicy.RequiredNonuniformSourceRanges),
-                ]
-                : [];
+        IReadOnlyList<CompiledValidationRequirement> inputValidations = CreateRulePostbuildSourceValidations(request.PostbuildPolicy);
         string[] processorWriteViewIds = shape.ProcessorOperation is null
             ? []
             :
