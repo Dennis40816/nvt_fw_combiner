@@ -119,8 +119,6 @@ internal sealed partial class ShellTextResources
 
     public string ModeSettingsLabel => SelectLanguage("Mode settings", "模式設定");
 
-    public string CtrlRamViewBankLabel => SelectLanguage("View bank B", "檢視 B Bank");
-
     public string FormatCtrlRamBankView(bool bankB, bool selected)
     {
         string status = selected ? SelectLanguage("Will replace", "將取代") : SelectLanguage("Preserved", "保留");
