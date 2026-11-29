@@ -54,10 +54,7 @@ internal static class ReplaceRegionGroupBuilder
                 return new MemoryCoverageGroupViewModel(
                     text.GetReplaceRegionGroupTitle(group.Key),
                     groupItems,
-                    group.Key != ReplaceRegionGroup.Base && groupItems.Any(static item =>
-                        item.IsSelectedForWrite || item.HasAttentionDiagnostic),
-                    group.Key,
-                    text);
+                    group.Key);
             });
     }
 

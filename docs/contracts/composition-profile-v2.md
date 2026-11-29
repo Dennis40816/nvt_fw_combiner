@@ -129,8 +129,11 @@ profiles omit `icNumberInputMode`; `Replace` profiles must declare exactly one o
 `single-selector`, `cascade-selector`, or `numeric-selector`. This is profile execution authority,
 not an experience, UI, or member-id inference. The
 `V2PlanCompiled` eligibility remains non-executable except for the closed request-scoped candidate
-contexts in ADR 0019 and ADR 0020. The separate `V2RuntimeExecutable` eligibility is minted only by
-the Profiles compiler for the closed blank-output Merge, structural reference-clone Replace, or structurally
+contexts in ADR 0019 and ADR 0020. Under ADR 0020, `InputInspectionOnly` restricts a checked CtrlRAM
+plan to input inspection when unreadable selected replacements use profile-declared `RequiredLength`
+and no other validation issue exists; it is fingerprint-bound, forbids execution and naming admission,
+and requires a new compilation with real lengths after repair. The separate `V2RuntimeExecutable`
+eligibility is minted only by the Profiles compiler for the closed blank-output Merge, structural reference-clone Replace, or structurally
 safe runtime-reference Replace subset when
 promotion is exactly `supported`, blockers are empty, every input space is immutable with its closed
 singleton or per-binding instance policy, and output naming is one of: a token-free legacy-schema

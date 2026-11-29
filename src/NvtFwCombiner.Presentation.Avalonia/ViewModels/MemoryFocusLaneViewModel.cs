@@ -29,26 +29,6 @@ internal sealed class MemoryFocusLaneViewModel
     // Preserved Base/Other context is not an IC endpoint; keep its existing neutral anchor.
     public string PositionLabel => DisplayGroup is ReplaceRegionGroup.Base or ReplaceRegionGroup.Other ? "•" : Title;
 
-    public static IReadOnlyList<MemoryFocusPositionViewModel> CreatePositions(
-        IEnumerable<MemoryFocusLaneViewModel> lanes, long capacity, long viewportStart = 0)
-    {
-        var parts = new List<MemoryFocusPositionViewModel>();
-        long cursor = viewportStart;
-        long endExclusive = checked(viewportStart + capacity);
-        foreach (MemoryFocusLaneViewModel lane in lanes.OrderBy(static lane => lane.Start))
-        {
-            if (lane.Start < cursor || lane.EndExclusive > endExclusive)
-            {
-                throw new ArgumentException("Focus lanes must be ordered inside their viewport.", nameof(lanes));
-            }
-            if (lane.Start > cursor) { parts.Add(new(lane.Start - cursor, string.Empty)); }
-            parts.Add(new(lane.EndExclusive - lane.Start, lane.PositionLabel, lane));
-            cursor = lane.EndExclusive;
-        }
-        if (endExclusive > cursor) { parts.Add(new(endExclusive - cursor, string.Empty)); }
-        return parts;
-    }
-
     public static IReadOnlyList<MemoryFocusLaneViewModel> Create(
         IEnumerable<MemoryCoverageLogicalItemViewModel> items, ShellTextResources text, bool isSingleIc = false)
     {
@@ -69,9 +49,4 @@ internal sealed class MemoryFocusLaneViewModel
         }
         return [.. runs.Select(run => new MemoryFocusLaneViewModel(run, text, isSingleIc))];
     }
-}
-
-internal sealed record MemoryFocusPositionViewModel(double BarWidth, string Label, MemoryFocusLaneViewModel? Lane = null)
-{
-    public bool IsTarget => Label.Length > 0;
 }

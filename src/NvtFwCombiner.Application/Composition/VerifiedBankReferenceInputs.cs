@@ -14,14 +14,26 @@ internal static class VerifiedBankReferenceInputs
             : new InputDiagnosticEvidence(evidence.AddressSpaceId,
                 evidence.ActualLength.HasValue ? referenceLength : null,
                 evidence.RequiredEndExclusive is { } end ? checked(bank.OutputRange.Start + end) : null,
-                evidence.SourceRange is { } range ? new ByteRange(checked(bank.OutputRange.Start + range.Start), range.Length) : null,
+                ProjectSourceRange(bank, evidence.AddressSpaceId, evidence.SourceRange),
                 evidence.RepeatedByte);
+    }
+
+    internal static ByteRange? ProjectSourceRange(CompiledReferenceBank bank, string addressSpaceId, ByteRange? range)
+    {
+        return addressSpaceId == bank.LocalComposition.Plan.OutputInitialization.ReferenceSpaceId && range is { } source
+            ? new ByteRange(checked(bank.OutputRange.Start + source.Start), source.Length)
+            : range;
     }
 
     internal static CompositionIssue? ProjectIssue(CompiledReferenceBank bank, CompositionIssue? issue)
     {
         return issue is null ? null : new CompositionIssue(issue.Code, $"{bank.BankId}: {issue.Message}",
-            $"{bank.BankId}/{issue.OperationId}", issue.Severity);
+            ProjectOperationId(bank, issue.OperationId), issue.Severity);
+    }
+
+    internal static string ProjectOperationId(CompiledReferenceBank bank, string? operationId)
+    {
+        return $"{bank.BankId}/{operationId}";
     }
 
     internal static void Add(CompiledComposition compilation, Dictionary<string, byte[]> inputs, List<CompositionIssue> issues)

@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 
@@ -104,8 +105,22 @@ public sealed record OutputNamingTokenSummary(
 public sealed class CompositionOutputNamePreview(
     string fileName,
     OutputNamingSummary? outputNaming,
-    IReadOnlyList<CompositionIssue> issues)
+    IReadOnlyList<CompositionIssue> issues,
+    IReadOnlyList<CompositionOutputNameIssueCause>? issueCauses = null)
 {
+    internal CompositionOutputNamePreview(
+        OutputNameResolution resolution,
+        IReadOnlyList<CompositionIssue> inputIssues,
+        IReadOnlyList<CompositionOutputNameIssueCause> inputCauses)
+        : this(resolution.FileName, resolution.Summary,
+            [.. inputIssues, .. resolution.Issues],
+            [
+                .. resolution.IssueCauses ?? [],
+                .. inputCauses,
+            ])
+    {
+    }
+
     /// <summary>Automatic filename when the accepted input snapshots were readable; otherwise the request fallback.</summary>
     public string FileName { get; } = CompositionSummaryValue.NotBlank(fileName, nameof(fileName));
 
@@ -117,7 +132,21 @@ public sealed class CompositionOutputNamePreview(
         issues,
         nameof(issues));
 
+    /// <summary>Typed causes published by the renderer or input owner; text is never a correlation key.</summary>
+    public IReadOnlyList<CompositionOutputNameIssueCause> IssueCauses { get; } =
+        CopyIssueCauses(issueCauses ?? [], issues);
+
     /// <summary>Whether no blocking input-admission diagnostic prevented an automatic name.</summary>
     public bool CanUseAutomaticName => !Issues.Any(static issue =>
         string.Equals(issue.Severity, CompositionIssueSeverity.Error, StringComparison.Ordinal));
+
+    private static ReadOnlyCollection<CompositionOutputNameIssueCause> CopyIssueCauses(
+        IReadOnlyList<CompositionOutputNameIssueCause> causes,
+        IReadOnlyList<CompositionIssue> issues)
+    {
+        return causes.Any(cause => cause is null || !issues.Contains(cause.Issue)) ||
+            causes.Select(static cause => cause.Issue).Distinct(ReferenceEqualityComparer.Instance).Count() != causes.Count
+            ? throw new ArgumentException("Naming causes must reference distinct issues from this exact preview.", nameof(causes))
+            : Array.AsReadOnly([.. causes]);
+    }
 }

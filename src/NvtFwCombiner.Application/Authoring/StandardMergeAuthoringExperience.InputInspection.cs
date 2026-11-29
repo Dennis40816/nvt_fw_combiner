@@ -1,10 +1,22 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Authoring;
 
 internal sealed partial class StandardMergeAuthoringExperience
 {
+    internal static AuthoringInputSlotStatus RetainStandardTpSvn(
+        ResolvedCapability capability, AuthoringInputSlotStatus status, ReadOnlyMemory<byte>? capturedBytes)
+    {
+        return status.AddressSpaceId == CompositionAddressSpaceIds.TpInput &&
+            capturedBytes is { } capture && TpSvnMetadataProjector.Read(
+                capability.MetadataPlan, status.AddressSpaceId, capture) is { } tpSvn
+            ? status.WithTpSvnObservations([new AuthoringTpSvnObservation(null, tpSvn)])
+            : status;
+    }
+
     public FirmwareInspectionStatusBatch InspectInputSlots(
         string icId,
         IReadOnlyList<FirmwareInspectionSnapshotInput> inputs,
@@ -35,7 +47,8 @@ internal sealed partial class StandardMergeAuthoringExperience
                 .. selected.Select(input => new CompiledAuthoringSelectedInput(
                     input.StandardMergeAddressSpaceId!,
                     input.Path,
-                    readFirmwareImage(input.Path))),
+                    readFirmwareImage(input.Path) is { } image
+                        ? new ReadOnlyMemory<byte>(image) : (ReadOnlyMemory<byte>?)null)),
             ],
             exactCapability);
         return new FirmwareInspectionStatusBatch(

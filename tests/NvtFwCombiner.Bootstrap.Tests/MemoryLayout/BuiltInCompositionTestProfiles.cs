@@ -21,13 +21,14 @@ internal static class BuiltInCompositionTestProfiles
 
     /// <summary>Compiles an exact existing AB layout registration without reading firmware files.</summary>
     internal static (CompiledComposition Composition, MetadataPlanDefinition MetadataPlan) AbMerge(
-        string icId, string mapVariantSetId, long capacity, int topologyCount = 0)
+        string icId, string mapVariantSetId, long capacity, int topologyCount = 0, bool dummy = false)
     {
         BuiltInV2Registration registration = BuiltInV2RegistrationRegistry.FindAbMergeRegistration(icId, mapVariantSetId)
             ?? throw new InvalidOperationException("The requested built-in AB fixture is missing.");
         TopologySelection? topology = topologyCount == 0 ? null : new(topologyCount,
             topologyCount == 1 ? "single" : "cascade", TopologySelectionSource.Requested, "number-selector");
-        registration.TryCompile(capacity, topology, ["dp-ab-input", "tp-a-input", "tp-b-input"],
+        string[] selected = dummy ? ["tp-a-input", "tp-b-input"] : ["dp-ab-input", "tp-a-input", "tp-b-input"];
+        registration.TryCompile(capacity, topology, selected,
             out CompiledComposition? composition, out IReadOnlyList<CompositionIssue> issues);
         CompiledComposition accepted = RequireComposition(composition, issues);
         return (accepted, registration.CreateMetadataPlan(accepted));

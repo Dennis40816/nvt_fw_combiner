@@ -418,7 +418,8 @@ public sealed class AbMergeFormatRuntimeTests
         {
             ExternalProcessorEnvironmentLease lease = environment.AcquireCurrent();
             return new CompositionExternalProcessorLease(lease.Generation, lease.Processor);
-        }, environment.IsCurrent, new SystemClock(), (AbMergeAuthoringExperience)host.AbMergeAuthoring);
+        }, environment.IsCurrent, new SystemClock(), (AbMergeAuthoringExperience)host.AbMergeAuthoring,
+            new FileContentSnapshotInspector());
         Task<CompositionRunResult> running = Task.Run(async () => await executor.ExecuteAsync(request,
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
         try
@@ -483,7 +484,8 @@ public sealed class AbMergeFormatRuntimeTests
             // Fail the external processor after the shared execution admission, not the preflight gate.
             var failing = new CompositionExecutionExperience(host.Catalog, new ProtectedCompositionDestinationProvider(),
                 () => new CompositionExternalProcessorLease(environment.AcquireCurrent().Generation, new FailedFormatProcessor()),
-                environment.IsCurrent, new SystemClock(), (AbMergeAuthoringExperience)host.AbMergeAuthoring);
+                environment.IsCurrent, new SystemClock(), (AbMergeAuthoringExperience)host.AbMergeAuthoring,
+            new FileContentSnapshotInspector());
             CompositionRunResult failed = await failing.ExecuteAsync(nextRequest,
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             Assert.False(failed.Succeeded);
@@ -911,7 +913,8 @@ public sealed class AbMergeFormatRuntimeTests
             {
                 acquisitions++;
                 throw new InvalidOperationException("Rejected format must not acquire a processor.");
-            }, static _ => false, new FakeClock([]), (AbMergeAuthoringExperience)host.AbMergeAuthoring);
+            }, static _ => false, new FakeClock([]), (AbMergeAuthoringExperience)host.AbMergeAuthoring,
+            new FileContentSnapshotInspector());
             CompositionPreRunRefusalException failure = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() => executor.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new Dictionary<string, string> { ["tp-a-input"] = a, ["tp-b-input"] = b },
                     build: true, outputPath: output), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken).AsTask());

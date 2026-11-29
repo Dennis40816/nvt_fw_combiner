@@ -223,6 +223,8 @@ public sealed class AbCtrlRamRuntimeWiringTests
                     CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 path => bytes[Path.GetFileNameWithoutExtension(path)]);
         Assert.Equal(CtrlRamBaseKind.AbFlash, inspected.CtrlRamBaseInspection?.Kind);
+        using TempWorkspace workspace = TempWorkspace.Create("ab-950-osd-envelope");
+        paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new(ExperienceIds.CtrlRamReplace), "NT51950", "single", paths, bytes,
             new AbCtrlRamDraftState(selection));
@@ -254,7 +256,6 @@ public sealed class AbCtrlRamRuntimeWiringTests
         Assert.Null(tailSection.CanonicalRegion);
         Assert.Equal(new ByteRange(0, 0x40000), layout.Banks[0].Range);
         Assert.Equal(new ByteRange(0x40000, 0x40000), layout.Banks[1].Range);
-        using TempWorkspace workspace = TempWorkspace.Create("ab-950-osd-envelope");
         CompositionRunResult built = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
             BootstrapTestHost.Canonical, session, paths, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);

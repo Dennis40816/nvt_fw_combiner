@@ -98,7 +98,6 @@ public sealed partial class XamlControlStyleContractTests
     {
         string styles = ReadPresentationFile("Styles/MainWindowControlStyles.axaml");
         string mappingRow = ReadPresentationFile("Views/GeneralMappingRow.axaml");
-        string sharedTemplates = ReadPresentationFile("Resources/MainWindowSharedTemplates.axaml");
 
         _ = ExtractStyle(styles, "Border.fileDropZone");
         Assert.Contains("Classes=\"subtleSurface\"", mappingRow, StringComparison.Ordinal);
@@ -113,7 +112,6 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("AutomationProperties.Name=\"{Binding SelectBinTooltip, ElementName=Root}\"", mappingRow, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.Name=\"{Binding RemoveMappingTooltip, ElementName=Root}\"", mappingRow, StringComparison.Ordinal);
         Assert.DoesNotContain("Background=\"#F8FAFC\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"surface\"", sharedTemplates, StringComparison.Ordinal);
     }
 
     /// <summary>Ensures application resources expose the shared control style library to all views.</summary>

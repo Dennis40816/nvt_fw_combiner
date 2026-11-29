@@ -2,17 +2,10 @@ using NvtFwCombiner.Application.MemoryLayout;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
-/// <summary>One proportional display item; a group keeps every original slice and its interaction.</summary>
+/// <summary>One display group retaining every original slice.</summary>
 internal sealed class MemoryCoverageBarItem(IReadOnlyList<MemoryCoverageSegmentViewModel> slices)
 {
     public IReadOnlyList<MemoryCoverageSegmentViewModel> Slices { get; } = slices;
-    public double BarWidth { get; } = slices.Sum(static slice => slice.BarWidth);
-    public bool IsGroup => Slices.Count > 1;
-    public bool IsPrimaryContent => Slices[0].IsPrimaryContent;
-    public string AddressSpace => Slices[0].AddressSpaceId ?? string.Empty;
-    public string StartLabel => FormattableString.Invariant($"0x{Slices[0].RangeStart:X5}");
-    public string EndLabel => FormattableString.Invariant($"0x{Slices[^1].RangeEndExclusive - 1:X5}");
-    public string SizeLabel => FormattableString.Invariant($"{(Slices[^1].RangeEndExclusive - Slices[0].RangeStart) / 1024d:0.###} KiB");
 }
 
 /// <summary>Display-only reduction; never coalesces firmware facts or the supporting information rows.</summary>
@@ -64,7 +57,7 @@ internal static class MemoryCoverageBarProjection
         long end = parts[^1].RangeEndExclusive!.Value;
         string address = FormattableString.Invariant($"0x{start:X5}-0x{end - 1:X5}");
         string length = FormattableString.Invariant($"len 0x{end - start:X}");
-        bool partial = parts.Any(static part => part.IsSelectedForWrite) && parts.Any(static part => part.UsesKeptPattern);
+        bool partial = IsPartialReplacement(parts);
         bool sameRole = parts.All(part => part.ContentRole == first.ContentRole && part.CtrlRamRegionRole == first.CtrlRamRegionRole);
         return new MemoryCoverageSegmentViewModel(
             $"{address} ({length})", Join(parts.Select(static part => part.SourceLabel)),
@@ -93,6 +86,12 @@ internal static class MemoryCoverageBarProjection
         return string.Join(" / ", values.Distinct(StringComparer.Ordinal));
     }
 
+    /// <summary>Display-only mixed write/kept state, shared by the old map and layered panel.</summary>
+    internal static bool IsPartialReplacement(IReadOnlyList<MemoryCoverageSegmentViewModel> parts)
+    {
+        return parts.Any(static part => part.IsSelectedForWrite) && parts.Any(static part => part.UsesKeptPattern);
+    }
+
     /// <summary>Outer start and end of the ranged slices of one address space; empty when there is none or several.</summary>
     internal static (string Start, string End) OuterAddresses(IEnumerable<MemoryCoverageSegmentViewModel> slices)
     {
@@ -103,10 +102,13 @@ internal static class MemoryCoverageBarProjection
                 FormattableString.Invariant($"0x{ranged.Max(static slice => slice.RangeEndExclusive!.Value) - 1:X5}"));
     }
 
-    internal static IReadOnlyList<MemoryCoverageBarItem> Create(IReadOnlyList<MemoryCoverageSegmentViewModel> slices)
+    /// <summary><paramref name="scale"/> is the full width that "small" is measured against, when the
+    /// slices are only part of it.</summary>
+    internal static IReadOnlyList<MemoryCoverageBarItem> Create(
+        IReadOnlyList<MemoryCoverageSegmentViewModel> slices, double? scale = null)
     {
         ArgumentNullException.ThrowIfNull(slices);
-        double total = slices.Sum(static slice => slice.BarWidth);
+        double total = scale ?? slices.Sum(static slice => slice.BarWidth);
         var result = new List<MemoryCoverageBarItem>();
         for (int index = 0; index < slices.Count;)
         {

@@ -55,7 +55,7 @@ public sealed partial class RuntimeReferenceCompilationProof
     private static RuntimeReferenceBankReplaceV2CompilationContext ValidateBankAssembly(CompiledComposition composition)
     {
         ArgumentNullException.ThrowIfNull(composition);
-        if (!composition.IsV2BankReplaceCandidate ||
+        if ((!composition.IsV2BankReplaceCandidate && !composition.IsV2BankReplaceInspection) ||
             composition.V2Details.Provenance.Context is not RuntimeReferenceBankReplaceV2CompilationContext context)
         {
             throw new ArgumentException("Bank proof requires the closed checked AB Replace candidate.", nameof(composition));

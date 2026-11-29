@@ -79,7 +79,7 @@ internal sealed partial class CtrlRamAuthoringExperience
         var selectedPaths = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (AuthoringInputSlotStatus status in current.InputSlotStatuses)
         {
-            inputBytes[status.AddressSpaceId] = status.AcceptedByteArray;
+            inputBytes[status.AddressSpaceId] = status.AcceptedBytes;
             selectedPaths[status.SlotId] = status.SelectedPathHint ??
                 throw new InvalidOperationException(
                     $"CtrlRAM input '{status.SlotId}' omitted its accepted path identity.");
