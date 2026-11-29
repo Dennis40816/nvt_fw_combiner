@@ -2,7 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-11-30
-- Scope: 1.3.0 protocol preparation; no production route activation
+- Scope: 1.3.0 protocol, library and sequence preparation; no production route activation
 - Related: ADR 0002, ADR 0081, staged external processor host (#709)
 
 ## Context and owner authority
@@ -13,7 +13,7 @@ changes user-rule blocks into warnings except where no output can be produced:
 "擋都改成警告" ("Change blocks to warnings"). At 08:43 the owner chose
 "B：只套自訂規則" ("B: apply only to custom rules") for global scripts.
 
-This lane prepares the protocol only. Existing AGENTS.md, SPEC.md and built-in
+These lanes prepare the protocol, user-data stores and dormant sequence only. Existing AGENTS.md, SPEC.md and built-in
 processing policy remain unchanged. They must be amended under their own gates
 before any production selector enables this path.
 
@@ -122,6 +122,118 @@ semantics, profile data, Presentation, workflows or activation policy change.
 The host owns build/analyzer execution and independent review for this local
 patch; no Git mutation or nested review is authorized in this lane.
 
+## Library, approvals and sequence preparation (2026-11-30)
+
+The sequence lane is based on `feature/1.3.0/script-env` at `7ddbd9659`.
+This is an R2 Application/Infrastructure contract extension, with no production
+selector, Saved Rule model dependency, firmware/profile edit or output publisher.
+The host owns compilation, behavioral execution and independent review of the
+local patch; this lane does not commit, run dotnet or start another reviewer.
+The ADR remains **Proposed**. Its policy amendments below still gate activation.
+
+Implementation admission for `feature/1.3.0/script-seq`:
+
+| Existing semantic owner / search evidence | Disposition | Bounded extension |
+| --- | --- | --- |
+| `Application/UserScripts/IUserScriptHost.cs` and `StagedExternalProcessorHost.UserScripts.cs`; no sequence caller in production | `reuse` | `UserScriptSequence` coordinates this port, with rule-neutral mapping/request callbacks. No process lifecycle is duplicated. |
+| `IUserScriptApprovalStore`; only test-memory implementations existed | `extend-owner` | `IUserScriptApprovalRepository` inherits the host port and adds typed observations and explicit add/remove persistence. |
+| `UserScriptIdentity`, `UserScriptRequest`, `UserScriptOutcome`, mutation/execution audits | `reuse` | Keep exact identity, protocol, terminal policy and host-computed mutation facts. The immutable sequence audit copies these facts. |
+| `UserScriptIdentity` constructor's plain-name admission | `extend-owner` | Expose the unchanged predicate as `IsValidName` and reuse it for import; no second plain-name validator. |
+| Library search in `Application/UserScripts` and `Infrastructure/UserScripts`: no persistent library | `extend-owner` | `IUserScriptLibrary` owns import/read policy; `UserScriptLibrary` owns caller-rooted I/O only. |
+| `Files/AtomicFileWriteScope.cs`, `RegularFileGuard.cs` | `reuse` | Reuse guarded platform atomic promotion and regular-file checks; do not introduce another atomic writer. |
+| Built-in/profile and IC paths | `reject-duplicate` | No script admission, library dependency or alternate executor is added there. |
+
+### Versioned library and approval format
+
+The caller supplies one absolute NFC user folder. No adapter discovers a machine
+folder. Imported versions are stored as `scripts/<name>/<lowercase-sha256>`.
+The imported name is a plain ASCII filename, at most 120 characters, ending in
+`.py` or `.ps1`; the source extension must match. Path segments, device names,
+the reserved Python helper name, case-only name aliases, symbolic links and
+reparse points are refused. The source bound is **1 MiB**. Read verifies the
+complete hash. Import is idempotent for matching bytes and never replaces a
+different/tampered version. New content under the same name is a separate hash.
+
+`script-approvals.json` in the same folder is UTF-8 JSON, bounded to **1 MiB**:
+
+```json
+{
+  "schemaVersion": 1,
+  "approvedSha256": []
+}
+```
+
+Both fields are required. Unknown/duplicate properties, wrong types, null or
+duplicate array entries, noncanonical hashes and versions other than integer 1
+are typed failures and mean **not approved**. An absent file means no approvals;
+a corrupt file is preserved and cannot be silently replaced by an approval write.
+Hashes are exact lowercase SHA-256 strings; API input hex is normalized once.
+`SetApprovalAsync(hash, false, token)` revokes one hash without removing others.
+The inherited boolean query fails closed. The inherited void approval method
+raises `UserScriptApprovalPersistenceException` on persistence failure; new
+callers use typed `ReadApprovalAsync` / `SetApprovalAsync` results.
+
+Every mutation holds the persistent `.user-scripts.lock` file with exclusive
+sharing across the complete read-modify-write and atomic promotion. The lock
+file is never deleted on unlock. Sharing-contention retry uses an injected
+`TimeProvider` and waits until custody is available or the caller cancels; other
+I/O failures are returned immediately. Library imports use that same lock for case-name admission.
+Writes reuse the existing temp/flush/atomic-replace mechanism. No approval is
+implicitly added by execution. Two independently started test apphosts exercise
+concurrent additions through the actual store and shared process runner.
+
+### Sequence and applicability
+
+`UserScriptSequenceRequest` takes initial work bytes, ordered pre/post/global
+steps, an exact-identity global skip set, explicit `User`/`BuiltIn` authority,
+the existing mapping stage and a typed request builder. The caller supplies
+canonical input/region facts appropriate to each current work image; the
+sequence does not infer firmware ranges or recreate the mapping engine.
+
+Before any process or mapping stage starts, the sequence reads and snapshots
+every applicable source and aggregates all unique missing approval hashes in
+first-use order. Skipped/inapplicable globals need neither a source read nor
+approval. Run order is **pre → mappings → post → global**. Each stage receives
+the preceding stage's actual bytes, including an empty or resized work image.
+The request builder cannot change admitted identity, phase, number, parameters,
+language, timeout or byte snapshots. A malformed builder request is a typed
+refusal. Each host invocation still independently checks exact-hash approval.
+
+Globals use protocol phase `global`; skip matches the exact imported name and
+hash. All globals are `NotApplicable` for built-in rules, including Standard,
+AB and Replace. A built-in request with local scripts is refused before any
+script or mapping. The dormant architecture assertion has a deletion condition:
+replace only the no-production-selector assertion when accepted ADR amendments
+and a user-rule adapter land; retain built-in/library negative controls.
+
+Cancellation is checked during admission, before/after mapping and between
+scripts, and the same token reaches the host during execution. Failure or
+cancellation returns no output bytes and preserves earlier audit evidence.
+Warnings remain usable: actual work.bin is adopted; changed input copies are
+ignored by the existing host. No new integrity or warning classifier is added.
+
+### Immutable audit and stable codes
+
+Each planned script has an owned audit entry, including skipped/inapplicable
+globals and unstarted scripts after a failure. Dispositions are `NotStarted`,
+`Ran`, `Failed`, `SkippedByRule`, `NotApplicable`, `Cancelled`.
+Entries contain phase, step number, name/hash, cloned parameters, interpreter
+path/arguments/version, exit code, injected-clock duration, bounded stderr,
+before/after work SHA-256, original/result lengths and delta, exact changed
+ranges, exact outside-write ranges, ignored input slots, warnings, notes and
+typed host failure and host outcome kind. Evidence unavailable before/during a cancelled process is
+null, never fabricated. Collections are private copies exposed read-only.
+
+Terminal codes are `Complete`, `ApprovalRequired`, `LibraryFailure`,
+`ApprovalStoreFailure`, `ScriptFailed`, `MappingFailed`, `Cancelled`,
+`BuiltInScriptsForbidden`, `InvalidStageRequest`. Only `Complete` carries bytes.
+Storage failures are `InvalidName`, `NameCaseConflict`, `UnsafePath`, `TooLarge`,
+`NotFound`, `HashMismatch`, `InvalidApprovalDocument`, `Unavailable`.
+The code-coverage contract tests enumerate every terminal, storage, audit and
+warning code; behavioral tests exercise order, skips, failures and storage
+refusals. Human-readable report projection and CLI `--allow-script` parsing
+remain later integration work.
+
 ## Required policy amendments (quoted proposed text; not applied)
 
 Replace this AGENTS.md text:
@@ -182,8 +294,8 @@ boundary. All are rejected.
 
 This protocol adds no support claims, firmware algorithms, profile facts, output
 naming rules or UI behavior. Existing CRC/Legacy routes are unaffected. Future
-rule integration must supply canonical facts and use this host, implement import
-and persistent approval, present warnings/audit evidence, and respect global
+rule integration must supply canonical facts and use this host and the prepared
+library/approval stores, present warnings/audit evidence, and respect global
 ordering/skip settings without adding another execution model.
 
 ## Verification and activation gates

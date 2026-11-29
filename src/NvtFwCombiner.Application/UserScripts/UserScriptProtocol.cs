@@ -42,7 +42,7 @@ public sealed record UserScriptIdentity
     /// <summary>Creates a safe imported filename and normalized SHA-256 pair.</summary>
     public UserScriptIdentity(string name, string sha256)
     {
-        if (!UserScriptRequest.IsPlainId(name) || name.Length > 120)
+        if (!IsValidName(name))
         {
             throw new ArgumentException("Script name must be a plain filename.", nameof(name));
         }
@@ -60,6 +60,12 @@ public sealed record UserScriptIdentity
     public string Name { get; }
     /// <summary>Exact content digest in lowercase hexadecimal.</summary>
     public string Sha256 { get; }
+
+    /// <summary>Shared admission for a plain imported filename, independent of source language.</summary>
+    public static bool IsValidName(string? name)
+    {
+        return name is not null && UserScriptRequest.IsPlainId(name) && name.Length <= 120;
+    }
 }
 
 /// <summary>A checked half-open range in an explicitly named address space.</summary>
