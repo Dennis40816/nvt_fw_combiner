@@ -457,12 +457,13 @@ typed normal output naming authority:
   admit a typed renderer that can lower only as deferred;
 - `output.tokenRequirements` exactly matches `requiredTokenIds` and declares
   one closed source plus one `block` or `use-placeholder` policy per token;
-- the closed sources are `compiled-ic`, `run-date-utc`, `dpcmi-version`, and
-  `firmware-config-tp-version`;
+- the closed serialized sources are `compiled-ic`, `run-date-utc`, `dpcmi-version`, and
+  `firmware-config-tp-version`; `run-date-utc` is retained as a compatibility
+  identifier and now renders the runtime computer local date (ADR 0034 amendment);
 - metadata-backed sources require one exact `metadataBindingId`. That binding
   must declare purpose `output-naming` and resolve the canonical `dpcmi` or
   `firmware-config-general-parameters` structure owned by the selected source;
-- the normal FlashCode contract requires IC, UTC date, DPCMI version, and
+- the normal FlashCode contract requires IC, local date, DPCMI version, and
   FirmwareConfig TP version. The TP-firmware contract omits DPCMI by rule;
 - both metadata version tokens use the exact compiled `xxxx` placeholder when
   their accepted value is unavailable, while IC and date block when missing;
@@ -575,6 +576,23 @@ name and rejects a custom filename, even when `allowOverride` is true. The
 run report records the token `verification=unverified`. Static, AB Code and
 logical-output names are unchanged. A static-name candidate declares its marked
 name and `allowOverride: false` in profile data.
+
+### Local date authority — 2026-11-30
+
+ADR 0034 records the owner decisions at 2026-11-27 14:34 and 2026-11-30
+08:56, corrected at 08:57 to the runtime computer's local time. Capture one
+UTC instant, convert it through the injected clock port, and reuse its local
+calendar for Standard Merge, AB Merge, General date tokens, the bundle folder
+and any footer calendar fields. Infrastructure alone obtains the system local
+zone. Tests inject their zones; no workstation zone is a test dependency.
+IC `run-date-local` lowers to the existing `RunDateUtc` compatibility identifier;
+old built-in JSON is unchanged pending its removal in the delete PR. The shared
+Application date-token renderer owns the compatibility behavior.
+Between local midnight and the UTC date rollover, the name shows the local
+date. The invariant `yyyyMMdd` format and firmware bytes are unchanged; reports
+retain UTC instants. Date-free templates stay date-free. A footer builder
+accepts the same captured local calendar without reading a clock or changing
+its byte contract; this naming amendment does not enable footer execution.
 
 ## Metadata and validation
 

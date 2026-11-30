@@ -23,7 +23,10 @@ public sealed partial class IcRuleRouteComparisonTests
         // template is compared separately; no external processor is simulated.
         CompositionPlan expectedPlan = TransportPlan(product.Plan);
         CompositionPlan actualPlan = TransportPlan(candidate.Plan);
-        Dictionary<string, byte[]> sources = new(StringComparer.Ordinal) { ["bank-source"] = new byte[2] };
+        Dictionary<string, byte[]> sources = product.Banks[0].LocalComposition.V2Details.InputContract.SpaceBindings
+            .Where(static binding => binding.SlotId == "ctrlram-source")
+            .ToDictionary(static binding => binding.AddressSpaceId, binding => new byte[product.Banks[0].LocalComposition.Plan.AddressSpaces
+                .Single(space => space.AddressSpaceId == binding.AddressSpaceId).Length], StringComparer.Ordinal);
         CompositionExecutionInput expectedInputs = product.CreateExecutionInput(sources);
         Dictionary<string, byte[]> actualInputs = new(sources, StringComparer.Ordinal);
         foreach (FirmwareArtifactPayload reference in candidate.CapturedReferences)

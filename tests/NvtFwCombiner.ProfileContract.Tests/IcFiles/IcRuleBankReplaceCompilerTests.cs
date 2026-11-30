@@ -248,8 +248,8 @@ public sealed partial class IcRuleBankReplaceCompilerTests
         IcResolvedProcessor processor = IcRuleBankTestSupport.Processor();
         return new IcBankReplaceCompileRequest(new IcRuleCompileRequest([reference, source], [], []),
             new FirmwareArtifactPayload("reference-base", bytes), reference, topology,
-            [new IcBankReplaceRequest("a-bank", [mapping], source, processor),
-             new IcBankReplaceRequest("b-bank", [mapping], source, processor)]);
+            [new IcBankReplaceRequest("a-bank", [mapping], [source], processor),
+             new IcBankReplaceRequest("b-bank", [mapping], [source], processor)]);
     }
 
     private static void SetBank(byte[] bytes, int bank, long source, long diff)
@@ -280,8 +280,8 @@ public sealed partial class IcRuleBankReplaceCompilerTests
         return new IcBankReplaceCompileRequest(new IcRuleCompileRequest([reference, source], [],
             ImmutableDictionary<string, IcResolvedProcessor>.Empty.Add(finalizer, finalizerProcessor)),
             new FirmwareArtifactPayload("reference-base", bytes), reference, topology,
-            [new IcBankReplaceRequest("a-bank", [mapping], source, processor),
-             new IcBankReplaceRequest("b-bank", [mapping], source, processor)]);
+            [new IcBankReplaceRequest("a-bank", [mapping], [source], processor),
+             new IcBankReplaceRequest("b-bank", [mapping], [source], processor)]);
     }
 
     private static void SetPartialBank(byte[] bytes, int bank, int count)

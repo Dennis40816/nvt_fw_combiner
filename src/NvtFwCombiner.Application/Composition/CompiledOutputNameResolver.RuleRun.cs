@@ -17,7 +17,7 @@ internal static partial class CompiledOutputNameResolver
                 naming, request.OutputFileName, request.IsOutputFileNameOverride,
                 request.OutputNamingInspection, summaries, startedAtUtc, request.OutputNamingAdmission,
                 markUnverified: UnverifiedCandidateOutputName.Applies(request.CompiledComposition), runDateLocal: localRunDate)
-            : Resolve(request, inputs, summaries, startedAtUtc);
+            : Resolve(request, inputs, summaries, startedAtUtc, runDateLocal: localRunDate);
     }
 
     internal static OutputNameResolution ResolveRuleTemplate(string template, IReadOnlyList<OutputNameTokenValue> values,

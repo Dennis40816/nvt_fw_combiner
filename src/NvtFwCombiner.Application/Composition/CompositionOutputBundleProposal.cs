@@ -1,4 +1,3 @@
-using System.Globalization;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
@@ -104,13 +103,10 @@ internal static class CompositionOutputBundleProposer
     private static string CreateStandardMergeFolderName(OutputNamingSummary naming)
     {
         string date = GetToken(naming, "date");
-        string expectedDate = naming.ResolvedAtUtc.UtcDateTime.ToString(
-            "yyyyMMdd",
-            CultureInfo.InvariantCulture);
-        if (!StringComparer.Ordinal.Equals(date, expectedDate))
+        if (!StringComparer.Ordinal.Equals(naming.DateSource, "run-date-local"))
         {
             throw new InvalidOperationException(
-                "Standard Merge bundle date must come from the accepted output-naming UTC instant.");
+                "Standard Merge bundle date must come from the accepted local output-naming token.");
         }
 
         Dictionary<string, string> tokens = new(StringComparer.Ordinal)

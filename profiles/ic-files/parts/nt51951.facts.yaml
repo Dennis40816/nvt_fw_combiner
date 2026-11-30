@@ -714,6 +714,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-a120"
         space: "flash"
@@ -734,6 +735,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-a180"
         space: "flash"
@@ -794,6 +796,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset2d50c-to-diff"
         space: "flash"
@@ -879,6 +882,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "nf-ctrlram"
         space: "flash"
@@ -889,6 +893,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "fw-config-backup"
         space: "flash"
@@ -899,6 +904,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
   -
     id: "shared-regions-and-inputs-and-integrity-and-extents-diffdlm-input"
     regions:

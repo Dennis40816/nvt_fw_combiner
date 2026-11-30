@@ -177,7 +177,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
             differences.IsEmpty ? "operation/address-space contracts and naming template/override equal" : string.Join("; ", differences.Select(
                 static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
         {
-            Projection = CompareContractProjection(existing, rule, compiled),
+            Projection = CompareContractProjection(existing, rule, compiled, request.Inputs),
         };
     }
 

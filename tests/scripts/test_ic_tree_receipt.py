@@ -13,7 +13,7 @@ import unittest
 from unittest import mock
 
 sys.dont_write_bytecode = True
-REPOSITORY = Path(__file__).resolve().parents[3]
+REPOSITORY = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("build_receipt", REPOSITORY / "eng/ic-tree/build_receipt.py")
 build_receipt = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build_receipt)
@@ -129,7 +129,8 @@ class BuildReceiptTests(unittest.TestCase):
                 self.assertFalse(self.output.exists())
 
     def test_tree_digest_matches_shared_csharp_vector_including_unicode_scalar_order(self):
-        vector = json.loads(Path(__file__).with_name("tree-digest-vector.json").read_text(encoding="utf-8"))
+        path = REPOSITORY / "tests/NvtFwCombiner.Infrastructure.Tests/IcFiles/tree-digest-vector.json"
+        vector = json.loads(path.read_text(encoding="utf-8"))
         hashes = vector["Hashes"]
         first = next(iter(hashes))
         sources = {path: build_receipt.SimpleNamespace(uses=list(hashes)) for path in hashes}
@@ -198,6 +199,70 @@ class BuildReceiptTests(unittest.TestCase):
             digest = build_receipt.ic_files.ic_unit_sha256(relative, sources, hashes, version)
             for identity in ids:
                 self.assertEqual(digest, receipt["UnitHashes"][identity])
+
+    def test_receipt_lengths_and_raw_hashes_match_actual_canonical_embedded_files(self):
+        embedded = Path(self.workspace.name) / "embedded"
+        receipt = build_receipt.generate(self.root, self.output, embedded)
+        for entry in receipt["Files"]:
+            with self.subTest(path=entry["Path"]):
+                raw = (embedded / entry["Path"]).read_bytes()
+                self.assertEqual(len(raw), entry["Length"])
+                self.assertEqual(build_receipt.hashlib.sha256(raw).hexdigest(), entry["RawSha256"])
+                self.assertNotIn(b"\r\n", raw)
+        self.assertEqual(sorted(entry["Path"] for entry in receipt["Files"]),
+                         [entry["Path"] for entry in receipt["Files"]])
+
+    def test_check_compares_two_generations_and_all_existing_build_products(self):
+        version = self.output.with_suffix(".g.cs")
+        embedded = Path(self.workspace.name) / "embedded"
+        build_receipt.generate(self.root, self.output, embedded)
+        build_receipt.write_loader_version(version)
+        build_receipt.check(self.root, self.output, version, embedded)
+
+    def test_check_refuses_changed_receipt_without_rewriting_it(self):
+        self.generate()
+        altered = self.output.read_bytes() + b" "
+        self.output.write_bytes(altered)
+        with self.assertRaisesRegex(ValueError, "differs from independently regenerated"):
+            build_receipt.check(self.root, self.output, None)
+        self.assertEqual(altered, self.output.read_bytes())
+
+    def test_check_refuses_reordered_receipt_rows(self):
+        receipt = self.generate()
+        receipt["Files"].reverse()
+        self.output.write_text(json.dumps(receipt), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "differs from independently regenerated"):
+            build_receipt.check(self.root, self.output, None)
+
+    def test_check_refuses_stale_generated_loader_version(self):
+        self.generate()
+        version = self.output.with_suffix(".g.cs")
+        version.write_text("stale", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "differs from independently regenerated"):
+            build_receipt.check(self.root, self.output, version)
+
+    def test_check_refuses_changed_staged_resource(self):
+        embedded = Path(self.workspace.name) / "embedded"
+        build_receipt.generate(self.root, self.output, embedded)
+        (embedded / "schema/ic.schema.json").write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "Embedded IC resources differ"):
+            build_receipt.check(self.root, self.output, None, embedded)
+
+    def test_generation_refuses_stale_staging_without_deleting_the_extra_file(self):
+        embedded = Path(self.workspace.name) / "embedded"
+        build_receipt.generate(self.root, self.output, embedded)
+        extra = embedded / "unexpected.txt"
+        extra.write_bytes(b"preserved")
+        with self.assertRaisesRegex(ValueError, "Stale generated IC resource"):
+            build_receipt.generate(self.root, self.output, embedded)
+        self.assertEqual(b"preserved", extra.read_bytes())
+
+    def test_empty_source_tree_fails_closed(self):
+        shutil.rmtree(self.root)
+        self.root.mkdir()
+        with self.assertRaisesRegex(ValueError, "Missing schema or lock"):
+            self.generate()
+
 
 
 if __name__ == "__main__":

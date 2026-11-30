@@ -1,8 +1,8 @@
 # IC file import: local admission and evidence
 
-## Current state (unregistered profile and crossed bindings removed, 2026-11-30)
+## Current state (checker follow-up of PR 753, 2026-11-30)
 
-- Base: trunk `1.3.0` at `a7fe7d89b`. The delivery holds the IC data of the
+- Base: trunk `1.3.0` at `94ceaf696`. The delivery holds the IC data of the
   rule comparison work, the corrections below and the bank region instances.
   No C#, loader switch or built-in JSON is changed.
 - Bank region instances: the banks of NT51950 and NT51951 that relocate B name
@@ -11,8 +11,10 @@
   names both instances as its addend source, and every AB Merge plan requires an
   addend source. The addend values are unchanged. A bank without
   `region-instance` is named by its own `id`. The checker resolves both names,
-  requires the bank start difference to equal the addend, and compares the named
-  instances with the built-in family map.
+  requires the bank start difference to equal the addend, and compares the complete
+  instance identity/start dictionary with every bound built-in map, including a
+  map that takes its region set from a fact alias. A map without instances needs a
+  layout without banks. Removing or adding a bank, instance or start is refused.
 - The IC files do not carry `nt51926-ctrlram-replace-fw141-cascade`. The package
   trust index never registers this profile, so no product run can select it
   (decision 269, R61 evaluation). Its two bindings and the General Replace binding
@@ -27,15 +29,25 @@
   binding and its layout. The selection lists lose six entries, and the NT51927
   footer row points to the registered binding. The naming template references stay.
 - Only `nt51926-ctrlram-replace-fw141-cascade` declares `stagedSourceBindings`, so the `staged-sources`
-  property is gone too. The checker refuses a bound built-in stage that has one.
+  property is gone too. The checker refuses a bound or reused built-in stage
+  that requires staged sources, with the same diagnostic on both paths.
 - The checker refuses a binding or a naming reference that uses a built-in profile
-  without a registration in the package trust index. ADR 0072 keeps
-  `nt51950-ab-merge-desay` and `nt51951-ab-merge-desay` as unpublished candidates,
-  so a pinned list admits those two.
+  without a registration in the package trust index. ADR 0072's 2026-09-21
+  decision disables the Desay specialization and retains its closed definitions
+  for future explicit readmission. A pinned list retains `nt51950-ab-merge-desay`
+  and `nt51951-ab-merge-desay` for authoring comparison only; this is not runtime
+  availability. Registered binding profiles must match the registration IC, and retained
+  definitions must match the IC applicability of their profile-bound family maps.
+  Naming references reuse templates and do not select a profile; their existing
+  unregistered-profile refusal remains. Every `sourceIdentities` name must occur
+  in the authoring documents or their aliases; 73 unused names were removed.
 - The NT51926 DP single candidate of General Replace admits its DP region only,
   as ADR 0020 and the built-in access rules state. The checker compares the
-  admitted regions, the region range and the naming template of a General Replace
-  binding that has a built-in profile with the same ID. The other General
+  nonempty mappings, output root, admitted regions, region space/range and naming
+  template/lock for profiles whose `experience.experienceId` is `general-replace`.
+  Profile selection first matches the IC rule binding's `id` prefix before `@`
+  to the built-in `profileId`; it does not match the referenced rule ID, plan ID,
+  layout ID, IC name or invocation ID. The other General
   Replace bindings have no such profile and keep their earlier declaration.
 - Owner search/disposition: `reuse` the postbuild catalog and its DiffDLM policies,
   built-in profile stages/views and version-bound family maps; `extend-owner`
@@ -55,9 +67,12 @@
   offset/length. Every block endpoint uses its referenced region's address space;
   NF follows the existing normal/VN/Diff convention through 25 explicit
   `output-image` operation slices, with unchanged expanded ranges.
-- Same-ID profile bindings compare complete non-footer stage sets (82 bindings /
-  100 pairs). Stage ranges also cover reused same-ID stages in local, bank and
-  General layouts: 51 distinct invocations / 31 stage IDs. Read/write comparisons
+- Bindings whose `id` prefix before `@` equals a built-in `profileId` compare
+  complete non-footer stage sets (82 bindings / 100 pairs). Stage ranges also
+  cover reused same-ID stages in local, bank and General layouts: 51 distinct
+  invocations / 31 stage IDs. These counts are emitted by the checker and tied
+  to this paragraph by `test_stage_coverage_counts_match_current_document`.
+  Read/write comparisons
   use version-bound built-in map geometry, with cascade payload writes narrowed
   by declared IC Count and Backup checked separately against the catalog policy.
   The 48 bindings without a same-ID profile still lack full binding equivalence;
@@ -80,9 +95,11 @@
   `2e719313159211b7ccc0ef8aee64f59d4f957cee7bdc3297d703040909287857`.
   This lock covers the 60 YAML sources; the AB reference JSON is independently
   pinned by its C# provenance test.
-- Verification: formatter and `--check`, both checker modes and the two complete
+- Previous-checkpoint verification: formatter and `--check`, both checker modes and the two complete
   pytest modules pass (208 tests). Measured checker times: normal 3.91 s,
   fallback 3.15 s. No executed firmware parity is claimed.
+- The crossed Standard Merge bindings that the strict registration comparison
+  rejected in `ic/nt51917.yaml` and `ic/nt51927.yaml` are removed, see above.
 
 Known migration limits (loader-switch blockers):
 
@@ -103,11 +120,129 @@ Known migration limits (loader-switch blockers):
    and the processor requirement stay with the host policy. The loader switch
    must not remove either owner before the IC files declare them.
 
-Not compared by the checker: the target space and target view of a processor
-stage, the `overlap` value of an integrity step, the tool binding of an
-invocation, and the `tp-b-work-length` extent. The current values match the
-built-in files. The route comparison with the built-in plans covers them in the
-follow-up loader work.
+Not compared with a product owner by the checker (schema, reference, usage and
+range checks are not full product equivalence):
+
+1. Full binding equivalence for the 48 listed binding IDs whose prefix before
+   `@` has no built-in `profileId`; reused stage checks cover only the declared
+   stage identity/invocation, staged-source refusal and read/write geometry. Route and
+   combination inventories prove declared selections, not support, promotion,
+   topology policy, IC Count applicability or evidence certification.
+2. Layout/region completeness and geometry outside consumed processor views,
+   command blocks, General Replace allowed regions, CtrlRAM targets and bank instance bases;
+   region kind, owner, access, alignment, origin and parent semantics; bank
+   instance template/shape, bank-processing selection, rebases and finalization.
+   Fixed size inventory equality is internal, not independent map equivalence.
+3. Input requiredness, kind, cardinality, source/container envelopes, minimum/
+   maximum length, short/long policies, normalization and extraction. Exact
+   capacity `sizes` are compared only when declared on matched bindings; a
+   missing list remains a migration gap, not proof of exact capacity.
+4. Metadata fields/locations/decoders, assertions, bits, relations, semantic
+   annotations, spans, series/groups, bindings, map selection, formatting and
+   missing-value policy. References are checked, not their product meanings.
+5. Complete rule operations and their pre/steps/post order, initialization/
+   clone, fills, copy/transform geometry, encoding, overlap, conditions and
+   settings/defaults. The addend-source delta, catalog command blocks and ten
+   General Merge recipe projections are narrower checks. General mapping
+   length/protection/overlap policy outside those recipe checks is not compared.
+6. Processor target space/view, authority and step overlap; artifact bindings,
+   execution ordering/options, integrity/check algorithms, coverage, stored
+   locations and recompute policy outside the compared stage/catalog geometry.
+   `unknown` remains unknown; the checker establishes neither `none` nor CRC bytes.
+7. Invocation tool binding and executable/version/hash policy, artifact semantics,
+   footer method-table values/conditions, placement marker/mismatch semantics,
+   and staging initialization/extents including `tp-b-work-length`. Catalog
+   argv and Backup/NF geometry comparisons do not establish those facts.
+8. Naming templates/tokens, decoders and override policy outside the ten General
+   Merge filename comparisons and the matched General Replace template/lock
+   check; General Merge lock/token policy is not independently compared.
+9. CtrlRAM Replace mapping root, length policy and protected-region policy. The
+   targets and their access are compared for every CtrlRAM binding that has a
+   built-in profile of the same ID.
+10. Source provenance, source/conversion hashes, lock freshness, runtime lowering,
+   complete output bytes and Golden evidence. Formatting/lock checks belong to
+   the formatter; this checker executes no firmware and proves no byte parity.
+
+### 2026-11-30 PR 753 checker follow-up (lane nfc-ici-chk2)
+
+Admission: local R1 checker/test correction on `feature/1.3.0/ici-chk`,
+HEAD `7f0996a83298bee38c4bc65b2fdf83ced6008f51`, merging
+`a816f8b2e3389b321ff24410888319ef47881718` in file content only. Host owns
+index resolution, review, build and integration; no Git write, dotnet, subagent
+or nested review is authorized. Mutable surfaces are this log, the checker,
+its existing profile comparison module, source identity inventory, script tests
+and the requested root report. No YAML, built-in profile or firmware byte changed.
+
+Owner search: `reuse` the package trust index's explicit registration IC and the
+retained profiles' version-bound map applicability; `extend-owner` the existing
+`ic_files_profile_checks.py` registration comparison and `check_ic_files.py`
+identity validation/stage diagnostics. No new type or execution path is needed;
+`reject-duplicate` name-derived IC selection and UI/runtime policy copies.
+Naming references remain template references, not profile selectors. Retain
+the original unregistered-profile refusal for both binding and naming IDs.
+
+The conflict resolution retains complete General Replace and bank comparisons,
+removes the obsolete staged range comparison and its six tests, and preserves
+the built-in staged-source refusal. Reused-stage failures retain their range
+context except that an unsupported staged-source requirement reports exactly
+the same refusal as the same-ID path. Stage coverage counts are measured from
+consuming layouts and checked against the current document. The source identity
+inventory loses exactly 73 names (six newly unused and 67 older unused names).
+Negative test regexes identify the specific refusal, and formatter recovery
+also compares the complete located diagnostic and retained backup path.
+
+Delivery findings recorded within this lane's authorized document scope:
+
+- `BUG-20261130-ici-chk2-registration-ic` (P2, fixed in this branch): the strict
+  registration IC comparison found two crossed Standard Merge bindings.
+  `package-trust-index.json` registers each of the two profiles for one IC, and
+  `ic/nt51917.yaml` and `ic/nt51927.yaml` each also bound the profile of the
+  other IC. Both bindings of one file matched the same facts, and their layouts
+  differ in the metadata fields. The crossed binding and its layout are removed
+  from each file, with their selection list entries. The naming template reference stays.
+- `BUG-20261130-ici-chk2-test-dependency` (P2, open environment): the requested
+  `python -m pytest tests/scripts -k ic_files -q` selection cannot finish
+  collection because the interpreter lacks `yaml` (30 collection errors).
+  Targeted IC modules do not require that dependency. No environment install
+  or repository dependency change is part of this correction. Although the
+  process temp variables were explicitly set to the owner-specified external
+  root, `tempfile.gettempdir()` falls back to the worktree; generated test
+  artifacts were removed. Temp-dependent results are not a canonical
+  external-test-area pass.
+
+After the data correction the host ran formatter `--check`, both checker modes
+and `python -m pytest tests/scripts -k ic_files`. Both checker modes pass. The
+test run returned 222 passed and 2 failed. The two failures pinned the old
+counts. The data now has 170 rule/layout pairs, 82 stage bindings and 100 stage
+pairs, and both cases pass with the new counts.
+No firmware execution, Golden, integration readiness or publication is claimed.
+
+### 2026-11-30 checker coverage correction (lane nfc-ici-chk)
+
+Admission: local R1 checker/test correction on `feature/1.3.0/ici-chk` at
+`24133f708391f38a9176cb9abca4da2021e87046`; primary writer, host reviews.
+`reuse` built-in profile experience/output/views/stages, version-bound family
+maps and the postbuild catalog; `extend-owner` the existing checker through
+`ic_files_profile_checks.py`. Search covered their declarations, checker callers,
+both schema engines, all `.get`/membership skip sites and structural pytest.
+No new type, product fact, firmware byte, IC source, schema, rule, part, lock,
+built-in profile or runtime behavior changes. The new module keeps the existing
+checker below its starting size; the isolated-clone fixture includes it.
+Each relocation/bank fault now asserts its own complete deterministic message.
+Negative coverage adds missing/empty staged copies, source range drift, empty
+General Replace and CtrlRAM mappings, root/lock drift, missing/mis-spaced allowed
+regions, and incomplete/changed/extra bank instance sets (including bank-ID
+fallback and an aliased region set). The plan kind of every compared binding must
+equal the built-in experience, so a plan cannot choose another access check. No
+stage with required staged copies has an authorized omission.
+
+On the merge with 1.3.0 (e10cfaad, 591db6ce, 94ceaf69) the host ran both
+checker modes, the structure verifier and the three IC pytest files: all pass
+(235 cases). The NT51925 CtrlRAM access check of #755 moved to the profile
+checks module and now also refuses an empty mapping list, and a missing or empty
+allowed-regions list. It compares every CtrlRAM binding: eight single-chip
+bindings of NT51926, NT51950 and NT51951 no longer allow `diff-ctrlram`.
+Delivery ledger: `BUG-20261130-ici-chk-comparison-skips`.
 
 All checkpoint text below is historical, superseded by this Current state section where it differs.
 

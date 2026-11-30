@@ -6,31 +6,30 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal static partial class IcContractProjector
 {
-    internal const string LocalDatePinReason = "owner decision, production still uses the UTC date";
-    internal const string LocalDatePinPath = "OutputNamingRequirement.TokenRequirements[date].SourceKind";
-
     internal static IcFileResult<CompiledOutputNamingRequirement> ProjectNaming(
         IcRuleSelection selection, IcCompiledRulePlan compiled)
     {
         ArgumentNullException.ThrowIfNull(selection);
         ArgumentNullException.ThrowIfNull(compiled);
-        IcNaming naming = selection.Naming;
-        if (compiled.Naming != naming)
+        if (compiled.Naming != selection.Naming)
         {
-            return NamingFailure(naming.Mark, IcFileErrorCode.InvalidCompilation,
+            return NamingFailure(selection.Naming.Mark, IcFileErrorCode.InvalidCompilation,
                 "OutputNamingRequirement", "compiled naming differs from selection");
         }
+        return ProjectNaming(selection);
+    }
+
+    internal static IcFileResult<CompiledOutputNamingRequirement> ProjectNaming(IcRuleSelection selection)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        return Capture(selection, () => ProjectDeclaredNaming(selection));
+    }
+
+    private static IcFileResult<CompiledOutputNamingRequirement> ProjectDeclaredNaming(IcRuleSelection selection)
+    {
+        IcNaming naming = selection.Naming;
         IcNamingAdmission.Validate(naming);
         IcNamingAdmission.CheckMetadata(naming, selection.Layout);
-        IcNamingToken? localDate = naming.Tokens.FirstOrDefault(static token => IcNamingAdmission.Source(token) == "run-date-local");
-        if (localDate is not null)
-        {
-            // There is deliberately no local -> UTC lowering. The comparison
-            // inventory retains this one exact difference and compares every
-            // other declared fact independently of this refusal.
-            return NamingFailure(localDate.Mark, IcFileErrorCode.MissingFact, LocalDatePinPath, LocalDatePinReason);
-        }
-
         CompiledOutputInvalidCharacterPolicy invalidCharacters = naming.InvalidCharacters switch
         {
             null when naming.Tokens.IsEmpty => CompiledOutputInvalidCharacterPolicy.Reject,
@@ -98,7 +97,7 @@ internal static partial class IcContractProjector
         {
             "unspecified" => CompiledOutputTokenSourceKind.Unspecified,
             "compiled-ic" => CompiledOutputTokenSourceKind.CompiledIc,
-            "run-date-utc" => CompiledOutputTokenSourceKind.RunDateUtc,
+            "run-date-local" or "run-date-utc" => CompiledOutputTokenSourceKind.RunDateUtc,
             "dpcmi-version" => CompiledOutputTokenSourceKind.DpcmiVersion,
             "firmware-config-tp-version" => CompiledOutputTokenSourceKind.FirmwareConfigTpVersion,
             _ => throw NamingError(token.Mark, "OutputNamingRequirement.TokenRequirements.SourceKind"),

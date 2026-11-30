@@ -1,0 +1,204 @@
+"""Pure comparisons of IC projections with their built-in profile owners."""
+
+from __future__ import annotations
+
+
+# ADR 0072 (2026-09-21) disables Desay specialization and retains closed
+# definitions for future explicit readmission, without runtime registration.
+CANDIDATE_PROFILE_IDS = frozenset({"nt51950-ab-merge-desay", "nt51951-ab-merge-desay"})
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def retained_profile_ics(profile, documents):
+    """Follow the profile's version-bound maps to their explicit IC applicability."""
+    binding = profile["mapBinding"]
+    families = [
+        d for d in documents if isinstance(d, dict)
+        and d.get("familyId") == binding["familyId"]
+        and d.get("familyVersion") == binding["familyVersion"]
+    ]
+    require(len(families) == 1, "Missing/ambiguous built-in family: " + profile["profileId"])
+    maps = [m for m in families[0]["imageMaps"] if m["mapId"] in binding["mapIds"]]
+    require(
+        {m["mapId"] for m in maps} == set(binding["mapIds"]),
+        "Retained profile map missing: " + profile["profileId"],
+    )
+    members = {ic for m in maps for ic in m["applicability"]["memberIds"]}
+    require(members, "Retained profile has no declared IC: " + profile["profileId"])
+    return members
+
+
+def registered_profile_checks(tree, documents, registered):
+    """Compare profile references and IC scope with product registration/map data."""
+    profiles = {p["profileId"]: p for p in documents if isinstance(p, dict) and "profileId" in p}
+    unregistered = profiles.keys() - registered.keys()
+    used = set()
+    for file, document in tree.documents.items():
+        if not file.startswith("ic/"):
+            continue
+        for binding in document["rules"]:
+            identity = binding["id"].split("@", 1)[0]
+            references = {identity}
+            references |= {link["naming-ref"] for link in binding["plan-bindings"] if "naming-ref" in link}
+            used |= references
+            context = file + ":" + binding["id"]
+            require(
+                not references & (unregistered - CANDIDATE_PROFILE_IDS),
+                "Binding uses an unregistered built-in profile: " + context,
+            )
+            # Naming references reuse templates; only the binding ID selects a profile.
+            if identity in profiles:
+                scope = set(binding["ic-refs"])
+                is_registered = identity in registered
+                allowed = registered[identity] if is_registered else retained_profile_ics(profiles[identity], documents)
+                require(
+                    scope and scope <= allowed and scope <= set(document["ic"]),
+                    "Binding IC differs from "
+                    + ("built-in profile registration" if is_registered else "retained built-in profile maps")
+                    + ": " + context + ":" + identity,
+                )
+    require(CANDIDATE_PROFILE_IDS <= used & unregistered, "Candidate profile list is stale")
+
+
+def reference_range(reference, regions, context):
+    require(reference.get("region") in regions, "Catalog block region missing: " + context)
+    region = regions[reference["region"]]
+    require(
+        reference["space"] == region["space"],
+        "Block/reference space differs from region: " + context,
+    )
+    start = int(region["start"], 16) + int(reference.get("offset", "0x0"), 16)
+    end = start + int(reference["length"], 16) if "length" in reference else int(region["end"], 16)
+    return reference["space"], start, end
+
+
+def builtin_view_range(view, regions):
+    selector = view["selector"]
+    kind = selector["kind"]
+    if kind == "space-range":
+        bounds = selector["range"]
+        start, length = bounds["start"], bounds["length"]
+    elif kind in {"map-region", "map-region-slice"}:
+        bounds = regions[selector["regionId"]]
+        start = bounds["start"] + selector.get("offset", 0)
+        length = selector.get("length", bounds["length"])
+    else:
+        raise ValueError("Unsupported processor view selector: " + kind)
+    return view["spaceId"], start, start + length
+
+
+def bank_starts(layout, context):
+    starts = {}
+    for bank in layout["banks"]:
+        instance = bank.get("region-instance", bank["id"])
+        require(instance not in starts, "Duplicate bank region instance " + instance + ": " + context)
+        starts[instance] = int(bank["start"], 16)
+    return starts
+
+
+def check_bank_instances(layout, plan, context):
+    """Resolve each relocation addend against the layout's bank instances."""
+    starts = bank_starts(layout, context)
+    require(
+        plan["kind"] != "ab-merge" or plan.get("require-addend-source") is True,
+        "AB Merge plan must require an addend source: " + context,
+    )
+    for phase in ["pre", "steps", "post"]:
+        for step in plan[phase]:
+            if step["kind"] != "transform":
+                continue
+            source = step.get("addend-source")
+            require(
+                source is not None or not plan.get("require-addend-source"),
+                "Transform has no addend source: " + context + ":" + step.get("id", ""),
+            )
+            if source is None:
+                continue
+            names = [source["source-region-instance"], source["target-region-instance"]]
+            require(
+                set(names) <= set(starts),
+                "Dangling addend region instance: " + context + ":" + step.get("id", ""),
+            )
+            require(
+                starts[names[1]] - starts[names[0]] == step["addend"],
+                "Addend differs from the bank instance delta: " + context + ":" + step.get("id", ""),
+            )
+
+
+def check_builtin_bank_instances(layout, instance_maps, context):
+    """Require the complete instance identity/base set for every banked map."""
+    starts = bank_starts(layout, context)
+    for instances in instance_maps:
+        require(
+            starts == instances,
+            "Bank region instances differ from built-in map: " + context,
+        )
+
+
+def check_general_access(tree, binding, link, plan, layout, profile, context, region_maps):
+    """Compare General Replace mappings and naming against the selected profile."""
+    require(plan["user-mappings"], "General Replace requires a user mapping: " + context)
+    allowed = {
+        rule["regionId"] for rule in profile["regionAccessRules"]
+        if rule["access"] == "explicit-range"
+    }
+    output_spaces = [s["spaceId"] for s in profile["spaces"] if s["kind"] == "output-image"]
+    require(len(output_spaces) == 1, "General Replace needs one built-in output space: " + context)
+    for mapping in plan["user-mappings"]:
+        require(
+            mapping["root"] == output_spaces[0],
+            "General Replace mapping root differs from built-in profile: " + context,
+        )
+        require(
+            set(mapping.get("allowed-regions", [])) == allowed
+            and len(mapping["allowed-regions"]) == len(allowed),
+            "General Replace regions differ from built-in access rules: " + context,
+        )
+    layout_regions = {r["id"]: r for r in layout["regions"]}
+    require(
+        allowed <= layout_regions.keys(),
+        "General Replace allowed region missing from layout: " + context,
+    )
+    for regions in region_maps:
+        for identity in sorted(allowed):
+            region, bounds = layout_regions[identity], regions[identity]
+            require(
+                region["space"] == bounds["space"]
+                and (int(region["start"], 16), int(region["end"], 16))
+                == (bounds["start"], bounds["start"] + bounds["length"]),
+                "General Replace region range differs from built-in map: " + context + ":" + identity,
+            )
+    naming = next(
+        n for n in tree.rules[binding["rule"]]["naming"] if n["id"] == link["naming-ref"]
+    )
+    require(
+        naming["template"] == profile["output"]["fileNameTemplate"],
+        "General Replace naming differs from built-in profile: " + context,
+    )
+    require(
+        naming["locked"] == (not profile["output"]["allowOverride"]),
+        "General Replace naming lock differs from built-in profile: " + context,
+    )
+
+
+def check_ctrlram_access(plan, layout, profile, context, built_in_regions):
+    """Compare CtrlRAM target geometry and access with the bound profile."""
+    allowed = {r["regionId"] for r in profile["regionAccessRules"] if r["access"] == "explicit-range"}
+    require(plan["user-mappings"], "CtrlRAM Replace requires a user mapping: " + context)
+    built_in_regions = list(built_in_regions)
+    actual_regions = {r["id"]: r for r in layout["regions"]}
+    for mapping in plan["user-mappings"]:
+        require(mapping.get("allowed-regions"), "CtrlRAM mapping requires allowed regions: " + context)
+        targets = [actual_regions[name] for name in mapping["allowed-regions"]]
+        require(
+            all(r.get("owner") == "tp" and r.get("kind") == "ctrlram" and r.get("access") == "explicit" and r["space"] == "flash" for r in targets),
+            "CtrlRAM mapping requires explicit physical TP CtrlRAM: " + context,
+        )
+        actual = sorted((int(r["start"], 16), int(r["end"], 16)) for r in targets)
+        for regions in built_in_regions:
+            expected = sorted((regions[name]["start"], regions[name]["start"] + regions[name]["length"]) for name in allowed)
+            require(actual == expected, "CtrlRAM mapping targets differ from built-in access rules: " + context)

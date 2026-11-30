@@ -136,7 +136,7 @@ public sealed class StandardMergeWorkbenchGoldenTests
             .GetProperty("ResolvedAtUtc")
             .GetDateTimeOffset();
         Assert.Equal(
-            $"NT51929_FlashCode_D2004T0100_{resolvedAtUtc:yyyyMMdd}.bin",
+            $"NT51929_FlashCode_D2004T0100_{resolvedAtUtc.ToLocalTime():yyyyMMdd}.bin",
             result.OutputFileName);
         Assert.Equal(
             "3d7670f4641f1a63bb4a2dbac0444ecf6dd09e4a32501cb5cb77464752fda734",

@@ -22,6 +22,9 @@ public sealed partial class BuiltInIcTreeSourceTests
         lf.Replace(path, Encoding.UTF8.GetBytes(text));
         crlf.Replace(path, Encoding.UTF8.GetBytes(text.Replace("\n", "\r\n", StringComparison.Ordinal)));
 
+        lf.ResealRawFiles();
+        crlf.ResealRawFiles();
+
         BuiltInIcTreeCapture first = IcTreeResourceFixture.Success(lf.Source().Capture());
         BuiltInIcTreeCapture second = IcTreeResourceFixture.Success(crlf.Source().Capture());
 

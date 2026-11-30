@@ -42,7 +42,9 @@ internal sealed partial class RuleRunService(IRuleRunStages stages, TimeProvider
                     previous = _lifetime.Current.Cancellation;
                     ActiveRun current = new(_lifetime.Current.Revision.Next(), runCancellation);
                     _lifetime = _lifetime with { Current = current };
-                    context = new(request, current.Revision, clock.GetUtcNow());
+                    DateTimeOffset startedAtUtc = clock.GetUtcNow();
+                    context = new(request, current.Revision,
+                        TimeZoneInfo.ConvertTime(startedAtUtc, clock.LocalTimeZone));
                 }
             }
             finally

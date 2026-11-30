@@ -2,7 +2,6 @@
 
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 
@@ -28,7 +27,7 @@ public sealed partial class IcRuleRouteComparisonTests
         CompiledComposition product = CompileSelectedAb(RouteIdentity(route.RouteId), rule, includeDp: includeDp);
         IcRuleCompileRequest request = AliasSeedRequest(catalog, rule, includeDp);
 
-        IcRuleRouteComparisonResult comparison = CompareCompiled(product, IcRuleCompiler.Compile(catalog, rule, request));
+        IcRuleRouteComparisonResult comparison = CompareCompiled(product, rule, IcRuleCompiler.Compile(catalog, rule, request), inputs: request.Inputs);
 
         Assert.True(comparison.Compared && comparison.Status == "PASS", comparison.Detail);
     }
@@ -54,8 +53,8 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.True(product.IsCompiled, string.Join(" | ", product.Issues.Select(static issue => issue.Message)));
         IcRuleCompileRequest request = AliasSeedRequest(catalog, rule, includeDp);
 
-        IcRuleRouteComparisonResult comparison = CompareCompiled(product.CompiledComposition!,
-            IcRuleCompiler.Compile(catalog, rule, request));
+        IcRuleRouteComparisonResult comparison = CompareCompiled(product.CompiledComposition!, rule,
+            IcRuleCompiler.Compile(catalog, rule, request), inputs: request.Inputs);
 
         Assert.True(comparison.Compared && comparison.Status == "PASS", comparison.Detail);
     }

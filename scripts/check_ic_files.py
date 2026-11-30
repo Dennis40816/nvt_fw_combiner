@@ -15,11 +15,18 @@ import itertools
 import json
 import re
 import sys
+
+if __package__:
+    from . import ic_files_integrity as integrity_checks
+else:
+    import ic_files_integrity as integrity_checks
 from pathlib import Path
 
 if __package__:
+    from . import ic_files_profile_checks as profile_checks
     from .ic_files import YamlDocument, unique_pairs
 else:
+    import ic_files_profile_checks as profile_checks
     from ic_files import YamlDocument, unique_pairs
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,9 +58,10 @@ def source_identity_names():
     return frozenset(reference_inventory()["sourceIdentities"])
 
 
-def require(ok, message):
-    if not ok:
-        raise ValueError(message)
+require = profile_checks.require
+reference_range = profile_checks.reference_range
+builtin_view_range = profile_checks.builtin_view_range
+check_bank_instances = profile_checks.check_bank_instances
 
 
 def read(path):
@@ -80,7 +88,7 @@ def fallback_schema_check(document, schema):
         "type", "const", "enum", "oneOf", "allOf", "not", "if", "then",
         "properties", "required", "additionalProperties", "minProperties",
         "items", "minItems", "maxItems", "uniqueItems", "contains",
-        "minLength", "pattern", "minimum", "maximum",
+        "minLength", "maxLength", "pattern", "minimum", "maximum", "dependentRequired",
     }
 
     def check_keywords(rule):
@@ -143,6 +151,9 @@ def fallback_schema_check(document, schema):
         ):
             return False
         if isinstance(data, dict):
+            if any(k in data and any(required not in data for required in dependencies)
+                   for k, dependencies in rule.get("dependentRequired", {}).items()):
+                return False
             if any(k not in data for k in rule.get("required", [])) or len(
                 data
             ) < rule.get("minProperties", 0):
@@ -169,7 +180,7 @@ def fallback_schema_check(document, schema):
                 return False
         if isinstance(data, str):
             if (
-                len(data) < rule.get("minLength", 0)
+                not rule.get("minLength", 0) <= len(data) <= rule.get("maxLength", sys.maxsize)
                 or "pattern" in rule
                 and re.search(rule["pattern"], data) is None
             ):
@@ -227,12 +238,15 @@ def matches(w, facts):
 
 
 def source_name(value):
-    value = re.sub(r"header-(\d+)-", r"header-bank\1-", value)
+    if not value.startswith("gap-"):
+        value = re.sub(r"header-(\d+)-", r"header-bank\1-", value)
     value = value.replace("nt51927-927-", "nt51927-type927-")
     value = value.replace("@2-8-ic", "@ic-count2-through8")
     if value.startswith("gap-"):
         value = re.sub(r"(?<=-)([0-9][0-9a-f]*)(?=-|$)", r"offset\1", value)
     if value.startswith("header-dlm-crc-"):
+        value = re.sub(r"(?<=-)([0-9]+)(?=-|$)", r"offset\1", value)
+    if value.endswith("-output") and value.startswith(("header-crc-", "diff-ctrlram-")):
         value = re.sub(r"(?<=-)([0-9]+)(?=-|$)", r"offset\1", value)
     return value
 
@@ -266,40 +280,72 @@ def document_policy(path, data):
 
 
 def validate_identity_aliases(documents):
-    declared = {
-        node["id"]
-        for document in documents.values()
-        for _, node, _ in walk(document)
-        if isinstance(node, dict) and isinstance(node.get("id"), str)
-    }
-    declared.update(
-        document[member]
-        for document in documents.values()
-        for member in ["definition", "part", "rule"]
-        if isinstance(document.get(member), str)
-    )
+    kinds = {}
+    for document in documents.values():
+        for kind, identity in alias_declarations(document):
+            kinds.setdefault(identity, set()).add(kind)
+    declared = set(kinds)
     aliases = {}
     for path, document in documents.items():
+        previous_ids, current_ids = set(), set()
         for item in document.get("aliases", []):
             old, new = item["previous-id"], item["current-id"]
+            require(old not in previous_ids, path + ": duplicate previous-id " + old)
+            require(new not in current_ids, path + ": duplicate current-id " + new)
+            previous_ids.add(old)
+            current_ids.add(new)
             require(
-                old in source_identity_names(),
+                old in source_identity_names() or old in product_view_ids(),
                 path + ": previous alias is not an immutable source declaration " + old,
-            )
-            require(
-                old != new and source_name(old) == new,
-                path + ": alias is not the published identity rename " + old,
             )
             require(
                 new in declared,
                 path + ": alias target is not a declared identity " + new,
+            )
+            require(not kinds.get(old, set()) & kinds.get(new, set()),
+                    path + ": alias collides with a declared identity of the same kind " + old)
+            require(
+                old != new and source_name(old) == new,
+                path + ": alias is not the published identity rename " + old,
             )
             require(
                 new not in aliases or aliases[new] == old,
                 "Ambiguous historical identity " + new,
             )
             aliases[new] = old
+    used = {
+        node for document in documents.values() for _, node, _ in walk(document)
+        if isinstance(node, str)
+    }
+    unused = source_identity_names() - used
+    require(not unused, "Unused source identity: " + ", ".join(sorted(unused)))
     return aliases
+
+
+def alias_declarations(value, kind="document"):
+    if isinstance(value, dict):
+        if isinstance(value.get("id"), str):
+            yield kind, value["id"]
+        if isinstance(value.get("binding-id"), str):
+            yield "metadata-bindings", value["binding-id"]
+        for member, child in value.items():
+            if kind == "document" and member in {"definition", "part", "rule"}:
+                yield member, child
+            if member != "aliases":
+                yield from alias_declarations(child, member)
+    elif isinstance(value, list):
+        for child in value:
+            yield from alias_declarations(child, kind)
+
+
+@functools.lru_cache(maxsize=1)
+def product_view_ids():
+    return frozenset(
+        node["viewId"]
+        for path in (ROOT / "profiles/built-in").rglob("*.json")
+        for _, node, _ in walk(read(path))
+        if isinstance(node, dict) and isinstance(node.get("viewId"), str)
+    )
 
 
 def restore_identities(value, aliases, member=None):
@@ -929,6 +975,7 @@ class Tree:
         ), identity
 
     def validate_links(self):
+        view_contract_checks(self)
         checked = 0
         for file, doc in self.documents.items():
             if not file.startswith("ic/"):
@@ -968,7 +1015,7 @@ class Tree:
                     inputs = index(lay["inputs"])
                     fs = {x["id"]: self.located(x) for x in lay["fields"]}
                     plan = plans[link["plan"]]
-                    self.check_integrity(lay, plan, file + ":" + lay["id"])
+                    self.check_integrity(lay, plan, file + ":" + lay["id"], file, {**b, "id": bid}, link)
                     checked += 1
                     require(
                         set(plan["uses-inputs"]) <= set(inputs),
@@ -1181,7 +1228,12 @@ class Tree:
                 self.check_variant_overlap(bid, b["variants"][0]["cases"])
         return checked
 
-    def check_integrity(self, layout, plan, context):
+    def check_integrity(self, layout, plan, context, file=None, binding=None, link=None):
+        if link is not None:
+            layout = integrity_checks.effective_layout(IntegrityCheckerApi, self, file, binding, link)
+        else:
+            require(all(i.get("kind") != "preserve" for i in layout["integrity"]),
+                    context + ": Preservation requires accepted rule/layout/plan proof")
         integrity = layout["integrity"]
         for item in integrity:
             if "run" in item:
@@ -1193,7 +1245,7 @@ class Tree:
             )
             require(
                 any(
-                    (item.get("kind") == "unknown" and item.get("reason"))
+                    (item.get("kind") in {"unknown", "preserve"} and item.get("reason"))
                     or ("run" in item
                         and self.invocations[item["run"]]["kind"] != "vendor-footer")
                     for item in integrity
@@ -1402,6 +1454,10 @@ class Tree:
                 "Combination does not identify a selectable rule/layout plan",
             )
         for row in routes:
+            require(
+                row["selections"] or not row["status"].startswith("written"),
+                "Written route has no selection " + row["id"],
+            )
             for selection in row["selections"]:
                 binding = next(
                     b
@@ -1421,6 +1477,84 @@ class Tree:
                     "Route selection identity drift " + row["id"],
                 )
         return len(canonical), len(expected_ids)
+
+
+def view_contract_checks(tree):
+    """Check declaration references; firmware policy remains with Profiles/Domain."""
+    contracts = {}
+    for rid, rule in tree.rules.items():
+        resolved = {}
+        declarations = index(rule.get("contracts", []))
+        for cid, declared in declarations.items():
+            parent = declared.get("extends")
+            if parent is not None:
+                require(parent in resolved and "extends" not in declarations[parent],
+                        "Dangling or nested contract default " + str(parent))
+                declared = {**resolved[parent], **declared}
+            require(all(k in declared for k in ("inputs", "bindings", "groups", "access", "views")),
+                    "Missing contract declarations " + cid)
+            inputs = {item["slot-id"]: item for item in declared["inputs"]}
+            require(len(inputs) == len(declared["inputs"]), "Duplicate contract input " + cid)
+            spaces = [item["space"] for item in declared["bindings"]]
+            require(len(spaces) == len(set(spaces)), "Duplicate contract space " + cid)
+            for item in inputs.values():
+                extensions = item["accepted-extensions"]
+                require(extensions and len(extensions) == len(set(extensions)) and
+                        all(re.fullmatch(r"\.[A-Za-z0-9]+", extension) for extension in extensions),
+                        "Invalid accepted extension " + cid)
+            for item in declared["bindings"]:
+                require(item["input"] in inputs, "Dangling contract input " + item["input"])
+            for group in declared["groups"]:
+                require(set(group["inputs"]) <= set(inputs) and
+                        set(group["applicable"]) <= set(group["inputs"]),
+                        "Dangling contract group " + group["id"])
+            index(declared["groups"])
+            index(declared["views"])
+            regions = [item["region"] for item in declared["access"]]
+            require(len(regions) == len(set(regions)), "Duplicate access declaration " + cid)
+            resolved[cid] = declared
+        require(rule.get("default-contract") is None or rule["default-contract"] in resolved,
+                "Dangling default contract " + rid)
+        contracts[rid] = resolved
+    for file, doc in tree.documents.items():
+        if not file.startswith("ic/"):
+            continue
+        physical = index(doc.get("physical-maps", []))
+        views = index(doc.get("read-views", []))
+        for view_id, view in views.items():
+            require(view["access"] == "read-only" and set(view["members"]) <= set(doc["ic"]),
+                    "Invalid read-only view " + view_id)
+            if view["metadata"] != "none":
+                ids = [item["binding-id"] for item in view["metadata"]]
+                require(ids and len(ids) == len(set(ids)), "Duplicate read metadata " + view_id)
+        for layout in doc["layouts"]:
+            require(layout.get("read-view") is None or layout["read-view"] in views,
+                    "Unknown read view " + layout.get("read-view", ""))
+            require(layout.get("physical-map") is None or layout["physical-map"] in physical,
+                    "Unknown physical map " + layout.get("physical-map", ""))
+        for binding in doc["rules"]:
+            rule = tree.rules[binding["rule"]]
+            cid = binding.get("contract", rule.get("default-contract"))
+            if cid is None:
+                continue
+            require(cid in contracts[binding["rule"]], "Unknown contract " + cid)
+            contract = contracts[binding["rule"]][cid]
+            for link in binding["plan-bindings"]:
+                layout = tree.layout(file, link["layout"])
+                regions = index(physical[layout["physical-map"]]["regions"] if "physical-map" in layout
+                                else layout.get("regions", []))
+                for access in contract["access"]:
+                    require(access["region"] in regions, "Unknown access region " + access["region"])
+                    children = access.get("allowed-regions", [])
+                    require(access["reason"].strip() and
+                            ((access["access"] == "parts" and children) or
+                             (access["access"] != "parts" and not children)),
+                            "Invalid access reason or subregions " + cid)
+                    require(all(child in regions and regions[child].get("parent") == access["region"]
+                                for child in children), "Unknown allowed subregion " + cid)
+                for view in contract["views"]:
+                    require("region" not in view or view["region"] in regions,
+                            "Unknown view region " + view["id"])
 
 
 def differences(a, b, path="$"):
@@ -1546,46 +1680,6 @@ def builtin_documents():
     return [read(path) for path in sorted((ROOT / "profiles/built-in").rglob("*.json"))]
 
 
-def reference_range(reference, regions, context):
-    require(reference.get("region") in regions, "Catalog block region missing: " + context)
-    region = regions[reference["region"]]
-    require(reference["space"] == region["space"], "Block/reference space differs from region: " + context)
-    start = int(region["start"], 16) + int(reference.get("offset", "0x0"), 16)
-    end = start + int(reference["length"], 16) if "length" in reference else int(region["end"], 16)
-    return reference["space"], start, end
-
-
-def check_bank_instances(layout, plan, context):
-    """Resolve each relocation addend against the bank region instances of the layout."""
-    starts = {}
-    for bank in layout["banks"]:
-        # A bank without region-instance is named by its own id.
-        instance = bank.get("region-instance", bank["id"])
-        require(instance not in starts, "Duplicate bank region instance " + instance + ": " + context)
-        starts[instance] = int(bank["start"], 16)
-    require(
-        plan["kind"] != "ab-merge" or plan.get("require-addend-source") is True,
-        "AB Merge plan must require an addend source: " + context,
-    )
-    for phase in ["pre", "steps", "post"]:
-        for step in plan[phase]:
-            if step["kind"] != "transform":
-                continue
-            source = step.get("addend-source")
-            require(
-                source is not None or not plan.get("require-addend-source"),
-                "Transform has no addend source: " + context + ":" + step.get("id", ""),
-            )
-            if source is None:
-                continue
-            names = [source["source-region-instance"], source["target-region-instance"]]
-            require(set(names) <= set(starts), "Dangling addend region instance: " + context + ":" + step.get("id", ""))
-            require(
-                starts[names[1]] - starts[names[0]] == step["addend"],
-                "Addend differs from the bank instance delta: " + context + ":" + step.get("id", ""),
-            )
-
-
 def layout_uses(tree, file, layout):
     """Collect consumers without counting declarations as their own uses."""
     document = tree.documents[file]
@@ -1671,7 +1765,9 @@ def builtin_regions(profile, layout):
     # Same-capacity maps must agree on every region consumed by these contracts.
     results = []
     for image in maps:
-        results.append({r["regionId"]: r["range"] for s in family["regionSets"] if s["regionSetId"] in image["regionSetIds"] for r in s["regions"]})
+        aliases = {a["targetRegionSetId"]: a["sourceRegionSetId"] for a in family.get("factAliases", []) if a["factKind"] == "region-set" and a["targetMapId"] == image["mapId"]}
+        sets = {aliases.get(name, name) for name in image["regionSetIds"]}
+        results.append({r["regionId"]: {**r["range"], "space": s["addressSpaceId"]} for s in family["regionSets"] if s["regionSetId"] in sets for r in s["regions"]})
     return results
 
 
@@ -1681,59 +1777,11 @@ def builtin_instances(profile, layout):
     results = []
     for image in family["imageMaps"]:
         if image["mapId"] in profile["mapBinding"]["mapIds"] and image["applicability"]["capacityBytes"] == int(layout["size"], 16):
-            results.append({i["instanceId"]: i["baseOffset"] for s in family["regionSets"] if s["regionSetId"] in image["regionSetIds"] for i in s.get("regionInstances", [])})
+            # An aliased set takes its instances from the source region set.
+            aliases = {a["targetRegionSetId"]: a["sourceRegionSetId"] for a in family.get("factAliases", []) if a["factKind"] == "region-set" and a["targetMapId"] == image["mapId"]}
+            sets = {aliases.get(name, name) for name in image["regionSetIds"]}
+            results.append({i["instanceId"]: i["baseOffset"] for s in family["regionSets"] if s["regionSetId"] in sets for i in s.get("regionInstances", [])})
     return results
-
-
-def check_general_access(tree, binding, link, plan, layout, profile, context):
-    """Compare user mapping targets and naming with the same-ID General Replace profile."""
-    allowed = {rule["regionId"] for rule in profile["regionAccessRules"] if rule["access"] == "explicit-range"}
-    for mapping in plan["user-mappings"]:
-        require(
-            set(mapping.get("allowed-regions", [])) == allowed and len(mapping["allowed-regions"]) == len(allowed),
-            "General Replace regions differ from built-in access rules: " + context,
-        )
-    for regions in builtin_regions(profile, layout):
-        for region in layout["regions"]:
-            if region["id"] in allowed:
-                bounds = regions[region["id"]]
-                require(
-                    (int(region["start"], 16), int(region["end"], 16)) == (bounds["start"], bounds["start"] + bounds["length"]),
-                    "General Replace region range differs from built-in map: " + context + ":" + region["id"],
-                )
-    naming = next(n for n in tree.rules[binding["rule"]]["naming"] if n["id"] == link["naming-ref"])
-    require(naming["template"] == profile["output"]["fileNameTemplate"], "General Replace naming differs from built-in profile: " + context)
-
-
-def builtin_view_range(view, regions):
-    selector = view["selector"]
-    kind = selector["kind"]
-    if kind == "space-range":
-        bounds = selector["range"]
-        start, length = bounds["start"], bounds["length"]
-    elif kind in {"map-region", "map-region-slice"}:
-        bounds = regions[selector["regionId"]]
-        start = bounds["start"] + selector.get("offset", 0)
-        length = selector.get("length", bounds["length"])
-    else:
-        raise ValueError("Unsupported processor view selector: " + kind)
-    return view["spaceId"], start, start + length
-
-
-def check_ctrlram_access(plan, layout, profile, context):
-    """Compare CtrlRAM target geometry and access with the bound profile."""
-    allowed = {r["regionId"] for r in profile["regionAccessRules"] if r["access"] == "explicit-range"}
-    actual_regions = {r["id"]: r for r in layout["regions"]}
-    for mapping in plan["user-mappings"]:
-        targets = [actual_regions[name] for name in mapping["allowed-regions"]]
-        require(
-            all(r.get("owner") == "tp" and r.get("kind") == "ctrlram" and r.get("access") == "explicit" and r["space"] == "flash" for r in targets),
-            "CtrlRAM mapping requires explicit physical TP CtrlRAM: " + context,
-        )
-        actual = sorted((int(r["start"], 16), int(r["end"], 16)) for r in targets)
-        for regions in builtin_regions(profile, layout):
-            expected = sorted((regions[name]["start"], regions[name]["start"] + regions[name]["length"]) for name in allowed)
-            require(actual == expected, "CtrlRAM mapping targets differ from built-in access rules: " + context)
 
 
 def check_stage_contract(tree, profile, layout, document, file, stage_ids=None):
@@ -1774,32 +1822,24 @@ def check_stage_contract(tree, profile, layout, document, file, stage_ids=None):
                     require(sorted(actual_ranges) == sorted(expected_ranges), "Processor " + field + " ranges differ from built-in profile: " + context + "; expected=" + repr(sorted(expected_ranges)) + "; actual=" + repr(sorted(actual_ranges)))
 
 
-# ADR 0072 keeps these AB profiles as executable candidates. The product does not register them.
-CANDIDATE_PROFILE_IDS = frozenset({"nt51950-ab-merge-desay", "nt51951-ab-merge-desay"})
 
+class IntegrityCheckerApi:
+    builtin_documents = staticmethod(builtin_documents)
+    builtin_regions = staticmethod(builtin_regions)
+    builtin_view_range = staticmethod(builtin_view_range)
+    check_stage_contract = staticmethod(check_stage_contract)
 
-def registered_profile_ids():
+def registered_profile_ics():
     index = read(ROOT / "profiles/built-in/package-trust-index.json")
-    return {item["profileId"] for bundle in index["bundles"] for item in bundle["runtimeRegistrations"]}
+    registered = {}
+    for bundle in index["bundles"]:
+        for item in bundle["runtimeRegistrations"]:
+            registered.setdefault(item["profileId"], set()).add(item["icId"])
+    return registered
 
 
 def registered_profile_checks(tree):
-    """A binding, and the naming that it selects, must not use a built-in profile that the product never registers."""
-    builtin = {p["profileId"] for p in builtin_documents() if isinstance(p, dict) and "profileId" in p}
-    unregistered = builtin - registered_profile_ids()
-    used = set()
-    for file, document in tree.documents.items():
-        if not file.startswith("ic/"):
-            continue
-        for binding in document["rules"]:
-            references = {binding["id"].split("@", 1)[0]}
-            references |= {link["naming-ref"] for link in binding["plan-bindings"] if "naming-ref" in link}
-            used |= references
-            require(
-                not references & (unregistered - CANDIDATE_PROFILE_IDS),
-                "Binding uses an unregistered built-in profile: " + file + ":" + binding["id"],
-            )
-    require(CANDIDATE_PROFILE_IDS <= used & unregistered, "Candidate profile list is stale")
+    profile_checks.registered_profile_checks(tree, builtin_documents(), registered_profile_ics())
 
 
 def processor_stage_checks(tree):
@@ -1815,6 +1855,8 @@ def processor_stage_checks(tree):
     checked = 0
     pairs = 0
     not_compared = []
+    compared_invocations = set()
+    compared_stages = set()
     for file, document in tree.documents.items():
         if not file.startswith("ic/"):
             continue
@@ -1850,18 +1892,23 @@ def processor_stage_checks(tree):
                 check_stage_contract(tree, profile, layout, document, file)
                 context = file + ":" + layout["id"]
                 if isinstance(layout["size"], str):
-                    for instances in builtin_instances(profile, layout):
-                        for bank in layout["banks"]:
-                            if "region-instance" in bank:
-                                require(
-                                    instances.get(bank["region-instance"]) == int(bank["start"], 16),
-                                    "Bank region instance differs from built-in map: " + context + ":" + bank["id"],
-                                )
+                    profile_checks.check_builtin_bank_instances(
+                        layout, builtin_instances(profile, layout), context,
+                    )
                 plan = next(p for p in tree.rules[binding["rule"]]["plans"] if p["id"] == link["plan"])
+                require(
+                    plan["kind"] == profile["experience"]["experienceId"],
+                    "Plan kind differs from built-in experience: " + context + ":" + plan["id"],
+                )
                 if plan["kind"] == "general-replace":
-                    check_general_access(tree, binding, link, plan, layout, profile, context)
-                if plan["kind"] == "ctrlram-replace" and "NT51925" in document["ic"]:
-                    check_ctrlram_access(plan, layout, profile, context)
+                    profile_checks.check_general_access(
+                        tree, binding, link, plan, layout, profile, context,
+                        builtin_regions(profile, layout),
+                    )
+                if plan["kind"] == "ctrlram-replace":
+                    profile_checks.check_ctrlram_access(
+                        plan, layout, profile, context, builtin_regions(profile, layout),
+                    )
                 pairs += 1
             checked += 1
     # Local/General/bank bindings may reuse a stage without a same-ID profile.
@@ -1889,8 +1936,14 @@ def processor_stage_checks(tree):
                     else:
                         break
                 else:
-                    raise ValueError("Processor reused stage ranges differ from built-in profile: " + file + ":" + layout["id"] + ":" + item["id"] + "; " + "; ".join(failures))
-    return checked, pairs, not_compared
+                    context = file + ":" + layout["id"] + ":" + item["id"]
+                    staged_refusal = "Built-in staged sources have no IC file declaration: " + context
+                    if all(failure == staged_refusal for failure in failures):
+                        raise ValueError(staged_refusal)
+                    raise ValueError("Processor reused stage ranges differ from built-in profile: " + context + "; " + "; ".join(failures))
+                compared_invocations.add(item["run"])
+                compared_stages.add(item["id"])
+    return checked, pairs, not_compared, len(compared_invocations), len(compared_stages)
 
 
 @functools.lru_cache(maxsize=1)
@@ -2197,6 +2250,14 @@ def rejection_cases(tree):
         lambda t: t.check_routes(),
         "Duplicate route id",
     )
+    reject(
+        "written route without a selection",
+        lambda t: next(
+            x for x in t.routes["routes"] if x["status"] == "written" and x["selections"]
+        ).update(selections=[]),
+        lambda t: t.check_routes(),
+        "Written route has no selection ",
+    )
     case = next(c for c in tree.cases if c["binding"].find("ctrlram-replace") >= 0)
     expected, _ = tree.resolve(case["file"], case["binding"], case["facts"])
     modified = copy.deepcopy(tree)
@@ -2424,8 +2485,9 @@ def main(argv=None):
         general_merge_checks(tree),
         "baseline request extents retained; 11 owner-approved typed settings",
     )
-    bindings, pairs, not_compared = processor_stage_checks(tree)
+    bindings, pairs, not_compared, invocations, stages = processor_stage_checks(tree)
     print("PASS built-in processor stages:", bindings, "bindings;", pairs, "rule/layout pairs")
+    print("PASS built-in stage coverage:", invocations, "distinct invocations /", stages, "stage IDs")
     commands, instances, nf_blocks, layouts = cascade_command_checks(tree)
     print(
         "PASS cascade catalog:", commands, "command IDs;", instances,

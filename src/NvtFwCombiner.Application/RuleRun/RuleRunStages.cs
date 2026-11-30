@@ -8,7 +8,10 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.RuleRun;
 
-internal sealed record RuleRunContext(RuleRunRequest Request, AuthoringRevision Generation, DateTimeOffset StartedAtUtc);
+internal sealed record RuleRunContext(RuleRunRequest Request, AuthoringRevision Generation, DateTimeOffset StartedAtLocal)
+{
+    internal DateTimeOffset StartedAtUtc => StartedAtLocal.ToUniversalTime();
+}
 internal abstract record ResolvedRunRule(string Id);
 internal sealed record RuleRunInput(string Path, ImmutableArray<byte> Bytes, FileStamp Stamp);
 internal sealed record BoundRunRule(ResolvedRunRule Rule, ImmutableDictionary<string, RuleRunInput> Inputs);

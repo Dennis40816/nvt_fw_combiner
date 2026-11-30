@@ -39,7 +39,7 @@ public sealed partial class CompositionRunServiceTests
             request.OutputFileName,
             request.OutputFileName,
             false,
-            "utc",
+            "run-date-local",
             FirstTimestamp,
             [new OutputNamingTokenSummary("name", "additional", true, null, null, "test")]);
         request.PreparedOutputName = new OutputNameResolution(request.OutputFileName, naming, []);

@@ -59,7 +59,7 @@ public sealed partial class IcRuleRouteComparisonTests
         IcRuleCompileRequest request = AbEnvelopeRequest(catalog, rule, checked((int)rule.Layout.Size.Length!.Value));
         request = request with { Inputs = [.. request.Inputs.Where(static input => input.SlotId != "dp-ab-input")] };
 
-        IcRuleRouteComparisonResult comparison = CompareCompiled(product, rule, IcRuleCompiler.Compile(catalog, rule, request));
+        IcRuleRouteComparisonResult comparison = CompareCompiled(product, rule, IcRuleCompiler.Compile(catalog, rule, request), inputs: request.Inputs);
 
         Assert.True(comparison.Compared && comparison.Status == "PASS", $"{routeId} | {binding} | without DP | {comparison.Detail}");
     }
