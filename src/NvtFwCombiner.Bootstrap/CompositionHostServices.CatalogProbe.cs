@@ -12,6 +12,11 @@ public sealed partial class CompositionHostServices
     /// <summary>Handles the closed catalog probe before UI, managed startup, or user-state resolution.</summary>
     public static bool TryHandleProfileCatalogProbe(string[] arguments, TextWriter output, out int exitCode)
     {
+        if (TryHandleEmbeddedIcReceiptProbe(arguments, output, out exitCode))
+        {
+            return true;
+        }
+
         return TryHandleProfileCatalogProbe(arguments, output, static () =>
         {
             // Explicit, never-created placeholder. Only the normal catalog loader is invoked.

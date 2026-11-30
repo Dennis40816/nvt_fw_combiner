@@ -12,6 +12,10 @@
   ADR 0024, ADR 0032, ADR 0042, ADR 0045, ADR 0046, and ADR 0076 (NVT end
   flag, proposed)
 
+Amended by [ADR 0088](0088-embedded-ic-file-receipt.md) only for built-in
+source custody after its production-switch and delete gates. Retained semantics
+and the exact replaced sections are listed there. Old checks remain during migration.
+
 ## Context
 
 Firmware facts are currently distributed across IC support, TP flash-map, TP header, DP version,

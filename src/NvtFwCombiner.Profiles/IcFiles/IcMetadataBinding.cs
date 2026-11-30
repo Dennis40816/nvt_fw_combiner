@@ -20,6 +20,11 @@ internal static class IcMetadataBinding
             [.. definition.Entries.Where(static entry => entry.Key.Text is not ("definition" or "schema-version" or "aliases"))],
             placement.Mark), id);
         string[] placementKeys = ["id", "required", "bindings", "map-selection"];
+        if (Optional(placement, "definition-id") is not null && Text(resolved, "kind") != "structure")
+        {
+            throw Error(placement, IcFileErrorCode.InvalidField, "definition-id");
+        }
+
         foreach (string key in placementKeys)
         {
             if (Optional(placement, key) is { } value)
@@ -67,7 +72,11 @@ internal static class IcMetadataBinding
             }
         }
 
-        return new IcLocatedField(id, definitionId, Boolean(Required(placement, "required")), Field(resolved));
+        return new IcLocatedField(id, OptionalText(placement, "definition-id") ?? definitionId,
+            Boolean(Required(placement, "required")), Field(resolved))
+        {
+            SourceDefinitionId = definitionId,
+        };
     }
 
     private static YamlNode RebindSelf(YamlNode node, string id)
@@ -102,7 +111,10 @@ internal static class IcMetadataBinding
         return new IcMetadataField(Text(node, "id"), Text(node, "kind"),
             Optional(node, "required") is { } required && Boolean(required),
             Optional(node, "at") is { } at ? Locator(at) : null,
-            [.. Items(node, "fields").Select(Field)], Map(node));
+            [.. Items(node, "fields").Select(Field)], Map(node))
+        {
+            SourceName = OptionalText(node, "source-name"),
+        };
     }
 
     private static IcLocator? Locator(YamlNode node)
@@ -111,7 +123,7 @@ internal static class IcMetadataBinding
             ? null
             : OptionalText(node, "kind") switch
             {
-                null => new IcLocator.Range(IcRuleBinder.Endpoint(node)),
+                null => new IcLocator.Range(IcRuleBinder.Endpoint(node), OptionalText(node, "within")),
                 "group" => new IcLocator.Group([.. Items(node, "locations").Select(location =>
                     new IcLocatorMember(Text(location, "id"), Locator(Required(location, "at"))))]),
                 "marker" => new IcLocator.Marker(Text(node, "space"), IcRuleBinder.Endpoint(Required(node, "search")),

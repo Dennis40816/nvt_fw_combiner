@@ -7,7 +7,7 @@ using NvtFwCombiner.Domain.Composition;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Negative controls for the complete neutral composition contract.</summary>
-public sealed class NeutralPlanComparisonContractTests
+public sealed partial class NeutralPlanComparisonContractTests
 {
     /// <summary>Verifies comparison reports a differing operation fill byte.</summary>
     [Fact]

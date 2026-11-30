@@ -1,0 +1,136 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Collections.Immutable;
+using System.Globalization;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Infrastructure.Capabilities;
+using NvtFwCombiner.Infrastructure.IcFiles;
+using NvtFwCombiner.Profiles.IcFiles;
+
+namespace NvtFwCombiner.Infrastructure.Composition;
+
+// Tests construct this preparation source directly. No production selection yet.
+internal sealed partial class IcBuiltInFirmwareSource : IBuiltInFirmwareSource
+{
+    // Lazy ExecutionAndPublication owns one immutable load or refusal per source.
+    private readonly Lazy<BuiltInFirmwareSourceResult<IcRuleCatalog>> _catalog;
+    private readonly Lazy<BuiltInIcTreeCaptureResult> _capture;
+    // Publication policy is a separate immutable authority, read once for this diagnostic source.
+    private readonly Lazy<CanonicalCapabilityPolicySnapshot> _policy = new(BuiltInCanonicalCapabilityPolicy.Load);
+
+    internal IcBuiltInFirmwareSource(BuiltInIcTreeSource source,
+        IEnumerable<IcCatalogRoutePublication>? runtimePublications = null)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        _runtimePublications = runtimePublications is null ? [] : [.. runtimePublications];
+        _capture = new(source.Capture, LazyThreadSafetyMode.ExecutionAndPublication);
+        _catalog = new(() => LoadCatalog(_capture.Value), LazyThreadSafetyMode.ExecutionAndPublication);
+    }
+
+    public BuiltInFirmwareSourceResult<BuiltInGeneralMergeContractComponents> ReadGeneralMergeContracts(
+        BuiltInGeneralMergeContractRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (_catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused)
+        {
+            return new BuiltInFirmwareSourceResult<BuiltInGeneralMergeContractComponents>.Refused(refused.Refusal);
+        }
+
+        IcRuleCatalog catalog = _catalog.Value.Require();
+        // Publication remains the existing policy owner's declared fact. In
+        // particular, a logical IC layout does not create a General Merge route.
+        if (!_policy.Value.Routes.Any(route =>
+            route.Identity.IcId == request.IcId && route.Identity.WorkflowId == ExperienceIds.GeneralMerge))
+        {
+            return Missing<BuiltInGeneralMergeContractComponents>("GeneralMerge.RoutePublication");
+        }
+
+        ImmutableDictionary<string, IcFactValue> facts = ImmutableDictionary<string, IcFactValue>.Empty
+            .Add("setting.requested-output-length", IcFactValue.String(
+                "0x" + request.Initializer.Capacity.ToString("X", CultureInfo.InvariantCulture)));
+        IcFileResult<IcRuleSelection> selected = IcRuleSelector.Select(
+            catalog, request.IcId, ExperienceIds.GeneralMerge, facts);
+        if (selected is IcFileResult<IcRuleSelection>.Failure selectionFailure)
+        {
+            return Reject(BuiltInFirmwareSourceRefusalKind.SelectionRejected, selectionFailure.Error);
+        }
+
+        IcRuleSelection selection = ((IcFileResult<IcRuleSelection>.Success)selected).Value;
+        if (selection.Plan.Kind != ExperienceIds.GeneralMerge || selection.Plan.UserMappings.Length != 1)
+        {
+            return Missing<BuiltInGeneralMergeContractComponents>("GeneralMerge.PlanAndSourceMapping");
+        }
+        if (selection.Plan.Initial.Fill != request.Initializer.FillByte)
+        {
+            return Missing<BuiltInGeneralMergeContractComponents>("GeneralMerge.Initializer.FillByte");
+        }
+
+        string slot = selection.Plan.UserMappings[0].Input;
+        IcRuleCompileRequest compileRequest = new(
+            [.. request.Sources.Select(source => new IcResolvedInput(source.AddressSpaceId, slot, source.Length))],
+            request.Mappings, ImmutableDictionary<string, IcResolvedProcessor>.Empty);
+        IcFileResult<IcCompiledRulePlan> result = IcRuleCompiler.Compile(catalog, selection, compileRequest);
+        if (result is IcFileResult<IcCompiledRulePlan>.Failure compileFailure)
+        {
+            return Reject(BuiltInFirmwareSourceRefusalKind.CompilationRejected, compileFailure.Error);
+        }
+
+        IcContractProjection projection = IcContractProjector.Project(
+            selection, ((IcFileResult<IcCompiledRulePlan>.Success)result).Value);
+        return ProjectComponents(projection);
+    }
+
+    internal static BuiltInFirmwareSourceResult<BuiltInGeneralMergeContractComponents> ProjectComponents(
+        IcContractProjection projection)
+    {
+        ArgumentNullException.ThrowIfNull(projection);
+        IcFileError? error = Failure(projection.InputContract) ?? Failure(projection.RegionAccessContract) ??
+            Failure(projection.Context) ?? Failure(projection.MemoryGeometry);
+        return error is not null
+            ? Reject(BuiltInFirmwareSourceRefusalKind.ProjectionRejected, error)
+            : new BuiltInFirmwareSourceResult<BuiltInGeneralMergeContractComponents>.Available(new(
+                ((IcFileResult<CompiledInputContract>.Success)projection.InputContract).Value,
+                ((IcFileResult<CompiledRegionAccessContract>.Success)projection.RegionAccessContract).Value,
+                ((IcFileResult<CompositionContextFacts>.Success)projection.Context).Value,
+                ((IcFileResult<FirmwareMapGeometry?>.Success)projection.MemoryGeometry).Value));
+    }
+
+    private BuiltInFirmwareSourceResult<T>.Refused Missing<T>(string fact)
+    {
+        return _catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused
+            ? new BuiltInFirmwareSourceResult<T>.Refused(refused.Refusal)
+            : new BuiltInFirmwareSourceResult<T>.Refused(new(BuiltInFirmwareSourceRefusalKind.MissingFact, fact));
+    }
+
+    private static IcFileError? Failure<T>(IcFileResult<T> result)
+    {
+        return (result as IcFileResult<T>.Failure)?.Error;
+    }
+
+    private static BuiltInFirmwareSourceResult<BuiltInGeneralMergeContractComponents>.Refused Reject(
+        BuiltInFirmwareSourceRefusalKind kind, IcFileError error)
+    {
+        return new(new(kind, error.Subject ?? "GeneralMerge.Contract", error));
+    }
+
+    private static BuiltInFirmwareSourceResult<IcRuleCatalog> LoadCatalog(BuiltInIcTreeCaptureResult result)
+    {
+        if (result.Refusal is { } refusal)
+        {
+            return new BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused(new(
+                BuiltInFirmwareSourceRefusalKind.CaptureRejected, "EmbeddedIcTree.Capture", CaptureRefusal: refusal));
+        }
+
+        BuiltInIcTreeCapture capture = result.Capture ??
+            throw new InvalidOperationException("A successful IC capture must contain its immutable sources.");
+        return IcFileTreeLoader.Load(capture.Sources) switch
+        {
+            IcFileResult<IcRuleCatalog>.Success success => new BuiltInFirmwareSourceResult<IcRuleCatalog>.Available(success.Value),
+            IcFileResult<IcRuleCatalog>.Failure failure => new BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused(new(
+                BuiltInFirmwareSourceRefusalKind.SelectionRejected, "EmbeddedIcTree.Catalog", failure.Error)),
+            _ => throw new InvalidOperationException("Unknown IC file result."),
+        };
+    }
+}

@@ -25,10 +25,15 @@ internal static partial class IcRuleCompiler
     {
         try
         {
+            Compilation sourceContracts = new(catalog, selection, request.BaseRequest);
+            sourceContracts.AdmitSourceContracts();
             AdmitBankReplaceRequest(selection, request);
             AdmitBankReplaceSteps(selection);
             Dictionary<string, IcRegion> views = BankReplaceViews(selection, request.Reference);
             AdmitBankViews(selection, views);
+            IcExternalInvocation? finalizer = selection.Layout.BankProcessing.Any(static bank =>
+                bank.AddressRebases.Any(static rebase => !rebase.Restore))
+                ? AdmitPartialBankFinalizerDeclaration(catalog, selection, views["b-bank"].Range.Start) : null;
             List<BankReferencePlanBinding> banks = [];
             ImmutableDictionary<string, ImmutableArray<CompiledValidationRequirement>>.Builder validations =
                 ImmutableDictionary.CreateBuilder<string, ImmutableArray<CompiledValidationRequirement>>(StringComparer.Ordinal);
@@ -59,11 +64,12 @@ internal static partial class IcRuleCompiler
                     new ByteRange(view.Range.Start, capacity), slice, compiled.Plan));
             }
 
-            CompositionPlan plan = AssembleRuleBankReplace(catalog, selection, request, banks, views);
+            CompositionPlan plan = AssembleRuleBankReplace(selection, request, banks, views, finalizer);
             return new IcFileResult<IcCompiledRulePlan>.Success(new IcCompiledRulePlan(plan, selection.Naming)
             {
                 BankValidations = validations.ToImmutable(),
                 CapturedReferences = [request.Reference, .. banks.Select(static bank => bank.Reference)],
+                SourceEnvelope = sourceContracts.Envelope,
             });
         }
         catch (IcBindingException error)
@@ -94,7 +100,8 @@ internal static partial class IcRuleCompiler
         IcResolvedInput[] references = [.. request.BaseRequest.Inputs.Where(static input => input.SlotId == CompositionAddressSpaceIds.ReferenceBase)];
         if (references is not [IcResolvedInput binding] || binding != request.ReferenceBinding ||
             binding.BindingId != request.Reference.ArtifactId || binding.Length != request.Reference.LengthBytes ||
-            binding.Length != selection.Layout.Size.Length)
+            (binding.Length != selection.Layout.Size.Length &&
+             (selection.Layout.SourceEnvelope is null || binding.Length < selection.Layout.Size.Length!.Value)))
         {
             throw BankError(selection, IcFileErrorCode.InvalidField, "captured reference-base binding/length");
         }
@@ -163,7 +170,7 @@ internal static partial class IcRuleCompiler
 
         return views.Count != 2 || !views.TryGetValue("a-bank", out IcRegion? a) || !views.TryGetValue("b-bank", out IcRegion? b) ||
             a.Range.Start != 0 || b.Range.Start != a.Range.Length || b.Range.Length != a.Range.Length ||
-            b.Range.EndExclusive != reference.LengthBytes
+            b.Range.EndExclusive != selection.Layout.Size.Length
             ? throw BankError(selection, IcFileErrorCode.InvalidField, "contiguous equal-sized AB bank facets")
             : views;
     }

@@ -138,7 +138,8 @@ internal static partial class V2CompositionPlanCompiler
                 new ByteRange(localStart, definition.LocalBankRange.Length), definition.LocalBankRange.Length, reference.ArtifactId);
             CompiledComposition local = CompileBankLocalReference(definition, topologyCount,
                 localCatalog, localReference, request);
-            ValidateV2LocalBankPlan(local.Plan, definition.Local.CapacityBytes);
+            ValidateV2LocalBankPlan(local.Plan, definition.Local.CapacityBytes,
+                "Partial bank-local compilation must retain the existing single Replace/postbuild contract.");
             RequireBankShape(local.Plan.OrderedOperations.Single(static operation =>
                     operation.Kind == CompositionOperationKind.RunExternalProcessor).TargetRange == processorView,
                 "Partial bank-local processor staging view changed from its trusted map.");
@@ -256,9 +257,9 @@ internal static partial class V2CompositionPlanCompiler
         ByteRange[] headerAddressFields = [.. invocation.AllowedWriteRanges.Take(2)
             .Select(range => new ByteRange(checked(range.Start - delta), range.Length))];
         RequireBankShape(localMap.Regions.Any(static region => region.RegionId == "fw-config-source" &&
-                region.Range == new ByteRange(0x22200, 0x780)) &&
+                region.Range == new ByteRange(PartialFirmwareConfigStart, PartialFirmwareConfigLength)) &&
             localMap.Regions.Any(static region => region.RegionId == "fw-config-backup" &&
-                region.Range == new ByteRange(0x36000, 0x780)),
+                region.Range == new ByteRange(0x36000, PartialFirmwareConfigLength)),
             "Partial AB local FWConfig source/Backup authority changed.");
         ByteRange processorView = localMap.Regions.Single(static region => region.RegionId == "flash-image").Range;
         RequireBankShape(processorView.Start == 0 && processorView.EndExclusive <= definition.LocalBankRange.Length,
@@ -363,12 +364,11 @@ internal static partial class V2CompositionPlanCompiler
             reference, diffAddressField, capacity, delta, topologyCount);
     }
 
-    private static void ValidateV2LocalBankPlan(CompositionPlan plan, long capacity)
+    /// <summary>Keeps V2 callers on the shared admission with their original refusal messages.</summary>
+    private static void ValidateV2LocalBankPlan(CompositionPlan plan, long capacity,
+        string message = "Bank-local compilation must retain the existing single Replace/postbuild contract.")
     {
-        ValidateLocalBankPlan(plan, capacity);
-        RequireBankShape(plan.Initializations.Count == 1 && plan.OrderedOperations.All(static operation =>
-            operation.Kind is CompositionOperationKind.ReplaceRange or CompositionOperationKind.PatchScalar or
-                CompositionOperationKind.RunExternalProcessor), "Unsupported V2 bank-local Replace/postbuild shape.");
+        V2BankReferenceAdmission.ValidateV2LocalBankPlan(plan, capacity, message);
     }
 
     private static BankReferencePlanBinding ToPlanBank(V2RuntimeReferenceBankReplaceBinding bank)

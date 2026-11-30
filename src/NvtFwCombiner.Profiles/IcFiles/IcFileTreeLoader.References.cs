@@ -13,11 +13,17 @@ internal static partial class IcFileTreeLoader
         ImmutableDictionary<string, IcRule> rules, ImmutableDictionary<string, IcInvocation> invocations)
     {
         ImmutableDictionary<string, YamlNode> layouts = Index(Items(document, "layouts"));
+        foreach (IcLayout layout in ic.Layouts.Values)
+        {
+            IcSourceContracts.Validate(layout);
+        }
+
         foreach (IcRuleBinding binding in ic.Bindings.Values)
         {
             YamlNode bindingNode = Find(Index(Items(document, "rules")), binding.Id, document);
             Require(binding.IcRefs.All(ic.IcIds.Contains), bindingNode, binding.Id);
             IcRule rule = Find(rules, binding.RuleId, bindingNode);
+            ValidateBindingDefaults(binding, rule, bindingNode);
             Require(binding.Variants.Length == 1, bindingNode, "variants");
             IcConditionAdmission.ValidateVariants(binding);
             string[] uses = [.. binding.Variants.SelectMany(static variant => variant.Cases).Select(static item => item.LayoutId).Distinct(StringComparer.Ordinal)];
@@ -30,8 +36,10 @@ internal static partial class IcFileTreeLoader
                 IcNaming naming = Find(rule.Naming, link.NamingId, bindingNode);
                 YamlNode rawLayout = ExpandLayout(Find(layouts, link.LayoutId, bindingNode), documents);
                 CheckPlanLinks(ic, layout, plan, bindingNode, rules, invocations);
+                IcSourceContracts.ValidatePlan(layout, plan);
                 ImmutableDictionary<string, YamlNode> fields = layout.Fields.ToImmutableDictionary(
                     static field => field.Id, static field => (YamlNode)field.Resolved.Declaration, StringComparer.Ordinal);
+                IcNamingAdmission.CheckMetadata(naming, layout);
                 // Structure C's script currently checks metadata references only.
                 // Rule-model admission also closes overlay field references;
                 // overlay byte lowering remains explicitly unsupported.
@@ -170,9 +178,7 @@ internal static partial class IcFileTreeLoader
         foreach (IcExternalInvocation processor in processors)
         {
             IcEndpoint[] endpoints = [processor.Stage, .. processor.MayRead, .. processor.MayWrite,
-                .. processor.Artifacts.Select(static artifact => artifact.From),
-                .. processor.StagedSources.Select(static binding => binding.From),
-                .. processor.StagedSources.Select(static binding => binding.To)];
+                .. processor.Artifacts.Select(static artifact => artifact.From)];
             Require(endpoints.All(endpoint => spaces.Contains(endpoint.Space)), node,
                 endpoints.FirstOrDefault(endpoint => !spaces.Contains(endpoint.Space))?.Space ?? "space");
         }
