@@ -1,0 +1,227 @@
+schema-version: 1
+routes:
+  -
+    route-id: "route-7-nt51919-8-ab-merge-13-selector-free-21-nt51919-ab-merge-512k"
+    ic: "NT51919"
+    workflow: "ab-merge"
+    ic-count-variant: "selector-free"
+    map-variant: "nt51919-ab-merge-512k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51919-ab-merge-alias"
+        profile-version: "0.4.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["ab-merge-alias-51919-to-51929"]
+    selections:
+      -
+        file: "ic/nt51929.yaml"
+        binding: "nt51919-ab-merge-alias@nt51919-ab-merge-512k"
+        layout: "nt51919-ab-merge-512k-ab-merge-ic-count1"
+        rule: "ab-merge.nt51929"
+        plan: "ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1"
+        facts:
+          ic-count: 1
+          reference-base.length: 524288
+          dp-ab-input: "present"
+          tp-a-input: "present"
+          tp-b-input: "present"
+  -
+    route-id: "route-7-nt51919-15-ctrlram-replace-4-1-ic-39-nt51929-ctrlram-fw200-single-full-flash"
+    ic: "NT51919"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "1-ic"
+    map-variant: "nt51929-ctrlram-fw200-single-full-flash"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51919-ctrlram-replace-fw200-single"
+        profile-version: "0.3.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51929-fw200-single-auto-prj-594-owner-golden-20260717", "ctrlram-replace-perfect-family-51919-to-51929"]
+    selections:
+      -
+        file: "ic/nt51929.yaml"
+        binding: "nt51919-ctrlram-replace-fw200-single@nt51929-ctrlram-fw200-single-full-flash"
+        layout: "nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51919"
+        rule: "ctrlram-replace.nt51929"
+        plan: "ctrlram-replace-for-nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51919"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 1
+          reference-base.length: 262144
+          fields.common-fw-version: "1.0.0"
+  -
+    route-id: "route-7-nt51919-15-ctrlram-replace-6-2-8-ic-39-nt51929-ctrlram-fw1x-cascade-full-flash"
+    ic: "NT51919"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "2-8-ic"
+    map-variant: "nt51929-ctrlram-fw1x-cascade-full-flash"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51919-ctrlram-replace-fw1x-cascade"
+        profile-version: "0.5.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51929-fw200-single-auto-prj-594-owner-golden-20260717", "ctrlram-replace-perfect-family-51919-to-51929"]
+    selections:
+      -
+        file: "ic/nt51929.yaml"
+        binding: "nt51919-ctrlram-replace-fw1x-cascade@nt51929-ctrlram-fw1x-cascade-full-flash"
+        layout: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count2"
+        rule: "ctrlram-replace.nt51929"
+        plan: "ctrlram-replace-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count2"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 2
+          reference-base.length: 262144
+          fields.common-fw-version: "1.0.0"
+  -
+    route-id: "route-7-nt51919-13-general-merge-14-not-applicable-7-generic"
+    ic: "NT51919"
+    workflow: "general-merge"
+    ic-count-variant: "not-applicable"
+    map-variant: "generic"
+    request-facts: ["setting.requested-output-length"]
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51919-general-merge-logical-candidate"
+        profile-version: "0.1.0"
+        promotion:
+          stage: "executable-candidate"
+          blockers:
+            -
+              blocker-id: "legacy-parity-review"
+              kind: "golden"
+              reason: "Direct General Merge legacy parity must be retained before this candidate can replace the default runtime route."
+              evidence-refs: ["general-merge-v2-candidate-parity"]
+            -
+              blocker-id: "support-decision"
+              kind: "human-review"
+              reason: "This logical-output candidate makes no firmware support or physical-map claim."
+              evidence-refs: ["general-merge-v2-candidate-parity"]
+        evidence-refs: ["general-merge-v2-candidate-parity"]
+    selections:
+      -
+        file: "ic/nt51929.yaml"
+        binding: "general-merge"
+        layout: "logical-output"
+        rule: "general-merge"
+        plan: "general-merge-for-logical-output"
+        facts:
+          ic-count: 1
+          setting.requested-output-length: "0x4"
+  -
+    route-id: "route-7-nt51919-14-standard-merge-13-selector-free-27-nt51919-standard-merge-256k"
+    ic: "NT51919"
+    workflow: "standard-merge"
+    ic-count-variant: "selector-free"
+    map-variant: "nt51919-standard-merge-256k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51919-standard-merge-gen-flash-alias"
+        profile-version: "0.7.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["standard-merge-alias-51919-to-51929"]
+    selections:
+      -
+        file: "ic/nt51929.yaml"
+        binding: "nt51919-standard-merge-gen-flash-alias@nt51919-standard-merge-256k"
+        layout: "nt51919-standard-merge-256k"
+        rule: "standard-merge"
+        plan: "standard-merge-for-nt51919-standard-merge-256k"
+        facts:
+          ic-count: 1
+          reference-base.length: 262144
+          tp-input: "present"
+          dp-input: "present"
+  -
+    route-id: "route-7-nt51919-15-ctrlram-replace-4-1-ic-21-nt51919-ab-merge-512k"
+    ic: "NT51919"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "1-ic"
+    map-variant: "nt51919-ab-merge-512k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51919-ab-merge-alias"
+        profile-version: "0.4.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["ab-merge-alias-51919-to-51929"]
+      -
+        profile-id: "nt51919-ctrlram-replace-fw200-single"
+        profile-version: "0.3.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51929-fw200-single-auto-prj-594-owner-golden-20260717", "ctrlram-replace-perfect-family-51919-to-51929"]
+    selections:
+      -
+        file: "ic/nt51929.yaml"
+        binding: "ab-replace@nt51919-ab-merge-512k@1-ic"
+        layout: "nt51919-ab-merge-512k-ab-replace-ic-count1"
+        rule: "ab-replace.nt51929"
+        plan: "ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 1
+          reference-base.length: 524288
+          fields.common-fw-version: "1.0.0"
+          setting.banks: "both"
+  -
+    route-id: "route-7-nt51919-15-ctrlram-replace-6-2-8-ic-21-nt51919-ab-merge-512k"
+    ic: "NT51919"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "2-8-ic"
+    map-variant: "nt51919-ab-merge-512k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51919-ab-merge-alias"
+        profile-version: "0.4.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["ab-merge-alias-51919-to-51929"]
+      -
+        profile-id: "nt51919-ctrlram-replace-fw1x-cascade"
+        profile-version: "0.5.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51929-fw200-single-auto-prj-594-owner-golden-20260717", "ctrlram-replace-perfect-family-51919-to-51929"]
+    selections:
+      -
+        file: "ic/nt51929.yaml"
+        binding: "ab-replace@nt51919-ab-merge-512k@ic-count2-through8"
+        layout: "nt51919-ab-merge-512k-ab-replace-ic-count2"
+        rule: "ab-replace.nt51929"
+        plan: "ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 2
+          reference-base.length: 524288
+          fields.common-fw-version: "1.0.0"
+          setting.banks: "both"

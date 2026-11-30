@@ -16,6 +16,8 @@ public enum V2CompilationContextKind
 /// <summary>Exact family and member context used to establish a profile-bundle-v2 artifact.</summary>
 public abstract class V2CompilationContext
 {
+    private readonly string? _familyContentHash;
+
     /// <summary>Creates a checked exact compilation context.</summary>
     protected V2CompilationContext(
         string familyId,
@@ -30,13 +32,33 @@ public abstract class V2CompilationContext
         ModeId = RequiredValue.NotBlank(modeId);
         _ = CanonicalSha256.Require(familyContentHash, nameof(familyContentHash));
 
-        FamilyContentHash = familyContentHash;
+        _familyContentHash = familyContentHash;
+    }
+
+    /// <summary>Creates an IC context without inventing a firmware family identity.</summary>
+    private protected V2CompilationContext(IcCompilationIdentity identity, string modeId)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        IcIdentity = identity;
+        MemberId = identity.MemberId;
+        ModeId = RequiredValue.NotBlank(modeId);
+    }
+
+    /// <summary>Exact IC closure, or null for a firmware-family-backed context.</summary>
+    public IcCompilationIdentity? IcIdentity { get; }
+
+    /// <summary>Checks a legacy family identity without treating IC H3 as a family hash.</summary>
+    public bool MatchesFamilyContentHash(string contentHash)
+    {
+        return IcIdentity is null && StringComparer.Ordinal.Equals(_familyContentHash, contentHash);
     }
 
     /// <summary>Compilation purpose without any source identity claim.</summary>
     public CompositionContextFacts ContractFacts => new(
         this switch
         {
+            IcPhysicalMapCompilationContext ic => ic.ModeId is ExperienceIds.GeneralReplace or ExperienceIds.CtrlRamReplace
+                ? V2CompilationContextKind.RuntimeReferenceReplace : V2CompilationContextKind.ResolvedMap,
             LogicalOutputV2CompilationContext => V2CompilationContextKind.LogicalOutput,
             RuntimeReferenceReplaceV2CompilationContext or RuntimeReferenceBankReplaceV2CompilationContext =>
                 V2CompilationContextKind.RuntimeReferenceReplace,
@@ -45,13 +67,13 @@ public abstract class V2CompilationContext
         }, ModeId);
 
     /// <summary>Exact trusted firmware family identifier.</summary>
-    public string FamilyId { get; }
+    public string FamilyId => field ?? throw new InvalidOperationException("IC context has no firmware family identity.");
 
     /// <summary>Exact trusted firmware family version.</summary>
-    public string FamilyVersion { get; }
+    public string FamilyVersion => field ?? throw new InvalidOperationException("IC context has no firmware family version.");
 
     /// <summary>Exact trusted firmware family content hash.</summary>
-    public string FamilyContentHash { get; }
+    public string FamilyContentHash => _familyContentHash ?? throw new InvalidOperationException("IC context has no firmware family hash.");
 
     /// <summary>Effective member selected for this artifact.</summary>
     public string MemberId { get; }
@@ -234,6 +256,11 @@ public sealed class RuntimeReferenceReplaceV2CompilationContext : MapBoundV2Comp
 /// <summary>Context for a General Merge logical output that intentionally makes no physical map claim.</summary>
 public sealed class LogicalOutputV2CompilationContext : V2CompilationContext
 {
+    internal LogicalOutputV2CompilationContext(IcCompilationIdentity identity)
+        : base(identity, ExperienceIds.GeneralMerge)
+    {
+    }
+
     internal LogicalOutputV2CompilationContext(
         string familyId,
         string familyVersion,
