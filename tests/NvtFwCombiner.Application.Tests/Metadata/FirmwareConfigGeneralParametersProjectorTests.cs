@@ -9,7 +9,7 @@ using ResolvedFirmwareImageMap =
 namespace NvtFwCombiner.Application.Tests.Metadata;
 
 /// <summary>Tests the semantic FirmwareConfig projection independently from built-in profile loading.</summary>
-public sealed class FirmwareConfigGeneralParametersProjectorTests
+public sealed partial class FirmwareConfigGeneralParametersProjectorTests
 {
     private const int CapacityBytes = 0x40;
     private const int StructureLengthBytes = 25;

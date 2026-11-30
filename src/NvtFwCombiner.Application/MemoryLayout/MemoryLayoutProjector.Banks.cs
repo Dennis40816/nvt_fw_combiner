@@ -7,9 +7,10 @@ namespace NvtFwCombiner.Application.MemoryLayout;
 public static partial class MemoryLayoutProjector
 {
     private static ProjectionRegion[] SelectBankPrimaryRegions(
-        RuntimeReferenceBankReplaceV2CompilationContext context, IReadOnlyList<CtrlRamRegion>? ctrlRamRegions)
+        IPhysicalCompilationContext contextFacts, IReadOnlyList<CtrlRamRegion>? ctrlRamRegions)
     {
-        FirmwareImageMap map = context.ResolvedMap.ImageMap;
+        IReferenceBankCompilationContext context = contextFacts.BankReference!;
+        FirmwareMapGeometry map = contextFacts.Geometry;
         ProjectionRegion[] physical = SelectPrimaryRegions(map, null);
         if (ctrlRamRegions is null)
         {
@@ -18,9 +19,9 @@ public static partial class MemoryLayoutProjector
 
         // The checked context already binds every local compilation to Definition.Local.
         // Reuse that shared geometry for preserved banks, never their selected execution obligations.
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap local = context.Banks[0].LocalComposition.V2Details.Provenance.ResolvedMap;
-        ProjectionRegion[] localRegions = SelectPrimaryRegions(local.ImageMap, ctrlRamRegions);
-        MemoryLayoutBankLocator[] banks = ProjectBankLocators(context, map.AddressSpaceId, map.CapacityBytes);
+        IPhysicalCompilationContext local = (IPhysicalCompilationContext)context.Banks[0].LocalComposition.V2Details.Provenance.Context;
+        ProjectionRegion[] localRegions = SelectPrimaryRegions(local.Geometry, ctrlRamRegions);
+        MemoryLayoutBankLocator[] banks = ProjectBankLocators(contextFacts, map.AddressSpaceId, map.CapacityBytes);
         var placed = new List<(MemoryLayoutBankRegion Attribution, ProjectionRegion Local)>();
         foreach (MemoryLayoutBankLocator bank in banks)
         {
@@ -59,14 +60,15 @@ public static partial class MemoryLayoutProjector
     private static MemoryLayoutBankLocator[] ProjectBanks(
         CompiledComposition composition, string addressSpaceId, long capacity)
     {
-        return composition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext context
-            ? ProjectBankLocators(context, addressSpaceId, capacity) : [];
+        return composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: not null } physical
+            ? ProjectBankLocators(physical, addressSpaceId, capacity) : [];
     }
 
     private static MemoryLayoutBankLocator[] ProjectBankLocators(
-        RuntimeReferenceBankReplaceV2CompilationContext context, string addressSpaceId, long capacity)
+        IPhysicalCompilationContext contextFacts, string addressSpaceId, long capacity)
     {
-        FirmwareImageMap map = context.ResolvedMap.ImageMap;
+        IReferenceBankCompilationContext context = contextFacts.BankReference!;
+        FirmwareMapGeometry map = contextFacts.Geometry;
         var output = new ByteRange(0, capacity);
         // Selected obligations omit preserved banks; the accepted canonical map owns both placements.
         MemoryLayoutBankLocator[] banks = [.. map.Regions
@@ -79,8 +81,8 @@ public static partial class MemoryLayoutProjector
             context.Banks.Any(selected => !banks.Any(bank =>
                 bank.BankId == selected.BankId && bank.Range.Contains(selected.OutputRange) &&
                 selected.OutputRange == new ByteRange(
-                    checked(bank.Range.Start + context.Definition.LocalBankRange.Start),
-                    context.Definition.LocalBankRange.Length)));
+                    checked(bank.Range.Start + context.LocalBankRange.Start),
+                    context.LocalBankRange.Length)));
         return invalid
             ? throw new InvalidOperationException("Bank display locators must agree with the complete canonical output and selected bank obligations.")
             : banks;
@@ -92,7 +94,7 @@ public static partial class MemoryLayoutProjector
     private static ProjectedOperation[] ProjectOperations(CompiledComposition composition)
     {
         CompositionPlan plan = composition.Plan;
-        if (composition.V2Details.Provenance.Context is not RuntimeReferenceBankReplaceV2CompilationContext context)
+        if (composition.V2Details.Provenance.Context is not IPhysicalCompilationContext { BankReference: { } context })
         {
             return [.. plan.OrderedOperations.Where(operation => operation.TargetSpaceId == plan.OutputSpaceId)
                 .Select(static operation => new ProjectedOperation(operation, operation.DeclaredWriteRanges))];
