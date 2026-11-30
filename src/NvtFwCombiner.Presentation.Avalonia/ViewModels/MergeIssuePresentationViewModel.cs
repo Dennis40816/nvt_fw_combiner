@@ -2,6 +2,7 @@
 using System.ComponentModel;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.MemoryLayout;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -11,6 +12,7 @@ internal sealed class MergeIssuePresentationViewModel
     private readonly MergePresentationViewModel _merge;
     private readonly Func<GeneralMergeDraftState?> _generalDraft;
     private CompositionIssueScopedInput<GeneralAuthoringAdmissionResult>? _general;
+    private CompositionIssueScopedInput<CompositionOutputNamePreview>? _naming;
 
     internal MergeIssuePresentationViewModel(MergePresentationViewModel merge,
         Func<GeneralMergeDraftState?> generalDraft)
@@ -18,6 +20,7 @@ internal sealed class MergeIssuePresentationViewModel
         _merge = merge;
         _generalDraft = generalDraft;
         _merge.PropertyChanged += MergeChanged;
+        _merge.OutputLayout.PropertyChanged += (_, _) => Refresh();
     }
 
     public MergeIssueProjection Projection { get; } = new();
@@ -35,7 +38,7 @@ internal sealed class MergeIssuePresentationViewModel
             (_merge.IsGeneralMergeModeSelected &&
                 (_generalDraft() is not { } draft || !ReferenceEquals(session.DraftState, draft))))
         {
-            Projection.Publish(null, _merge.Text);
+            Publish(null);
             return;
         }
         CompositionIssueSnapshotIdentity identity = Identity(session);
@@ -43,16 +46,45 @@ internal sealed class MergeIssuePresentationViewModel
         CapabilityActionAvailability availability = _merge.BuildAvailability;
         if (!ReferenceEquals(session, _merge.CurrentIssueSession) || session.WorkflowId != _merge.SelectedMergeMode)
         {
-            Projection.Publish(null, _merge.Text);
+            Publish(null);
             return;
+        }
+        MemoryLayoutSnapshot? layout = _merge.OutputLayout.Current.Layout;
+        if (layout is not null && (layout.WorkflowId != identity.WorkflowId || layout.RouteId != identity.RouteId ||
+            layout.AuthoringRevision != identity.Revision || layout.ResolutionToken != identity.Publication))
+        {
+            layout = null;
         }
         CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity,
             new(identity, availability),
             [.. session.InputSlotStatuses.Where(status => status.WorkflowId == identity.WorkflowId &&
                 status.RouteId == identity.RouteId && status.AuthoringRevision == identity.Revision &&
                 status.ResolutionToken == identity.Publication)],
-            generalAdmission: _general?.Identity == identity ? _general : null);
+            generalAdmission: _general?.Identity == identity ? _general : null,
+            naming: _naming?.Identity == identity ? _naming : null, memoryLayout: layout);
+        Publish(snapshot);
+    }
+
+    internal ValueTask<CompositionOutputBundleProposal> PrepareConfirmationAsync(
+        ICompositionOutputNaming naming, ActiveSessionSnapshot session)
+    {
+        CompositionOutputPreparation output = naming.ResolveAcceptedOutput(session);
+        _naming = new(Identity(session), output.OutputName);
+        Refresh();
+        // A finished General run replaces the page draft, so this session may no longer have an issue publication.
+        return Projection.Snapshot is { } snapshot
+            ? naming.PrepareBundleProposalAsync(session, output, snapshot, CancellationToken.None)
+            : naming.PrepareBundleProposalAsync(session, CancellationToken.None);
+    }
+
+    private void Publish(CompositionIssueSnapshot? snapshot)
+    {
         Projection.Publish(snapshot, _merge.Text, LocationName);
+        foreach (FirmwareSlotViewModel slot in _merge.MergeSlots.Concat(_merge.AbMergeSlots).Distinct())
+        {
+            slot.IsIssueListed = slot.InspectedSlotId is { } id &&
+                MergeIssueProjection.ContainsInputDetail(snapshot, id, slot.IsSemanticStateError);
+        }
     }
 
     private string? LocationName(string id)

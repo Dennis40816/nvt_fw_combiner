@@ -15,7 +15,7 @@ using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
 /// <summary>Owns only the standalone panel's UI-thread interaction and visual lifetimes.</summary>
-internal sealed class OutputLayoutPanelPresenter
+internal sealed partial class OutputLayoutPanelPresenter
 {
     private readonly OutputLayoutPanel _owner;
     private readonly Canvas _bar;
@@ -85,13 +85,7 @@ internal sealed class OutputLayoutPanelPresenter
         issues.Text = Text.Issues(model?.WarningCount ?? 0, model?.ErrorCount ?? 0);
         issues.IsVisible = model is { WarningCount: > 0 } or { ErrorCount: > 0 };
         issues.Classes.Set("error", model is { ErrorCount: > 0 });
-        StackPanel inputErrors = Find<StackPanel>("LayoutInputErrors");
-        inputErrors.Children.Clear();
-        foreach (string reason in model?.InputErrors ?? [])
-        {
-            inputErrors.Children.Add(OutputLayoutVisuals.Text(reason, "captionText"));
-        }
-        inputErrors.IsVisible = inputErrors.Children.Count > 0;
+        BuildInputErrors(model);
         SharedInputHintRow hint = Find<SharedInputHintRow>("LayoutSharedHint");
         hint.Labels = _owner.Labels ?? model?.Text;
         hint.Hint = model?.SharedInputHint;
@@ -161,34 +155,6 @@ internal sealed class OutputLayoutPanelPresenter
             else { _ = _owner.Focus(); }
             _pendingFocus = null;
         }
-    }
-
-    private void BuildNotice(OutputLayoutNotice? notice)
-    {
-        StackPanel target = Find<StackPanel>("LayoutNotice");
-        target.Children.Clear();
-        target.IsVisible = notice is not null;
-        if (notice is null) { return; }
-        target.Children.Add(OutputLayoutVisuals.Text(notice.Title, "bodyEmphasisText"));
-        StackPanel reason = OutputLayoutVisuals.Stack();
-        reason.Children.Add(OutputLayoutVisuals.Text(notice.Reason, "captionText"));
-        var frame = new Panel { MinHeight = 34, Children = { OutputLayoutVisuals.Inset(reason, "NfcSpace8") } };
-        var outline = new global::Avalonia.Controls.Shapes.Rectangle
-        {
-            IsHitTestVisible = false,
-            StrokeThickness = 2,
-            StrokeDashArray = notice.Kind == OutputLayoutNoticeKind.Unavailable ? null : [3, 3],
-        };
-        OutputLayoutVisuals.Resource(outline, global::Avalonia.Controls.Shapes.Shape.StrokeProperty,
-            notice.Kind switch
-            {
-                OutputLayoutNoticeKind.Blocked => "NfcCriticalBorderBrush",
-                OutputLayoutNoticeKind.Unavailable => "NfcWarningAccentStrongBrush",
-                OutputLayoutNoticeKind.Waiting => "NfcMemoryPanelBorderBrush",
-                _ => throw new ArgumentOutOfRangeException(nameof(notice)),
-            });
-        frame.Children.Insert(0, outline);
-        target.Children.Add(frame);
     }
 
     private void BuildGroups(OutputLayoutPanelModel model, Dictionary<EntryKey, (bool Expanded, bool Technical)> previous,

@@ -16,6 +16,7 @@ public sealed partial class MergeWorkspace : UserControl
         {
             SyncLayoutMode();
             SyncIssueTooltips();
+            SyncIssueLocation();
         };
         AddHandler(Button.ClickEvent, IssueButtonClicked);
         AddHandler(PointerPressedEvent, IssuePointerPressed);

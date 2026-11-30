@@ -1,4 +1,5 @@
 using System.Globalization;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -37,13 +38,17 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
     public bool ShowsBundleContents => BundleEnabled && AdditionalDeliveryEnabled;
     public string DeliveryDescription => BundleEnabled && !AdditionalDeliveryEnabled
         ? Text.FormatOutputBundleContents(Sources.Count) : Text.OutputDeliveryBundleLabel;
-    public IReadOnlyList<OutputConfirmationWarningRow> WarningRows => Confirmation?.Inputs.SelectMany(input =>
+    public bool UsesIssueSnapshot => Confirmation?.IssueSnapshot is not null &&
+        Confirmation.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge or ExperienceIds.GeneralMerge;
+    internal CompositionIssueSnapshot? IssueSnapshot => UsesIssueSnapshot ? Confirmation!.IssueSnapshot : null;
+    public int WarningCount => UsesIssueSnapshot ? Confirmation!.IssueSnapshot!.WarningOccurrenceCount : WarningRows.Count;
+    public IReadOnlyList<OutputConfirmationWarningRow> WarningRows => UsesIssueSnapshot ? [] : Confirmation?.Inputs.SelectMany(input =>
         Text.FormatOutputInputWarnings(input).Select(detail =>
             new OutputConfirmationWarningRow(ShellTextResources.GetOutputInputLabel(input.BindingId), detail))).ToArray() ?? [];
-    public bool HasInputWarnings => WarningRows.Count > 0;
-    public string BuildWarningsTitle => Text.FormatOutputWarningsTitle(WarningRows.Count);
+    public bool HasInputWarnings => WarningCount > 0;
+    public string BuildWarningsTitle => Text.FormatOutputWarningsTitle(WarningCount);
     public string BuildReadinessSummary => HasInputWarnings
-        ? Text.FormatOutputWarningsReady(WarningRows.Count) : Text.OutputDeliveryReadySummary;
+        ? Text.FormatOutputWarningsReady(WarningCount) : Text.OutputDeliveryReadySummary;
 
     public IReadOnlyList<OutputConfirmationInputRow> InputRows => Confirmation?.Inputs.Select(input =>
         new OutputConfirmationInputRow(input.SourceFileName, FormatInputBytes(input.SizeBytes),
@@ -86,6 +91,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
         OnPropertyChanged(nameof(HasGeneratedInputs));
         OnPropertyChanged(nameof(HasInputWarnings));
         OnPropertyChanged(nameof(WarningRows));
+        OnPropertyChanged(nameof(UsesIssueSnapshot));
+        OnPropertyChanged(nameof(WarningCount));
         OnPropertyChanged(nameof(BuildWarningsTitle));
         OnPropertyChanged(nameof(BuildReadinessSummary));
         OnPropertyChanged(nameof(InputRows));

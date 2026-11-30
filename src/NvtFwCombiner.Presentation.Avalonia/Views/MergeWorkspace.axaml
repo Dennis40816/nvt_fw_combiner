@@ -43,6 +43,8 @@
             ContentTemplate="{DynamicResource MergeModeContentTemplate}" />
         <views:OutputLayoutPanel Name="MergeOutputLayoutPanel" Classes="mergeOutput"
             VerticalAlignment="Top" Model="{Binding OutputLayout.Current.Panel}"
+            IssueSnapshot="{Binding Issues.Projection.Snapshot}"
+            SelectedIssueRanges="{Binding Issues.Projection.SelectedOutputRanges}"
             ReducedMotion="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}" />
       </StackPanel>
     </ScrollViewer>
