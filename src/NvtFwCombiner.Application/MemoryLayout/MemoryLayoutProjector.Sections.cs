@@ -13,17 +13,18 @@ public sealed record MemoryLayoutSectionLocator
 {
     internal MemoryLayoutSectionLocator(
         string addressSpaceId, ByteRange range, FirmwareImageMap? map, FirmwareRegion? region,
-        MemoryLayoutBankLocator? bank = null, IReadOnlyList<MemoryLayoutSectionField>? fields = null)
+        MemoryLayoutBankLocator? bank = null, IReadOnlyList<MemoryLayoutSectionField>? fields = null,
+        FirmwareMapGeometry? geometry = null, string? mapId = null)
     {
         AddressSpaceId = addressSpaceId;
         Range = range;
-        MapId = map?.MapId;
+        MapId = map?.MapId ?? mapId;
         CanonicalRegion = region;
         Bank = bank;
         Fields = Array.AsReadOnly([.. fields ?? []]);
         IsImageContainer = region?.Kind == FirmwareRegionKind.Image;
-        IsImageOverlay = region is not null && map is not null && region.Kind == FirmwareRegionKind.Code &&
-            HasImageAncestor(region, map);
+        IsImageOverlay = region is not null && (geometry ?? map?.Geometry) is { } physical &&
+            region.Kind == FirmwareRegionKind.Code && HasImageAncestor(region, physical);
         ContentRole = region?.Kind == FirmwareRegionKind.Unmapped
             ? MemoryContentRole.Unmapped
             : region?.Owner == FirmwareRegionOwner.Tp ? MemoryContentRole.Tp
@@ -50,7 +51,7 @@ public sealed record MemoryLayoutSectionLocator
     /// <summary>Exact declared DP sub-fields, including checked bank placement.</summary>
     public IReadOnlyList<MemoryLayoutSectionField> Fields { get; }
 
-    private static bool HasImageAncestor(FirmwareRegion region, FirmwareImageMap map)
+    private static bool HasImageAncestor(FirmwareRegion region, FirmwareMapGeometry map)
     {
         string? parentId = region.ParentRegionId;
         while (parentId is not null && map.Regions.FirstOrDefault(item => item.RegionId == parentId) is { } parent)
@@ -74,7 +75,7 @@ public static partial class MemoryLayoutProjector
         }
 
         var output = new ByteRange(0, capacity);
-        if (capability.CompiledComposition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext bankProjection &&
+        if (capability.CompiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: not null } bankProjection &&
             capability.MemoryLayoutContext is { } companion)
         {
             IReadOnlyList<MemoryLayoutSectionLocator> localSections = ProjectMapSections(
@@ -93,13 +94,16 @@ public static partial class MemoryLayoutProjector
                             envelope.ActualOutputLength - envelope.LayoutTemplateCapacity), null, null) }
                     : []];
         }
-        FirmwareImageMap[] maps = capability.CompiledComposition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext bankContext
-            ? [bankContext.ResolvedMap.ImageMap]
-            : capability.MemoryLayoutContext is { } explicitContext ? [explicitContext.Map] :
+        if (capability.CompiledComposition.V2Details.Provenance.Context is
+            IPhysicalCompilationContext { BankReference: not null } bankContext)
+        {
+            return ProjectGeometrySections(bankContext.Geometry, bankContext.MapId, addressSpaceId, capacity);
+        }
+        FirmwareImageMap[] maps = capability.MemoryLayoutContext is { } explicitContext ? [explicitContext.Map] :
         [
             .. capability.MetadataPlan.Definition.Entries
                 .Where(static entry => entry.Purposes.Contains(MetadataReferencePurpose.ReportClassification))
-                .Select(static entry => entry.ResolvedMap.ImageMap).Distinct(),
+                .Select(static entry => entry.ImageMap).Distinct(),
         ];
         MemoryLayoutSectionLocator[] context = [new(addressSpaceId, output, null, null)];
         return maps.Length != 1 || maps[0].AddressSpaceId != addressSpaceId
@@ -109,7 +113,13 @@ public static partial class MemoryLayoutProjector
     internal static IReadOnlyList<MemoryLayoutSectionLocator> ProjectMapSections(
         FirmwareImageMap map, string addressSpaceId, long capacity)
     {
-        var output = new ByteRange(0, capacity);
+        return ProjectGeometrySections(map.Geometry, map.MapId, addressSpaceId, capacity);
+    }
+
+    private static IReadOnlyList<MemoryLayoutSectionLocator> ProjectGeometrySections(
+        FirmwareMapGeometry map, string mapId, string addressSpaceId, long capacity)
+    {
+        ByteRange output = new(0, capacity);
         MemoryLayoutSectionLocator[] context = [new(addressSpaceId, output, null, null)];
         FirmwareRegion[] codes =
         [
@@ -164,7 +174,7 @@ public static partial class MemoryLayoutProjector
                 ? [.. fields.Where(field => ReferenceEquals(owners[field.RegionId], region) &&
                     range.Contains(field.Range)).Select(field => new MemoryLayoutSectionField(field, addressSpaceId, field.Range))]
                 : [];
-            result.Add(new MemoryLayoutSectionLocator(addressSpaceId, range, map, region, fields: sectionFields));
+            result.Add(new MemoryLayoutSectionLocator(addressSpaceId, range, null, region, fields: sectionFields, geometry: map, mapId: mapId));
         }
         return result;
     }

@@ -7,7 +7,7 @@ namespace NvtFwCombiner.Application.MemoryLayout;
 public static partial class MemoryLayoutProjector
 {
     private static string ResolveLogicalCoverageGroupId(
-        FirmwareImageMap? map,
+        FirmwareMapGeometry? map,
         ByteRange range,
         string? sourceSlotId,
         string segmentId,

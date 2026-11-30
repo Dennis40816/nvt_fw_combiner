@@ -13,7 +13,7 @@ internal static class CompiledReferenceBankInspection
     internal static CompiledInputArtifactInspectionResult Inspect(CompiledComposition composition,
         string addressSpaceId, ReadOnlyMemory<byte> bytes, CompiledInputArtifactInspectionResult inspection)
     {
-        if (inspection.BlocksBuild || composition.V2Details.Provenance.Context is not RuntimeReferenceBankReplaceV2CompilationContext context)
+        if (inspection.BlocksBuild || composition.V2Details.Provenance.Context is not IPhysicalCompilationContext { BankReference: { } context })
         {
             return inspection;
         }
@@ -106,7 +106,7 @@ internal static class CompiledReferenceBankInspection
         {
             return CompiledInputArtifactObservationResult.Empty;
         }
-        var context = (RuntimeReferenceBankReplaceV2CompilationContext)composition.V2Details.Provenance.Context;
+        IReferenceBankCompilationContext context = composition.V2Details.Provenance.PhysicalContext.BankReference!;
         var inputs = new Dictionary<string, byte[]>(StringComparer.Ordinal) { [context.Reference.ArtifactId] = bytes.ToArray() };
         var issues = new List<CompositionIssue>();
         VerifiedBankReferenceInputs.Add(composition, inputs, issues);

@@ -15,8 +15,8 @@ internal static class CapabilityPublicationCoherence
     {
         ArgumentNullException.ThrowIfNull(capability);
         return capability.CompiledComposition.V2Details.Provenance.Context is
-            MapBoundV2CompilationContext mapContext
-                ? mapContext.ResolvedMap.TopologySelection
+            IPhysicalCompilationContext mapContext
+                ? mapContext.TopologySelection
                 : throw new InvalidOperationException(
                     "Accepted AB Merge execution requires one map-bound compiled capability.");
     }
@@ -32,9 +32,9 @@ internal static class CapabilityPublicationCoherence
                    CompiledCompositionEligibility.V2PlanCompiled &&
                composition.V2Details.Provenance.Promotion.Stage ==
                    CompiledProfilePromotionStage.ExecutableCandidate &&
-               ((composition.V2Details.Provenance.Context is
-                     LogicalOutputV2CompilationContext or
-                     RuntimeReferenceReplaceV2CompilationContext) ||
+               (composition.V2Details.Provenance.Context is LogicalOutputV2CompilationContext ||
+                (composition.V2Details.Provenance.Context.ContractFacts.Kind == V2CompilationContextKind.RuntimeReferenceReplace &&
+                    composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: null }) ||
                 composition.IsV2AbFunctionOpenCandidate ||
                 composition.IsV2StandardMergeOpenCandidate)));
     }
@@ -140,7 +140,7 @@ internal static class CapabilityPublicationCoherence
             metadataPlan,
             runtimeReferenceProof,
             memoryLayoutContext);
-        if (compiledComposition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext &&
+        if (compiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: not null } &&
             (publication.Value != CapabilityPublicationStatus.Candidate || evidence.Value != CapabilityEvidenceStatus.ContractOnly))
         {
             throw new ArgumentException("AB Replace candidate cannot inherit a parent profile's publication or Golden status.");
@@ -199,8 +199,8 @@ internal static class CapabilityPublicationCoherence
             return;
         }
 
-        MapBoundV2CompilationContext mapContext =
-            details.Provenance.Context as MapBoundV2CompilationContext ??
+        IPhysicalCompilationContext mapContext =
+            details.Provenance.Context as IPhysicalCompilationContext ??
             throw new ArgumentException(
                 "Typed metadata-backed output naming requires a compiled resolved map.",
                 nameof(details));
@@ -236,7 +236,7 @@ internal static class CapabilityPublicationCoherence
                 !StringComparer.Ordinal.Equals(
                     entry.SlotId,
                     inputBinding.SlotId) ||
-                !ReferenceEquals(entry.ResolvedMap, mapContext.ResolvedMap))
+                !entry.MatchesCompilationContext(mapContext))
             {
                 throw new ArgumentException(
                     $"Capability metadata plan does not retain the exact compiled output-naming binding '{requirement.MetadataBindingId}'.",
