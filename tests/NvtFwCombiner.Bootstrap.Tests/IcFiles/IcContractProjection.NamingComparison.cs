@@ -162,7 +162,7 @@ internal static class IcNamingContractComparison
 }
 
 /// <summary>Compares every naming fact and the complete lowered Domain requirement.</summary>
-public sealed partial class IcRuleRouteComparisonTests
+public sealed partial class IcV2RouteCaptureTests
 {
     private static void CompareNamingProjection(CompiledOutputNamingRequirement expected, IcRuleSelection selection,
         IcFileResult<CompiledOutputNamingRequirement> projected, List<PlanDifference> differences, IcProjectionIdentityMap identities)

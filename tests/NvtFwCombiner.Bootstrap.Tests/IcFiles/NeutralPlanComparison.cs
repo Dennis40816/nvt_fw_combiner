@@ -17,7 +17,7 @@ internal sealed record NeutralOperation(
     ImmutableArray<ByteRange> WriteRanges,
     string? ProcessorId)
 {
-    internal ImmutableArray<NeutralValue> ContractValues { get; init; } = [];
+    public ImmutableArray<NeutralValue> ContractValues { get; init; } = [];
 }
 
 internal sealed record NeutralValue(string Path, string? Value);

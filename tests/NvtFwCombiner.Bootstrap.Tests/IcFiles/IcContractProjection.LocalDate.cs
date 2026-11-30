@@ -12,7 +12,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Exercises the General naming stage with explicit captured calendar authority.</summary>
-public sealed partial class IcRuleRouteComparisonTests
+public sealed partial class IcV2RouteCaptureTests
 {
     /// <summary>Both source spellings render the same captured local date rather than reading the stage clock.</summary>
     [Theory]

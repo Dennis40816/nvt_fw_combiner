@@ -162,7 +162,7 @@ public sealed partial class IcRuleGoldenExecutionTests
                 .SelectMany(CanonicalDynamicRouteInventory.CreateCtrlRamDefinitions),
                 definition => definition.Identity.RouteId == route.Capability.Identity.RouteId);
             LegacyCombinerPostbuildCommandPlan command = profile.ResolvePlan(definition.Selector, count);
-            Assert.Empty(IcRuleRouteComparisonTests.CompareToolCommandFacts(selection.Layout,
+            Assert.Empty(IcV2RouteCaptureTests.CompareToolCommandFacts(selection.Layout,
                 declaration, command.Commands, profile.ProcessorId));
             V2RuntimeReferenceReplacePostbuildPolicy? placement =
                 IcRuleRouteComparisonFixture.CreatePlacementPolicy(declaration, profile, count);

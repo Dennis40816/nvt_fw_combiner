@@ -1,22 +1,22 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Infrastructure.Capabilities;
+using System.Text.Json;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Pins every canonical route to a neutral self-comparison or an explicit runtime-input requirement.</summary>
 public sealed class CanonicalRouteComparisonTests
 {
-    /// <summary>The existing compiler path accounts for all 94 policy routes without silently skipping any.</summary>
+    /// <summary>The frozen compiler report accounts for all 94 policy routes without silently skipping any.</summary>
     [Fact]
     public void EveryCanonicalPolicyRouteIsComparedOrNamesItsRequiredRuntimeInput()
     {
-        CanonicalCapabilityPolicySnapshot policy = BuiltInCanonicalCapabilityPolicy.Load();
+        string[] routeIds = [.. IcRuleRouteComparisonFixture.LoadRoutes().Select(static route => route.RouteId)];
 
-        CanonicalRouteComparisonReport report = NeutralPlanComparison.CompareCanonicalRoutes(policy.Routes);
+        CanonicalRouteComparisonReport report = IcFrozenV2Oracle.Read().GetProperty("CanonicalRoutes")
+            .Deserialize<CanonicalRouteComparisonReport>() ?? throw new InvalidDataException("Missing frozen canonical route report.");
 
-        Assert.Equal(94, policy.Routes.Count);
+        Assert.Equal(94, routeIds.Length);
         Assert.Equal(7, report.ComparedRoutes.Length);
         Assert.Equal(87, report.RequiresRuntimeInput.Length);
         Assert.Equal(94, report.ComparedRoutes.Length + report.RequiresRuntimeInput.Length);
@@ -24,7 +24,7 @@ public sealed class CanonicalRouteComparisonTests
         Assert.Equal<RouteRuntimeInputRequirement>(ExpectedRuntimeInputRoutes, report.RequiresRuntimeInput);
         Assert.All(report.ComparedRoutes, static route => Assert.Empty(route.Differences));
         Assert.Equal(
-            policy.Routes.Select(static route => route.Identity.RouteId).Order(StringComparer.Ordinal),
+            routeIds.Order(StringComparer.Ordinal),
             report.ComparedRoutes.Select(static route => route.RouteId)
                 .Concat(report.RequiresRuntimeInput.Select(static route => route.RouteId)).Order(StringComparer.Ordinal));
     }

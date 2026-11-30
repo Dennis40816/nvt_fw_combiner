@@ -20,7 +20,7 @@ public sealed partial class IcRuleToolCommandComparisonTests
         (IcRuleCatalog _, IcRuleSelection rule, IcExternalInvocation _,
             LegacyCombinerPostbuildCommandPlan command) = ResolveCascade(ic, binding, count);
 
-        ImmutableArray<PlanDifference> differences = IcRuleRouteComparisonTests.CompareSourceCheckFacts(
+        ImmutableArray<PlanDifference> differences = IcV2RouteCaptureTests.CompareSourceCheckFacts(
             rule.Layout, command.Profile.DiffDlmPolicy, count);
 
         Assert.Empty(differences);
@@ -94,7 +94,7 @@ public sealed partial class IcRuleToolCommandComparisonTests
         IcSourceCheck check = Assert.Single(rule.Layout.SourceChecks);
         IcLayout changed = rule.Layout with { SourceChecks = [check with { MinimumLength = check.MinimumLength + 1 }] };
 
-        ImmutableArray<PlanDifference> differences = IcRuleRouteComparisonTests.CompareSourceCheckFacts(
+        ImmutableArray<PlanDifference> differences = IcV2RouteCaptureTests.CompareSourceCheckFacts(
             changed, command.Profile.DiffDlmPolicy, 4);
 
         Assert.Equal(new PlanDifference("source-checks.minimum-length", "15360", "15361"), Assert.Single(differences));
@@ -111,7 +111,7 @@ public sealed partial class IcRuleToolCommandComparisonTests
         IcSourceCheck check = Assert.Single(rule.Layout.SourceChecks);
         IcLayout changed = rule.Layout with { SourceChecks = [check with { NonuniformRanges = [new ByteRange(1, 0x910)] }] };
 
-        ImmutableArray<PlanDifference> differences = IcRuleRouteComparisonTests.CompareSourceCheckFacts(
+        ImmutableArray<PlanDifference> differences = IcV2RouteCaptureTests.CompareSourceCheckFacts(
             changed, command.Profile.DiffDlmPolicy, 2);
 
         Assert.Contains(differences, static difference => difference.Path == "source-checks.ranges[0]");
@@ -120,7 +120,7 @@ public sealed partial class IcRuleToolCommandComparisonTests
 }
 
 /// <summary>Compares source contracts independently of the expected host policy.</summary>
-public sealed partial class IcRuleRouteComparisonTests
+public sealed partial class IcV2RouteCaptureTests
 {
     /// <summary>The real route comparison reports DIFF for changed IC facts without changing catalog policy.</summary>
     [Fact]

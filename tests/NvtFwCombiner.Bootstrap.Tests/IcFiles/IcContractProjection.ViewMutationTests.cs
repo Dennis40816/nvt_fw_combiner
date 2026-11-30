@@ -8,7 +8,7 @@ using NvtFwCombiner.Profiles.IcFiles;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Proves declared facts cannot change without failing the complete product comparison.</summary>
-public sealed partial class IcRuleRouteComparisonTests
+public sealed partial class IcV2RouteCaptureTests
 {
     /// <summary>Each declaration category is mutated independently of the product compiler.</summary>
     [Theory]

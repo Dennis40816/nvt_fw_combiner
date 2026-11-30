@@ -16,7 +16,7 @@ internal static partial class NeutralPlanComparison
         return CompareContractValues(ProjectValidations(expected, scope), ProjectValidations(actual, scope));
     }
 
-    private static ImmutableArray<NeutralValue> ProjectValidations(
+    internal static ImmutableArray<NeutralValue> ProjectValidations(
         IReadOnlyList<CompiledValidationRequirement> requirements, string scope)
     {
         List<NeutralValue> values = [];

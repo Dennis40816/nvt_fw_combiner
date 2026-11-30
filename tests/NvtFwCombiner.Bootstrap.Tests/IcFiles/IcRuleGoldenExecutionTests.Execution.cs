@@ -41,7 +41,7 @@ public sealed partial class IcRuleGoldenExecutionTests
         Assert.Contains("output-image offset=0x2, length=0x1", error.Message, StringComparison.Ordinal);
     }
 
-    private static async Task<CompositionExecutionResult> ExecutePlanAsync(
+    internal static async Task<CompositionExecutionResult> ExecutePlanAsync(
         CompositionPlan plan, Dictionary<string, byte[]> inputs, JsonElement goldenCase, string runId)
     {
         if (!plan.OrderedOperations.Any(static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor))

@@ -6,7 +6,7 @@ using NvtFwCombiner.Domain.Composition;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Protects native baseline role projections independently of processor execution.</summary>
-public sealed partial class IcRuleOutputBytesTests
+public partial class IcRuleOutputBytesTests
 {
     /// <summary>Native TP references use the certified artifact name for both alias and explicit recipes.</summary>
     [Theory]
@@ -53,7 +53,7 @@ public sealed partial class IcRuleOutputBytesTests
         Assert.Equal(2, paths.Values.Distinct(StringComparer.Ordinal).Count());
     }
 
-    private static (IcRuleInventoryRoute Route, JsonElement Recipe) NativeRecipe(string ic, string suffix)
+    internal static (IcRuleInventoryRoute Route, JsonElement Recipe) NativeRecipe(string ic, string suffix)
     {
         IcRuleInventoryRoute route = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes(), row =>
             row.IcId == ic && row.RouteId.EndsWith(suffix, StringComparison.Ordinal));

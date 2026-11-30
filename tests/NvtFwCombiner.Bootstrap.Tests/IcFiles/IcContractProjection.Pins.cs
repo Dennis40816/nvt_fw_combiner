@@ -3,7 +3,7 @@
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Exact missing-fact paths pinned per owner-inventory selection; no pin certifies equality.</summary>
-public sealed partial class IcRuleRouteComparisonTests
+public sealed partial class IcV2RouteCaptureTests
 {
     private static Dictionary<string, string[]> ProjectionPins()
     {

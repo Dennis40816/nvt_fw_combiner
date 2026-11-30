@@ -3,7 +3,7 @@
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Rejects growth of the exact empty unused-alias inventory.</summary>
-public sealed partial class IcRuleRouteComparisonTests
+public sealed partial class IcV2RouteCaptureTests
 {
     /// <summary>A new unused alias makes the same inventory assertion fail.</summary>
     [Fact]

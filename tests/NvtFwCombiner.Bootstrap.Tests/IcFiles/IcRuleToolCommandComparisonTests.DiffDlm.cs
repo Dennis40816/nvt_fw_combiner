@@ -20,7 +20,7 @@ public sealed partial class IcRuleToolCommandComparisonTests
         // catalog.json cascadeCommands and LegacyCombinerDiffDlmPolicy.Expand own
         // normal, count-1 diff-record-N, vn, nf, header-copy, then header-copy-final.
         // diff-write-N is the rule's name for the same ordered source/target transfer.
-        ImmutableArray<PlanDifference> differences = IcRuleRouteComparisonTests.CompareToolCommandFacts(
+        ImmutableArray<PlanDifference> differences = IcV2RouteCaptureTests.CompareToolCommandFacts(
             rule.Layout, declaration, command.Commands, command.Profile.ProcessorId);
 
         Assert.Empty(differences);

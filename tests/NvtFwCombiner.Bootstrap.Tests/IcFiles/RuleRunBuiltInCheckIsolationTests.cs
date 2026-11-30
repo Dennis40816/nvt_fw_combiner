@@ -9,7 +9,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Characterizes the staged rule run boundary using existing route fixtures.</summary>
-public sealed partial class IcRuleRouteComparisonTests
+public sealed partial class IcV2RouteCaptureTests
 {
     /// <summary>A handle created outside the adapter is refused with a typed source reason.</summary>
     [Fact]

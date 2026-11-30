@@ -18,7 +18,7 @@ public sealed partial class IcRuleToolCommandComparisonTests
         IcExternalInvocation declaration = Declaration("CRC_Enable");
         LegacyCombinerPostbuildCommand command = LegacyCommand("CRC_Enable");
 
-        ImmutableArray<PlanDifference> differences = IcRuleRouteComparisonTests.CompareToolCommandFacts(
+        ImmutableArray<PlanDifference> differences = IcV2RouteCaptureTests.CompareToolCommandFacts(
             layout, declaration, [command], "processor-id");
 
         Assert.Empty(differences);
@@ -32,7 +32,7 @@ public sealed partial class IcRuleToolCommandComparisonTests
         IcExternalInvocation declaration = Declaration("CRC_Enable");
         LegacyCombinerPostbuildCommand command = LegacyCommand("CRC_Disable");
 
-        ImmutableArray<PlanDifference> differences = IcRuleRouteComparisonTests.CompareToolCommandFacts(
+        ImmutableArray<PlanDifference> differences = IcV2RouteCaptureTests.CompareToolCommandFacts(
             layout, declaration, [command], "processor-id");
 
         Assert.Contains(differences, static difference => difference.Path == "tool.commands[0].mode" &&
@@ -47,7 +47,7 @@ public sealed partial class IcRuleToolCommandComparisonTests
         IcExternalInvocation declaration = Declaration("CRC_Enable", sourceSpace: "artifact-b");
         LegacyCombinerPostbuildCommand command = LegacyCommand("CRC_Enable");
 
-        ImmutableArray<PlanDifference> differences = IcRuleRouteComparisonTests.CompareToolCommandFacts(
+        ImmutableArray<PlanDifference> differences = IcV2RouteCaptureTests.CompareToolCommandFacts(
             layout, declaration, [command], "processor-id");
 
         Assert.Contains(differences, static difference =>
@@ -63,7 +63,7 @@ public sealed partial class IcRuleToolCommandComparisonTests
         IcExternalInvocation declaration = Declaration("CRC_Enable", targetSpace: "different-output");
         LegacyCombinerPostbuildCommand command = LegacyCommand("CRC_Enable");
 
-        ImmutableArray<PlanDifference> differences = IcRuleRouteComparisonTests.CompareToolCommandFacts(
+        ImmutableArray<PlanDifference> differences = IcV2RouteCaptureTests.CompareToolCommandFacts(
             layout, declaration, [command], "processor-id");
 
         Assert.Contains(differences, static difference =>

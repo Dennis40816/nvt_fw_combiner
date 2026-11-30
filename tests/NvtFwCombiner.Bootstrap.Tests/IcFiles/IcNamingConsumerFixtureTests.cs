@@ -17,7 +17,7 @@ public sealed class IcNamingConsumerFixture
     public IcNamingConsumerFixture()
     {
         using IcRuleComparisonProducts products = new();
-        using IcRuleRouteComparisonTests comparison = new(new SilentOutput(), products);
+        using IcV2RouteCaptureTests comparison = new(new SilentOutput(), products);
         IcRuleCatalog catalog = products.Catalog;
         Cases = IcRuleRouteComparisonFixture.LoadRoutes().SelectMany(route => route.Selections.Select(selection =>
             (Key: Key(route, selection), Case: comparison.CaptureNamingConsumer(catalog, route, selection))))
@@ -54,7 +54,7 @@ public sealed class IcNamingConsumerFixture
     }
 }
 
-public sealed partial class IcRuleRouteComparisonTests
+public sealed partial class IcV2RouteCaptureTests
 {
     internal IcNamingConsumerCase CaptureNamingConsumer(
         IcRuleCatalog catalog, IcRuleInventoryRoute route, IcRuleInventorySelection selection)

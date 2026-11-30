@@ -146,8 +146,8 @@ layouts:
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
       -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-integrity-header-crc"
+        file: "parts/integrity-locations.facts.yaml"
+        fact-set: "nt51950-ab-merge-1024k-ab-merge-banks-header-locations"
         integrity-refs: ["header-crc"]
     source-envelope:
       kind: "merge"
@@ -367,8 +367,8 @@ layouts:
         region-refs: ["ab-image", "a-dp-after-tp", "a-dp-before-tp", "b-dp-after-tp", "b-dp-before-tp", "a-cmi-dp-version", "a-dp-after-tp-before-cmi", "a-dp-after-cmi", "b-cmi-dp-version", "b-dp-after-tp-before-cmi", "b-dp-after-cmi", "slice-invocation-nt51950-ab-combiner-may-read-ab-image-ab-combiner-work"]
         integrity-refs: ["nt51950-ab-combiner"]
       -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-integrity-header-crc"
+        file: "parts/integrity-locations.facts.yaml"
+        fact-set: "nt51950-ab-merge-512k-ab-merge-banks-header-locations"
         integrity-refs: ["header-crc"]
     source-envelope:
       kind: "merge"
@@ -437,8 +437,8 @@ layouts:
         fact-set: "shared-inputs-reference-base-for-nt51950-ctrlram-fw1x-cascade-tp-work"
         input-refs: ["reference-base"]
       -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-integrity-header-crc"
+        file: "parts/integrity-locations.facts.yaml"
+        fact-set: "nt51950-ctrlram-fw1x-cascade-tp-work-header-locations"
         integrity-refs: ["header-crc"]
     source-checks:
       -
@@ -513,8 +513,8 @@ layouts:
         fact-set: "shared-regions-full-flash-tail"
         region-refs: ["full-flash-tail"]
       -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-integrity-header-crc"
+        file: "parts/integrity-locations.facts.yaml"
+        fact-set: "nt51950-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-header-locations"
         integrity-refs: ["header-crc"]
     source-envelope:
       kind: "reference"
@@ -580,8 +580,8 @@ layouts:
         region-refs: ["slice-invocation-nt51950-fw200-single-combiner-stage-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-read-flash-image-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-header-crc-a11c-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-header-crc-a130-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-vn-ctrlram-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-header-copy-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-nf-from-postbuild-nf-ctrlram", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-nf-to-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51950-fw200-single-combiner"]
       -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-integrity-header-crc"
+        file: "parts/integrity-locations.facts.yaml"
+        fact-set: "nt51950-ctrlram-fw200-single-tp-work-header-locations"
         integrity-refs: ["header-crc"]
   -
     id: "nt51950-ctrlram-fw200-single-full-flash-ctrlram-replace"
@@ -630,8 +630,8 @@ layouts:
         region-refs: ["slice-invocation-nt51950-fw200-single-combiner-stage-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-read-flash-image-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-header-crc-a11c-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-header-crc-a130-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-vn-ctrlram-output-image", "slice-invocation-nt51950-fw200-single-combiner-may-write-header-copy-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-nf-from-postbuild-nf-ctrlram", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-nf-to-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51950-fw200-single-combiner-commands-nt51950-single-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51950-fw200-single-combiner"]
       -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-integrity-header-crc"
+        file: "parts/integrity-locations.facts.yaml"
+        fact-set: "nt51950-ctrlram-fw200-single-full-flash-ctrlram-replace-header-locations"
         integrity-refs: ["header-crc"]
     source-envelope:
       kind: "reference"
@@ -1492,6 +1492,26 @@ rules:
         layout: "nt51950-ab-merge-1024k-ab-merge-banks"
         plan: "ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks"
         naming-ref: "nt51950-ab-merge"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51950-ab-merge-cascade: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["dp-ab-input", "tp-a-input", "tp-b-input"]
+            processor-stages: ["nt51950-ab-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x8A100"
+                end: "0x8A104"
+              -
+                space: "output-image"
+                start: "0x8A110"
+                end: "0x8A114"
+              -
+                space: "output-image"
+                start: "0x8A130"
+                end: "0x8A134"
     contract: "nt51950-ab-merge-cascade"
   -
     id: "nt51950-ab-merge-cascade@nt51950-ab-merge-1024k@format=desay"
@@ -1520,6 +1540,26 @@ rules:
         layout: "nt51950-ab-merge-1024k-ab-merge-banks"
         plan: "ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks"
         naming-ref: "nt51950-ab-merge"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51950-ab-merge-cascade: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["dp-ab-input", "tp-a-input", "tp-b-input"]
+            processor-stages: ["nt51950-ab-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x8A100"
+                end: "0x8A104"
+              -
+                space: "output-image"
+                start: "0x8A110"
+                end: "0x8A114"
+              -
+                space: "output-image"
+                start: "0x8A130"
+                end: "0x8A134"
     contract: "nt51950-ab-merge-cascade"
   -
     id: "nt51950-ab-merge-desay@nt51950-ab-desay-single-1024k"
@@ -1594,6 +1634,26 @@ rules:
         layout: "nt51950-ab-merge-512k-ab-merge-banks"
         plan: "ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks"
         naming-ref: "nt51950-ab-merge"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51950-ab-merge: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["dp-ab-input", "tp-a-input", "tp-b-input"]
+            processor-stages: ["nt51950-ab-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x4A100"
+                end: "0x4A104"
+              -
+                space: "output-image"
+                start: "0x4A110"
+                end: "0x4A114"
+              -
+                space: "output-image"
+                start: "0x4A130"
+                end: "0x4A134"
     contract: "nt51950-ab-merge"
   -
     id: "nt51950-ab-merge@nt51950-ab-merge-512k@format=desay"
@@ -1622,6 +1682,26 @@ rules:
         layout: "nt51950-ab-merge-512k-ab-merge-banks"
         plan: "ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks"
         naming-ref: "nt51950-ab-merge"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51950-ab-merge: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["dp-ab-input", "tp-a-input", "tp-b-input"]
+            processor-stages: ["nt51950-ab-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x4A100"
+                end: "0x4A104"
+              -
+                space: "output-image"
+                start: "0x4A110"
+                end: "0x4A114"
+              -
+                space: "output-image"
+                start: "0x4A130"
+                end: "0x4A134"
     contract: "nt51950-ab-merge"
   -
     id: "nt51950-ctrlram-replace-fw1x-cascade@nt51950-ctrlram-fw1x-cascade-tp-work"
@@ -1650,6 +1730,30 @@ rules:
         layout: "nt51950-ctrlram-fw1x-cascade-tp-work"
         plan: "ctrlram-replace-for-nt51950-ctrlram-fw1x-cascade-tp-work"
         naming-ref: "nt51950-ctrlram-replace-fw1x-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51950-ctrlram-replace-fw1x-cascade: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["reference-base"]
+            processor-stages: ["nt51950-fw1x-cascade-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0xA11C"
+                end: "0xA120"
+              -
+                space: "output-image"
+                start: "0xA130"
+                end: "0xA134"
+              -
+                space: "output-image"
+                start: "0xA134"
+                end: "0xA180"
+              -
+                space: "output-image"
+                start: "0x2D30C"
+                end: "0x2D50C"
   -
     id: "nt51950-ctrlram-replace-fw1x-cascade@nt51950-ctrlram-fw1x-cascade-full-flash"
     ic-refs: ["NT51950"]
@@ -1677,6 +1781,30 @@ rules:
         layout: "nt51950-ctrlram-fw1x-cascade-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51950-ctrlram-fw1x-cascade-tp-work"
         naming-ref: "nt51950-ctrlram-replace-fw1x-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51950-ctrlram-replace-fw1x-cascade: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["reference-base"]
+            processor-stages: ["nt51950-fw1x-cascade-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0xA11C"
+                end: "0xA120"
+              -
+                space: "output-image"
+                start: "0xA130"
+                end: "0xA134"
+              -
+                space: "output-image"
+                start: "0xA134"
+                end: "0xA180"
+              -
+                space: "output-image"
+                start: "0x2D30C"
+                end: "0x2D50C"
   -
     id: "nt51950-ctrlram-replace-fw200-single@nt51950-ctrlram-fw200-single-tp-work"
     ic-refs: ["NT51950"]
@@ -1704,6 +1832,26 @@ rules:
         layout: "nt51950-ctrlram-fw200-single-tp-work"
         plan: "ctrlram-replace-for-nt51950-ctrlram-fw200-single-tp-work"
         naming-ref: "nt51950-ctrlram-replace-fw1x-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51950-ctrlram-replace-fw200-single: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["reference-base"]
+            processor-stages: ["nt51950-fw200-single-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0xA11C"
+                end: "0xA120"
+              -
+                space: "output-image"
+                start: "0xA130"
+                end: "0xA134"
+              -
+                space: "output-image"
+                start: "0x2D30C"
+                end: "0x2D50C"
     contract: "nt51950-ctrlram-replace-fw200-single"
   -
     id: "nt51950-ctrlram-replace-fw200-single@nt51950-ctrlram-fw200-single-full-flash"
@@ -1732,6 +1880,26 @@ rules:
         layout: "nt51950-ctrlram-fw200-single-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51950-ctrlram-fw200-single-tp-work"
         naming-ref: "nt51950-ctrlram-replace-fw1x-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51950-ctrlram-replace-fw200-single: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["reference-base"]
+            processor-stages: ["nt51950-fw200-single-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0xA11C"
+                end: "0xA120"
+              -
+                space: "output-image"
+                start: "0xA130"
+                end: "0xA134"
+              -
+                space: "output-image"
+                start: "0x2D30C"
+                end: "0x2D50C"
     contract: "nt51950-ctrlram-replace-fw200-single"
   -
     id: "nt51950-standard-merge-dp-perspective@nt51950-standard-merge-256k"
@@ -2655,3 +2823,18 @@ physical-maps:
         access: "explicit"
         align: 1
         origin: "map"
+metadata-families:
+  -
+    source-path: "nt51950-ab-merge/families/nt51950-ab-merge.json"
+    source-content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+    metadata-provider: false
+    disclosure-provider: false
+    configuration-provider: true
+    document-json: "{\"schemaVersion\":\"1.2\",\"familyId\":\"nt51950-ab-merge\",\"familyVersion\":\"0.7.4\",\"abFormatPolicy\":{\"scopeId\":\"nt51950-partial-family-ab-event-buffer\",\"commonFormatId\":\"common\",\"commonDisplayName\":\"Common\",\"formats\":[{\"uniqueId\":\"desay\",\"displayName\":\"Desay\",\"defaultRecognitionValues\":[151,166]}],\"primaryBindings\":{\"tpAStructureId\":\"tp-a-primary-firmware-config\",\"tpBStructureId\":\"tp-b-primary-firmware-config\",\"fieldId\":\"event-buffer-format-version\",\"relationId\":\"firmware-version-complement\"},\"variants\":[{\"memberId\":\"NT51950\",\"formatId\":\"common\",\"mapId\":\"nt51950-ab-merge-512k\"},{\"memberId\":\"NT51950\",\"formatId\":\"common\",\"mapId\":\"nt51950-ab-merge-1024k\"},{\"memberId\":\"NT51950\",\"formatId\":\"desay\",\"mapId\":\"nt51950-ab-merge-512k\"},{\"memberId\":\"NT51950\",\"formatId\":\"desay\",\"mapId\":\"nt51950-ab-merge-1024k\"},{\"memberId\":\"NT51951\",\"formatId\":\"common\",\"mapId\":\"nt51951-ab-merge-1024k\"},{\"memberId\":\"NT51951\",\"formatId\":\"desay\",\"mapId\":\"nt51951-ab-merge-1024k\"}]},\"members\":[{\"memberId\":\"NT51950\",\"displayName\":\"NT51950\"},{\"memberId\":\"NT51951\",\"displayName\":\"NT51951\"}],\"capabilities\":[],\"regionSets\":[{\"regionSetId\":\"nt51950-ab-merge-512k-seed-anchors\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"ab-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":524288},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"a-dp-after-tp\",\"parentRegionId\":\"a-bank\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":225280,\"length\":36864},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"a-cmi-dp-version\",\"parentRegionId\":\"a-dp-after-tp\",\"owner\":\"dp\",\"kind\":\"command\",\"range\":{\"start\":241686,\"length\":3},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"a-dp-before-tp\",\"parentRegionId\":\"a-bank\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":40960},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"a-dp-after-tp-before-cmi\",\"parentRegionId\":\"a-dp-after-tp\",\"owner\":\"dp\",\"kind\":\"data\",\"range\":{\"start\":225280,\"length\":16406},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"a-dp-after-cmi\",\"parentRegionId\":\"a-dp-after-tp\",\"owner\":\"dp\",\"kind\":\"data\",\"range\":{\"start\":241689,\"length\":20455},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"b-dp-after-tp\",\"parentRegionId\":\"b-bank\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":487424,\"length\":36864},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"b-cmi-dp-version\",\"parentRegionId\":\"b-dp-after-tp\",\"owner\":\"dp\",\"kind\":\"command\",\"range\":{\"start\":503830,\"length\":3},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"b-dp-before-tp\",\"parentRegionId\":\"b-bank\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":262144,\"length\":40960},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"b-dp-after-tp-before-cmi\",\"parentRegionId\":\"b-dp-after-tp\",\"owner\":\"dp\",\"kind\":\"data\",\"range\":{\"start\":487424,\"length\":16406},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"b-dp-after-cmi\",\"parentRegionId\":\"b-dp-after-tp\",\"owner\":\"dp\",\"kind\":\"data\",\"range\":{\"start\":503833,\"length\":20455},\"writeConstraint\":\"forbidden\",\"alignment\":1}],\"evidenceRefs\":[\"nt51950-ab-combiner-audit-2026-07-14\",\"owner-decision-2026-09-29-nt51950-dp-ranges\"]},{\"regionSetId\":\"nt51950-ab-merge-shared-bank-placement\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"a-bank\",\"parentRegionId\":\"ab-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":262144},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"b-bank\",\"parentRegionId\":\"ab-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":262144,\"length\":262144},\"writeConstraint\":\"explicit-range\",\"alignment\":1}],\"regionTemplates\":[{\"templateId\":\"tp-placement\",\"capacityBytes\":225280,\"regions\":[{\"regionId\":\"tp-code\",\"owner\":\"tp\",\"kind\":\"code\",\"range\":{\"start\":40960,\"length\":184320},\"writeConstraint\":\"explicit-range\",\"alignment\":1}]}],\"regionInstances\":[{\"instanceId\":\"a-tp-placement\",\"templateId\":\"tp-placement\",\"baseOffset\":0,\"parentRegionId\":\"a-bank\",\"resolvedRegionIds\":[{\"templateRegionId\":\"tp-code\",\"resolvedRegionId\":\"a-tp-code\"}]},{\"instanceId\":\"b-tp-placement\",\"templateId\":\"tp-placement\",\"baseOffset\":262144,\"parentRegionId\":\"b-bank\",\"resolvedRegionIds\":[{\"templateRegionId\":\"tp-code\",\"resolvedRegionId\":\"b-tp-code\"}]}],\"evidenceRefs\":[\"nt51950-ab-combiner-audit-2026-07-14\"]},{\"regionSetId\":\"nt51950-ab-merge-1024k-seed-anchors\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"ab-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":1048576},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"a-dp-before-tp\",\"parentRegionId\":\"a-bank\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":40960},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"a-cmi-dp-version\",\"parentRegionId\":\"a-dp-before-tp\",\"owner\":\"dp\",\"kind\":\"command\",\"range\":{\"start\":20502,\"length\":3},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"a-dp-before-cmi\",\"parentRegionId\":\"a-dp-before-tp\",\"owner\":\"dp\",\"kind\":\"data\",\"range\":{\"start\":0,\"length\":20502},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"a-dp-after-cmi-before-tp\",\"parentRegionId\":\"a-dp-before-tp\",\"owner\":\"dp\",\"kind\":\"data\",\"range\":{\"start\":20505,\"length\":20455},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"a-dp-after-tp\",\"parentRegionId\":\"a-bank\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":225280,\"length\":36864},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"b-dp-before-tp\",\"parentRegionId\":\"b-bank\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":262144,\"length\":40960},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"b-cmi-dp-version\",\"parentRegionId\":\"b-dp-before-tp\",\"owner\":\"dp\",\"kind\":\"command\",\"range\":{\"start\":282646,\"length\":3},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"b-dp-before-cmi\",\"parentRegionId\":\"b-dp-before-tp\",\"owner\":\"dp\",\"kind\":\"data\",\"range\":{\"start\":262144,\"length\":20502},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"b-dp-after-cmi-before-tp\",\"parentRegionId\":\"b-dp-before-tp\",\"owner\":\"dp\",\"kind\":\"data\",\"range\":{\"start\":282649,\"length\":20455},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"b-dp-after-tp\",\"parentRegionId\":\"b-bank\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":487424,\"length\":36864},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"dp-container-tail\",\"parentRegionId\":\"ab-image\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":524288,\"length\":524288},\"writeConstraint\":\"forbidden\",\"alignment\":1}],\"evidenceRefs\":[\"nt51950-ab-combiner-audit-2026-07-14\",\"owner-decision-2026-09-29-nt51950-dp-ranges\"]},{\"regionSetId\":\"nt51951-ab-merge-1024k-seed-and-placement\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"ab-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":1048576},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"a-bank\",\"parentRegionId\":\"ab-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":524288},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"a-dp-before-tp\",\"parentRegionId\":\"a-bank\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":40960},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"a-cmi-dp-version\",\"parentRegionId\":\"a-dp-before-tp\",\"owner\":\"dp\",\"kind\":\"command\",\"range\":{\"start\":20502,\"length\":3},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"a-dp-before-cmi\",\"parentRegionId\":\"a-dp-before-tp\",\"owner\":\"dp\",\"kind\":\"data\",\"range\":{\"start\":0,\"length\":20502},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"a-dp-after-cmi-before-tp\",\"parentRegionId\":\"a-dp-before-tp\",\"owner\":\"dp\",\"kind\":\"data\",\"range\":{\"start\":20505,\"length\":20455},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"a-dp-after-tp\",\"parentRegionId\":\"a-bank\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":225280,\"length\":299008},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"b-bank\",\"parentRegionId\":\"ab-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":524288,\"length\":524288},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"b-dp-before-tp\",\"parentRegionId\":\"b-bank\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":524288,\"length\":40960},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"b-cmi-dp-version\",\"parentRegionId\":\"b-dp-before-tp\",\"owner\":\"dp\",\"kind\":\"command\",\"range\":{\"start\":540694,\"length\":3},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"b-dp-before-cmi\",\"parentRegionId\":\"b-dp-before-tp\",\"owner\":\"dp\",\"kind\":\"data\",\"range\":{\"start\":524288,\"length\":16406},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"b-dp-after-cmi-before-tp\",\"parentRegionId\":\"b-dp-before-tp\",\"owner\":\"dp\",\"kind\":\"data\",\"range\":{\"start\":540697,\"length\":24551},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"b-dp-after-tp\",\"parentRegionId\":\"b-bank\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":749568,\"length\":299008},\"writeConstraint\":\"forbidden\",\"alignment\":1}],\"regionTemplates\":[{\"templateId\":\"tp-placement\",\"capacityBytes\":225280,\"regions\":[{\"regionId\":\"tp-code\",\"owner\":\"tp\",\"kind\":\"code\",\"range\":{\"start\":40960,\"length\":184320},\"writeConstraint\":\"explicit-range\",\"alignment\":1}]}],\"regionInstances\":[{\"instanceId\":\"a-tp-placement\",\"templateId\":\"tp-placement\",\"baseOffset\":0,\"parentRegionId\":\"a-bank\",\"resolvedRegionIds\":[{\"templateRegionId\":\"tp-code\",\"resolvedRegionId\":\"a-tp-code\"}]},{\"instanceId\":\"b-tp-placement\",\"templateId\":\"tp-placement\",\"baseOffset\":524288,\"parentRegionId\":\"b-bank\",\"resolvedRegionIds\":[{\"templateRegionId\":\"tp-code\",\"resolvedRegionId\":\"b-tp-code\"}]}],\"evidenceRefs\":[\"nt51951-ab-combiner-topology-regression-2026-07-15\",\"owner-decision-2026-09-29-nt51950-dp-ranges\"]}],\"metadataSets\":[{\"metadataSetId\":\"ab-primary-firmware-config\",\"structures\":[{\"structureId\":\"tp-a-primary-firmware-config\",\"artifactBindingId\":\"tp-a-input\",\"definitionReference\":{\"familyId\":\"nt51917-nt51927-nt51928-canonical-container\",\"familyVersion\":\"1.4.1\",\"familyContentHash\":\"cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2\",\"structureId\":\"firmware-config-general-parameters\"},\"locator\":{\"kind\":\"absolute-range\",\"range\":{\"addressSpaceId\":\"flash\",\"start\":139776,\"length\":41},\"allowedResultRegionId\":\"a-tp-code\"}},{\"structureId\":\"tp-b-primary-firmware-config\",\"artifactBindingId\":\"tp-b-input\",\"definitionReference\":{\"familyId\":\"nt51917-nt51927-nt51928-canonical-container\",\"familyVersion\":\"1.4.1\",\"familyContentHash\":\"cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2\",\"structureId\":\"firmware-config-general-parameters\"},\"locator\":{\"kind\":\"absolute-range\",\"range\":{\"addressSpaceId\":\"flash\",\"start\":139776,\"length\":41},\"allowedResultRegionId\":\"a-tp-code\"}}],\"evidenceRefs\":[\"owner-decision-20260914-ab-primary-event-buffer\"]},{\"metadataSetId\":\"ab-tp-fwconfig-backup-end-flag\",\"structures\":[{\"structureId\":\"tp-a-fwconfig-backup\",\"artifactBindingId\":\"tp-a-input\",\"definitionReference\":{\"familyId\":\"nt51917-nt51927-nt51928-canonical-container\",\"familyVersion\":\"1.4.1\",\"familyContentHash\":\"cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2\",\"structureId\":\"firmware-config-general-parameters\"},\"locator\":{\"kind\":\"marker-relative\",\"searchRange\":{\"addressSpaceId\":\"flash\",\"start\":225276,\"length\":4},\"markerHex\":\"004e5654\",\"selection\":{\"kind\":\"unique\"},\"resultOffset\":-4092,\"allowedResultRegionId\":\"a-tp-code\"}},{\"structureId\":\"tp-b-fwconfig-backup\",\"artifactBindingId\":\"tp-b-input\",\"definitionReference\":{\"familyId\":\"nt51917-nt51927-nt51928-canonical-container\",\"familyVersion\":\"1.4.1\",\"familyContentHash\":\"cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2\",\"structureId\":\"firmware-config-general-parameters\"},\"locator\":{\"kind\":\"marker-relative\",\"searchRange\":{\"addressSpaceId\":\"flash\",\"start\":225276,\"length\":4},\"markerHex\":\"004e5654\",\"selection\":{\"kind\":\"unique\"},\"resultOffset\":-4092,\"allowedResultRegionId\":\"a-tp-code\"}}],\"evidenceRefs\":[\"owner-decision-20260926-nvt-end-flag\"]},{\"metadataSetId\":\"ab-tp-svn\",\"structures\":[{\"structureId\":\"tp-a-svn\",\"artifactBindingId\":\"tp-a-input\",\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"familyContentHash\":\"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\"structureId\":\"tp-svn\"},\"locator\":{\"kind\":\"absolute-range\",\"range\":{\"addressSpaceId\":\"flash\",\"start\":40996,\"length\":4},\"allowedResultRegionId\":\"a-tp-code\"}},{\"structureId\":\"tp-b-svn\",\"artifactBindingId\":\"tp-b-input\",\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"familyContentHash\":\"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\"structureId\":\"tp-svn\"},\"locator\":{\"kind\":\"absolute-range\",\"range\":{\"addressSpaceId\":\"flash\",\"start\":40996,\"length\":4},\"allowedResultRegionId\":\"a-tp-code\"}}],\"evidenceRefs\":[\"owner-decision-2026-09-25-tp-svn-location-encoding\",\"owner-decision-2026-09-25-tp-svn-ab-banks\",\"ic-flashmap-mmap-autobuild-svn\"]}],\"imageMaps\":[{\"mapId\":\"nt51950-ab-desay-single-1024k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51950\"],\"modeIds\":[\"ab-merge\"],\"topologyRequirement\":{\"kind\":\"single\"},\"capacityBytes\":1048576},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51950-ab-merge-1024k-seed-anchors\",\"nt51950-ab-merge-shared-bank-placement\"],\"metadataSetIds\":[\"ab-primary-firmware-config\",\"ab-tp-fwconfig-backup-end-flag\",\"ab-tp-svn\"],\"evidenceRefs\":[\"owner-decision-20260914-ab-format-placement\",\"owner-decision-2026-09-29-nt51950-dp-ranges\"]},{\"mapId\":\"nt51950-ab-desay-cascade-1024k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51950\"],\"modeIds\":[\"ab-merge\"],\"topologyRequirement\":{\"kind\":\"cascade\",\"minimumChipCount\":2},\"capacityBytes\":1048576},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51950-ab-merge-1024k-seed-anchors\",\"nt51950-ab-merge-shared-bank-placement\"],\"metadataSetIds\":[\"ab-primary-firmware-config\",\"ab-tp-fwconfig-backup-end-flag\",\"ab-tp-svn\"],\"evidenceRefs\":[\"owner-decision-20260914-ab-format-placement\",\"owner-decision-2026-09-29-nt51950-dp-ranges\"]},{\"mapId\":\"nt51951-ab-desay-1024k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51951\"],\"modeIds\":[\"ab-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":1048576},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51950-ab-merge-1024k-seed-anchors\",\"nt51950-ab-merge-shared-bank-placement\"],\"metadataSetIds\":[\"ab-primary-firmware-config\",\"ab-tp-fwconfig-backup-end-flag\",\"ab-tp-svn\"],\"evidenceRefs\":[\"owner-decision-20260914-ab-format-placement\",\"owner-decision-2026-09-29-nt51950-dp-ranges\"]},{\"mapId\":\"nt51950-ab-merge-512k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51950\"],\"modeIds\":[\"ab-merge\"],\"topologyRequirement\":{\"kind\":\"single\"},\"capacityBytes\":524288},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51950-ab-merge-512k-seed-anchors\",\"nt51950-ab-merge-shared-bank-placement\"],\"metadataSetIds\":[\"ab-primary-firmware-config\",\"ab-tp-fwconfig-backup-end-flag\",\"ab-tp-svn\"],\"evidenceRefs\":[\"nt51950-ab-combiner-audit-2026-07-14\",\"owner-decision-2026-09-29-nt51950-dp-ranges\"]},{\"mapId\":\"nt51950-ab-merge-1024k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51950\"],\"modeIds\":[\"ab-merge\"],\"topologyRequirement\":{\"kind\":\"cascade\",\"minimumChipCount\":2},\"capacityBytes\":1048576},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51951-ab-merge-1024k-seed-and-placement\"],\"metadataSetIds\":[\"ab-primary-firmware-config\",\"ab-tp-fwconfig-backup-end-flag\",\"ab-tp-svn\"],\"evidenceRefs\":[\"owner-decision-20260921-partial-ab-bank-consolidation\",\"owner-decision-2026-09-29-nt51950-dp-ranges\"]},{\"mapId\":\"nt51951-ab-merge-1024k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51951\"],\"modeIds\":[\"ab-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":1048576},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51951-ab-merge-1024k-seed-and-placement\"],\"metadataSetIds\":[\"ab-primary-firmware-config\",\"ab-tp-fwconfig-backup-end-flag\",\"ab-tp-svn\"],\"evidenceRefs\":[\"nt51951-ab-combiner-topology-regression-2026-07-15\",\"owner-decision-2026-09-29-nt51950-dp-ranges\"]}],\"factAliases\":[],\"evidenceRefs\":[\"nt51950-ab-combiner-audit-2026-07-14\",\"nt51951-ab-combiner-topology-regression-2026-07-15\",\"owner-decision-2026-09-25-tp-svn-location-encoding\",\"owner-decision-2026-09-25-tp-svn-ab-banks\",\"ic-flashmap-mmap-autobuild-svn\",\"owner-decision-2026-09-29-nt51950-dp-ranges\"]}"
+  -
+    source-path: "nt51950-nt51951-standard-merge/families/nt51950-nt51951-dp-perspective.json"
+    source-content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+    metadata-provider: true
+    disclosure-provider: false
+    configuration-provider: false
+    document-json: "{\"schemaVersion\":\"1.1\",\"familyId\":\"nt51950-nt51951-dp-perspective\",\"familyVersion\":\"1.4.3\",\"members\":[{\"memberId\":\"NT51950\",\"displayName\":\"NT51950\"},{\"memberId\":\"NT51951\",\"displayName\":\"NT51951\"}],\"capabilities\":[],\"regionSets\":[{\"regionSetId\":\"dp-perspective-256k\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"dp-container\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":262144},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"unmapped-prefix\",\"parentRegionId\":\"dp-container\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":0,\"length\":40960},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"customer-info\",\"parentRegionId\":\"dp-container\",\"owner\":\"customer\",\"kind\":\"data\",\"range\":{\"start\":225280,\"length\":4096},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"unmapped-suffix\",\"parentRegionId\":\"dp-container\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":229376,\"length\":32768},\"writeConstraint\":\"forbidden\",\"alignment\":1}],\"evidenceRefs\":[\"dp-perspective-51950-51951-owner-map\"]},{\"regionSetId\":\"dp-perspective-512k\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"dp-container\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":524288},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"unmapped-prefix\",\"parentRegionId\":\"dp-container\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":0,\"length\":40960},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"customer-info\",\"parentRegionId\":\"dp-container\",\"owner\":\"customer\",\"kind\":\"data\",\"range\":{\"start\":225280,\"length\":4096},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"unmapped-suffix\",\"parentRegionId\":\"dp-container\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":229376,\"length\":294912},\"writeConstraint\":\"forbidden\",\"alignment\":1}],\"evidenceRefs\":[\"dp-perspective-51950-51951-owner-map\"]},{\"regionSetId\":\"dp-perspective-1024k\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"dp-container\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":1048576},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"unmapped-prefix\",\"parentRegionId\":\"dp-container\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":0,\"length\":40960},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"customer-info\",\"parentRegionId\":\"dp-container\",\"owner\":\"customer\",\"kind\":\"data\",\"range\":{\"start\":225280,\"length\":4096},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"unmapped-suffix\",\"parentRegionId\":\"dp-container\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":229376,\"length\":819200},\"writeConstraint\":\"forbidden\",\"alignment\":1}],\"evidenceRefs\":[\"dp-perspective-51950-51951-owner-map\"]},{\"regionSetId\":\"dp-perspective-shared-tp-overlay\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"tp-overlay\",\"parentRegionId\":\"dp-container\",\"owner\":\"tp\",\"kind\":\"code\",\"range\":{\"start\":40960,\"length\":184320},\"writeConstraint\":\"whole-region\",\"alignment\":1}],\"evidenceRefs\":[\"adr-0041-owner-accepted-2026-07-27\",\"dp-perspective-51950-51951-owner-map\"]}],\"metadataSets\":[{\"metadataSetId\":\"firmware-config-standard-merge\",\"structures\":[{\"structureId\":\"firmware-config-general-parameters\",\"artifactBindingId\":\"tp-input\",\"definitionReference\":{\"familyId\":\"nt51917-nt51927-nt51928-canonical-container\",\"familyVersion\":\"1.4.1\",\"familyContentHash\":\"cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2\",\"structureId\":\"firmware-config-general-parameters\"},\"locator\":{\"kind\":\"marker-relative\",\"searchRange\":{\"addressSpaceId\":\"flash\",\"start\":225276,\"length\":4},\"markerHex\":\"004e5654\",\"selection\":{\"kind\":\"unique\"},\"resultOffset\":-4092,\"allowedResultRegionId\":\"tp-overlay\"}}],\"evidenceRefs\":[\"ic-flashmap-20260725-51950-tp-firmware-config\"]},{\"metadataSetId\":\"firmware-config-dp-replace\",\"structures\":[{\"structureId\":\"firmware-config-dp-replace\",\"artifactBindingId\":\"reference-base\",\"definitionReference\":{\"familyId\":\"nt51917-nt51927-nt51928-canonical-container\",\"familyVersion\":\"1.4.1\",\"familyContentHash\":\"cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2\",\"structureId\":\"firmware-config-general-parameters\"},\"locator\":{\"kind\":\"marker-relative\",\"searchRange\":{\"addressSpaceId\":\"flash\",\"start\":225276,\"length\":4},\"markerHex\":\"004e5654\",\"selection\":{\"kind\":\"unique\"},\"resultOffset\":-4092,\"allowedResultRegionId\":\"tp-overlay\"}}],\"evidenceRefs\":[\"ic-flashmap-20260725-51950-tp-firmware-config\"]},{\"metadataSetId\":\"nt51950-dpcmi-standard-merge\",\"structures\":[{\"structureId\":\"nt51950-dpcmi-standard-merge\",\"artifactBindingId\":\"dp-input\",\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"familyContentHash\":\"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\"structureId\":\"dpcmi\"},\"locator\":{\"kind\":\"metadata-field-selected\",\"prerequisiteStructureId\":\"firmware-config-general-parameters\",\"prerequisiteFieldId\":\"observed-ic-count\",\"branches\":[{\"minimumValue\":1,\"maximumValue\":1,\"anchorRange\":{\"addressSpaceId\":\"flash\",\"start\":241664,\"length\":4096}},{\"minimumValue\":2,\"maximumValue\":255,\"anchorRange\":{\"addressSpaceId\":\"flash\",\"start\":20480,\"length\":4096}}],\"resultOffset\":22,\"allowedResultRegionId\":\"dp-container\"}}],\"evidenceRefs\":[\"ic-flashmap-20260725-51950-dp-perspective\"]},{\"metadataSetId\":\"nt51950-dpcmi-dp-replace\",\"structures\":[{\"structureId\":\"nt51950-dpcmi-dp-replace\",\"artifactBindingId\":\"dp-replacement\",\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"familyContentHash\":\"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\"structureId\":\"dpcmi\"},\"locator\":{\"kind\":\"metadata-field-selected\",\"prerequisiteStructureId\":\"firmware-config-dp-replace\",\"prerequisiteFieldId\":\"observed-ic-count\",\"branches\":[{\"minimumValue\":1,\"maximumValue\":1,\"anchorRange\":{\"addressSpaceId\":\"flash\",\"start\":241664,\"length\":4096}},{\"minimumValue\":2,\"maximumValue\":255,\"anchorRange\":{\"addressSpaceId\":\"flash\",\"start\":20480,\"length\":4096}}],\"resultOffset\":22,\"allowedResultRegionId\":\"dp-container\"}}],\"evidenceRefs\":[\"ic-flashmap-20260725-51950-dp-perspective\"]},{\"metadataSetId\":\"nt51951-dpcmi-standard-merge\",\"structures\":[{\"structureId\":\"nt51951-dpcmi-standard-merge\",\"artifactBindingId\":\"dp-input\",\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"familyContentHash\":\"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\"structureId\":\"dpcmi\"},\"locator\":{\"kind\":\"metadata-field-selected\",\"prerequisiteStructureId\":\"firmware-config-general-parameters\",\"prerequisiteFieldId\":\"observed-ic-count\",\"branches\":[{\"minimumValue\":1,\"maximumValue\":255,\"anchorRange\":{\"addressSpaceId\":\"flash\",\"start\":20480,\"length\":4096}}],\"resultOffset\":22,\"allowedResultRegionId\":\"dp-container\"}}],\"evidenceRefs\":[\"ic-flashmap-20260725-51950-dp-perspective\"]},{\"metadataSetId\":\"nt51951-dpcmi-dp-replace\",\"structures\":[{\"structureId\":\"nt51951-dpcmi-dp-replace\",\"artifactBindingId\":\"dp-replacement\",\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"familyContentHash\":\"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\"structureId\":\"dpcmi\"},\"locator\":{\"kind\":\"metadata-field-selected\",\"prerequisiteStructureId\":\"firmware-config-dp-replace\",\"prerequisiteFieldId\":\"observed-ic-count\",\"branches\":[{\"minimumValue\":1,\"maximumValue\":255,\"anchorRange\":{\"addressSpaceId\":\"flash\",\"start\":20480,\"length\":4096}}],\"resultOffset\":22,\"allowedResultRegionId\":\"dp-container\"}}],\"evidenceRefs\":[\"ic-flashmap-20260725-51950-dp-perspective\"]},{\"metadataSetId\":\"tp-svn-metadata\",\"structures\":[{\"structureId\":\"tp-svn\",\"artifactBindingId\":\"tp-input\",\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"familyContentHash\":\"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\"structureId\":\"tp-svn\"},\"locator\":{\"kind\":\"region-relative\",\"regionId\":\"tp-overlay\",\"offset\":36,\"allowedResultRegionId\":\"tp-overlay\"}}],\"evidenceRefs\":[\"owner-decision-2026-09-25-tp-svn-location-encoding\",\"ic-flashmap-mmap-autobuild-svn\"]}],\"imageMaps\":[{\"mapId\":\"nt51950-standard-merge-256k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51950\"],\"modeIds\":[\"standard-merge\",\"dp-replace\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":262144},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"dp-perspective-256k\",\"dp-perspective-shared-tp-overlay\"],\"metadataSetIds\":[\"firmware-config-standard-merge\",\"firmware-config-dp-replace\",\"nt51950-dpcmi-standard-merge\",\"nt51950-dpcmi-dp-replace\",\"tp-svn-metadata\"],\"evidenceRefs\":[\"standard-merge-51950-256k-golden\"]},{\"mapId\":\"nt51950-standard-merge-512k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51950\"],\"modeIds\":[\"standard-merge\",\"dp-replace\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":524288},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"dp-perspective-512k\",\"dp-perspective-shared-tp-overlay\"],\"metadataSetIds\":[\"firmware-config-standard-merge\",\"firmware-config-dp-replace\",\"nt51950-dpcmi-standard-merge\",\"nt51950-dpcmi-dp-replace\",\"tp-svn-metadata\"],\"evidenceRefs\":[\"legacy-v2-dp-perspective-parity-matrix\"]},{\"mapId\":\"nt51950-standard-merge-1024k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51950\"],\"modeIds\":[\"standard-merge\",\"dp-replace\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":1048576},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"dp-perspective-1024k\",\"dp-perspective-shared-tp-overlay\"],\"metadataSetIds\":[\"firmware-config-standard-merge\",\"firmware-config-dp-replace\",\"nt51950-dpcmi-standard-merge\",\"nt51950-dpcmi-dp-replace\",\"tp-svn-metadata\"],\"evidenceRefs\":[\"legacy-v2-dp-perspective-parity-matrix\"]},{\"mapId\":\"nt51951-standard-merge-256k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51951\"],\"modeIds\":[\"standard-merge\",\"dp-replace\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":262144},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"dp-perspective-256k\",\"dp-perspective-shared-tp-overlay\"],\"metadataSetIds\":[\"firmware-config-standard-merge\",\"firmware-config-dp-replace\",\"nt51951-dpcmi-standard-merge\",\"nt51951-dpcmi-dp-replace\",\"tp-svn-metadata\"],\"evidenceRefs\":[\"legacy-v2-dp-perspective-parity-matrix\"]},{\"mapId\":\"nt51951-standard-merge-512k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51951\"],\"modeIds\":[\"standard-merge\",\"dp-replace\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":524288},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"dp-perspective-512k\",\"dp-perspective-shared-tp-overlay\"],\"metadataSetIds\":[\"firmware-config-standard-merge\",\"firmware-config-dp-replace\",\"nt51951-dpcmi-standard-merge\",\"nt51951-dpcmi-dp-replace\",\"tp-svn-metadata\"],\"evidenceRefs\":[\"standard-merge-51951-512k-golden\"]},{\"mapId\":\"nt51951-standard-merge-1024k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51951\"],\"modeIds\":[\"standard-merge\",\"dp-replace\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":1048576},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"dp-perspective-1024k\",\"dp-perspective-shared-tp-overlay\"],\"metadataSetIds\":[\"firmware-config-standard-merge\",\"firmware-config-dp-replace\",\"nt51951-dpcmi-standard-merge\",\"nt51951-dpcmi-dp-replace\",\"tp-svn-metadata\"],\"evidenceRefs\":[\"legacy-v2-dp-perspective-parity-matrix\"]}],\"factAliases\":[],\"familyRelationships\":[{\"relationshipId\":\"nt51950-nt51951-tp-shared-family\",\"relationshipKind\":\"shared-fact-relationship\",\"memberIds\":[\"NT51950\",\"NT51951\"],\"role\":\"tp-shared\",\"applicability\":{\"mapIds\":[\"nt51950-standard-merge-256k\",\"nt51950-standard-merge-512k\",\"nt51950-standard-merge-1024k\",\"nt51951-standard-merge-256k\",\"nt51951-standard-merge-512k\",\"nt51951-standard-merge-1024k\"]},\"sharedFactReferences\":[{\"factKind\":\"region\",\"factId\":\"tp-overlay\"}],\"reason\":\"The firmware owner confirmed NT51950 and NT51951 share TP geometry only; Initial Code, DPCMI placement, LDC, capacity, topology, and AB behavior remain explicit. The all-IC FirmwareConfig definition is canonical independently of this partial family relationship.\",\"evidenceRefs\":[\"adr-0039-owner-accepted-2026-07-26\",\"dp-perspective-51950-51951-owner-map\"]}],\"evidenceRefs\":[\"adr-0039-owner-accepted-2026-07-26\",\"dp-perspective-51950-51951-owner-map\",\"standard-merge-51950-256k-golden\",\"standard-merge-51951-512k-golden\",\"legacy-v2-dp-perspective-parity-matrix\",\"ic-flashmap-20260725-51950-tp-firmware-config\",\"ic-flashmap-20260725-51950-dp-perspective\",\"owner-decision-2026-09-25-tp-svn-location-encoding\",\"ic-flashmap-mmap-autobuild-svn\"],\"fullImageMetadataViews\":[{\"viewId\":\"nt51950-standard-merge-256k-full-image-metadata\",\"mapId\":\"nt51950-standard-merge-256k\",\"memberIds\":[\"NT51950\"],\"metadataBindings\":[{\"bindingId\":\"firmware-config-dp-replace-inspection\",\"structureId\":\"firmware-config-dp-replace\",\"targetReferences\":[{\"targetKind\":\"field\",\"targetId\":\"tp-firmware-version\"},{\"targetKind\":\"field\",\"targetId\":\"tp-firmware-version-complement\"},{\"targetKind\":\"field\",\"targetId\":\"observed-ic-count\"}],\"evidenceRefs\":[\"ic-flashmap-20260725-51950-tp-firmware-config\"]},{\"bindingId\":\"nt51950-dpcmi-dp-replace-inspection\",\"structureId\":\"nt51950-dpcmi-dp-replace\",\"targetReferences\":[{\"targetKind\":\"field\",\"targetId\":\"jira-low\"},{\"targetKind\":\"field\",\"targetId\":\"dp-major\"},{\"targetKind\":\"field\",\"targetId\":\"dp-minor\"},{\"targetKind\":\"field\",\"targetId\":\"jira-high\"}],\"evidenceRefs\":[\"ic-flashmap-20260725-51950-dp-perspective\"]}],\"evidenceRefs\":[\"adr-0039-owner-accepted-2026-07-26\",\"dp-perspective-51950-51951-owner-map\",\"standard-merge-51950-256k-golden\",\"standard-merge-51951-512k-golden\",\"legacy-v2-dp-perspective-parity-matrix\",\"ic-flashmap-20260725-51950-tp-firmware-config\",\"ic-flashmap-20260725-51950-dp-perspective\"]},{\"viewId\":\"nt51950-standard-merge-512k-full-image-metadata\",\"mapId\":\"nt51950-standard-merge-512k\",\"memberIds\":[\"NT51950\"],\"metadataBindings\":[{\"bindingId\":\"firmware-config-dp-replace-inspection\",\"structureId\":\"firmware-config-dp-replace\",\"targetReferences\":[{\"targetKind\":\"field\",\"targetId\":\"tp-firmware-version\"},{\"targetKind\":\"field\",\"targetId\":\"tp-firmware-version-complement\"},{\"targetKind\":\"field\",\"targetId\":\"observed-ic-count\"}],\"evidenceRefs\":[\"ic-flashmap-20260725-51950-tp-firmware-config\"]},{\"bindingId\":\"nt51950-dpcmi-dp-replace-inspection\",\"structureId\":\"nt51950-dpcmi-dp-replace\",\"targetReferences\":[{\"targetKind\":\"field\",\"targetId\":\"jira-low\"},{\"targetKind\":\"field\",\"targetId\":\"dp-major\"},{\"targetKind\":\"field\",\"targetId\":\"dp-minor\"},{\"targetKind\":\"field\",\"targetId\":\"jira-high\"}],\"evidenceRefs\":[\"ic-flashmap-20260725-51950-dp-perspective\"]}],\"evidenceRefs\":[\"adr-0039-owner-accepted-2026-07-26\",\"dp-perspective-51950-51951-owner-map\",\"standard-merge-51950-256k-golden\",\"standard-merge-51951-512k-golden\",\"legacy-v2-dp-perspective-parity-matrix\",\"ic-flashmap-20260725-51950-tp-firmware-config\",\"ic-flashmap-20260725-51950-dp-perspective\"]},{\"viewId\":\"nt51950-standard-merge-1024k-full-image-metadata\",\"mapId\":\"nt51950-standard-merge-1024k\",\"memberIds\":[\"NT51950\"],\"metadataBindings\":[{\"bindingId\":\"firmware-config-dp-replace-inspection\",\"structureId\":\"firmware-config-dp-replace\",\"targetReferences\":[{\"targetKind\":\"field\",\"targetId\":\"tp-firmware-version\"},{\"targetKind\":\"field\",\"targetId\":\"tp-firmware-version-complement\"},{\"targetKind\":\"field\",\"targetId\":\"observed-ic-count\"}],\"evidenceRefs\":[\"ic-flashmap-20260725-51950-tp-firmware-config\"]},{\"bindingId\":\"nt51950-dpcmi-dp-replace-inspection\",\"structureId\":\"nt51950-dpcmi-dp-replace\",\"targetReferences\":[{\"targetKind\":\"field\",\"targetId\":\"jira-low\"},{\"targetKind\":\"field\",\"targetId\":\"dp-major\"},{\"targetKind\":\"field\",\"targetId\":\"dp-minor\"},{\"targetKind\":\"field\",\"targetId\":\"jira-high\"}],\"evidenceRefs\":[\"ic-flashmap-20260725-51950-dp-perspective\"]}],\"evidenceRefs\":[\"adr-0039-owner-accepted-2026-07-26\",\"dp-perspective-51950-51951-owner-map\",\"standard-merge-51950-256k-golden\",\"standard-merge-51951-512k-golden\",\"legacy-v2-dp-perspective-parity-matrix\",\"ic-flashmap-20260725-51950-tp-firmware-config\",\"ic-flashmap-20260725-51950-dp-perspective\"]},{\"viewId\":\"nt51951-standard-merge-256k-full-image-metadata\",\"mapId\":\"nt51951-standard-merge-256k\",\"memberIds\":[\"NT51951\"],\"metadataBindings\":[{\"bindingId\":\"firmware-config-dp-replace-inspection\",\"structureId\":\"firmware-config-dp-replace\",\"targetReferences\":[{\"targetKind\":\"field\",\"targetId\":\"tp-firmware-version\"},{\"targetKind\":\"field\",\"targetId\":\"tp-firmware-version-complement\"},{\"targetKind\":\"field\",\"targetId\":\"observed-ic-count\"}],\"evidenceRefs\":[\"ic-flashmap-20260725-51950-tp-firmware-config\"]},{\"bindingId\":\"nt51951-dpcmi-dp-replace-inspection\",\"structureId\":\"nt51951-dpcmi-dp-replace\",\"targetReferences\":[{\"targetKind\":\"field\",\"targetId\":\"jira-low\"},{\"targetKind\":\"field\",\"targetId\":\"dp-major\"},{\"targetKind\":\"field\",\"targetId\":\"dp-minor\"},{\"targetKind\":\"field\",\"targetId\":\"jira-high\"}],\"evidenceRefs\":[\"ic-flashmap-20260725-51950-dp-perspective\"]}],\"evidenceRefs\":[\"adr-0039-owner-accepted-2026-07-26\",\"dp-perspective-51950-51951-owner-map\",\"standard-merge-51950-256k-golden\",\"standard-merge-51951-512k-golden\",\"legacy-v2-dp-perspective-parity-matrix\",\"ic-flashmap-20260725-51950-tp-firmware-config\",\"ic-flashmap-20260725-51950-dp-perspective\"]},{\"viewId\":\"nt51951-standard-merge-512k-full-image-metadata\",\"mapId\":\"nt51951-standard-merge-512k\",\"memberIds\":[\"NT51951\"],\"metadataBindings\":[{\"bindingId\":\"firmware-config-dp-replace-inspection\",\"structureId\":\"firmware-config-dp-replace\",\"targetReferences\":[{\"targetKind\":\"field\",\"targetId\":\"tp-firmware-version\"},{\"targetKind\":\"field\",\"targetId\":\"tp-firmware-version-complement\"},{\"targetKind\":\"field\",\"targetId\":\"observed-ic-count\"}],\"evidenceRefs\":[\"ic-flashmap-20260725-51950-tp-firmware-config\"]},{\"bindingId\":\"nt51951-dpcmi-dp-replace-inspection\",\"structureId\":\"nt51951-dpcmi-dp-replace\",\"targetReferences\":[{\"targetKind\":\"field\",\"targetId\":\"jira-low\"},{\"targetKind\":\"field\",\"targetId\":\"dp-major\"},{\"targetKind\":\"field\",\"targetId\":\"dp-minor\"},{\"targetKind\":\"field\",\"targetId\":\"jira-high\"}],\"evidenceRefs\":[\"ic-flashmap-20260725-51950-dp-perspective\"]}],\"evidenceRefs\":[\"adr-0039-owner-accepted-2026-07-26\",\"dp-perspective-51950-51951-owner-map\",\"standard-merge-51950-256k-golden\",\"standard-merge-51951-512k-golden\",\"legacy-v2-dp-perspective-parity-matrix\",\"ic-flashmap-20260725-51950-tp-firmware-config\",\"ic-flashmap-20260725-51950-dp-perspective\"]},{\"viewId\":\"nt51951-standard-merge-1024k-full-image-metadata\",\"mapId\":\"nt51951-standard-merge-1024k\",\"memberIds\":[\"NT51951\"],\"metadataBindings\":[{\"bindingId\":\"firmware-config-dp-replace-inspection\",\"structureId\":\"firmware-config-dp-replace\",\"targetReferences\":[{\"targetKind\":\"field\",\"targetId\":\"tp-firmware-version\"},{\"targetKind\":\"field\",\"targetId\":\"tp-firmware-version-complement\"},{\"targetKind\":\"field\",\"targetId\":\"observed-ic-count\"}],\"evidenceRefs\":[\"ic-flashmap-20260725-51950-tp-firmware-config\"]},{\"bindingId\":\"nt51951-dpcmi-dp-replace-inspection\",\"structureId\":\"nt51951-dpcmi-dp-replace\",\"targetReferences\":[{\"targetKind\":\"field\",\"targetId\":\"jira-low\"},{\"targetKind\":\"field\",\"targetId\":\"dp-major\"},{\"targetKind\":\"field\",\"targetId\":\"dp-minor\"},{\"targetKind\":\"field\",\"targetId\":\"jira-high\"}],\"evidenceRefs\":[\"ic-flashmap-20260725-51950-dp-perspective\"]}],\"evidenceRefs\":[\"adr-0039-owner-accepted-2026-07-26\",\"dp-perspective-51950-51951-owner-map\",\"standard-merge-51950-256k-golden\",\"standard-merge-51951-512k-golden\",\"legacy-v2-dp-perspective-parity-matrix\",\"ic-flashmap-20260725-51950-tp-firmware-config\",\"ic-flashmap-20260725-51950-dp-perspective\"]}]}"

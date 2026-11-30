@@ -16,7 +16,7 @@ public sealed partial class IcRuleToolCommandComparisonTests
         IcExternalInvocation declaration = Declaration("CRC_Enable", blockId: "diff-write-0");
         LegacyCombinerPostbuildCommand command = LegacyCommand("CRC_Enable", "diff-record-0");
 
-        ImmutableArray<PlanDifference> differences = IcRuleRouteComparisonTests.CompareToolCommandFacts(
+        ImmutableArray<PlanDifference> differences = IcV2RouteCaptureTests.CompareToolCommandFacts(
             Layout(), declaration, [command], "processor-id");
 
         Assert.Empty(differences);
@@ -34,7 +34,7 @@ public sealed partial class IcRuleToolCommandComparisonTests
         IcExternalInvocation declaration = Declaration("CRC_Enable", sourceOffset: sourceOffset,
             sourceLength: sourceLength, targetStart: targetStart, targetLength: targetLength);
 
-        ImmutableArray<PlanDifference> differences = IcRuleRouteComparisonTests.CompareToolCommandFacts(
+        ImmutableArray<PlanDifference> differences = IcV2RouteCaptureTests.CompareToolCommandFacts(
             Layout(), declaration, [LegacyCommand("CRC_Enable")], "processor-id");
 
         Assert.Contains(differences, difference => difference.Path == "tool.commands[0].blocks[0]." + field &&
@@ -49,7 +49,7 @@ public sealed partial class IcRuleToolCommandComparisonTests
         IcToolCommand missing = complete.Commands[0] with { Blocks = [] };
         IcExternalInvocation declaration = complete with { Commands = [missing] };
 
-        ImmutableArray<PlanDifference> differences = IcRuleRouteComparisonTests.CompareToolCommandFacts(
+        ImmutableArray<PlanDifference> differences = IcV2RouteCaptureTests.CompareToolCommandFacts(
             Layout(), declaration, [LegacyCommand("CRC_Enable", "nf")], "processor-id");
 
         Assert.Contains(differences, static difference => difference.Path == "tool.commands[0].blockCount" &&

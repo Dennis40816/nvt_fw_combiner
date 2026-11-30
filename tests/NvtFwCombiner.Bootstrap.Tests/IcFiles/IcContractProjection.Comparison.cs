@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Reflection;
+using System.Text.Json;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.IcFiles;
@@ -21,6 +22,59 @@ internal sealed record IcContractProjectionComparisonResult(
 // sequence element. Collection implementation types do not change a contract.
 internal static class IcContractStructuralComparer
 {
+    // Preserve the same concrete discriminators, dictionary order and public leaves
+    // used by FirstDifference. No firmware fact is derived by this storage codec.
+    internal static JsonElement Freeze(object? value)
+    {
+        return JsonSerializer.SerializeToElement(FreezeValue(value));
+    }
+
+    private static object? FreezeValue(object? value)
+    {
+        if (value is null || value is string || value.GetType().IsPrimitive || value is decimal)
+        {
+            return value;
+        }
+        if (value.GetType().IsEnum)
+        {
+            return value.ToString();
+        }
+        if (value is JsonElement element)
+        {
+            return element;
+        }
+        if (value is ReadOnlyMemory<byte> memory)
+        {
+            return Convert.ToHexString(memory.Span);
+        }
+        if (value is IDictionary dictionary)
+        {
+            SortedDictionary<string, object?> entries = new(StringComparer.Ordinal);
+            foreach (DictionaryEntry entry in dictionary)
+            {
+                entries.Add(Convert.ToString(entry.Key, CultureInfo.InvariantCulture) ??
+                    throw new InvalidDataException("Null oracle dictionary key."), FreezeValue(entry.Value));
+            }
+            return entries;
+        }
+        if (value is IEnumerable sequence)
+        {
+            return sequence.Cast<object?>().Select(FreezeValue).ToArray();
+        }
+        SortedDictionary<string, object?> properties = new(StringComparer.Ordinal);
+        if (!value.GetType().Name.Contains("AnonymousType", StringComparison.Ordinal))
+        {
+            properties.Add("$type", value.GetType().FullName);
+        }
+        foreach (PropertyInfo property in value.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .Where(static property => property.GetMethod is { } getter && (getter.IsPublic || getter.IsAssembly) &&
+                property.GetIndexParameters().Length == 0))
+        {
+            properties.Add(property.Name, FreezeValue(property.GetValue(value)));
+        }
+        return properties;
+    }
+
     internal static PlanDifference? FirstDifference(object? expected, object? actual, string path)
     {
         if (expected is null || actual is null)
@@ -64,7 +118,7 @@ internal static class IcContractStructuralComparer
             .Where(static property => property.GetIndexParameters().Length == 0 && property.CanRead)
             .OrderBy(static property => property.Name, StringComparer.Ordinal))
         {
-            PlanDifference? difference = FirstDifference(property.GetValue(expected), property.GetValue(actual), path + "." + property.Name);
+            PlanDifference? difference = FirstDifference(Read(property, expected), Read(property, actual), path + "." + property.Name);
             if (difference is not null)
             {
                 return difference;
@@ -72,6 +126,21 @@ internal static class IcContractStructuralComparer
         }
         return null;
     }
+
+    // A property that refuses its value must refuse on both sides for the same reason.
+    private static object? Read(PropertyInfo property, object owner)
+    {
+        try
+        {
+            return property.GetValue(owner);
+        }
+        catch (TargetInvocationException error) when (error.InnerException is InvalidOperationException refusal)
+        {
+            return new RefusedValue(refusal.Message);
+        }
+    }
+
+    private sealed record RefusedValue(string Message);
 
     private static PlanDifference? CompareDictionaries(IDictionary expected, IDictionary actual, string path)
     {
@@ -104,7 +173,7 @@ internal static class IcContractStructuralComparer
 }
 
 /// <summary>Compares all public contract values without feeding product contracts to the projector.</summary>
-public sealed partial class IcRuleRouteComparisonTests
+public sealed partial class IcV2RouteCaptureTests
 {
     private static IcContractProjectionComparisonResult CompareContractProjection(
         CompiledComposition existing, IcRuleSelection selection, IcCompiledRulePlan compiled,

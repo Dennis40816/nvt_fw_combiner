@@ -11,12 +11,21 @@ internal static partial class IcContractProjector
     {
         ArgumentNullException.ThrowIfNull(selection);
         ArgumentNullException.ThrowIfNull(compiled);
+        return compiled.Naming != selection.Naming
+            ? NamingFailure(selection.Naming.Mark, IcFileErrorCode.InvalidCompilation,
+                "OutputNamingRequirement", "compiled naming differs from selection")
+            : ProjectNaming(selection);
+    }
+
+    internal static IcFileResult<CompiledOutputNamingRequirement> ProjectNaming(IcRuleSelection selection)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        return Capture(selection, () => ProjectDeclaredNaming(selection));
+    }
+
+    private static IcFileResult<CompiledOutputNamingRequirement> ProjectDeclaredNaming(IcRuleSelection selection)
+    {
         IcNaming naming = selection.Naming;
-        if (compiled.Naming != naming)
-        {
-            return NamingFailure(naming.Mark, IcFileErrorCode.InvalidCompilation,
-                "OutputNamingRequirement", "compiled naming differs from selection");
-        }
         IcNamingAdmission.Validate(naming);
         IcNamingAdmission.CheckMetadata(naming, selection.Layout);
         CompiledOutputInvalidCharacterPolicy invalidCharacters = naming.InvalidCharacters switch

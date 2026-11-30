@@ -1302,7 +1302,7 @@ fact-sets:
           space: "reference-base"
           start: "0xA2200"
           end: "0xA2229"
-          within: "a-tp-code"
+          within: "b-tp-code"
         required: false
         bindings:
           -
@@ -1374,7 +1374,7 @@ fact-sets:
           space: "reference-base"
           start: "0x8A024"
           end: "0x8A028"
-          within: "a-tp-code"
+          within: "b-tp-code"
         required: false
         bindings:
           -

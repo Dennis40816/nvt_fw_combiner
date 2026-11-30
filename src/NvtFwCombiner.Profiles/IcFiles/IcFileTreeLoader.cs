@@ -38,7 +38,7 @@ internal static partial class IcFileTreeLoader
                 ics.Add(path, facts);
             }
 
-            return new IcFileResult<IcRuleCatalog>.Success(new IcRuleCatalog(ics.ToImmutable(), rules, invocations));
+            return new IcFileResult<IcRuleCatalog>.Success(IcPublishedRouteAdmission.Bind(new IcRuleCatalog(ics.ToImmutable(), rules, invocations), documents));
         }
         catch (IcBindingException error)
         {
@@ -60,6 +60,7 @@ internal static partial class IcFileTreeLoader
             ["parts"] = "part",
             ["definitions"] = "definition",
             ["tools"] = "tool",
+            ["catalog"] = "routes",
         };
         foreach ((string path, string content) in text.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
         {
@@ -152,6 +153,7 @@ internal static partial class IcFileTreeLoader
             {
                 Sizes = [.. Items(document, "sizes").Select(Hex)],
                 ReadViews = ReadViews(document),
+                MetadataFamilies = IcMetadataEnvelopeAdmission.Read(document),
                 IdentityAliases = ReadIdentityAliases(document, documents),
             };
     }

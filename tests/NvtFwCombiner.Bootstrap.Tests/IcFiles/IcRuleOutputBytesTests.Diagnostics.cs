@@ -1,12 +1,11 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
-using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Reports complete byte differences without exposing firmware contents.</summary>
-public sealed partial class IcRuleOutputBytesTests
+public partial class IcRuleOutputBytesTests
 {
     /// <summary>A matching prefix cannot hide a changed or missing final output byte.</summary>
     [Fact]
@@ -50,18 +49,13 @@ public sealed partial class IcRuleOutputBytesTests
         Assert.False(MatchesCapture(wrongLength.RootElement, bytes));
     }
 
-    private static bool MatchesCapture(JsonElement expected, byte[] actual)
+    internal static bool MatchesCapture(JsonElement expected, byte[] actual)
     {
         return expected.GetProperty("size").GetInt64() == actual.LongLength &&
             string.Equals(Text(expected, "sha256"), Hash(actual), StringComparison.Ordinal);
     }
 
-    private static string Hash(ReadOnlySpan<byte> bytes)
-    {
-        return Convert.ToHexStringLower(SHA256.HashData(bytes));
-    }
-
-    private static string DescribeDifferences(ReadOnlySpan<byte> expected, ReadOnlySpan<byte> actual)
+    internal static string DescribeDifferences(ReadOnlySpan<byte> expected, ReadOnlySpan<byte> actual)
     {
         int limit = Math.Max(expected.Length, actual.Length);
         int first = -1;
@@ -100,7 +94,7 @@ public sealed partial class IcRuleOutputBytesTests
             $"range-count={rangeCount}; half-open-ranges={string.Join(",", ranges)}";
     }
 
-    private static void AddDifferenceRange(List<string> ranges, int start, int end)
+    internal static void AddDifferenceRange(List<string> ranges, int start, int end)
     {
         if (ranges.Count < 8)
         {

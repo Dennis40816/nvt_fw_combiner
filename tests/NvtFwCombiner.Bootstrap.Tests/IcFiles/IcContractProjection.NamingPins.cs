@@ -5,7 +5,7 @@ using System.Collections.Immutable;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Names exact naming differences independently of the input/access/bank lane pins.</summary>
-public sealed partial class IcRuleRouteComparisonTests
+public sealed partial class IcV2RouteCaptureTests
 {
     // Every original missing-token selection is named explicitly. No prefix,
     // wildcard, first-difference waiver or value obtained from actual output.

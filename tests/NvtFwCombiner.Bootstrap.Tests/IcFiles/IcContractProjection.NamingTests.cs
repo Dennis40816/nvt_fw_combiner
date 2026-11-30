@@ -8,7 +8,7 @@ using NvtFwCombiner.Profiles.IcFiles;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Mutates naming facts independently of the immutable product expectation.</summary>
-public sealed partial class IcRuleRouteComparisonTests
+public sealed partial class IcV2RouteCaptureTests
 {
     /// <summary>Local date lowers to the same complete naming contract as the product route.</summary>
     [Fact]

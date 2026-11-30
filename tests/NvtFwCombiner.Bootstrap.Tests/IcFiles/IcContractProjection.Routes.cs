@@ -8,7 +8,7 @@ using NvtFwCombiner.Profiles.IcFiles;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Characterizes complete projected contracts independently of the existing plan comparison verdict.</summary>
-public sealed partial class IcRuleRouteComparisonTests
+public sealed partial class IcV2RouteCaptureTests
 {
     /// <summary>Accounts for all selections, requiring complete equality for every component successfully projected.</summary>
     [Fact]
