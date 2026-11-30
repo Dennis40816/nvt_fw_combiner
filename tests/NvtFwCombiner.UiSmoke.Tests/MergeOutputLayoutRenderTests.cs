@@ -55,8 +55,17 @@ public sealed class MergeOutputLayoutRenderTests
         Assert.True(host.Bounds(panel).Right <= host.Bounds(main).Right + 0.5);
         Grid column = Assert.Single(host.Window.GetVisualDescendants().OfType<Grid>(),
             control => control.Name == "MergeIssueColumn");
-        Assert.InRange(Math.Abs(column.Bounds.Width - 360), 0, 0.5);
-        Assert.True(host.Bounds(main).Right <= host.Bounds(column).Left);
+        if (width < MergeWorkspace.NarrowBelowWidth)
+        {
+            // The right column is the bottom bar here: same width as the main area, below it.
+            Assert.InRange(Math.Abs(column.Bounds.Width - main.Bounds.Width), 0, 0.5);
+            Assert.True(host.Bounds(main).Bottom <= host.Bounds(column).Top);
+        }
+        else
+        {
+            Assert.InRange(Math.Abs(column.Bounds.Width - 360), 0, 0.5);
+            Assert.True(host.Bounds(main).Right <= host.Bounds(column).Left);
+        }
         Assert.InRange(host.Bounds(column).Right, 1, width);
         Button build = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(),
             control => control.Name == "MergeBuildButton");

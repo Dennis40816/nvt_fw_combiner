@@ -87,6 +87,7 @@ public sealed partial class MergeWorkspace
 
     private void RevealIssue(NavigationMethod method)
     {
+        OpenIssueListWhenNarrow();
         IssueList list = this.FindControl<IssueList>("MergeIssues")!;
         // Selection binding expands the same grouped row; focus makes its details reachable by keyboard.
         Button? row = list.GetVisualDescendants().OfType<Button>().FirstOrDefault(button =>
