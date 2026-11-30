@@ -65,6 +65,9 @@ IDENTITY_USES = {
         ('["testdata/golden/ctrlram-replace/manifest.20260717.json"] =', 1, 'Retired-IC repository identity; filesystem reads resolve separately.'),
         ('string absoluteRoot = RepositoryPaths.FromTestData(evidenceRoot["testdata/".Length..]);', 1, 'Retired-IC repository identity; filesystem reads resolve separately.'),
     ),
+    'tests/NvtFwCombiner.Bootstrap.Tests/IcFiles/IcRuleOutputBytesTests.Inputs.cs': (
+        ('if (!path.StartsWith("testdata/golden/canonical/", StringComparison.Ordinal))', 1, 'Recorded baseline identity prefix; filesystem reads resolve separately.'),
+    ),
     'tests/NvtFwCombiner.GoldenRegression.Tests/CanonicalGoldenTestDataTests.cs': (
         ('private static readonly string[] LegacyPaths = ["testdata/golden/ctrlram-replace/fixtures/base.bin"];', 1, 'Synthetic manifest identity, not a fixture read.'),
         ('diagnosticsRoot = "testdata/diagnostics/golden-evidence",', 1, 'Synthetic manifest identity, not a fixture read.'),

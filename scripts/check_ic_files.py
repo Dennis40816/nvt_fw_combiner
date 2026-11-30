@@ -83,7 +83,7 @@ def fallback_schema_check(document, schema):
         "type", "const", "enum", "oneOf", "allOf", "not", "if", "then",
         "properties", "required", "additionalProperties", "minProperties",
         "items", "minItems", "maxItems", "uniqueItems", "contains",
-        "minLength", "pattern", "minimum", "maximum",
+        "minLength", "maxLength", "pattern", "minimum", "maximum", "dependentRequired",
     }
 
     def check_keywords(rule):
@@ -146,6 +146,9 @@ def fallback_schema_check(document, schema):
         ):
             return False
         if isinstance(data, dict):
+            if any(k in data and any(required not in data for required in dependencies)
+                   for k, dependencies in rule.get("dependentRequired", {}).items()):
+                return False
             if any(k not in data for k in rule.get("required", [])) or len(
                 data
             ) < rule.get("minProperties", 0):
@@ -172,7 +175,7 @@ def fallback_schema_check(document, schema):
                 return False
         if isinstance(data, str):
             if (
-                len(data) < rule.get("minLength", 0)
+                not rule.get("minLength", 0) <= len(data) <= rule.get("maxLength", sys.maxsize)
                 or "pattern" in rule
                 and re.search(rule["pattern"], data) is None
             ):
@@ -230,12 +233,15 @@ def matches(w, facts):
 
 
 def source_name(value):
-    value = re.sub(r"header-(\d+)-", r"header-bank\1-", value)
+    if not value.startswith("gap-"):
+        value = re.sub(r"header-(\d+)-", r"header-bank\1-", value)
     value = value.replace("nt51927-927-", "nt51927-type927-")
     value = value.replace("@2-8-ic", "@ic-count2-through8")
     if value.startswith("gap-"):
         value = re.sub(r"(?<=-)([0-9][0-9a-f]*)(?=-|$)", r"offset\1", value)
     if value.startswith("header-dlm-crc-"):
+        value = re.sub(r"(?<=-)([0-9]+)(?=-|$)", r"offset\1", value)
+    if value.endswith("-output") and value.startswith(("header-crc-", "diff-ctrlram-")):
         value = re.sub(r"(?<=-)([0-9]+)(?=-|$)", r"offset\1", value)
     return value
 
@@ -260,7 +266,7 @@ def document_policy(path, data):
                     value = node.get(member)
                     if isinstance(value, str):
                         require(
-                            not re.search(
+                            value in source_identity_names() or not re.search(
                                 r"[0-9a-fA-F]{8,}|-\d+-|range-(?:pre|steps|post)-",
                                 value,
                             ),
@@ -269,33 +275,33 @@ def document_policy(path, data):
 
 
 def validate_identity_aliases(documents):
-    declared = {
-        node["id"]
-        for document in documents.values()
-        for _, node, _ in walk(document)
-        if isinstance(node, dict) and isinstance(node.get("id"), str)
-    }
-    declared.update(
-        document[member]
-        for document in documents.values()
-        for member in ["definition", "part", "rule"]
-        if isinstance(document.get(member), str)
-    )
+    kinds = {}
+    for document in documents.values():
+        for kind, identity in alias_declarations(document):
+            kinds.setdefault(identity, set()).add(kind)
+    declared = set(kinds)
     aliases = {}
     for path, document in documents.items():
+        previous_ids, current_ids = set(), set()
         for item in document.get("aliases", []):
             old, new = item["previous-id"], item["current-id"]
+            require(old not in previous_ids, path + ": duplicate previous-id " + old)
+            require(new not in current_ids, path + ": duplicate current-id " + new)
+            previous_ids.add(old)
+            current_ids.add(new)
             require(
-                old in source_identity_names(),
+                old in source_identity_names() or old in product_view_ids(),
                 path + ": previous alias is not an immutable source declaration " + old,
-            )
-            require(
-                old != new and source_name(old) == new,
-                path + ": alias is not the published identity rename " + old,
             )
             require(
                 new in declared,
                 path + ": alias target is not a declared identity " + new,
+            )
+            require(not kinds.get(old, set()) & kinds.get(new, set()),
+                    path + ": alias collides with a declared identity of the same kind " + old)
+            require(
+                old != new and source_name(old) == new,
+                path + ": alias is not the published identity rename " + old,
             )
             require(
                 new not in aliases or aliases[new] == old,
@@ -311,6 +317,32 @@ def validate_identity_aliases(documents):
     return aliases
 
 
+def alias_declarations(value, kind="document"):
+    if isinstance(value, dict):
+        if isinstance(value.get("id"), str):
+            yield kind, value["id"]
+        if isinstance(value.get("binding-id"), str):
+            yield "metadata-bindings", value["binding-id"]
+        for member, child in value.items():
+            if kind == "document" and member in {"definition", "part", "rule"}:
+                yield member, child
+            if member != "aliases":
+                yield from alias_declarations(child, member)
+    elif isinstance(value, list):
+        for child in value:
+            yield from alias_declarations(child, kind)
+
+
+@functools.lru_cache(maxsize=1)
+def product_view_ids():
+    return frozenset(
+        node["viewId"]
+        for path in (ROOT / "profiles/built-in").rglob("*.json")
+        for _, node, _ in walk(read(path))
+        if isinstance(node, dict) and isinstance(node.get("viewId"), str)
+    )
+
+
 def restore_identities(value, aliases, member=None):
     """Restore typed identity positions only. Literal values never pass through an alias map."""
     identity_members = {
@@ -319,6 +351,8 @@ def restore_identities(value, aliases, member=None):
         "region",
         "parent",
         "within",
+        "definition-id",
+        "metadata-membership",
         "from-fields",
         "field",
         "other",
@@ -936,6 +970,7 @@ class Tree:
         ), identity
 
     def validate_links(self):
+        view_contract_checks(self)
         checked = 0
         for file, doc in self.documents.items():
             if not file.startswith("ic/"):
@@ -1434,6 +1469,84 @@ class Tree:
         return len(canonical), len(expected_ids)
 
 
+def view_contract_checks(tree):
+    """Check declaration references; firmware policy remains with Profiles/Domain."""
+    contracts = {}
+    for rid, rule in tree.rules.items():
+        resolved = {}
+        declarations = index(rule.get("contracts", []))
+        for cid, declared in declarations.items():
+            parent = declared.get("extends")
+            if parent is not None:
+                require(parent in resolved and "extends" not in declarations[parent],
+                        "Dangling or nested contract default " + str(parent))
+                declared = {**resolved[parent], **declared}
+            require(all(k in declared for k in ("inputs", "bindings", "groups", "access", "views")),
+                    "Missing contract declarations " + cid)
+            inputs = {item["slot-id"]: item for item in declared["inputs"]}
+            require(len(inputs) == len(declared["inputs"]), "Duplicate contract input " + cid)
+            spaces = [item["space"] for item in declared["bindings"]]
+            require(len(spaces) == len(set(spaces)), "Duplicate contract space " + cid)
+            for item in inputs.values():
+                extensions = item["accepted-extensions"]
+                require(extensions and len(extensions) == len(set(extensions)) and
+                        all(re.fullmatch(r"\.[A-Za-z0-9]+", extension) for extension in extensions),
+                        "Invalid accepted extension " + cid)
+            for item in declared["bindings"]:
+                require(item["input"] in inputs, "Dangling contract input " + item["input"])
+            for group in declared["groups"]:
+                require(set(group["inputs"]) <= set(inputs) and
+                        set(group["applicable"]) <= set(group["inputs"]),
+                        "Dangling contract group " + group["id"])
+            index(declared["groups"])
+            index(declared["views"])
+            regions = [item["region"] for item in declared["access"]]
+            require(len(regions) == len(set(regions)), "Duplicate access declaration " + cid)
+            resolved[cid] = declared
+        require(rule.get("default-contract") is None or rule["default-contract"] in resolved,
+                "Dangling default contract " + rid)
+        contracts[rid] = resolved
+    for file, doc in tree.documents.items():
+        if not file.startswith("ic/"):
+            continue
+        physical = index(doc.get("physical-maps", []))
+        views = index(doc.get("read-views", []))
+        for view_id, view in views.items():
+            require(view["access"] == "read-only" and set(view["members"]) <= set(doc["ic"]),
+                    "Invalid read-only view " + view_id)
+            if view["metadata"] != "none":
+                ids = [item["binding-id"] for item in view["metadata"]]
+                require(ids and len(ids) == len(set(ids)), "Duplicate read metadata " + view_id)
+        for layout in doc["layouts"]:
+            require(layout.get("read-view") is None or layout["read-view"] in views,
+                    "Unknown read view " + layout.get("read-view", ""))
+            require(layout.get("physical-map") is None or layout["physical-map"] in physical,
+                    "Unknown physical map " + layout.get("physical-map", ""))
+        for binding in doc["rules"]:
+            rule = tree.rules[binding["rule"]]
+            cid = binding.get("contract", rule.get("default-contract"))
+            if cid is None:
+                continue
+            require(cid in contracts[binding["rule"]], "Unknown contract " + cid)
+            contract = contracts[binding["rule"]][cid]
+            for link in binding["plan-bindings"]:
+                layout = tree.layout(file, link["layout"])
+                regions = index(physical[layout["physical-map"]]["regions"] if "physical-map" in layout
+                                else layout.get("regions", []))
+                for access in contract["access"]:
+                    require(access["region"] in regions, "Unknown access region " + access["region"])
+                    children = access.get("allowed-regions", [])
+                    require(access["reason"].strip() and
+                            ((access["access"] == "parts" and children) or
+                             (access["access"] != "parts" and not children)),
+                            "Invalid access reason or subregions " + cid)
+                    require(all(child in regions and regions[child].get("parent") == access["region"]
+                                for child in children), "Unknown allowed subregion " + cid)
+                for view in contract["views"]:
+                    require("region" not in view or view["region"] in regions,
+                            "Unknown view region " + view["id"])
+
+
 def differences(a, b, path="$"):
     if type(a) is not type(b):
         return [{"path": path, "a": a, "c": b}]
@@ -1773,7 +1886,7 @@ def processor_stage_checks(tree):
                         tree, binding, link, plan, layout, profile, context,
                         builtin_regions(profile, layout),
                     )
-                if plan["kind"] == "ctrlram-replace" and "NT51925" in document["ic"]:
+                if plan["kind"] == "ctrlram-replace":
                     profile_checks.check_ctrlram_access(
                         plan, layout, profile, context, builtin_regions(profile, layout),
                     )

@@ -151,6 +151,11 @@ public sealed partial class ShellNavigationSystemTests
     private sealed class StubClock : ISystemClock
     {
         public DateTimeOffset UtcNow => DateTimeOffset.UnixEpoch;
+
+        public DateTimeOffset ToLocalTime(DateTimeOffset instant)
+        {
+            return instant.ToUniversalTime();
+        }
     }
 
     private sealed class CapturingDiagnosticsExporter : ISystemDiagnosticsExporter

@@ -129,7 +129,7 @@ range checks are not full product equivalence):
    combination inventories prove declared selections, not support, promotion,
    topology policy, IC Count applicability or evidence certification.
 2. Layout/region completeness and geometry outside consumed processor views,
-   command blocks, General Replace allowed regions and bank instance bases;
+   command blocks, General Replace allowed regions, CtrlRAM targets and bank instance bases;
    region kind, owner, access, alignment, origin and parent semantics; bank
    instance template/shape, bank-processing selection, rebases and finalization.
    Fixed size inventory equality is internal, not independent map equivalence.
@@ -156,10 +156,9 @@ range checks are not full product equivalence):
 8. Naming templates/tokens, decoders and override policy outside the ten General
    Merge filename comparisons and the matched General Replace template/lock
    check; General Merge lock/token policy is not independently compared.
-9. CtrlRAM Replace mapping targets and access of every IC except NT51925. Eight
-   single-chip bindings of NT51926, NT51950 and NT51951 allow `diff-ctrlram`
-   although the built-in access rules do not. The correction of these IC files
-   extends the check to every CtrlRAM binding.
+9. CtrlRAM Replace mapping root, length policy and protected-region policy. The
+   targets and their access are compared for every CtrlRAM binding that has a
+   built-in profile of the same ID.
 10. Source provenance, source/conversion hashes, lock freshness, runtime lowering,
    complete output bytes and Golden evidence. Formatting/lock checks belong to
    the formatter; this checker executes no firmware and proves no byte parity.
@@ -231,7 +230,7 @@ built-in profile or runtime behavior changes. The new module keeps the existing
 checker below its starting size; the isolated-clone fixture includes it.
 Each relocation/bank fault now asserts its own complete deterministic message.
 Negative coverage adds missing/empty staged copies, source range drift, empty
-General Replace and NT51925 CtrlRAM mappings, root/lock drift, missing/mis-spaced allowed
+General Replace and CtrlRAM mappings, root/lock drift, missing/mis-spaced allowed
 regions, and incomplete/changed/extra bank instance sets (including bank-ID
 fallback and an aliased region set). The plan kind of every compared binding must
 equal the built-in experience, so a plan cannot choose another access check. No
@@ -240,7 +239,9 @@ stage with required staged copies has an authorized omission.
 On the merge with 1.3.0 (e10cfaad, 591db6ce, 94ceaf69) the host ran both
 checker modes, the structure verifier and the three IC pytest files: all pass
 (235 cases). The NT51925 CtrlRAM access check of #755 moved to the profile
-checks module and now also refuses an empty mapping list.
+checks module and now also refuses an empty mapping list, and a missing or empty
+allowed-regions list. It compares every CtrlRAM binding: eight single-chip
+bindings of NT51926, NT51950 and NT51951 no longer allow `diff-ctrlram`.
 Delivery ledger: `BUG-20261130-ici-chk-comparison-skips`.
 
 All checkpoint text below is historical, superseded by this Current state section where it differs.

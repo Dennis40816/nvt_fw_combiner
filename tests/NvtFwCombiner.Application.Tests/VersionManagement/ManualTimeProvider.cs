@@ -8,6 +8,13 @@ internal sealed class ManualTimeProvider : TimeProvider
     private DateTimeOffset _utcNow = DateTimeOffset.UnixEpoch;
     private long _timestamp;
 
+    internal ManualTimeProvider(TimeZoneInfo? localTimeZone = null)
+    {
+        LocalTimeZone = localTimeZone ?? TimeZoneInfo.Utc;
+    }
+
+    public override TimeZoneInfo LocalTimeZone { get; }
+
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
     public override DateTimeOffset GetUtcNow()

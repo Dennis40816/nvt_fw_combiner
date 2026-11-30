@@ -46,7 +46,7 @@ layouts:
       -
         file: "parts/nt51925.facts.yaml"
         fact-set: "fw141-cascade-s0-header-and-ctrlram"
-        region-refs: ["s0-fw-header", "gap-s0-header-offset00-to-1c", "s0-header-crc-1c", "gap-s0-header-offset20-to-fc", "s0-header-crc-fc", "normal-slave-ctrlram"]
+        region-refs: ["s0-fw-header", "gap-s0-header-offset00-to-offset1c", "s0-header-crc-1c", "gap-s0-header-offset20-to-fc", "s0-header-crc-fc", "normal-slave-ctrlram"]
   -
     id: "nt51925-ctrlram-fw141-cascade-full-flash-256k-ctrlram-replace"
     size: "0x40000"
@@ -94,7 +94,7 @@ layouts:
       -
         file: "parts/nt51925.facts.yaml"
         fact-set: "fw141-cascade-s0-header-and-ctrlram"
-        region-refs: ["s0-fw-header", "gap-s0-header-offset00-to-1c", "s0-header-crc-1c", "gap-s0-header-offset20-to-fc", "s0-header-crc-fc", "normal-slave-ctrlram"]
+        region-refs: ["s0-fw-header", "gap-s0-header-offset00-to-offset1c", "s0-header-crc-1c", "gap-s0-header-offset20-to-fc", "s0-header-crc-fc", "normal-slave-ctrlram"]
   -
     id: "nt51925-ctrlram-fw141-single-tp-work-192k"
     size: "0x30000"
@@ -416,7 +416,7 @@ layouts:
       -
         file: "parts/nt51925.facts.yaml"
         fact-set: "shared-regions-and-fields-fw-code"
-        region-refs: ["flash-image", "fw-header", "gap-prefix-offset00", "header-crc-18", "header-crc-1c", "gap-prefix-offset20", "header-crc-3c", "gap-prefix-offset40-to-offset4c", "header-crc-4c", "gap-prefix-offset50-to-offset5c", "header-crc-5c", "gap-prefix-offset60-to-fc", "header-crc-fc", "gap-prefix-offset100", "fw-code", "overlay-ilm", "end-flag"]
+        region-refs: ["flash-image", "fw-header", "gap-prefix-offset00", "header-crc-18", "header-crc-1c", "gap-prefix-offset20", "header-crc-3c", "gap-prefix-offset40-to-offset4c", "header-crc-4c", "gap-prefix-offset50-to-offset5c", "header-crc-5c", "gap-prefix-offset60-to-fc", "header-crc-fc", "fw-code", "overlay-ilm", "end-flag"]
         field-refs: ["common-fw-version", "nt51925-fwconfig-backup-envelope"]
       -
         file: "parts/nt51925.facts.yaml"
@@ -445,6 +445,10 @@ layouts:
         file: "parts/nt51925.facts.yaml"
         fact-set: "shared-checks-header-crc-18"
         check-refs: ["header-crc-18", "header-crc-1c", "header-crc-3c", "header-crc-4c", "header-crc-5c", "header-crc-fc"]
+      -
+        file: "parts/nt51925.facts.yaml"
+        fact-set: "fw141-cascade-s0-header-and-ctrlram"
+        region-refs: ["s0-fw-header", "gap-s0-header-offset00-to-offset1c", "s0-header-crc-1c", "gap-s0-header-offset20-to-fc", "s0-header-crc-fc"]
   -
     id: "nt51925-ctrlram-fw141-single-full-flash-256k-general-replace"
     size: "0x40000"
@@ -697,6 +701,7 @@ rules:
         layout: "nt51925-ctrlram-fw141-single-tp-work-192k"
         plan: "ctrlram-replace-for-nt51925-ctrlram-fw141-single-tp-work-192k"
         naming-ref: "nt51925-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51925-ctrlram-replace-fw141-runtime-single"
   -
     id: "nt51925-ctrlram-replace-fw141-runtime-single@nt51925-ctrlram-fw141-single-full-flash-256k"
     ic-refs: ["NT51925"]
@@ -725,6 +730,7 @@ rules:
         layout: "nt51925-ctrlram-fw141-single-full-flash-256k-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51925-ctrlram-fw141-single-tp-work-192k"
         naming-ref: "nt51925-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51925-ctrlram-replace-fw141-runtime-single"
   -
     id: "nt51925-ctrlram-replace-fw200-runtime-cascade@nt51925-ctrlram-fw200-cascade-tp-work-192k"
     ic-refs: ["NT51925"]
@@ -753,6 +759,7 @@ rules:
         layout: "nt51925-ctrlram-fw200-cascade-tp-work-192k"
         plan: "ctrlram-replace-for-nt51925-ctrlram-fw200-cascade-tp-work-192k"
         naming-ref: "nt51925-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51925-ctrlram-replace-fw200-runtime-cascade"
   -
     id: "nt51925-ctrlram-replace-fw200-runtime-cascade@nt51925-ctrlram-fw200-cascade-full-flash-256k"
     ic-refs: ["NT51925"]
@@ -781,6 +788,7 @@ rules:
         layout: "nt51925-ctrlram-fw200-cascade-full-flash-256k-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51925-ctrlram-fw200-cascade-tp-work-192k"
         naming-ref: "nt51925-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51925-ctrlram-replace-fw200-runtime-cascade"
   -
     id: "nt51925-ctrlram-replace-fw200-runtime-single@nt51925-ctrlram-fw200-single-tp-work-192k"
     ic-refs: ["NT51925"]
@@ -808,6 +816,7 @@ rules:
         layout: "nt51925-ctrlram-fw200-single-tp-work-192k"
         plan: "ctrlram-replace-for-nt51925-ctrlram-fw200-single-tp-work-192k"
         naming-ref: "nt51925-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51925-ctrlram-replace-fw200-runtime-single"
   -
     id: "nt51925-ctrlram-replace-fw200-runtime-single@nt51925-ctrlram-fw200-single-full-flash-256k"
     ic-refs: ["NT51925"]
@@ -835,6 +844,7 @@ rules:
         layout: "nt51925-ctrlram-fw200-single-full-flash-256k-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51925-ctrlram-fw200-single-tp-work-192k"
         naming-ref: "nt51925-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51925-ctrlram-replace-fw200-runtime-single"
   -
     id: "nt51925-standard-merge-gen-flash@nt51925-standard-merge-256k"
     ic-refs: ["NT51925"]
@@ -859,6 +869,7 @@ rules:
         layout: "nt51925-standard-merge-256k"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+    contract: "nt51925-standard-merge-gen-flash"
   -
     id: "nt51925-standard-merge-gen-flash@nt51925-standard-merge-fw2-256k"
     ic-refs: ["NT51925"]
@@ -882,6 +893,7 @@ rules:
         layout: "nt51925-standard-merge-fw2-256k"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+    contract: "nt51925-standard-merge-gen-flash"
   -
     id: "general-replace@nt51925-ctrlram-fw141-cascade-full-flash-256k"
     ic-refs: ["NT51925"]
@@ -1014,6 +1026,12 @@ rules:
         naming-ref: "logical-output"
 aliases:
   -
+    previous-id: "gap-s0-header-00-to-1c"
+    current-id: "gap-s0-header-offset00-to-offset1c"
+  -
+    previous-id: "gap-s0-header-20-to-fc"
+    current-id: "gap-s0-header-offset20-to-fc"
+  -
     previous-id: "gap-27a00"
     current-id: "gap-offset27a00"
   -
@@ -1052,3 +1070,6 @@ aliases:
   -
     previous-id: "gap-prefix-60-to-fc"
     current-id: "gap-prefix-offset60-to-fc"
+  -
+    previous-id: "header-crc-18-output"
+    current-id: "header-crc-offset18-output"

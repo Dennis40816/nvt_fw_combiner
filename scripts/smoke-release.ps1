@@ -1214,6 +1214,12 @@ try {
         }
     }
 
+    . (Join-Path $PSScriptRoot 'ic_receipt_package.ps1')
+    $receiptProvenancePath = Join-Path (Split-Path -Parent $fullPackagePath) ([string]$manifest.provenanceAsset)
+    Assert-PackageIcReceipt -Manifest $manifest `
+        -Provenance (Get-Content -LiteralPath $receiptProvenancePath -Raw | ConvertFrom-Json) `
+        -ApplicationPath $applicationPath -StagingRoot $smokeRoot
+
     if ($RequiresPrebuiltCatalog) {
         $ProbeOutputPath = Join-Path $smokeRoot 'profile-catalog-probe.stdout'
         $ProbeErrorPath = Join-Path $smokeRoot 'profile-catalog-probe.stderr'

@@ -195,7 +195,7 @@ internal sealed class CatalogProbeCopy : IDisposable
 
     internal static async Task<string> BuildNormalizationFailureHostAsync(string root)
     {
-        foreach (string directory in new[] { "src", "eng", "profiles", "docs/contracts", "tests/NvtFwCombiner.CatalogProbe" })
+        foreach (string directory in new[] { "src", "eng", "profiles", "scripts", "docs/contracts", "docs/user-scripts", "tests/NvtFwCombiner.CatalogProbe" })
         {
             string source = RepositoryPaths.FromRepositoryRoot(directory);
             foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))

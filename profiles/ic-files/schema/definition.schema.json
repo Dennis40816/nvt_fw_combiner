@@ -151,6 +151,10 @@
           "span": {
             "type": "string",
             "minLength": 1
+          },
+          "logical-index": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -365,6 +369,33 @@
               ],
               "additionalProperties": false
             }
+          },
+          "variants": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "member": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "format": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "map": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "member",
+                "format",
+                "map"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -399,6 +430,9 @@
         "additionalProperties": false
       },
       "description": "Explicit historical source identities in this document. Resolve previous-id to current-id. No implicit aliases, counters or content hashes define a current identity."
+    },
+    "target": {
+      "const": "common-firmware-version"
     }
   },
   "required": [
@@ -433,7 +467,8 @@
       "then": {
         "required": [
           "from-fields",
-          "decoder"
+          "decoder",
+          "target"
         ]
       }
     },
@@ -463,6 +498,34 @@
         "required": [
           "fields"
         ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "target"
+        ]
+      },
+      "then": {
+        "properties": {
+          "kind": {
+            "const": "projection"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "source-name"
+        ]
+      },
+      "then": {
+        "properties": {
+          "kind": {
+            "const": "scalar"
+          }
+        }
       }
     }
   ],
@@ -756,6 +819,10 @@
               "span": {
                 "type": "string",
                 "minLength": 1
+              },
+              "logical-index": {
+                "type": "integer",
+                "minimum": 0
               }
             },
             "required": [
@@ -1008,6 +1075,33 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "variants": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "member": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "format": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "map": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "member",
+                    "format",
+                    "map"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [
@@ -1020,6 +1114,13 @@
             ],
             "additionalProperties": false
           }
+        },
+        "source-name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "const": "common-firmware-version"
         }
       },
       "required": [
@@ -1054,7 +1155,8 @@
           "then": {
             "required": [
               "from-fields",
-              "decoder"
+              "decoder",
+              "target"
             ]
           }
         },
@@ -1085,13 +1187,95 @@
               "fields"
             ]
           }
+        },
+        {
+          "if": {
+            "required": [
+              "target"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "projection"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "source-name"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "scalar"
+              }
+            }
+          }
         }
       ]
     },
     "locator": {
       "oneOf": [
         {
-          "$ref": "#/$defs/endpoint"
+          "type": "object",
+          "properties": {
+            "space": {
+              "type": "string",
+              "minLength": 1
+            },
+            "start": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "end": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "within": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "space",
+            "start",
+            "end"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "space": {
+              "type": "string",
+              "minLength": 1
+            },
+            "region": {
+              "type": "string",
+              "minLength": 1
+            },
+            "offset": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "length": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "within": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "space",
+            "region"
+          ],
+          "additionalProperties": false
         },
         {
           "type": "object",

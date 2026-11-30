@@ -1739,6 +1739,10 @@ $ProfileFiles = @(Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'profiles') -F
 $SchemaFiles = @(Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'docs/contracts') -Filter '*.schema.json' -File | ForEach-Object FullName)
 $ProfileDigest = Get-TreeDigest -Paths $ProfileFiles
 $SchemaDigest = Get-TreeDigest -Paths $SchemaFiles
+. (Join-Path $RepoRoot 'scripts/ic_receipt_package.ps1')
+$IcReceiptDigest = Get-ReviewedIcReceiptDigest -RepositoryRoot $RepoRoot -Python $Python -StagingRoot $WorkRoot
+$ExecutableIcReceiptDigest = Get-EmbeddedIcReceiptDigest -ApplicationPath $AppExe -StagingRoot $WorkRoot
+Assert-IcReceiptDigest -ExpectedDigest $IcReceiptDigest -ActualDigest $ExecutableIcReceiptDigest
 $ExternalToolEntries = @(Get-ExternalToolManifestEntries `
     -PackageRoot $PackageRoot `
     -ExternalToolsRoot $ExternalToolsDestination)
@@ -1867,9 +1871,14 @@ $Provenance = [ordered]@{
     sourceTag = $SourceTag
     builder = 'GitHub Actions / scripts/package.ps1'
     runtimeIdentifier = 'win-x64'
+    embeddedIcReceiptSha256 = $IcReceiptDigest
     subjects = $FileEntries | ForEach-Object { [ordered]@{ name = $_.path; sha256 = $_.sha256 } }
 }
-$Provenance | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $ReleaseRoot $ProvenanceName) -Encoding utf8NoBOM
+$ProvenancePath = Join-Path $ReleaseRoot $ProvenanceName
+$Provenance | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $ProvenancePath -Encoding utf8NoBOM
+Assert-PackageIcReceipt -Manifest (Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json) `
+    -Provenance (Get-Content -LiteralPath $ProvenancePath -Raw | ConvertFrom-Json) `
+    -ApplicationPath $AppExe -StagingRoot $WorkRoot
 
 $HashTargets = @($FileEntries.path) + @('RELEASE-MANIFEST.json')
 Write-PackageHashList `
@@ -1897,6 +1906,9 @@ if (Compare-Object -ReferenceObject $Expected -DifferenceObject $Actual) {
     throw "Release package contents differ from the closed allowlist: $($Actual -join ', ')"
 }
 Assert-CanonicalJsonSchema -JsonPath $ManifestPath -SchemaPath $ReleaseManifestSchemaPath
+Assert-PackageIcReceipt -Manifest (Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json) `
+    -Provenance (Get-Content -LiteralPath $ProvenancePath -Raw | ConvertFrom-Json) `
+    -ApplicationPath $AppExe -StagingRoot $WorkRoot
 
 Assert-PackageRelativePathLength -RelativePaths $Actual
 

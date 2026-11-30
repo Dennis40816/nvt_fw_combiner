@@ -7,7 +7,7 @@ using NvtFwCombiner.Domain.Composition;
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>Compares deterministic automatic-Build counters and parity before and after orchestration optimization.</summary>
-public sealed class CompositionRunExecutionMetricsTests
+public sealed partial class CompositionRunExecutionMetricsTests
 {
     private static readonly DateTimeOffset StartedAtUtc = new(2026, 7, 18, 0, 0, 0, TimeSpan.Zero);
 
@@ -410,22 +410,6 @@ public sealed class CompositionRunExecutionMetricsTests
             SuccessfulReadCount++;
             return ValueTask.FromResult<ReadOnlyMemory<byte>>(bytes);
         }
-    }
-
-    private sealed class CountingClock : ISystemClock
-    {
-        private int _callCount;
-
-        internal int RunCount
-        {
-            get
-            {
-                Assert.Equal(0, _callCount % 2);
-                return _callCount / 2;
-            }
-        }
-
-        public DateTimeOffset UtcNow => StartedAtUtc.AddSeconds(_callCount++);
     }
 
     private sealed class CountingOutputWriter : ICompositionOutputWriter

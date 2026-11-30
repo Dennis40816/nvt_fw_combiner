@@ -315,6 +315,7 @@ fact-sets:
           space: "tp-a-input"
           start: "0x22200"
           end: "0x22229"
+          within: "a-tp-code"
         required: false
         bindings:
           -
@@ -335,6 +336,7 @@ fact-sets:
           space: "tp-b-input"
           start: "0x22200"
           end: "0x22229"
+          within: "a-tp-code"
         required: false
         bindings:
           -
@@ -387,6 +389,7 @@ fact-sets:
           space: "tp-a-input"
           start: "0xA024"
           end: "0xA028"
+          within: "a-tp-code"
         required: false
         bindings:
           -
@@ -405,6 +408,7 @@ fact-sets:
           space: "tp-b-input"
           start: "0xA024"
           end: "0xA028"
+          within: "a-tp-code"
         required: false
         bindings:
           -
@@ -869,6 +873,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-a120"
         space: "flash"
@@ -889,6 +894,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-a180"
         space: "flash"
@@ -949,6 +955,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset2d50c-to-diff"
         space: "flash"
@@ -1006,6 +1013,7 @@ fact-sets:
           within: "flash-image"
           match: "unique"
         required: false
+        definition-id: "nt51950-fwconfig-backup-envelope"
       -
         id: "tp-svn-header-copy"
         definition: "tp-svn"
@@ -1033,6 +1041,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "nf-ctrlram"
         space: "flash"
@@ -1043,6 +1052,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "fw-config-backup"
         space: "flash"
@@ -1053,6 +1063,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
   -
     id: "shared-regions-and-inputs-and-integrity-and-extents-diffdlm-input"
     regions:
@@ -1629,6 +1640,7 @@ fact-sets:
           space: "reference-base"
           start: "0x22200"
           end: "0x22229"
+          within: "a-tp-code"
         required: false
         bindings:
           -
@@ -1665,6 +1677,7 @@ fact-sets:
           space: "reference-base"
           start: "0xA024"
           end: "0xA028"
+          within: "a-tp-code"
         required: false
         bindings:
           -
@@ -1686,6 +1699,7 @@ fact-sets:
           space: "reference-base"
           start: "0x62200"
           end: "0x62229"
+          within: "a-tp-code"
         required: false
         bindings:
           -
@@ -1722,6 +1736,7 @@ fact-sets:
           space: "reference-base"
           start: "0x4A024"
           end: "0x4A028"
+          within: "a-tp-code"
         required: false
         bindings:
           -
@@ -1773,6 +1788,7 @@ fact-sets:
           space: "reference-base"
           start: "0xA2200"
           end: "0xA2229"
+          within: "a-tp-code"
         required: false
         bindings:
           -
@@ -1809,6 +1825,7 @@ fact-sets:
           space: "reference-base"
           start: "0x8A024"
           end: "0x8A028"
+          within: "a-tp-code"
         required: false
         bindings:
           -

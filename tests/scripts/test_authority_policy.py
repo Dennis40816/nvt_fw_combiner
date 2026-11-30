@@ -66,6 +66,7 @@ SCRIPT_ROLES = {
             "create_update_catalog.py",
             "update_source_registry_policy.py",
             "edit_update_source_registry.py",
+            "ic_receipt_package.ps1",
             "package.ps1",
             "package-distribution-launcher.ps1",
             "publish-github.ps1",
@@ -477,6 +478,7 @@ class AuthorityPolicyTests(unittest.TestCase):
             "scripts/validate_repository.py",
             "scripts/polytail_check.py",
             "scripts/create_ctrlram_universal_sentinel.py",
+            "eng/ic-tree/build_receipt.py",
         })
         for path in verdict_scripts:
             with self.subTest(subprocess=path):

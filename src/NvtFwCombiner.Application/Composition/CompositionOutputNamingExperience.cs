@@ -44,12 +44,14 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
             ? CapabilityPublicationCoherence.GetAcceptedAbMergeTopologySelection(
                 currentCapability)
             : null;
+        DateTimeOffset resolvedAtUtc = _clock.UtcNow;
         return AcceptedSessionOutputNameResolver.Resolve(
             acceptedSession,
             currentCapability,
-            _clock.UtcNow,
+            resolvedAtUtc,
             topology,
-            ctrlRamVersionEdit);
+            ctrlRamVersionEdit,
+            _clock.ToLocalTime(resolvedAtUtc));
     }
 
     public CompositionOutputBundleProposal ResolveAcceptedBundleProposal(

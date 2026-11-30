@@ -242,5 +242,10 @@ internal static class CatalogEvidence
     private sealed class Clock : ISystemClock
     {
         public DateTimeOffset UtcNow => DateTimeOffset.UnixEpoch;
+
+        public DateTimeOffset ToLocalTime(DateTimeOffset instant)
+        {
+            return instant.ToUniversalTime();
+        }
     }
 }

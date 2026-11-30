@@ -181,6 +181,50 @@ Public reference documentation includes `docs/references/confidential-references
 
 No production source tree, editable source profile tree, Python runtime installation, .NET runtime installation, test projects, non-allowlisted private owner-handoff firmware, unmanifested firmware BINs, generated firmware outputs, PDBs, diagnostics, owner-handoff records, credentials, or Codex configuration is shipped. The reference payload retains exactly 25 Direct Goldens, three input-only evidence cases, and twelve source-closed fact-scoped aliases across Standard Merge, AB Merge, and CtrlRAM Replace under `reference/golden/` with a short, deterministic case-key mapping in its projection manifest. `release-canonical-v1.json` independently pins the canonical README and all 40 case manifests by exact-byte SHA-256, 177 logical artifact declarations, and 174 unique paths; the confidential-reference preparation projects 214 public canonical paths and the same 164 raw canonical BINs, excluding one private provenance identity. The exact NT51929 input-only admission contains two neutral-named 524288-byte raw BIN entries in the outer ZIP and never a nested archive, raw bypass, expected output, Direct-Golden relabel, parity/support claim, or runtime route. Eleven Direct Goldens use full-output comparison; fourteen preserve their reviewed allowed-byte-difference scope. The two NT51927 CtrlRAM cascade input-only cases and their three dependent aliases are included for manual input testing under the owner's 2026-09-10 approval. Their 16 input BINs have no independent expected output. Aliases require an explicitly selected same-workflow Direct Golden or input-only direct evidence source; alias chains, missing sources and ambiguous classifications are rejected. The selected CONFIG provenance bytes have `reference` role only and are never registered or executed as tools, processors, or commands. The confidential provenance identity retains its original size and SHA-256, with its private-held disposition in the public confidential-reference inventory and `storage: "private-reference"` in the release allowlist. The certified canonical case manifest retains its original bytes, size and SHA-256. Its physical payload is excluded from packaging. When `NVT_PRIVATE_ASSETS` is set, packaging verifies its private inventory bytes. The prepared change still requires owner review before release. `profiles/built-in/` contains the exact reviewed `package-trust-index.json`, one `prebuilt-profile-catalog.pack`, only the bundles declared by that index, and the fixed `ctrlram-postbuild-v2/catalog.json` and `flash-map.json` runtime catalogs. Each bundle is limited to `profile-bundle.json` and that manifest's pinned entries; the runtime catalog is a separate closed allowlist and is not a V2 profile bundle. Shipping reference evidence or a candidate bundle changes no declared stage, blocker, runtime eligibility, support, or parity claim. The packager rejects an index or Golden identity that differs from reviewed source material and rejects extra bundle, runtime-catalog, canonical, or reference content. The canonical capability policy ships at `docs/contracts/canonical-capability-policy-v1.json`; its `capabilityPolicy` role and approved SHA-256 must match the runtime loader. The retired standalone `publicationPolicy` payload is forbidden because publication and evidence bind each exact canonical route and expected capability fingerprint in that one policy. Shipped external executables are confined to `external-tools/`: the generated CRC Worker 0.1.0 payload and the owner-approved Legacy Combiner package. Packaging uses fixed allowlists, so repository-only packages such as `diff-nf-merge/1.0.0/`, untracked files, or extra files cannot enter a release package. Every shipped file under `profiles/built-in/`, `external-tools/`, `docs/contracts/`, and `reference/` is listed in both closed hash inventories.
 
+## Embedded IC receipt during migration
+
+[ADR 0088](../adr/0088-embedded-ic-file-receipt.md) adds one embedded receipt.
+The existing IC build generator stages canonical UTF-8/LF resources and emits
+one ordered path/length/raw-SHA-256 receipt with schema and loader versions.
+The packager independently regenerates the receipt from its exact source snapshot
+and requires equality with the executable's admitted resource capture through
+`--embedded-ic-receipt-probe-v1`. It records `embeddedIcReceiptSha256` in the existing
+provenance asset named by `provenanceAsset` and compares the persisted provenance
+with the executable before ZIP creation. The closed manifest and strict reader
+keep the installed 1.2.x shape; both old embedded bundle digests remain required,
+also after the old loader is deleted. Standalone smoke
+repeats the comparison for 1.3.0 and later packages, even with `-SkipUiLaunch`.
+`Assert-ReleaseSidecars` checks provenance identity and all subject hashes;
+`release_promotion_policy.verify_candidate_manifest` checks its file hash through
+the candidate inventory and the published `NvtFwCombiner-v<version>-assets.sha256`.
+The ZIP's own `SHA256SUMS.txt` remains the payload/manifest inventory.
+The probe does not load the production catalog or write application state.
+All legacy profile, trust-index, prebuilt-pack, inventory and hash checks remain
+until the separately reviewed delete PR. This receipt does not switch production.
+
+Frozen v1.2.0/v1.2.1 closed schemas under
+`tests/scripts/fixtures/release-manifest-compat/` cover both actual packager
+construction paths (schema 1.1 and 1.2), with tag, commit and raw SHA-256 in
+`sources.json`. The host also runs the complete unmodified v1.2.1 verifier:
+
+```powershell
+./scripts/test-legacy-package-verifier.ps1 -WorktreePath . -PackagePath <candidate-zip>
+```
+
+This host-only command requires the tagged SDK, PowerShell 7 and the existing
+fixed test area. It archives the pinned v1.2.1 commit without Git writes,
+restores the old verifier in locked mode,
+builds a small offline runner and calls `VerifyPackageAsync` on the real ZIP.
+Every tagged dependency lock must remain byte-identical. It retains the snapshot
+and runner output for inspection. The runner supplies observed package/manifest
+hashes as catalog claims: this proves complete payload consistency under the old
+verifier, not catalog authenticity or an installed Bootstrap launch. Schema 1.1
+can verify as historical inventory but is not a fresh managed Setup route;
+the host command therefore also requires `HasSupportedManagedLauncher=True`.
+The managed route still requires the
+existing installed upgrade/activation smoke. No execution of this host command
+or package smoke is claimed by the preparation lane.
+
 ## Implemented commands
 
 ```powershell
