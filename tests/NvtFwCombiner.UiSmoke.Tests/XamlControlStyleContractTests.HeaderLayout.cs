@@ -11,7 +11,8 @@ public sealed partial class XamlControlStyleContractTests
         var shell = XDocument.Parse(ReadPresentationFile("MainWindow.axaml"));
         XElement replaceHeader = Assert.Single(shell.Descendants(), element =>
             HasXamlName(element, "ReplacePageHeader"));
-        XElement mergeHeader = Assert.Single(shell.Descendants(), element =>
+        var workspace = XDocument.Parse(ReadPresentationFile("Views/MergeWorkspace.axaml"));
+        XElement mergeHeader = Assert.Single(workspace.Descendants(), element =>
             HasXamlName(element, "MergePageHeader"));
 
         Assert.Equal("*,Auto", (string?)replaceHeader.Attribute("ColumnDefinitions"));

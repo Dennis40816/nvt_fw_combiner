@@ -202,6 +202,7 @@ fact-sets:
           within: "flash-image"
           match: "unique"
         required: false
+        definition-id: "nt51928-fwconfig-backup-envelope"
       -
         id: "tp-svn-header-copy"
         definition: "tp-svn"
@@ -1992,8 +1993,8 @@ fact-sets:
                 field: "svn-revision"
             uses: ["display"]
       -
-        id: "nt51927-type927-tp-flash-header"
-        definition: "nt51927-type927-tp-flash-header"
+        id: "nt51927-927-tp-flash-header"
+        definition: "nt51927-927-tp-flash-header"
         at:
           space: "tp-input"
           region: "tp-code"

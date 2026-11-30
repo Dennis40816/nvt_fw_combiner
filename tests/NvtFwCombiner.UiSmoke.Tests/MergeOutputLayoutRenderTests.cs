@@ -32,7 +32,7 @@ public sealed class MergeOutputLayoutRenderTests
         }
     }
 
-    /// <summary>Writes 48 production-page screenshots and asserts the reference hierarchy and containment.</summary>
+    /// <summary>Writes 96 production-page screenshots and asserts the reference hierarchy and containment.</summary>
     [AvaloniaTheory]
     [MemberData(nameof(Cases))]
     public async Task RenderProductionMergeReviewMatrix(string state, int width, bool dark, bool chinese)
@@ -46,11 +46,22 @@ public sealed class MergeOutputLayoutRenderTests
         StackPanel map = panel.FindControl<StackPanel>("LayoutMap")!;
         StackPanel notice = panel.FindControl<StackPanel>("LayoutNotice")!;
         Assert.InRange(host.Bounds(panel).Right, 1, width);
-        Grid layout = Assert.IsType<Grid>(panel.Parent);
-        Assert.Equal(width == 960 ? 2 : 1, Grid.GetColumnSpan(panel));
-        Assert.Equal(width == 960 ? 2 : 1, Grid.GetRow(panel));
-        Assert.Equal(width == 960 ? 0 : 1, Grid.GetColumn(panel));
-        Assert.InRange(Math.Abs(panel.Bounds.Width - (width == 960 ? layout.Bounds.Width : 430)), 0, 0.5);
+        StackPanel layout = Assert.IsType<StackPanel>(panel.Parent);
+        ScrollViewer main = Assert.Single(panel.GetVisualAncestors().OfType<ScrollViewer>(),
+            viewer => viewer.Name == "MergeMainScroll");
+        Assert.InRange(Math.Abs(panel.Bounds.Width - layout.Bounds.Width), 0, 0.5);
+        Assert.True(main.Extent.Width <= main.Viewport.Width + 0.5);
+        Assert.True(host.Bounds(panel).Left >= host.Bounds(main).Left - 0.5);
+        Assert.True(host.Bounds(panel).Right <= host.Bounds(main).Right + 0.5);
+        Grid column = Assert.Single(host.Window.GetVisualDescendants().OfType<Grid>(),
+            control => control.Name == "MergeIssueColumn");
+        Assert.InRange(Math.Abs(column.Bounds.Width - 360), 0, 0.5);
+        Assert.True(host.Bounds(main).Right <= host.Bounds(column).Left);
+        Assert.InRange(host.Bounds(column).Right, 1, width);
+        Button build = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(),
+            control => control.Name == "MergeBuildButton");
+        Assert.InRange(host.Bounds(build).Bottom, 1, host.Window.ClientSize.Height);
+        Assert.InRange(host.Bounds(build).Right, 1, width);
         Assert.True(host.Bounds(title).Bottom <= host.Bounds(notice.IsVisible ? notice : map).Top);
         Assert.All(panel.GetVisualDescendants().OfType<TextBlock>().Where(static text => text.IsEffectivelyVisible), text =>
         {

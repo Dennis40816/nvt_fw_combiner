@@ -43,3 +43,8 @@ the owner direction of 2026-10-14 01:20, PR4b opens the nine routes for
 unverified candidate authoring through the owner's R3 approval; every output
 name keeps `_UNVERIFIED`. Support promotion and independent firmware/Golden
 evidence remain pending.
+
+[ADR 0088](0088-embedded-ic-file-receipt.md) records the owner's 2026-11-30
+Choice A for embedded IC custody. The reviewed release binds the IC files,
+loader and receipt to the executable. Production switching and old-format
+deletion remain separate gates; the outer release inventory stays.

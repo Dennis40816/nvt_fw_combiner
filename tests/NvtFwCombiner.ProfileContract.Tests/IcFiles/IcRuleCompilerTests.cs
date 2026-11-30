@@ -8,7 +8,7 @@ using NvtFwCombiner.Profiles.V2;
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
 /// <summary>Checks selected structure C rules lower through the Domain composition model.</summary>
-public sealed class IcRuleCompilerTests
+public sealed partial class IcRuleCompilerTests
 {
     private const string FullFlashBinding =
         "nt51926-ctrlram-replace-fw141-runtime-single@nt51926-ctrlram-fw141-full-flash-256k";
@@ -81,9 +81,9 @@ public sealed class IcRuleCompilerTests
         Assert.Contains("source range is outside address space", error.Subject ?? string.Empty, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies Domain plan validation rejects a target range beyond output capacity.</summary>
+    /// <summary>Verifies mapping admission rejects a target range beyond output capacity before the Domain plan exists.</summary>
     [Fact]
-    public void TargetRangeBeyondOutputFailsDomainPlanValidation()
+    public void TargetRangeBeyondOutputFailsMappingAdmission()
     {
         (IcRuleCatalog catalog, IcRuleSelection selection) = FullFlash();
         IcRegion normal = selection.Layout.Regions["normal-ctrlram"];
@@ -96,9 +96,9 @@ public sealed class IcRuleCompilerTests
         ExplicitMapping mapping = NormalMapping(syntheticSelection, new ByteRange(0, 4), "map-target-past-end");
 
         IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(
-            catalog, syntheticSelection, Request(syntheticSelection, [mapping])), IcFileErrorCode.InvalidCompilation);
+            catalog, syntheticSelection, Request(syntheticSelection, [mapping])), IcFileErrorCode.InvalidField);
 
-        Assert.Contains("target range is outside address space", error.Subject ?? string.Empty, StringComparison.Ordinal);
+        Assert.Equal("map-target-past-end", error.Subject);
     }
 
     /// <summary>Verifies Domain plan validation rejects overlapping mappings.</summary>
@@ -108,7 +108,7 @@ public sealed class IcRuleCompilerTests
         (IcRuleCatalog catalog, IcRuleSelection selection) = FullFlash();
         ByteRange normal = selection.Layout.Regions["normal-ctrlram"].Range;
         ExplicitMapping first = Mapping("first", new ByteRange(0, 4), new ByteRange(normal.Start, 4));
-        ExplicitMapping second = Mapping("second", new ByteRange(0, 2), new ByteRange(normal.Start + 2, 2));
+        ExplicitMapping second = Mapping("second", new ByteRange(0, 2), new ByteRange(normal.Start + 2, 2), sequence: 1);
 
         IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(
             catalog, selection, Request(selection, [first, second])), IcFileErrorCode.InvalidCompilation);
@@ -337,9 +337,9 @@ public sealed class IcRuleCompilerTests
         return Mapping(id, sourceRange, new ByteRange(start, sourceRange.Length));
     }
 
-    private static ExplicitMapping Mapping(string id, ByteRange sourceRange, ByteRange targetRange)
+    private static ExplicitMapping Mapping(string id, ByteRange sourceRange, ByteRange targetRange, int sequence = 0)
     {
-        return new ExplicitMapping(id, 0, ExplicitMappingOperationKind.ReplaceRange, "source-a", sourceRange,
+        return new ExplicitMapping(id, sequence, ExplicitMappingOperationKind.ReplaceRange, "source-a", sourceRange,
             CompositionAddressSpaceIds.OutputImage, targetRange, OverlapPolicy.Reject, 1, "Synthetic rule mapping");
     }
 }

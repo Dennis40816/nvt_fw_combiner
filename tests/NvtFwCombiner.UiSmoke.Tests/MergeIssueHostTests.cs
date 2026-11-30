@@ -1,0 +1,164 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.VisualTree;
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
+using NvtFwCombiner.TestSupport;
+
+namespace NvtFwCombiner.UiSmoke.Tests;
+
+/// <summary>Protects the production workspace bindings, owner scope and issue entry points.</summary>
+public sealed class MergeIssueHostTests
+{
+    /// <summary>Accepted warnings keep Build enabled and the slot state selects the corresponding central row.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WarningSlotSelectsItsCurrentOccurrenceWithoutBlockingBuild(bool keyboard)
+    {
+        using var workspace = TempWorkspace.Create("merge-issue-warning");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1280, 800);
+        await host.LoadAbAsync("NT51950", "nt51950-ab-osd-d03t02-20260924");
+        MergeIssueProjection projection = host.Shell.Merge.Issues.Projection;
+        IssueList list = Assert.Single(host.Window.GetVisualDescendants().OfType<IssueList>());
+        Assert.Same(projection.Model, list.Model);
+        AssertSessionIdentity(host);
+        Assert.True(projection.Model!.WarningCount > 0);
+        Assert.Equal(0L, projection.Model!.ErrorCount);
+        Button build = Named<Button>(host, "MergeBuildButton");
+        Assert.True(build.IsEnabled);
+        FirmwareSlotViewModel slot = host.Shell.Merge.MergeSlots.First(static slot => slot.IsInputInspectionWarning);
+        ToggleButton badge = Assert.Single(host.Window.GetVisualDescendants().OfType<ToggleButton>(), button =>
+            button.Classes.Contains("slotStateAction") && ReferenceEquals(button.DataContext, slot));
+        badge.BringIntoView();
+        host.Render();
+        Assert.False(ToolTip.GetServiceEnabled(badge));
+        if (keyboard)
+        {
+            Assert.True(badge.Focus(NavigationMethod.Tab));
+            host.Window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
+            host.Window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
+        }
+        else
+        {
+            Point point = badge.TranslatePoint(new(badge.Bounds.Width / 2, badge.Bounds.Height / 2), host.Window)!.Value;
+            host.Window.MouseDown(point, MouseButton.Left);
+            host.Window.MouseUp(point, MouseButton.Left);
+        }
+        host.Render();
+        Assert.False(ToolTip.GetIsOpen(badge));
+        Assert.Equal(projection.SlotKey(slot.InspectedSlotId!), list.SelectedKey);
+        Assert.NotNull(list.SelectedKey);
+        string? selected = list.SelectedKey;
+        IssueListItem row = Assert.Single(projection.Model!.Issues, item => item.Key == selected);
+        Assert.Equal([slot.Title], row.LocationChips);
+        Assert.Equal(keyboard, SelectedRow(list).Classes.Contains(":focus-visible"));
+        Assert.True(Named<TextBlock>(host, "MergeOutputFileName").IsEffectivelyVisible);
+        host.Capture($"merge-issue-ab-warning-{(keyboard ? "keyboard" : "pointer")}");
+        host.Shell.Merge.Issues.Refresh();
+        host.Render();
+        Assert.Equal(selected, list.SelectedKey);
+        string sentence = projection.Model!.Issues[0].Sentence;
+        host.Shell.SelectedLanguage = "Traditional Chinese";
+        host.Render();
+        Assert.Equal(selected, list.SelectedKey);
+        Assert.NotEqual(sentence, projection.Model!.Issues[0].Sentence);
+        host.Shell.Merge.SelectedMergeMode = ExperienceIds.StandardMerge;
+        host.Render();
+        Assert.Null(list.SelectedKey);
+    }
+
+    /// <summary>An input error disables the real Build; its badge and slot state resolve to one occurrence.</summary>
+    [AvaloniaFact]
+    public async Task StandardInputErrorAndBuildBadgeSelectSameOccurrence()
+    {
+        using var workspace = TempWorkspace.Create("merge-issue-error");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1280, 800);
+        await host.LoadStandardAsync();
+        CompositionIssueSnapshotIdentity previous = host.Shell.Merge.Issues.Projection.Snapshot!.Identity;
+        await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeTp,
+            workspace.Write("short-tp.bin", [0x10, 0x11]), TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+        MergeIssueProjection projection = host.Shell.Merge.Issues.Projection;
+        Assert.NotEqual(previous, projection.Snapshot!.Identity);
+        AssertSessionIdentity(host);
+        Assert.All(projection.Snapshot.Occurrences, occurrence => Assert.Equal(projection.Snapshot.Identity,
+            occurrence.OccurrenceId.SnapshotIdentity));
+        Assert.True(projection.Model!.ErrorCount > 0);
+        Assert.False(Named<Button>(host, "MergeBuildButton").IsEnabled);
+        FirmwareSlotViewModel slot = host.Shell.Merge.MergeTpSlot;
+        ToggleButton state = Assert.Single(host.Window.GetVisualDescendants().OfType<ToggleButton>(), button =>
+            button.Classes.Contains("slotStateAction") && ReferenceEquals(button.DataContext, slot));
+        state.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        host.Render();
+        string? slotKey = projection.SelectedKey;
+        Assert.NotNull(slotKey);
+        Border blocker = Named<Border>(host, "MergeBuildBlockerTarget");
+        Assert.True(blocker.IsEffectivelyVisible);
+        Assert.False(ToolTip.GetServiceEnabled(blocker));
+        Assert.True(blocker.Focus(NavigationMethod.Tab));
+        host.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        host.Window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        host.Render();
+        Assert.Equal(slotKey, projection.SelectedKey);
+        Assert.Equal(slotKey, Named<IssueList>(host, "MergeIssues").SelectedKey);
+        IssueListItem error = Assert.Single(projection.Model!.Issues, item => item.Key == slotKey);
+        Assert.Equal([slot.Title], error.LocationChips);
+        Assert.Contains(":focus-visible", SelectedRow(Named<IssueList>(host, "MergeIssues")).Classes);
+        // A blocked draft only has the naming template, which is not a file name.
+        Assert.Contains('{', host.Shell.Merge.MergeOutputFileName);
+        Assert.DoesNotContain(host.Window.GetVisualDescendants().OfType<TextBlock>(),
+            static text => text.Name == "MergeOutputFileName" && text.IsEffectivelyVisible);
+        host.Capture("merge-issue-standard-error");
+    }
+
+    /// <summary>A refused General initializer withdraws the old scope and retains the existing blocker tooltip.</summary>
+    [AvaloniaFact]
+    public async Task GeneralRequiresItsEstablishedCurrentDraft()
+    {
+        using var workspace = TempWorkspace.Create("merge-issue-general");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1280, 800);
+        await host.LoadGeneralAsync(workspace);
+        MergeIssueProjection projection = host.Shell.Merge.Issues.Projection;
+        Assert.Equal(ExperienceIds.GeneralMerge, projection.Snapshot!.Identity.WorkflowId);
+        AssertSessionIdentity(host);
+        host.Shell.Merge.GeneralMergeOutputLength = "invalid";
+        await host.SettleAsync();
+        Assert.Null(projection.Snapshot);
+        Assert.Null(projection.Model);
+        IssueList list = Named<IssueList>(host, "MergeIssues");
+        Assert.False(list.FindControl<Border>("IssueListCard")!.IsEffectivelyVisible);
+        Assert.True(ToolTip.GetServiceEnabled(Named<Border>(host, "MergeBuildBlockerTarget")));
+    }
+
+    private static void AssertSessionIdentity(MergeOutputLayoutTestHost host)
+    {
+        ActiveSessionSnapshot session = Assert.IsType<ActiveSessionSnapshot>(host.Shell.Merge.CurrentIssueSession);
+        CompositionIssueSnapshotIdentity identity = host.Shell.Merge.Issues.Projection.Snapshot!.Identity;
+        Assert.Equal(session.WorkflowId, identity.WorkflowId);
+        Assert.Equal(session.SelectedRouteId, identity.RouteId);
+        Assert.Equal(session.AuthoringRevision, identity.Revision);
+        Assert.Equal(session.ResolutionToken, identity.Publication);
+        Assert.Equal(CompositionIssueStage.Authoring, identity.Stage);
+        Assert.Null(identity.RunId);
+    }
+
+    private static Button SelectedRow(IssueList list)
+    {
+        return Assert.Single(list.GetVisualDescendants().OfType<Button>(),
+            button => (button.CommandParameter as string) == list.SelectedKey);
+    }
+
+    private static T Named<T>(MergeOutputLayoutTestHost host, string name) where T : Control
+    {
+        return Assert.Single(host.Window.GetVisualDescendants().OfType<T>(), control => control.Name == name);
+    }
+}

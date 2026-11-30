@@ -13,6 +13,7 @@ fields:
       end: "0x1"
     decoder: "u8le"
     required: false
+    source-name: "u8FWVersion"
   -
     kind: "scalar"
     id: "tp-firmware-version-complement"
@@ -22,6 +23,7 @@ fields:
       end: "0x2"
     decoder: "u8le"
     required: false
+    source-name: "u8FWVersionBar"
   -
     kind: "scalar"
     id: "sensor-count-x"
@@ -31,6 +33,7 @@ fields:
       end: "0x3"
     decoder: "u8le"
     required: false
+    source-name: "u8AlgNumberX"
   -
     kind: "scalar"
     id: "sensor-count-y"
@@ -40,6 +43,7 @@ fields:
       end: "0x4"
     decoder: "u8le"
     required: false
+    source-name: "u8AlgNumberY"
   -
     kind: "scalar"
     id: "display-resolution-x"
@@ -49,6 +53,7 @@ fields:
       end: "0x6"
     decoder: "u16le"
     required: false
+    source-name: "u16LCMResolutionX"
   -
     kind: "scalar"
     id: "display-resolution-y"
@@ -58,6 +63,7 @@ fields:
       end: "0x8"
     decoder: "u16le"
     required: false
+    source-name: "u16LCMResolutionY"
   -
     kind: "scalar"
     id: "common-firmware-format-version"
@@ -67,6 +73,7 @@ fields:
       end: "0x9"
     decoder: "u8le"
     required: false
+    source-name: "u8CommonFwFormatVersion"
   -
     kind: "scalar"
     id: "maximum-operable-fingers"
@@ -76,6 +83,7 @@ fields:
       end: "0xA"
     decoder: "u8le"
     required: false
+    source-name: "u8ReportFingerNum"
   -
     kind: "scalar"
     id: "button-count"
@@ -85,6 +93,7 @@ fields:
       end: "0xB"
     decoder: "u8le"
     required: false
+    source-name: "u8ButtonNum"
   -
     kind: "scalar"
     id: "report-irq-type"
@@ -94,6 +103,7 @@ fields:
       end: "0xC"
     decoder: "u8le"
     required: false
+    source-name: "u8IRQ_Type"
   -
     kind: "scalar"
     id: "event-buffer-format-version"
@@ -103,6 +113,7 @@ fields:
       end: "0xD"
     decoder: "u8le"
     required: false
+    source-name: "u8EventBufferFormatVersion"
   -
     kind: "scalar"
     id: "customized-function"
@@ -112,6 +123,7 @@ fields:
       end: "0xE"
     decoder: "u8le"
     required: false
+    source-name: "u8CustomizedFunction"
   -
     kind: "scalar"
     id: "customer-tuning-version"
@@ -121,6 +133,7 @@ fields:
       end: "0xF"
     decoder: "u8le"
     required: false
+    source-name: "u8CustomerTuningVersion"
   -
     kind: "scalar"
     id: "hardware-sensor-count-x"
@@ -130,6 +143,7 @@ fields:
       end: "0x10"
     decoder: "u8le"
     required: false
+    source-name: "u8HWNumberX"
   -
     kind: "scalar"
     id: "hardware-sensor-count-y"
@@ -139,6 +153,7 @@ fields:
       end: "0x11"
     decoder: "u8le"
     required: false
+    source-name: "u8HWNumberY"
   -
     kind: "scalar"
     id: "tp-firmware-subversion"
@@ -148,6 +163,7 @@ fields:
       end: "0x12"
     decoder: "u8le"
     required: false
+    source-name: "u8FWSubVersion"
   -
     kind: "scalar"
     id: "tp-resolution-x"
@@ -157,6 +173,7 @@ fields:
       end: "0x14"
     decoder: "u16le"
     required: false
+    source-name: "u16TPResolutionX"
   -
     kind: "scalar"
     id: "tp-resolution-y"
@@ -166,6 +183,7 @@ fields:
       end: "0x16"
     decoder: "u16le"
     required: false
+    source-name: "u16TPResolutionY"
   -
     kind: "scalar"
     id: "report-by-command-buffer"
@@ -175,6 +193,7 @@ fields:
       end: "0x17"
     decoder: "u8le"
     required: false
+    source-name: "u8ReportByComBuf"
   -
     kind: "scalar"
     id: "observed-ic-count"
@@ -184,6 +203,7 @@ fields:
       end: "0x18"
     decoder: "u8le"
     required: false
+    source-name: "u8Chip_Num"
   -
     kind: "scalar"
     id: "outermost-ic-master-enable"
@@ -193,6 +213,7 @@ fields:
       end: "0x19"
     decoder: "u8le"
     required: false
+    source-name: "u8BC_EN"
   -
     kind: "scalar"
     id: "maximum-buffer-count"
@@ -202,6 +223,7 @@ fields:
       end: "0x1A"
     decoder: "u8le"
     required: false
+    source-name: "u8MaxBufferNum"
   -
     kind: "scalar"
     id: "common-firmware-major-version"
@@ -211,6 +233,7 @@ fields:
       end: "0x1B"
     decoder: "u8le"
     required: false
+    source-name: "u8CommonFwMajorVersion"
   -
     kind: "scalar"
     id: "common-firmware-minor-version"
@@ -220,6 +243,7 @@ fields:
       end: "0x1C"
     decoder: "u8le"
     required: false
+    source-name: "u8CommonFwMinorVersion"
   -
     kind: "scalar"
     id: "common-firmware-additional-version"
@@ -229,6 +253,7 @@ fields:
       end: "0x1D"
     decoder: "u8le"
     required: false
+    source-name: "u8CommonFwAdditionalVersion"
   -
     kind: "scalar"
     id: "auto-build-svn-byte-1"
@@ -238,6 +263,7 @@ fields:
       end: "0x1E"
     decoder: "u8le"
     required: false
+    source-name: "u8AutoBuildSvnVer1"
   -
     kind: "scalar"
     id: "auto-build-svn-byte-2"
@@ -247,6 +273,7 @@ fields:
       end: "0x1F"
     decoder: "u8le"
     required: false
+    source-name: "u8AutoBuildSvnVer2"
   -
     kind: "scalar"
     id: "auto-build-svn-byte-3"
@@ -256,6 +283,7 @@ fields:
       end: "0x20"
     decoder: "u8le"
     required: false
+    source-name: "u8AutoBuildSvnVer3"
   -
     kind: "scalar"
     id: "auto-build-svn-byte-4"
@@ -265,6 +293,7 @@ fields:
       end: "0x21"
     decoder: "u8le"
     required: false
+    source-name: "u8AutoBuildSvnVer4"
   -
     kind: "scalar"
     id: "cascade-enable"
@@ -274,6 +303,7 @@ fields:
       end: "0x22"
     decoder: "u8le"
     required: false
+    source-name: "u8CascadeEn"
   -
     kind: "scalar"
     id: "pid"
@@ -283,6 +313,7 @@ fields:
       end: "0x24"
     decoder: "u16le"
     required: false
+    source-name: "u16NovaTekProjectID"
   -
     kind: "scalar"
     id: "x-one-dimensional-count"
@@ -292,6 +323,7 @@ fields:
       end: "0x25"
     decoder: "u8le"
     required: false
+    source-name: "u8X1DNum"
   -
     kind: "scalar"
     id: "y-one-dimensional-count"
@@ -301,6 +333,7 @@ fields:
       end: "0x26"
     decoder: "u8le"
     required: false
+    source-name: "u8Y1DNum"
   -
     kind: "scalar"
     id: "afe-count"
@@ -310,6 +343,7 @@ fields:
       end: "0x27"
     decoder: "u8le"
     required: false
+    source-name: "u8AFE_Num"
   -
     kind: "scalar"
     id: "event-buffer-high-byte"
@@ -319,6 +353,7 @@ fields:
       end: "0x28"
     decoder: "u8le"
     required: false
+    source-name: "u8EventBufHbyte"
   -
     kind: "scalar"
     id: "event-buffer-middle-byte"
@@ -328,6 +363,7 @@ fields:
       end: "0x29"
     decoder: "u8le"
     required: false
+    source-name: "u8EventBufMbyte"
 relations:
   -
     id: "firmware-version-complement"

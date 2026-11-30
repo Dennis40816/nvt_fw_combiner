@@ -16,6 +16,16 @@ internal static partial class RepositoryBoundaryTestSupport
             string.Equals(path, RuleCompilerAdapterPath, StringComparison.Ordinal);
     }
 
+    /// <summary>The wider loader and selector seam: the run adapter, the embedded tree reader and the Saved Rule binder.</summary>
+    internal static bool IsAllowedRuleSeamCaller(string relativePath)
+    {
+        return IsAllowedRuleCompilerCaller(relativePath) || relativePath.Replace('\\', '/') is
+            SavedRuleAdapterPath or
+            "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.Selection.cs" or
+            "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeCapture.cs" or
+            "src/NvtFwCombiner.Profiles/SavedRules/SavedRuleBinder.cs";
+    }
+
     internal static bool IsSavedRuleAdapter(string relativePath)
     {
         return relativePath.Replace('\\', '/') is SavedRuleAdapterPath or SavedRuleScriptAdapterPath or SavedRuleCodecPath;
