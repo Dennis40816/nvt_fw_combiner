@@ -40,9 +40,9 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("IsVisible=\"{Binding BuildResult.HasAdditionalOutput}\"", modal, StringComparison.Ordinal);
     }
 
-    /// <summary>Composition Build remains fixed at the bottom of the right-side action rail.</summary>
+    /// <summary>Replace retains its rail and Merge keeps output actions in the fixed workspace column.</summary>
     [Fact]
-    public void CompositionBuildUsesFixedBottomActionRail()
+    public void CompositionBuildUsesPageOwnedFixedActions()
     {
         string shell = ReadPresentationFile("MainWindow.axaml");
         string shared = ReadPresentationFile("Resources/MainWindowSharedTemplates.axaml");
@@ -50,12 +50,13 @@ public sealed partial class XamlControlStyleContractTests
         string buttonStyles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
         string shellStyles = ReadPresentationFile("Styles/MainWindowStyles.axaml");
         int latestOutputAction = shell.IndexOf("Command=\"{Binding RevealFileCommand}\"", StringComparison.Ordinal);
-        int mergeBuildAction = shell.IndexOf("Click=\"BuildMergeButton_OnClick\"", StringComparison.Ordinal);
+        string workspace = ReadPresentationFile("Views/MergeWorkspace.axaml");
+        bool hasMergeBuildAction = workspace.Contains("Click=\"BuildButton_OnClick\"", StringComparison.Ordinal);
         int replaceBuildAction = shell.IndexOf("Click=\"BuildReplaceButton_OnClick\"", StringComparison.Ordinal);
 
         Assert.Contains("RowDefinitions=\"Auto,Auto,Auto,*,Auto\"", shell, StringComparison.Ordinal);
         Assert.Contains(
-            "<ScrollViewer Grid.Row=\"3\" Classes=\"contentScrollSurface\" VerticalScrollBarVisibility=\"Visible\">",
+            "<ScrollViewer Grid.Row=\"3\" Classes=\"contentScrollSurface\" VerticalScrollBarVisibility=\"Visible\"",
             shell,
             StringComparison.Ordinal);
         Assert.Contains("x:Name=\"CompositionBuildActionRail\"", shell, StringComparison.Ordinal);
@@ -67,13 +68,15 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("IsHitTestVisible=\"{Binding IsCompositionActionRailVisible}\"", shell, StringComparison.Ordinal);
         Assert.Contains("IsVisible=\"{Binding IsLatestOutputActionVisible}\"", shell, StringComparison.Ordinal);
         Assert.True(latestOutputAction >= 0);
-        Assert.True(mergeBuildAction > latestOutputAction);
-        Assert.True(replaceBuildAction > mergeBuildAction);
+        Assert.True(hasMergeBuildAction);
+        Assert.True(replaceBuildAction > latestOutputAction);
+        Assert.Contains("BuildRequested=\"BuildMergeButton_OnClick\"", shell, StringComparison.Ordinal);
+        Assert.Contains("ColumnDefinitions=\"*,360\"", workspace, StringComparison.Ordinal);
         Assert.Contains("Orientation=\"Vertical\"", shell, StringComparison.Ordinal);
         Assert.Contains("ForegroundLoadingStatusTemplate", shell, StringComparison.Ordinal);
-        Assert.Contains("Content=\"{Binding Merge.Inspection.Loading}\"", shell, StringComparison.Ordinal);
+        Assert.Contains("Content=\"{Binding Merge.Inspection.Loading}\"", workspace, StringComparison.Ordinal);
         Assert.Contains("Content=\"{Binding Replace.Inspection.Loading}\"", shell, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding Merge.Inspection.Loading.IsExpanded}\"", shell, StringComparison.Ordinal);
+        Assert.Contains("IsVisible=\"{Binding Merge.Inspection.Loading.IsExpanded}\"", workspace, StringComparison.Ordinal);
         Assert.Contains("IsVisible=\"{Binding Replace.Inspection.Loading.IsExpanded}\"", shell, StringComparison.Ordinal);
         Assert.Contains("x:Key=\"ForegroundLoadingStatusTemplate\"", shared, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding ProgressPercentLabel}\"", loading, StringComparison.Ordinal);

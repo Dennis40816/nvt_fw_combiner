@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -37,19 +38,19 @@ public sealed class ReleaseExampleScreenshots
     [InlineData("nt51950-ab-ctrlram-unsupported")]
     public Task LoadedInputsHaveClosedAndOpenDetailsEvidence(string exampleId)
     {
-        return CaptureExample(exampleId, chineseDark: false, captureWarningPopup: false);
+        return CaptureExample(exampleId, chineseDark: false, captureWarningIssue: false);
     }
 
-    /// <summary>Captures the actual NT51950 OSD input warning in both supported visual combinations.</summary>
+    /// <summary>Captures the actual NT51950 OSD warning and its central issue details in both supported visual combinations.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public Task OsdDpWarningCardAndPopup(bool chineseDark)
+    public Task OsdDpWarningUsesCentralIssueDetails(bool chineseDark)
     {
-        return CaptureExample("nt51950-ab-osd-d03t02-20260924", chineseDark, captureWarningPopup: true);
+        return CaptureExample("nt51950-ab-osd-d03t02-20260924", chineseDark, captureWarningIssue: true);
     }
 
-    private static async Task CaptureExample(string exampleId, bool chineseDark, bool captureWarningPopup)
+    private static async Task CaptureExample(string exampleId, bool chineseDark, bool captureWarningIssue)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(exampleId);
         string? outputDirectory = Environment.GetEnvironmentVariable("NFC_VISUAL_OUTPUT_DIR");
@@ -66,7 +67,7 @@ public sealed class ReleaseExampleScreenshots
             Height = exampleId.Contains("3chip", StringComparison.Ordinal) ? 2600 :
             options.CtrlRam is not null || options.AbMerge is not null ? 1600 : 1100,
         };
-        if (captureWarningPopup) { window.RequestedThemeVariant = chineseDark ? ThemeVariant.Dark : ThemeVariant.Light; }
+        if (captureWarningIssue) { window.RequestedThemeVariant = chineseDark ? ThemeVariant.Dark : ThemeVariant.Light; }
         window.Show();
         try
         {
@@ -127,7 +128,7 @@ public sealed class ReleaseExampleScreenshots
             {
                 slot.IsAdditionalFirmwareFactsExpanded = false;
             }
-            if (captureWarningPopup)
+            if (captureWarningIssue)
             {
                 FirmwareSlotViewModel dp = Assert.Single(selected, slot => slot.SlotId == "dp-ab-input");
                 Assert.True(dp.IsSemanticStateWarning);
@@ -136,38 +137,25 @@ public sealed class ReleaseExampleScreenshots
                     item => ReferenceEquals(item.DataContext, dp));
                 ToggleButton badge = Assert.Single(card.GetVisualDescendants().OfType<ToggleButton>(),
                     item => item.Classes.Contains("slotStateAction"));
-                ToolTip.SetIsOpen(badge, true);
-                ToolTip tooltip = Assert.IsType<ToolTip>(ToolTip.GetTip(badge));
-                using (var wait = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
-                {
-                    while (true)
-                    {
-                        Dispatcher.UIThread.RunJobs();
-                        window.UpdateLayout();
-                        tooltip.UpdateLayout();
-                        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-                        Dispatcher.UIThread.RunJobs();
-                        if (ToolTip.GetIsOpen(badge) && tooltip.IsEffectivelyVisible && tooltip.Opacity == 1 &&
-                            tooltip.Bounds.Width > 0 && tooltip.Bounds.Height > 0 &&
-                            tooltip.GetVisualDescendants().OfType<IssueDetailsCard>().Any(control =>
-                                control.IsEffectivelyVisible && control.Bounds.Width > 0 && control.Bounds.Height > 0))
-                        {
-                            break;
-                        }
-                        Assert.False(wait.IsCancellationRequested,
-                            $"Input popup reveal/layout did not complete for {exampleId}: opacity={tooltip.Opacity}, bounds={tooltip.Bounds}.");
-                        await Task.Delay(50, TestContext.Current.CancellationToken);
-                    }
-                }
-                Save("input-popup");
-                ToolTip.SetIsOpen(badge, false);
+                badge.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                Dispatcher.UIThread.RunJobs();
+                IssueList issues = Assert.Single(window.GetVisualDescendants().OfType<IssueList>());
+                Assert.Equal(shell.Merge.Issues.Projection.SlotKey(dp.InspectedSlotId!), issues.SelectedKey);
+                Assert.NotNull(issues.SelectedKey);
+                Assert.False(ToolTip.GetIsOpen(badge));
+                Assert.Contains(issues.GetVisualDescendants().OfType<Border>(),
+                    control => control.Classes.Contains("issueListDetails") && control.IsEffectivelyVisible);
+                Save("input-issues");
             }
             else { Save("details-closed"); }
             foreach (FirmwareSlotViewModel slot in selected.Where(slot => slot.HasAdditionalFirmwareFacts))
             {
                 slot.IsAdditionalFirmwareFactsExpanded = true;
             }
-            if (!captureWarningPopup) { Save("details-open"); }
+            if (!captureWarningIssue) { Save("details-open"); }
             if (exampleId == "nt51929-ab-ctrlram-candidate")
             {
                 OutputLayoutPanel panel = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(),
@@ -203,7 +191,7 @@ public sealed class ReleaseExampleScreenshots
             using Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
             Assert.NotNull(frame);
             string stage = Environment.GetEnvironmentVariable("NFC_VISUAL_STAGE") ?? "after";
-            string name = captureWarningPopup
+            string name = captureWarningIssue
                 ? $"{exampleId}-{stage}-{(chineseDark ? "dark-zh" : "light-en")}-{state}.png"
                 : $"{exampleId}-{state}.png";
             frame.SavePng(Path.Combine(outputDirectory, name));

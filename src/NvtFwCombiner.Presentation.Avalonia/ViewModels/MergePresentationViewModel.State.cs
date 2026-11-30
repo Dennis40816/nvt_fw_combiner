@@ -82,9 +82,7 @@ internal sealed partial class MergePresentationViewModel
     private CapabilityWorkflowReadiness? SelectedMergeWorkflowReadiness =>
         HasSelectedIc && !string.IsNullOrWhiteSpace(SelectedMergeMode)
             ? _compositionServices.Capabilities.GetWorkflowReadiness(SelectedIc, SelectedMergeMode,
-                (SelectedMergeMode == AbCodeMergeMode ? _abMergeSession
-                    : SelectedMergeMode == GeneralMergeMode ? _generalMergeSession : _standardMergeSession)
-                    .CurrentSnapshot?.SelectedRouteId)
+                (GetAuthoringSession(SelectedMergeMode) ?? _standardMergeSession).CurrentSnapshot?.SelectedRouteId)
             : null;
 
     /// <summary>Whether the selected Merge route has no independent Golden evidence.</summary>
@@ -92,15 +90,25 @@ internal sealed partial class MergePresentationViewModel
 
     public string OutputVerificationNotice => VerificationText.OutputNotice(Text, SelectedMergeWorkflowReadiness);
 
-    internal CompositionRunContext CaptureRunContext(string mode, bool build = false)
+    internal ActiveSessionSnapshot? CurrentIssueSession =>
+        GetAuthoringSession(SelectedMergeMode)?.CurrentSnapshot is { } snapshot &&
+        HasSelectedIc && snapshot.SelectedIc == SelectedIc
+            ? snapshot : null;
+
+    private AuthoringSessionState? GetAuthoringSession(string mode)
     {
-        AuthoringSessionState? session = mode switch
+        return mode switch
         {
             NormalMergeMode => _standardMergeSession,
             AbCodeMergeMode => _abMergeSession,
             GeneralMergeMode => _generalMergeSession,
             _ => null,
         };
+    }
+
+    internal CompositionRunContext CaptureRunContext(string mode, bool build = false)
+    {
+        AuthoringSessionState? session = GetAuthoringSession(mode);
         ActiveSessionSnapshot? snapshot = session?.CurrentSnapshot;
         return new CompositionRunContext(
             GetRunState(mode), mode, SelectedIc, SelectedNumber,
@@ -231,20 +239,10 @@ internal sealed partial class MergePresentationViewModel
 
     public CapabilityActionBlocker? PrimaryBuildBlocker => BuildAvailability.PrimaryBlocker;
 
-    public CapabilityActionAvailability BuildAvailability => SelectedMergeMode switch
-    {
-        GeneralMergeMode => ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
-            _generalMergeSession.CurrentSnapshot,
-            GeneralMergeMode,
-            _generalMergeActionReadiness),
-        AbCodeMergeMode => ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
-            _abMergeSession.CurrentSnapshot,
-            AbCodeMergeMode,
-            _abMergeActionReadiness),
-        _ => ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
-            _standardMergeSession.CurrentSnapshot,
-            NormalMergeMode),
-    };
+    public CapabilityActionAvailability BuildAvailability => ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
+        (GetAuthoringSession(SelectedMergeMode) ?? _standardMergeSession).CurrentSnapshot,
+        IsGeneralMergeModeSelected ? GeneralMergeMode : IsAbCodeMergeModeSelected ? AbCodeMergeMode : NormalMergeMode,
+        IsGeneralMergeModeSelected ? _generalMergeActionReadiness : IsAbCodeMergeModeSelected ? _abMergeActionReadiness : null);
 
     public IRelayCommand AddGeneralMergeMappingCommand { get; }
 

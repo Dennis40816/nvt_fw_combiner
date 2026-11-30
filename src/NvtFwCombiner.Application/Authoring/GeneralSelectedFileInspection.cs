@@ -36,7 +36,7 @@ public sealed class GeneralSelectedFileInspection(
 
     /// <summary>Immutable complete bytes captured by this exact inspection.</summary>
     public ReadOnlyMemory<byte>? AcceptedBytes => AcceptedByteArray is null
-        ? null
+        ? (ReadOnlyMemory<byte>?)null
         : new ReadOnlyMemory<byte>(AcceptedByteArray);
 
     /// <summary>Non-authoritative display-name hint.</summary>

@@ -6,6 +6,32 @@ namespace NvtFwCombiner.Application.Tests.Authoring;
 /// <summary>Tests isolated, host-independent authoring-session transitions.</summary>
 public sealed partial class AuthoringSessionStateTests
 {
+    /// <summary>Retained content distinguishes absence from empty bytes and reuses its memory view.</summary>
+    [Fact]
+    public void SlotAcceptedBytesDistinguishesMissingEmptyAndPopulatedContent()
+    {
+        byte[] empty = [];
+        byte[] bytes = [0x10, 0x20, 0x30];
+        AuthoringSlotState missing = new(
+            "dp", "source.bin", FileStamp.FromBytes(empty),
+            AuthoringSlotLifecycle.Verified, acceptedBytes: null);
+        AuthoringSlotState emptySlot = new(
+            "dp", "source.bin", FileStamp.FromBytes(empty),
+            AuthoringSlotLifecycle.Verified, acceptedBytes: empty);
+        AuthoringSlotState populated = new(
+            "dp", "source.bin", FileStamp.FromBytes(bytes),
+            AuthoringSlotLifecycle.Verified, acceptedBytes: bytes);
+
+        ReadOnlyMemory<byte>? missingBytes = missing.AcceptedBytes;
+        ReadOnlyMemory<byte>? emptyBytes = emptySlot.AcceptedBytes;
+        ReadOnlyMemory<byte>? populatedBytes = populated.AcceptedBytes;
+
+        Assert.Null(missingBytes);
+        Assert.Empty(Assert.IsType<ReadOnlyMemory<byte>>(emptyBytes).ToArray());
+        Assert.Equal(bytes, Assert.IsType<ReadOnlyMemory<byte>>(populatedBytes).ToArray());
+        Assert.Equal(populatedBytes, populated.AcceptedBytes);
+    }
+
     /// <summary>A catalog reload can fail closed without leaving any old publication lease usable.</summary>
     [Fact]
     public void CanonicalPublicationInvalidationDropsTheSnapshotAndCapturedLease()
