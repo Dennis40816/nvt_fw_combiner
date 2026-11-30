@@ -188,12 +188,42 @@ The existing IC build generator stages canonical UTF-8/LF resources and emits
 one ordered path/length/raw-SHA-256 receipt with schema and loader versions.
 The packager independently regenerates the receipt from its exact source snapshot
 and requires equality with the executable's admitted resource capture through
-`--embedded-ic-receipt-probe-v1`. It records `embeddedIcReceiptSha256` and compares
-the persisted manifest with the executable before ZIP creation. Standalone smoke
+`--embedded-ic-receipt-probe-v1`. It records `embeddedIcReceiptSha256` in the existing
+provenance asset named by `provenanceAsset` and compares the persisted provenance
+with the executable before ZIP creation. The closed manifest and strict reader
+keep the installed 1.2.x shape; both old embedded bundle digests remain required,
+also after the old loader is deleted. Standalone smoke
 repeats the comparison for 1.3.0 and later packages, even with `-SkipUiLaunch`.
+`Assert-ReleaseSidecars` checks provenance identity and all subject hashes;
+`release_promotion_policy.verify_candidate_manifest` checks its file hash through
+the candidate inventory and the published `NvtFwCombiner-v<version>-assets.sha256`.
+The ZIP's own `SHA256SUMS.txt` remains the payload/manifest inventory.
 The probe does not load the production catalog or write application state.
 All legacy profile, trust-index, prebuilt-pack, inventory and hash checks remain
 until the separately reviewed delete PR. This receipt does not switch production.
+
+Frozen v1.2.0/v1.2.1 closed schemas under
+`tests/scripts/fixtures/release-manifest-compat/` cover both actual packager
+construction paths (schema 1.1 and 1.2), with tag, commit and raw SHA-256 in
+`sources.json`. The host also runs the complete unmodified v1.2.1 verifier:
+
+```powershell
+./scripts/test-legacy-package-verifier.ps1 -WorktreePath . -PackagePath <candidate-zip>
+```
+
+This host-only command requires the tagged SDK, PowerShell 7 and the existing
+fixed test area. It archives the pinned v1.2.1 commit without Git writes,
+restores the old verifier in locked mode,
+builds a small offline runner and calls `VerifyPackageAsync` on the real ZIP.
+Every tagged dependency lock must remain byte-identical. It retains the snapshot
+and runner output for inspection. The runner supplies observed package/manifest
+hashes as catalog claims: this proves complete payload consistency under the old
+verifier, not catalog authenticity or an installed Bootstrap launch. Schema 1.1
+can verify as historical inventory but is not a fresh managed Setup route;
+the host command therefore also requires `HasSupportedManagedLauncher=True`.
+The managed route still requires the
+existing installed upgrade/activation smoke. No execution of this host command
+or package smoke is claimed by the preparation lane.
 
 ## Implemented commands
 

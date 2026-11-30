@@ -8,7 +8,7 @@ function Assert-IcReceiptDigest {
     )
     if ($ExpectedDigest -cnotmatch '^[0-9a-f]{64}$' -or
         $ActualDigest -cnotmatch '^[0-9a-f]{64}$' -or $ExpectedDigest -cne $ActualDigest) {
-        throw 'Embedded IC receipt digest differs from the reviewed source or release manifest.'
+        throw 'Embedded IC receipt digest differs from the reviewed source or release provenance.'
     }
 }
 
@@ -78,16 +78,20 @@ function Get-EmbeddedIcReceiptDigest {
 function Assert-PackageIcReceipt {
     param(
         [Parameter(Mandatory = $true)][object]$Manifest,
+        [Parameter(Mandatory = $true)][object]$Provenance,
         [Parameter(Mandatory = $true)][string]$ApplicationPath,
         [Parameter(Mandatory = $true)][string]$StagingRoot
     )
-    $Property = $Manifest.PSObject.Properties['embeddedIcReceiptSha256']
+    $Property = $Provenance.PSObject.Properties['embeddedIcReceiptSha256']
     if ($null -eq $Property) {
         $ProductVersion = [version](([string]$Manifest.version -split '[-+]', 2)[0])
         if ($ProductVersion -ge [version]'1.3.0') {
-            throw 'Release manifest is missing the embedded IC receipt digest.'
+            throw 'Release provenance is missing the embedded IC receipt digest.'
         }
         return
+    }
+    if ($Property.Value -isnot [string] -or $Property.Value -cnotmatch '^[0-9a-f]{64}$') {
+        throw 'Release provenance has a malformed embedded IC receipt digest.'
     }
     $ActualDigest = Get-EmbeddedIcReceiptDigest -ApplicationPath $ApplicationPath -StagingRoot $StagingRoot
     Assert-IcReceiptDigest -ExpectedDigest ([string]$Property.Value) -ActualDigest $ActualDigest

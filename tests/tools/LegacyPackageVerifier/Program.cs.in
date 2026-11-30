@@ -1,0 +1,72 @@
+// Copyright (c) 2026 MSP/FW3. All rights reserved.
+
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text.Json;
+using NvtFwCombiner.Application.VersionManagement;
+using NvtFwCombiner.Infrastructure.VersionManagement;
+
+namespace NvtFwCombiner.Tools.LegacyPackageVerifier;
+
+/// <summary>Runs the tagged verifier on a complete candidate without installing or launching it.</summary>
+internal static class Program
+{
+    private static async Task<int> Main(string[] args)
+    {
+        if (args.Length != 1)
+        {
+            Console.Error.WriteLine("Expected one candidate ZIP path.");
+            return 2;
+        }
+
+        string packagePath = Path.GetFullPath(args[0]);
+        string sourceRoot = Path.GetDirectoryName(packagePath) ??
+            throw new InvalidDataException("Candidate must have a parent directory.");
+        UpdateCatalogVersionSnapshot snapshot = await ReadSnapshotAsync(packagePath).ConfigureAwait(false);
+        FileSystemManagedVersionRepository repository = new();
+        ManagedPackageVerificationResult result = await repository.VerifyPackageAsync(
+            sourceRoot, snapshot, CancellationToken.None).ConfigureAwait(false);
+        Console.WriteLine($"v1.2.1 verifier: version={snapshot.Version}; issue={result.Issue}; " +
+            $"verified={result.IsVerified}; managedLauncher={result.HasSupportedManagedLauncher}");
+        return result.IsVerified && result.HasSupportedManagedLauncher ? 0 : 1;
+    }
+
+    private static async Task<UpdateCatalogVersionSnapshot> ReadSnapshotAsync(string packagePath)
+    {
+        await using FileStream input = File.OpenRead(packagePath);
+        long packageSize = input.Length;
+        string packageHash = Convert.ToHexStringLower(
+            await SHA256.HashDataAsync(input).ConfigureAwait(false));
+        input.Position = 0;
+        using ZipArchive archive = new(input, ZipArchiveMode.Read, leaveOpen: true);
+        ZipArchiveEntry[] manifests = [.. archive.Entries.Where(static entry =>
+            entry.FullName.EndsWith("/RELEASE-MANIFEST.json", StringComparison.Ordinal))];
+        if (manifests is not [ZipArchiveEntry manifest] || manifest.Length is < 1 or > 1048576)
+        {
+            throw new InvalidDataException("Candidate must contain exactly one bounded release manifest.");
+        }
+
+        byte[] manifestBytes = new byte[checked((int)manifest.Length)];
+        await using Stream manifestStream = manifest.Open();
+        await manifestStream.ReadExactlyAsync(manifestBytes).ConfigureAwait(false);
+        byte[] extra = [0];
+        if (await manifestStream.ReadAsync(extra).ConfigureAwait(false) != 0)
+        {
+            throw new InvalidDataException("Candidate manifest exceeds its declared length.");
+        }
+        using JsonDocument document = JsonDocument.Parse(manifestBytes);
+        ManagedAppVersion version = ManagedAppVersion.Parse(
+            document.RootElement.GetProperty("version").GetString() ?? string.Empty);
+        if (version < ManagedAppVersion.Parse("1.3.0"))
+        {
+            throw new InvalidDataException("Expected a 1.3.0 or later candidate.");
+        }
+
+        // These observed hashes supply catalog claims for this offline consistency check.
+        // The unmodified tagged verifier still checks every archive path, byte and checksum.
+        return new UpdateCatalogVersionSnapshot(
+            version, DateTimeOffset.UnixEpoch, new UpdateCatalogPackagePath(Path.GetFileName(packagePath)),
+            packageSize, packageHash, Convert.ToHexStringLower(SHA256.HashData(manifestBytes)),
+            "Offline legacy verifier compatibility check");
+    }
+}

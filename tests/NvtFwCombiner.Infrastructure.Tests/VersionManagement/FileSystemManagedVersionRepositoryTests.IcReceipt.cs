@@ -6,31 +6,30 @@ using NvtFwCombiner.Infrastructure.VersionManagement;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
-/// <summary>Preserves the IC receipt field through the canonical strict manifest boundary.</summary>
+/// <summary>Preserves the historical closed manifest boundary after receipt custody moves.</summary>
 public sealed partial class FileSystemManagedVersionRepositoryTests
 {
-    /// <summary>The installer DTO retains the release's exact receipt identity.</summary>
+    /// <summary>Even a well-formed receipt digest is an unknown manifest member.</summary>
     [Fact]
-    public void CanonicalManifestRetainsEmbeddedIcReceiptDigest()
+    public void CanonicalManifestRejectsEmbeddedIcReceiptDigest()
     {
         string digest = new('e', 64);
         byte[] bytes = CreateReleaseManifest("1.3.0", ReceiptManifestPayloads(),
             mutateManifest: manifest => manifest["embeddedIcReceiptSha256"] = digest);
 
         bool accepted = ManagedPackageVerifier.TryReadCanonicalManifest(bytes,
-            ManagedAppVersion.Parse("1.3.0"), archivePaths: null, out ReleaseManifestDocument? parsed);
+            ManagedAppVersion.Parse("1.3.0"), archivePaths: null, out _);
 
-        Assert.True(accepted);
-        Assert.Equal(digest, Assert.IsType<ReleaseManifestDocument>(parsed).EmbeddedIcReceiptSha256);
+        Assert.False(accepted);
     }
 
-    /// <summary>Wrong digest shape is rejected by the same schema used for installation.</summary>
+    /// <summary>The closed manifest rejects receipt members regardless of their digest shape.</summary>
     [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("abc")]
     [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
-    public void MalformedEmbeddedIcReceiptDigestFailsCanonicalManifestAdmission(string? digest)
+    public void ReceiptMemberIsRejectedRegardlessOfDigestShape(string? digest)
     {
         byte[] bytes = CreateReleaseManifest("1.3.0", ReceiptManifestPayloads(),
             mutateManifest: manifest => manifest["embeddedIcReceiptSha256"] = digest);
@@ -54,7 +53,6 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             VersionManagementJsonContext.Default.ReleaseManifestDocument);
         using JsonDocument document = JsonDocument.Parse(serialized);
 
-        Assert.Null(manifest.EmbeddedIcReceiptSha256);
         Assert.False(document.RootElement.TryGetProperty("embeddedIcReceiptSha256", out _));
     }
 

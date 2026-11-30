@@ -51,18 +51,36 @@ compares the supplied build outputs, including staged embedded file bytes.
 The build target runs this comparison before embedding. `verify.py --structure-only` invokes
 this check through its structure-postcheck hook. It does not run dotnet.
 
-The package records `embeddedIcReceiptSha256` in `RELEASE-MANIFEST.json`.
+Commander decision for lane `nfc-manif` on 2026-11-30: the package records
+`embeddedIcReceiptSha256` only in the existing `.provenance.json` asset named
+by the manifest's `provenanceAsset`, using its extensible top-level object.
+The manifest, closed schema and strict reader retain the exact installed 1.2.x
+shape, with no IC receipt member. `embeddedProfileCatalogSha256` and
+`embeddedSchemaBundleSha256` remain required even after the old bundle loader
+is deleted; they are release inventory fields, not a second active IC loader.
 The packager regenerates the receipt from its exact reviewed source snapshot,
 compares independent generation and queries the actual built executable using
 `--embedded-ic-receipt-probe-v1`. The probe performs normal capture admission
 and prints one path-free JSON line before catalog or UI initialization.
-The recorded digest must match that executable. Standalone smoke repeats
-the manifest-to-executable comparison. Old package readers keep historical
-manifest compatibility; fresh version 1.3.0 and later packages require this field.
-This is backward reading compatibility, not forward acceptance by old binaries.
-An older closed-schema verifier rejects the new field. Existing immutable
-Bootstrap and Launcher upgrade compatibility remains a release gate; this lane
-does not replace installed trust anchors or authorize an upgrade workaround.
+The recorded digest must match that executable. Both persisted-provenance checks
+in the packager and standalone smoke repeat the comparison. Missing, malformed
+or mismatched digests fail fresh version 1.3.0 and later packages, without a bypass.
+`smoke-release.ps1` also checks provenance identity and its full subject inventory.
+The existing published outer checksums cover the provenance file's own hash;
+the in-package checksums continue to cover payload files and the manifest.
+Managed verifiers consume the ZIP manifest, not the external provenance asset.
+Existing provenance consumers read known identity/subject members and accept the
+additional digest; no closed provenance DTO or schema is introduced.
+
+Inspection of v1.2.0, v1.2.1 and v1.3.0-g.0 found no receipt field in their
+packager, schema or reader; no package with it is known published and no reader
+compatibility is retained for it. On 2026-11-30 the v1.2.2 GitHub tag query and
+v1.3.0-g.0 release-by-tag query returned 404. Frozen, SHA-256-pinned schemas from
+v1.2.0 and v1.2.1 validate the actual packager's schema 1.1 and 1.2 generation;
+unknown-member and missing-retained-digest negatives protect this boundary.
+The host must also run `scripts/test-legacy-package-verifier.ps1` against the
+actual 1.3.0 candidate. Existing immutable Bootstrap and Launcher upgrade,
+license and real-package checks remain release gates. No trust anchor changes.
 
 ## Migration and retained gates
 
@@ -100,7 +118,8 @@ prove byte parity or turn unknown integrity into none.
 - `profile-bundle-v1.md`, "Hash and trust model", "Build-bound built-in
   admission" and "Packaging boundary", and the trust-index contract's authority,
   registration, materialization and lifetime sections retire only with old callers.
-- `release-manifest-v1.md` gains the receipt digest and executable comparison.
+- `release-manifest-v1.md` retains its installed-compatible shape and names
+  provenance as the receipt digest owner with the executable comparison.
 - ADR 0059 is already superseded by ADR 0080. This ADR neither revives its
   checkpoint nor replaces current approval rules.
 

@@ -860,7 +860,7 @@ internal sealed partial class SettingsViewModel
         var installed =
             snapshot.Inventory.Versions.ToDictionary(version => version.Version);
         ManagedAppVersion[] versions = [.. catalog.Keys.Concat(installed.Keys).Distinct().OrderDescending()];
-        ReplaceRows(VersionRows, versions.Select(version =>
+        VersionRows.ReplaceRows(versions.Select(version =>
         {
             _ = catalog.TryGetValue(version, out UpdateCatalogVersionSnapshot? available);
             _ = installed.TryGetValue(version, out InstalledVersionSnapshot? local);
