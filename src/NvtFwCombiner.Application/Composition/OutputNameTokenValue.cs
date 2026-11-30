@@ -28,14 +28,15 @@ internal sealed record OutputNameTokenValue(
             "ic", numberOnly ? canonicalIcId[2..] : canonicalIcId, null, null, "compiled-profile");
     }
 
-    internal static OutputNameTokenValue ForDate(DateTimeOffset resolvedAtUtc)
+    // Both the legacy RunDateUtc declaration and run-date-local use this one calendar renderer.
+    internal static OutputNameTokenValue ForDate(DateTimeOffset localRunTime)
     {
         return new OutputNameTokenValue(
             "date",
-            resolvedAtUtc.UtcDateTime.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
+            localRunTime.DateTime.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
             null,
             null,
-            "utc-clock");
+            "run-date-local");
     }
 
     internal string TokenId => BankId is null ? FieldId : $"{FieldId}-{BankId}";

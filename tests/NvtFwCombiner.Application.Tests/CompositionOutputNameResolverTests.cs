@@ -41,7 +41,7 @@ public sealed partial class CompositionOutputNameResolverTests
         Assert.Equal("NT51929_FlashCode_D8205T8004_20260728.bin", resolved.FileName);
     }
 
-    /// <summary>Normal FlashCode uses only canonical DPCMI/FirmwareConfig facts and the UTC run date.</summary>
+    /// <summary>Normal FlashCode uses only canonical DPCMI/FirmwareConfig facts and the run date.</summary>
     [Fact]
     public void NormalFlashCodeUsesAcceptedCanonicalFacts()
     {

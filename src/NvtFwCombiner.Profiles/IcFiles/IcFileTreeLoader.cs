@@ -138,13 +138,16 @@ internal static partial class IcFileTreeLoader
         IcTopology? topology = Optional(document, "topology") is { } node
             ? new IcTopology(Text(node, "kind"), Integer(Required(node, "min-count")),
                 Optional(node, "max-count") is { } max ? Integer(max) : null) : null;
-        return new IcFacts(path, Strings(document, "ic"), [.. Items(document, "sizes").Select(Hex)], topology,
-            Items(document, "layouts").Select(layout => BindLayout(ExpandLayout(layout, documents), definitions))
-                .ToImmutableDictionary(static layout => layout.Id, StringComparer.Ordinal),
-            Items(document, "rules").Select(IcRuleBinder.Binding).ToImmutableDictionary(static binding => binding.Id, StringComparer.Ordinal))
-        {
-            MetadataViews = ReadMetadataViews(document),
-        };
+        return topology is { MaximumCount: { } maximum } && topology.MinimumCount > maximum
+            ? throw Error(Required(document, "topology"), IcFileErrorCode.InvalidField, "topology")
+            : new IcFacts(path, Strings(document, "ic"), topology,
+                Items(document, "layouts").Select(layout => BindLayout(ExpandLayout(layout, documents), definitions))
+                    .ToImmutableDictionary(static layout => layout.Id, StringComparer.Ordinal),
+                Items(document, "rules").Select(IcRuleBinder.Binding).ToImmutableDictionary(static binding => binding.Id, StringComparer.Ordinal))
+            {
+                Sizes = [.. Items(document, "sizes").Select(Hex)],
+                MetadataViews = ReadMetadataViews(document),
+            };
     }
 
     private static YamlMapping ExpandLayout(YamlNode node, ImmutableDictionary<string, YamlMapping> documents)

@@ -1,4 +1,3 @@
-using System.Numerics;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -19,7 +18,7 @@ internal static partial class V2CompositionPlanCompiler
         IReadOnlySet<string>? activeSlotIds = null,
         SourceEnvelopeSeed? sourceEnvelopeSeed = null)
     {
-        var operations = new List<CompositionOperation>();
+        List<CompositionOperation> operations = [];
         string? replaceReferenceSourceSpaceId = profile.CompositionKind == CompositionKind.Replace
             ? ResolveCloneReferenceSourceSpaceId(profile)
             : null;
@@ -122,29 +121,16 @@ internal static partial class V2CompositionPlanCompiler
             for (int index = 0; index < operations.Count; index++)
             {
                 CompositionOperation operation = operations[index];
-                if (operation.Kind != CompositionOperationKind.CopyRange ||
-                    operation.OverlapPolicy != OverlapPolicy.ReplaceExisting ||
-                    operations.Any(prior => prior.Sequence < operation.Sequence &&
-                        StringComparer.Ordinal.Equals(prior.TargetSpaceId, operation.TargetSpaceId) &&
-                        prior.DeclaredWriteRanges.Any(range => range.Overlaps(operation.TargetRange))) ||
-                    !HasOmittedCoveringSeed(profile, family, resolvedMap, views, regionAccess,
-                        activeSlotIds, activeOperationIds, operation))
-                {
-                    continue;
-                }
-
-                operations[index] = CompositionOperation.CopyRange(
-                    operation.OperationId, operation.Sequence,
-                    operation.SourceSpaceId!, operation.SourceRange!.Value,
-                    operation.TargetSpaceId, operation.TargetRange,
-                    OverlapPolicy.Reject, operation.Reason, operation.Provenance);
+                operations[index] = OmittedCoveringSeed.LowerFirstWrite(operation, operations,
+                    ResolveOmittedCoveringSeeds(profile, family, resolvedMap, views, regionAccess,
+                        activeSlotIds, activeOperationIds, operation));
             }
         }
 
         return [.. operations];
     }
 
-    private static bool HasOmittedCoveringSeed(
+    private static IEnumerable<OmittedCoveringSeed> ResolveOmittedCoveringSeeds(
         CompositionProfileDefinition profile,
         FirmwareFamilyResolutionDefinition family,
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap,
@@ -164,10 +150,7 @@ internal static partial class V2CompositionPlanCompiler
             CompositionProfileView target = profile.Views.Single(view => view.ViewId == seed.TargetViewId);
             if (source.Selector is not MapRegionViewSelector sourceRegion ||
                 target.Selector is not MapRegionViewSelector targetRegion ||
-                !StringComparer.Ordinal.Equals(sourceRegion.RegionId, targetRegion.RegionId) ||
-                !views.TryGetValue(target.ViewId, out ResolvedView? resolvedTarget) ||
-                !StringComparer.Ordinal.Equals(resolvedTarget.SpaceId, operation.TargetSpaceId) ||
-                !resolvedTarget.Range.Contains(operation.TargetRange))
+                !views.TryGetValue(target.ViewId, out ResolvedView? resolvedTarget))
             {
                 continue;
             }
@@ -176,27 +159,25 @@ internal static partial class V2CompositionPlanCompiler
                 .SingleOrDefault(space => space.SpaceId == source.SpaceId);
             if (input is null || activeSlotIds.Contains(input.SlotId)) { continue; }
             CompositionInputSlotDefinition slot = profile.InputSlots.Single(candidate => candidate.SlotId == input.SlotId);
-            if (slot.Required || slot.Cardinality != CompiledInputSlotCardinality.ZeroOrOne ||
-                !profile.InputSelectionGroups.Any(group => group.MemberSlotIds.Contains(input.SlotId, StringComparer.Ordinal)))
-            {
-                continue;
-            }
-
-            var proofIssues = new List<CompositionIssue>();
+            bool omittableSingleton = !slot.Required && slot.Cardinality == CompiledInputSlotCardinality.ZeroOrOne &&
+                profile.InputSelectionGroups.Any(group => group.MemberSlotIds.Contains(input.SlotId, StringComparer.Ordinal));
+            if (!omittableSingleton) { continue; }
+            List<CompositionIssue> proofIssues = [];
             if (TryResolveInputSpaceLength(profile, family, input, slot, resolvedMap, proofIssues, out long length) &&
                 TryResolveViewRange(source, resolvedMap,
                     CreateInputAddressSpace(input.SpaceId, length, slot, resolvedMap.CapacityBytes,
                         profile.CompositionKind, isCloneSource: false),
-                    out ByteRange sourceRange, out _) &&
-                sourceRange == resolvedTarget.Range &&
-                TryAuthorizeTargetWrite(seed.OperationId, target.ViewId, resolvedTarget, regionAccess, proofIssues) &&
-                proofIssues.Count == 0)
+                    out ByteRange sourceRange, out _))
             {
-                return true;
+                yield return new OmittedCoveringSeed(seed.Kind, seed.OverlapPolicy,
+                    seed.Sequence < operation.Sequence, omittableSingleton,
+                    !activeSlotIds.Contains(input.SlotId) && !activeOperationIds.Contains(seed.OperationId),
+                    StringComparer.Ordinal.Equals(sourceRegion.RegionId, targetRegion.RegionId),
+                    resolvedTarget.SpaceId, sourceRange, resolvedTarget.Range,
+                    TryAuthorizeTargetWrite(seed.OperationId, target.ViewId, resolvedTarget, regionAccess, proofIssues) &&
+                        proofIssues.Count == 0);
             }
         }
-
-        return false;
     }
 
     private static bool IsAdmittedOperation(
@@ -242,7 +223,7 @@ internal static partial class V2CompositionPlanCompiler
         IReadOnlyList<CompositionOperation> operations,
         List<CompositionIssue> issues)
     {
-        var priorWrites = new List<CompositionOperation>();
+        List<CompositionOperation> priorWrites = [];
         foreach (CompositionOperation operation in operations.OrderBy(static operation => operation.Sequence).ThenBy(static operation => operation.OperationId, StringComparer.Ordinal))
         {
             string? error = operation.GetProfileOverlapError(priorWrites);
@@ -333,244 +314,6 @@ internal static partial class V2CompositionPlanCompiler
                 operation.Reason));
     }
 
-    private static void LowerFillOperation(
-        CompositionOperationDefinition operation,
-        int sequence,
-        IReadOnlyDictionary<string, ResolvedView> views,
-        LoweredRegionAccess regionAccess,
-        List<CompositionOperation> operations,
-        List<CompositionIssue> issues)
-    {
-        ResolvedView target = views[operation.TargetViewId];
-        if (!TryAuthorizeTargetWrite(operation.OperationId, operation.TargetViewId, target, regionAccess, issues))
-        {
-            return;
-        }
-
-        operations.Add(CompositionOperation.FillRange(
-            operation.OperationId,
-            sequence,
-            target.SpaceId,
-            target.Range,
-            operation.FillByte,
-            OverlapPolicy.Reject,
-            operation.Reason));
-    }
-
-    private static void LowerPatchOperation(
-        CompositionOperationDefinition operation,
-        int sequence,
-        IReadOnlyDictionary<string, ResolvedView> views,
-        LoweredRegionAccess regionAccess,
-        List<CompositionOperation> operations,
-        List<CompositionIssue> issues)
-    {
-        ResolvedView target = views[operation.TargetViewId];
-
-        if (operation.PatchBytes.Length != target.Range.Length)
-        {
-            AddOperationLengthMismatch(operation.OperationId, "patch bytes and target view have different lengths", issues);
-            return;
-        }
-
-        if (!TryAuthorizeTargetWrite(operation.OperationId, operation.TargetViewId, target, regionAccess, issues))
-        {
-            return;
-        }
-
-        operations.Add(CompositionOperation.PatchScalar(
-            operation.OperationId,
-            sequence,
-            target.SpaceId,
-            target.Range,
-            operation.PatchBytes.Bytes.ToArray(),
-            OverlapPolicy.Reject,
-            operation.Reason));
-    }
-
-    private static void LowerTransformOperation(
-        CompositionOperationDefinition operation,
-        int sequence,
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap,
-        IReadOnlyDictionary<string, ResolvedView> views,
-        LoweredRegionAccess regionAccess,
-        List<CompositionOperation> operations,
-        List<CompositionIssue> issues)
-    {
-        ResolvedView source = views[operation.SourceViewId];
-        ResolvedView target = views[operation.TargetViewId];
-
-        if (source.Range.Length != target.Range.Length)
-        {
-            AddOperationLengthMismatch(operation.OperationId, "scalar source and target views have different lengths", issues);
-            return;
-        }
-
-        if (!TryCreateScalarTransform(
-                operation,
-                resolvedMap,
-                out ScalarTransform? transform,
-                out string? transformError) ||
-            transform is null)
-        {
-            issues.Add(new CompositionIssue(
-                InvalidScalarTransform,
-                $"Operation '{operation.OperationId}' scalar transform is invalid: {transformError}",
-                operation.OperationId));
-            return;
-        }
-
-        if (source.Range.Length != transform.WidthBytes)
-        {
-            issues.Add(new CompositionIssue(
-                ScalarWidthMismatch,
-                $"Operation '{operation.OperationId}' scalar width does not match its source and target views.",
-                operation.OperationId));
-            return;
-        }
-
-        if (!TryAuthorizeTargetWrite(operation.OperationId, operation.TargetViewId, target, regionAccess, issues))
-        {
-            return;
-        }
-
-        operations.Add(CompositionOperation.TransformScalar(
-            operation.OperationId,
-            sequence,
-            source.SpaceId,
-            source.Range,
-            target.SpaceId,
-            target.Range,
-            transform,
-            OverlapPolicy.Reject,
-            operation.Reason));
-    }
-
-    private static void LowerProcessorOperation(
-        CompositionProfileDefinition profile,
-        CompositionOperationDefinition operation,
-        int sequence,
-        IReadOnlyDictionary<string, AddressSpace> spaces,
-        IReadOnlyDictionary<string, ResolvedView> views,
-        LoweredRegionAccess regionAccess,
-        List<CompositionOperation> operations,
-        List<CompositionIssue> issues,
-        bool useProcessorWriteAuthority)
-    {
-        CompositionProfileProcessorStage stage = profile.ProcessorStages.Single(candidate =>
-            StringComparer.Ordinal.Equals(candidate.ProcessorStageId, operation.ProcessorStageId));
-        if (stage is not LegacyCombinerProfileProcessorStage legacy)
-        {
-            AddUnsupported(
-                issues,
-                $"processor stage '{operation.ProcessorStageId}' is not an approved legacy-combiner transform",
-                operation.OperationId);
-            return;
-        }
-
-        AddressSpace targetSpace = spaces[legacy.TargetSpaceId];
-        ByteRange targetRange = legacy.TargetViewId is null
-            ? new ByteRange(0, targetSpace.Length)
-            : views[legacy.TargetViewId].Range;
-        if (targetRange.Start != 0)
-        {
-            AddUnsupported(
-                issues,
-                $"processor stage '{operation.ProcessorStageId}' target view must be a zero-based image prefix",
-                operation.OperationId);
-            return;
-        }
-        foreach (string writeViewId in legacy.AllowedWriteViewIds)
-        {
-            bool authorized = useProcessorWriteAuthority
-                ? TryAuthorizeProcessorWrite(
-                    operation.OperationId,
-                    writeViewId,
-                    views[writeViewId],
-                    regionAccess,
-                    issues)
-                : TryAuthorizeTargetWrite(
-                    operation.OperationId,
-                    writeViewId,
-                    views[writeViewId],
-                    regionAccess,
-                    issues);
-            if (!authorized)
-            {
-                return;
-            }
-        }
-
-        var stagedSources = new List<ExternalProcessorStagedSourceBinding>();
-        foreach (CompositionProfileStagedSourceBinding binding in legacy.StagedSourceBindings)
-        {
-            ResolvedView source = views[binding.SourceViewId];
-            ResolvedView target = views[binding.TargetViewId];
-            if (target.IsSourceOnly)
-            {
-                AddUnsupported(
-                    issues,
-                    $"processor stage '{operation.ProcessorStageId}' staged target " +
-                    $"'{binding.TargetViewId}' cannot use a source-only selector",
-                    operation.OperationId);
-                return;
-            }
-
-            if (spaces[source.SpaceId].Mutability != AddressSpaceMutability.Immutable)
-            {
-                AddUnsupported(
-                    issues,
-                    $"processor stage '{operation.ProcessorStageId}' staged source '{binding.SourceViewId}' must be immutable",
-                    operation.OperationId);
-                return;
-            }
-
-            if (source.Range.Length != target.Range.Length)
-            {
-                AddOperationLengthMismatch(
-                    operation.OperationId,
-                    $"processor staged source '{binding.SourceViewId}' and target '{binding.TargetViewId}' have different lengths",
-                    issues);
-                return;
-            }
-
-            if (IsTruncatedCtrlRamInputSource(profile, source.SpaceId) &&
-                !IsTpCtrlRamTarget(target))
-            {
-                AddUnsupported(
-                    issues,
-                    $"processor staged source '{binding.SourceViewId}' with CtrlRAM truncation must target a TP-owned CtrlRAM region",
-                    operation.OperationId);
-                return;
-            }
-
-            stagedSources.Add(new ExternalProcessorStagedSourceBinding(source.SpaceId, source.Range, target.Range));
-        }
-
-        ExternalProcessorStagedArtifactBinding[] stagedArtifacts = [.. legacy.StagedArtifactBindings.Select(binding =>
-        {
-            ResolvedView source = views[binding.SourceViewId];
-            return new ExternalProcessorStagedArtifactBinding(binding.ArtifactId, source.SpaceId, source.Range);
-        })];
-        ByteRange[] allowedReadRanges = [.. legacy.AllowedReadViewIds.Select(viewId => views[viewId].Range)];
-        ByteRange[] allowedWriteRanges = [.. legacy.AllowedWriteViewIds.Select(viewId => views[viewId].Range)];
-        var invocation = new ExternalProcessorInvocation(
-            legacy.InvocationProfileId,
-            legacy.ToolBindingId,
-            allowedReadRanges,
-            allowedWriteRanges,
-            stagedSources,
-            stagedArtifactBindings: stagedArtifacts);
-        operations.Add(CompositionOperation.RunExternalProcessor(
-            operation.OperationId,
-            sequence,
-            targetSpace.AddressSpaceId,
-            targetRange,
-            invocation,
-            operation.OverlapPolicy,
-            operation.Reason));
-    }
-
     private static bool IsTruncatedCtrlRamInputSource(
         CompositionProfileDefinition profile,
         string addressSpaceId)
@@ -606,102 +349,6 @@ internal static partial class V2CompositionPlanCompiler
 
         sequence = (int)operation.Sequence;
         return true;
-    }
-
-    private static bool TryCreateScalarTransform(
-        CompositionOperationDefinition operation,
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap,
-        out ScalarTransform? transform,
-        out string? error)
-    {
-        if (!TryResolveTransformAddend(
-                operation,
-                resolvedMap,
-                out BigInteger addend,
-                out ScalarTransformAddendSource? addendSource,
-                out error) ||
-            addendSource is null)
-        {
-            transform = null;
-            return false;
-        }
-
-        try
-        {
-            transform = new ScalarTransform(
-                operation.TransformWidth,
-                operation.TransformByteOrder,
-                addend,
-                operation.ExpectedBefore,
-                ScalarTransformOverflowPolicy.Reject,
-                addendSource);
-            error = null;
-            return true;
-        }
-        catch (ArgumentException exception)
-        {
-            transform = null;
-            error = exception.Message;
-            return false;
-        }
-    }
-
-    private static bool TryResolveTransformAddend(
-        CompositionOperationDefinition operation,
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap,
-        out BigInteger addend,
-        out ScalarTransformAddendSource? addendSource,
-        out string? error)
-    {
-        switch (operation.AddendSource.Kind)
-        {
-            case ScalarTransformAddendSourceKind.Fixed:
-                addend = operation.Addend;
-                addendSource = operation.AddendSource;
-                error = null;
-                return true;
-            case ScalarTransformAddendSourceKind.RegionInstanceDelta:
-                if (!TryResolveRegionInstance(
-                        resolvedMap,
-                        operation.AddendSource.SourceRegionInstanceId!,
-                        out FirmwareRegionInstance? source,
-                        out error) ||
-                    source is null)
-                {
-                    addend = default;
-                    addendSource = null;
-                    return false;
-                }
-
-                if (!TryResolveRegionInstance(
-                        resolvedMap,
-                        operation.AddendSource.TargetRegionInstanceId!,
-                        out FirmwareRegionInstance? target,
-                        out error) ||
-                    target is null)
-                {
-                    addend = default;
-                    addendSource = null;
-                    return false;
-                }
-
-                if (!ReferenceEquals(source.Template, target.Template))
-                {
-                    addend = default;
-                    addendSource = null;
-                    error = $"region instances '{operation.AddendSource.SourceRegionInstanceId}' and " +
-                        $"'{operation.AddendSource.TargetRegionInstanceId}' do not reference the same canonical template";
-                    return false;
-                }
-
-                addend = new BigInteger(target.BaseOffset) - new BigInteger(source.BaseOffset);
-                addendSource = operation.AddendSource;
-                error = null;
-                return true;
-            default:
-                throw new InvalidOperationException(
-                    "Validated V2 lowering encountered an unknown transform addend source.");
-        }
     }
 
     private static void AddOperationLengthMismatch(string operationId, string detail, List<CompositionIssue> issues)

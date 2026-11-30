@@ -6,7 +6,7 @@ namespace NvtFwCombiner.Infrastructure.Files;
 /// Atomic Saved Rule document storage constrained to configured editable and
 /// immutable Catalog roots.
 /// </summary>
-public sealed class SavedRuleDocumentStorage : ISavedRuleDocumentStorage
+public sealed partial class SavedRuleDocumentStorage : ISavedRuleDocumentStorage
 {
     private static readonly StringComparer DocumentIdComparer =
         OperatingSystem.IsWindows()

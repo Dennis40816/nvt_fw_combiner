@@ -119,8 +119,8 @@ internal static partial class IcRuleCompiler
         ByteRange[] fields = [.. rebases.Where(static item => !item.Declaration.Restore).Select(static item => item.LocalRange)];
         if (restores is not [ByteRange diffField] || fields.Length != 2 ||
             !local.Layout.Regions.TryGetValue("flash-image", out IcRegion? flash) ||
-            !local.Layout.Regions.TryGetValue("fw-config-source", out IcRegion? source) || source.Range != new ByteRange(0x22200, 0x780) ||
-            !local.Layout.Regions.TryGetValue("fw-config-backup", out IcRegion? backup) || backup.Range != new ByteRange(0x36000, 0x780) ||
+            !local.Layout.Regions.TryGetValue("fw-config-source", out IcRegion? source) || source.Range != new ByteRange(V2BankReferenceAdmission.PartialFirmwareConfigStart, V2BankReferenceAdmission.PartialFirmwareConfigLength) ||
+            !local.Layout.Regions.TryGetValue("fw-config-backup", out IcRegion? backup) || backup.Range != new ByteRange(0x36000, V2BankReferenceAdmission.PartialFirmwareConfigLength) ||
             flash.Range.Start != 0 || flash.Range.EndExclusive > capacity)
         {
             throw BankError(selection, IcFileErrorCode.UnsupportedPlan, "partial bank-local native contract");
@@ -235,8 +235,9 @@ internal static partial class IcRuleCompiler
         return addressRange;
     }
 
-    private static CompositionPlan AssembleRuleBankReplace(IcRuleCatalog catalog, IcRuleSelection selection,
-        IcBankReplaceCompileRequest request, List<BankReferencePlanBinding> banks, Dictionary<string, IcRegion> views)
+    private static CompositionPlan AssembleRuleBankReplace(IcRuleSelection selection,
+        IcBankReplaceCompileRequest request, List<BankReferencePlanBinding> banks, Dictionary<string, IcRegion> views,
+        IcExternalInvocation? admittedFinalizer)
     {
         long capacity = banks[0].Reference.LengthBytes;
         long delta = views["b-bank"].Range.Start;
@@ -257,23 +258,24 @@ internal static partial class IcRuleCompiler
             throw BankError(selection, IcFileErrorCode.InvalidField, "partial DIFF restore");
         }
 
+        IcExternalInvocation declaration = admittedFinalizer
+            ?? throw BankError(selection, IcFileErrorCode.MissingFact, "declared typed AB finalizer");
+        string finalize = declaration.Id;
+        IcAddressedRange stage = IcRuleRanges.Resolve(selection.Layout, declaration.Stage);
+
         if (!banks.Any(static bank => bank.BankInstanceId == "b-bank"))
         {
             // The shared assembly never appends a finalizer for A-only. No command is synthesized.
             return V2BankReferenceStages.AssembleBankReferencePlan(request.Reference, banks, capacity, delta, []);
         }
 
-        IcBankProcessing b = selection.Layout.BankProcessing.First(static item => item.Bank == "b-bank");
-        if (b.Finalize is not { } finalize || !catalog.Invocations.TryGetValue(finalize, out IcInvocation? invocation) ||
-            invocation is not IcExternalInvocation declaration || !request.BaseRequest.Processors.TryGetValue(finalize, out IcResolvedProcessor? processor))
+        if (!request.BaseRequest.Processors.TryGetValue(finalize, out IcResolvedProcessor? processor))
         {
             throw BankError(selection, IcFileErrorCode.MissingFact, "resolved typed AB finalizer");
         }
 
         AdmitResolvedProcessor(selection, declaration, processor);
         AdmitRuleBankFinalizer(selection, declaration);
-
-        IcAddressedRange stage = IcRuleRanges.Resolve(selection.Layout, declaration.Stage);
         ExternalProcessorInvocation resolved = new(processor.ProcessorId, processor.ToolBindingId,
             declaration.MayRead.Select(endpoint => IcRuleRanges.Resolve(selection.Layout, endpoint).Range),
             declaration.MayWrite.Select(endpoint => IcRuleRanges.Resolve(selection.Layout, endpoint).Range),

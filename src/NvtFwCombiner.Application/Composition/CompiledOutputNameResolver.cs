@@ -12,7 +12,8 @@ internal static partial class CompiledOutputNameResolver
         IReadOnlyDictionary<string, byte[]> inputBytes,
         IReadOnlyList<InputArtifactSummary> inputSummaries,
         DateTimeOffset startedAtUtc,
-        CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null)
+        CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null,
+        DateTimeOffset? runDateLocal = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         CompiledOutputNamingRequirement output =
@@ -26,7 +27,8 @@ internal static partial class CompiledOutputNameResolver
                     request,
                     inputBytes,
                     inputSummaries,
-                    startedAtUtc),
+                    startedAtUtc,
+                    runDateLocal ?? startedAtUtc),
             CompiledOutputNameRendererKind.NormalFlashCodeV1 or
                 CompiledOutputNameRendererKind.TpFirmwareV1 =>
                     ResolveNormal(
@@ -39,7 +41,8 @@ internal static partial class CompiledOutputNameResolver
                         startedAtUtc,
                         request.OutputNamingAdmission,
                         ctrlRamVersionEdit,
-                        UnverifiedCandidateOutputName.Applies(request.CompiledComposition)),
+                        UnverifiedCandidateOutputName.Applies(request.CompiledComposition),
+                        runDateLocal),
             CompiledOutputNameRendererKind.DeferredTokenTemplate =>
                 throw new InvalidOperationException(
                     "A deferred output-name template cannot execute."),
@@ -60,7 +63,7 @@ internal static partial class CompiledOutputNameResolver
         DateTimeOffset startedAtUtc,
         OutputNamingAdmissionIdentity? admission = null,
         CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null,
-        bool markUnverified = false)
+        bool markUnverified = false, DateTimeOffset? runDateLocal = null)
     {
         ArgumentNullException.ThrowIfNull(output);
         ArgumentException.ThrowIfNullOrWhiteSpace(requestedFileName);
@@ -129,7 +132,7 @@ internal static partial class CompiledOutputNameResolver
                 causes,
                 ctrlRamVersionEdit);
         tokenValues.Add(tpVersion);
-        tokenValues.Add(OutputNameTokenValue.ForDate(startedAtUtc));
+        tokenValues.Add(OutputNameTokenValue.ForDate(runDateLocal ?? startedAtUtc));
         string automaticFileName = ResolveTemplate(output.FileNameTemplate, tokenValues);
         List<OutputNamingTokenSummary> tokens = [.. tokenValues.Select(static token => token.Summary)];
         if (markUnverified)
@@ -178,8 +181,8 @@ internal static partial class CompiledOutputNameResolver
             automaticFileName,
             actualFileName,
             isExplicitOverride,
-            "utc",
-            startedAtUtc,
+            "run-date-local",
+            startedAtUtc.ToUniversalTime(),
             tokens,
             admission is null
                 ? null

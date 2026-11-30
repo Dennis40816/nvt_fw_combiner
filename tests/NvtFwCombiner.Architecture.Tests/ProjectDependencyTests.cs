@@ -135,6 +135,7 @@ public sealed class ProjectDependencyTests
                 "NvtFwCombiner.Bootstrap.Tests",
                 "NvtFwCombiner.CatalogProbe",
                 "NvtFwCombiner.Infrastructure",
+                "NvtFwCombiner.Infrastructure.Tests",
                 "NvtFwCombiner.ProfileContract.Tests",
             ],
             FriendAssemblies("NvtFwCombiner.Profiles"));

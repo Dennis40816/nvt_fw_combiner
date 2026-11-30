@@ -94,7 +94,7 @@ internal static class IcOverrideTestData
         schema-version: 1
         rule: "merge"
         ic-refs: ["A", "B", "C"]
-        naming: [{"id":"output","template":"{ic}.bin","locked":true,"tokens":[]}]
+        naming: [{"id":"output","template":"{ic}.bin","locked":true,"tokens":[{"id":"ic","fact":"compiled-ic","formatter":"lowercase","missing":"reject"}],"rule-id":null,"artifact-type":"unspecified","invalid-characters":"reject"}]
         plans:
           -
             id: "merge"
@@ -124,7 +124,7 @@ internal static class IcOverrideTestData
     }
 
     // The restricted reader has no flow mappings, so each JSON value with one is written as block YAML.
-    private static string Block(string text)
+    internal static string Block(string text)
     {
         List<string> lines = [];
         foreach (string line in text.Split('\n').Select(static line => line.TrimEnd('\r')))

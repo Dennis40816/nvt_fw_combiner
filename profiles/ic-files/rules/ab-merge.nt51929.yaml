@@ -7,8 +7,41 @@ naming:
   -
     template: "NT{ic}_FlashCode_A_{dp-a}{tp-a}_B_{dp-b}{tp-b}_{date}.bin"
     locked: false
-    tokens: []
+    tokens:
+      -
+        id: "date"
+        fact: "run-date-local"
+        source-kind: "unspecified"
+        missing: "reject"
+      -
+        id: "dp-a"
+        fact: "unspecified"
+        missing:
+          text: "Dxxxx"
+      -
+        id: "dp-b"
+        fact: "unspecified"
+        missing:
+          text: "Dxxxx"
+      -
+        id: "ic"
+        fact: "compiled-ic"
+        source-kind: "unspecified"
+        missing: "reject"
+      -
+        id: "tp-a"
+        fact: "unspecified"
+        missing:
+          text: "Txxxx"
+      -
+        id: "tp-b"
+        fact: "unspecified"
+        missing:
+          text: "Txxxx"
     id: "nt51919-ab-merge-alias"
+    rule-id: null
+    artifact-type: "unspecified"
+    invalid-characters: "reject"
 plans:
   -
     id: "ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1"

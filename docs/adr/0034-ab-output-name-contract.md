@@ -76,7 +76,7 @@ with these closed tokens:
 | `tp-a` | `T` + uppercase two-digit hexadecimal firmware version byte + uppercase two-digit hexadecimal firmware sub-version byte. Example `0x80`, `0x04` becomes `T8004`. | TPA accepted execution snapshot through the canonical terminal-relative NVT FWConfig reader. |
 | `dp-b` | Same encoding as `dp-a`. | DP_AB accepted execution snapshot bank 2, `[0x40000, 0x80000)`, through the same approved CMI reader. |
 | `tp-b` | Same encoding as `tp-a`. | TPB accepted execution snapshot through the canonical terminal-relative NVT FWConfig reader. |
-| `date` | UTC calendar date in invariant `yyyyMMdd` form. | The injected Application `ISystemClock.UtcNow`; the value is captured once for one run. |
+| `date` | Runtime computer local calendar date in invariant `yyyyMMdd` form. | One injected `ISystemClock.UtcNow` instant, converted through `ISystemClock.ToLocalTime` without another clock read. |
 
 For example, the values in the owner-provided illustration render as:
 
@@ -122,12 +122,14 @@ artifact.
 
 ### Date/time-zone and Preview-to-Build behavior
 
-`date` is UTC, not the host-local calendar, so tests and reports do not depend
-on a workstation time-zone setting. `startedAtUtc` is the single run time
-authority; the renderer uses its UTC date for every automatic token in that
-run. Under WS-FLOW F5, Build validates and renders its own accepted request.
-A Build after a UTC date boundary may use a different automatic filename from
-an earlier Preview, and its report records the effective name and provenance.
+The 2026-11-30 amendment below supersedes the UTC calendar statements here and
+in ADR 0036 and ADR 0050; their remaining naming and collision contracts are unchanged.
+`startedAtUtc` remains the single captured instant. The clock port converts it
+to the runtime computer's local calendar once; Standard Merge, AB Merge,
+TP-firmware and General date tokens reuse that value. The bundle folder uses
+the accepted naming token without re-reading time or reconstructing a UTC date.
+A run crossing local midnight keeps one date. Build validates its own accepted
+request; an explicitly prepared bundle retains its accepted name and date.
 
 ### Report provenance
 
@@ -140,7 +142,7 @@ The run report gains a typed output-naming provenance object.  It contains:
   identity for each token;
 - the source address space and accepted execution snapshot identity already
   represented by the input report entries; and
-- `resolvedAtUtc`/`dateSource: utc` plus the profile compilation fingerprint.
+- `resolvedAtUtc` (UTC)/`dateSource: run-date-local` plus the profile compilation fingerprint.
 
 It contains no local input path and no UI presentation string.  The report
 therefore lets review automation correlate a proposed or committed name with
@@ -184,7 +186,7 @@ static behavior, and `replace-underscore` remains non-executable.
 | Source authority | Changing UI/presentation text or input filenames cannot change the result; changing an accepted DP bank or TP snapshot value changes only its matching token. |
 | Snapshot boundary | DP1 and DP2 use their independent half-open banks; TP terminal metadata and DP CMI metadata in ignored trailing tails are not consumed. |
 | Unknowns | Each unavailable/invalid DP or TP value yields the exact `Dxxxx`/`Txxxx` placeholder and a non-blocking, reportable diagnostic; short inputs remain build-blocking before output. |
-| Time | A fake UTC clock proves invariant `yyyyMMdd`; Build after a UTC date boundary validates and reports its own effective name. |
+| Time | Injected clocks and zones prove invariant `yyyyMMdd`, both sides of local midnight, daylight transitions, one captured run date, and matching file/bundle dates. |
 | Override/collision | Automatic name commits by default, an explicit literal override wins when allowed, no-overwrite collision fails atomically, and `--overwrite` is the only clobber path. |
 | Report/review | Each run reports its resolved tokens/provenance, binds the compilation fingerprint and input snapshot summaries, and exposes no local path. |
 | Regression | Existing token-free V2 profiles, AB byte placement/relocation, source immutability, and current NT51919/NT51929/NT51932 admission remain unchanged. |
@@ -202,15 +204,43 @@ static behavior, and `replace-underscore` remains non-executable.
   AB policy that version metadata is informational and non-selecting.
 - **Add collision suffixes automatically:** produces an unreviewed name that
   no longer identifies the requested artifact set.
-- **Use the host-local date:** makes the same UTC run produce different output
-  names on differently configured workstations.
+- **Use the host-local date (originally rejected):** accepted by the amendment
+  below; different workstation calendars intentionally produce different names.
 
 ## Approval and activation gates
 
 The product/firmware owner accepted the compiler/Application/port boundary,
 CMI-bank and terminal-relative TP sources, unknown-placeholder behavior, and
-UTC calendar decision on 2026-07-23.  Architecture review remains required for
+UTC calendar decision on 2026-07-23 (calendar policy superseded below).  Architecture review remains required for
 the original compiler/Application/report change, and the normal
 profile, narrow behavior, regression, Polytail, CI, and Codex-review gates
 remain required before integration.  No approval here promotes NT51950 or
 NT51951, changes AB bytes, or waives any later release gate.
+
+## Local calendar amendment — 2026-11-30
+
+Owner decisions:
+
+- 2026-11-27 14:34: 「應該都用台灣本地時間就好了吧」 (initial local-time decision).
+- 2026-11-30 08:56: 「是全部都用台灣時間」 (all date-bearing names and footers).
+- 2026-11-30 08:57: 「更正是本地時間」 (correction: the runtime computer's local time).
+
+No offset or named zone is fixed in product policy. Infrastructure alone reads
+`TimeZoneInfo.Local`; Application receives the conversion through the existing
+clock port. RuleRun captures the equivalent local representation from its
+injected `TimeProvider` alongside the same UTC instant. A footer author must
+receive that captured local calendar value; `VendorFooterBuilder` stays a pure
+builder over supplied calendar fields. This amendment does not enable a new
+footer append route or change its bytes, checksum, ranges or encoding.
+
+Between local midnight and the UTC date rollover, automatic names now show the
+local date. `yyyyMMdd`, version tokens, explicit overrides, firmware bytes and
+UTC report instants do not change. Date-free General/static templates remain
+date-free; any declared General date token follows the same calendar policy.
+
+The existing serialized `run-date-utc`/`RunDateUtc` source identifier is retained
+for built-in profile compatibility until the delete PR removes those profiles.
+`OutputNameTokenValue.ForDate` is the sole calendar renderer and treats that
+legacy source as local. IC `run-date-local` lowers to the retained Domain source
+identifier, so comparison checks now require equality rather than a date pin.
+No built-in profile JSON, firmware expectation or golden byte is rewritten.

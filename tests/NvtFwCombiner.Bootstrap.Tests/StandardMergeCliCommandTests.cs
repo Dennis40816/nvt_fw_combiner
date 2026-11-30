@@ -261,7 +261,7 @@ public sealed class StandardMergeCliCommandTests
         string tpPath = workspace.Write("tp.bin", tp);
         string reportPath = workspace.PathFor("automatic-name-report.json");
         string expectedFileName =
-            $"NT51923_FlashCode_DB60DTA7C9_{DateTime.UtcNow:yyyyMMdd}.bin";
+            $"NT51923_FlashCode_DB60DTA7C9_{TimeProvider.System.GetLocalNow():yyyyMMdd}.bin";
         string expectedPath = Path.GetFullPath(expectedFileName);
         Assert.False(File.Exists(expectedPath));
 
