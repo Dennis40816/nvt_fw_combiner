@@ -17,6 +17,10 @@ starts, keeps the accepted pre-built catalog as immutable shared state that
 each worker reads only its own bundle's ranges from, and narrows the
 transient-input caveat to that one file for the built-in bundles it covers.
 
+Amended by [ADR 0088](0088-embedded-ic-file-receipt.md) only for built-in
+source custody after its production-switch and delete gates. Retained semantics
+and the exact replaced sections are listed there. Old checks remain during migration.
+
 ## Context
 
 The owner requires all startup loading to finish within 2,000 ms of process

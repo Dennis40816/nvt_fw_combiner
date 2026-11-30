@@ -341,7 +341,7 @@ layouts:
         file: "parts/nt51928.facts.yaml"
         fact-set: "shared-regions-and-fields-dpcmi"
         region-refs: ["slice-pre-check-non-uniform-dp-input-from-dp-input", "slice-pre-check-non-uniform-tp-input-from-tp-input", "slice-steps-copy-tp-from-tp-input", "slice-steps-copy-tp-to-output-image", "slice-steps-copy-dp-from-dp-input", "slice-steps-copy-dp-to-output-image"]
-        field-refs: ["firmware-config-general-parameters", "dpcmi", "tp-svn", "nt51927-type927-tp-flash-header"]
+        field-refs: ["firmware-config-general-parameters", "dpcmi", "tp-svn", "nt51927-927-tp-flash-header"]
   -
     id: "nt51928-standard-merge-512k"
     size: "0x80000"
@@ -434,7 +434,7 @@ layouts:
         file: "parts/nt51928.facts.yaml"
         fact-set: "shared-regions-and-fields-dpcmi"
         region-refs: ["slice-pre-check-non-uniform-dp-input-from-dp-input", "slice-pre-check-non-uniform-tp-input-from-tp-input", "slice-steps-copy-tp-from-tp-input", "slice-steps-copy-tp-to-output-image", "slice-steps-copy-dp-from-dp-input", "slice-steps-copy-dp-to-output-image"]
-        field-refs: ["firmware-config-general-parameters", "dpcmi", "tp-svn", "nt51927-type927-tp-flash-header"]
+        field-refs: ["firmware-config-general-parameters", "dpcmi", "tp-svn", "nt51927-927-tp-flash-header"]
   -
     id: "nt51928-ctrlram-fw132-twochip-full-flash-general-replace"
     size: "0x80000"
@@ -987,11 +987,31 @@ aliases:
     previous-id: "gap-tail-34800"
     current-id: "gap-tail-offset34800"
   -
-    previous-id: "nt51927-927-tp-flash-header"
-    current-id: "nt51927-type927-tp-flash-header"
-  -
     previous-id: "nt51927-927-tp-flash-header-copy-reference"
     current-id: "nt51927-type927-tp-flash-header-copy-reference"
   -
     previous-id: "nt51927-927-tp-flash-header-read-model"
     current-id: "nt51927-type927-tp-flash-header-read-model"
+metadata-views:
+  -
+    id: "nt51928-standard-merge-256k-full-image-metadata"
+    source:
+      family: "nt51917-nt51927-nt51928-canonical-container"
+      version: "1.5.2"
+      content-hash: "e96791f6f0ed67bcad72869a6e6cc4b038114c5800bfa591d021958d82dffc44"
+    map: "nt51928-standard-merge-256k"
+    members: ["NT51928"]
+    capacity: "0x40000"
+    bindings: []
+    evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "common-fw-ap-fwconfig-general-parameters", "gen-flash-bin-v2-51927-golden", "gen-flash-bin-v2-51928-golden", "standard-merge-alias-51917-to-51927", "adr-0013-tp-binary-model-owner-gate", "adr-0041-owner-accepted-2026-07-27", "tddi-flash-header-workbook-927"]
+  -
+    id: "nt51928-standard-merge-512k-full-image-metadata"
+    source:
+      family: "nt51917-nt51927-nt51928-canonical-container"
+      version: "1.5.2"
+      content-hash: "e96791f6f0ed67bcad72869a6e6cc4b038114c5800bfa591d021958d82dffc44"
+    map: "nt51928-standard-merge-512k"
+    members: ["NT51928"]
+    capacity: "0x80000"
+    bindings: []
+    evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "common-fw-ap-fwconfig-general-parameters", "gen-flash-bin-v2-51927-golden", "gen-flash-bin-v2-51928-golden", "standard-merge-alias-51917-to-51927", "adr-0013-tp-binary-model-owner-gate", "adr-0041-owner-accepted-2026-07-27", "tddi-flash-header-workbook-927"]

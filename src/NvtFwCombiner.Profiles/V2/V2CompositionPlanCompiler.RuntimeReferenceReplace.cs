@@ -80,7 +80,7 @@ internal static partial class V2CompositionPlanCompiler
             return V2CompositionPlanCompileResult.Failed(issues);
         }
 
-        CompositionOperation[] mappingOperations = V2GeneralRuleLowering.LowerGeneralMappingOperations(request.Mappings);
+        CompositionOperation[] mappingOperations = NvtFwCombiner.Profiles.Composition.GeneralRuleLowering.LowerGeneralMappingOperations(request.Mappings);
         RuntimeFirmwareVersionEditLowering firmwareVersionEdit = LowerRuntimeFirmwareVersionEdit(
             shape,
             resolvedMap,
@@ -149,9 +149,9 @@ internal static partial class V2CompositionPlanCompiler
         IReadOnlyList<CompiledValidationRequirement> placementValidations =
             request.PostbuildPolicy is { } placement
                 ?
-                V2PostbuildPlacementRules.CreateRulePlacementValidations(placement, referenceBinding.BindingId)
+                NvtFwCombiner.Profiles.Composition.PostbuildPlacementRules.CreateRulePlacementValidations(placement, referenceBinding.BindingId)
                 : [];
-        IReadOnlyList<CompiledValidationRequirement> inputValidations = V2PostbuildPlacementRules.CreateRulePostbuildSourceValidations(request.PostbuildPolicy);
+        IReadOnlyList<CompiledValidationRequirement> inputValidations = NvtFwCombiner.Profiles.Composition.PostbuildPlacementRules.CreateRulePostbuildSourceValidations(request.PostbuildPolicy);
         string[] processorWriteViewIds = shape.ProcessorOperation is null
             ? []
             :

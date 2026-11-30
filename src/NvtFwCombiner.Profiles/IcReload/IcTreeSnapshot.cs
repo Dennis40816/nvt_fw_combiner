@@ -8,7 +8,8 @@ namespace NvtFwCombiner.Profiles.IcReload;
 
 internal enum IcValueOriginKind { BuiltIn, UserFile, Override }
 
-internal sealed record IcValueOrigin(IcValueOriginKind Kind, string SourcePath);
+internal sealed record IcValueOrigin(
+    IcValueOriginKind Kind, string SourcePath, IcTreeSourceIdentity? BuiltInIdentity = null);
 
 internal sealed record IcSnapshotUnit(
     string IcId, string SourcePath, IcRuleCatalog Catalog,
@@ -33,7 +34,10 @@ internal sealed record IcTreeSnapshot(
     IcRuleCatalog SourceCatalog,
     IcDependencyGraph Dependencies,
     ImmutableDictionary<string, IcOverrideDocument> OverrideDocuments,
-    ImmutableDictionary<string, IcSnapshotUnit> Units);
+    ImmutableDictionary<string, IcSnapshotUnit> Units)
+{
+    internal IcTreeSourceIdentity? BuiltInIdentity { get; init; }
+}
 
 // Null text deletes only a user file, revealing the packed built-in source again.
 internal sealed record IcUserFileChange(string Path, string? Text);

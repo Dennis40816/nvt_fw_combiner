@@ -17,6 +17,8 @@ naming:
         id: "dp-version"
         from-fields: "fields.version-info.dp"
         formatter: "dpcmi-version"
+        metadata-bindings: ["dpcmi-inspection", "nt51950-dpcmi-standard-merge-inspection", "nt51951-dpcmi-standard-merge-inspection"]
+        metadata-space: "dp-input"
         missing:
           text: "xxxx"
       -
@@ -28,9 +30,14 @@ naming:
         id: "tp-version"
         from-fields: "fields.version-info.tp"
         formatter: "firmware-config-tp-version"
+        metadata-bindings: ["firmware-config-general-parameters-inspection", "firmware-config-standard-merge-inspection"]
+        metadata-space: "tp-input"
         missing:
           text: "xxxx"
     id: "nt51917-standard-merge-gen-flash-alias"
+    rule-id: "normal-flashcode-v1"
+    artifact-type: "flash-code"
+    invalid-characters: "reject"
 plans:
   -
     id: "standard-merge-for-nt51919-standard-merge-256k"

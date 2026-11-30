@@ -28,6 +28,10 @@
   reciprocal `Amended by` link on acceptance (2026-09-26, decision 46)
 - Supersedes: None
 
+Amended by [ADR 0088](0088-embedded-ic-file-receipt.md) only for built-in
+source custody after its production-switch and delete gates. Retained semantics
+and the exact replaced sections are listed there. Old checks remain during migration.
+
 ## Context
 
 Owner decision 38: built-in profiles stay reviewed JSON under the hash-pinned

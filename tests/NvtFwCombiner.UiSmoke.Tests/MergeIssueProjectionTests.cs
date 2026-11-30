@@ -1,0 +1,136 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+
+namespace NvtFwCombiner.UiSmoke.Tests;
+
+/// <summary>Exercises the display projection with typed owner inputs, without inspecting firmware.</summary>
+public sealed class MergeIssueProjectionTests
+{
+    private static readonly CapabilityRouteIdentity Route = new("SYNTHETIC", ExperienceIds.StandardMerge, "single", "map");
+    private static readonly ResolutionToken Token = new("issue-projection");
+    private static readonly CompositionIssueSnapshotIdentity Identity = new(
+        ExperienceIds.StandardMerge, Route.RouteId, new AuthoringRevision(7), Token, CompositionIssueStage.Authoring);
+
+    /// <summary>Application correlation and membership supply ordering, multiplicity and both navigation aliases.</summary>
+    [Fact]
+    public void ErrorsPrecedeWarningsAndInputBlockerIsCountedOnce()
+    {
+        CapabilityActionBlocker blocker = Blocker();
+        CompositionIssueSnapshot snapshot = Project([Slot("warning-a"), Slot("error", error: true), Slot("warning-b")], blocker);
+        var projection = new MergeIssueProjection();
+        projection.Publish(snapshot, ShellTextResources.For(ShellLanguage.English));
+        IssueListModel model = Assert.IsType<IssueListModel>(projection.Model);
+        Assert.Equal([IssueListSeverity.Error, IssueListSeverity.Warning], model.Issues.Select(static item => item.Severity));
+        Assert.Equal(1L, model.ErrorCount);
+        Assert.Equal(2L, model.WarningCount);
+        Assert.Equal([1, 2], model.Issues.Select(static item => item.OccurrenceCount));
+        Assert.Equal(3, snapshot.Occurrences.Count);
+        Assert.True(projection.SelectSlot("error"));
+        string? key = projection.SelectedKey;
+        Assert.True(projection.SelectBlocker(blocker));
+        Assert.Equal(key, projection.SelectedKey);
+        Assert.Contains("warning-a", string.Join(" ", model.Issues[1].DetailLines), StringComparison.Ordinal);
+        Assert.Contains("warning-b", string.Join(" ", model.Issues[1].DetailLines), StringComparison.Ordinal);
+    }
+
+    /// <summary>A selected member survives a same-scope refresh, then disappears even if its group remains.</summary>
+    [Fact]
+    public void SelectionTracksOccurrenceRatherThanGroupPosition()
+    {
+        var projection = new MergeIssueProjection();
+        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
+        projection.Publish(Project([Slot("a"), Slot("b")]), text);
+        Assert.True(projection.SelectSlot("b"));
+        string? key = projection.SelectedKey;
+        projection.Publish(Project([Slot("b"), Slot("a")]), text);
+        Assert.Equal(key, projection.SelectedKey);
+        projection.Publish(Project([Slot("a")]), text);
+        Assert.Null(projection.SelectedKey);
+        _ = Assert.Single(Assert.IsType<IssueListModel>(projection.Model).Issues);
+    }
+
+    /// <summary>Translation retains selection; a new workflow or publication cannot inherit it.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void LanguageRefreshPreservesSelectionButScopeChangeClearsIt(bool modeChange)
+    {
+        var projection = new MergeIssueProjection();
+        projection.Publish(NamingSnapshot(Identity), ShellTextResources.For(ShellLanguage.English));
+        projection.SelectedKey = Assert.Single(projection.Model!.Issues).Key;
+        Assert.Empty(Assert.Single(projection.Model!.Issues).LocationChips);
+        string? key = projection.SelectedKey;
+        string sentence = Assert.Single(projection.Model!.Issues).Sentence;
+        projection.Publish(NamingSnapshot(Identity), ShellTextResources.For(ShellLanguage.ChineseTraditional));
+        Assert.Equal(key, projection.SelectedKey);
+        Assert.NotEqual(sentence, Assert.Single(projection.Model!.Issues).Sentence);
+        CompositionIssueSnapshotIdentity other = modeChange
+            ? Identity with { WorkflowId = ExperienceIds.AbMerge }
+            : Identity with { Publication = new ResolutionToken("new-publication") };
+        projection.Publish(NamingSnapshot(other), ShellTextResources.For(ShellLanguage.English));
+        Assert.Null(projection.SelectedKey);
+        _ = Assert.Single(projection.Model!.Issues);
+        projection.Publish(null, ShellTextResources.For(ShellLanguage.English));
+        Assert.Null(projection.Model);
+        CapabilityActionAvailability available = new([]);
+        projection.Publish(CompositionIssueSnapshotProjector.Project(other, new(other, available), []),
+            ShellTextResources.For(ShellLanguage.English));
+        Assert.NotNull(projection.Snapshot);
+        Assert.Null(projection.Model);
+    }
+
+    /// <summary>Opaque messages cannot introduce locations; typed source coordinates remain explicitly source coordinates.</summary>
+    [Fact]
+    public void LocationTextUsesOnlyTypedCoordinates()
+    {
+        CompositionIssueSnapshot snapshot = Project([Slot("a")]);
+        var projection = new MergeIssueProjection();
+        projection.Publish(snapshot, ShellTextResources.For(ShellLanguage.English));
+        IssueListItem item = Assert.Single(projection.Model!.Issues);
+        Assert.Contains(item.LocationChips, static chip => chip.Contains("Source [0x4, 0x6)", StringComparison.Ordinal));
+        Assert.DoesNotContain(item.LocationChips, static chip => chip.Contains("Output", StringComparison.Ordinal));
+    }
+
+    private static CompositionIssueSnapshot NamingSnapshot(CompositionIssueSnapshotIdentity identity)
+    {
+        CapabilityActionAvailability available = new([]);
+        CompositionIssue issue = new("synthetic.naming-warning", "Opaque slot x output 0xFFFF message.",
+            severity: CompositionIssueSeverity.Warning);
+        return CompositionIssueSnapshotProjector.Project(identity, new(identity, available), [],
+            naming: new(identity, new CompositionOutputNamePreview("synthetic.bin", null, [issue])));
+    }
+
+    private static CompositionIssueSnapshot Project(AuthoringInputSlotStatus[] slots, CapabilityActionBlocker? blocker = null)
+    {
+        CapabilityActionAvailability availability = new(blocker is null ? [] : [new RankedBlocker(0, blocker)]);
+        return CompositionIssueSnapshotProjector.Project(Identity, new(Identity, availability), slots);
+    }
+
+    private static CapabilityActionBlocker Blocker()
+    {
+        return new(CapabilityActionReadinessIssueCodes.InputBlocked, CapabilityReadinessDimension.Input,
+            "error", "Opaque output 0xFFFF message.", CapabilityReadinessNextAction.CorrectInput)
+        {
+            Cause = new(CompositionIssueSource.Input, "input.source-view.incomplete", "error"),
+        };
+    }
+
+    private static AuthoringInputSlotStatus Slot(string slot, bool error = false)
+    {
+        string hash = new('a', 64);
+        CompiledInputArtifactInspectionResult inspection = new("source-" + slot, slot, 6, hash, 4, [4],
+            new ByteRange(0, 4), hash, new ByteRange(4, 2),
+            error ? CompiledInputArtifactInspectionSeverity.Blocking : CompiledInputArtifactInspectionSeverity.Warning,
+            error ? "input.source-view.incomplete" : "TP_UNIFORM_CONTENT_WARNING", error,
+            CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes);
+        inspection = inspection with { Findings = [CompiledInputArtifactInspectionFinding.FromSummary(inspection)] };
+        return new(Route, Token, Identity.Revision, hash, hash,
+            new InputSelectionMemberReadiness(slot, true, ResolvedChildReadiness.Ready, true, null, null),
+            "source-" + slot, error ? AuthoringSlotLifecycle.Error : AuthoringSlotLifecycle.Warning, null, inspection);
+    }
+}
