@@ -69,7 +69,7 @@ internal sealed partial class RuleRunApplicationStages
             {
                 return Stop<CheckedRunRule, RuleRunSavedFacts>(context, result);
             }
-            if (executed.UserScripts is not null && source is IRuleRunScriptSource scriptSource)
+            if (executed.UserScripts is { ProcessedByUserScript: true } && source is IRuleRunScriptSource scriptSource)
             {
                 facts = facts with { FinalIntegrity = scriptSource.ReadFinalIntegrity(authority.Preparation.Handle, executed.Execution.OutputBytes) };
             }

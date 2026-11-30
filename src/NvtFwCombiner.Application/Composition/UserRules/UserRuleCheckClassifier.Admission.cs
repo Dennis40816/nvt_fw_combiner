@@ -28,8 +28,10 @@ internal static partial class UserRuleCheckClassifier
 
     private static bool ValidStep(UserRuleStepFacts step, UserRuleResolvedLayout layout)
     {
-        bool invalid = step.Writes.IsDefault || step.Reads.IsDefault || step.RegionReferences.IsDefault || step.RecalculatesIntegrityIds.IsDefault ||
-            step.Writes.Any(write => !ValidRange(write) || write.AddressSpaceId != layout.OutputAddressSpaceId) ||
+        string scriptSpace = step.ScriptInputSlot ?? layout.OutputAddressSpaceId;
+        bool invalid = (step.ScriptInputSlot is not null && (step.Script is null || string.IsNullOrWhiteSpace(step.ScriptInputSlot))) ||
+            step.Writes.IsDefault || step.Reads.IsDefault || step.RegionReferences.IsDefault || step.RecalculatesIntegrityIds.IsDefault ||
+            step.Writes.Any(write => !ValidRange(write) || write.AddressSpaceId != scriptSpace) ||
             step.Reads.Any(static read => read is null || string.IsNullOrWhiteSpace(read.InputId) ||
                 !ValidRange(read.Location) || read.InputLength is < 0) ||
             step.RegionReferences.Any(static reference => reference is null || string.IsNullOrWhiteSpace(reference.RegionId) ||
@@ -40,10 +42,10 @@ internal static partial class UserRuleCheckClassifier
             !script.ChangedInputSlots.IsDefault && script.ChangedInputSlots.All(static slot => !string.IsNullOrWhiteSpace(slot)) &&
             !script.Warnings.IsDefault && script.Warnings.All(warning => warning is not null &&
                 !string.IsNullOrWhiteSpace(warning.Message) && (warning.Location is null ||
-                    (ValidRange(warning.Location) && warning.Location.AddressSpaceId == layout.OutputAddressSpaceId))) &&
+                    (ValidRange(warning.Location) && warning.Location.AddressSpaceId == scriptSpace))) &&
             (script.HostOutsideWrites is not { } outside || (!outside.IsDefault &&
-                outside.All(range => ValidRange(range) && range.AddressSpaceId == layout.OutputAddressSpaceId))) &&
-            script.ChangedRanges.All(range => ValidRange(range) && range.AddressSpaceId == layout.OutputAddressSpaceId) &&
+                outside.All(range => ValidRange(range) && range.AddressSpaceId == scriptSpace))) &&
+            script.ChangedRanges.All(range => ValidRange(range) && range.AddressSpaceId == scriptSpace) &&
             (script.Status != UserRuleScriptStatus.Succeeded ||
                 (script.ExitCode == 0 && script.BeforeLength is not null && script.AfterLength is not null)) &&
             (script.Status != UserRuleScriptStatus.NonZeroExit || script.ExitCode is not null and not 0)));

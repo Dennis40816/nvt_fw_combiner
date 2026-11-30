@@ -22,6 +22,7 @@ internal sealed class RuleRunFakeStages : IRuleRunStages
     internal TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal TaskCompletionSource Resume { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal int Publications { get; private set; }
+    internal Func<RuleRunContext, string, CancellationToken, ValueTask>? BeforeStepAsync { get; init; }
 
     public ValueTask<RuleRunStageResult<ResolvedRunRule>> ResolveAsync(RuleRunContext context, CancellationToken token)
     {
@@ -70,6 +71,7 @@ internal sealed class RuleRunFakeStages : IRuleRunStages
     private async ValueTask<RuleRunStageResult<T>> StepAsync<T>(RuleRunContext context, string stage, T value, CancellationToken token) where T : class
     {
         Calls.Add(stage);
+        if (BeforeStepAsync is not null) { await BeforeStepAsync(context, stage, token); }
         if (context.Generation.Value == 1 && PauseAt == stage)
         {
             Entered.SetResult();

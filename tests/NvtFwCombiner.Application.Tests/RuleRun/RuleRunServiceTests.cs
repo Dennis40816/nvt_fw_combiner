@@ -7,7 +7,7 @@ using NvtFwCombiner.Application.Tests.VersionManagement;
 namespace NvtFwCombiner.Application.Tests.RuleRun;
 
 /// <summary>Exercises the staged use case without firmware or filesystem policy fakes.</summary>
-public sealed class RuleRunServiceTests
+public sealed partial class RuleRunServiceTests
 {
     /// <summary>All stages, including the publication boundary.</summary>
     public static TheoryData<string> Stages => [.. RuleRunFakeStages.StageNames];

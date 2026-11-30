@@ -117,9 +117,18 @@ public abstract record RuleRunResult
         /// <summary>Completed and failing script evidence, with no partial output.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public RuleRunScriptAudit? UserScripts { get; init; }
+
+        /// <summary>Exact library or approval-store refusal, when script preparation failed.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public UserScriptStoreFailure? StoreFailure { get; init; }
     }
     /// <summary>The run was cancelled or superseded before publication.</summary>
-    public sealed record Cancelled(string Code = "rule.run.cancelled") : RuleRunResult;
+    public sealed record Cancelled(string Code = "rule.run.cancelled") : RuleRunResult
+    {
+        /// <summary>Script evidence collected before cancellation; never contains partial output.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public RuleRunScriptAudit? UserScripts { get; init; }
+    }
 }
 
 /// <summary>The single rule-neutral run entry point; no production root registers it yet.</summary>

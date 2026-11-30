@@ -54,6 +54,9 @@ public sealed partial class UserScriptHostTests
 
         _ = Assert.IsType<RuleRunResult.ConfirmationRequired>(second);
         Assert.Equal("rule.run.superseded", superseded.Code);
+        Assert.Equal([UserScriptSequenceDisposition.Cancelled, UserScriptSequenceDisposition.NotStarted,
+            UserScriptSequenceDisposition.NotStarted, UserScriptSequenceDisposition.SkippedByRule],
+            Assert.IsType<RuleRunScriptAudit>(superseded.UserScripts).Steps.Select(static step => step.Disposition));
         Assert.Equal(2, runner.Commands.Count);
         Assert.Equal([0xA5], await ReadBytesAsync(destination, TestContext.Current.CancellationToken));
         Assert.Empty(Directory.EnumerateDirectories(workspace.PathFor("staging")));

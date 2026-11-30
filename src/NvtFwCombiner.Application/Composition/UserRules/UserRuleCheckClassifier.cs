@@ -46,7 +46,14 @@ internal static partial class UserRuleCheckClassifier
                 CheckWrite(request, index, write, outputLength, earlierWrites, issues);
             }
             earlierWrites.AddRange(step.Writes.Select(write => (step.StepId, write)));
-            CheckScript(step, layout.OutputAddressSpaceId, issues);
+            if (step.Script is { Status: UserRuleScriptStatus.Succeeded } script)
+            {
+                foreach (FirmwareAddressedRange change in script.ChangedRanges)
+                {
+                    CheckWritePolicy(request, index, change, issues);
+                }
+            }
+            CheckScript(step, step.ScriptInputSlot ?? layout.OutputAddressSpaceId, issues, step.ScriptInputSlot);
         }
         if (request.DpVersion == UserRuleDpVersionStatus.Unreadable)
         {

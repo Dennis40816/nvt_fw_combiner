@@ -32,7 +32,8 @@ internal sealed partial class IcRuleRunAdapter(
     ILocalFileStore files, ISelectedFileContentInspector inspector,
     Func<RuleRunRequest, ImmutableDictionary<string, RuleRunSnapshot>, IcRuleSelection, CancellationToken,
         ValueTask<IcRuleRuntimeContext?>>? admitBuiltIn = null,
-    ImmutableArray<NvtFwCombiner.Application.UserScripts.UserScriptSequenceStep> globalScripts = default) : IRuleRunSource, IRuleRunScriptSource
+    ImmutableArray<NvtFwCombiner.Application.UserScripts.UserScriptSequenceStep> globalScripts = default,
+    Func<Guid>? createRunNonce = null) : IRuleRunSource, IRuleRunScriptSource
 {
     public ValueTask<RuleRunSourceResult<RuleRunDeclaration>> ResolveAsync(RuleRunRequest request, CancellationToken token)
     {

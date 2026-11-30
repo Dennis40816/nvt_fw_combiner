@@ -1,6 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using NvtFwCombiner.Domain.Composition;
 
@@ -64,7 +65,7 @@ public sealed record UserScriptIdentity
     public string Sha256 { get; }
 
     /// <summary>Admits only a complete SHA-256 hexadecimal digest, without whitespace or prefixes.</summary>
-    public static bool IsValidSha256(string? value)
+    public static bool IsValidSha256([NotNullWhen(true)] string? value)
     {
         return value is { Length: 64 } && value.All(char.IsAsciiHexDigit);
     }

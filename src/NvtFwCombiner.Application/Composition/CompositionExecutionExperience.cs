@@ -1,4 +1,3 @@
-using System.Globalization;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
@@ -9,7 +8,7 @@ using NvtFwCombiner.Domain.Firmware;
 namespace NvtFwCombiner.Application.Composition;
 
 /// <summary>Executes every accepted workflow through one Application-owned operation.</summary>
-internal sealed class CompositionExecutionExperience : ICompositionExecution
+internal sealed partial class CompositionExecutionExperience : ICompositionExecution
 {
     private readonly ICanonicalCapabilityQuery _capabilities;
     private readonly ICompositionExecutionDestinationProvider _destinations;
@@ -601,11 +600,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
 
     private string CreateRunId(string prefix, bool build)
     {
-        string suffix = Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
-        string action = build ? "build" : "preview";
-        string timestamp = _clock.UtcNow.ToUnixTimeMilliseconds()
-            .ToString(CultureInfo.InvariantCulture);
-        return $"{prefix}-{action}-{timestamp}-{suffix}";
+        return CreateRunId(prefix, build, _clock.UtcNow, Guid.NewGuid());
     }
 
     internal static (string Directory, string FileName) ResolveOutputTarget(

@@ -16,11 +16,14 @@ internal sealed class SavedRunCheckPolicy : IRuleRunSavedCheckPolicy
         UserRuleResolvedLayout layout = new(plan.OutputSpaceId, plan.OutputInitialization.Capacity, facts.Sizes,
             [.. facts.Regions.Select(static region => new UserRuleRegion(region.Id, region.Location, region.Access))],
             [.. facts.Integrity.Select(static integrity => new UserRuleIntegrity(integrity.Id, Integrity(integrity.Kind), integrity.Coverage))]);
+        HashSet<string> stepIds = plan.OrderedOperations.Select(static operation => operation.OperationId).ToHashSet(StringComparer.Ordinal);
+        ImmutableArray<UserRuleStepFacts> scripts = UserRuleCheckClassifier.ScriptFacts(executed.UserScripts, plan.OutputSpaceId, stepIds);
         UserRuleCheckRequest request = new(layout,
-            [.. plan.OrderedOperations.Select(operation => StepFacts(operation, executed))],
+            [.. scripts.Where(static step => step.ScriptInputSlot is not null),
+                .. plan.OrderedOperations.Select(operation => StepFacts(operation, executed)),
+                .. scripts.Where(static step => step.ScriptInputSlot is null)],
             DpVersion: facts.RequiresDpVersion ? UserRuleDpVersionStatus.Unreadable : UserRuleDpVersionStatus.NotApplicable);
         UserRuleCheckResult checks = UserRuleCheckClassifier.Classify(request);
-        ImmutableArray<CompositionIssueReference> scriptChecks = UserRuleCheckClassifier.ClassifyScriptAudit(executed.UserScripts, plan.OutputSpaceId);
         CompositionIssue? failure = checks.CanProduceOutput ? null
             : ((CompositionIssueUserRuleDetail)checks.Failures[0].Detail).Issue;
         Dictionary<string, byte[]> inputs = executed.Compilation.Admission.Bound.Inputs.ToDictionary(
@@ -55,10 +58,10 @@ internal sealed class SavedRunCheckPolicy : IRuleRunSavedCheckPolicy
             }
         }
         return new CheckedRunRule(executed, [.. notices, .. executed.Execution.Issues, .. explicitChecks,
-            .. checks.Issues.Concat(scriptChecks).Select(static issue => ((CompositionIssueUserRuleDetail)issue.Detail).Issue)])
+            .. checks.Issues.Select(static issue => ((CompositionIssueUserRuleDetail)issue.Detail).Issue)])
         {
             Blocker = Blocker(failure, executed),
-            CheckEvidence = [.. checks.Issues, .. scriptChecks],
+            CheckEvidence = checks.Issues,
         };
     }
 

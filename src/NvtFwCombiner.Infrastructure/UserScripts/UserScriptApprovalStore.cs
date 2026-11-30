@@ -38,6 +38,7 @@ public sealed class UserScriptApprovalStore : IUserScriptApprovalRepository
     /// <inheritdoc />
     public async ValueTask<UserScriptApprovalResult> ReadApprovalAsync(string sha256, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(sha256);
         cancellationToken.ThrowIfCancellationRequested();
         string hash = NormalizeHash(sha256);
         try
@@ -54,6 +55,7 @@ public sealed class UserScriptApprovalStore : IUserScriptApprovalRepository
     /// <inheritdoc />
     public async ValueTask<UserScriptApprovalResult> SetApprovalAsync(string sha256, bool approved, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(sha256);
         cancellationToken.ThrowIfCancellationRequested();
         string hash = NormalizeHash(sha256);
         try
@@ -110,14 +112,14 @@ public sealed class UserScriptApprovalStore : IUserScriptApprovalRepository
 
     private static string NormalizeHash(string hash)
     {
-        return hash is not null && hash.Length == 64 && hash.All(char.IsAsciiHexDigit)
+        return UserScriptIdentity.IsValidSha256(hash)
             ? hash.ToLowerInvariant()
             : throw new ArgumentException("An exact SHA-256 is required.", nameof(hash));
     }
 
     private static bool IsNormalizedHash(string? hash)
     {
-        return hash is not null && hash.Length == 64 && hash.All(character => character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
+        return UserScriptIdentity.IsValidSha256(hash) && string.Equals(hash, hash.ToLowerInvariant(), StringComparison.Ordinal);
     }
 
     private static UserScriptStoreFailure Failure(Exception exception)

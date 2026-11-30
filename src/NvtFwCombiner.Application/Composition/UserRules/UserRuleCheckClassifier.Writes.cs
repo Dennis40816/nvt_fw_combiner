@@ -24,6 +24,13 @@ internal static partial class UserRuleCheckClassifier
                     [OutputLocation(earlierStepId, intersection), OutputLocation(step.StepId, intersection)], earlierStepId, step.StepId);
             }
         }
+        CheckWritePolicy(request, stepIndex, write, issues);
+    }
+
+    private static void CheckWritePolicy(UserRuleCheckRequest request, int stepIndex,
+        FirmwareAddressedRange write, List<CompositionIssueReference> issues)
+    {
+        UserRuleStepFacts step = request.Steps[stepIndex];
         foreach (UserRuleRegion region in request.Layout.Regions.OrderBy(static item => item.Id, StringComparer.Ordinal))
         {
             if ((region.Access is RegionAccessKind.Hidden or RegionAccessKind.ReadOnly) &&
@@ -31,7 +38,7 @@ internal static partial class UserRuleCheckClassifier
             {
                 Add(issues, UserRuleCheckKind.RestrictedRegionWrite, step.StepId,
                     new UserRuleCheckEvidence.Access(region.Id, region.Access, intersection),
-                    [OutputLocation(step.StepId, intersection, region.Id)], region.Id);
+                    [ScriptLocation(step.StepId, intersection, step.ScriptInputSlot, region.Id)], region.Id);
             }
         }
         CheckIntegrity(request, stepIndex, write, issues);
@@ -56,7 +63,7 @@ internal static partial class UserRuleCheckClassifier
                 {
                     Add(issues, UserRuleCheckKind.IntegrityNotRecalculated, step.StepId,
                         new UserRuleCheckEvidence.Integrity(integrity, intersection),
-                        [OutputLocation(step.StepId, intersection)], integrity.Id);
+                        [ScriptLocation(step.StepId, intersection, step.ScriptInputSlot)], integrity.Id);
                 }
             }
         }

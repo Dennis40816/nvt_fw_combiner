@@ -16,7 +16,7 @@ public sealed partial class UserScriptHostTests
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         ScriptRunner runner = new(IncrementWorkAsync);
-        RuleFixture fixture = await RuleAsync(workspace, runner);
+        RuleFixture fixture = await RuleAsync(workspace, runner, createRunNonce: static () => Guid.Empty);
         using RuleRunService service = fixture.CreateService();
 
         RuleRunResult.Completed completed = Assert.IsType<RuleRunResult.Completed>(

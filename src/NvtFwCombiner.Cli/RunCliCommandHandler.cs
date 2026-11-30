@@ -3,6 +3,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using NvtFwCombiner.Application.RuleRun;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Cli;
@@ -63,8 +64,8 @@ internal static class RunCliCommandHandler
             RuleRunResult.Blocked blocked => new("blocked", blocked.Code, blocked.Subject, null, null, [], [], null),
             RuleRunResult.ConfirmationRequired required => new("confirmation-required", "rule.confirmation.required", null,
                 null, null, [.. required.Confirmations.Select(static item => new RunCliJsonConfirmation(item.Code, item.Subject) { Sha256 = item.Sha256 })], [], null),
-            RuleRunResult.Failed failed => new("failed", failed.Code, failed.Subject, null, null, [], [], null) { UserScripts = failed.UserScripts },
-            RuleRunResult.Cancelled cancelled => new("cancelled", cancelled.Code, null, null, null, [], [], null),
+            RuleRunResult.Failed failed => new("failed", failed.Code, failed.Subject, null, null, [], [], null) { UserScripts = failed.UserScripts, StoreFailure = failed.StoreFailure },
+            RuleRunResult.Cancelled cancelled => new("cancelled", cancelled.Code, null, null, null, [], [], null) { UserScripts = cancelled.UserScripts },
             _ => throw new ArgumentOutOfRangeException(nameof(result)),
         };
         return JsonSerializer.Serialize(projection, RunCliJsonContext.Default.RunCliJsonResult);
@@ -77,6 +78,8 @@ internal sealed record RunCliJsonResult(string Status, string? Code, string? Sub
     public RunCliJsonEvidence[] Evidence { get; init; } = [];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public RuleRunScriptAudit? UserScripts { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UserScriptStoreFailure? StoreFailure { get; init; }
 }
 internal sealed record RunCliJsonEvidence(string Code, string Severity, string Subject, string Variant, CompositionIssueLocation[] Locations);
 internal sealed record RunCliJsonConfirmation(string Code, string Subject)

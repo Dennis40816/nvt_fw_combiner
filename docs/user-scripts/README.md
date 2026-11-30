@@ -13,7 +13,13 @@ selection and settings/import UI remain integration work.
 
 ## Staging and invocation
 
-The host creates a new private staging folder for each invocation:
+The host creates a new private staging folder for each invocation. RuleRun uses
+`CompositionExecutionExperience.CreateRunId`: the injected UTC timestamp plus a
+per-run GUID from its script-source port, followed by the step number. Independent
+services sharing a staging root and directories left by killed runs cannot reuse
+one generation-based name. Tests inject the nonce through the adapter.
+
+The invocation contains:
 
 ```text
 work.bin
@@ -193,14 +199,26 @@ before/after work hashes, both lengths and delta, exact changed/outside ranges,
 ignored input copies, warnings, notes and bounded stderr. Report enums use their
 declared names (`Pre`, `Post`, `Global`, `SkippedByRule`); protocol phases stay
 lowercase. No-script runs omit this block and retain the exact previous JSON.
-Failed runs retain the completed and failing script audits without partial output.
+Failed and cancelled RuleRun results retain the completed and failing/cancelled
+script audits without partial output, including mapping exceptions after pre
+scripts. Library/approval failures retain the exact imported name in `subject`
+and the typed `storeFailure`; RuleRun script issue codes use kebab-case suffixes.
+A new run isolates exceptions raised by the old run's cancellation observers.
+A caller cancelled while waiting for publication does not wait for another run's
+commit. Disposing the service stops new requests and retires its gate after
+in-flight runs finish without replacing their results.
 
 The saved-rule [v1 contract](../contracts/saved-rule-v1.md) defines script fields
 and positional phase defaults. All pre scripts precede mapping; post and global
 scripts follow it. The final Check stage consumes host warnings and evaluates
 supported integrity/validation checks on the final bytes. Known integrity
-mismatches and carriers lost to a length change warn; unknown calculators or
-coverage cannot pass. Cancellation or a
+mismatches and carriers lost to a length change warn; unsupported calculators or
+coverage are refused before any applicable user-script process, including its
+interpreter probe. All-skipped sequences use the same integrity behavior as a
+rule without scripts. Only canonical `map` regions enter the protocol; operation
+carriers without access are excluded. Host-observed script writes pass through
+the same classifier admission and restricted-region/integrity policy as mapping
+writes, using their named input or output address space. Cancellation or a
 newer run stops subsequent processes and publication. The staged host retains
 cleanup ownership for each invocation.
 

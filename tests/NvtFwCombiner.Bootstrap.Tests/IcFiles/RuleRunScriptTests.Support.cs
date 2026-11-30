@@ -33,7 +33,9 @@ public sealed partial class UserScriptHostTests
 
     private static async Task<RuleFixture> RuleAsync(TempWorkspace workspace, ScriptRunner runner,
         bool localScripts = true, bool globalScripts = true, bool allow = true, IcRuleCatalog? supplied = null,
-        Func<string, string?>? findExecutable = null)
+        Func<string, string?>? findExecutable = null, Func<Guid>? createRunNonce = null,
+        Func<IUserScriptHost, IUserScriptHost>? decorateHost = null,
+        Func<IcRuleRunAdapter, IRuleRunSource>? decorateSource = null)
     {
         ManualTimeProvider clock = new();
         UserScriptLibrary library = new(workspace.PathFor("user"), clock);
@@ -58,11 +60,12 @@ public sealed partial class UserScriptHostTests
         IcRuleCatalog catalog = supplied ?? RuleCatalog();
         ImmutableArray<UserScriptSequenceStep> globals = globalScripts ? [SequenceScript(global), SequenceScript(skipped)] : [];
         IcRuleRunAdapter adapter = new(catalog, SavedRuleIdHistory.Create([], [], SavedRuleScope.UserRule).Value!,
-            [], new LocalFileStore(), new FileContentSnapshotInspector([workspace.Root]), globalScripts: globals);
+            [], new LocalFileStore(), new FileContentSnapshotInspector([workspace.Root]), globalScripts: globals, createRunNonce: createRunNonce);
         StagedExternalProcessorHost host = new(workspace.PathFor("staging"), runner,
             new UserScriptProcessorAdapter(approvals, new(), new(false, findExecutable ?? (_ => workspace.PathFor("interpreter"))), clock));
-        RuleRunApplicationStages stages = new(adapter, new FileContentSnapshotInspector([workspace.Root]),
-            new ProtectedCompositionDestinationProvider(), clock, new SavedRunCheckPolicy(), new UserScriptSequence(host, library, approvals));
+        RuleRunApplicationStages stages = new(decorateSource is null ? adapter : decorateSource(adapter),
+            new FileContentSnapshotInspector([workspace.Root]), new ProtectedCompositionDestinationProvider(), clock,
+            new SavedRunCheckPolicy(), new UserScriptSequence(decorateHost is null ? host : decorateHost(host), library, approvals));
         RuleRunRequest request = new(new RuleReference.SavedFile(path), [], [],
             new RuleOutputTarget.Directory(workspace.PathFor("output")))
         {

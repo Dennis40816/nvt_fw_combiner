@@ -2,6 +2,7 @@
 
 using System.Collections.Immutable;
 using System.Security.Cryptography;
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
 
@@ -20,6 +21,15 @@ internal sealed partial class RuleRunApplicationStages
         {
             return Block<ExecutedRunRule>(context, "rule.processor.host-required", compiled.Admission.Bound.Rule.Id);
         }
+        bool applicable = !declarations.Pre.IsEmpty || !declarations.Post.IsEmpty ||
+            declarations.Global.Any(step => !declarations.SkippedGlobals.Contains(step.Script));
+        if (applicable && builder.ReadFinalIntegrity(compiled.Admission.Authority.Preparation.Handle, ReadOnlyMemory<byte>.Empty)
+            .FirstOrDefault(static check => check.Kind == RuleRunIntegrityObservationKind.Unsupported) is { } unsupported)
+        {
+            return Block<ExecutedRunRule>(context, unsupported.FailureCode ?? "rule.saved.integrity-unsupported", unsupported.Id);
+        }
+        string runId = CompositionExecutionExperience.CreateRunId("rule", true, clock.GetUtcNow(),
+            builder.CreateRunNonce());
         ImmutableDictionary<string, RuleRunSnapshot> originals = compiled.Admission.Bound.Inputs.ToImmutableDictionary(
             static pair => pair.Key, static pair => new RuleRunSnapshot(pair.Value.Path, pair.Value.Bytes, pair.Value.Stamp.Sha256), StringComparer.Ordinal);
         // Callback state belongs only to this invocation; the sequence calls it once and sequentially.
@@ -54,25 +64,20 @@ internal sealed partial class RuleRunApplicationStages
         UserScriptSequenceRequest sequence = new(UserScriptRuleKind.User, ReadOnlyMemory<byte>.Empty,
             declarations.Pre, declarations.Post, declarations.Global, declarations.SkippedGlobals,
             null, invocation => builder.CreateScriptRequest(compiled.Admission.Authority.Preparation.Handle,
-                activeCompilation.Plan, invocation, originals, "rule-" + context.Generation.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                activeCompilation.Plan, invocation, originals, runId),
             originals.ToDictionary(static pair => pair.Key, static pair => new ReadOnlyMemory<byte>([.. pair.Value.Bytes]), StringComparer.Ordinal),
             MapInputsAsync, context.Request.AllowedScriptHashes);
         UserScriptSequenceResult result = await scripts.RunAsync(sequence, token).ConfigureAwait(false);
         RuleRunScriptAudit audit = new([.. result.Audit]);
-        if (result.Code == UserScriptSequenceCode.ApprovalRequired)
-        {
-            return RuleRunStageResult<ExecutedRunRule>.Stop(context, new RuleRunResult.ConfirmationRequired(
+        return result.Code == UserScriptSequenceCode.ApprovalRequired
+            ? RuleRunStageResult<ExecutedRunRule>.Stop(context, new RuleRunResult.ConfirmationRequired(
                 [.. result.Audit.Where(step => step.Disposition == UserScriptSequenceDisposition.NotStarted &&
                     result.MissingApprovalHashes.Contains(step.Script.Sha256, StringComparer.Ordinal))
                     .Select(static step => new RuleRunConfirmation("rule.script.approval-required", step.Script.Name)
-                    { Sha256 = step.Script.Sha256 }).Distinct()]));
-        }
-        if (result.Code == UserScriptSequenceCode.Cancelled)
-        {
-            token.ThrowIfCancellationRequested();
-            return RuleRunStageResult<ExecutedRunRule>.Stop(context, new RuleRunResult.Cancelled());
-        }
-        return result.Code == UserScriptSequenceCode.Complete && mapping is not null
+                    { Sha256 = step.Script.Sha256 }).Distinct()]))
+            : result.Code == UserScriptSequenceCode.Cancelled
+            ? RuleRunStageResult<ExecutedRunRule>.Stop(context, new RuleRunResult.Cancelled() { UserScripts = audit })
+            : result.Code == UserScriptSequenceCode.Complete && mapping is not null
             ? Ok(context, new ExecutedRunRule(activeCompilation, CompositionExecutionResult.Succeeded(
                 result.OutputBytes.ToArray(), mapping.Mutations, mapping.Issues))
             {
@@ -80,11 +85,29 @@ internal sealed partial class RuleRunApplicationStages
                 ScriptInputs = mappedInputs,
             })
             : RuleRunStageResult<ExecutedRunRule>.Stop(context, new RuleRunResult.Failed(
-                result.MappingFailureCode ?? ("rule.script." + result.Code),
-                result.Audit.FirstOrDefault(static step => step.Disposition == UserScriptSequenceDisposition.Failed)?.Script.Name ?? compiled.Admission.Bound.Rule.Id)
+                result.MappingFailureCode ?? ScriptFailureCode(result.Code),
+                result.FailedScript?.Name ?? result.Audit.FirstOrDefault(static step => step.Disposition == UserScriptSequenceDisposition.Failed)?.Script.Name ?? compiled.Admission.Bound.Rule.Id)
             {
                 UserScripts = audit,
+                StoreFailure = result.StoreFailure,
             });
+    }
+
+    private static string ScriptFailureCode(UserScriptSequenceCode code)
+    {
+        return code switch
+        {
+            UserScriptSequenceCode.Complete => "rule.script.invalid-result",
+            UserScriptSequenceCode.ApprovalRequired => "rule.script.approval-required",
+            UserScriptSequenceCode.LibraryFailure => "rule.script.library-failure",
+            UserScriptSequenceCode.ApprovalStoreFailure => "rule.script.approval-store-failure",
+            UserScriptSequenceCode.ScriptFailed => "rule.script.script-failed",
+            UserScriptSequenceCode.MappingFailed => "rule.script.mapping-failed",
+            UserScriptSequenceCode.Cancelled => "rule.script.cancelled",
+            UserScriptSequenceCode.BuiltInScriptsForbidden => "rule.script.built-in-scripts-forbidden",
+            UserScriptSequenceCode.InvalidStageRequest => "rule.script.invalid-stage-request",
+            _ => "rule.script.invalid-result",
+        };
     }
 
     private async ValueTask<RuleRunSourceResult<RuleRunLoweredPlan>> RecompileScriptInputsAsync(RuleRunContext context,

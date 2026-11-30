@@ -67,9 +67,19 @@ public sealed class UserScriptSequence
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            UserScriptMappingResult mapped = request.MapInputsAsync is { } mapInputs
-                ? await mapInputs(slots!.ToFrozenDictionary(StringComparer.Ordinal), cancellationToken).ConfigureAwait(false)
-                : await request.MapAsync!(pre.Bytes, cancellationToken).ConfigureAwait(false);
+            UserScriptMappingResult mapped;
+            try
+            {
+                mapped = request.MapInputsAsync is { } mapInputs
+                    ? await mapInputs(slots!.ToFrozenDictionary(StringComparer.Ordinal), cancellationToken).ConfigureAwait(false)
+                    : await request.MapAsync!(pre.Bytes, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or OverflowException)
+            {
+                // Match the RuleRun boundary's supported port failures while retaining completed script evidence.
+                return new(UserScriptSequenceCode.MappingFailed, ReadOnlyMemory<byte>.Empty, audit,
+                    mappingFailureCode: "rule.execute.failed");
+            }
             cancellationToken.ThrowIfCancellationRequested();
             if (mapped.FailureCode is { } mappingFailure)
             {
@@ -110,13 +120,14 @@ public sealed class UserScriptSequence
                 UserScriptLibraryResult source = await _library.ReadAsync(step.Step.Script, cancellationToken).ConfigureAwait(false);
                 if (source.Failure is { } failure)
                 {
-                    return new(UserScriptSequenceCode.LibraryFailure, ReadOnlyMemory<byte>.Empty, audit, storeFailure: failure);
+                    return new(UserScriptSequenceCode.LibraryFailure, ReadOnlyMemory<byte>.Empty, audit,
+                        storeFailure: failure, failedScript: step.Step.Script);
                 }
 
                 if (source.Identity != step.Step.Script)
                 {
                     return new(UserScriptSequenceCode.LibraryFailure, ReadOnlyMemory<byte>.Empty, audit,
-                        storeFailure: UserScriptStoreFailure.HashMismatch);
+                        storeFailure: UserScriptStoreFailure.HashMismatch, failedScript: step.Step.Script);
                 }
 
                 sources.Add(step.Step.Script, source.Bytes.ToArray());
@@ -131,7 +142,8 @@ public sealed class UserScriptSequence
             UserScriptApprovalResult approval = await _approvals.ReadApprovalAsync(hash, cancellationToken).ConfigureAwait(false);
             if (approval.Failure is { } approvalFailure)
             {
-                return new(UserScriptSequenceCode.ApprovalStoreFailure, ReadOnlyMemory<byte>.Empty, audit, storeFailure: approvalFailure);
+                return new(UserScriptSequenceCode.ApprovalStoreFailure, ReadOnlyMemory<byte>.Empty, audit,
+                    storeFailure: approvalFailure, failedScript: step.Step.Script);
             }
 
             if (!approval.Approved)

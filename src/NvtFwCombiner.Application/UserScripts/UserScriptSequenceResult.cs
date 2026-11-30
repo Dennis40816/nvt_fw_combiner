@@ -131,7 +131,8 @@ public sealed class UserScriptSequenceResult
 {
     internal UserScriptSequenceResult(UserScriptSequenceCode code, ReadOnlyMemory<byte> output,
         IEnumerable<UserScriptSequenceAudit> audit, IEnumerable<string>? missingHashes = null,
-        UserScriptStoreFailure? storeFailure = null, string? mappingFailureCode = null)
+        UserScriptStoreFailure? storeFailure = null, string? mappingFailureCode = null,
+        UserScriptIdentity? failedScript = null)
     {
         Code = code;
         OutputBytes = code == UserScriptSequenceCode.Complete ? output.ToArray() : ReadOnlyMemory<byte>.Empty;
@@ -139,6 +140,7 @@ public sealed class UserScriptSequenceResult
         MissingApprovalHashes = Array.AsReadOnly(missingHashes?.ToArray() ?? []);
         StoreFailure = storeFailure;
         MappingFailureCode = mappingFailureCode;
+        FailedScript = failedScript;
     }
 
     /// <summary>Stable terminal code.</summary>
@@ -153,4 +155,6 @@ public sealed class UserScriptSequenceResult
     public UserScriptStoreFailure? StoreFailure { get; }
     /// <summary>Stable mapping-stage failure, if supplied.</summary>
     public string? MappingFailureCode { get; }
+    /// <summary>The exact source or approval identity that refused aggregate preparation.</summary>
+    public UserScriptIdentity? FailedScript { get; }
 }

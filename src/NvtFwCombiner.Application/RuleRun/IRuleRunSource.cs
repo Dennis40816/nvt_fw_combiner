@@ -58,11 +58,14 @@ public sealed record RuleRunScripts(ImmutableArray<UserScriptSequenceStep> Pre,
 /// <summary>The single adapter projection of canonical plan/metadata facts into the staged protocol.</summary>
 public interface IRuleRunScriptSource
 {
+    /// <summary>Supplies a per-run uniqueness nonce; adapters may inject a deterministic source for tests.</summary>
+    Guid CreateRunNonce();
+
     /// <summary>Builds a request from declarations and existing readers, without executing or publishing.</summary>
     UserScriptRequest CreateScriptRequest(RuleRunHandle handle, CompositionPlan plan,
         UserScriptSequenceInvocation invocation, ImmutableDictionary<string, RuleRunSnapshot> inputs, string runId);
 
-    /// <summary>Projects existing pure calculator observations over the final bytes, without terminal policy.</summary>
+    /// <summary>Projects pure final-byte observations; empty bytes also expose unsupported declarations before execution.</summary>
     ImmutableArray<RuleRunIntegrityObservation> ReadFinalIntegrity(RuleRunHandle handle, ReadOnlyMemory<byte> finalBytes);
 }
 

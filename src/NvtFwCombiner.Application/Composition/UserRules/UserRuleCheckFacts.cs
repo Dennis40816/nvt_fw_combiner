@@ -53,6 +53,7 @@ internal sealed record UserRuleStepFacts(string StepId)
     internal ImmutableArray<UserRuleRegionReference> RegionReferences { get; init; } = [];
     internal ImmutableArray<string> RecalculatesIntegrityIds { get; init; } = [];
     internal UserRuleScriptOutcome? Script { get; init; }
+    internal string? ScriptInputSlot { get; init; }
 }
 
 internal enum UserRuleDpVersionStatus { NotApplicable, Readable, Unreadable }

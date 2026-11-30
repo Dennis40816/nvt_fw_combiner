@@ -247,6 +247,7 @@ public sealed partial class UserScriptHostTests
         RuleFixture fixture = await RuleAsync(workspace, runner, localScripts: false, supplied: catalog);
         using RuleRunService service = fixture.CreateService();
         string destination = workspace.Write("output/example.bin", [0xA5]);
+        _ = Directory.CreateDirectory(workspace.PathFor("staging"));
 
         RuleRunResult.Blocked blocked = Assert.IsType<RuleRunResult.Blocked>(
             await service.RunAsync(fixture.Request, TestContext.Current.CancellationToken));

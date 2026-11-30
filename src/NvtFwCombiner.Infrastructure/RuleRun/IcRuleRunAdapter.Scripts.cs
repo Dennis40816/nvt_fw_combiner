@@ -12,6 +12,11 @@ namespace NvtFwCombiner.Infrastructure.RuleRun;
 
 internal sealed partial class IcRuleRunAdapter
 {
+    public Guid CreateRunNonce()
+    {
+        return createRunNonce is null ? Guid.NewGuid() : createRunNonce();
+    }
+
     private static string? ValidateScripts(SavedRuleDocument document)
     {
         if (document.SkippedGlobalScripts.Distinct().Count() != document.SkippedGlobalScripts.Length)
@@ -113,7 +118,7 @@ internal sealed partial class IcRuleRunAdapter
         string space = invocation.Phase == UserScriptPhase.Pre ? invocation.Step.InputSlot! : plan.OutputSpaceId;
         long length = invocation.WorkBytes.Length;
         UserScriptRegion[] regions = [.. authority.Selection.Layout.Regions.Values
-            .Where(region => region.Space == space && region.Range.Start < length)
+            .Where(region => region.Origin == "map" && region.Space == space && region.Range.Start < length)
             .OrderBy(static region => region.Id, StringComparer.Ordinal)
             .Select(region => new UserScriptRegion(region.Id, WorkRange(region.Range, length), ScriptAccess(region.Access)))];
         // The allowance is projected from the compiled operation geometry. It is
