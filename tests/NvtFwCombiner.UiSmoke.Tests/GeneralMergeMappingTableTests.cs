@@ -66,6 +66,7 @@ public sealed class GeneralMergeMappingTableTests
             TextBlock name = Assert.Single(row.FindControl<Button>("MappingReveal")!.GetVisualDescendants()
                 .OfType<TextBlock>(), static block => block.IsEffectivelyVisible);
             Assert.InRange(Math.Abs(host.Bounds(name).Center.Y - host.Bounds(columns[^1]).Center.Y), 0, 1.5);
+            Assert.InRange(name.Bounds.Height, 1, 24);
             foreach (Control column in columns)
             {
                 Assert.True(column.IsEffectivelyVisible);
