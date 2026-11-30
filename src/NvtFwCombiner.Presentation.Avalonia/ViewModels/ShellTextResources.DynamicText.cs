@@ -12,7 +12,7 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ShellTextResources
 {
-    private string SelectLanguage(string english, string traditionalChinese)
+    internal string SelectLanguage(string english, string traditionalChinese)
     {
         return Language == ShellLanguage.ChineseTraditional ? traditionalChinese : english;
     }
@@ -282,8 +282,8 @@ internal sealed partial class ShellTextResources
                 "The selected BIN has a warning; review its input status before Build.",
                 "所選 BIN 有警告，請在 Build 前查看其輸入狀態。"),
             AuthoringSlotLifecycle.Verified => SelectLanguage(
-                "Ready: the selected BIN satisfies the compiled input contract.",
-                "Ready：所選 BIN 符合 compiled input contract。"),
+                "Ready: the selected BIN has passed the input checks.",
+                "Ready：所選 BIN 已通過輸入檢查。"),
             AuthoringSlotLifecycle.Empty or AuthoringSlotLifecycle.Selected or
             AuthoringSlotLifecycle.Checking or null => throw new ArgumentException(
                 "Only terminal slot health can be displayed.", nameof(status)),
@@ -671,7 +671,7 @@ internal sealed partial class ShellTextResources
             ? SelectLanguage(
                 "The report was saved, but interrupted replacement may leave it incomplete; save a local copy.",
                 "報告已儲存，但取代過程若中斷可能導致檔案不完整，請另存本機副本。") + Environment.NewLine + destinationName
-            : SelectLanguage($"Report saved: {destinationName}", $"Report saved：{destinationName}");
+            : SelectLanguage($"Report saved: {destinationName}", $"報告已儲存：{destinationName}");
     }
 
     public string FormatReportGeneratedToast(string action)
@@ -691,13 +691,6 @@ internal sealed partial class ShellTextResources
         return SelectLanguage(
             $"IC number set to {selectionLabel} from the unique, verified NVT FWConfig (Chip Num 0x{chipNumber:X2}).",
             $"已依唯一且驗證一致的 NVT FWConfig 將 IC 數量設為 {selectionLabel}（Chip Num 0x{chipNumber:X2}）。");
-    }
-
-    public string FormatFirmwareSelectionNotRetainedToast(string fileName)
-    {
-        return SelectLanguage(
-            "The previous BIN selection was not kept for this IC; select a compatible BIN.",
-            "切換至此 IC 後未保留先前的 BIN 選擇，請選擇相容的 BIN。") + Environment.NewLine + fileName;
     }
 }
 

@@ -1,5 +1,3 @@
-using NvtFwCombiner.Domain.Composition;
-
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class WorkflowSessionPresentationViewModel
@@ -84,7 +82,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             foreach (FirmwareSlotViewModel slot in mergeSlots)
             {
                 InvalidatePickerSelection(slot);
-                ClearFirmwareSlot(slot);
+                FirmwareSlotSelection.Clear(slot);
             }
 
             foreach (GeneralMergeMappingViewModel mapping in _merge.GeneralMergeMappings)
@@ -112,7 +110,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             foreach (FirmwareSlotViewModel slot in replaceSlots)
             {
                 InvalidatePickerSelection(slot);
-                ClearFirmwareSlot(slot);
+                FirmwareSlotSelection.Clear(slot);
             }
 
             foreach (GeneralReplaceMappingViewModel mapping in _replace.GeneralReplaceMappings)
@@ -140,23 +138,32 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     }
 
     /// <summary>Clears one selected fixed-workflow slot without mutating its source file.</summary>
-    public async Task ClearSlotFileAsync(
+    public Task ClearSlotFileAsync(
         string slotId,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(slotId);
         if (!IsWorkflowLoaded || ActiveInspectionContext is not { } context)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         FirmwareSlotViewModel? slot = FindInspectionSlot(context, slotId);
-        if (slot is null || !slot.HasFile)
+        return slot is null || !slot.HasFile
+            ? Task.CompletedTask
+            : ClearSlotFilesAsync(
+                FirmwareSlotSelection.Resolve(_merge, context, slot), cancellationToken: cancellationToken);
+    }
+
+    internal async Task ClearSlotFilesAsync(
+        FirmwareSlotViewModel[] slotsToClear,
+        bool preserveOtherSelections = false,
+        CancellationToken cancellationToken = default)
+    {
+        if (slotsToClear.Length == 0 || ActiveInspectionContext is not { } context)
         {
             return;
         }
-
-        FirmwareSlotViewModel[] slotsToClear = ResolveSlotsToClear(context, slot);
         bool clearsBase = slotsToClear.Contains(_replace.ReplaceBaseSlot);
         if (context.IsReplace)
         {
@@ -174,7 +181,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         foreach (FirmwareSlotViewModel selected in slotsToClear)
         {
             InvalidatePickerSelection(selected);
-            ClearFirmwareSlot(selected);
+            FirmwareSlotSelection.Clear(selected);
         }
 
         if (context.IsMerge)
@@ -185,7 +192,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         {
             if (clearsBase && context.IsCtrlRamReplace)
             {
-                _replace.ClearCtrlRamBaseSelectionState();
+                _replace.ClearCtrlRamBaseSelectionState(preserveOtherSelections);
             }
             else
             {
@@ -207,25 +214,6 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         return string.IsNullOrWhiteSpace(slotId)
             ? Task.CompletedTask
             : ClearSlotFileAsync(slotId);
-    }
-
-    private FirmwareSlotViewModel[] ResolveSlotsToClear(
-        WorkflowInspectionContext context,
-        FirmwareSlotViewModel slot)
-    {
-        bool clearsLinkedPair = context.IsAbMerge && _merge.UseSameTpForAbMerge &&
-            (_merge.MirrorsAbTpSelection(slot.SlotId) ||
-                _merge.BlocksIndependentAbTpSelection(slot.SlotId));
-        return clearsLinkedPair
-            ?
-            [
-                .. _merge.AbMergeSlotsByAddressSpace
-                    .Where(static pair => pair.Key is
-                        CompositionAddressSpaceIds.TpAInput or CompositionAddressSpaceIds.TpBInput)
-                    .Select(static pair => pair.Value)
-                    .Distinct(),
-            ]
-            : [slot];
     }
 
     private FirmwareSlotViewModel? SelectSlotFile(
@@ -285,13 +273,5 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     {
         _merge.NotifyOutputFileNamesChanged();
         _replace.NotifyOutputFileNamesChanged();
-    }
-
-    private static void ClearFirmwareSlot(FirmwareSlotViewModel slot)
-    {
-        slot.FilePath = null;
-        slot.SetFirmwareFacts([]);
-        slot.ClearInputInspection();
-        slot.ClearCurrentInspectionProjection();
     }
 }

@@ -446,6 +446,8 @@ internal sealed partial class ReportPresentationViewModel
             long requestVersion = Volatile.Read(ref _reportRelocalizationRequestVersion);
             string reportJson = LoadedReportJson;
             ReportReviewViewModel currentReport = LoadedReport;
+            ReportHistoryEntryViewModel[] historyEntries = [.. ReportHistoryEntries];
+            ShellLanguage language = Text.Language;
             long generation = Volatile.Read(ref _reportProjectionGeneration);
             if (string.IsNullOrWhiteSpace(reportJson))
             {
@@ -457,6 +459,7 @@ internal sealed partial class ReportPresentationViewModel
                 ref _reportRelocalizationIterationCancellation,
                 iterationCancellation);
             ReportReviewViewModel localizedReport;
+            var localizedHistory = new Dictionary<int, ReportReviewViewModel>();
             try
             {
                 localizedReport = await ProjectReportAsync(
@@ -466,6 +469,27 @@ internal sealed partial class ReportPresentationViewModel
                     iterationCancellation.Token,
                     materializationErrorsAsReport: false,
                     inspectionSnapshot: currentReport.InspectionSnapshot);
+                await Task.Run(() =>
+                {
+                    foreach (ReportHistoryEntryViewModel entry in historyEntries)
+                    {
+                        iterationCancellation.Token.ThrowIfCancellationRequested();
+                        if (string.Equals(entry.ReportJson, reportJson, StringComparison.Ordinal) &&
+                            entry.SourceName == currentReport.SourceName &&
+                            entry.ArtifactPath == currentReport.OutputArtifactPath)
+                        {
+                            localizedHistory.Add(entry.Sequence, localizedReport);
+                        }
+                        else if (TryPrepareReportHistoryEntry(
+                            entry.ToSnapshot(), language, materializeAsCurrent: true,
+                            iterationCancellation.Token, out _,
+                            out ReportReviewViewModel? report) &&
+                            report is not null)
+                        {
+                            localizedHistory.Add(entry.Sequence, report);
+                        }
+                    }
+                }, iterationCancellation.Token);
             }
             catch (OperationCanceledException) when (iterationCancellation.IsCancellationRequested)
             {
@@ -507,7 +531,7 @@ internal sealed partial class ReportPresentationViewModel
                 if (IsCurrentReportProjection(generation) &&
                     string.Equals(LoadedReportJson, reportJson, StringComparison.Ordinal))
                 {
-                    ApplyRelocalizedReport(localizedReport, reportJson);
+                    ApplyRelocalizedReport(localizedReport, localizedHistory);
                 }
             }
             finally
@@ -523,22 +547,23 @@ internal sealed partial class ReportPresentationViewModel
         }
     }
 
-    private void ApplyRelocalizedReport(ReportReviewViewModel localizedReport, string reportJson)
+    private void ApplyRelocalizedReport(
+        ReportReviewViewModel localizedReport,
+        Dictionary<int, ReportReviewViewModel> localizedHistory)
     {
         LoadedReport = localizedReport;
         for (int index = 0; index < ReportHistoryEntries.Count; index++)
         {
             ReportHistoryEntryViewModel entry = ReportHistoryEntries[index];
-            if (!string.Equals(entry.ReportJson, reportJson, StringComparison.Ordinal))
+            if (!localizedHistory.TryGetValue(entry.Sequence, out ReportReviewViewModel? report))
             {
                 continue;
             }
 
             ReportHistoryEntries[index] = new ReportHistoryEntryViewModel(
                 entry.Sequence,
-                CreateReportHistorySnapshot(LoadedReport, entry.ReportJson),
-                LoadedReport.ReportJsonUtf8ByteCount);
-            break;
+                CreateReportHistorySnapshot(report, entry.ReportJson),
+                report.ReportJsonUtf8ByteCount);
         }
 
         NotifyReportChanged();

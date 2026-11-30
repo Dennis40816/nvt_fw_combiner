@@ -24,7 +24,7 @@ plans:
       -
         input: "ctrlram-source"
         root: "flash-image"
-        allowed-regions: ["normal-ctrlram", "mp-ctrlram", "vn-ctrlram-fw141", "nf-ctrlram"]
+        allowed-regions: ["normal-ctrlram", "mp-ctrlram", "normal-slave-ctrlram", "vn-ctrlram-fw141", "nf-ctrlram"]
         overlap: "reject"
         length-policy: "exact"
         on-protected: "enforce"
