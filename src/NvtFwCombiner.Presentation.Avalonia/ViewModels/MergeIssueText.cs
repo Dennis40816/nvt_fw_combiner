@@ -18,7 +18,8 @@ internal static class MergeIssueText
         string[] details = [.. members.Select(occurrence => string.Join(Environment.NewLine,
             // The chips already name a single occurrence; a group repeats each place to tell members apart.
             new[] { members.Length > 1 ? string.Join(" · ", occurrence.Locations
-                .Select(location => Location(location, text, locationName)).Distinct(StringComparer.Ordinal)) : string.Empty }
+                .Select(location => Location(location, text, locationName))
+                .Where(static chip => chip.Length > 0).Distinct(StringComparer.Ordinal)) : string.Empty }
                 .Concat(occurrence.Details.Select(detail => Detail(detail, occurrence, text)))
                 .Where(static line => line.Length > 0)))];
         IssueListSeverity severity = first.Severity switch
@@ -40,7 +41,7 @@ internal static class MergeIssueText
             CompositionIssueInputDetail input => text.GetInputIssueHelp(occurrence.OccurrenceId.Cause.Code,
                 occurrence.Severity, grouped ? null : input.Inspection?.DiagnosticEvidence, grouped ? null : input.Inspection)?.Title ??
                 (input.NextAction == CompiledInputArtifactInspectionNextAction.None
-                    ? Pick(text, "Review the selected input.", "請確認所選輸入。") : InputAction(input.NextAction, text)),
+                    ? UnnamedInputSentence(occurrence.Severity, text) : InputAction(input.NextAction, text)),
             CompositionIssueBlockerDetail blocker => text.FormatCapabilityActionBlocker(blocker.Blocker),
             CompositionIssueGeneralDetail general => GeneralSentence(general.Issue.Code, text),
             CompositionIssueNamingDetail => Pick(text, "Review the output file name.", "請確認輸出檔名。"),
@@ -48,6 +49,14 @@ internal static class MergeIssueText
             CompositionIssueTpSvnDetail => Pick(text, "Review the TP SVN metadata.", "請確認 TP SVN 中繼資料。"),
             _ => throw new ArgumentOutOfRangeException(nameof(occurrence)),
         };
+    }
+
+    private static string UnnamedInputSentence(string severity, ShellTextResources text)
+    {
+        return severity == CompositionIssueSeverity.Error
+            ? Pick(text, "The selected input does not meet the requirements. Select a compatible BIN.",
+                "所選輸入不符合要求，請選擇相容的 BIN。")
+            : Pick(text, "Review the selected input.", "請確認所選輸入。");
     }
 
     private static string Detail(CompositionIssueDetail detail, CompositionIssueOccurrence occurrence, ShellTextResources text)

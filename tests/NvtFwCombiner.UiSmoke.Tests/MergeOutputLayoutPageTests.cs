@@ -110,7 +110,9 @@ public sealed class MergeOutputLayoutPageTests
             static input => input.IsInputInspectionBlocking);
         Assert.Equal(slot, blocked.SlotId);
         Assert.Equal(blocked.SemanticStateText, Assert.Single(host.Model.InputErrors));
-        _ = Assert.Single(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
+        // The issue list carries this error, so the layout does not write it a second time.
+        Assert.NotNull(host.Shell.Merge.Issues.Projection.SlotKey(blocked.InspectedSlotId!));
+        Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
             text => text.IsEffectivelyVisible && text.Text == blocked.SemanticStateText);
         Assert.False(host.Shell.Merge.CanBuildMerge);
     }

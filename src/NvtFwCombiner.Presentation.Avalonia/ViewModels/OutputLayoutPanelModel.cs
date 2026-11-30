@@ -16,7 +16,8 @@ internal sealed record OutputLayoutBankDisplay(bool IsViewingBankB, string BankA
 internal sealed record OutputLayoutLaneLink(OutputLayoutRowIdentity Row, MemoryFocusLaneViewModel Lane);
 
 /// <summary>Host-owned display state and complete reason; no readiness is inferred by the panel.</summary>
-internal sealed record OutputLayoutNotice(OutputLayoutNoticeKind Kind, string Title, string Reason);
+internal sealed record OutputLayoutNotice(OutputLayoutNoticeKind Kind, string Title, string Reason,
+    IReadOnlyList<CompositionIssueDetail>? Details = null);
 
 /// <summary>Optional host-owned display coordinates where the old segment has only formatted range text.</summary>
 internal sealed record OutputLayoutDisplayRange(string Space, long Start, long EndExclusive);
@@ -73,7 +74,7 @@ internal sealed class OutputLayoutPanelModel
         OutputLayoutBankDisplay? bank = null, IEnumerable<OutputLayoutLaneLink>? laneLinks = null,
         IEnumerable<MemoryCoverageSegmentViewModel>? rowSegments = null,
         IEnumerable<MemoryCoverageSegmentViewModel>? contextRows = null,
-        IEnumerable<string>? inputErrors = null)
+        IEnumerable<string>? inputErrors = null, IEnumerable<string>? inputErrorSlotIds = null)
     {
         ArgumentNullException.ThrowIfNull(segments);
         ArgumentOutOfRangeException.ThrowIfNegative(warningCount);
@@ -100,6 +101,7 @@ internal sealed class OutputLayoutPanelModel
         CanRequestIssue = canRequestIssue;
         Bank = bank;
         InputErrors = Array.AsReadOnly((inputErrors ?? []).ToArray());
+        InputErrorSlotIds = Array.AsReadOnly((inputErrorSlotIds ?? []).ToArray());
         Text = text ?? ShellTextResources.For(ShellLanguage.English);
         OutputLayoutLaneLink[] links = [.. laneLinks ?? []];
         var zoomByLane = new Dictionary<MemoryFocusLaneViewModel, CtrlRamZoomData?>(ReferenceEqualityComparer.Instance);
@@ -212,6 +214,7 @@ internal sealed class OutputLayoutPanelModel
     public bool CanRequestIssue { get; }
     /// <summary>Existing localized slot diagnostics from the same publication as the error count.</summary>
     public IReadOnlyList<string> InputErrors { get; }
+    public IReadOnlyList<string> InputErrorSlotIds { get; }
     public ShellTextResources Text { get; }
     public OutputLayoutBankDisplay? Bank { get; }
     public IReadOnlyList<OutputLayoutPreparedLaneLink> LaneLinks { get; }

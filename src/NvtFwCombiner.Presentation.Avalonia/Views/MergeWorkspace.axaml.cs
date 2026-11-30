@@ -5,18 +5,24 @@ using Avalonia.Interactivity;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
-/// <summary>Owns the wide Merge layout and forwards the original Build focus target to the shell.</summary>
+/// <summary>Owns the Merge layout and forwards the original Build focus target to the shell.</summary>
 public sealed partial class MergeWorkspace : UserControl
 {
     /// <summary>Creates the shared workspace for all Merge experiences.</summary>
     public MergeWorkspace()
     {
         InitializeComponent();
-        LayoutUpdated += (_, _) => SyncIssueTooltips();
+        LayoutUpdated += (_, _) =>
+        {
+            SyncLayoutMode();
+            SyncIssueTooltips();
+            SyncIssueLocation();
+        };
         AddHandler(Button.ClickEvent, IssueButtonClicked);
         AddHandler(PointerPressedEvent, IssuePointerPressed);
         AddHandler(KeyDownEvent, IssueKeyDown);
         AddHandler(GotFocusEvent, (_, _) => SyncIssueTooltips());
+        InitializeNarrowLayout();
     }
 
     /// <summary>Hides a naming template; only a name with every token resolved is shown.</summary>

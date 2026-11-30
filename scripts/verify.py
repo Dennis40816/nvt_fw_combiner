@@ -640,6 +640,7 @@ UISMOKE_PARTITION_PART_2 = (
     "MemoryPostprocessingTextTests",
     "MergeWorkflowTests",
     "MergeWorkspaceLayoutTests",
+    "MergeWorkspaceNarrowTests",
     "MergeIssueProjectionTests",
     "MergeIssueHostTests",
     "ModeSelectorBindingTests",

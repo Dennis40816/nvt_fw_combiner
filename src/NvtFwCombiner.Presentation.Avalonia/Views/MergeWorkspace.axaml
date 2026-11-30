@@ -7,8 +7,9 @@
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     x:Class="NvtFwCombiner.Presentation.Avalonia.Views.MergeWorkspace"
     x:DataType="vm:MergePresentationViewModel">
-  <Grid ColumnDefinitions="*,360" ColumnSpacing="{DynamicResource NfcWorkspaceColumnSpacing}">
-    <ScrollViewer Name="MergeMainScroll" Classes="contentScrollSurface"
+  <Grid ColumnDefinitions="*,360" ColumnSpacing="{DynamicResource NfcWorkspaceColumnSpacing}"
+      RowDefinitions="*,Auto" RowSpacing="{DynamicResource NfcSpace8}">
+    <ScrollViewer Name="MergeMainScroll" Grid.RowSpan="2" Classes="contentScrollSurface"
         HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Visible">
       <StackPanel Spacing="{DynamicResource NfcSpace16}">
         <Grid
@@ -42,10 +43,12 @@
             ContentTemplate="{DynamicResource MergeModeContentTemplate}" />
         <views:OutputLayoutPanel Name="MergeOutputLayoutPanel" Classes="mergeOutput"
             VerticalAlignment="Top" Model="{Binding OutputLayout.Current.Panel}"
+            IssueSnapshot="{Binding Issues.Projection.Snapshot}"
+            SelectedIssueRanges="{Binding Issues.Projection.SelectedOutputRanges}"
             ReducedMotion="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}" />
       </StackPanel>
     </ScrollViewer>
-    <Grid Name="MergeIssueColumn" Grid.Column="1" RowDefinitions="*,Auto"
+    <Grid Name="MergeIssueColumn" Grid.Column="1" Grid.RowSpan="2" RowDefinitions="*,Auto"
         RowSpacing="{DynamicResource NfcSpace16}">
       <views:IssueList Name="MergeIssues" Labels="{Binding Text}" Model="{Binding Issues.Projection.Model}"
           SelectedKey="{Binding Issues.Projection.SelectedKey, Mode=TwoWay}" />
@@ -91,12 +94,17 @@
 
         </StackPanel>
         <Border Name="MergeOutputActionPanel" Classes="panelSurface" Padding="16">
-          <StackPanel Spacing="{DynamicResource NfcSpace8}">
-            <TextBlock Name="MergeOutputFileName" Classes="monoText bodyText" Text="{Binding MergeOutputFileName}"
+          <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto"
+              ColumnSpacing="{DynamicResource NfcSpace16}">
+            <views:MergeIssueToggleButton x:Name="MergeIssueToggle" Classes="semanticAction secondary"
+                VerticalAlignment="Center" IsVisible="False" />
+            <TextBlock Name="MergeOutputFileName" Grid.ColumnSpan="3" Classes="monoText bodyText"
+                Margin="0,0,0,8" VerticalAlignment="Center" Text="{Binding MergeOutputFileName}"
                 IsVisible="{Binding MergeOutputFileName, Converter={x:Static views:MergeWorkspace.IsResolvedFileName}}"
                 TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding MergeOutputFileName}"
                 AutomationProperties.Name="{Binding MergeOutputFileName}" />
-            <StackPanel x:DataType="vm:MainWindowViewModel"
+            <StackPanel Name="MergeOutputButtons" Grid.Row="1" Grid.ColumnSpan="3"
+                x:DataType="vm:MainWindowViewModel"
                 DataContext="{ReflectionBinding $parent[Window].DataContext}"
                 Spacing="{DynamicResource NfcSpace8}">
               <Button
@@ -156,7 +164,7 @@
               </Grid>
 
             </StackPanel>
-          </StackPanel>
+          </Grid>
         </Border>
       </StackPanel>
     </Grid>

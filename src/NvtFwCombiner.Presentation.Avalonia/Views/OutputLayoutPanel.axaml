@@ -31,7 +31,10 @@
         <StackPanel Name="LayoutMap" Spacing="{DynamicResource NfcSpace4}">
           <Canvas Name="LayoutPins" Height="22" />
           <Border CornerRadius="{DynamicResource NfcCompactCornerRadius}" ClipToBounds="True">
-            <Canvas Name="LayoutBar" Height="34" ClipToBounds="True" />
+            <Grid>
+              <Canvas Name="LayoutBar" Height="34" ClipToBounds="True" />
+              <Canvas Name="LayoutIssueHighlights" IsHitTestVisible="False" ClipToBounds="True" />
+            </Grid>
           </Border>
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace8}">
             <TextBlock Name="LayoutStart" Classes="technicalValue" />
