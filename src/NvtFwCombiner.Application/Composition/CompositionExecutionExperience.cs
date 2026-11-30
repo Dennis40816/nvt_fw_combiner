@@ -163,7 +163,8 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             AcceptedSessionExecutionInputs.CreateGeneralBindings(
                 composition,
                 session,
-                plan.InputBindings);
+                plan.InputBindings,
+                verifySnapshotsInReader: true);
         return await RunCompiledCompositionAsync(
             "ui-merge-general",
                 composition,

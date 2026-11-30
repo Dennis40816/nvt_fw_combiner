@@ -58,86 +58,6 @@ internal sealed partial class GeneralAuthoringExperience : IGeneralAuthoring
             _planner.GetGeneralMergeDefaultOutputInitializer(icId));
     }
 
-    public async ValueTask<GeneralAuthoringSessionPreparation>
-        PrepareMergeSessionAsync(
-            AuthoringSessionState session,
-            string icId,
-            GeneralMergeDraftState draft,
-            CancellationToken cancellationToken,
-            IProgress<AuthoringInspectionProgress>? progress = null)
-    {
-        ArgumentNullException.ThrowIfNull(draft);
-        ArgumentNullException.ThrowIfNull(session);
-        GeneralMappingDraftRow[] fileRows = FileRows(draft.Mappings);
-        IProgress<AuthoringInspectionProgress>? itemProgress = fileRows.Length == 0 ? null : progress;
-        itemProgress?.Report(new(0, fileRows.Length));
-        Dictionary<string, GeneralSelectedFileInspection> inspections = [];
-        GeneralAuthoringSessionPreparation? captureFailure =
-            await CaptureSelectedFilesAsync(fileRows, inspections, itemProgress, 0, fileRows.Length, cancellationToken)
-                .ConfigureAwait(false);
-        if (captureFailure is not null)
-        {
-            return captureFailure;
-        }
-
-        IReadOnlyDictionary<string, long> observedLengths = fileRows.ToDictionary(
-            static row => row.MappingId,
-            row => inspections[row.MappingId].FileStamp.AcceptedLength,
-            StringComparer.Ordinal);
-        ResolvedCapability? retained = TryRetainGeneralMappingCompilation(
-            session,
-            draft.Mappings,
-            fileRows,
-            inspections);
-        ResolvedCapability? retainedCapability = retained is not null &&
-            session.CurrentSnapshot?.DraftState is GeneralMergeDraftState current &&
-            current.OutputInitializer == draft.OutputInitializer
-                ? retained
-                : null;
-        GeneralMergeAuthoringPlanResult candidate = _planner.PlanGeneralMerge(
-            icId,
-            draft,
-            observedLengths,
-            retainedCapability);
-        if (candidate.Plan is not { } plan)
-        {
-            return Failed(candidate.Issues, candidate.Admission);
-        }
-
-        if (!session.Activate(CreateExactCatalog(
-                plan.Capability,
-                plan.InputResources,
-                plan.MappingDraft)).Succeeded)
-        {
-            return Failed("The selected General Merge route is unavailable.");
-        }
-
-        AuthoringSessionTransitionResult drafted = session.SetDraft(draft);
-        GeneralAuthoringSessionPreparation? transitionFailure = drafted.Succeeded
-            ? AcceptSelectedFiles(session, fileRows, inspections, "Merge")
-            : Failed(drafted.Issue!);
-        if (transitionFailure is not null)
-        {
-            return transitionFailure;
-        }
-
-        var acceptedDraft =
-            (GeneralMergeDraftState)session.CurrentSnapshot!.DraftState!;
-        if (!plan.MappingDraft.HasSameCompilationInputs(acceptedDraft.Mappings))
-        {
-            return Failed("The selected General Merge mapping compilation became stale.");
-        }
-
-        CapabilityActionReadinessSnapshot? readiness =
-            PublishGeneralMergeReadiness(session, plan);
-        return readiness is not null && readiness.Build.IsAvailable
-            ? new GeneralAuthoringSessionPreparation(
-                session.CurrentSnapshot,
-                [],
-                candidate.Admission,
-                readiness)
-            : Failed("General Merge readiness could not be published.");
-    }
 
     public async ValueTask<GeneralAuthoringSessionPreparation>
         PrepareReplaceSessionAsync(
@@ -321,8 +241,10 @@ internal sealed partial class GeneralAuthoringExperience : IGeneralAuthoring
         IProgress<AuthoringInspectionProgress>? progress,
         int completedWork,
         int totalWork,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool collectFailures = false)
     {
+        List<CompositionIssue> issues = [];
         foreach (GeneralMappingDraftRow row in rows)
         {
             GeneralSelectedFileInspectionResult inspected =
@@ -336,13 +258,33 @@ internal sealed partial class GeneralAuthoringExperience : IGeneralAuthoring
             progress?.Report(new(completedWork, totalWork));
             if (!inspected.Succeeded)
             {
-                return Failed(inspected.Issue!);
+                GeneralSelectedFileInspectionIssue issue = inspected.Issue!;
+                if (!collectFailures)
+                {
+                    return Failed(issue);
+                }
+
+                issues.Add(new CompositionIssue(issue.Code,
+                    $"Mapping '{row.MappingId}', file '{Path.GetFileName(row.Source.Reference)}': {issue.Message}",
+                    row.MappingId));
+                continue;
             }
 
-            inspections.Add(row.MappingId, inspected.Inspection!);
+            GeneralSelectedFileInspection inspection = inspected.Inspection!;
+            if (collectFailures && row.Source.AcceptedFileStamp is { } acceptedStamp &&
+                acceptedStamp != inspection.FileStamp)
+            {
+                issues.Add(new CompositionIssue(
+                    CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch,
+                    $"General Merge mapping '{row.MappingId}' no longer matches its accepted length and SHA-256.",
+                    row.MappingId));
+                continue;
+            }
+
+            inspections.Add(row.MappingId, inspection);
         }
 
-        return null;
+        return issues.Count == 0 ? null : Failed(issues);
     }
 
     private async ValueTask<(
@@ -496,7 +438,8 @@ internal sealed partial class GeneralAuthoringExperience : IGeneralAuthoring
             {
                 return Failed(
                     $"The selected General {workflowLabel} input became stale.",
-                    row.MappingId);
+                    row.MappingId,
+                    AuthoringSessionIssueCodes.StaleInspection);
             }
         }
 

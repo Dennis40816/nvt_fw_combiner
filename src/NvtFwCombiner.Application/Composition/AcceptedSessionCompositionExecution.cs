@@ -268,7 +268,8 @@ internal sealed class AcceptedSessionExecutionInputs
         CompiledComposition compiledComposition,
         ActiveSessionSnapshot acceptedSession,
         IEnumerable<InputArtifactBinding> plannedBindings,
-        IReadOnlyDictionary<string, ReadOnlyMemory<byte>>? virtualArtifacts = null)
+        IReadOnlyDictionary<string, ReadOnlyMemory<byte>>? virtualArtifacts = null,
+        bool verifySnapshotsInReader = false)
     {
         ArgumentNullException.ThrowIfNull(compiledComposition);
         ArgumentNullException.ThrowIfNull(acceptedSession);
@@ -315,7 +316,16 @@ internal sealed class AcceptedSessionExecutionInputs
                 planned.ArtifactId,
                 acceptedContentStamp: acceptedStamp));
 
-            AddAcceptedArtifact(artifacts, stamps, bindings[^1], slot.AcceptedByteArray);
+            if (verifySnapshotsInReader)
+            {
+                // Each binding retains its own stamp. The shared reader verifies
+                // every binding before composition and reports typed conflicts.
+                _ = artifacts.TryAdd(planned.ArtifactId, slot.AcceptedByteArray);
+            }
+            else
+            {
+                AddAcceptedArtifact(artifacts, stamps, bindings[^1], slot.AcceptedByteArray);
+            }
         }
 
         return ([.. bindings], artifacts);
