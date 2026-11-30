@@ -11,7 +11,10 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 internal sealed record IcRuleCatalog(
     ImmutableDictionary<string, IcFacts> Ics,
     ImmutableDictionary<string, IcRule> Rules,
-    ImmutableDictionary<string, IcInvocation> Invocations);
+    ImmutableDictionary<string, IcInvocation> Invocations)
+{
+    internal ImmutableArray<IcPublishedRoute> PublishedRoutes { get; init; } = [];
+}
 
 internal sealed record IcFacts(
     string SourcePath,
@@ -105,7 +108,11 @@ internal sealed record IcInput(
 internal sealed record IcIntegrity(
     string Id, string? Run, string? Kind, string? Reason,
     ImmutableArray<IcAddressedRange> ReadLocations,
-    ImmutableArray<IcAddressedRange> WriteLocations);
+    ImmutableArray<IcAddressedRange> WriteLocations)
+{
+    internal ImmutableArray<string> Sources { get; init; } = [];
+    internal ImmutableArray<string> ProcessorStages { get; init; } = [];
+}
 
 internal sealed record IcAddressedRange(string Space, ByteRange Range);
 
@@ -149,7 +156,10 @@ internal sealed record IcVariant(string Id, ImmutableArray<IcVariantCase> Cases)
 
 internal sealed record IcVariantCase(IcWhen When, string LayoutId);
 
-internal sealed record IcPlanBinding(string LayoutId, string PlanId, string NamingId);
+internal sealed record IcPlanBinding(string LayoutId, string PlanId, string NamingId)
+{
+    internal ImmutableArray<IcIntegrity> Integrity { get; init; } = [];
+}
 
 internal sealed record IcRule(
     string Id,

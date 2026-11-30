@@ -47,7 +47,7 @@ public sealed partial class CompositionRunService
         try
         {
             processorRequest = new ExternalProcessorRequest(
-                request.CompiledComposition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext
+                request.CompiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: not null }
                     ? $"{request.RunId}.operation-{operation.Sequence}"
                     : $"{request.RunId}.{operation.OperationId}",
                 invocation.ProcessorId,
@@ -86,8 +86,8 @@ public sealed partial class CompositionRunService
 
     private static int? ResolveExternalProcessorIcCount(CompiledComposition compiledComposition)
     {
-        return compiledComposition.V2Details.Provenance.Context is MapBoundV2CompilationContext mapContext
-            ? mapContext.ResolvedMap.TopologySelection?.ChipCount
+        return compiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext mapContext
+            ? mapContext.TopologySelection?.ChipCount
             : null;
     }
 }

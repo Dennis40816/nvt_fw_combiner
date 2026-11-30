@@ -46,7 +46,6 @@
     "processorBundleSha256": { "$ref": "#/$defs/sha256" },
     "embeddedProfileCatalogSha256": { "$ref": "#/$defs/sha256" },
     "embeddedSchemaBundleSha256": { "$ref": "#/$defs/sha256" },
-    "embeddedIcReceiptSha256": { "$ref": "#/$defs/sha256" },
     "files": {
       "type": "array",
       "minItems": 7,

@@ -1,0 +1,96 @@
+schema-version: 1
+routes:
+  -
+    route-id: "route-7-nt51950-15-ctrlram-replace-4-1-ic-21-nt51950-ab-merge-512k"
+    ic: "NT51950"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "1-ic"
+    map-variant: "nt51950-ab-merge-512k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51950-ab-merge"
+        profile-version: "0.8.0"
+        promotion:
+          stage: "executable-candidate"
+          blockers:
+            -
+              blocker-id: "golden-certification-closure"
+              kind: "golden"
+              reason: "Direct NT51950 single output evidence is retained; exact candidate certification and firmware-owner review remain required."
+              evidence-refs: ["nt51950-ab-combiner-audit-2026-07-14"]
+            -
+              blocker-id: "firmware-owner-review"
+              kind: "human-review"
+              reason: "Firmware owner must approve the exact NT51950 AB Combiner staging and TP-only import sequence before certified release."
+              evidence-refs: ["nt51950-ab-combiner-audit-2026-07-14"]
+        evidence-refs: ["nt51950-ab-combiner-audit-2026-07-14"]
+      -
+        profile-id: "nt51950-ctrlram-replace-fw200-single"
+        profile-version: "0.5.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51950-fw200-single-auto-prj-676-owner-golden-20260717"]
+    selections:
+      -
+        file: "ic/nt51950.yaml"
+        binding: "ab-replace@nt51950-ab-merge-512k@1-ic"
+        layout: "nt51950-ab-merge-512k-ab-replace-banks-b-and-both"
+        rule: "ab-replace.nt51950-and-nt51951"
+        plan: "ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-b-and-both"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 1
+          reference-base.length: 524288
+          fields.common-fw-version: "1.0.0"
+          setting.banks: "both"
+  -
+    route-id: "route-7-nt51950-15-ctrlram-replace-4-2-ic-22-nt51950-ab-merge-1024k"
+    ic: "NT51950"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "2-ic"
+    map-variant: "nt51950-ab-merge-1024k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51950-ab-merge-cascade"
+        profile-version: "0.4.0"
+        promotion:
+          stage: "executable-candidate"
+          blockers:
+            -
+              blocker-id: "direct-golden-evidence"
+              kind: "golden"
+              reason: "Direct format-specific full-output certification remains required; synthetic byte tests are not certified firmware evidence."
+              evidence-refs: ["owner-decision-20260921-partial-ab-bank-consolidation"]
+            -
+              blocker-id: "firmware-owner-review"
+              kind: "human-review"
+              reason: "Exact candidate firmware-owner review of format selection, coupled bank transport and TP-only imports remains required."
+              evidence-refs: ["owner-decision-20260921-partial-ab-bank-consolidation"]
+        evidence-refs: ["owner-decision-20260921-partial-ab-bank-consolidation", "nt51951-ab-combiner-topology-regression-2026-07-15"]
+      -
+        profile-id: "nt51950-ctrlram-replace-fw1x-cascade"
+        profile-version: "0.7.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51950-cascade2-geometry-nt51951-auto-prj-599-alias"]
+    selections:
+      -
+        file: "ic/nt51950.yaml"
+        binding: "ab-replace@nt51950-ab-merge-1024k@2-ic"
+        layout: "nt51950-ab-merge-1024k-ab-replace-banks-b-and-both"
+        rule: "ab-replace.nt51950-and-nt51951"
+        plan: "ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-b-and-both"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 2
+          reference-base.length: 1048576
+          fields.common-fw-version: "1.0.0"
+          setting.banks: "both"

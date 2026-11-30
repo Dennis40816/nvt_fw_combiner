@@ -8,7 +8,7 @@ function Assert-IcReceiptDigest {
     )
     if ($ExpectedDigest -cnotmatch '^[0-9a-f]{64}$' -or
         $ActualDigest -cnotmatch '^[0-9a-f]{64}$' -or $ExpectedDigest -cne $ActualDigest) {
-        throw 'Embedded IC receipt digest differs from the reviewed source or release manifest.'
+        throw 'Embedded IC receipt digest differs from the reviewed source or release provenance.'
     }
 }
 
@@ -25,7 +25,7 @@ function Get-ReviewedIcReceiptDigest {
     & $Python -B $Generator --root $TreeRoot --output $ReceiptPath --loader-version-output $LoaderPath
     if ($LASTEXITCODE -ne 0) { throw 'Reviewed IC receipt generation failed.' }
     & $Python -B $Generator --root $TreeRoot --output $ReceiptPath --loader-version-output $LoaderPath --check
-    if ($LASTEXITCODE -ne 0) { throw 'Independent IC receipt regeneration comparison failed.' }
+    if ($LASTEXITCODE -ne 0) { throw 'Reviewed-source IC receipt regeneration comparison failed.' }
     return (Get-FileHash -LiteralPath $ReceiptPath -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
@@ -77,15 +77,15 @@ function Get-EmbeddedIcReceiptDigest {
 
 function Assert-PackageIcReceipt {
     param(
-        [Parameter(Mandatory = $true)][object]$Manifest,
+        [Parameter(Mandatory = $true)][object]$Provenance,
         [Parameter(Mandatory = $true)][string]$ApplicationPath,
         [Parameter(Mandatory = $true)][string]$StagingRoot
     )
-    $Property = $Manifest.PSObject.Properties['embeddedIcReceiptSha256']
+    $Property = $Provenance.PSObject.Properties['embeddedIcReceiptSha256']
     if ($null -eq $Property) {
-        $ProductVersion = [version](([string]$Manifest.version -split '[-+]', 2)[0])
+        $ProductVersion = [version](([string]$Provenance.version -split '[-+]', 2)[0])
         if ($ProductVersion -ge [version]'1.3.0') {
-            throw 'Release manifest is missing the embedded IC receipt digest.'
+            throw 'Release provenance is missing the embedded IC receipt digest.'
         }
         return
     }

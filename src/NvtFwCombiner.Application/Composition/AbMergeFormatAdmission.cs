@@ -179,8 +179,8 @@ internal static class AbMergeFormatAdmission
         if (entry.FamilyDefinition.FamilyId != family.FamilyId ||
             entry.FamilyDefinition.FamilyVersion != family.FamilyVersion ||
             entry.FamilyDefinition.FamilyContentHash != family.FamilyContentHash ||
-            entry.ResolvedMap.MemberId != memberId ||
-            !family.TryResolveStructure(entry.ResolvedMap.ImageMap.MapId, structureId, out FirmwareMetadataStructure? canonical) ||
+            entry.MemberId != memberId ||
+            !family.TryResolveStructure(entry.ImageMap.MapId, structureId, out FirmwareMetadataStructure? canonical) ||
             !ReferenceEquals(canonical, entry.StructureDefinition) ||
             result.State != MetadataInspectionState.Value ||
             result.Resolution?.Resolved is not { } resolved ||

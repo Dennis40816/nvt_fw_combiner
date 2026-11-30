@@ -1544,7 +1544,7 @@ fact-sets:
           space: "reference-base"
           start: "0x47100"
           end: "0x47200"
-          within: "tpa-code"
+          within: "tpb-code"
         required: false
         bindings:
           -
@@ -1593,7 +1593,7 @@ fact-sets:
           space: "reference-base"
           start: "0x47024"
           end: "0x47028"
-          within: "tpa-code"
+          within: "tpb-code"
         required: false
         bindings:
           -

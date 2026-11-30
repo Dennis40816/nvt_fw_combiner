@@ -139,7 +139,7 @@ public sealed partial class CompiledAuthoringWorkflowService
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         CompiledAuthoringSelectedInput[] captured = SnapshotInputs(inputs);
         bool retainedSourceEnvelope = retainedCapability?.CompiledComposition.V2Details
-            .Provenance.Context is ResolvedMapV2CompilationContext { SourceEnvelope: not null };
+            .Provenance.Context is IPhysicalCompilationContext { SourceEnvelope: not null };
         CompiledAuthoringSelectedInput[] retainedSelected = retainedCapability is null
             ? captured
             : NormalizeSelectedInputs(
