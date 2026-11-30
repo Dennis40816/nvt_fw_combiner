@@ -6,6 +6,7 @@ using System.Text.Json;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Capabilities;
+using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 
@@ -31,6 +32,10 @@ public sealed class IcRuleComparisonProducts : IDisposable
         _bankDefinitions = new Lazy<IReadOnlyDictionary<string, BankReplaceRouteBinding>>(
             () => CanonicalDynamicRouteInventory.CreateBankReplaceBindings(_ctrlRamDefinitions.Value));
     }
+
+    private readonly Lazy<IcBuiltInFirmwareSource> _dynamicSource = new(() => new IcBuiltInFirmwareSource(BuiltInIcTreeSource.Instance));
+
+    internal IcBuiltInFirmwareSource DynamicSource => _dynamicSource.Value;
 
     internal IcRuleCatalog Catalog => _catalog.Value;
 

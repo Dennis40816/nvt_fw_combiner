@@ -870,6 +870,18 @@ rules:
         layout: "nt51926-standard-merge-256k"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["tp-input"]
+            processor-stages: []
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x100"
     contract: "nt51926-standard-merge-gen-flash"
   -
     id: "nt51926-ctrlram-replace-fw141-runtime-cascade@nt51926-ctrlram-fw141-tp-work-240k"
@@ -899,6 +911,18 @@ rules:
         layout: "nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51926-fw141-runtime-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x100"
     contract: "nt51926-ctrlram-replace-fw141-runtime-cascade"
   -
     id: "nt51926-ctrlram-replace-fw141-runtime-cascade@nt51926-ctrlram-fw141-full-flash-256k"
@@ -928,6 +952,18 @@ rules:
         layout: "nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51926-fw141-runtime-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x100"
     contract: "nt51926-ctrlram-replace-fw141-runtime-cascade"
   -
     id: "nt51926-ctrlram-replace-fw141-runtime-single@nt51926-ctrlram-fw141-tp-work-240k"
@@ -957,6 +993,18 @@ rules:
         layout: "nt51926-ctrlram-fw141-tp-work-240k-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51926-fw141-single-runtime-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x100"
     contract: "nt51926-ctrlram-replace-fw141-runtime-single"
   -
     id: "nt51926-ctrlram-replace-fw141-runtime-single@nt51926-ctrlram-fw141-full-flash-256k"
@@ -986,6 +1034,18 @@ rules:
         layout: "nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51926-fw141-single-runtime-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x100"
     contract: "nt51926-ctrlram-replace-fw141-runtime-single"
   -
     id: "nt51926-ctrlram-replace-fw200-runtime-cascade@nt51926-ctrlram-fw200-tp-work-240k"
@@ -1014,6 +1074,18 @@ rules:
         layout: "nt51926-ctrlram-fw200-tp-work-240k-ic-count2"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw200-tp-work-240k-ic-count2"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51926-fw200-cascade-runtime-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x100"
     contract: "nt51926-ctrlram-replace-fw200-runtime-cascade"
   -
     id: "nt51926-ctrlram-replace-fw200-runtime-cascade@nt51926-ctrlram-fw200-full-flash-256k"
@@ -1042,6 +1114,18 @@ rules:
         layout: "nt51926-ctrlram-fw200-full-flash-256k-ctrlram-replace-ic-count2"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw200-tp-work-240k-ic-count2"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51926-fw200-cascade-runtime-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x100"
     contract: "nt51926-ctrlram-replace-fw200-runtime-cascade"
   -
     id: "nt51926-ctrlram-replace-fw200-runtime-single@nt51926-ctrlram-fw200-tp-work-240k"
@@ -1070,6 +1154,18 @@ rules:
         layout: "nt51926-ctrlram-fw200-tp-work-240k-ic-count1"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw200-tp-work-240k-ic-count1"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51926-fw200-single-runtime-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x100"
     contract: "nt51926-ctrlram-replace-fw200-runtime-single"
   -
     id: "nt51926-ctrlram-replace-fw200-runtime-single@nt51926-ctrlram-fw200-full-flash-256k"
@@ -1098,6 +1194,18 @@ rules:
         layout: "nt51926-ctrlram-fw200-full-flash-256k-ctrlram-replace-ic-count1"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw200-tp-work-240k-ic-count1"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51926-fw200-single-runtime-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x100"
     contract: "nt51926-ctrlram-replace-fw200-runtime-single"
   -
     id: "nt51926-general-replace-dp-single-candidate@nt51926-general-replace-full-flash-256k"
@@ -1127,6 +1235,18 @@ rules:
         layout: "nt51926-general-replace-full-flash-256k"
         plan: "general-replace-nt51926-dp-single-candidate"
         naming-ref: "nt51926-general-replace-dp-single-candidate"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: []
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x100"
     contract: "nt51926-general-replace-dp-single-candidate"
   -
     id: "general-replace@nt51926-ctrlram-fw141-full-flash-256k@nt51926-ctrlram-replace-fw141-runtime-cascade"
@@ -1344,3 +1464,15 @@ read-views:
       version: "1.3.2"
       content-hash: "f7594c8678d5d1b16ffb27cca72267f0d2654d264f3390dc9b8dcb2950334173"
     capacity: "0x40000"
+disclosure:
+  -
+    ic: "NT51926"
+    number-choice-profiles: ["nfc.nt51926.ctrlram-postbuild-v1", "nfc.nt51926.ctrlram-postbuild-fw1.4.1"]
+    dp-perspective: false
+    profile-summaries:
+      -
+        workflow: "standard-merge"
+        profile-id: "nt51926-standard-merge-gen-flash"
+        route-id: "route-7-nt51926-14-standard-merge-13-selector-free-27-nt51926-standard-merge-256k"
+        selection-id: "nt51926-standard-merge-gen-flash@nt51926-standard-merge-256k"
+        summary-kind: "compiled"

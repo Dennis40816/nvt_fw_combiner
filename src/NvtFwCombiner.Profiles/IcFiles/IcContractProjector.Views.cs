@@ -28,6 +28,19 @@ internal static partial class IcContractProjector
             {
                 slot = slot.ResolveCompositeReferenceCapacity(capacity);
             }
+            if (compiled.SourceEnvelope is { } envelope && contract.Bindings.Any(binding =>
+                binding.SourceInput == envelope.SourceSlotId && binding.Definition.SlotId == input.SlotId))
+            {
+                slot = input.ArtifactClass switch
+                {
+                    CompiledInputArtifactClass.ReferenceImage => slot.ResolveCompositeReferenceCapacity(envelope.ActualOutputLength),
+                    CompiledInputArtifactClass.DpFirmware => slot.ResolveSourceEnvelopeLength(envelope.ActualOutputLength),
+                    CompiledInputArtifactClass.TpFirmware or
+                        CompiledInputArtifactClass.Auxiliary or CompiledInputArtifactClass.CtrlRamReplacement =>
+                        throw new IcBindingException(new IcFileError(IcFileErrorCode.UnsupportedPlan, selection.Plan.Mark, "InputContract.SourceEnvelope")),
+                    _ => throw new IcBindingException(new IcFileError(IcFileErrorCode.UnsupportedPlan, selection.Plan.Mark, "InputContract.SourceEnvelope")),
+                };
+            }
             slots.Add(slot);
         }
         CompiledInputSelectionGroup[] groups = [.. contract.Groups.Select(group => new CompiledInputSelectionGroup(

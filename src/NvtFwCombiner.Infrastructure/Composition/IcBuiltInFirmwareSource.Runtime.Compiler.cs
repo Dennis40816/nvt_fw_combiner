@@ -1,0 +1,203 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Collections.Immutable;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Infrastructure.IcFiles;
+using NvtFwCombiner.Profiles.IcFiles;
+
+namespace NvtFwCombiner.Infrastructure.Composition;
+
+internal sealed partial class IcBuiltInFirmwareSource
+{
+    internal BuiltInFirmwareSourceResult<IcPhysicalMapCompilationContext> ReadRuntimePhysicalContext(
+        CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration,
+        TopologySelection? topologySelection = null, SourceEnvelopeExtent? sourceEnvelope = null)
+    {
+        BuiltInFirmwareSourceResult<IcRuleSelection> selected = ReadRuntimeSelection(identity, declaration);
+        if (selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused)
+        {
+            return new BuiltInFirmwareSourceResult<IcPhysicalMapCompilationContext>.Refused(refused.Refusal);
+        }
+        BuiltInFirmwareSourceResult<IcCompilationIdentity> projectedIdentity = ReadRuntimeIdentity(identity, declaration);
+        return projectedIdentity is BuiltInFirmwareSourceResult<IcCompilationIdentity>.Refused identityRefused
+            ? new BuiltInFirmwareSourceResult<IcPhysicalMapCompilationContext>.Refused(identityRefused.Refusal)
+            : IcContractProjector.ProjectPhysicalContext(selected.Require(), projectedIdentity.Require(),
+            identity.MapVariant, topologySelection, sourceEnvelope) switch
+            {
+                IcFileResult<IcPhysicalMapCompilationContext>.Success success =>
+                    new BuiltInFirmwareSourceResult<IcPhysicalMapCompilationContext>.Available(success.Value),
+                IcFileResult<IcPhysicalMapCompilationContext>.Failure failure =>
+                    new BuiltInFirmwareSourceResult<IcPhysicalMapCompilationContext>.Refused(new(
+                        BuiltInFirmwareSourceRefusalKind.ProjectionRejected,
+                        failure.Error.Subject ?? "Context.PhysicalMap", failure.Error)),
+                _ => throw new InvalidOperationException("Unknown IC physical context projection."),
+            };
+    }
+
+    internal BuiltInFirmwareSourceResult<IcCompilationIdentity> ReadRuntimeIdentity(
+        CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration)
+    {
+        BuiltInFirmwareSourceResult<IcRuleSelection> result = ReadRuntimeSelection(identity, declaration);
+        if (result is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused)
+        {
+            return new BuiltInFirmwareSourceResult<IcCompilationIdentity>.Refused(refused.Refusal);
+        }
+        IcRuleSelection selected = result.Require();
+        BuiltInIcTreeCapture capture = _capture.Value.Capture ??
+            throw new InvalidOperationException("An admitted catalog must retain its capture.");
+        return IcContractProjector.ProjectIdentity(selected, identity.IcId, capture.ReceiptSha256,
+            capture.Identity, capture.FileHashes, capture.UnitHashes) switch
+        {
+            IcFileResult<IcCompilationIdentity>.Success success =>
+                new BuiltInFirmwareSourceResult<IcCompilationIdentity>.Available(success.Value),
+            IcFileResult<IcCompilationIdentity>.Failure failure =>
+                new BuiltInFirmwareSourceResult<IcCompilationIdentity>.Refused(new(
+                    BuiltInFirmwareSourceRefusalKind.ProjectionRejected,
+                    failure.Error.Subject ?? "Provenance.Ic", failure.Error)),
+            _ => throw new InvalidOperationException("Unknown IC identity projection."),
+        };
+    }
+
+    // Diagnostic compilation consumes the same request and compiler as the IC bytes suite.
+    internal BuiltInFirmwareSourceResult<IcCompiledRulePlan> CompileRuntimePlan(
+        CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration, IcRuleCompileRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        BuiltInFirmwareSourceResult<IcRuleSelection> result = ReadRuntimeSelection(identity, declaration);
+        return result is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused
+            ? new BuiltInFirmwareSourceResult<IcCompiledRulePlan>.Refused(refused.Refusal)
+            : IcRuleCompiler.Compile(_catalog.Value.Require(), result.Require(), request) switch
+            {
+                IcFileResult<IcCompiledRulePlan>.Success success =>
+                    new BuiltInFirmwareSourceResult<IcCompiledRulePlan>.Available(success.Value),
+                IcFileResult<IcCompiledRulePlan>.Failure error =>
+                    new BuiltInFirmwareSourceResult<IcCompiledRulePlan>.Refused(new(
+                        BuiltInFirmwareSourceRefusalKind.CompilationRejected, error.Error.Subject ?? "IcCompilation", error.Error)),
+                _ => throw new InvalidOperationException("Unknown IC compile result."),
+            };
+    }
+
+    private BuiltInFirmwareSourceResult<IcRuleSelection> ReadRuntimeSelection(
+        CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration)
+    {
+        ArgumentNullException.ThrowIfNull(declaration);
+        BuiltInFirmwareSourceResult<IcCatalogRouteFacts> route = ReadRuntimeSelections(identity);
+        if (route is BuiltInFirmwareSourceResult<IcCatalogRouteFacts>.Refused refused)
+        {
+            return new BuiltInFirmwareSourceResult<IcRuleSelection>.Refused(refused.Refusal);
+        }
+        IcFileResult<IcRuleSelection> result = IcRuleSelector.Select(_catalog.Value.Require(),
+            identity.IcId, declaration.BindingId, declaration.Facts);
+        if (result is IcFileResult<IcRuleSelection>.Failure failure)
+        {
+            return new BuiltInFirmwareSourceResult<IcRuleSelection>.Refused(new(
+                BuiltInFirmwareSourceRefusalKind.SelectionRejected, failure.Error.Subject ?? "IcSelection", failure.Error));
+        }
+        IcRuleSelection selected = ((IcFileResult<IcRuleSelection>.Success)result).Value;
+        bool exact = selected.Ic.SourcePath == declaration.SourcePath && selected.Layout.Id == declaration.LayoutId &&
+            selected.Plan.Id == declaration.PlanId && route.Require().Selections.Any(selection =>
+                selection.Identity.BindingId == selected.Binding.Id && selection.Identity.LayoutId == selected.Layout.Id &&
+                selection.Identity.PlanId == selected.Plan.Id && selection.Identity.NamingId == selected.Naming.Id &&
+                selection.SelectionFacts.Count == selected.Facts.Count && selection.SelectionFacts.All(pair =>
+                    selected.Facts.TryGetValue(pair.Key, out IcFactValue? value) && pair.Value == value));
+        return exact
+            ? new BuiltInFirmwareSourceResult<IcRuleSelection>.Available(selected)
+            : Missing<IcRuleSelection>($"Routes[{identity.RouteId}].ExactSelection");
+    }
+
+    private sealed class IcDynamicCompilationAdapter(IcBuiltInFirmwareSource source) : ICanonicalDynamicCompilationAdapter
+    {
+        public bool TryGetAbAuthoringDefinition(CapabilityRouteIdentity identity,
+            out CanonicalAbAuthoringDefinition? definition, out IReadOnlyList<CompositionIssue> issues)
+        {
+            ArgumentNullException.ThrowIfNull(identity);
+            definition = null;
+            issues = RefusalIssues(source.ReadDynamicRoute(identity));
+            return false;
+        }
+
+        public IReadOnlyList<long> GetMapCapacities(string icId, string workflowId,
+            out IReadOnlyList<CompositionIssue> issues)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(icId);
+            ArgumentException.ThrowIfNullOrWhiteSpace(workflowId);
+            if (source._catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused)
+            {
+                issues = [new CompositionIssue(CapabilityCatalogIssueCodes.RouteUnavailable, refused.Refusal.Fact)];
+                return [];
+            }
+            ImmutableArray<(string MapId, IcLayout Layout)> layouts = source.ReadDynamicLayouts(icId, workflowId);
+            issues = layouts.IsEmpty
+                ? [new CompositionIssue(CapabilityCatalogIssueCodes.RouteUnavailable, "Canonical publication is missing.")]
+                : [];
+            return [.. layouts.Select(static item => item.Layout.Size.Length).OfType<long>().Distinct().Order()];
+        }
+
+        public bool TryGetSourceEnvelopeMapVariant(string icId, string workflowId, long? sourceLength,
+            out string? mapVariant, out IReadOnlyList<CompositionIssue> issues)
+        {
+            mapVariant = null;
+            _ = GetMapCapacities(icId, workflowId, out issues);
+            if (issues.Count != 0 || sourceLength is null)
+            {
+                return false;
+            }
+            ImmutableArray<(string MapId, IcLayout Layout)> layouts = source.ReadDynamicLayouts(icId, workflowId);
+            string[] exact = [.. layouts.Where(item => item.Layout.Size.Length == sourceLength)
+                .Select(static item => item.MapId).Distinct(StringComparer.Ordinal)];
+            if (exact is [string exactMap])
+            {
+                mapVariant = exactMap;
+                return true;
+            }
+            long maximum = layouts.Select(static item => item.Layout.Size.Length).OfType<long>().DefaultIfEmpty().Max();
+            string[] envelopes = [.. layouts.Where(item => item.Layout.Size.Length == maximum && sourceLength > maximum &&
+                item.Layout.SourceEnvelope is { Reference: true })
+                .Select(static item => item.MapId).Distinct(StringComparer.Ordinal)];
+            mapVariant = envelopes is [string envelopeMap] ? envelopeMap : null;
+            return mapVariant is not null;
+        }
+
+        public void Compile(CapabilityRouteIdentity identity, long? requestedMapCapacity,
+            IReadOnlyCollection<string>? selectedInputSlotIds, out CompiledComposition? composition,
+            out MetadataPlanDefinition? metadataPlan, out IReadOnlyList<CompositionIssue> issues,
+            TopologySelection? requestedTopology = null)
+        {
+            Compile(identity, requestedMapCapacity, [], selectedInputSlotIds,
+                out composition, out metadataPlan, out issues, requestedTopology);
+        }
+
+        public void Compile(CapabilityRouteIdentity identity, long? requestedMapCapacity,
+            IReadOnlyList<FirmwareArtifactPayload> capturedArtifacts, IReadOnlyCollection<string>? selectedInputSlotIds,
+            out CompiledComposition? composition, out MetadataPlanDefinition? metadataPlan,
+            out IReadOnlyList<CompositionIssue> issues, TopologySelection? requestedTopology = null)
+        {
+            ArgumentNullException.ThrowIfNull(identity);
+            ArgumentNullException.ThrowIfNull(capturedArtifacts);
+            composition = null;
+            metadataPlan = null;
+            issues = [new CompositionIssue("capability.dynamic.explicit-request-required",
+                "This route requires its typed explicit mapping request; captured bytes do not declare mappings.")];
+        }
+
+        public void Compile(CapabilityRouteIdentity identity, long? requestedMapCapacity,
+            IReadOnlyList<FirmwareArtifactPayload> capturedArtifacts, IReadOnlyCollection<string>? selectedInputSlotIds,
+            string? explicitMapId, out CompiledComposition? composition, out MetadataPlanDefinition? metadataPlan,
+            out IReadOnlyList<CompositionIssue> issues, TopologySelection? requestedTopology = null)
+        {
+            Compile(identity, requestedMapCapacity, capturedArtifacts, selectedInputSlotIds,
+                out composition, out metadataPlan, out issues, requestedTopology);
+        }
+
+        private static ImmutableArray<CompositionIssue> RefusalIssues<T>(BuiltInFirmwareSourceResult<T> result)
+        {
+            return result is BuiltInFirmwareSourceResult<T>.Refused refused
+                ? [new CompositionIssue(CapabilityCatalogIssueCodes.RouteUnavailable,
+                    $"{refused.Refusal.Kind}: {refused.Refusal.Fact}")]
+                : [];
+        }
+    }
+}

@@ -289,7 +289,7 @@ public sealed class CompositionRunRequest
             static slot => slot.SlotId,
             StringComparer.Ordinal);
         bool isLogicalOutput = details.Provenance.Context is LogicalOutputV2CompilationContext;
-        bool isRuntimeReferenceReplace = details.Provenance.Context is RuntimeReferenceReplaceV2CompilationContext or RuntimeReferenceBankReplaceV2CompilationContext;
+        bool isRuntimeReferenceReplace = details.Provenance.Context.ContractFacts.Kind == V2CompilationContextKind.RuntimeReferenceReplace;
         CompiledInputArtifactClass runtimeReferenceSourceClass =
             isRuntimeReferenceReplace && StringComparer.Ordinal.Equals(details.Provenance.Context.ModeId, ExperienceIds.CtrlRamReplace)
                 ? CompiledInputArtifactClass.CtrlRamReplacement
@@ -450,8 +450,9 @@ public sealed class CompositionRunRequest
             return;
         }
 
-        TopologyRequirement requirement = compiledComposition.V2Details
-            .Provenance.ResolvedMap.ImageMap.Applicability.TopologyRequirement;
+        TopologyRequirement requirement = (compiledComposition.V2Details.Provenance.Context as IPhysicalCompilationContext)?.TopologyRequirement ??
+            throw new CompilationContextRefusalException("compilation.context.topology-requirement-missing",
+                "AB topology admission requires an explicitly declared topology requirement.");
         if (requirement.Kind == TopologyRequirementKind.None)
         {
             if (selection is not null)
@@ -503,7 +504,7 @@ public sealed class CompositionRunRequest
                 CompiledBankScopedValidation bank =>
                     bank.Local is CompiledFirmwareConfigBackupVersionValidation or CompiledFirmwareConfigBackupPlacementAuthorityValidation or
                         CompiledFirmwareConfigBackupExpectedAddressValidation or CompiledUniformInputRangeValidation &&
-                    compiledComposition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext context &&
+                    compiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: { } context } &&
                     context.Banks.Contains(bank.Bank) && bank.Bank.LocalComposition.V2Details.Provenance.ValidationRequirements.Contains(bank.Local),
                 _ => false,
             })

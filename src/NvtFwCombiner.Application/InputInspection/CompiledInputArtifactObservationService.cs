@@ -109,10 +109,10 @@ internal static class CompiledInputArtifactObservationService
     internal static IReadOnlyList<(CompiledInputVersionKind Kind, FirmwareRegion? Region)> GetDeclaredDpVersionCarriers(
         CompiledComposition composition)
     {
-        CompiledComposition layout = composition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext bank
+        CompiledComposition layout = composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: { } bank }
             ? bank.LayoutComposition : composition;
         return layout.V2Details.OutputNamingRequirement.RendererKind != CompiledOutputNameRendererKind.AbCodeV1 ||
-            layout.V2Details.Provenance.Context is not MapBoundV2CompilationContext
+            layout.V2Details.Provenance.Context is not IPhysicalCompilationContext
             ? []
             : Array.AsReadOnly(s_dpVersionCarriers.Select(carrier =>
                 (carrier.Kind, Region: FindDpVersionCarrier(layout, carrier.RegionId))).ToArray());
@@ -129,7 +129,7 @@ internal static class CompiledInputArtifactObservationService
         CompiledInputSlotRequirement slot = composition.V2Details.InputContract.Slots.Single(candidate =>
             StringComparer.Ordinal.Equals(candidate.SlotId, binding.SlotId));
         ReadOnlyMemory<byte> acceptedSnapshot = GetAcceptedSnapshot(sourceBytes, inspection);
-        if (slot.Role == ReferenceBaseRole && composition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext)
+        if (slot.Role == ReferenceBaseRole && composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: not null })
         {
             return CompiledReferenceBankInspection.Observe(composition, acceptedSnapshot, inspection);
         }
@@ -181,7 +181,7 @@ internal static class CompiledInputArtifactObservationService
 
     private static FirmwareRegion? FindDpVersionCarrier(CompiledComposition composition, string regionId)
     {
-        FirmwareRegion? region = composition.V2Details.Provenance.ResolvedMap.ImageMap.Regions
+        FirmwareRegion? region = composition.V2Details.Provenance.PhysicalContext.Geometry.Regions
             .SingleOrDefault(candidate => StringComparer.Ordinal.Equals(candidate.RegionId, regionId));
         return region is { Range.Length: 3 } ? region : null;
     }
@@ -213,8 +213,8 @@ internal static class CompiledInputArtifactObservationService
     /// <summary>The NVT end-flag declaration of a map-bound composition; unresolved without a map.</summary>
     internal static FirmwareNvtEndFlagResolution DeclaredNvtEndFlag(CompiledComposition composition)
     {
-        return composition.V2Details.Provenance.Context is MapBoundV2CompilationContext mapBound
-            ? mapBound.ResolvedMap.NvtEndFlagResolution
+        return composition.V2Details.Provenance.Context is IPhysicalCompilationContext mapBound
+            ? mapBound.NvtEndFlagResolution
             : FirmwareNvtEndFlagResolution.Unresolved;
     }
 

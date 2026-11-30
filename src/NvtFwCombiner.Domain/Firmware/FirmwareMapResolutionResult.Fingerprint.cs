@@ -78,7 +78,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             AppendList(builder, "artifact", identities, AppendArtifactIdentity);
         }
 
-        private static void AppendMetadataStructures(
+        internal static void AppendMetadataStructures(
             StringBuilder builder,
             IReadOnlyList<FirmwareResolvedMetadataStructure> structures,
             bool includeDefinitionIdentity)
