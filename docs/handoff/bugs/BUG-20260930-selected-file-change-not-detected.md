@@ -1,6 +1,6 @@
 # BUG-20260930-selected-file-change-not-detected: a selected input file that changes on disk is not noticed before Build
 
-Status: Application fixed on `feature/1.3.0/selected-file-change`, merge pending; Presentation open (R43 toast and cleared selection).
+Status: Application merged to `1.3.0`; Presentation (R43) fixed on `feature/1.3.0/ui-r43`, merge pending.
 Severity: P2
 Found: 2026-09-30, owner question "if a user loads a file and then changes its path, when does Verified reload?",
 answered from code at `1.1.x`@`9d5783b4e` (v1.1.15 content); not reproduced in the running app.
@@ -20,7 +20,7 @@ Owner decision 311 (2026-10-05) settles the rest: there is no continuous watcher
 stands); the per-run stamp refusal of R02-03 and the toast of R43 carry the reminder.
 Evidence: the code paths above; at that time no test covered a file changed after selection.
 Owner: unassigned; `1.2.7` item R43 (decision 212).
-Resolution: Application checks Build inputs. R43 Presentation work remains open.
+Resolution: Application checks Build inputs. Presentation shows the toast and unselects the named files.
 
 ## 2026-11-29 Application part
 
@@ -35,3 +35,11 @@ Execution still uses immutable accepted bytes. Preview and General are unchanged
 Presentation shows "Build blocked" and "No output". It keeps the old report.
 R43 still needs the toast and cleared selection.
 The pull request records the test runs.
+
+## 2026-11-29 Presentation part (R43)
+
+A Build refused with either code unselects only the bindings the issues name, through the user's own clear path.
+The shell toast names the files and asks to select them again, in English and Traditional Chinese.
+Other selections, "Build blocked", "No output" and the old report stay.
+A selection, IC or mode that changed after the Build started is left alone.
+Only Build reads the files, so output confirmation preparation needs no change.

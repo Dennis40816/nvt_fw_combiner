@@ -41,4 +41,5 @@ internal sealed record CompositionRunStateBindings(
     Func<CompositionRunResult, bool, bool> TryShowBuildCompleted,
     Action<string> RetainLatestCommittedOutput,
     Action RefreshCommandState,
-    Action NotifyShellRunStateChanged);
+    Action NotifyShellRunStateChanged,
+    Func<SelectedFileChangePresentation>? SelectedFileChanges = null);

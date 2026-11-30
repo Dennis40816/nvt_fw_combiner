@@ -308,10 +308,9 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                             MergeTpSlot.FilePath))
                     {
                         // Adopt a partly unreadable batch only when every unreadable file carries its own typed error.
-                        // CtrlRAM and an incomplete AB pair publish none, so those batches stay rejected.
-                        if (sourceFailed && (request.Context.IsCtrlRamReplace || request.Items.Any(item =>
+                        if (sourceFailed && request.Items.Any(item =>
                                 result.FileStamps.GetValueOrDefault(item.Path) is null &&
-                                result.InspectionsById[item.SlotId].InputSlotStatus is not { IsTerminal: true, BlocksBuild: true })))
+                                result.InspectionsById[item.SlotId].InputSlotStatus is not { IsTerminal: true, BlocksBuild: true }))
                         {
                             return new(false, "input.artifact.read-failed");
                         }
@@ -332,7 +331,8 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                             await _merge.RefreshAbMergeActionReadinessAsync(
                                 cancellationToken);
                         }
-                        return sourceFailed ? new(false, "input.artifact.read-failed", ShownOnInputs: true) : new(true); // Readiness is refreshed first.
+                        return FirmwareInspectionProjection.ResolveAdoptedBatchResult(
+                            request, result, slotId => FindInspectionSlot(request.Context, slotId));
                     }
                     else if (isCurrent() && !result.IsContentStable &&
                         FirmwareInspectionProjection.ApplyStaleInputInspection(
@@ -361,11 +361,11 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                             }
                         }
                         // Rejected content keeps its Blocked notice; only a pending, failed or outdated inspection withdraws.
-                        FirmwareInspectionItemRequest[] rejected = [.. items.Where(item => FindInspectionSlot(context, item.SlotId)?.IsInputUnread == true)];
+                        FirmwareInspectionItemRequest[] rejected = [.. items.Where(item => FirmwareInspectionProjection.RequiresLayoutWithdrawal(FindInspectionSlot(context, item.SlotId)))];
                         if (context.IsCtrlRamReplace && rejected.Length > 0)
                         {
-                            _replace.OutputLayout.WithdrawWhile("ctrlram", () => InspectionContext(context.Owner) != context ? null : rejected.Any(
-                                item => FindInspectionSlot(context, item.SlotId) is { IsInputUnread: true } slot && slot.FilePath == item.Path), Text);
+                            Func<bool> stillRejected = FirmwareInspectionProjection.CreateWithdrawalCheck(rejected, slotId => FindInspectionSlot(context, slotId), () => _replace.ReplaceInputAuthoringRevision);
+                            _replace.OutputLayout.WithdrawWhile("ctrlram", () => InspectionContext(context.Owner) != context ? null : stillRejected(), Text);
                         }
                         NotifySlotFileOutputNames();
                         _stateBindings.RefreshCommandState();

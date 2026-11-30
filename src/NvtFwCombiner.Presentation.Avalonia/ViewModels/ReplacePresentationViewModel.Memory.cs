@@ -141,7 +141,7 @@ internal sealed partial class ReplacePresentationViewModel
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? localMap = _memoryDisplayContext.Layout?.AfterSegments
             .Select(static segment => segment.BankRegion?.LocalMap).Where(static map => map is not null)
             .DistinctBy(static map => map, ReferenceEqualityComparer.Instance).SingleOrDefault();
-        ReplaceRows(CtrlRamFocusLanes, MemoryFocusLaneViewModel.Create(
+        CtrlRamFocusLanes.ReplaceRows(MemoryFocusLaneViewModel.Create(
             items, Text,
             isSingleIc: (localMap ?? _ctrlRamReplaceSession.CurrentSnapshot?.ExactCapability?.CompiledComposition
                 .V2Details.Provenance.ResolvedMap)?.TopologySelection?.ChipCount == 1));
@@ -169,12 +169,15 @@ internal sealed partial class ReplacePresentationViewModel
     }
 
     /// <summary>Returns dynamic CtrlRAM inputs to discovery state after their Base identity is cleared.</summary>
-    internal void ClearCtrlRamBaseSelectionState()
+    internal void ClearCtrlRamBaseSelectionState(bool preserveSelectedInputs = false)
     {
         CurrentCtrlRamDraft = null;
         NotifyCtrlRamBankState();
         PrepareClearCtrlRamInspectionDisplay();
-        RefreshReplaceModeState();
+        RefreshReplaceModeState(preserveSlotFiles: preserveSelectedInputs,
+            ctrlRamInputSlots: preserveSelectedInputs
+                ? [.. ReplaceSlots.Where(slot => !ReferenceEquals(slot, ReplaceBaseSlot))]
+                : null);
         PublishAcceptedModeContext();
     }
 
@@ -188,7 +191,7 @@ internal sealed partial class ReplacePresentationViewModel
     {
         ArgumentNullException.ThrowIfNull(display);
 
-        ReplaceRows(CtrlRamRegions, UiCompositionRunner.GetCtrlRamRegions(display.Regions));
+        CtrlRamRegions.ReplaceRows(UiCompositionRunner.GetCtrlRamRegions(display.Regions));
         RefreshReplaceModeState(
             preserveSlotFiles: true,
             ctrlRamInputSlots: UiCompositionRunner.GetCtrlRamReplaceInputSlots(display.InputSlots));
@@ -200,6 +203,12 @@ internal sealed partial class ReplacePresentationViewModel
         _memoryDisplayContext = new();
         ActiveSessionSnapshot? acceptedSession =
             _ctrlRamReplaceSession.CurrentSnapshot;
+        if (FirmwareInspectionProjection.IsInputInspectionOnly(acceptedSession))
+        {
+            _memoryDisplayContext = new(IsUnavailable: true);
+            ApplyReplaceMemoryDisplay(string.Empty, [], []);
+            return;
+        }
         IReadOnlyList<MemoryCoverageSegmentViewModel> overview = [];
         (string rangeLabel, IReadOnlyList<MemoryMapRowViewModel> rows,
             IReadOnlyList<MemoryCoverageSegmentViewModel> coverageSegments) result;
@@ -306,7 +315,7 @@ internal sealed partial class ReplacePresentationViewModel
         IReadOnlyList<MemoryCoverageSegmentViewModel>? overview = null)
     {
         ReplaceMemoryRangeLabel = rangeLabel;
-        ReplaceRows(ReplaceMemoryRows, rows);
+        ReplaceMemoryRows.ReplaceRows(rows);
         RefreshReplaceCoverageGroups(coverageSegments);
         ReplaceCoverageSegments.ReplaceAll(coverageSegments);
         CtrlRamOverview.ReplaceAll(overview ?? []);
@@ -387,7 +396,7 @@ internal sealed partial class ReplacePresentationViewModel
             CtrlRamInspectionDisplay display = ResolveCtrlRamDiscoveryDisplay(
                 SelectedIc,
                 SelectedNumber);
-            ReplaceRows(CtrlRamRegions, UiCompositionRunner.GetCtrlRamRegions(display.Regions));
+            CtrlRamRegions.ReplaceRows(UiCompositionRunner.GetCtrlRamRegions(display.Regions));
             ctrlRamInputSlots = UiCompositionRunner.GetCtrlRamReplaceInputSlots(display.InputSlots);
         }
         else if (!IsCtrlRamReplaceModeSelected)
@@ -450,16 +459,5 @@ internal sealed partial class ReplacePresentationViewModel
         }
 
         slot.FilePath = filePath;
-    }
-
-    private static void ReplaceRows<T>(
-        System.Collections.ObjectModel.ObservableCollection<T> target,
-        IEnumerable<T> rows)
-    {
-        target.Clear();
-        foreach (T row in rows)
-        {
-            target.Add(row);
-        }
     }
 }
