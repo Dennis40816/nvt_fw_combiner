@@ -1,0 +1,110 @@
+# UI data ports v1
+
+Status: staged Application contract for the 1.3.0 UI. No production adapter,
+registration, loader switch or execution policy is selected by this change.
+Admission: R2; base `662615391b65a155087cfb4e195c2bdfb96cc257`, integration
+`g1-int`, lane `nfc-ui-ports`; primary agent owns the added Application contracts,
+UiPorts fixtures, scoped architecture guard and this document. The host owns
+compilation, contract/architecture tests and independent contract review.
+No firmware bytes, profiles, support, checks, range rules or output behavior change.
+
+## Shared messages and invariants
+
+`UiPortMessage` contains a localization code plus immutable `RuleValue` arguments;
+`IcFileLocation` projects a logical file reference and nullable one-based marks.
+No message text is parsed. Null marks mean unavailable. Collections are non-default
+immutable collections; snapshots are replaced whole. Adapters perform IO, preserve
+last-good state on failure, and translate existing owner results without revalidating
+their semantics. Undefined enums and unsupported edits are typed refusals.
+Expected cancellation is a refusal, not a successful write.
+
+## C1: IC file state
+
+Port: `IIcFileStateSession.Current`, `Changed`, `ReloadAsync`.
+New projections: `IcFileOrigin`, `IcFileValueChange`, `IcFileState`,
+`IcFileLoadProblem`, `IcFileStateSnapshot`. They expose file/source provenance,
+old/new typed scalars and source marks without a Profiles dependency.
+The future `IcFileSessionAdapter` projects `IcTreeSnapshot`, `IcSnapshotUnit`,
+`SourceOrigins`, `ValueOrigins`, `IcOverrideReportEntry` and `IcChangeIssue`.
+Disposition: **reuse** those facts; **extend-owner** with an Application publication
+seam; **reject-duplicate** watchers, hashers, loaders and support inference.
+Source codes use `ic.change.<IcChangeIssueCode>`; source-validation arguments retain
+the original cause code/subject. IO and cancellation have separate `ic.reload.*` keys.
+Reload failure publishes located problems beside the same last-good files. Successful
+partial reload preserves unaffected file objects. Adopt before notifying once;
+isolate observer exceptions. Identical user shadows remain user-modified.
+
+## C2: IC editing
+
+Port: `IIcFileEditor` (Open, Validate, Save, RestoreField, RestoreFile).
+New projections: `IcFileTargetKind`, `IcFileEditTarget` mirror `IcOverrideTarget`;
+`IcFileFieldKind`, `IcFileField` supply label keys, scalar kind, allowed values,
+children, explicit target and read-only reason. `IcFileEditDocument` retains the
+formatter-produced H3 stamp; `IcFileEdit` carries value and mandatory reason;
+`UiPortFieldIssue` locates a message by field id. Scalars reuse `RuleValue`.
+`IcFileEditResult` variants: Opened, Valid, Saved, Invalid, BaseChanged,
+CannotWrite, NotFound, Unavailable. Invalid/stale/unwritable transactions save nothing.
+Validate neither writes nor publishes. BaseChanged never authorizes a new H6 stamp.
+RestoreField preserves other customizations; RestoreFile reveals packed content.
+The future `IcFileEditorAdapter` reuses `IcOverrideReader`, `IcOverrideValidator`,
+`IcOverrideApplier`, schema/binders and `IcTreeReloader`; disposition **extend-owner**
+through projections, **reject-duplicate** validation or base hashing.
+Only existing scalar targets allowed by the override schema are editable. Unsupported
+source-shadow field restoration must refuse; whole-file shadow removal already exists.
+
+## C3: one rule row and one file lifecycle
+
+Port: existing `ISavedRuleFileService`, extended in its Steps partial with ReadSteps
+and EditSteps. Both interface members are abstract. The lifecycle returns Unavailable
+when its format does not implement `ISavedRuleStepCodec`. The existing lifecycle,
+storage and codec remain the sole file owners.
+New projections: `RuleRunStepKind`, `RuleRunStepComparison`, `RuleRunStepCondition`,
+`RuleRunStep`; `SavedRuleStepProjection` and `SavedRuleStepEditResult` are receipts.
+General Merge and General Replace use this same row type. `RuleRunHandle` retains
+the original canonical declaration and kind-specific data; a row is neither a second
+Saved Rule declaration nor an executable operation. Input/output ranges reuse checked
+`FirmwareAddressedRange` / `ByteRange`: named spaces, half-open bounds. Length and
+output address are derived. Conditions are conjunctive; canonical intervals project
+as AtLeast plus Below. The canonical evaluator alone decides conditions.
+The Steps extension of `SavedRuleDocumentLifecycleUseCase` uses
+`SavedRuleStepCodec` to project `SavedRuleStep` / `IcStep`, edits through
+`SavedRuleReader` / `SavedRuleWriter`, then uses the existing Edit/Save lifecycle.
+Disposition: **reuse** lifecycle, revision, diagnostics and RuleRun; **extend-owner**
+for row projection; **reject-duplicate** step grammar, writer or Merge/Replace model.
+Legacy files return RebuildRequired; unknown fields return InvalidDocument with
+UnknownField diagnostics; changed raw bytes return ChangedOnDisk with observed revision.
+All other existing `SavedRuleFileStatus` refusals remain intact; no exception text parsing.
+Current v1 cannot persist enabled/notes, conditions or all canonical step kinds;
+unsupported edits return InvalidDocument plus `saved-rule.step.unsupported-edit`.
+Opaque handles must be scoped to their opened declaration. Preserve all non-edited data.
+
+## C4: script library and run data
+
+Port: `IUserScriptCatalog` extends existing library and approval-repository ports.
+New projections: `UserScriptCatalogEntry`, `UserScriptCatalogSnapshot`,
+`UserScriptCatalogResult` (Ready or Refused with existing `UserScriptStoreFailure`).
+The future `UserScriptCatalogAdapter` composes `UserScriptLibrary`,
+`UserScriptApprovalStore`, declared Saved Rule references and RuleRun's last audit.
+Disposition: **reuse** identity, language, import, approvals, sequence steps and audit;
+**extend-owner** for enumeration/usage; **reject-duplicate** importer or consent policy.
+Entries retain name/hash/language, exact-hash approval and explicit `UsedByRules`.
+Globals retain order. Skips are exact name/hash identities, scoped to the query/run;
+stale skips remain declared but cannot skip a changed hash or rewrite the previous run.
+Import does not approve. Use typed ReadApprovalAsync/SetApprovalAsync, not the inherited
+legacy void approval method. First-run confirmations come from RuleRun/sequence;
+single-run consent uses `RuleRunRequest.AllowedScriptHashes`, independent of storage.
+`RuleRunScriptAudit` retains all existing warning enums, regions/ranges, lengths,
+script-authored messages and skip/applicability dispositions. Translate host warnings
+from enum plus audit facts; render script-authored text as data, never parse host prose.
+
+## Evidence and remaining work
+
+Each contract has one copyable fake and one abstract contract suite in
+`tests/NvtFwCombiner.Application.Tests/UiPorts`; fixture drivers arrange real sources
+and failures when an adapter runs the same suite. Fakes include empty, normal,
+each refusal and 500-row data; they are not production implementations.
+The existing Presentation architecture guard is extended with forbidden owner symbols
+and negative controls; staging registration guards remain in force.
+Undecided/outside this contract: production adapter wiring, source-shadow scalar rewrite,
+typed new-step creation, persisted enabled/notes and wider Saved Rule step vocabulary.
+Those operations must remain unavailable/refused until their owners support them.

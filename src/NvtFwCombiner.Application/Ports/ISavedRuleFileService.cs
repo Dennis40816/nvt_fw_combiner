@@ -3,7 +3,7 @@ using NvtFwCombiner.Application.Authoring;
 namespace NvtFwCombiner.Application.Ports;
 
 /// <summary>The single saved rule v1 file lifecycle; independent of run/compile services.</summary>
-public interface ISavedRuleFileService
+public partial interface ISavedRuleFileService
 {
     /// <summary>Creates an unsaved document from admitted text.</summary>
     SavedRuleFileResult Create(string text);
