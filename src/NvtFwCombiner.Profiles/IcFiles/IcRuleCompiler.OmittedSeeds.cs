@@ -75,7 +75,7 @@ internal static partial class IcRuleCompiler
             {
                 if (current.Origin != "map" || current.Space != wholeRegion.Space ||
                     !current.Range.Contains(wholeRegion.Range) || current.Access is not ("explicit" or "whole") ||
-                    !chain.TryAdd(current.Id, ProjectGeneralRegion(current)))
+                    !chain.TryAdd(current.Id, IcContractProjector.ProjectRegion(current, selection.Plan.Mark)))
                 {
                     return false;
                 }
