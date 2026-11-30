@@ -15,7 +15,7 @@ using static NvtFwCombiner.UiSmoke.Tests.ReportControlTestHost;
 namespace NvtFwCombiner.UiSmoke.Tests;
 
 /// <summary>Exercises the actual Settings matrix scroll and keyboard disclosure surfaces.</summary>
-public sealed class SupportMatrixInteractionTests
+public sealed partial class SupportMatrixInteractionTests
 {
     /// <summary>Last row/column and first cell remain reachable without changing workflow state.</summary>
     [AvaloniaTheory]
@@ -46,6 +46,10 @@ public sealed class SupportMatrixInteractionTests
             shell.Settings.SelectSectionCommand.Execute(SettingsSection.SupportMatrix);
             Render();
             Border surface = Assert.Single(window.GetVisualDescendants().OfType<Border>(), b => b.Name == "SettingsSurface");
+            Assert.False(shell.Settings.SupportMatrix.ShowDeveloperDetails);
+            ToggleSwitch developerToggle = Assert.Single(surface.GetVisualDescendants().OfType<ToggleSwitch>(), control => control.Name == "SupportMatrixDeveloperToggle");
+            ToggleDeveloperDetails(window, developerToggle);
+            Assert.True(shell.Settings.SupportMatrix.ShowDeveloperDetails);
             RadioButton[] navigationItems = [.. surface.GetVisualDescendants().OfType<RadioButton>().Where(b => b.Classes.Contains("settingsNavItem"))];
             // Config is the fifth approved Settings navigation entry.
             Assert.Equal(5, navigationItems.Length);

@@ -163,7 +163,8 @@
         ContentTemplate="{StaticResource DeviceContextPanelTemplate}"
         IsVisible="{Binding IsDeviceContextVisible}" />
 
-    <ScrollViewer Grid.Row="3" Classes="contentScrollSurface" VerticalScrollBarVisibility="Visible">
+    <ScrollViewer Grid.Row="3" Classes="contentScrollSurface" VerticalScrollBarVisibility="Visible"
+                  IsVisible="{Binding !IsMergeVisible}">
       <Grid Margin="28,24,28,132" RowDefinitions="*" RowSpacing="0">
         <ContentControl
             x:Name="HomePageHost"
@@ -305,80 +306,19 @@
           </ContentControl.ContentTemplate>
         </ContentControl>
 
-        <ContentControl
-            x:Name="MergePageHost"
-            Grid.Row="0"
-            IsVisible="{Binding IsMergeVisible}">
-          <ContentControl.ContentTemplate>
-            <DataTemplate DataType="vm:MergePresentationViewModel">
-              <Border Container.Name="MergeWorkspace" Container.Sizing="Width">
-                <Border.Styles>
-                  <Style Selector="views|OutputLayoutPanel.mergeOutput">
-                    <Setter Property="Grid.Row" Value="1" />
-                    <Setter Property="Grid.Column" Value="1" />
-                  </Style>
-                  <ContainerQuery Name="MergeWorkspace" Query="max-width:1000">
-                    <Style Selector=":is(Control).mergeInput">
-                      <Setter Property="Grid.ColumnSpan" Value="2" />
-                    </Style>
-                    <Style Selector="views|OutputLayoutPanel.mergeOutput">
-                      <Setter Property="Grid.Row" Value="2" />
-                      <Setter Property="Grid.Column" Value="0" />
-                      <Setter Property="Grid.ColumnSpan" Value="2" />
-                    </Style>
-                  </ContainerQuery>
-                </Border.Styles>
-              <Grid ColumnDefinitions="1.15*,430" ColumnSpacing="{DynamicResource NfcWorkspaceColumnSpacing}" RowDefinitions="Auto,Auto,Auto" RowSpacing="{DynamicResource NfcSpace16}">
-          <StackPanel Classes="mergeInput" Spacing="{DynamicResource NfcSpace16}">
-            <Grid
-                x:Name="MergePageHeader"
-                ColumnDefinitions="*,Auto"
-                ColumnSpacing="{DynamicResource NfcSpace16}">
-              <StackPanel Spacing="{DynamicResource NfcSpace4}">
-                <TextBlock Classes="pageTitle" Text="{Binding MergePreview.Title}" />
-                <TextBlock Classes="pageSubtitle" Text="{Binding MergePreview.Subtitle}" TextWrapping="Wrap" />
-              </StackPanel>
-              <Grid
-                  Grid.Column="1"
-                  ColumnDefinitions="170"
-                  VerticalAlignment="Center">
-                <StackPanel Spacing="{DynamicResource NfcFieldSpacing}" ToolTip.Tip="{Binding Text.MergeModeTooltip}">
-                  <TextBlock Classes="fieldLabel" Text="{Binding Text.ModeLabel}" />
-                  <ComboBox
-                      MinHeight="32"
-                      ItemsSource="{Binding VisibleMergeModeChoices}"
-                      SelectedItem="{Binding SelectedMergeMode, Mode=TwoWay}">
-                    <ComboBox.ItemTemplate>
-                      <DataTemplate>
-                        <TextBlock Text="{Binding Converter={x:Static converters:WorkflowModeDisplayConverters.DisplayName}}" />
-                      </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                  </ComboBox>
-                </StackPanel>
-              </Grid>
-            </Grid>
-
-          </StackPanel>
-
-          <ContentControl
-              Classes="mergeInput"
-              Grid.Row="1"
-              Content="{Binding}"
-              ContentTemplate="{StaticResource MergeModeContentTemplate}" />
-
-          <views:OutputLayoutPanel
-              Classes="mergeOutput"
-              VerticalAlignment="Top"
-              Model="{Binding OutputLayout.Current.Panel}"
-              ReducedMotion="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}" />
-              </Grid>
-              </Border>
-            </DataTemplate>
-          </ContentControl.ContentTemplate>
-        </ContentControl>
       </Grid>
     </ScrollViewer>
 
+    <ContentControl x:Name="MergePageHost" Grid.Row="3" Margin="28,24,28,16"
+                    IsVisible="{Binding IsMergeVisible}">
+      <ContentControl.ContentTemplate>
+        <DataTemplate DataType="vm:MergePresentationViewModel">
+          <views:MergeWorkspace BuildRequested="BuildMergeButton_OnClick" />
+        </DataTemplate>
+      </ContentControl.ContentTemplate>
+    </ContentControl>
+
+    <Grid Grid.Row="3" IsVisible="{Binding IsReplaceVisible}">
     <StackPanel
         x:Name="CompositionBuildActionRail"
         Grid.Row="3"
@@ -389,43 +329,6 @@
         IsVisible="{Binding IsCompositionActionRailVisible}"
         Orientation="Vertical"
         Spacing="{DynamicResource NfcSpace8}">
-        <Grid IsVisible="{Binding IsMergeVisible}">
-          <ContentControl
-              x:Name="MergeInspectionStatusCard"
-              Width="334"
-              Margin="0,0,6,0"
-              Padding="12,10"
-              Focusable="True"
-              KeyboardNavigation.IsTabStop="False"
-              AutomationProperties.Name="{Binding Merge.Inspection.Loading.AccessibleStatus}"
-              behaviors:FocusOnRevealBehavior.IsEnabled="{Binding Merge.Inspection.Loading.CanRetry}"
-              Content="{Binding Merge.Inspection.Loading}"
-              ContentTemplate="{StaticResource ForegroundLoadingStatusTemplate}"
-              IsVisible="{Binding Merge.Inspection.Loading.IsExpanded}" />
-          <Button
-              x:Name="MergeInspectionCollapseButton"
-              Margin="26,22"
-              HorizontalAlignment="Left"
-              VerticalAlignment="Bottom"
-              Classes="semanticAction secondary"
-              AutomationProperties.Name="{Binding Merge.Inspection.Loading.InspectionStatusCollapseLabel}"
-              Command="{Binding Merge.Inspection.Loading.CollapseCommand}"
-              Content="{Binding Merge.Inspection.Loading.InspectionStatusCollapseLabel}"
-              IsVisible="{Binding Merge.Inspection.Loading.CanCollapse}" />
-          <Button
-              x:Name="MergeInspectionReopenButton"
-              Width="44"
-              Classes="railAction"
-              Classes.reducedMotion="{Binding IsReducedMotionEnabled}"
-              AutomationProperties.Name="{Binding Merge.Inspection.Loading.InspectionStatusOpenLabel}"
-              AutomationProperties.HelpText="{Binding Merge.Inspection.Loading.AccessibleStatus}"
-              behaviors:FocusOnRevealBehavior.IsEnabled="True"
-              Command="{Binding Merge.Inspection.Loading.ExpandCommand}"
-              IsVisible="{Binding Merge.Inspection.Loading.IsCollapsed}"
-              ToolTip.Tip="{Binding Merge.Inspection.Loading.InspectionStatusOpenLabel}">
-            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="!" />
-          </Button>
-        </Grid>
         <Grid IsVisible="{Binding IsReplaceVisible}">
           <ContentControl
               x:Name="ReplaceInspectionStatusCard"
@@ -488,56 +391,6 @@
             </Border>
           </Grid>
         </Button>
-        <Grid IsVisible="{Binding IsMergeVisible}" RowDefinitions="Auto,Auto">
-          <TextBlock x:Name="MergeOutputVerificationNotice" Classes="captionText" MaxWidth="310" Margin="0,0,0,8"
-                     Text="{Binding Merge.OutputVerificationNotice}" TextWrapping="Wrap"
-                     IsVisible="{Binding Merge.IsSelectedMergeUnverified}"
-                     AutomationProperties.LiveSetting="Polite"
-                     AutomationProperties.Name="{Binding Merge.OutputVerificationNotice}" />
-          <Button Grid.Row="1"
-              Classes="railAction primaryRailAction buildRailAction"
-              Classes.reducedMotion="{Binding IsReducedMotionEnabled}"
-              AutomationProperties.HelpText="{Binding Merge.MergeReadinessStatus}"
-              AutomationProperties.Name="{Binding Text.BuildActionLabel}"
-              x:Name="MergeBuildButton"
-              Click="BuildMergeButton_OnClick"
-              IsEnabled="{Binding Merge.CanBuildMerge}">
-            <Grid ColumnDefinitions="*,44">
-              <TextBlock Grid.Column="0" Classes="railActionLabel" Text="{Binding Text.BuildActionLabel}" />
-              <Border Grid.Column="1" Classes="railActionIconSlot">
-                <Path
-                    Width="18"
-                    Height="18"
-                    Classes="railActionIcon"
-                    Data="M4 8.5H11V5L16 10L11 15V11.5H4Z" />
-              </Border>
-            </Grid>
-          </Button>
-          <Border Grid.Row="1"
-              x:Name="MergeBuildBlockerTarget"
-              Background="Transparent"
-              Classes="buildBlockerBadge"
-              Focusable="True"
-              AutomationProperties.HelpText="{Binding MergeBuildBlockerText}"
-              AutomationProperties.Name="{Binding MergeBuildBlockerText}"
-              behaviors:FocusToolTipBehavior.IsEnabled="True"
-              IsVisible="{Binding HasMergeBuildBlocker}"
-              ToolTip.ShowDelay="250" ToolTip.Placement="TopEdgeAlignedRight" ToolTip.VerticalOffset="0">
-            <ToolTip.Tip>
-              <ToolTip IsHitTestVisible="False" Padding="0" MaxWidth="360" Background="Transparent" BorderThickness="0">
-                <views:IssueDetailsCard DataContext="{Binding MergeBuildBlockerCard}" />
-              </ToolTip>
-            </ToolTip.Tip>
-            <Border Width="24" Height="24" Classes="warningSurface" HorizontalAlignment="Right" VerticalAlignment="Top">
-              <TextBlock
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                FontWeight="Bold"
-                Foreground="{DynamicResource NfcWarningTextBrush}"
-                Text="!" />
-            </Border>
-          </Border>
-        </Grid>
         <Grid IsVisible="{Binding IsReplaceVisible}" RowDefinitions="Auto,Auto">
           <TextBlock x:Name="ReplaceOutputVerificationNotice" Classes="captionText" MaxWidth="310" Margin="0,0,0,8"
                      Text="{Binding Replace.OutputVerificationNotice}" TextWrapping="Wrap"
@@ -589,6 +442,7 @@
           </Border>
         </Grid>
     </StackPanel>
+    </Grid>
 
     <StackPanel Grid.Row="4">
     <Border

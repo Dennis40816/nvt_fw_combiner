@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Pipes;
+using System.Reflection.PortableExecutable;
 using System.Security.Cryptography;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
@@ -140,6 +141,9 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
         byte[] launcherBytes = await File.ReadAllBytesAsync(
             launcherPath,
             TestContext.Current.CancellationToken);
+        // The GUI Bootstrap starts this file; a console program would open a terminal on the desktop.
+        using var launcherImage = new PEReader(new MemoryStream(launcherBytes, writable: false));
+        Assert.Equal(Subsystem.WindowsGui, launcherImage.PEHeaders.PEHeader!.Subsystem);
         ManagedLauncherIdentity launcher = ManagedLauncherIdentity.Create(
             package.Version,
             admission.AdmissionIdentity,
