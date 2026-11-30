@@ -28,7 +28,7 @@ internal sealed partial class RuleRunApplicationStages
         {
             return Block<ExecutedRunRule>(context, unsupported.FailureCode ?? "rule.saved.integrity-unsupported", unsupported.Id);
         }
-        string runId = CompositionExecutionExperience.CreateRunId("rule", true, clock.GetUtcNow(),
+        string runId = CompositionRunIdentity.Create("rule", true, clock.GetUtcNow(),
             builder.CreateRunNonce());
         ImmutableDictionary<string, RuleRunSnapshot> originals = compiled.Admission.Bound.Inputs.ToImmutableDictionary(
             static pair => pair.Key, static pair => new RuleRunSnapshot(pair.Value.Path, pair.Value.Bytes, pair.Value.Stamp.Sha256), StringComparer.Ordinal);

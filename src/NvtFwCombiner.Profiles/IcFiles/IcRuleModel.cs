@@ -20,6 +20,8 @@ internal sealed record IcFacts(
     ImmutableDictionary<string, IcLayout> Layouts,
     ImmutableDictionary<string, IcRuleBinding> Bindings)
 {
+    internal ImmutableArray<long> Sizes { get; init; } = [];
+
     internal ImmutableArray<IcMetadataViewDeclaration> MetadataViews { get; init; } = [];
 }
 
@@ -274,4 +276,9 @@ internal sealed record IcFooterInvocation(
 
 internal sealed record IcRuleSelection(
     IcFacts Ic, IcRuleBinding Binding, IcLayout Layout, IcRulePlan Plan, IcNaming Naming,
-    ImmutableDictionary<string, IcFactValue> Facts);
+    ImmutableDictionary<string, IcFactValue> Facts)
+{
+    // Only a saved user rule sets this: its later writes win and user-check
+    // reports the overlap. A built-in selection keeps the profile overlap rule.
+    internal bool LaterWriteWins { get; init; }
+}

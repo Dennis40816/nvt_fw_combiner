@@ -87,7 +87,11 @@ public sealed partial class IcRuleCompilerTests
             InitializeTargetSpace = "other-work",
             Initial = new IcInitial(IcInitialKind.Blank, 0xFF, null, new IcExtent(8, null, null), null, null),
         };
-        selection = selection with { Plan = selection.Plan with { Pre = [initialize], Steps = [seed, selection.Plan.Steps[1]] } };
+        IcStep overlay = selection.Plan.Steps[1] with
+        {
+            To = new IcEndpoint.Region("other-work", "overlay-region", 0, null, selection.Plan.Mark),
+        };
+        selection = selection with { Plan = selection.Plan with { Pre = [initialize], Steps = [seed, overlay] } };
 
         AssertOmittedSeedOverlapRefused(catalog, selection, request);
     }
@@ -199,8 +203,8 @@ public sealed partial class IcRuleCompilerTests
     {
         (IcRuleCatalog catalog, IcRuleSelection selection) = PreReviewSelection();
         SourceMark mark = selection.Plan.Mark;
-        IcInput input = new("seed-input", "auxiliary", false, [], 1, null, "reject", null, "reject", 0, 1, []);
-        IcInput overlayInput = input with { Id = "ctrlram-source", Required = true, MinimumCount = 1 };
+        IcInput input = new("seed-input", "auxiliary", false, [], 8, null, "reject", null, "reject", 0, 1, []);
+        IcInput overlayInput = input with { Id = "ctrlram-source", Required = true, MinimumLength = 4, MinimumCount = 1 };
         IcRegion region = new("seed-region", "flash", new ByteRange(0, 8), "image", "system", null, "explicit", null, "map", mark);
         ImmutableDictionary<string, IcRegion> regions = ImmutableDictionary<string, IcRegion>.Empty
             .Add(region.Id, region).Add("overlay-region", region with { Id = "overlay-region", Range = new ByteRange(0, 4) });

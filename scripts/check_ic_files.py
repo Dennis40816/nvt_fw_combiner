@@ -1720,6 +1720,22 @@ def builtin_view_range(view, regions):
     return view["spaceId"], start, start + length
 
 
+def check_ctrlram_access(plan, layout, profile, context):
+    """Compare CtrlRAM target geometry and access with the bound profile."""
+    allowed = {r["regionId"] for r in profile["regionAccessRules"] if r["access"] == "explicit-range"}
+    actual_regions = {r["id"]: r for r in layout["regions"]}
+    for mapping in plan["user-mappings"]:
+        targets = [actual_regions[name] for name in mapping["allowed-regions"]]
+        require(
+            all(r.get("owner") == "tp" and r.get("kind") == "ctrlram" and r.get("access") == "explicit" and r["space"] == "flash" for r in targets),
+            "CtrlRAM mapping requires explicit physical TP CtrlRAM: " + context,
+        )
+        actual = sorted((int(r["start"], 16), int(r["end"], 16)) for r in targets)
+        for regions in builtin_regions(profile, layout):
+            expected = sorted((regions[name]["start"], regions[name]["start"] + regions[name]["length"]) for name in allowed)
+            require(actual == expected, "CtrlRAM mapping targets differ from built-in access rules: " + context)
+
+
 def check_stage_contract(tree, profile, layout, document, file, stage_ids=None):
     if isinstance(layout["size"], str):
         for regions in builtin_regions(profile, layout):
@@ -1844,6 +1860,8 @@ def processor_stage_checks(tree):
                 plan = next(p for p in tree.rules[binding["rule"]]["plans"] if p["id"] == link["plan"])
                 if plan["kind"] == "general-replace":
                     check_general_access(tree, binding, link, plan, layout, profile, context)
+                if plan["kind"] == "ctrlram-replace" and "NT51925" in document["ic"]:
+                    check_ctrlram_access(plan, layout, profile, context)
                 pairs += 1
             checked += 1
     # Local/General/bank bindings may reuse a stage without a same-ID profile.

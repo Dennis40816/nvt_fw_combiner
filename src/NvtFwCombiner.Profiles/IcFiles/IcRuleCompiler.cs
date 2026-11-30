@@ -62,9 +62,12 @@ internal static partial class IcRuleCompiler
             List<CompositionIssue> overlapIssues = [];
             // A rule with user mappings edits a cloned reference: its processors rewrite reference bytes that no earlier
             // step wrote, so the overlap rule covers the mapping steps only (the same scope as the product compiler).
-            V2CompositionPlanCompiler.ValidateOperationOverlaps(selection.Plan.UserMappings.IsEmpty ? state.Operations
-                : [.. state.Operations.Where(static operation => operation.Kind != CompositionOperationKind.RunExternalProcessor)],
-                overlapIssues);
+            if (!selection.LaterWriteWins)
+            {
+                V2CompositionPlanCompiler.ValidateOperationOverlaps(selection.Plan.UserMappings.IsEmpty ? state.Operations
+                    : [.. state.Operations.Where(static operation => operation.Kind != CompositionOperationKind.RunExternalProcessor)],
+                    overlapIssues);
+            }
             if (overlapIssues.Count != 0)
             {
                 return Failure(selection, IcFileErrorCode.InvalidCompilation, overlapIssues[0].Message);
