@@ -96,6 +96,25 @@ public sealed class MergeIssueProjectionTests
         Assert.DoesNotContain(item.LocationChips, static chip => chip.Contains("Output", StringComparison.Ordinal));
     }
 
+    /// <summary>Informational naming facts remain in the snapshot without entering warning rows or counts.</summary>
+    [Fact]
+    public void InformationalNamingFactsDoNotBecomeWarnings()
+    {
+        CompositionIssue info = new("output-naming.dummy-dp", "Informational owner detail.", severity: CompositionIssueSeverity.Info);
+        CompositionIssue warning = new("synthetic.naming-warning", "Warning owner detail.", severity: CompositionIssueSeverity.Warning);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity,
+            new(Identity, new CapabilityActionAvailability([])), [],
+            naming: new(Identity, new CompositionOutputNamePreview("fixture.bin", null, [info, warning])));
+        var projection = new MergeIssueProjection();
+        projection.Publish(snapshot, ShellTextResources.For(ShellLanguage.English));
+        Assert.Equal(2, snapshot.Occurrences.Count);
+        IssueListItem row = Assert.Single(projection.Model!.Issues);
+        Assert.Equal(IssueListSeverity.Warning, row.Severity);
+        Assert.Equal(1L, projection.Model.WarningCount);
+        Assert.Equal(snapshot.WarningOccurrenceCount, projection.Model.WarningCount);
+        Assert.Equal(0L, projection.Model.ErrorCount);
+    }
+
     private static CompositionIssueSnapshot NamingSnapshot(CompositionIssueSnapshotIdentity identity)
     {
         CapabilityActionAvailability available = new([]);

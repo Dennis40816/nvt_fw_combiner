@@ -219,7 +219,7 @@ public sealed partial class IcRuleOutputBytesTests
         {
             return count.GetInt32();
         }
-        JsonElement manifest = ReadJson("testdata", "golden", "canonical", "manifest.json");
+        JsonElement manifest = ReadCanonicalManifest();
         string caseId = recipe.TryGetProperty("caseId", out JsonElement declared) ? declared.GetString() ?? string.Empty
             : Text(Assert.Single(manifest.GetProperty("routeEvidence").EnumerateArray(),
                 row => Text(row, "routeId") == route.RouteId), "caseId");

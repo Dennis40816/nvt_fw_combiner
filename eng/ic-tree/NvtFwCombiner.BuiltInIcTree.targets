@@ -4,15 +4,14 @@
     <BuiltInIcTreePython Condition="'$(BuiltInIcTreePython)' == ''">python</BuiltInIcTreePython>
     <_BuiltInIcTreeReceipt>$(BaseIntermediateOutputPath)ic-tree-receipt.json</_BuiltInIcTreeReceipt>
     <_BuiltInIcEmbeddedRoot>$(BaseIntermediateOutputPath)ic-tree-files\</_BuiltInIcEmbeddedRoot>
-    <_BuiltInIcLoaderVersion>$(BaseIntermediateOutputPath)ic-loader-version.g.cs</_BuiltInIcLoaderVersion>
+    <_BuiltInIcLoaderVersion>$(MSBuildProjectDirectory)\IcFiles\BuiltInIcTreeSource.LoaderVersion.cs</_BuiltInIcLoaderVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="$(_BuiltInIcLoaderVersion)" />
     <EmbeddedResource Include="$(_BuiltInIcTreeReceipt)"
                       LogicalName="NvtFwCombiner.Infrastructure.IcTreeReceipt.json" />
   </ItemGroup>
   <Target Name="ValidateBuiltInIcTree" BeforeTargets="AssignTargetPaths">
-    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="&quot;$(BuiltInIcTreePython)&quot; &quot;$(MSBuildThisFileDirectory)build_receipt.py&quot; --root &quot;$(BuiltInIcTreeRoot).&quot; --output &quot;$(_BuiltInIcTreeReceipt)&quot; --loader-version-output &quot;$(_BuiltInIcLoaderVersion)&quot; --embedded-output &quot;$(_BuiltInIcEmbeddedRoot).&quot;" />
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="&quot;$(BuiltInIcTreePython)&quot; &quot;$(MSBuildThisFileDirectory)build_receipt.py&quot; --root &quot;$(BuiltInIcTreeRoot).&quot; --output &quot;$(_BuiltInIcTreeReceipt)&quot; --embedded-output &quot;$(_BuiltInIcEmbeddedRoot).&quot;" />
     <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="&quot;$(BuiltInIcTreePython)&quot; &quot;$(MSBuildThisFileDirectory)build_receipt.py&quot; --check --root &quot;$(BuiltInIcTreeRoot).&quot; --output &quot;$(_BuiltInIcTreeReceipt)&quot; --loader-version-output &quot;$(_BuiltInIcLoaderVersion)&quot; --embedded-output &quot;$(_BuiltInIcEmbeddedRoot).&quot;" />
     <ItemGroup>
       <_BuiltInIcFile Include="$(_BuiltInIcEmbeddedRoot)**\*" />
@@ -20,7 +19,7 @@
         <WithCulture>false</WithCulture>
         <LogicalName>$([System.String]::Copy('NvtFwCombiner.Infrastructure.IcFiles/%(_BuiltInIcFile.RecursiveDir)%(_BuiltInIcFile.Filename)%(_BuiltInIcFile.Extension)').Replace('\', '/'))</LogicalName>
       </EmbeddedResource>
-      <FileWrites Include="$(_BuiltInIcEmbeddedRoot)**\*;$(_BuiltInIcTreeReceipt);$(_BuiltInIcLoaderVersion)" />
+      <FileWrites Include="$(_BuiltInIcEmbeddedRoot)**\*;$(_BuiltInIcTreeReceipt)" />
     </ItemGroup>
   </Target>
 </Project>

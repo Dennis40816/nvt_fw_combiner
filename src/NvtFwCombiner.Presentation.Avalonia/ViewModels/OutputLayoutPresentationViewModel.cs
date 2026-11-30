@@ -72,12 +72,14 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
         IReadOnlyList<MemoryCoverageSegmentViewModel> coverageSegments;
         OutputLayoutNotice? notice = null;
         string capacityLabel = string.Empty;
+        MemoryLayoutSnapshot? memoryLayout = null;
         try
         {
             if (authoring?.ExactCapability is not null)
             {
                 (rangeLabel, rows, coverageSegments) = UiCompositionRunner.GetMemoryDisplay(
                     services, authoring, text, out _, out MemoryLayoutSnapshot layout, admission);
+                memoryLayout = layout;
                 capacityLabel = FormattableString.Invariant($"{layout.Capacity / 1024d:0.###} KiB");
             }
             else
@@ -104,7 +106,8 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
             // Rejected drafts can retain an accepted session whose availability has no blockers.
             IssueCardViewModel blocker = IssueCardViewModel.FromBuildAvailability(availability, currentSlots, text, false, string.Empty, admission);
             notice = new(OutputLayoutNoticeKind.Blocked, blocker.Subject,
-                string.Join(" ", new[] { blocker.Summary, blocker.DiagnosticCode }.Where(static value => !string.IsNullOrWhiteSpace(value))));
+                string.Join(" ", new[] { blocker.Summary, blocker.DiagnosticCode }.Where(static value => !string.IsNullOrWhiteSpace(value))),
+                [.. admission.Issues.Select(static issue => new CompositionIssueGeneralDetail(issue))]);
         }
 
         // Logical items retain the supporting detail ranges for the same publication.
@@ -125,14 +128,16 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
                     OutputLayoutGroupKind.Write)),
             summaryText: summaryText,
             inputErrors: currentSlots.Where(static slot => slot.IsSemanticStateError)
-                .Select(static slot => slot.OutputLayoutErrorText));
+                .Select(static slot => slot.OutputLayoutErrorText),
+            inputErrorSlotIds: currentSlots.Where(static slot => slot.IsSemanticStateError)
+                .Select(static slot => slot.InspectedSlotId ?? string.Empty));
         var publication = new OutputLayoutPublication(
             rangeLabel,
             Array.AsReadOnly([.. rows]),
             Array.AsReadOnly([.. coverageSegments]),
             coverageRows,
             authoring?.AuthoringRevision,
-            panel);
+            panel, memoryLayout);
         Publish(publication, text);
     }
 
@@ -150,7 +155,7 @@ internal sealed record OutputLayoutPublication(
     IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageSegments,
     IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageRows,
     AuthoringRevision? Revision,
-    OutputLayoutPanelModel? Panel = null)
+    OutputLayoutPanelModel? Panel = null, MemoryLayoutSnapshot? Layout = null)
 {
     public string StartAddress => MemoryCoverageBarProjection.OuterAddresses(CoverageSegments).Start;
 

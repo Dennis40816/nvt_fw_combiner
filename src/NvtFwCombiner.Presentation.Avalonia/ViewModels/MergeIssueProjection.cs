@@ -26,8 +26,21 @@ internal sealed class MergeIssueProjection : ObservableObject
             _selectedOccurrence = value is not null && _rows.TryGetValue(value, out CompositionIssueOccurrence[]? row)
                 ? row[0].OccurrenceId : null;
             _ = SetProperty(ref _selectedKey, _selectedOccurrence is null ? null : value);
+            OnPropertyChanged(nameof(SelectedOutputRanges));
         }
     }
+
+    internal IReadOnlyList<CompositionIssueOccurrence> SelectedOccurrences =>
+        _selectedKey is not null && _rows.TryGetValue(_selectedKey, out CompositionIssueOccurrence[]? row) ? row : [];
+
+    public IReadOnlyList<OutputLayoutDisplayRange> SelectedOutputRanges =>
+        [.. SelectedOccurrences.SelectMany(static occurrence => occurrence.Locations)
+            .Select(static location => location.OutputRange is { } range
+                ? new OutputLayoutDisplayRange(location.AddressSpaceId!, range.Start, range.EndExclusive)
+                : location.OutputWriteKey is { } key
+                    ? new OutputLayoutDisplayRange(key.OutputRange.AddressSpaceId,
+                        key.OutputRange.Range.Start, key.OutputRange.Range.EndExclusive) : null)
+            .OfType<OutputLayoutDisplayRange>().Distinct()];
 
     internal void Publish(CompositionIssueSnapshot? snapshot, ShellTextResources text,
         Func<string, string?>? locationName = null)
@@ -40,7 +53,8 @@ internal sealed class MergeIssueProjection : ObservableObject
         Snapshot = snapshot;
         _rows.Clear();
         List<IssueListItem> items = [];
-        foreach (CompositionIssueGroup group in snapshot?.Groups ?? [])
+        foreach (CompositionIssueGroup group in (snapshot?.Groups ?? []).Where(static group =>
+            group.Key.Severity is CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning))
         {
             CompositionIssueOccurrence[] members = [.. group.Members.Select(id =>
                 snapshot!.Occurrences.Single(occurrence => occurrence.OccurrenceId == id))];
@@ -59,6 +73,18 @@ internal sealed class MergeIssueProjection : ObservableObject
         // Publish the surviving key before replacing rows so the control can retain its selection.
         _ = SetProperty(ref _selectedKey, selection, nameof(SelectedKey));
         OnPropertyChanged(nameof(Model));
+        OnPropertyChanged(nameof(Snapshot));
+        OnPropertyChanged(nameof(SelectedOutputRanges));
+    }
+
+    /// <summary>An error stays on its own surface until the list carries an error for that input.</summary>
+    internal static bool ContainsInputDetail(CompositionIssueSnapshot? snapshot, string slotId, bool requireError)
+    {
+        return snapshot?.Occurrences.Any(occurrence =>
+            (occurrence.Severity == CompositionIssueSeverity.Error ||
+                (!requireError && occurrence.Severity == CompositionIssueSeverity.Warning)) &&
+            occurrence.Details.OfType<CompositionIssueInputDetail>().Any() &&
+            occurrence.Locations.Any(location => location.SlotId == slotId)) == true;
     }
 
     internal string? SlotKey(string slotId)
@@ -105,6 +131,7 @@ internal sealed class MergeIssueProjection : ObservableObject
         if (key is null) { return false; }
         _selectedOccurrence = _rows[key].FirstOrDefault(matches)?.OccurrenceId ?? _rows[key][0].OccurrenceId;
         _ = SetProperty(ref _selectedKey, key, nameof(SelectedKey));
+        OnPropertyChanged(nameof(SelectedOutputRanges));
         return true;
     }
 }

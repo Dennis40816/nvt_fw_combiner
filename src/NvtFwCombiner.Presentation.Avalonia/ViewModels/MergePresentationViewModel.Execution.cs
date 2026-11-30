@@ -30,7 +30,7 @@ internal sealed partial class MergePresentationViewModel
         CompositionOutputBundleProposal proposal;
         try
         {
-            proposal = await _compositionServices.OutputNaming.PrepareBundleProposalAsync(session, CancellationToken.None);
+            proposal = await Issues.PrepareConfirmationAsync(_compositionServices.OutputNaming, session);
         }
         catch (CompositionPreRunRefusalException exception)
         {

@@ -24,6 +24,7 @@ public sealed partial class OutputLayoutPanel : UserControl
     {
         InitializeComponent();
         _presenter = new(this);
+        InitializeIssuePresentation();
     }
 
     internal OutputLayoutPanelModel? Model { get => GetValue(ModelProperty); set => SetValue(ModelProperty, value); }
@@ -46,6 +47,8 @@ public sealed partial class OutputLayoutPanel : UserControl
         base.OnPropertyChanged(change);
         if (_presenter is null) { return; }
         if (change.Property == ModelProperty || change.Property == LabelsProperty) { _presenter.Rebuild(); }
+        else if (change.Property == IssueSnapshotProperty) { _presenter.RefreshIssueText(); }
+        if (change.Property == ModelProperty || change.Property == SelectedIssueRangesProperty) { RefreshIssueHighlights(); }
         if (change.Property == ReducedMotionProperty) { _presenter.RefreshMotion(); }
     }
 }

@@ -178,7 +178,17 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
 
     private static JsonElement ReadJson(params string[] path)
     {
-        using FileStream stream = File.OpenRead(RepositoryPaths.FromRepositoryRoot(path));
+        return ReadJsonFile(RepositoryPaths.FromRepositoryRoot(path));
+    }
+
+    private static JsonElement ReadCanonicalManifest()
+    {
+        return ReadJsonFile(RepositoryPaths.PathFromRelative(CanonicalGoldenTestData.Root, "manifest.json"));
+    }
+
+    private static JsonElement ReadJsonFile(string path)
+    {
+        using FileStream stream = File.OpenRead(path);
         using JsonDocument document = JsonDocument.Parse(stream);
         return document.RootElement.Clone();
     }

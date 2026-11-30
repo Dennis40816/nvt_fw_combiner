@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -16,7 +17,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.UiSmoke.Tests;
 
 /// <summary>Protects the production workspace bindings, owner scope and issue entry points.</summary>
-public sealed class MergeIssueHostTests
+public sealed partial class MergeIssueHostTests
 {
     /// <summary>Accepted warnings keep Build enabled and the slot state selects the corresponding central row.</summary>
     [AvaloniaTheory]
@@ -55,6 +56,9 @@ public sealed class MergeIssueHostTests
         }
         host.Render();
         Assert.False(ToolTip.GetIsOpen(badge));
+        Assert.True(slot.IsIssueListed);
+        Assert.False(slot.IsSemanticStateDetailVisible);
+        Assert.Equal(slot.SemanticStateAutomationText, AutomationProperties.GetName(badge));
         Assert.Equal(projection.SlotKey(slot.InspectedSlotId!), list.SelectedKey);
         Assert.NotNull(list.SelectedKey);
         string? selected = list.SelectedKey;
@@ -63,6 +67,9 @@ public sealed class MergeIssueHostTests
         Assert.Equal(keyboard, SelectedRow(list).Classes.Contains(":focus-visible"));
         Assert.True(Named<TextBlock>(host, "MergeOutputFileName").IsEffectivelyVisible);
         host.Capture($"merge-issue-ab-warning-{(keyboard ? "keyboard" : "pointer")}");
+        host.Panel.BringIntoView();
+        host.Render();
+        host.Capture($"merge-issue-ab-warning-map-{(keyboard ? "keyboard" : "pointer")}");
         host.Shell.Merge.Issues.Refresh();
         host.Render();
         Assert.Equal(selected, list.SelectedKey);
@@ -103,6 +110,14 @@ public sealed class MergeIssueHostTests
         Assert.NotNull(slotKey);
         Border blocker = Named<Border>(host, "MergeBuildBlockerTarget");
         Assert.True(blocker.IsEffectivelyVisible);
+        Assert.True(slot.IsIssueListed);
+        Assert.False(slot.IsSemanticStateDetailVisible);
+        Assert.Contains("error", state.Classes);
+        Assert.Equal(slot.SemanticStateAutomationText, AutomationProperties.GetName(state));
+        Assert.DoesNotContain(state.GetVisualAncestors().OfType<FirmwareSlotCard>().Single()
+            .GetVisualDescendants().OfType<TextBlock>(), text =>
+                text.IsEffectivelyVisible && text.Text == slot.SemanticStateText);
+        Assert.Empty(host.Panel.FindControl<StackPanel>("LayoutInputErrors")!.Children);
         Assert.False(ToolTip.GetServiceEnabled(blocker));
         Assert.True(blocker.Focus(NavigationMethod.Tab));
         host.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
@@ -134,9 +149,29 @@ public sealed class MergeIssueHostTests
         await host.SettleAsync();
         Assert.Null(projection.Snapshot);
         Assert.Null(projection.Model);
+        Assert.NotNull(host.Model.Notice);
+        Assert.Contains(host.Panel.GetVisualDescendants().OfType<TextBlock>(), text =>
+            text.IsEffectivelyVisible && text.Text == host.Model.Notice.Reason);
         IssueList list = Named<IssueList>(host, "MergeIssues");
         Assert.False(list.FindControl<Border>("IssueListCard")!.IsEffectivelyVisible);
         Assert.True(ToolTip.GetServiceEnabled(Named<Border>(host, "MergeBuildBlockerTarget")));
+    }
+
+    /// <summary>A finished General run replaces the page draft, and Build must still open its confirmation.</summary>
+    [AvaloniaFact]
+    public async Task GeneralBuildAfterAFinishedRunStillOpensTheConfirmation()
+    {
+        using var workspace = TempWorkspace.Create("merge-issue-general-again");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1280, 800);
+        await host.LoadGeneralAsync(workspace);
+        await host.Shell.Merge.PreviewMergeCommand.ExecuteAsync(null);
+        await host.SettleAsync();
+        // The finished run left the page without an issue publication.
+        Assert.Null(host.Shell.Merge.Issues.Projection.Snapshot);
+        await host.Shell.Merge.RequestBuildOutputDeliveryAsync();
+        host.Render();
+        Assert.True(host.Shell.OutputDelivery.IsOpen);
+        host.Shell.OutputDelivery.CancelCommand.Execute(null);
     }
 
     private static void AssertSessionIdentity(MergeOutputLayoutTestHost host)

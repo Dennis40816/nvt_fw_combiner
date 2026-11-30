@@ -109,12 +109,14 @@ public sealed partial class ShellNavigationSystemTests
 
     private sealed class HeldOutputPreparation(ICompositionOutputNaming inner) : ICompositionOutputNaming
     {
-        /// <summary>Forwards snapshot-aware preparation without changing the existing test gate.</summary>
-        public ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
+        /// <summary>Holds snapshot-aware preparation, which Merge uses once it has published issues.</summary>
+        public async ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
             ActiveSessionSnapshot acceptedSession, CompositionOutputPreparation outputPreparation,
             CompositionIssueSnapshot issues, CancellationToken cancellationToken)
         {
-            return inner.PrepareBundleProposalAsync(acceptedSession, outputPreparation, issues, cancellationToken);
+            Entered.SetResult(acceptedSession);
+            await Release.Task.WaitAsync(cancellationToken);
+            return await inner.PrepareBundleProposalAsync(acceptedSession, outputPreparation, issues, cancellationToken);
         }
 
         /// <summary>Forwards snapshot-aware freshness without changing the existing test gate.</summary>

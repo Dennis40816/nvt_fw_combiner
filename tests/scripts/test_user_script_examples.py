@@ -21,9 +21,9 @@ class ScriptExamples(unittest.TestCase):
         declared = os.environ.get("NFC_TEST_AREA_ROOT")
         if not declared or not Path(declared).is_absolute():
             self.fail("Load the user-level NFC_TEST_AREA_ROOT before running these tests")
-        temp = Path(declared) / "temp"
-        if not temp.is_dir():
-            self.fail("The fixed test area's temp child must already exist")
+        temp = Path(tempfile.gettempdir()).resolve()
+        if not temp.is_relative_to(Path(declared).resolve()):
+            self.fail("TEMP, TMP and TMPDIR must name a folder inside NFC_TEST_AREA_ROOT")
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="nfc-script-", dir=temp)))
         self.request = {
             "protocolVersion": 1,

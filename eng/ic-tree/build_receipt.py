@@ -36,8 +36,8 @@ def loader_version(config: Path) -> str:
 def write_loader_version(output: Path) -> None:
     version = loader_version(VERSION_CONFIG)
     payload = ("// Copyright (c) 2026 MSP/FW3. All rights reserved.\n"
-               "// Generated from scripts/ic_files_refs.json; do not edit.\n"
-               "namespace NvtFwCombiner.Infrastructure.IcFiles;\n"
+               "// Generated from scripts/ic_files_refs.json; do not edit.\n\n"
+               "namespace NvtFwCombiner.Infrastructure.IcFiles;\n\n"
                "internal sealed partial class BuiltInIcTreeSource\n{\n"
                f"    internal const string LoaderSemanticVersion = {json.dumps(version)};\n"
                "    internal const int ReceiptSchemaVersion = 1;\n"

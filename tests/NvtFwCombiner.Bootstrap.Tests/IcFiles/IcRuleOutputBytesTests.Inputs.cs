@@ -29,7 +29,7 @@ public sealed partial class IcRuleOutputBytesTests
             {
                 continue;
             }
-            byte[] payload = ReadFile(RepositoryPaths.FromRepositoryRoot(path.Split('/')));
+            byte[] payload = ReadFile(RepositoryPaths.FromTestData(path.Split('/')[1..]));
             RequireIdentity(input, payload, name);
             bytes.Add(name, payload);
         }
@@ -83,7 +83,7 @@ public sealed partial class IcRuleOutputBytesTests
 
     private static JsonElement NativeExecutionRecipe(IcRuleInventoryRoute route, JsonElement recipe)
     {
-        JsonElement manifest = ReadJson("testdata", "golden", "canonical", "manifest.json");
+        JsonElement manifest = ReadCanonicalManifest();
         string caseId = recipe.TryGetProperty("caseId", out JsonElement declared) ? declared.GetString() ?? string.Empty
             : Text(Assert.Single(manifest.GetProperty("routeEvidence").EnumerateArray(),
                 row => Text(row, "routeId") == route.RouteId), "caseId");

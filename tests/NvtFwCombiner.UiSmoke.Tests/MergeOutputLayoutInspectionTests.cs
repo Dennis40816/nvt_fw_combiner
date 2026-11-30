@@ -66,8 +66,10 @@ public sealed class MergeOutputLayoutInspectionTests
         Assert.NotEmpty(issue.Summary);
         Assert.Contains(issue.Summary, reason, StringComparison.Ordinal);
         Assert.NotEmpty(reason);
-        Assert.True(host.Panel.FindControl<StackPanel>("LayoutInputErrors")!.IsEffectivelyVisible);
-        _ = Assert.Single(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
+        // The issue list carries this error, so the layout does not write it a second time.
+        Assert.NotNull(host.Shell.Merge.Issues.Projection.SlotKey(selected.InspectedSlotId!));
+        Assert.False(host.Panel.FindControl<StackPanel>("LayoutInputErrors")!.IsEffectivelyVisible);
+        Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
             block => block.IsEffectivelyVisible && block.Text == reason);
         TextBlock issues = host.Panel.FindControl<TextBlock>("LayoutIssues")!;
         Assert.True(issues.IsEffectivelyVisible);
@@ -80,9 +82,10 @@ public sealed class MergeOutputLayoutInspectionTests
         string translated = Assert.Single(host.Model.InputErrors);
         Assert.NotEqual(reason, translated);
         Assert.Equal(selected.SemanticStateText, translated);
-        _ = Assert.Single(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
-            block => block.IsEffectivelyVisible && block.Text == translated);
-        Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == reason);
+        // Switching language keeps the error on the list only, and drops the old text.
+        Assert.NotNull(host.Shell.Merge.Issues.Projection.SlotKey(selected.InspectedSlotId!));
+        Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
+            block => block.IsEffectivelyVisible && (block.Text == translated || block.Text == reason));
         Assert.Equal(1, host.Model.ErrorCount);
 
         await host.Shell.WorkflowSession.ClearSlotFileAsync(slotId, TestContext.Current.CancellationToken);

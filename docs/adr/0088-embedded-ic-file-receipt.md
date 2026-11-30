@@ -17,8 +17,10 @@ This lane prepares the receipt. It does not switch the production catalog.
 
 ## Decision
 
-Extend `eng/ic-tree/build_receipt.py`, which already emits
-`ic-loader-version.g.cs`. Do not introduce another generator or compiler.
+Extend `eng/ic-tree/build_receipt.py`, which already emits the loader version
+source. Do not introduce another generator or compiler. The emitted
+`BuiltInIcTreeSource.LoaderVersion.cs` is a measured source file in the
+repository. Every build regenerates it in staging and refuses a difference.
 The existing formatter validates the complete IC tree and lock. The build
 embeds its canonical UTF-8/LF copies, not checkout-specific CRLF bytes.
 This preserves the existing H1/H3 normalization contract.
