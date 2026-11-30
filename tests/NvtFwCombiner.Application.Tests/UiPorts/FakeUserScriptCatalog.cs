@@ -19,6 +19,14 @@ public sealed class FakeUserScriptCatalog : IUserScriptCatalog
     private ImmutableArray<UserScriptCatalogEntry> _entries;
     private ImmutableDictionary<UserScriptIdentity, ImmutableArray<byte>> _sources;
     private ImmutableHashSet<string> _approved;
+    private GlobalSettings _settings;
+    private readonly ImmutableArray<UserScriptInterpreter> _interpreters =
+    [
+        new(new UserScriptInterpreterId("python-main"), UserScriptLanguage.Python, "Python", "3.13"),
+        new(new UserScriptInterpreterId("powershell-main"), UserScriptLanguage.PowerShell, "PowerShell", "7.5"),
+    ];
+
+    private sealed record GlobalSettings(ImmutableArray<UserScriptGlobalEntry> Entries, long Revision);
 
     /// <summary>Creates normal, empty or 500-row data, or a deterministic typed storage refusal.</summary>
     public FakeUserScriptCatalog(UiPortSample sample = UiPortSample.Normal, UserScriptStoreFailure? refusal = null)
@@ -33,6 +41,7 @@ public sealed class FakeUserScriptCatalog : IUserScriptCatalog
         _approved = _entries.Length > 1 ? ImmutableHashSet.Create(StringComparer.Ordinal, _entries[1].Script.Sha256)
             : ImmutableHashSet.Create<string>(StringComparer.Ordinal);
         _lastRun = _entries.IsEmpty ? Task.FromResult<RuleRunScriptAudit?>(null) : CreateLastRunAsync(Step(_entries[0]));
+        _settings = new([.. _entries.Select(static entry => new UserScriptGlobalEntry(entry.Script))], 0);
     }
 
     /// <inheritdoc />
@@ -52,7 +61,116 @@ public sealed class FakeUserScriptCatalog : IUserScriptCatalog
         RuleRunScriptAudit? lastRun = await _lastRun.ConfigureAwait(false);
         return new UserScriptCatalogResult.Ready(
             new UserScriptCatalogSnapshot([.. _entries.Select(entry => entry with { Approved = _approved.Contains(entry.Script.Sha256) })],
-                [.. _entries.Select(Step)], skippedGlobals, lastRun));
+                _settings.Entries, skippedGlobals, lastRun, _settings.Revision, _interpreters));
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<UserScriptCatalogResult> SaveGlobalsAsync(UserScriptGlobalsEdit edit, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(edit);
+        _ = await _lastRun.ConfigureAwait(false);
+        UserScriptStoreFailure? failure = WriteFailure(cancellationToken);
+        if (failure is not null)
+        {
+            return new UserScriptCatalogResult.Refused(failure.Value);
+        }
+
+        if (edit.Revision != _settings.Revision)
+        {
+            return new UserScriptCatalogResult.Refused(UserScriptStoreFailure.StaleRevision);
+        }
+
+        failure = ValidateGlobals(edit.Entries);
+        if (failure is not null)
+        {
+            return new UserScriptCatalogResult.Refused(failure.Value);
+        }
+
+        _settings = new(edit.Entries, checked(_settings.Revision + 1));
+        return await ReadCatalogAsync([], CancellationToken.None).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<UserScriptCatalogResult> RemoveAsync(UserScriptIdentity script, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(script);
+        _ = await _lastRun.ConfigureAwait(false);
+        UserScriptStoreFailure? failure = WriteFailure(cancellationToken);
+        if (failure is not null)
+        {
+            return new UserScriptCatalogResult.Refused(failure.Value);
+        }
+
+        UserScriptCatalogEntry? entry = _entries.FirstOrDefault(item => item.Script == script);
+        if (entry is null)
+        {
+            return new UserScriptCatalogResult.Refused(UserScriptStoreFailure.NotFound);
+        }
+
+        if (!entry.UsedByRules.IsEmpty || _settings.Entries.Any(item => item.Script == script))
+        {
+            return new UserScriptCatalogResult.Refused(UserScriptStoreFailure.InUse, entry.UsedByRules);
+        }
+
+        _sources = _sources.Remove(script);
+        _entries = _entries.Remove(entry);
+        _settings = _settings with { Revision = checked(_settings.Revision + 1) };
+        return await ReadCatalogAsync([], CancellationToken.None).ConfigureAwait(false);
+    }
+
+    private UserScriptStoreFailure? WriteFailure(CancellationToken cancellationToken)
+    {
+        return cancellationToken.IsCancellationRequested ? UserScriptStoreFailure.Unavailable : _refusal;
+    }
+
+    private UserScriptStoreFailure? ValidateGlobals(ImmutableArray<UserScriptGlobalEntry> entries)
+    {
+        if (entries.IsDefault)
+        {
+            return UserScriptStoreFailure.InvalidGlobals;
+        }
+
+        HashSet<UserScriptIdentity> seen = [];
+        foreach (UserScriptGlobalEntry entry in entries)
+        {
+            if (entry is null || entry.Script is null)
+            {
+                return UserScriptStoreFailure.InvalidGlobals;
+            }
+
+            if (!seen.Add(entry.Script))
+            {
+                return UserScriptStoreFailure.DuplicateScript;
+            }
+
+            UserScriptCatalogEntry? imported = _entries.FirstOrDefault(item => item.Script == entry.Script);
+            if (imported is null)
+            {
+                return UserScriptStoreFailure.NotFound;
+            }
+
+            if (entry.Timeout is { } timeout &&
+                (timeout < TimeSpan.FromSeconds(1) || timeout > TimeSpan.FromSeconds(UserScriptLimits.MaximumTimeoutSeconds)))
+            {
+                return UserScriptStoreFailure.InvalidTimeout;
+            }
+
+            if (entry.Interpreter is { } interpreterId)
+            {
+                UserScriptInterpreter? interpreter = _interpreters.FirstOrDefault(item => item.Id == interpreterId);
+                if (interpreter is null)
+                {
+                    return UserScriptStoreFailure.InterpreterNotFound;
+                }
+
+                if (interpreter.Language != imported.Language)
+                {
+                    return UserScriptStoreFailure.InterpreterLanguageMismatch;
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <inheritdoc />
@@ -91,6 +209,7 @@ public sealed class FakeUserScriptCatalog : IUserScriptCatalog
             _sources = _sources.Add(script, bytes);
             _entries = _entries.Add(new UserScriptCatalogEntry(script,
                 name.EndsWith(".py", StringComparison.Ordinal) ? UserScriptLanguage.Python : UserScriptLanguage.PowerShell, false, []));
+            _settings = _settings with { Revision = checked(_settings.Revision + 1) };
         }
 
         return ValueTask.FromResult(UserScriptLibraryResult.Success(script, bytes.AsMemory()));
@@ -134,6 +253,10 @@ public sealed class FakeUserScriptCatalog : IUserScriptCatalog
         }
 
         string normalized = sha256.ToLowerInvariant();
+        if (_approved.Contains(normalized) != approved)
+        {
+            _settings = _settings with { Revision = checked(_settings.Revision + 1) };
+        }
         _approved = approved ? _approved.Add(normalized) : _approved.Remove(normalized);
         return ValueTask.FromResult(new UserScriptApprovalResult(approved));
     }

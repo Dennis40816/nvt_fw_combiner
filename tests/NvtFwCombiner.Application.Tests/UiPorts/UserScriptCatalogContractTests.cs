@@ -1,11 +1,12 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
+using System.Text.Json;
 using NvtFwCombiner.Application.UserScripts;
 
 namespace NvtFwCombiner.Application.Tests.UiPorts;
 
 /// <summary>Reusable C4 contract over existing library, approval, sequence and audit types.</summary>
-public abstract class UserScriptCatalogContractTests
+public abstract partial class UserScriptCatalogContractTests
 {
     /// <summary>Creates synthetic source files and approval storage behind the adapter under test.</summary>
     protected abstract IUserScriptCatalog Create(UiPortSample sample, UserScriptStoreFailure? refusal = null);
@@ -53,7 +54,7 @@ public abstract class UserScriptCatalogContractTests
     public async Task FirstRunNeedsExactHashConfirmationBeforeExecution()
     {
         IUserScriptCatalog catalog = Create(UiPortSample.Normal);
-        UserScriptSequenceStep step = (await ReadAsync(catalog)).Globals[0];
+        UserScriptSequenceStep step = CreateExecutionStep(await ReadAsync(catalog));
         NoProcessHost host = new();
         UserScriptSequence sequence = new(host, catalog, catalog);
         UserScriptSequenceRequest request = new(UserScriptRuleKind.User, new ReadOnlyMemory<byte>([0]),
@@ -72,7 +73,7 @@ public abstract class UserScriptCatalogContractTests
     public async Task SingleRunConsentIsExactAndDoesNotPersist()
     {
         IUserScriptCatalog catalog = Create(UiPortSample.Normal);
-        UserScriptSequenceStep step = (await ReadAsync(catalog)).Globals[0];
+        UserScriptSequenceStep step = CreateExecutionStep(await ReadAsync(catalog));
         NoProcessHost host = new();
         UserScriptSequence sequence = new(host, catalog, catalog);
         UserScriptSequenceRequest request = new(UserScriptRuleKind.User, new ReadOnlyMemory<byte>([0]),
@@ -160,6 +161,11 @@ public abstract class UserScriptCatalogContractTests
         UserScriptLibraryResult import = await catalog.ImportAsync("imported.py", "import.py", CancellationToken.None);
         UserScriptApprovalResult approval = await catalog.SetApprovalAsync(UiPortSamples.BaseHash, true, CancellationToken.None);
 
+        UserScriptCatalogResult saved = await catalog.SaveGlobalsAsync(new([], 0), CancellationToken.None);
+        UserScriptCatalogResult removed = await catalog.RemoveAsync(new("missing.py", UiPortSamples.BaseHash), CancellationToken.None);
+
+        Assert.Equal(failure, Assert.IsType<UserScriptCatalogResult.Refused>(saved).Failure);
+        Assert.Equal(failure, Assert.IsType<UserScriptCatalogResult.Refused>(removed).Failure);
         Assert.Equal(failure, Assert.IsType<UserScriptCatalogResult.Refused>(listing).Failure);
         Assert.Equal(failure, import.Failure);
         Assert.Empty(import.Bytes.ToArray());
@@ -170,6 +176,14 @@ public abstract class UserScriptCatalogContractTests
     private static async Task<UserScriptCatalogSnapshot> ReadAsync(IUserScriptCatalog catalog)
     {
         return Assert.IsType<UserScriptCatalogResult.Ready>(await catalog.ReadCatalogAsync([], CancellationToken.None)).Snapshot;
+    }
+
+    private static UserScriptSequenceStep CreateExecutionStep(UserScriptCatalogSnapshot snapshot)
+    {
+        UserScriptGlobalEntry global = snapshot.Globals[0];
+        using JsonDocument parameters = JsonDocument.Parse("{}");
+        UserScriptLanguage language = snapshot.Entries.First(entry => entry.Script == global.Script).Language;
+        return new UserScriptSequenceStep(global.Script, language, parameters.RootElement);
     }
 
     private sealed class NoProcessHost : IUserScriptHost
