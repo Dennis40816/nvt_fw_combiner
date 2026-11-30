@@ -1807,7 +1807,6 @@ $Manifest = [ordered]@{
     processorBundleSha256 = $WorkerHash
     embeddedProfileCatalogSha256 = $ProfileDigest
     embeddedSchemaBundleSha256 = $SchemaDigest
-    embeddedIcReceiptSha256 = $IcReceiptDigest
     files = $FileEntries
     sbomAsset = $SbomName
     provenanceAsset = $ProvenanceName
@@ -1825,7 +1824,6 @@ if ($IncludeManagedLauncher) {
 $ManifestPath = Join-Path $PackageRoot 'RELEASE-MANIFEST.json'
 $Manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $ManifestPath -Encoding utf8NoBOM
 Assert-CanonicalJsonSchema -JsonPath $ManifestPath -SchemaPath $ReleaseManifestSchemaPath
-Assert-PackageIcReceipt -Manifest (Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json) -ApplicationPath $AppExe -StagingRoot $WorkRoot
 
 $Sbom = [ordered]@{
     spdxVersion = 'SPDX-2.3'
@@ -1873,6 +1871,7 @@ $Provenance = [ordered]@{
     sourceTag = $SourceTag
     builder = 'GitHub Actions / scripts/package.ps1'
     runtimeIdentifier = 'win-x64'
+    embeddedIcReceiptSha256 = $IcReceiptDigest
     subjects = $FileEntries | ForEach-Object { [ordered]@{ name = $_.path; sha256 = $_.sha256 } }
 }
 $Provenance | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $ReleaseRoot $ProvenanceName) -Encoding utf8NoBOM
@@ -1903,7 +1902,10 @@ if (Compare-Object -ReferenceObject $Expected -DifferenceObject $Actual) {
     throw "Release package contents differ from the closed allowlist: $($Actual -join ', ')"
 }
 Assert-CanonicalJsonSchema -JsonPath $ManifestPath -SchemaPath $ReleaseManifestSchemaPath
-Assert-PackageIcReceipt -Manifest (Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json) -ApplicationPath $AppExe -StagingRoot $WorkRoot
+Assert-PackageIcReceipt `
+    -Provenance (Get-Content -LiteralPath (Join-Path $ReleaseRoot $ProvenanceName) -Raw | ConvertFrom-Json) `
+    -ApplicationPath $AppExe `
+    -StagingRoot $WorkRoot
 
 Assert-PackageRelativePathLength -RelativePaths $Actual
 

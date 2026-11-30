@@ -670,7 +670,7 @@ internal static class ManagedPackageVerifier
     }
 }
 
-internal sealed partial record ReleaseManifestDocument(
+internal sealed record ReleaseManifestDocument(
     string? SchemaVersion,
     string? Product,
     string? Version,

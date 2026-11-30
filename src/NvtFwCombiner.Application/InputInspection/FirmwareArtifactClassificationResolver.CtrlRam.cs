@@ -339,7 +339,7 @@ internal sealed partial class FirmwareArtifactClassificationResolver
             if (bankBytes.Length != map.CapacityBytes ||
                 entry.ImageMap.MapId != map.ImageMap.MapId ||
                 entry.MemberId != standard.V2Details.Provenance.Context.MemberId ||
-                entry.FamilyDefinition.FamilyContentHash != standard.V2Details.Provenance.Context.FamilyContentHash ||
+                !standard.V2Details.Provenance.Context.MatchesFamilyContentHash(entry.FamilyDefinition.FamilyContentHash) ||
                 entry.ResolvedMap.ResolutionFingerprint != map.ResolutionFingerprint)
             {
                 return null;

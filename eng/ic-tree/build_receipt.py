@@ -17,8 +17,8 @@ import ic_files  # noqa: E402
 
 
 SCHEMAS = {f"schema/{kind}.schema.json" for kind in
-           ("ic", "part", "rule", "definition", "tool", "override")}
-FOLDERS = {"ic", "parts", "rules", "definitions", "tools"}
+           ("ic", "part", "rule", "definition", "tool", "override", "routes")}
+FOLDERS = {"ic", "parts", "rules", "definitions", "tools", "catalog"}
 VERSION_CONFIG = Path(__file__).resolve().parents[2] / "scripts/ic_files_refs.json"
 
 

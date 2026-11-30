@@ -16,6 +16,7 @@
 /scripts/create_update_catalog.py @Dennis40816
 /scripts/update_source_registry_policy.py @Dennis40816
 /scripts/edit_update_source_registry.py @Dennis40816
+/scripts/ic_receipt_package.ps1 @Dennis40816
 /scripts/package.ps1 @Dennis40816
 /scripts/package-distribution-launcher.ps1 @Dennis40816
 /scripts/publish-github.ps1 @Dennis40816
