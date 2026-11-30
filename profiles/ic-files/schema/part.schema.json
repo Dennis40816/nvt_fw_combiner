@@ -603,6 +603,10 @@
             ],
             "additionalProperties": false
           }
+        },
+        "definition-id": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
@@ -616,7 +620,61 @@
     "locator": {
       "oneOf": [
         {
-          "$ref": "#/$defs/endpoint"
+          "type": "object",
+          "properties": {
+            "space": {
+              "type": "string",
+              "minLength": 1
+            },
+            "start": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "end": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "within": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "space",
+            "start",
+            "end"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "space": {
+              "type": "string",
+              "minLength": 1
+            },
+            "region": {
+              "type": "string",
+              "minLength": 1
+            },
+            "offset": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "length": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "within": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "space",
+            "region"
+          ],
+          "additionalProperties": false
         },
         {
           "type": "object",

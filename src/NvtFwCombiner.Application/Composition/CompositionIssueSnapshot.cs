@@ -41,6 +41,8 @@ public enum CompositionIssueSource
     SystemDiagnostic,
     /// <summary>Owner-decoded TP SVN anomaly.</summary>
     TpSvn,
+    /// <summary>Application classification of free merge and Saved Rule user facts.</summary>
+    UserRule,
 }
 
 /// <summary>Stable producer-local cause; subject and variant are typed-owner identifiers, never messages.</summary>

@@ -1,0 +1,46 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+
+namespace NvtFwCombiner.Architecture.Tests;
+
+internal static partial class RepositoryBoundaryTestSupport
+{
+    internal const string RuleCompilerAdapterPath = "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.Execution.cs";
+    internal const string SavedRuleAdapterPath = "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.cs";
+    internal const string SavedRuleScriptAdapterPath = "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.Scripts.cs";
+    internal const string SavedRuleCodecPath = "src/NvtFwCombiner.Infrastructure/Files/SavedRuleFileCodec.cs";
+
+    internal static bool IsAllowedRuleCompilerCaller(string relativePath)
+    {
+        string path = relativePath.Replace('\\', '/');
+        return path.StartsWith("src/NvtFwCombiner.Profiles/IcFiles/", StringComparison.Ordinal) ||
+            string.Equals(path, RuleCompilerAdapterPath, StringComparison.Ordinal);
+    }
+
+    /// <summary>The wider loader and selector seam: the run adapter, the embedded tree reader and the Saved Rule binder.</summary>
+    internal static bool IsAllowedRuleSeamCaller(string relativePath)
+    {
+        return IsAllowedRuleCompilerCaller(relativePath) || relativePath.Replace('\\', '/') is
+            SavedRuleAdapterPath or
+            "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.Selection.cs" or
+            "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeCapture.cs" or
+            "src/NvtFwCombiner.Profiles/SavedRules/SavedRuleBinder.cs";
+    }
+
+    internal static bool IsSavedRuleAdapter(string relativePath)
+    {
+        return relativePath.Replace('\\', '/') is SavedRuleAdapterPath or SavedRuleScriptAdapterPath or SavedRuleCodecPath;
+    }
+
+    internal static void AssertRuleAdapterExistsAndStaysUnregistered(string relativePath)
+    {
+        Assert.True(File.Exists(Path.Combine(Root.FullName, relativePath)));
+        string sourceRoot = Path.Combine(Root.FullName, "src");
+        string adapterRoot = Path.Combine(sourceRoot, "NvtFwCombiner.Infrastructure", "RuleRun") + Path.DirectorySeparatorChar;
+        string[] outsideAdapter = [.. Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories)
+            .Where(static path => !HasPathSegment(path, "bin") && !HasPathSegment(path, "obj"))
+            .Where(path => !path.StartsWith(adapterRoot, StringComparison.OrdinalIgnoreCase))];
+        Assert.NotEmpty(outsideAdapter);
+        Assert.DoesNotContain(outsideAdapter, static path =>
+            File.ReadAllText(path).Contains("IcRuleRunAdapter", StringComparison.Ordinal));
+    }
+}

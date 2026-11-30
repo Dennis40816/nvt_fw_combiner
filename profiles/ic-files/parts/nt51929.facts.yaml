@@ -217,6 +217,7 @@ fact-sets:
           space: "tp-a-input"
           start: "0x7100"
           end: "0x7200"
+          within: "tpa-code"
         required: false
         bindings:
           -
@@ -246,6 +247,7 @@ fact-sets:
           space: "tp-b-input"
           start: "0x7100"
           end: "0x7200"
+          within: "tpa-code"
         required: false
         bindings:
           -
@@ -281,6 +283,7 @@ fact-sets:
           space: "tp-a-input"
           start: "0x7024"
           end: "0x7028"
+          within: "tpa-code"
         required: false
         bindings:
           -
@@ -299,6 +302,7 @@ fact-sets:
           space: "tp-b-input"
           start: "0x7024"
           end: "0x7028"
+          within: "tpa-code"
         required: false
         bindings:
           -
@@ -805,6 +809,7 @@ fact-sets:
           within: "flash-image"
           match: "unique"
         required: false
+        definition-id: "nt51929-fwconfig-envelope"
       -
         id: "common-fw-version"
         definition: "field-common-fw-version-from-nt51929-fwconfig-envelope"
@@ -1270,6 +1275,7 @@ fact-sets:
           within: "flash-image"
           match: "unique"
         required: false
+        definition-id: "nt51932-fwconfig-backup-envelope"
       -
         id: "common-fw-version"
         definition: "field-common-fw-version-from-nt51932-fwconfig-backup-envelope"
@@ -1502,6 +1508,7 @@ fact-sets:
           space: "reference-base"
           start: "0x7100"
           end: "0x7200"
+          within: "tpa-code"
         required: false
         bindings:
           -
@@ -1531,6 +1538,7 @@ fact-sets:
           space: "reference-base"
           start: "0x47100"
           end: "0x47200"
+          within: "tpa-code"
         required: false
         bindings:
           -
@@ -1560,6 +1568,7 @@ fact-sets:
           space: "reference-base"
           start: "0x7024"
           end: "0x7028"
+          within: "tpa-code"
         required: false
         bindings:
           -
@@ -1578,6 +1587,7 @@ fact-sets:
           space: "reference-base"
           start: "0x47024"
           end: "0x47028"
+          within: "tpa-code"
         required: false
         bindings:
           -

@@ -257,7 +257,7 @@ def document_policy(path, data):
                     value = node.get(member)
                     if isinstance(value, str):
                         require(
-                            not re.search(
+                            value in source_identity_names() or not re.search(
                                 r"[0-9a-fA-F]{8,}|-\d+-|range-(?:pre|steps|post)-",
                                 value,
                             ),
@@ -310,6 +310,8 @@ def restore_identities(value, aliases, member=None):
         "region",
         "parent",
         "within",
+        "definition-id",
+        "metadata-membership",
         "from-fields",
         "field",
         "other",
