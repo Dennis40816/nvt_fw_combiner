@@ -150,14 +150,21 @@ internal static class IcRuleBinder
             Scalar = Optional(node, "scalar") is YamlScalar scalar ? scalar.Text : null,
             Encoding = OptionalText(node, "encoding"),
             Addend = Optional(node, "addend") is { } addend ? Integer(addend) : null,
-            AddendSource = Optional(node, "addend-source") is { } source
-                ? ScalarTransformAddendSource.RegionInstanceDelta(Text(source, "source-region-instance"),
-                    Text(source, "target-region-instance")) : null,
+            AddendSource = Optional(node, "addend-source") is { } source ? BindAddendSource(source) : null,
             Run = OptionalText(node, "run"),
             Initial = Optional(node, "initial") is { } initial ? Initial(initial) : null,
             FromFields = Strings(node, "from-fields"),
             Diagnostic = OptionalText(node, "diagnostic"),
         };
+    }
+
+    private static ScalarTransformAddendSource BindAddendSource(YamlNode node)
+    {
+        string source = Text(node, "source-region-instance");
+        string target = Text(node, "target-region-instance");
+        return string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(target)
+            ? throw Error(node, IcFileErrorCode.InvalidField, "addend-source")
+            : ScalarTransformAddendSource.RegionInstanceDelta(source, target);
     }
 
     internal static IcEndpoint Endpoint(YamlNode node)

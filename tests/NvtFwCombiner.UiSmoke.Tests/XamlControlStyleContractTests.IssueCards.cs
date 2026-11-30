@@ -5,6 +5,7 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -19,7 +20,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Exercises input and Build issue cards through the real controls.</summary>
 public sealed partial class XamlControlStyleContractTests
 {
-    /// <summary>The whole disabled Build target shares the input explanation in the approved status hierarchy and disappears after correction.</summary>
+    /// <summary>The whole disabled Build target selects the input occurrence in the central list and disappears after correction.</summary>
     [AvaloniaFact]
     public async Task DisabledBuildCardCoversWholeButtonAndClearsAfterInputCorrection()
     {
@@ -60,9 +61,14 @@ public sealed partial class XamlControlStyleContractTests
             ToggleButton tpBadge = Assert.Single(tpSlot.GetVisualDescendants().OfType<ToggleButton>(),
                 item => item.Classes.Contains("slotStateAction"));
             Assert.True(tpBadge.Focus(NavigationMethod.Tab));
-            await SaveReferenceFrameAsync(window, "error", tpBadge);
-            Border target = window.FindControl<Border>("MergeBuildBlockerTarget")!;
-            Button build = window.FindControl<Button>("MergeBuildButton")!;
+            tpBadge.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            IssueList issues = Assert.Single(window.GetVisualDescendants().OfType<IssueList>());
+            string? inputKey = issues.SelectedKey;
+            Assert.NotNull(inputKey);
+            Assert.Equal(viewModel.Merge.Issues.Projection.SlotKey(viewModel.Merge.MergeTpSlot.InspectedSlotId!), inputKey);
+            await SaveReferenceFrameAsync(window, "error", null);
+            Border target = Assert.Single(window.GetVisualDescendants().OfType<Border>(), control => control.Name == "MergeBuildBlockerTarget");
+            Button build = Assert.Single(window.GetVisualDescendants().OfType<Button>(), control => control.Name == "MergeBuildButton");
             Assert.False(build.IsEnabled);
             Assert.True(target.IsEffectivelyVisible);
             Assert.Equal(build.Bounds.Size, target.Bounds.Size);
@@ -70,17 +76,24 @@ public sealed partial class XamlControlStyleContractTests
             Point center = target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), window)!.Value;
             window.MouseMove(center, RawInputModifiers.None);
             Dispatcher.UIThread.RunJobs();
-            Assert.True(ToolTip.GetIsOpen(target));
-            Assert.True(target.Focus(NavigationMethod.Tab));
+            Assert.False(ToolTip.GetIsOpen(target));
+            window.MouseDown(center, MouseButton.Left);
+            window.MouseUp(center, MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
-            AssertIssueTooltipGeometry(window, target, above: true);
-            ToolTip tooltip = Assert.IsType<ToolTip>(ToolTip.GetTip(target));
-            _ = Assert.Single(tooltip.GetVisualDescendants().OfType<IssueDetailsCard>());
-            Assert.False(tooltip.IsHitTestVisible);
+            Assert.Equal(inputKey, issues.SelectedKey);
+            Assert.True(target.Focus(NavigationMethod.Tab));
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "");
+            window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(inputKey, issues.SelectedKey);
+            Assert.Contains(issues.GetVisualDescendants().OfType<Border>(),
+                control => control.Classes.Contains("issueListDetails") && control.IsEffectivelyVisible);
+            Assert.Contains("≥ 256 KiB", string.Join(" ", issues.Model!.Issues
+                .Single(item => item.Key == inputKey).DetailLines), StringComparison.Ordinal);
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, "");
             window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, "");
             Dispatcher.UIThread.RunJobs();
-            Assert.False(ToolTip.GetIsOpen(target));
+            Assert.Null(issues.SelectedKey);
             string shortDp = workspace.PathFor("dp-short.bin");
             File.WriteAllBytes(shortDp, File.ReadAllBytes(dpPath)[..0x5FFF]);
             await viewModel.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeDp, shortDp, TestContext.Current.CancellationToken);
@@ -109,8 +122,13 @@ public sealed partial class XamlControlStyleContractTests
             }
             _ = tpBadge.Focus();
             Assert.True(target.Focus(NavigationMethod.Tab));
-            Assert.True(ToolTip.GetIsOpen(target));
-            await SaveReferenceFrameAsync(window, "build", target);
+            Assert.False(ToolTip.GetIsOpen(target));
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "");
+            window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(viewModel.Merge.Issues.Projection.BlockerKey(viewModel.Merge.PrimaryBuildBlocker), issues.SelectedKey);
+            Assert.Equal(2L, issues.Model!.ErrorCount);
+            await SaveReferenceFrameAsync(window, "build", null);
             await viewModel.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeDp, dpPath, TestContext.Current.CancellationToken);
             Assert.False(viewModel.MergeBuildBlockerCard.HasAdditionalBlockers);
             await viewModel.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeTp, tpPath, TestContext.Current.CancellationToken);
@@ -133,7 +151,9 @@ public sealed partial class XamlControlStyleContractTests
             Assert.True(target.IsVisible);
             Assert.NotNull(viewModel.Merge.MergeTpSlot.IssueCard);
             Assert.True(tpBadge.Focus(NavigationMethod.Tab));
-            await SaveReferenceFrameAsync(window, "invalid-metadata", tpBadge);
+            tpBadge.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(viewModel.Merge.Issues.Projection.SlotKey(viewModel.Merge.MergeTpSlot.InspectedSlotId!), issues.SelectedKey);
+            await SaveReferenceFrameAsync(window, "invalid-metadata", null);
             await viewModel.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeTp, tpPath, TestContext.Current.CancellationToken);
             Dispatcher.UIThread.RunJobs();
             Assert.True(build.IsEnabled);

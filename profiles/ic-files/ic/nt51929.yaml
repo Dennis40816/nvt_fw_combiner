@@ -6193,3 +6193,28 @@ aliases:
   -
     previous-id: "header-dlm-crc-7128-7144"
     current-id: "header-dlm-crc-offset7128-offset7144"
+metadata-views:
+  -
+    id: "nt51919-nt51929-nt51932-perfect-map-256k-full-image-metadata"
+    source:
+      family: "nt51929-nt51932"
+      version: "1.4.0"
+      content-hash: "0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a"
+    map: "nt51919-nt51929-nt51932-perfect-map-256k"
+    members: ["NT51919", "NT51929", "NT51932"]
+    capacity: "0x40000"
+    bindings:
+      -
+        id: "dpcmi-inspection"
+        structure: "dpcmi"
+        targets:
+          -
+            field: "jira-low"
+          -
+            field: "dp-major"
+          -
+            field: "dp-minor"
+          -
+            field: "jira-high"
+        evidence-refs: ["gen-flash-bin-v2-51929-golden", "owner-handoff-nt51929-dpcmi-2026-07-10"]
+    evidence-refs: ["gen-flash-bin-v2-51929-golden", "gen-flash-bin-v2-51932-golden", "standard-merge-alias-51919-to-51929", "dp-replace-owner-decision-2026-07-20", "owner-handoff-nt51929-dpcmi-2026-07-10"]

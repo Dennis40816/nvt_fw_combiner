@@ -22,6 +22,10 @@ internal static class IcSourceContracts
             return null;
         }
 
+        if (Text(node, "coverage") != "declared-ranges")
+        {
+            throw Error(node, IcFileErrorCode.InvalidField, "source-envelope.coverage");
+        }
         try
         {
             SourceEnvelopeProfileBinding binding = new(Text(node, "input"), Text(node, "template-map"),

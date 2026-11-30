@@ -248,7 +248,6 @@ public sealed partial class CanonicalCatalogBoundaryTests
                     Path.Combine(compilerRoot, "V2BankReferenceStages.cs"),
                     Path.Combine(compilerRoot, "..", "Composition", "GeneralRuleLowering.cs"),
                     Path.Combine(compilerRoot, "..", "Composition", "PostbuildPlacementRules.cs"),
-                    Path.Combine(compilerRoot, "..", "Composition", "RuleInputGeometry.cs"),
                 ])
                 .OrderBy(static path => path, StringComparer.Ordinal)
                 .Select(path => RemoveAdmittedCompilerIdentity(Path.GetFileName(path), File.ReadAllText(path))));

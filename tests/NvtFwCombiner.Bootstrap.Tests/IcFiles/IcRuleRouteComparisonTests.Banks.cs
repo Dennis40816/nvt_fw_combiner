@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Profiles.IcFiles;
 
@@ -18,7 +19,7 @@ public sealed partial class IcRuleRouteComparisonTests
     [InlineData("NT51932")]
     public void PerfectAbRouteReachesBothCompilers(string ic)
     {
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleInventoryRoute route = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes(),
             route => route.IcId == ic && route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal));
         IcRuleInventorySelection inventory = Assert.Single(route.Selections);
@@ -38,7 +39,7 @@ public sealed partial class IcRuleRouteComparisonTests
     [Fact]
     public void AbFixtureRejectsMismatchedBankGeometry()
     {
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleInventoryRoute route = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes(),
             static route => route.IcId == "NT51929" && route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal));
         IcRuleInventorySelection inventory = Assert.Single(route.Selections);
@@ -48,13 +49,41 @@ public sealed partial class IcRuleRouteComparisonTests
         CapabilityRouteIdentity identity = Assert.Single(BuiltInCanonicalCapabilityPolicy.Load().Routes,
             candidate => candidate.Identity.RouteId == route.RouteId).Identity;
 
-        _ = Assert.Throws<InvalidDataException>(() => IcRuleRouteComparisonFixture.CompileAb(identity, rule));
+        _ = Assert.Throws<InvalidDataException>(() => CompileSelectedAb(identity, rule));
     }
 
-    private static IcRuleRouteComparisonResult CompareAbMerge(
+    private CompiledComposition CompileSelectedAb(CapabilityRouteIdentity identity, IcRuleSelection rule, int? sourceLength = null, bool includeDp = true)
+    {
+        BuiltInV2Registration registration = BuiltInV2RegistrationRegistry.FindAbMergeRegistration(identity.IcId, identity.MapVariant)
+            ?? BuiltInV2RegistrationRegistry.FindUniqueAbMergeRegistration(identity.IcId)
+            ?? throw new InvalidDataException("No exact AB registration.");
+        IReadOnlyList<FirmwareImageMap> maps = registration.GetMapVariants(out _, out IReadOnlyList<CompositionIssue> mapIssues);
+        if (mapIssues.Count != 0)
+        {
+            throw new InvalidDataException(string.Join("; ", mapIssues.Select(static issue => issue.Message)));
+        }
+
+        // Select by independent declared geometry, never by a source filename
+        // or a manufactured map-id suffix. Ambiguous geometry remains blocked.
+        FirmwareImageMap[] matches = [.. maps.Where(map => map.CapacityBytes == rule.Layout.Size.Length &&
+            rule.Layout.Banks.All(bank => map.Regions.Any(region => region.RegionId == bank.Id && region.Range.Start == bank.Start)))];
+        FirmwareImageMap selected = matches is [FirmwareImageMap map] ? map
+            : throw new InvalidDataException("AB geometry does not identify exactly one trusted map.");
+        TopologySelection? topology = HeadlessRouteSelection.CreateTopologySelection(selected.Applicability.TopologyRequirement, selected.MapId);
+        string[] selectedInputs = [.. rule.Plan.UsesInputs.Where(slot => includeDp || slot != "dp-ab-input")];
+        (CompiledComposition? compiled, IReadOnlyList<CompositionIssue> issues) = CompileRegisteredProduct(
+            registration, sourceLength ?? selected.CapacityBytes, topology, selectedInputs,
+            sourceLength is { } length ? [new FirmwareArtifactPayload("dp-ab-input", new byte[length])] : [],
+            explicitMapId: registration.MapSelectionPrerequisite is null ? null : selected.MapId);
+        return compiled is not null && issues.Count == 0 &&
+            compiled.V2Details.Provenance.ResolvedMap.ImageMap.MapId == selected.MapId
+            ? compiled : throw new InvalidDataException("Existing AB compiler: " + string.Join("; ", issues.Select(static issue => issue.Message)));
+    }
+
+    private IcRuleRouteComparisonResult CompareAbMerge(
         IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleSelection rule)
     {
-        CompiledComposition existing = IcRuleRouteComparisonFixture.CompileAb(identity, rule);
+        CompiledComposition existing = CompileSelectedAb(identity, rule);
         ImmutableDictionary<string, IcResolvedProcessor>.Builder processors =
             ImmutableDictionary.CreateBuilder<string, IcResolvedProcessor>(StringComparer.Ordinal);
         foreach (IcStep step in rule.Plan.Pre.Concat(rule.Plan.Steps).Concat(rule.Plan.Post)
@@ -78,6 +107,7 @@ public sealed partial class IcRuleRouteComparisonTests
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)candidate).Value;
         ImmutableArray<PlanDifference> differences = [
             .. NeutralPlanComparison.Compare(existing.Plan, compiled.Plan),
+            .. NeutralPlanComparison.CompareValidations(existing.V2Details.Provenance.ValidationRequirements, compiled.Validations),
             .. CompareNeutralExecution(existing.Plan, compiled.Plan),
             .. NeutralPlanComparison.CompareNaming(existing.V2Details.OutputNamingRequirement.FileNameTemplate,
                 existing.V2Details.OutputNamingRequirement.AllowOverride, compiled.Naming.Template, !compiled.Naming.Locked)];

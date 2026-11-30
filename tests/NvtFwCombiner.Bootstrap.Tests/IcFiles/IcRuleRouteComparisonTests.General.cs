@@ -2,10 +2,8 @@
 
 using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 
@@ -14,12 +12,12 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Compares General requests and explicit grouped or fixed-input route selections.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    private static CompiledComposition CompileSelectedStandard(CapabilityRouteIdentity identity, IcRuleSelection rule)
+    private CompiledComposition CompileSelectedStandard(CapabilityRouteIdentity identity, IcRuleSelection rule)
     {
         BuiltInV2Registration registration = BuiltInV2RegistrationRegistry.StandardMergeByIc[identity.IcId];
         if (registration.SelectionGroupMapVariantSetId is null)
         {
-            return CanonicalCompiledRouteInventory.Resolve(identity).Composition;
+            return products.LoadCanonicalProduct(identity);
         }
 
         FirmwareImageMap map = registration.GetMapVariants(out _, out IReadOnlyList<CompositionIssue> mapIssues)
@@ -41,13 +39,13 @@ public sealed partial class IcRuleRouteComparisonTests
         }
 
         string[] slots = [.. rule.Plan.UsesInputs.Where(slot => rule.Layout.Inputs[slot].Required || rule.Facts.ContainsKey(slot))];
-        registration.TryCompile(map.CapacityBytes, null, slots, artifacts,
-            out CompiledComposition? composition, out IReadOnlyList<CompositionIssue> issues);
+        (CompiledComposition? composition, IReadOnlyList<CompositionIssue> issues) =
+            CompileRegisteredProduct(registration, map.CapacityBytes, null, slots, artifacts);
         return composition is not null && issues.Count == 0 && composition.V2Details.Provenance.ResolvedMap.ImageMap.MapId == map.MapId
             ? composition : throw new InvalidDataException(string.Join(", ", issues.Select(static issue => issue.Code)));
     }
 
-    private static IcRuleRouteComparisonResult CompareGeneral(
+    private IcRuleRouteComparisonResult CompareGeneral(
         IcRuleCatalog catalog, IcRuleInventoryRoute route, IcRuleSelection rule)
     {
         CompiledComposition? existing;
@@ -57,11 +55,7 @@ public sealed partial class IcRuleRouteComparisonTests
             long capacity = checked((long)((IcFileResult<ulong>.Success)HexRangeParser.ParseUnsigned(
                 rule.Facts["setting.requested-output-length"].Text, rule.Plan.Mark)).Value);
             ExplicitMapping mapping = GeneralMapping(ExplicitMappingOperationKind.CopyRange, new ByteRange(0, 2));
-            GeneralMergeV2CandidateRegistration registration = BuiltInV2RegistrationRegistry.GeneralMergeByIc[route.IcId];
-            V2CompositionPlanCompileResult result = registration.Bundle.CompileLogicalOutput(registration.ProfileId,
-                registration.ProfileVersion, route.IcId,
-                new V2LogicalOutputCompileRequest(new GeneralMergeOutputInitializer(capacity),
-                    [new V2ExplicitMappingInputBinding("source-1", "source", 2)], [mapping]));
+            V2CompositionPlanCompileResult result = CompileGeneralMergeProduct(route.IcId, capacity, mapping);
             existing = result.CompiledComposition;
             request = new IcRuleCompileRequest([new IcResolvedInput("source-1", "source", 2)], [mapping], []);
         }
@@ -72,7 +66,7 @@ public sealed partial class IcRuleRouteComparisonTests
             FirmwareRegion dp = map.Regions.First(static region => region.Owner == FirmwareRegionOwner.Dp &&
                 region.WriteConstraint == FirmwareWriteConstraint.ExplicitRange);
             ExplicitMapping mapping = GeneralMapping(ExplicitMappingOperationKind.ReplaceRange, new ByteRange(dp.Range.Start, 2));
-            existing = registration.Compile(map.CapacityBytes,
+            existing = CompileGeneralReplaceProduct(route.IcId, map.CapacityBytes,
                 [new AddressSpace("source-1", 2, AddressSpaceMutability.Immutable)], [mapping]).CompiledComposition;
             request = new IcRuleCompileRequest(
                 [new IcResolvedInput(GeneralReplaceV2Registration.ReferenceAddressSpaceId, "reference-base", map.CapacityBytes),
@@ -91,7 +85,7 @@ public sealed partial class IcRuleRouteComparisonTests
     }
 
     private static IcRuleRouteComparisonResult CompareCompiled(
-        CompiledComposition existing, IcRuleSelection rule, IcFileResult<IcCompiledRulePlan> result, CompositionPlan? comparisonPlan = null,
+        CompiledComposition existing, IcRuleSelection rule, IcFileResult<IcCompiledRulePlan> result,
         string? expandedIcId = null)
     {
         if (result is IcFileResult<IcCompiledRulePlan>.Failure failure)
@@ -99,7 +93,8 @@ public sealed partial class IcRuleRouteComparisonTests
             return Block("IC-rule compile", failure.Error);
         }
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)result).Value;
-        ImmutableArray<PlanDifference> differences = [.. NeutralPlanComparison.Compare(comparisonPlan ?? existing.Plan, compiled.Plan),
+        ImmutableArray<PlanDifference> differences = [.. NeutralPlanComparison.Compare(existing.Plan, compiled.Plan),
+            .. NeutralPlanComparison.CompareValidations(existing.V2Details.Provenance.ValidationRequirements, compiled.Validations),
             .. NeutralPlanComparison.CompareNaming(existing.V2Details.OutputNamingRequirement.FileNameTemplate,
                 existing.V2Details.OutputNamingRequirement.AllowOverride,
                 expandedIcId is null ? compiled.Naming.Template : ExpandIc(expandedIcId, compiled.Naming), !compiled.Naming.Locked)];
@@ -121,48 +116,4 @@ public sealed partial class IcRuleRouteComparisonTests
         return naming.Template.Replace("{" + token.Id + "}", icId.ToLowerInvariant(), StringComparison.Ordinal);
     }
 
-    private static IcRuleRouteComparisonResult CompareFixedCtrlRam(
-        IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleInventoryRoute inventory,
-        IcRuleSelection rule, IcExternalInvocation declaration, string run)
-    {
-        // This exact fixed-source declaration is distinct from the runtime
-        // mapping registration sharing its route. Do not invent a mapping.
-        const string profileId = "nt51926-ctrlram-replace-fw141-cascade";
-        const string profileVersion = "0.7.0";
-        if (inventory.IcId != "NT51926" || !rule.Binding.Id.StartsWith(profileId + "@", StringComparison.Ordinal))
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false, "no exact fixed-source comparison profile");
-        }
-        CompiledComposition existing = CompileFixedCtrlRam(identity, rule, profileId, profileVersion);
-        CompositionOperation processor = existing.Plan.OrderedOperations.First(static operation =>
-            operation.Kind == CompositionOperationKind.RunExternalProcessor);
-        ExternalProcessorInvocation invocation = processor.ExternalProcessorInvocation!;
-        LegacyCombinerPostbuildProfile postbuild = BuiltInPostbuildProfileCatalog.GetProfiles(inventory.IcId)
-            .First(static item => item.ProcessorId == "nfc.nt51926.ctrlram-postbuild-fw1.4.1");
-        LegacyCombinerPostbuildCommandPlan command = postbuild.ResolvePlan(
-            postbuild.PlanSelectors.Single(static selector =>
-                selector.Kind == LegacyCombinerPostbuildPlanSelectorKind.GenericCascade), 2);
-        ImmutableArray<PlanDifference> tools = CompareToolCommandFacts(rule.Layout, declaration, command.Commands, postbuild.ProcessorId);
-        IcResolvedProcessor resolution = new(invocation.ProcessorId, invocation.ToolBindingId, command.ProtocolPlan, processor.OverlapPolicy);
-        IcRuleCompileRequest request = new([.. existing.Plan.AddressSpaces
-            .Where(static space => space.Mutability == AddressSpaceMutability.Immutable)
-            .Select(static space => new IcResolvedInput(space.AddressSpaceId, space.AddressSpaceId, space.Length))], [],
-            ImmutableDictionary<string, IcResolvedProcessor>.Empty.Add(run, resolution));
-        ExternalProcessorInvocation bound = new(invocation.ProcessorId, invocation.ToolBindingId,
-            invocation.AllowedReadRanges, invocation.AllowedWriteRanges, invocation.StagedSourceBindings,
-            invocation.AllowedWriteRangeSections, invocation.StagedArtifactBindings, invocation.OutputAssertions, command.ProtocolPlan);
-        CompositionPlan comparisonPlan = new(existing.Plan.Initializations, existing.Plan.OutputSpaceId,
-            existing.Plan.AddressSpaces, existing.Plan.OrderedOperations.Select(operation => operation == processor
-                ? CompositionOperation.RunExternalProcessor(operation.OperationId, operation.Sequence, operation.TargetSpaceId,
-                    operation.TargetRange, bound, operation.OverlapPolicy, operation.Reason, operation.Provenance)
-                : operation));
-        IcRuleRouteComparisonResult comparison = CompareCompiled(existing, rule, IcRuleCompiler.Compile(catalog, rule, request), comparisonPlan);
-        return comparison with
-        {
-            Status = !tools.IsEmpty && comparison.Compared ? "DIFF" : comparison.Status,
-            Detail = "fixed-source staging contract: " + comparison.Detail + (tools.IsEmpty ? string.Empty :
-                "; " + string.Join("; ", tools.Select(static difference =>
-                    $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}"))),
-        };
-    }
 }

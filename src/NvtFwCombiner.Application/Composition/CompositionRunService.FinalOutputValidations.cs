@@ -214,7 +214,7 @@ public sealed partial class CompositionRunService
                 CompositionIssueSeverity.Warning);
     }
 
-    private sealed record FinalOutputValidationEvaluation(
+    internal sealed record FinalOutputValidationEvaluation(
         ValidationRunSummary Summary,
         CompositionIssue? Issue)
     {

@@ -23,6 +23,7 @@ internal static partial class IcFileTreeLoader
             YamlNode bindingNode = Find(Index(Items(document, "rules")), binding.Id, document);
             Require(binding.IcRefs.All(ic.IcIds.Contains), bindingNode, binding.Id);
             IcRule rule = Find(rules, binding.RuleId, bindingNode);
+            ValidateBindingDefaults(binding, rule, bindingNode);
             Require(binding.Variants.Length == 1, bindingNode, "variants");
             IcConditionAdmission.ValidateVariants(binding);
             string[] uses = [.. binding.Variants.SelectMany(static variant => variant.Cases).Select(static item => item.LayoutId).Distinct(StringComparer.Ordinal)];
@@ -177,9 +178,7 @@ internal static partial class IcFileTreeLoader
         foreach (IcExternalInvocation processor in processors)
         {
             IcEndpoint[] endpoints = [processor.Stage, .. processor.MayRead, .. processor.MayWrite,
-                .. processor.Artifacts.Select(static artifact => artifact.From),
-                .. processor.StagedSources.Select(static binding => binding.From),
-                .. processor.StagedSources.Select(static binding => binding.To)];
+                .. processor.Artifacts.Select(static artifact => artifact.From)];
             Require(endpoints.All(endpoint => spaces.Contains(endpoint.Space)), node,
                 endpoints.FirstOrDefault(endpoint => !spaces.Contains(endpoint.Space))?.Space ?? "space");
         }

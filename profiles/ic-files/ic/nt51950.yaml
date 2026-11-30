@@ -1996,3 +1996,109 @@ aliases:
   -
     previous-id: "gap-prefix-00000"
     current-id: "gap-prefix-offset00000"
+metadata-views:
+  -
+    id: "nt51950-standard-merge-256k-full-image-metadata"
+    source:
+      family: "nt51950-nt51951-dp-perspective"
+      version: "1.4.3"
+      content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+    map: "nt51950-standard-merge-256k"
+    members: ["NT51950"]
+    capacity: "0x40000"
+    bindings:
+      -
+        id: "firmware-config-dp-replace-inspection"
+        structure: "firmware-config-dp-replace"
+        targets:
+          -
+            field: "tp-firmware-version"
+          -
+            field: "tp-firmware-version-complement"
+          -
+            field: "observed-ic-count"
+        evidence-refs: ["ic-flashmap-20260725-51950-tp-firmware-config"]
+      -
+        id: "nt51950-dpcmi-dp-replace-inspection"
+        structure: "nt51950-dpcmi-dp-replace"
+        targets:
+          -
+            field: "jira-low"
+          -
+            field: "dp-major"
+          -
+            field: "dp-minor"
+          -
+            field: "jira-high"
+        evidence-refs: ["ic-flashmap-20260725-51950-dp-perspective"]
+    evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "dp-perspective-51950-51951-owner-map", "standard-merge-51950-256k-golden", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
+  -
+    id: "nt51950-standard-merge-512k-full-image-metadata"
+    source:
+      family: "nt51950-nt51951-dp-perspective"
+      version: "1.4.3"
+      content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+    map: "nt51950-standard-merge-512k"
+    members: ["NT51950"]
+    capacity: "0x80000"
+    bindings:
+      -
+        id: "firmware-config-dp-replace-inspection"
+        structure: "firmware-config-dp-replace"
+        targets:
+          -
+            field: "tp-firmware-version"
+          -
+            field: "tp-firmware-version-complement"
+          -
+            field: "observed-ic-count"
+        evidence-refs: ["ic-flashmap-20260725-51950-tp-firmware-config"]
+      -
+        id: "nt51950-dpcmi-dp-replace-inspection"
+        structure: "nt51950-dpcmi-dp-replace"
+        targets:
+          -
+            field: "jira-low"
+          -
+            field: "dp-major"
+          -
+            field: "dp-minor"
+          -
+            field: "jira-high"
+        evidence-refs: ["ic-flashmap-20260725-51950-dp-perspective"]
+    evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "dp-perspective-51950-51951-owner-map", "standard-merge-51950-256k-golden", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
+  -
+    id: "nt51950-standard-merge-1024k-full-image-metadata"
+    source:
+      family: "nt51950-nt51951-dp-perspective"
+      version: "1.4.3"
+      content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+    map: "nt51950-standard-merge-1024k"
+    members: ["NT51950"]
+    capacity: "0x100000"
+    bindings:
+      -
+        id: "firmware-config-dp-replace-inspection"
+        structure: "firmware-config-dp-replace"
+        targets:
+          -
+            field: "tp-firmware-version"
+          -
+            field: "tp-firmware-version-complement"
+          -
+            field: "observed-ic-count"
+        evidence-refs: ["ic-flashmap-20260725-51950-tp-firmware-config"]
+      -
+        id: "nt51950-dpcmi-dp-replace-inspection"
+        structure: "nt51950-dpcmi-dp-replace"
+        targets:
+          -
+            field: "jira-low"
+          -
+            field: "dp-major"
+          -
+            field: "dp-minor"
+          -
+            field: "jira-high"
+        evidence-refs: ["ic-flashmap-20260725-51950-dp-perspective"]
+    evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "dp-perspective-51950-51951-owner-map", "standard-merge-51950-256k-golden", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]

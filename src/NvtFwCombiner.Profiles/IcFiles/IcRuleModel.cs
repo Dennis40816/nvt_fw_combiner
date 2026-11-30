@@ -16,10 +16,14 @@ internal sealed record IcRuleCatalog(
 internal sealed record IcFacts(
     string SourcePath,
     ImmutableArray<string> IcIds,
-    ImmutableArray<long> Sizes,
     IcTopology? Topology,
     ImmutableDictionary<string, IcLayout> Layouts,
-    ImmutableDictionary<string, IcRuleBinding> Bindings);
+    ImmutableDictionary<string, IcRuleBinding> Bindings)
+{
+    internal ImmutableArray<long> Sizes { get; init; } = [];
+
+    internal ImmutableArray<IcMetadataViewDeclaration> MetadataViews { get; init; } = [];
+}
 
 internal sealed record IcTopology(string Kind, long MinimumCount, long? MaximumCount);
 
@@ -40,6 +44,8 @@ internal sealed record IcLayout(
     ImmutableArray<IcFileError> RegionIssues,
     SourceMark Mark)
 {
+    internal ImmutableArray<string>? MetadataMembership { get; init; }
+
     internal IcSourceEnvelope? SourceEnvelope { get; init; }
     internal ImmutableArray<IcSourceCheck> SourceChecks { get; init; } = [];
 }
@@ -97,15 +103,21 @@ internal sealed record IcIntegrity(
 
 internal sealed record IcAddressedRange(string Space, ByteRange Range);
 
-internal sealed record IcLocatedField(string Id, string DefinitionId, bool Required, IcMetadataField Resolved);
+internal sealed record IcLocatedField(string Id, string DefinitionId, bool Required, IcMetadataField Resolved)
+{
+    internal string? SourceDefinitionId { get; init; }
+}
 
 internal sealed record IcMetadataField(
     string Id, string Kind, bool Required, IcLocator? At,
-    ImmutableArray<IcMetadataField> Fields, YamlMapping Declaration);
+    ImmutableArray<IcMetadataField> Fields, YamlMapping Declaration)
+{
+    internal string? SourceName { get; init; }
+}
 
 internal abstract record IcLocator
 {
-    internal sealed record Range(IcEndpoint Endpoint) : IcLocator;
+    internal sealed record Range(IcEndpoint Endpoint, string? Within = null) : IcLocator;
     internal sealed record Marker(string Space, IcEndpoint Search, ImmutableArray<byte> Bytes,
         long Offset, long Length, string Within, string Match, long? MatchCount) : IcLocator;
     internal sealed record Selected(string Space, string FromFields, long Length, string Within,
@@ -241,10 +253,7 @@ internal sealed record IcExternalInvocation(
     ImmutableArray<IcStep> Pre, ImmutableArray<IcToolCommand> Commands,
     ImmutableArray<IcToolArtifact> Artifacts,
     IcPlacement? Placement,
-    IcToolMetadata Tool) : IcInvocation(Id)
-{
-    internal ImmutableArray<(IcEndpoint From, IcEndpoint To)> StagedSources { get; init; } = [];
-}
+    IcToolMetadata Tool) : IcInvocation(Id);
 
 internal sealed record IcPlacement(
     string Marker, IcEndpoint Within, long Length,

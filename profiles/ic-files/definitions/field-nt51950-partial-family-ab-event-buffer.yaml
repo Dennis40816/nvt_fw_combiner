@@ -18,3 +18,28 @@ format-policy:
         id: "desay"
         label: "Desay"
         bytes: [151, 166]
+    variants:
+      -
+        member: "NT51950"
+        format: "common"
+        map: "nt51950-ab-merge-512k"
+      -
+        member: "NT51950"
+        format: "common"
+        map: "nt51950-ab-merge-1024k"
+      -
+        member: "NT51950"
+        format: "desay"
+        map: "nt51950-ab-merge-512k"
+      -
+        member: "NT51950"
+        format: "desay"
+        map: "nt51950-ab-merge-1024k"
+      -
+        member: "NT51951"
+        format: "common"
+        map: "nt51951-ab-merge-1024k"
+      -
+        member: "NT51951"
+        format: "desay"
+        map: "nt51951-ab-merge-1024k"

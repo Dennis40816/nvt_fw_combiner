@@ -238,6 +238,7 @@ fact-sets:
           within: "flash-image"
           match: "unique"
         required: false
+        definition-id: "nt51926-fwconfig-backup-envelope"
       -
         id: "tp-svn-header-copy"
         definition: "tp-svn"
