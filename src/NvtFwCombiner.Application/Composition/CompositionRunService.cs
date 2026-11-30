@@ -65,7 +65,7 @@ public sealed partial class CompositionRunService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        DateTimeOffset startedAtUtc = _clock.UtcNow;
+        (DateTimeOffset startedAtUtc, DateTimeOffset runDateLocal) = CompositionRunTime.Capture(_clock);
         BoundInputs boundInputs = await ReadInputsAsync(request, cancellationToken).ConfigureAwait(false);
         OutputNameResolution outputName = request.PreparedOutputName ??
             (boundInputs.Issues.Count == 0
@@ -73,7 +73,7 @@ public sealed partial class CompositionRunService
                 request,
                 boundInputs.InputBytes,
                 boundInputs.InputSummaries,
-                startedAtUtc)
+                startedAtUtc, runDateLocal: runDateLocal)
             : OutputNameResolution.Static(request.OutputFileName));
         return new CompositionOutputNamePreview(
             outputName,
@@ -205,7 +205,7 @@ public sealed partial class CompositionRunService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        DateTimeOffset startedAtUtc = _clock.UtcNow;
+        (DateTimeOffset startedAtUtc, DateTimeOffset runDateLocal) = CompositionRunTime.Capture(_clock);
         var progressPublisher = new CompositionRunProgressPublisher(request, commitOutput, progress);
         progressPublisher.Report(CompositionRunPhase.Preparing);
 
@@ -217,7 +217,7 @@ public sealed partial class CompositionRunService
                 request,
                 boundInputs.InputBytes,
                 boundInputs.InputSummaries,
-                startedAtUtc)
+                startedAtUtc, runDateLocal: runDateLocal)
             : OutputNameResolution.Static(request.OutputFileName));
         CompositionIssue[] outputNameBlockingIssues =
         [

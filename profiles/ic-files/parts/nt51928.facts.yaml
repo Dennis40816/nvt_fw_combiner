@@ -25,6 +25,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset0240"
         space: "flash"
@@ -45,6 +46,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset0250"
         space: "flash"
@@ -65,6 +67,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset0270"
         space: "flash"
@@ -85,6 +88,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "fw-config-source"
         space: "flash"
@@ -145,6 +149,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "final-header-backup"
         space: "flash"
@@ -155,6 +160,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset33220"
         space: "flash"
@@ -175,6 +181,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-tail-offset34800"
         space: "flash"
@@ -202,6 +209,7 @@ fact-sets:
           within: "flash-image"
           match: "unique"
         required: false
+        definition-id: "nt51928-fwconfig-backup-envelope"
       -
         id: "tp-svn-header-copy"
         definition: "tp-svn"
@@ -262,6 +270,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "nf-slave-r"
         space: "flash"
@@ -312,6 +321,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "right-window-tail"
         space: "flash"
@@ -322,6 +332,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
   -
     id: "shared-regions-gap-offset28000"
     regions:
@@ -874,6 +885,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset0230"
         space: "flash"
@@ -904,6 +916,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset02a0"
         space: "flash"
@@ -924,6 +937,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset02b0"
         space: "flash"
@@ -944,6 +958,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "nf-slave-l"
         space: "flash"
@@ -994,6 +1009,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "left-window-tail"
         space: "flash"
@@ -1004,6 +1020,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset31000"
         space: "flash"
@@ -1992,8 +2009,8 @@ fact-sets:
                 field: "svn-revision"
             uses: ["display"]
       -
-        id: "nt51927-type927-tp-flash-header"
-        definition: "nt51927-type927-tp-flash-header"
+        id: "nt51927-927-tp-flash-header"
+        definition: "nt51927-927-tp-flash-header"
         at:
           space: "tp-input"
           region: "tp-code"

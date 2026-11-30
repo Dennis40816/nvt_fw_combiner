@@ -487,11 +487,11 @@ internal static partial class V2CompositionPlanCompiler
         IReadOnlyList<FirmwareRegion> GoverningRegionChain,
         bool IsSourceOnly);
 
-    private sealed record ResolvedRegionAccessRule(
+    internal sealed record ResolvedRegionAccessRule(
         FirmwareRegion Region,
         CompiledRegionAccessRequirement Requirement);
 
-    private sealed record LoweredRegionAccess(
+    internal sealed record LoweredRegionAccess(
         CompiledRegionAccessContract Contract,
         IReadOnlyDictionary<string, ResolvedRegionAccessRule> Rules,
         IReadOnlyDictionary<string, FirmwareRegion> RegionsById);

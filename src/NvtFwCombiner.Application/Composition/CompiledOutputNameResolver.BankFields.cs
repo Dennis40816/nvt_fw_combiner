@@ -11,7 +11,8 @@ internal static partial class CompiledOutputNameResolver
         CompositionRunRequest request,
         IReadOnlyDictionary<string, byte[]> inputBytes,
         IReadOnlyList<InputArtifactSummary> inputSummaries,
-        DateTimeOffset startedAtUtc)
+        DateTimeOffset startedAtUtc,
+        DateTimeOffset runDateLocal)
     {
         CompiledOutputNamingRequirement output = request.CompiledComposition.V2Details.OutputNamingRequirement;
         OutputNameTokenValue dpA = ReadDpToken(
@@ -51,7 +52,7 @@ internal static partial class CompiledOutputNameResolver
             tpA,
             dpB,
             tpB,
-            OutputNameTokenValue.ForDate(startedAtUtc),
+            OutputNameTokenValue.ForDate(runDateLocal),
         ];
         string automaticFileName = ResolveTemplate(output.FileNameTemplate, tokenValues);
         OutputNamingTokenSummary[] tokens = [.. tokenValues.Select(static token => token.Summary)];
@@ -62,8 +63,8 @@ internal static partial class CompiledOutputNameResolver
             automaticFileName,
             actualFileName,
             request.IsOutputFileNameOverride,
-            "utc",
-            startedAtUtc,
+            "run-date-local",
+            startedAtUtc.ToUniversalTime(),
             tokens);
         (CompositionIssue[] issues, CompositionOutputNameIssueCause[] causes) = CreateIssueCauses(request, dpA, tokenValues);
         return new OutputNameResolution(actualFileName, summary, issues, causes);

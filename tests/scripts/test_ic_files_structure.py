@@ -59,9 +59,64 @@ def test_integrity_write_must_fit_its_declared_workspace(checker) -> None:
 
 
 def test_fallback_refuses_unsupported_keywords_even_in_unused_branches(checker) -> None:
-    schema = {"oneOf": [{"const": 1}, {"type": "string", "maxLength": 2}]}
-    with pytest.raises(ValueError, match="Unsupported schema keyword maxLength"):
+    schema = {"oneOf": [{"const": 1}, {"type": "object", "maxProperties": 2}]}
+    with pytest.raises(ValueError, match="Unsupported schema keyword maxProperties"):
         checker.fallback_schema_check(1, schema)
+
+
+@pytest.mark.parametrize("document", ["abc", {"first": "value"}])
+def test_fallback_enforces_contract_string_bounds_and_dependencies(checker, document) -> None:
+    schema = {"oneOf": [
+        {"type": "string", "maxLength": 2},
+        {"type": "object", "dependentRequired": {"first": ["second"]}},
+    ]}
+    with pytest.raises(ValueError, match="structural schema check failed"):
+        checker.fallback_schema_check(document, schema)
+
+
+@pytest.mark.parametrize("fault, message", [
+    ("previous", "duplicate previous-id"),
+    ("current", "duplicate current-id"),
+    ("dangling", "alias target is not a declared identity"),
+    ("collision", "alias collides with a declared identity of the same kind"),
+])
+def test_ic_alias_table_refuses_ambiguous_or_dangling_ids(checker, fault, message) -> None:
+    documents = copy.deepcopy(checker.Tree(IC_FILES).documents)
+    aliases = documents["ic/nt51926.yaml"]["aliases"]
+    alias = aliases[-1]
+    if fault == "previous":
+        aliases.append({**alias, "current-id": "normal-ctrlram-output"})
+    elif fault == "current":
+        aliases.append({**alias, "previous-id": "changed-previous"})
+    elif fault == "dangling":
+        alias["current-id"] = "missing-view"
+    else:
+        contract = next(c for c in documents["rules/ctrlram-replace.nt51926.yaml"]["contracts"]
+                        if any(v["id"] == alias["current-id"] for v in c.get("views", [])))
+        contract["views"].append({"id": alias["previous-id"]})
+    with pytest.raises(ValueError, match=message):
+        checker.validate_identity_aliases(documents)
+
+
+@pytest.mark.parametrize("fallback", [False, True])
+def test_contract_schema_refuses_old_key_spelling_and_decimal_length(checker, fallback) -> None:
+    schema = checker.read(IC_FILES / "schema/rule.schema.json")
+    document = checker.load_yaml(IC_FILES / "rules/general-merge.yaml")
+    slot = document["contracts"][0]["inputs"][0]
+    slot["acceptedExtensions"] = slot.pop("accepted-extensions")
+    if fallback:
+        with pytest.raises(ValueError, match="structural schema check failed"):
+            checker.fallback_schema_check(document, schema)
+    else:
+        from jsonschema import Draft202012Validator
+        assert list(Draft202012Validator(schema).iter_errors(document))
+    slot["accepted-extensions"] = slot.pop("acceptedExtensions")
+    slot["acceptance"]["length-rule"]["minimum-bytes"] = 1
+    if fallback:
+        with pytest.raises(ValueError, match="structural schema check failed"):
+            checker.fallback_schema_check(document, schema)
+    else:
+        assert list(Draft202012Validator(schema).iter_errors(document))
 
 
 def test_general_merge_rejects_runs_absent_from_linked_profile(checker) -> None:
@@ -125,6 +180,16 @@ def test_nt51925_cascade_mapping_matches_builtin_access(checker, fault, message)
     else:
         normal["access"] = "read-only"
     with pytest.raises(ValueError, match="^" + message + ": "):
+        checker.processor_stage_checks(tree)
+
+
+@pytest.mark.parametrize(("ic", "plan"), [("nt51926", 1), ("nt51926", 3), ("nt51950", 1), ("nt51951", 1)])
+def test_single_chip_mapping_does_not_admit_diff_ctrlram(checker, ic, plan) -> None:
+    tree = checker.Tree(IC_FILES)
+    targets = tree.rules["ctrlram-replace." + ic]["plans"][plan]["user-mappings"][0]["allowed-regions"]
+    assert "diff-ctrlram" not in targets
+    targets.append("diff-ctrlram")
+    with pytest.raises(ValueError, match="^CtrlRAM mapping targets differ from built-in access rules: ic/" + ic):
         checker.processor_stage_checks(tree)
 
 

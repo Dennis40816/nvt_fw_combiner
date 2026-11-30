@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 using NvtFwCombiner.Application.Ports;
@@ -106,10 +107,21 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
         return WriteCoreAsync(documentBytes, mode, cancellationToken);
     }
 
+    public ValueTask WriteAsync(
+        ReadOnlyMemory<byte> documentBytes,
+        LocalFileWriteMode mode,
+        Func<CancellationToken, ValueTask> beforeReplace,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(beforeReplace);
+        return WriteCoreAsync(documentBytes, mode, cancellationToken, beforeReplace);
+    }
+
     private async ValueTask WriteCoreAsync(
         ReadOnlyMemory<byte> documentBytes,
         LocalFileWriteMode? mode,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<CancellationToken, ValueTask>? beforeReplace = null)
     {
         string directory = Path.GetDirectoryName(_destinationPath)!;
         RequireExactDirectory(_directoryHandle, directory);
@@ -131,9 +143,16 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
                 await stream.WriteAsync(documentBytes, cancellationToken)
                     .ConfigureAwait(false);
                 await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+                stream.Flush(flushToDisk: true);
             }
 
             RequireExactDirectory(_directoryHandle, directory);
+            if (beforeReplace is not null)
+            {
+                await beforeReplace(cancellationToken).ConfigureAwait(false);
+                RequireExactDirectory(_directoryHandle, directory);
+            }
+
             // Explicit write options add the cancellation boundary; legacy callers retain their promotion behavior.
             if (mode.HasValue) { cancellationToken.ThrowIfCancellationRequested(); }
             if (mode == LocalFileWriteMode.CreateNew)
@@ -191,7 +210,8 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
         int nativeError = Marshal.GetLastPInvokeError();
         handle.Dispose();
         throw new IOException(
-            $"Could not open local file directory '{directoryPath}' (native error {nativeError}).");
+            $"Could not open local file directory '{directoryPath}' (native error {nativeError}).",
+            new Win32Exception(nativeError));
     }
 
     private static SafeFileHandle CreateAnchor(
@@ -258,7 +278,15 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
         string message = $"Could not anchor local file directory (NTSTATUS 0x{status:X8}).";
         return status == StatusReparsePointEncountered
             ? new IOException(message, ErrorReparsePointEncountered)
-            : new IOException(message);
+            : new IOException(message, new Win32Exception(status switch
+            {
+                unchecked((int)0xC0000022) => 5,
+                unchecked((int)0xC000007F) => 112,
+                unchecked((int)0xC0000106) => 206,
+                unchecked((int)0xC000003A) => 3,
+                unchecked((int)0xC0000034) => 2,
+                _ => 0,
+            }));
     }
 
     private static unsafe void RequireExactDirectory(
@@ -319,8 +347,10 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
 
     private static IOException NativeInspectionFailure(string path)
     {
+        int nativeError = Marshal.GetLastPInvokeError();
         return new IOException(
-            $"Could not inspect local file directory '{path}' (native error {Marshal.GetLastPInvokeError()}).");
+            $"Could not inspect local file directory '{path}' (native error {nativeError}).",
+            new Win32Exception(nativeError));
     }
 
     [StructLayout(LayoutKind.Sequential)]

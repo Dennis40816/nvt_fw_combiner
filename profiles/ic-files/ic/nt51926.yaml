@@ -227,6 +227,8 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
+    metadata-membership: ["nt51926-normal-tp-flash-header", "firmware-config-general-parameters", "dpcmi", "tp-svn"]
+    read-view: "nt51926-standard-merge-256k-full-image-metadata"
   -
     id: "nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
     size: "0x3C000"
@@ -270,6 +272,7 @@ layouts:
         fact-set: "shared-regions-and-integrity-nt51926-fw141-runtime-combiner"
         region-refs: ["slice-invocation-nt51926-fw141-runtime-combiner-stage-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-read-flash-image-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-diff-ctrlram-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-mp-ctrlram-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-vn-ctrlram-fw141-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-fw-config-backup-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-header-copy-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-header-crc-index18-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-header-crc-1c-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-header-crc-3c-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-header-crc-4c-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-header-crc-5c-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-header-crc-fc-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-diff-from-postbuild-diffdlm", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-diff-to-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-mp-from-postbuild-mp-ctrlram", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-mp-to-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-nf-from-postbuild-nf-ctrlram", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-nf-to-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-fw-config-backup-from-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-fw-config-backup-to-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51926-fw141-runtime-combiner"]
+    metadata-membership: ["nt51926-fwconfig-backup-envelope", "tp-svn-header-copy"]
   -
     id: "nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
     size: "0x40000"
@@ -317,6 +320,7 @@ layouts:
         fact-set: "shared-regions-and-integrity-nt51926-fw141-runtime-combiner"
         region-refs: ["slice-invocation-nt51926-fw141-runtime-combiner-stage-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-read-flash-image-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-diff-ctrlram-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-mp-ctrlram-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-vn-ctrlram-fw141-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-fw-config-backup-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-header-copy-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-header-crc-index18-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-header-crc-1c-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-header-crc-3c-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-header-crc-4c-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-header-crc-5c-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-may-write-header-crc-fc-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-diff-from-postbuild-diffdlm", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-diff-to-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-mp-from-postbuild-mp-ctrlram", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-mp-to-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-nf-from-postbuild-nf-ctrlram", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-nf-to-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-fw-config-backup-from-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-fw-config-backup-to-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51926-fw141-runtime-combiner-commands-nt51926-fw141-cascade-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51926-fw141-runtime-combiner"]
+    metadata-membership: ["nt51926-fwconfig-backup-envelope", "tp-svn-header-copy"]
   -
     id: "nt51926-ctrlram-fw141-tp-work-240k-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single"
     size: "0x3C000"
@@ -360,6 +364,7 @@ layouts:
         fact-set: "shared-regions-and-integrity-nt51926-fw141-single-runtime-combiner"
         region-refs: ["slice-invocation-nt51926-fw141-single-runtime-combiner-stage-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-read-flash-image-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-mp-ctrlram-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-vn-ctrlram-fw141-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-fw-config-backup-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-header-copy-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-header-crc-index18-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-header-crc-1c-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-header-crc-3c-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-header-crc-4c-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-header-crc-5c-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-header-crc-fc-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-mp-from-postbuild-mp-ctrlram", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-mp-to-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-nf-from-postbuild-nf-ctrlram", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-nf-to-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-fw-config-backup-from-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-fw-config-backup-to-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51926-fw141-single-runtime-combiner"]
+    metadata-membership: ["nt51926-fwconfig-backup-envelope", "tp-svn-header-copy"]
   -
     id: "nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single"
     size: "0x40000"
@@ -407,6 +412,7 @@ layouts:
         fact-set: "shared-regions-and-integrity-nt51926-fw141-single-runtime-combiner"
         region-refs: ["slice-invocation-nt51926-fw141-single-runtime-combiner-stage-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-read-flash-image-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-mp-ctrlram-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-vn-ctrlram-fw141-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-fw-config-backup-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-header-copy-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-header-crc-index18-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-header-crc-1c-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-header-crc-3c-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-header-crc-4c-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-header-crc-5c-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-may-write-header-crc-fc-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-mp-from-postbuild-mp-ctrlram", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-mp-to-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-nf-from-postbuild-nf-ctrlram", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-nf-to-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-fw-config-backup-from-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-fw-config-backup-to-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51926-fw141-single-runtime-combiner-commands-nt51926-fw141-single-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51926-fw141-single-runtime-combiner"]
+    metadata-membership: ["nt51926-fwconfig-backup-envelope", "tp-svn-header-copy"]
   -
     id: "nt51926-ctrlram-fw200-tp-work-240k-ic-count2"
     size: "0x3C000"
@@ -446,6 +452,7 @@ layouts:
         fact-set: "shared-regions-and-integrity-nt51926-fw200-cascade-runtime-combiner"
         region-refs: ["slice-invocation-nt51926-fw200-cascade-runtime-combiner-stage-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-read-flash-image-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-diff-ctrlram-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-mp-ctrlram-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-vn-ctrlram-fw200-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-fw-config-backup-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-header-copy-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-header-crc-index18-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-header-crc-1c-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-header-crc-3c-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-header-crc-4c-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-header-crc-5c-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-header-crc-fc-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-diff-from-postbuild-diffdlm", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-diff-to-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-mp-from-postbuild-mp-ctrlram", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-mp-to-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-nf-from-postbuild-nf-ctrlram", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-nf-to-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-fw-config-backup-from-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-fw-config-backup-to-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51926-fw200-cascade-runtime-combiner"]
+    metadata-membership: ["nt51926-fwconfig-backup-envelope", "tp-svn-header-copy"]
   -
     id: "nt51926-ctrlram-fw200-full-flash-256k-ctrlram-replace-ic-count2"
     size: "0x40000"
@@ -489,6 +496,7 @@ layouts:
         fact-set: "shared-regions-and-integrity-nt51926-fw200-cascade-runtime-combiner"
         region-refs: ["slice-invocation-nt51926-fw200-cascade-runtime-combiner-stage-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-read-flash-image-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-diff-ctrlram-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-mp-ctrlram-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-vn-ctrlram-fw200-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-fw-config-backup-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-header-copy-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-header-crc-index18-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-header-crc-1c-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-header-crc-3c-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-header-crc-4c-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-header-crc-5c-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-may-write-header-crc-fc-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-diff-from-postbuild-diffdlm", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-diff-to-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-mp-from-postbuild-mp-ctrlram", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-mp-to-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-nf-from-postbuild-nf-ctrlram", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-nf-to-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-fw-config-backup-from-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-fw-config-backup-to-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51926-fw200-cascade-runtime-combiner-commands-nt51926-cascade-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51926-fw200-cascade-runtime-combiner"]
+    metadata-membership: ["nt51926-fwconfig-backup-envelope", "tp-svn-header-copy"]
   -
     id: "nt51926-ctrlram-fw200-tp-work-240k-ic-count1"
     size: "0x3C000"
@@ -528,6 +536,7 @@ layouts:
         fact-set: "shared-regions-and-integrity-nt51926-fw200-single-runtime-combiner"
         region-refs: ["slice-invocation-nt51926-fw200-single-runtime-combiner-stage-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-read-flash-image-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-mp-ctrlram-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-vn-ctrlram-fw200-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-fw-config-backup-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-header-copy-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-header-crc-index18-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-header-crc-1c-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-header-crc-3c-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-header-crc-4c-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-header-crc-5c-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-header-crc-fc-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-mp-from-postbuild-mp-ctrlram", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-mp-to-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-nf-from-postbuild-nf-ctrlram", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-nf-to-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-fw-config-backup-from-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-fw-config-backup-to-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51926-fw200-single-runtime-combiner"]
+    metadata-membership: ["nt51926-fwconfig-backup-envelope", "tp-svn-header-copy"]
   -
     id: "nt51926-ctrlram-fw200-full-flash-256k-ctrlram-replace-ic-count1"
     size: "0x40000"
@@ -571,6 +580,7 @@ layouts:
         fact-set: "shared-regions-and-integrity-nt51926-fw200-single-runtime-combiner"
         region-refs: ["slice-invocation-nt51926-fw200-single-runtime-combiner-stage-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-read-flash-image-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-mp-ctrlram-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-vn-ctrlram-fw200-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-fw-config-backup-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-header-copy-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-header-crc-index18-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-header-crc-1c-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-header-crc-3c-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-header-crc-4c-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-header-crc-5c-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-may-write-header-crc-fc-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-mp-from-postbuild-mp-ctrlram", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-mp-to-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-nf-from-postbuild-nf-ctrlram", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-nf-to-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-fw-config-backup-from-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-fw-config-backup-to-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51926-fw200-single-runtime-combiner-commands-nt51926-single-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51926-fw200-single-runtime-combiner"]
+    metadata-membership: ["nt51926-fwconfig-backup-envelope", "tp-svn-header-copy"]
   -
     id: "nt51926-general-replace-full-flash-256k"
     size: "0x40000"
@@ -620,6 +630,7 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-checks-header-crc-18"
         check-refs: ["header-crc-18", "header-crc-1c", "header-crc-3c", "header-crc-4c", "header-crc-5c", "header-crc-fc"]
+    metadata-membership: []
   -
     id: "nt51926-ctrlram-fw141-full-flash-256k-general-replace-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
     size: "0x40000"
@@ -669,6 +680,7 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-checks-header-crc-18"
         check-refs: ["header-crc-18", "header-crc-1c", "header-crc-3c", "header-crc-4c", "header-crc-5c", "header-crc-fc"]
+    metadata-membership: ["nt51926-fwconfig-backup-envelope", "tp-svn-header-copy"]
   -
     id: "nt51926-ctrlram-fw141-full-flash-256k-general-replace-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single"
     size: "0x40000"
@@ -718,6 +730,7 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-checks-header-crc-18"
         check-refs: ["header-crc-18", "header-crc-1c", "header-crc-3c", "header-crc-4c", "header-crc-5c", "header-crc-fc"]
+    metadata-membership: ["nt51926-fwconfig-backup-envelope", "tp-svn-header-copy"]
   -
     id: "nt51926-ctrlram-fw200-full-flash-256k-general-replace-ic-count2"
     size: "0x40000"
@@ -763,6 +776,7 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-checks-header-crc-18"
         check-refs: ["header-crc-18", "header-crc-1c", "header-crc-3c", "header-crc-4c", "header-crc-5c", "header-crc-fc"]
+    metadata-membership: ["nt51926-fwconfig-backup-envelope", "tp-svn-header-copy"]
   -
     id: "nt51926-ctrlram-fw200-full-flash-256k-general-replace-ic-count1"
     size: "0x40000"
@@ -808,6 +822,7 @@ layouts:
         file: "parts/nt51926.facts.yaml"
         fact-set: "shared-checks-header-crc-18"
         check-refs: ["header-crc-18", "header-crc-1c", "header-crc-3c", "header-crc-4c", "header-crc-5c", "header-crc-fc"]
+    metadata-membership: ["nt51926-fwconfig-backup-envelope", "tp-svn-header-copy"]
   -
     id: "logical-output"
     size:
@@ -855,6 +870,7 @@ rules:
         layout: "nt51926-standard-merge-256k"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+    contract: "nt51926-standard-merge-gen-flash"
   -
     id: "nt51926-ctrlram-replace-fw141-runtime-cascade@nt51926-ctrlram-fw141-tp-work-240k"
     ic-refs: ["NT51926"]
@@ -883,6 +899,7 @@ rules:
         layout: "nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51926-ctrlram-replace-fw141-runtime-cascade"
   -
     id: "nt51926-ctrlram-replace-fw141-runtime-cascade@nt51926-ctrlram-fw141-full-flash-256k"
     ic-refs: ["NT51926"]
@@ -911,6 +928,7 @@ rules:
         layout: "nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51926-ctrlram-replace-fw141-runtime-cascade"
   -
     id: "nt51926-ctrlram-replace-fw141-runtime-single@nt51926-ctrlram-fw141-tp-work-240k"
     ic-refs: ["NT51926"]
@@ -939,6 +957,7 @@ rules:
         layout: "nt51926-ctrlram-fw141-tp-work-240k-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51926-ctrlram-replace-fw141-runtime-single"
   -
     id: "nt51926-ctrlram-replace-fw141-runtime-single@nt51926-ctrlram-fw141-full-flash-256k"
     ic-refs: ["NT51926"]
@@ -967,6 +986,7 @@ rules:
         layout: "nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51926-ctrlram-replace-fw141-runtime-single"
   -
     id: "nt51926-ctrlram-replace-fw200-runtime-cascade@nt51926-ctrlram-fw200-tp-work-240k"
     ic-refs: ["NT51926"]
@@ -994,6 +1014,7 @@ rules:
         layout: "nt51926-ctrlram-fw200-tp-work-240k-ic-count2"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw200-tp-work-240k-ic-count2"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51926-ctrlram-replace-fw200-runtime-cascade"
   -
     id: "nt51926-ctrlram-replace-fw200-runtime-cascade@nt51926-ctrlram-fw200-full-flash-256k"
     ic-refs: ["NT51926"]
@@ -1021,6 +1042,7 @@ rules:
         layout: "nt51926-ctrlram-fw200-full-flash-256k-ctrlram-replace-ic-count2"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw200-tp-work-240k-ic-count2"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51926-ctrlram-replace-fw200-runtime-cascade"
   -
     id: "nt51926-ctrlram-replace-fw200-runtime-single@nt51926-ctrlram-fw200-tp-work-240k"
     ic-refs: ["NT51926"]
@@ -1048,6 +1070,7 @@ rules:
         layout: "nt51926-ctrlram-fw200-tp-work-240k-ic-count1"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw200-tp-work-240k-ic-count1"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51926-ctrlram-replace-fw200-runtime-single"
   -
     id: "nt51926-ctrlram-replace-fw200-runtime-single@nt51926-ctrlram-fw200-full-flash-256k"
     ic-refs: ["NT51926"]
@@ -1075,6 +1098,7 @@ rules:
         layout: "nt51926-ctrlram-fw200-full-flash-256k-ctrlram-replace-ic-count1"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw200-tp-work-240k-ic-count1"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51926-ctrlram-replace-fw200-runtime-single"
   -
     id: "nt51926-general-replace-dp-single-candidate@nt51926-general-replace-full-flash-256k"
     ic-refs: ["NT51926"]
@@ -1103,6 +1127,7 @@ rules:
         layout: "nt51926-general-replace-full-flash-256k"
         plan: "general-replace-nt51926-dp-single-candidate"
         naming-ref: "nt51926-general-replace-dp-single-candidate"
+    contract: "nt51926-general-replace-dp-single-candidate"
   -
     id: "general-replace@nt51926-ctrlram-fw141-full-flash-256k@nt51926-ctrlram-replace-fw141-runtime-cascade"
     ic-refs: ["NT51926"]
@@ -1231,6 +1256,7 @@ rules:
         layout: "logical-output"
         plan: "general-merge-for-logical-output"
         naming-ref: "logical-output"
+    contract: "nt51917-general-merge-logical-candidate"
 aliases:
   -
     previous-id: "gap-2a000"
@@ -1274,3 +1300,47 @@ aliases:
   -
     previous-id: "gap-prefix-60-to-fc"
     current-id: "gap-prefix-offset60-to-fc"
+  -
+    previous-id: "header-crc-18-output"
+    current-id: "header-crc-offset18-output"
+read-views:
+  -
+    id: "nt51926-standard-merge-256k-full-image-metadata"
+    map: "nt51926-standard-merge-256k"
+    members: ["NT51926"]
+    metadata:
+      -
+        binding-id: "firmware-config-general-parameters-inspection"
+        structure-id: "firmware-config-general-parameters"
+        target-references:
+          -
+            target-kind: "field"
+            target-id: "tp-firmware-version"
+          -
+            target-kind: "field"
+            target-id: "tp-firmware-version-complement"
+        evidence-refs: ["gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden"]
+      -
+        binding-id: "dpcmi-inspection"
+        structure-id: "dpcmi"
+        target-references:
+          -
+            target-kind: "field"
+            target-id: "jira-low"
+          -
+            target-kind: "field"
+            target-id: "dp-major"
+          -
+            target-kind: "field"
+            target-id: "dp-minor"
+          -
+            target-kind: "field"
+            target-id: "jira-high"
+        evidence-refs: ["gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden", "legacy-dpcmi-owner-table"]
+    access: "read-only"
+    evidence-refs: ["legacy-dpcmi-owner-table", "gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden", "dp-replace-owner-decision-2026-07-20"]
+    source:
+      family: "nt51923-nt51926"
+      version: "1.3.2"
+      content-hash: "f7594c8678d5d1b16ffb27cca72267f0d2654d264f3390dc9b8dcb2950334173"
+    capacity: "0x40000"

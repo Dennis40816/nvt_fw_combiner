@@ -1,4 +1,3 @@
-using System.Globalization;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
@@ -601,14 +600,10 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
 
     private string CreateRunId(string prefix, bool build)
     {
-        string suffix = Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
-        string action = build ? "build" : "preview";
-        string timestamp = _clock.UtcNow.ToUnixTimeMilliseconds()
-            .ToString(CultureInfo.InvariantCulture);
-        return $"{prefix}-{action}-{timestamp}-{suffix}";
+        return CompositionRunIdentity.Create(prefix, build, _clock.UtcNow, Guid.NewGuid());
     }
 
-    private static (string Directory, string FileName) ResolveOutputTarget(
+    internal static (string Directory, string FileName) ResolveOutputTarget(
         string firstInputPath,
         bool build,
         string? outputPath,

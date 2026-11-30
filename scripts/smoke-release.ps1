@@ -1214,6 +1214,9 @@ try {
         }
     }
 
+    . (Join-Path $PSScriptRoot 'ic_receipt_package.ps1')
+    Assert-PackageIcReceipt -Manifest $manifest -ApplicationPath $applicationPath -StagingRoot $smokeRoot
+
     if ($RequiresPrebuiltCatalog) {
         $ProbeOutputPath = Join-Path $smokeRoot 'profile-catalog-probe.stdout'
         $ProbeErrorPath = Join-Path $smokeRoot 'profile-catalog-probe.stderr'

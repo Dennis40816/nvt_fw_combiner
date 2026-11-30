@@ -338,7 +338,7 @@ layouts:
         file: "parts/nt51917.facts.yaml"
         fact-set: "shared-regions-and-fields-dpcmi"
         region-refs: ["flash-image", "unmapped-gap", "tp-code", "dp-code", "slice-pre-check-non-uniform-dp-input-from-dp-input", "slice-pre-check-non-uniform-tp-input-from-tp-input", "slice-steps-copy-tp-from-tp-input", "slice-steps-copy-tp-to-output-image", "slice-steps-copy-dp-from-dp-input", "slice-steps-copy-dp-to-output-image"]
-        field-refs: ["dpcmi", "nt51927-type927-tp-flash-header", "tp-svn"]
+        field-refs: ["dpcmi", "nt51927-927-tp-flash-header", "tp-svn"]
   -
     id: "nt51927-ctrlram-fw132-twochip-full-flash-general-replace"
     size: "0x40000"
@@ -614,6 +614,7 @@ rules:
         layout: "nt51927-ctrlram-fw140-threechip-tp-work-212k"
         plan: "ctrlram-replace-for-nt51927-ctrlram-fw140-threechip-tp-work-212k"
         naming-ref: "nt51917-ctrlram-replace-fw132-twochip"
+    contract: "nt51917-ctrlram-replace-fw140-threechip"
   -
     id: "nt51917-ctrlram-replace-fw140-threechip@nt51927-ctrlram-fw140-threechip-full-flash"
     ic-refs: ["NT51917"]
@@ -641,6 +642,7 @@ rules:
         layout: "nt51927-ctrlram-fw140-threechip-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51927-ctrlram-fw140-threechip-tp-work-212k"
         naming-ref: "nt51917-ctrlram-replace-fw132-twochip"
+    contract: "nt51917-ctrlram-replace-fw140-threechip"
   -
     id: "nt51917-ctrlram-replace-fw141-single@nt51927-ctrlram-fw141-single-tp-work-212k"
     ic-refs: ["NT51917"]
@@ -668,6 +670,7 @@ rules:
         layout: "nt51927-ctrlram-fw141-single-tp-work-212k"
         plan: "ctrlram-replace-for-nt51927-ctrlram-fw141-single-tp-work-212k"
         naming-ref: "nt51917-ctrlram-replace-fw132-twochip"
+    contract: "nt51917-ctrlram-replace-fw141-single"
   -
     id: "nt51917-ctrlram-replace-fw141-single@nt51927-ctrlram-fw141-single-full-flash"
     ic-refs: ["NT51917"]
@@ -695,6 +698,7 @@ rules:
         layout: "nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51927-ctrlram-fw141-single-tp-work-212k"
         naming-ref: "nt51917-ctrlram-replace-fw132-twochip"
+    contract: "nt51917-ctrlram-replace-fw141-single"
   -
     id: "nt51917-standard-merge-gen-flash-alias@nt51927-standard-merge-256k"
     ic-refs: ["NT51917"]
@@ -714,6 +718,7 @@ rules:
         layout: "nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+    contract: "nt51917-standard-merge-gen-flash-alias"
   -
     id: "general-replace@nt51927-ctrlram-fw132-twochip-full-flash"
     ic-refs: ["NT51917"]
@@ -813,6 +818,7 @@ rules:
         layout: "logical-output"
         plan: "general-merge-for-logical-output"
         naming-ref: "logical-output"
+    contract: "nt51917-general-merge-logical-candidate"
 aliases:
   -
     previous-id: "gap-0230"
@@ -853,12 +859,44 @@ aliases:
   -
     previous-id: "gap-tail-34800"
     current-id: "gap-tail-offset34800"
+read-views:
   -
-    previous-id: "nt51927-927-tp-flash-header"
-    current-id: "nt51927-type927-tp-flash-header"
-  -
-    previous-id: "nt51927-927-tp-flash-header-copy-reference"
-    current-id: "nt51927-type927-tp-flash-header-copy-reference"
-  -
-    previous-id: "nt51927-927-tp-flash-header-read-model"
-    current-id: "nt51927-type927-tp-flash-header-read-model"
+    id: "nt51917-standard-merge-256k-full-image-metadata"
+    map: "nt51917-standard-merge-256k"
+    members: ["NT51917"]
+    metadata:
+      -
+        binding-id: "firmware-config-general-parameters-inspection"
+        structure-id: "firmware-config-general-parameters"
+        target-references:
+          -
+            target-kind: "field"
+            target-id: "tp-firmware-version"
+          -
+            target-kind: "field"
+            target-id: "tp-firmware-version-complement"
+        evidence-refs: ["common-fw-ap-fwconfig-general-parameters", "gen-flash-bin-v2-51927-golden", "standard-merge-alias-51917-to-51927"]
+      -
+        binding-id: "dpcmi-inspection"
+        structure-id: "dpcmi"
+        target-references:
+          -
+            target-kind: "field"
+            target-id: "jira-low"
+          -
+            target-kind: "field"
+            target-id: "dp-major"
+          -
+            target-kind: "field"
+            target-id: "dp-minor"
+          -
+            target-kind: "field"
+            target-id: "jira-high"
+        evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "gen-flash-bin-v2-51927-golden", "standard-merge-alias-51917-to-51927"]
+    access: "read-only"
+    evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "gen-flash-bin-v2-51927-golden", "standard-merge-alias-51917-to-51927", "dp-replace-owner-decision-2026-07-20"]
+    source:
+      family: "nt51927"
+      version: "1.4.2"
+      content-hash: "6d15de007e843e45fb8aa78f081f601f5f6f890415774801df263756a020394d"
+    capacity: "0x40000"

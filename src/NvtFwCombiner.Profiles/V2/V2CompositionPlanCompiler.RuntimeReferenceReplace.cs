@@ -5,7 +5,7 @@ namespace NvtFwCombiner.Profiles.V2;
 
 internal static partial class V2CompositionPlanCompiler
 {
-    private const string RuntimeReferenceBindingInvalid = "profile.v2.runtime-reference-replace.binding-invalid";
+    internal const string RuntimeReferenceBindingInvalid = "profile.v2.runtime-reference-replace.binding-invalid";
     private const string RuntimeReferenceMappingInvalid = "profile.v2.runtime-reference-replace.mapping-invalid";
     private const string RuntimeReferenceSourceOutOfBounds = "profile.v2.runtime-reference-replace.source-out-of-bounds";
     private const string RuntimeReferenceTargetOutOfBounds = "profile.v2.runtime-reference-replace.target-out-of-bounds";
@@ -69,7 +69,8 @@ internal static partial class V2CompositionPlanCompiler
         LoweredRegionAccess regionAccess = LowerRegionAccess(profile, resolvedMap, views, issues);
         bool touchesTp = ValidateRuntimeReferenceReplaceMappings(
             shape,
-            resolvedMap,
+            resolvedMap.CapacityBytes,
+            resolvedMap.ImageMap.Regions,
             request,
             bindings,
             regionAccess,
@@ -79,19 +80,7 @@ internal static partial class V2CompositionPlanCompiler
             return V2CompositionPlanCompileResult.Failed(issues);
         }
 
-        CompositionOperation[] mappingOperations =
-        [
-            .. request.Mappings.Select(static mapping => CompositionOperation.ReplaceRange(
-                mapping.MappingId,
-                mapping.Sequence,
-                mapping.SourceBindingId,
-                mapping.SourceRange,
-                mapping.TargetSpaceId,
-                mapping.TargetRange,
-                mapping.OverlapPolicy,
-                mapping.Reason,
-                mapping.Provenance)),
-        ];
+        CompositionOperation[] mappingOperations = NvtFwCombiner.Profiles.Composition.GeneralRuleLowering.LowerGeneralMappingOperations(request.Mappings);
         RuntimeFirmwareVersionEditLowering firmwareVersionEdit = LowerRuntimeFirmwareVersionEdit(
             shape,
             resolvedMap,
@@ -160,36 +149,9 @@ internal static partial class V2CompositionPlanCompiler
         IReadOnlyList<CompiledValidationRequirement> placementValidations =
             request.PostbuildPolicy is { } placement
                 ?
-                [
-                    CompiledValidationRequirements.FirmwareConfigBackupPlacementAuthority(
-                        "verify-nvt-fwconfig-backup-authority",
-                        placement.InvalidPlacementIssueCode,
-                        placement.InactiveMutationIssueCode,
-                        referenceBinding.BindingId,
-                        placement.ResolvedProcessorAuthority,
-                        placement.FirmwareConfigBackupLength),
-                    CompiledValidationRequirements.FirmwareConfigBackupExpectedAddress(
-                        "verify-nvt-fwconfig-backup-expected-address",
-                        placement.UnexpectedPlacementIssueCode,
-                        placement.ExpectedFirmwareConfigBackupStart),
-                ]
+                NvtFwCombiner.Profiles.Composition.PostbuildPlacementRules.CreateRulePlacementValidations(placement, referenceBinding.BindingId)
                 : [];
-        IReadOnlyList<CompiledValidationRequirement> inputValidations =
-            request.PostbuildPolicy is
-            {
-                SourceAddressSpaceId: { } sourceAddressSpaceId,
-                UniformSourceIssueCode: { } uniformSourceIssueCode,
-            } sourcePolicy
-                ?
-                [
-                    CompiledValidationRequirements.RejectUniformInputRanges(
-                        "verify-dynamic-diffdlm-active-source-records",
-                        CompiledValidationSeverity.Error,
-                        uniformSourceIssueCode,
-                        sourceAddressSpaceId,
-                        sourcePolicy.RequiredNonuniformSourceRanges),
-                ]
-                : [];
+        IReadOnlyList<CompiledValidationRequirement> inputValidations = NvtFwCombiner.Profiles.Composition.PostbuildPlacementRules.CreateRulePostbuildSourceValidations(request.PostbuildPolicy);
         string[] processorWriteViewIds = shape.ProcessorOperation is null
             ? []
             :
@@ -378,7 +340,7 @@ internal static partial class V2CompositionPlanCompiler
                 operation.Kind == CompositionOperationKind.RunExternalProcessor));
     }
 
-    private static Dictionary<string, V2ExplicitMappingInputBinding> ValidateRuntimeReferenceReplaceBindings(
+    internal static Dictionary<string, V2ExplicitMappingInputBinding> ValidateRuntimeReferenceReplaceBindings(
         RuntimeReferenceReplaceProfileShape shape,
         V2RuntimeReferenceReplaceCompileRequest request,
         List<CompositionIssue> issues)
@@ -419,9 +381,10 @@ internal static partial class V2CompositionPlanCompiler
         return bindings;
     }
 
-    private static bool ValidateRuntimeReferenceReplaceMappings(
+    internal static bool ValidateRuntimeReferenceReplaceMappings(
         RuntimeReferenceReplaceProfileShape shape,
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap,
+        long capacity,
+        IReadOnlyList<FirmwareRegion> regions,
         V2RuntimeReferenceReplaceCompileRequest request,
         Dictionary<string, V2ExplicitMappingInputBinding> bindings,
         LoweredRegionAccess regionAccess,
@@ -471,7 +434,7 @@ internal static partial class V2CompositionPlanCompiler
                     mapping.MappingId));
             }
 
-            if (mapping.TargetRange.EndExclusive > resolvedMap.CapacityBytes)
+            if (mapping.TargetRange.EndExclusive > capacity)
             {
                 issues.Add(new CompositionIssue(
                     RuntimeReferenceTargetOutOfBounds,
@@ -504,7 +467,7 @@ internal static partial class V2CompositionPlanCompiler
                 continue;
             }
 
-            touchesTp |= resolvedMap.ImageMap.Regions.Any(region =>
+            touchesTp |= regions.Any(region =>
                 region.Owner == FirmwareRegionOwner.Tp &&
                 region.Range.Overlaps(mapping.TargetRange));
 
@@ -549,7 +512,7 @@ internal static partial class V2CompositionPlanCompiler
         return touchesTp;
     }
 
-    private sealed record RuntimeReferenceReplaceProfileShape(
+    internal sealed record RuntimeReferenceReplaceProfileShape(
         CompositionInputSlotDefinition ReferenceSlot,
         CompositionInputSlotDefinition SourceSlot,
         MutableCompositionProfileSpace Output,

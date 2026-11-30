@@ -482,7 +482,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             fileName,
             fileName,
             isExplicitOverride: false,
-            "utc",
+            "run-date-local",
             new DateTimeOffset(2026, 7, 24, 0, 0, 0, TimeSpan.Zero),
             [
                 new OutputNamingTokenSummary("ic", icNumber, true, null, null, "compiled-profile"),
@@ -490,7 +490,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
                 new OutputNamingTokenSummary("tp-a", "T8100", true, "tp-a-input", null, "fwconfig-backup"),
                 new OutputNamingTokenSummary("dp-b", "D0708", true, "dp-ab-input", null, "profile-cmi-reg16-18"),
                 new OutputNamingTokenSummary("tp-b", "T8203", true, "tp-b-input", null, "fwconfig-backup"),
-                new OutputNamingTokenSummary("date", "20260724", true, null, null, "utc-clock"),
+                new OutputNamingTokenSummary("date", "20260724", true, null, null, "run-date-local"),
             ]);
     }
 
