@@ -19,8 +19,22 @@ public enum UserScriptStoreFailure
     HashMismatch,
     /// <summary>The approval file violates the strict versioned schema.</summary>
     InvalidApprovalDocument,
-    /// <summary>A filesystem operation or lock acquisition failed.</summary>
+    /// <summary>A filesystem operation or lock acquisition failed, or a catalog operation was cancelled.</summary>
     Unavailable,
+    /// <summary>The edit was based on an obsolete catalog revision.</summary>
+    StaleRevision,
+    /// <summary>The global list contains the same imported version more than once.</summary>
+    DuplicateScript,
+    /// <summary>The timeout is outside the existing host bounds or is not a whole number of seconds.</summary>
+    InvalidTimeout,
+    /// <summary>The interpreter identity is absent from the known application list.</summary>
+    InterpreterNotFound,
+    /// <summary>The selected interpreter has a different language from the script.</summary>
+    InterpreterLanguageMismatch,
+    /// <summary>The imported version is referenced by a rule or the global list.</summary>
+    InUse,
+    /// <summary>The replacement list is uninitialized or contains a null entry or script.</summary>
+    InvalidGlobals,
 }
 
 /// <summary>An owned source snapshot, or a typed failure without source bytes.</summary>
