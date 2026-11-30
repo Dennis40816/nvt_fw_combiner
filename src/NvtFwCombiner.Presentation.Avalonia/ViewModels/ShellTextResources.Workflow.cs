@@ -181,8 +181,6 @@ internal sealed partial class ShellTextResources
 
     public string GeneralMergeMappingDetail { get; private init; } = string.Empty;
 
-    public string GeneralMergeMappingsDetail { get; private init; } = string.Empty;
-
     public string CtrlRamInputFilesDetail { get; private init; } = string.Empty;
 
     public string CtrlRamFirmwareVersionTitle { get; private init; } = string.Empty;

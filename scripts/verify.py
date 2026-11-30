@@ -599,6 +599,7 @@ UISMOKE_PARTITION_PART_1 = (
     "CtrlRamMemoryDisplayFailureTests",
     "CtrlRamMemoryLayoutTests",
     "ForegroundLoadingStateTests",
+    "GeneralMergeMappingTableTests",
     "GeneralWorkflowTests",
     "HexEditorLoadOrderingTests",
     "IssueCardProjectionTests",

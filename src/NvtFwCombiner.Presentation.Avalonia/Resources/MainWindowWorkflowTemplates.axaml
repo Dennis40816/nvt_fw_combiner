@@ -219,29 +219,37 @@
 
         <StackPanel Spacing="10">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
-            <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
-              <TextBlock Classes="sectionTitle" Text="{Binding Text.ExplicitMappingsTitle}" />
-              <TextBlock Classes="mutedText" Text="{Binding Text.GeneralMergeMappingsDetail}" TextWrapping="Wrap" />
-            </StackPanel>
+            <TextBlock x:Name="GeneralMergeMappingTitle" Classes="sectionTitle" VerticalAlignment="Center"
+                Text="{Binding Text.Language, Converter={x:Static views:GeneralMappingRow.MappingTitle}}" />
             <Button
                 Grid.Column="1"
                 Classes="semanticAction action"
                 VerticalAlignment="Bottom"
+                MinHeight="32"
+                Height="32"
+                Padding="12,0"
                 Command="{Binding AddGeneralMergeMappingCommand}"
                 Content="{Binding Text.AddMappingLabel}" />
           </Grid>
 
-          <Grid Margin="7,0,7,0" ColumnDefinitions="34,118,118,108,*,82,40" ColumnSpacing="{DynamicResource NfcSpace8}">
-            <TextBlock Grid.Column="0" Classes="tableHeader" HorizontalAlignment="Center" TextAlignment="Center" Text="#" />
-            <TextBlock Grid.Column="1" Classes="tableHeader" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding Text.SourceStartLabel}" />
-            <TextBlock Grid.Column="2" Classes="tableHeader" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding Text.TargetStartLabel}" />
-            <TextBlock Grid.Column="3" Classes="tableHeader" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding Text.LengthLabel}" />
-            <TextBlock Grid.Column="4" Classes="tableHeader" Margin="10,0,0,0" HorizontalAlignment="Left" Text="{Binding Text.SourceBinLabel}" />
+          <Grid x:Name="GeneralMergeMappingHeader" Margin="6,0" ColumnDefinitions="20,*,64,3*,32" ColumnSpacing="{DynamicResource NfcSpace4}">
+            <TextBlock Grid.Column="1" Grid.ColumnSpan="2" Classes="tableHeader" Text="{Binding Text.GeneralSourceKindLabel}" />
+            <Grid Grid.Column="3" ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource NfcSpace8}">
+              <TextBlock Classes="tableHeader" Text="{Binding Text.SourceStartLabel}" />
+              <TextBlock Grid.Column="1" Classes="tableHeader"
+                  Text="{Binding Text.Language, Converter={x:Static views:GeneralMappingRow.OutputStartCaption}}" />
+              <TextBlock Grid.Column="2" Classes="tableHeader" Text="{Binding Text.LengthLabel}" />
+            </Grid>
           </Grid>
           <ItemsControl ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding GeneralMergeMappings}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:GeneralMergeMappingViewModel">
                 <views:GeneralMappingRow
+                    IsTableLayout="True"
+                    AutomationProperties.Name="{Binding DisplayName}"
+                    AutomationProperties.HelpText="{Binding IssueMessage}"
+                    Focusable="True"
+                    KeyboardNavigation.IsTabStop="False"
                     BrowseLabel="{ReflectionBinding $parent[Window].DataContext.Text.BrowseLabel}"
                     RemoveMappingTooltip="{ReflectionBinding $parent[Window].DataContext.Text.RemoveMappingTooltip}"
                     SelectBinTooltip="{ReflectionBinding $parent[Window].DataContext.Text.SelectSourceBinTooltip}" />

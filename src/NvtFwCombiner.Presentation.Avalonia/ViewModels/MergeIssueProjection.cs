@@ -87,6 +87,16 @@ internal sealed class MergeIssueProjection : ObservableObject
             occurrence.Locations.Any(location => location.SlotId == slotId)) == true;
     }
 
+    /// <summary>Returns only published mapping/slot identities for the selected issue group.</summary>
+    internal string[] MappingRowIdsFor(string? key)
+    {
+        return key is null || !_rows.TryGetValue(key, out CompositionIssueOccurrence[]? members)
+            ? []
+            : [.. members.SelectMany(static occurrence => occurrence.Locations)
+                .SelectMany(static location => new[] { location.MappingId, location.SlotId })
+                .OfType<string>().Distinct(StringComparer.Ordinal)];
+    }
+
     internal string? SlotKey(string slotId)
     {
         CompositionIssueOccurrence? target = SlotOccurrence(slotId);

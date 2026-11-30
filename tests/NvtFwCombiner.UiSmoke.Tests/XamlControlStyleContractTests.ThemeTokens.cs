@@ -253,7 +253,7 @@ public sealed partial class XamlControlStyleContractTests
                  {
                      ("MainWindow.axaml", 2, 0, 1),
                      ("Views/MergeWorkspace.axaml", 1, 0, 1),
-                     ("Resources/MainWindowWorkflowTemplates.axaml", 8, 5, 0),
+                     ("Resources/MainWindowWorkflowTemplates.axaml", 7, 5, 0),
                      ("Resources/MainWindowSharedTemplates.axaml", 0, 0, 0),
                  })
         {

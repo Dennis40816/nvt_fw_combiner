@@ -2,12 +2,17 @@
     x:Class="NvtFwCombiner.Presentation.Avalonia.Views.GeneralMappingRow"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     x:Name="Root"
     x:DataType="vm:GeneralMappingRowViewModel">
+  <UserControl.Styles>
+    <StyleInclude Source="/Styles/GeneralMappingTableStyles.axaml" />
+  </UserControl.Styles>
   <UserControl.DataTemplates>
     <DataTemplate DataType="{x:Type vm:GeneralMergeMappingViewModel}" x:DataType="vm:GeneralMergeMappingViewModel">
-      <Grid ColumnDefinitions="118,118,108" ColumnSpacing="{DynamicResource NfcSpace8}">
+      <Grid Classes="mergeMappingFields" ColumnDefinitions="118,118,108" AttachedToVisualTree="ColumnGrid_OnAttachedToVisualTree"
+          ColumnSpacing="{DynamicResource NfcSpace8}">
         <TextBox
             AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.SourceStartLabel}"
             Classes="technicalCenteredInput addressInput"
@@ -58,17 +63,16 @@
     </DataTemplate>
   </UserControl.DataTemplates>
   <Border
-      Classes="subtleSurface"
-      Margin="0,0,0,8"
-      Padding="7">
-    <Grid ColumnDefinitions="34,Auto,*,82,40" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace8}" RowSpacing="{DynamicResource NfcSpace8}">
+      x:Name="MappingSurface"
+      Classes="subtleSurface">
+    <Grid x:Name="MappingColumns" Classes="mappingLayout" RowDefinitions="Auto,Auto" ColumnDefinitions="34,Auto,*,82,40">
       <Border Classes="mappingIndex">
         <TextBlock Classes="mappingIndex" Text="{Binding Index}" />
       </Border>
-      <ContentControl Grid.Column="1" Content="{Binding}" />
+      <ContentControl x:Name="MappingFields" Classes="mappingFields" Content="{Binding}" />
       <Border
           Classes="fileDropZone"
-          Grid.Column="2"
+          x:Name="MappingSource"
           MinHeight="32"
           Padding="0"
           DragDrop.AllowDrop="{Binding CanSelectFile}"
@@ -79,10 +83,10 @@
           IsVisible="{Binding UsesFileSource}">
         <Grid>
           <Border Classes="dropZoneOverlay" />
-          <Grid Margin="10,0" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource NfcSpace8}" VerticalAlignment="Center">
-            <TextBlock Classes="technicalValue" Text="{Binding SourceKindIcon}" VerticalAlignment="Center" />
+          <Grid x:Name="MappingSourceContent" ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+            <TextBlock Classes="technicalValue mappingSourceIcon" Text="{Binding SourceKindIcon}" VerticalAlignment="Center" />
             <StackPanel Grid.Column="1" Spacing="{DynamicResource NfcSpace2}">
-              <TextBlock Classes="bodyEmphasisText" IsVisible="{Binding IsGuidanceVisible}" Text="{Binding DisplayName}" TextWrapping="Wrap" />
+              <TextBlock Classes="bodyEmphasisText mappingGuidance" IsVisible="{Binding IsGuidanceVisible}" Text="{Binding DisplayName}" TextWrapping="Wrap" />
               <Button
                   AutomationProperties.HelpText="{Binding DisplayDetail}"
                   AutomationProperties.Name="{Binding DisplayName}"
@@ -90,13 +94,19 @@
                   Command="{ReflectionBinding $parent[Window].DataContext.RevealFileCommand}"
                   CommandParameter="{Binding FilePath}"
                   Content="{Binding DisplayName}"
-                  HorizontalAlignment="Left"
+                  x:Name="MappingReveal"
                   IsVisible="{Binding HasFile}"
                   ToolTip.BetweenShowDelay="-1"
                   ToolTip.Placement="BottomEdgeAlignedLeft"
                   ToolTip.ShowDelay="300"
                   ToolTip.Tip="{Binding DisplayDetail}"
-                  ToolTip.VerticalOffset="8" />
+                  ToolTip.VerticalOffset="8">
+                <Button.ContentTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                  </DataTemplate>
+                </Button.ContentTemplate>
+              </Button>
             </StackPanel>
           </Grid>
         </Grid>
@@ -118,7 +128,7 @@
         </Grid>
       </Border>
       <Button
-          Grid.Column="3"
+          x:Name="MappingBrowse"
           AutomationProperties.Name="{Binding SelectBinTooltip, ElementName=Root}"
           Classes="semanticAction action browseAction"
           Click="BrowseButton_OnClick"
@@ -127,7 +137,7 @@
           IsVisible="{Binding UsesFileSource}"
           ToolTip.Tip="{Binding SelectBinTooltip, ElementName=Root}" />
       <Button
-          Grid.Column="4"
+          x:Name="MappingRemove"
           AutomationProperties.Name="{Binding RemoveMappingTooltip, ElementName=Root}"
           Classes="semanticAction iconButton danger"
           Click="RemoveButton_OnClick"
@@ -136,8 +146,7 @@
       </Button>
       <Border
           Grid.Row="1"
-          Grid.Column="2"
-          Grid.ColumnSpan="2"
+          x:Name="MappingPending"
           Classes="firmwareSlotFact pendingInput"
           IsVisible="{Binding IsFileSelectionPending}"
           Padding="8,6">
@@ -145,8 +154,7 @@
       </Border>
       <Border
           Grid.Row="1"
-          Grid.Column="2"
-          Grid.ColumnSpan="2"
+          x:Name="MappingIssue"
           AutomationProperties.LiveSetting="Assertive"
           Classes="firmwareSlotFact error"
           IsVisible="{Binding HasIssue}"

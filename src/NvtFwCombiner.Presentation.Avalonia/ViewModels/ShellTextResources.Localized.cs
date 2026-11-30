@@ -281,7 +281,6 @@ internal sealed partial class ShellTextResources
             HexEditorSaveConfirmationDetail = Pick("Edits remain in memory until export. Save As writes a new BIN only; it never changes the opened source BIN and does not run firmware validation or postbuild.", "修改只保留在記憶體直到輸出。另存新檔只會寫出新的 BIN，絕不改寫已開啟來源，且不會執行韌體驗證或 postbuild。"),
             HexEditorSaveConfirmationActionLabel = Pick("Choose output", "選擇輸出位置"),
             GeneralMergeMappingDetail = Pick("Copy explicit source BIN ranges into a blank output image. No postbuild command runs.", "將明確 source BIN ranges 複製到 blank output image；不執行 postbuild command。"),
-            GeneralMergeMappingsDetail = Pick("Each row copies one source BIN range to one output target range.", "每列將一個 source BIN range 複製到一個 output target range。"),
             CtrlRamInputFilesDetail = Pick("Use a complete base BIN; short files stop at their end and extra bytes are ignored.", "請使用完整的基底 BIN；較短的檔案讀到結尾為止，超出的 bytes 會忽略。"),
             FirmwareFactNotProvidedLabel = Pick("Not provided", "未提供"),
             FirmwareFactNotProvidedDetail = Pick("The current metadata binding does not provide this field.", "目前的 metadata binding 未提供此欄位。"),

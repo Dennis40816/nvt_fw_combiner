@@ -1,0 +1,100 @@
+<!-- Copyright (c) 2026 Dennis Liu. All rights reserved. -->
+<Styles xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views">
+  <Style Selector="Border#MappingSurface">
+    <Setter Property="Margin" Value="0,0,0,8" />
+    <Setter Property="Padding" Value="7" />
+  </Style>
+  <Style Selector="Grid.mappingLayout">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource NfcSpace8}" />
+    <Setter Property="RowSpacing" Value="{DynamicResource NfcSpace8}" />
+  </Style>
+  <Style Selector="ContentControl.mappingFields">
+    <Setter Property="Grid.Column" Value="1" />
+  </Style>
+  <Style Selector="Border#MappingSource">
+    <Setter Property="Grid.Column" Value="2" />
+  </Style>
+  <Style Selector="Grid#MappingSourceContent">
+    <Setter Property="Margin" Value="10,0" />
+    <Setter Property="ColumnSpacing" Value="{DynamicResource NfcSpace8}" />
+  </Style>
+  <Style Selector="Button#MappingReveal">
+    <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+  <Style Selector="Button#MappingBrowse">
+    <Setter Property="Grid.Column" Value="3" />
+  </Style>
+  <Style Selector="Button#MappingRemove">
+    <Setter Property="Grid.Column" Value="4" />
+  </Style>
+  <Style Selector="Border#MappingPending, Border#MappingIssue">
+    <Setter Property="Grid.Column" Value="2" />
+    <Setter Property="Grid.ColumnSpan" Value="2" />
+  </Style>
+  <Style Selector="views|GeneralMappingRow[IsTableLayout=True] Border#MappingSurface">
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="Padding" Value="4,2" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcSurfaceBrush}" />
+    <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
+  </Style>
+  <Style Selector="views|GeneralMappingRow.issueSelected[IsTableLayout=True] Border#MappingSurface">
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderStrongBrush}" />
+    <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
+  </Style>
+  <Style Selector="views|GeneralMappingRow[IsTableLayout=True] Border.mappingIndex">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Width" Value="20" />
+  </Style>
+  <Style Selector="views|GeneralMappingRow[IsTableLayout=True] Grid.mappingLayout">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource NfcSpace4}" />
+    <Setter Property="RowSpacing" Value="0" />
+  </Style>
+  <Style Selector="views|GeneralMappingRow[IsTableLayout=True] TextBox.addressInput">
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize12}" />
+    <Setter Property="Padding" Value="4,0" />
+    <Setter Property="Height" Value="32" />
+  </Style>
+  <Style Selector="views|GeneralMappingRow[IsTableLayout=True] ContentControl.mappingFields">
+    <Setter Property="Grid.Column" Value="3" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="views|GeneralMappingRow[IsTableLayout=True] Border#MappingSource">
+    <Setter Property="Grid.Column" Value="1" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="views|GeneralMappingRow[IsTableLayout=True] Grid#MappingSourceContent">
+    <Setter Property="Margin" Value="4,0" />
+    <Setter Property="ColumnSpacing" Value="0" />
+  </Style>
+  <Style Selector="views|GeneralMappingRow[IsTableLayout=True] TextBlock.mappingSourceIcon">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="views|GeneralMappingRow[IsTableLayout=True] Button#MappingReveal">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="ClipToBounds" Value="True" />
+    <Setter Property="Height" Value="32" />
+  </Style>
+  <Style Selector="views|GeneralMappingRow[IsTableLayout=True] Button#MappingBrowse">
+    <Setter Property="Grid.Column" Value="2" />
+    <Setter Property="Padding" Value="4,0" />
+    <Setter Property="MinWidth" Value="0" />
+  </Style>
+  <Style Selector="views|GeneralMappingRow[IsTableLayout=True] Button#MappingBrowse, views|GeneralMappingRow[IsTableLayout=True] Button#MappingRemove">
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Height" Value="32" />
+  </Style>
+  <Style Selector="views|GeneralMappingRow[IsTableLayout=True] Button#MappingRemove">
+    <Setter Property="MinWidth" Value="32" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="views|GeneralMappingRow[IsTableLayout=True] Border#MappingPending, views|GeneralMappingRow[IsTableLayout=True] Border#MappingIssue">
+    <Setter Property="Grid.Column" Value="1" />
+    <Setter Property="Grid.ColumnSpan" Value="3" />
+  </Style>
+</Styles>

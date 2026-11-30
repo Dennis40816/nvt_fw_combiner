@@ -23,6 +23,7 @@ public sealed partial class MergeWorkspace : UserControl
         AddHandler(KeyDownEvent, IssueKeyDown);
         AddHandler(GotFocusEvent, (_, _) => SyncIssueTooltips());
         InitializeNarrowLayout();
+        InitializeMappingIssueReveal();
     }
 
     /// <summary>Hides a naming template; only a name with every token resolved is shown.</summary>
