@@ -169,7 +169,7 @@ internal sealed partial class ReportReviewViewModel
         string sourceName,
         string message,
         string issueTitle = "Parse error",
-        string status = "Invalid JSON",
+        string? status = null,
         ShellLanguage language = ShellLanguage.English)
     {
         return new ReportReviewViewModel(
@@ -185,7 +185,7 @@ internal sealed partial class ReportReviewViewModel
             string.Empty,
             "Report could not be loaded",
             sourceName,
-            status,
+            status ?? T(language, "Invalid report file", "無效的報告檔"),
             string.Empty,
             string.Empty,
             0,

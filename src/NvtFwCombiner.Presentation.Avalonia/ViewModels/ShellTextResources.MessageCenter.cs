@@ -43,8 +43,6 @@ internal sealed partial class ShellTextResources
 
     public string HideDebugActivityLabel { get; private init; } = string.Empty;
 
-    public string SessionActivityNotice { get; private init; } = string.Empty;
-
     public string NoActivityLabel { get; private init; } = string.Empty;
 
     public string ExportActivityLabel { get; private init; } = string.Empty;
@@ -119,26 +117,24 @@ internal sealed partial class ShellTextResources
         return diagnostic.Code switch
         {
             SystemDiagnosticCodes.CapabilityCatalogUnavailable => SelectLanguage(
-                "The capability catalog is unavailable, blocking Build; select Refresh under System activity in Message Center.",
-                "功能目錄無法使用而阻擋 Build，請在訊息中心的「系統活動」按「重新整理」。"),
-            SystemDiagnosticCodes.PrebuiltCatalogUnused => SelectLanguage(diagnostic.Message, "未使用預建 Profile 目錄；目前使用 JSON admission。"),
-            SystemDiagnosticCodes.CapabilityCatalogLastKnownGood => SelectLanguage(diagnostic.Message, "Capability 目錄重新載入失敗；目前仍使用最後已知正常版本。"),
-            SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable => SelectLanguage(diagnostic.Message, "外部工具環境無法使用。"),
-            SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood => SelectLanguage(diagnostic.Message, "外部工具重新整理失敗；目前仍使用最後已知正常環境。"),
+                "Build is blocked: the capability catalog is unavailable. Open Message Center > System activity and select Refresh.",
+                "Build 已阻擋：功能目錄無法使用。請開啟「訊息中心 > 系統活動」並按「重新整理」。"),
+            SystemDiagnosticCodes.PrebuiltCatalogUnused => SelectLanguage("The prebuilt profile catalog is not in use; profiles are loaded from JSON. Repair or reinstall the package, then restart the app.", "未使用預建 Profile 目錄；目前從 JSON 載入。請修復或重新安裝套件，再重新啟動應用程式。"),
+            SystemDiagnosticCodes.CapabilityCatalogLastKnownGood => SelectLanguage("Catalog reload failed. The last known good catalog is still in use. Check the catalog source, then select Refresh.", "目錄重新載入失敗。目前仍使用最後已知正常的目錄。請檢查目錄來源，再按「重新整理」。"),
+            SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable => SelectLanguage("External tools are unavailable. Check the tool manifests, then select Refresh.", "外部工具無法使用。請檢查工具 manifest，再按「重新整理」。"),
+            SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood => SelectLanguage("External tool refresh failed. The last known good tools are still in use. Check the tool manifests, then select Refresh.", "外部工具重新整理失敗。目前仍使用最後已知正常的工具。請檢查工具 manifest，再按「重新整理」。"),
             _ => diagnostic.Message,
         };
     }
 
-    public string GetSystemDiagnosticAction(ActionableSystemDiagnostic diagnostic)
+    public static string GetSystemDiagnosticAction(ActionableSystemDiagnostic diagnostic)
     {
         ArgumentNullException.ThrowIfNull(diagnostic);
         return diagnostic.Code switch
         {
-            SystemDiagnosticCodes.CapabilityCatalogUnavailable => string.Empty,
-            SystemDiagnosticCodes.PrebuiltCatalogUnused => SelectLanguage(diagnostic.Action, "請修復或重新安裝套件，然後重新啟動應用程式。"),
-            SystemDiagnosticCodes.CapabilityCatalogLastKnownGood => SelectLanguage(diagnostic.Action, "請檢查目錄來源後重新載入。"),
-            SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable or
-            SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood => SelectLanguage(diagnostic.Action, "請檢查外部工具 manifest 後重新整理。"),
+            SystemDiagnosticCodes.CapabilityCatalogUnavailable or SystemDiagnosticCodes.PrebuiltCatalogUnused or
+            SystemDiagnosticCodes.CapabilityCatalogLastKnownGood or SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable or
+            SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood => string.Empty,
             _ => diagnostic.Action,
         };
     }

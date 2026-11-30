@@ -57,9 +57,8 @@
     <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
         <StackPanel Spacing="3">
-          <TextBlock Classes="sectionTitle" Text="{Binding Text.ReportHistoryTitle}" />
-          <TextBlock Classes="mutedText" Text="{Binding ReportHistorySummary}" />
-          <TextBlock Classes="captionText" Text="{Binding ReportHistoryStorageSummary}" />
+          <TextBlock Classes="sectionTitle" Text="{Binding Text.ReportHistoryTitle}" ToolTip.Tip="{Binding ReportHistoryStorageSummary}" />
+          <TextBlock Classes="supportingText" Text="{Binding RunReportSummary}" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}" VerticalAlignment="Center">
           <Button Classes="semanticAction secondary" Command="{Binding CloseReportHistoryCommand}" Content="{Binding Text.BackToReportLabel}" />

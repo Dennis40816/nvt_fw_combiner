@@ -16,12 +16,15 @@ public sealed partial class RunReportsListTests
 {
     /// <summary>The actual window loader preserves list/current state on cancel, failure and supersession.</summary>
     [AvaloniaTheory]
-    [InlineData("cancel")]
-    [InlineData("invalid")]
-    [InlineData("oversized")]
-    [InlineData("superseded")]
-    [InlineData("success")]
-    public async Task RunReportsHostLoaderKeepsOutcomeAndFocus(string scenario)
+    [InlineData("cancel", false)]
+    [InlineData("invalid", false)]
+    [InlineData("invalid", true)]
+    [InlineData("oversized", false)]
+    [InlineData("superseded", false)]
+    [InlineData("success", false)]
+    [InlineData("picker-failed", false)]
+    [InlineData("picker-failed", true)]
+    public async Task RunReportsHostLoaderKeepsOutcomeAndFocus(string scenario, bool chinese)
     {
         using var workspace = TempWorkspace.Create("run-report-import");
         PresentationHostServices services = await CreateServicesAsync(workspace);
@@ -31,6 +34,7 @@ public sealed partial class RunReportsListTests
         try
         {
             await AwaitHistoryReadyAsync(window);
+            shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
             shell.MessageCenter.OpenRunReportsCommand.Execute(null);
             Render();
             Button load = window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "LoadRunReportButton");
@@ -65,6 +69,10 @@ public sealed partial class RunReportsListTests
                 FilePickerOpenOptions options = Assert.IsType<FilePickerOpenOptions>(Assert.Single(args!));
                 Assert.False(options.AllowMultiple);
                 Assert.Contains("*.json", options.FileTypeFilter!.Single().Patterns!);
+                if (scenario == "picker-failed")
+                {
+                    throw new IOException("picker unavailable");
+                }
                 IReadOnlyList<IStorageFile> selected = scenario == "cancel" ? [] : [file];
                 return Task.FromResult(selected);
             };
@@ -77,6 +85,12 @@ public sealed partial class RunReportsListTests
             }
             await loading;
             Render();
+            if (scenario is "invalid" or "oversized" or "picker-failed")
+            {
+                Assert.Equal("Report", shell.Reports.ShellToastTitle);
+                Assert.StartsWith(chinese ? "無法載入報告：" : "Report could not be loaded: ",
+                    shell.Reports.ReportToastText, StringComparison.Ordinal);
+            }
             if (scenario == "success")
             {
                 Assert.Equal(json, shell.Reports.LoadedReportJson);

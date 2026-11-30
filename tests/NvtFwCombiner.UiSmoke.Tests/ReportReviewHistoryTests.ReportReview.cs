@@ -28,7 +28,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.Equal(json, viewModel.Reports.LoadedReportJson);
         Assert.True(viewModel.Reports.HasReportHistory);
         Assert.Equal(1, viewModel.Reports.ReportHistoryCount);
-        Assert.Equal("1 report in history", viewModel.Reports.ReportHistorySummary);
+        Assert.Equal("1 report(s)", viewModel.Reports.RunReportSummary);
         Assert.True(viewModel.Reports.CanOpenReportHistory);
         Assert.True(viewModel.Reports.ShowReportHistoryCommand.CanExecute(null));
         Assert.True(viewModel.Reports.ClearReportHistoryCommand.CanExecute(null));
@@ -137,7 +137,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.Equal("Report could not be loaded", historyEntry.Title);
         Assert.Equal("No output hash", historyEntry.OutputHash);
         Assert.True(viewModel.Reports.HasReportToast);
-        Assert.Equal("An error report was created; open it for details." + Environment.NewLine + "Startup report", viewModel.Reports.ReportToastText);
+        Assert.Equal("An error report was created. Open it in Run reports." + Environment.NewLine + "Startup report", viewModel.Reports.ReportToastText);
         Assert.True(viewModel.Reports.LoadedReport.HasPrimaryIssue);
         Assert.Equal("Report load failed", viewModel.Reports.LoadedReport.OutcomeTitle);
         Assert.Equal("Start with this issue", viewModel.Reports.LoadedReport.NextStepTitle);

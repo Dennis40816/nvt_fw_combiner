@@ -32,8 +32,8 @@ public sealed class TypedDiagnosticCauseMessageTests
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
 
         Assert.Equal(chinese
-            ? "偵測到系統問題，請在「系統活動」按「重新整理」確認目前狀態。"
-            : "A system issue was detected; select Refresh in System activity to check the current status.",
+            ? "發現系統問題。請按「重新整理」再次檢查。"
+            : "A system issue was found. Select Refresh to check it again.",
             text.GetSystemActivityTitle(activity));
         Assert.Equal("opaque-diagnostic-code · original-context", text.GetSystemActivityDetail(activity));
         Assert.Equal(SystemActivitySeverity.Warning, activity.Severity);
@@ -48,8 +48,8 @@ public sealed class TypedDiagnosticCauseMessageTests
 
     /// <summary>Missing typed diagnostics and non-activation entries retain their existing bilingual titles.</summary>
     [Theory]
-    [InlineData(false, SystemActivityCodes.DiagnosticActivated, false, "System issue detected")]
-    [InlineData(true, SystemActivityCodes.DiagnosticActivated, false, "偵測到系統問題")]
+    [InlineData(false, SystemActivityCodes.DiagnosticActivated, false, "System issue found")]
+    [InlineData(true, SystemActivityCodes.DiagnosticActivated, false, "發現系統問題")]
     [InlineData(false, SystemActivityCodes.DiagnosticResolved, true, "System issue resolved")]
     [InlineData(true, SystemActivityCodes.DiagnosticResolved, true, "系統問題已解除")]
     public void UnboundActivityKeepsExistingTitle(bool chinese, string code, bool hasDiagnostic, string expected)

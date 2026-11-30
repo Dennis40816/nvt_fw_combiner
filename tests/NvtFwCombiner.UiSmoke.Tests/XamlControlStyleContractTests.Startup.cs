@@ -526,10 +526,10 @@ public sealed partial class XamlControlStyleContractTests
         string shell = ReadPresentationFile("MainWindow.axaml");
 
         Assert.Equal("Load Report", english.LoadJsonLabel);
-        Assert.Equal("Load a report", english.LoadJsonTooltip);
+        Assert.Equal("Load a saved report file (JSON)", english.LoadJsonTooltip);
         Assert.Equal("載入報告", traditionalChinese.LoadJsonLabel);
-        Assert.Equal("載入報告", traditionalChinese.LoadJsonTooltip);
-        Assert.Equal("Load Report", english.LoadRunReportLabel);
+        Assert.Equal("載入已儲存的報告檔（JSON）", traditionalChinese.LoadJsonTooltip);
+        Assert.Equal("Load report", english.LoadRunReportLabel);
         Assert.Equal("載入報告", traditionalChinese.LoadRunReportLabel);
         Assert.DoesNotContain(XDocument.Parse(shell).Descendants(), element =>
             element.Name.LocalName == "Button" &&

@@ -158,10 +158,10 @@ public sealed partial class RunReportsListTests
             RunReportsTable table = window.GetVisualDescendants().OfType<RunReportsTable>().Single();
             ScrollViewer scroll = table.FindControl<ScrollViewer>("ReportListScroll")!;
             Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
-            TextBlock footer = window.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == shell.Text.RunReportsSelectHint);
-            Point footerEnd = footer.TranslatePoint(new Point(footer.Bounds.Width, footer.Bounds.Height), window)!.Value;
-            Assert.InRange(footerEnd.X, 0, 980);
-            Assert.InRange(footerEnd.Y, 0, 640);
+            Assert.Equal(shell.Text.RunReportsSelectHint, ToolTip.GetTip(table));
+            Point tableEnd = table.TranslatePoint(new Point(table.Bounds.Width, table.Bounds.Height), window)!.Value;
+            Assert.InRange(tableEnd.X, 0, 980);
+            Assert.InRange(tableEnd.Y, 0, 640);
             scroll.Offset = new Vector(0, 148);
             Render();
             ReportHistoryEntryViewModel entry = shell.Reports.RunReportEntries[3];

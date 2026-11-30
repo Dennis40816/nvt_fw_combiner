@@ -18,7 +18,7 @@ internal static class FirmwareSelectionText
     internal static string FormatFirmwareSelectionNotRetainedToast(this ShellTextResources text, string fileName)
     {
         return text.SelectLanguage(
-            "The previous BIN selection was not kept for this IC; select a compatible BIN.",
-            "切換至此 IC 後未保留先前的 BIN 選擇，請選擇相容的 BIN。") + Environment.NewLine + fileName;
+            "The previous BIN was not kept for this IC. Select a compatible BIN.",
+            "此 IC 未保留先前的 BIN。請選擇相容的 BIN。") + Environment.NewLine + fileName;
     }
 }

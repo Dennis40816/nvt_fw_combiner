@@ -20,10 +20,10 @@ public sealed class DiagnosticsExportFailureGuidanceTests
 {
     /// <summary>Localized export failure guidance stays fully visible at the minimum window size.</summary>
     [AvaloniaTheory]
-    [InlineData(false, "System activity export failed; select Export to try another local location.", false)]
-    [InlineData(true, "系統活動匯出失敗，請按「匯出」改選其他本機位置。", false)]
-    [InlineData(false, "System activity export failed; select Export to try another local location.", true)]
-    [InlineData(true, "系統活動匯出失敗，請按「匯出」改選其他本機位置。", true)]
+    [InlineData(false, "Export failed. Select Export and choose another local folder.", false)]
+    [InlineData(true, "匯出失敗。請按「匯出」並選擇其他本機資料夾。", false)]
+    [InlineData(false, "Export failed. Select Export and choose another local folder.", true)]
+    [InlineData(true, "匯出失敗。請按「匯出」並選擇其他本機資料夾。", true)]
     public async Task ExportFailureStatusProvidesVisibleGuidanceAtMinimumWindowSize(
         bool traditionalChinese,
         string expectedStatus,
@@ -95,7 +95,9 @@ public sealed class DiagnosticsExportFailureGuidanceTests
             TextBlock status = Assert.Single(activity.GetVisualDescendants().OfType<TextBlock>(),
                 block => block.Text == expectedStatus && block.Classes.Contains("exportFailureStatus"));
             TextBlock notice = Assert.Single(activity.GetVisualDescendants().OfType<TextBlock>(),
-                block => block.Text == text.SessionActivityNotice);
+                block => block.Text == text.SystemActivityTitle);
+            Assert.Equal(text.SystemActivitySubtitle, ToolTip.GetTip(notice));
+            ScrollViewer timeline = modal.FindControl<ScrollViewer>("SystemActivityTimelineViewport")!;
             Button refresh = Assert.Single(activity.GetVisualDescendants().OfType<Button>(),
                 button => ReferenceEquals(button.Command, viewModel.RefreshCommand));
             Assert.InRange(status.TextLayout.WidthIncludingTrailingWhitespace, 1, status.Bounds.Width + 0.5);
@@ -104,18 +106,13 @@ public sealed class DiagnosticsExportFailureGuidanceTests
 
             var statusBounds = new Rect(
                 Assert.IsType<Point>(status.TranslatePoint(default, activity)), status.Bounds.Size);
-            foreach (Control neighbor in new Control[] { notice, refresh })
+            foreach (Control neighbor in new Control[] { timeline, refresh })
             {
                 var neighborBounds = new Rect(
                     Assert.IsType<Point>(neighbor.TranslatePoint(default, activity)), neighbor.Bounds.Size);
                 Assert.False(statusBounds.Intersects(neighborBounds),
                     $"{expectedStatus}: status {statusBounds} intersects {neighbor.GetType().Name} {neighborBounds}.");
             }
-            var noticeTextBounds = new Rect(
-                Assert.IsType<Point>(notice.TranslatePoint(default, activity)),
-                new Size(notice.TextLayout.WidthIncludingTrailingWhitespace, notice.TextLayout.Height));
-            Assert.False(statusBounds.Intersects(noticeTextBounds),
-                $"{expectedStatus}: status {statusBounds} intersects notice text {noticeTextBounds}.");
             foreach (Control container in status.GetVisualAncestors().OfType<Control>())
             {
                 var bounds = new Rect(

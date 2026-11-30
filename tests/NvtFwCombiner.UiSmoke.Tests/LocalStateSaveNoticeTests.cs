@@ -47,6 +47,7 @@ public sealed class LocalStateSaveNoticeTests
             await AwaitHistoryReadyAsync(window);
             var shell = (MainWindowViewModel)window.DataContext!;
             LocalStateSaveNoticeViewModel notice = Notice(window);
+            ((MainWindowViewModel)window.DataContext!).MessageCenter.ToggleDebugActivityCommand.Execute(null);
             if (chinese)
             {
                 shell.SelectedLanguage = "Traditional Chinese";
@@ -76,8 +77,8 @@ public sealed class LocalStateSaveNoticeTests
             Assert.Equal(chinese ? "最近的工作未儲存" : "Recent work not saved", notice.Title);
             Assert.Equal(
                 chinese
-                    ? "無法儲存最近的工作狀態：存取遭拒。目前的工作不受影響。 診斷資訊：偏好設定: synthetic access denied"
-                    : "Couldn't save your recent work state: access denied. Your current work isn't affected. Diagnostic: Preferences: synthetic access denied",
+                    ? "無法儲存：存取遭拒。目前的工作不受影響。 診斷資訊：偏好設定: synthetic access denied"
+                    : "Could not save: access denied. Your current work is not affected. Diagnostic: Preferences: synthetic access denied",
                 notice.Detail);
             Assert.Equal(
                 (chinese ? "偏好設定" : "Preferences") + ": synthetic access denied",
@@ -138,6 +139,7 @@ public sealed class LocalStateSaveNoticeTests
             await AwaitHistoryReadyAsync(window);
             var shell = (MainWindowViewModel)window.DataContext!;
             LocalStateSaveNoticeViewModel notice = Notice(window);
+            ((MainWindowViewModel)window.DataContext!).MessageCenter.ToggleDebugActivityCommand.Execute(null);
             Border host = window.FindControl<Border>(NoticeHostName)!;
 
             files.Fail(files.HistoryPath, static () => new IOException("synthetic disk full", unchecked((int)0x80070070)));
@@ -145,16 +147,16 @@ public sealed class LocalStateSaveNoticeTests
             await WaitUntilAsync(() => notice.IsVisible);
             ShellTextResources english = shell.Text;
             Assert.Equal(Detail(english, english.LocalStateSaveStorageFullReason,
-                "Report history: synthetic disk full"), notice.Detail);
-            Assert.Equal("Report history: synthetic disk full", notice.DetailToolTip);
+                "Run reports: synthetic disk full"), notice.Detail);
+            Assert.Equal("Run reports: synthetic disk full", notice.DetailToolTip);
 
             // A language change while the notice is shown relocalizes it through the window's Text relay.
             shell.SelectedLanguage = "Traditional Chinese";
             await WaitUntilAsync(() => notice.Title == "最近的工作未儲存");
             ShellTextResources text = shell.Text;
-            Assert.Equal("無法儲存最近的工作狀態：磁碟空間不足。目前的工作不受影響。 診斷資訊：報告記錄: synthetic disk full",
+            Assert.Equal("無法儲存：磁碟空間不足。目前的工作不受影響。 診斷資訊：執行報告: synthetic disk full",
                 notice.Detail);
-            Assert.Equal("報告記錄: synthetic disk full", notice.DetailToolTip);
+            Assert.Equal("執行報告: synthetic disk full", notice.DetailToolTip);
             Assert.Equal(notice.AccessibleStatus, AutomationProperties.GetName(host));
             Assert.Equal("重試", AutomationProperties.GetName(window.FindControl<Button>(RetryButtonName)!));
 
@@ -163,7 +165,7 @@ public sealed class LocalStateSaveNoticeTests
             await WaitUntilAsync(() => notice.DetailToolTip.Contains(text.LocalStatePreferencesLabel, StringComparison.Ordinal));
             Assert.Equal(Detail(text, text.LocalStateSaveFileInUseReason, notice.DetailToolTip), notice.Detail);
             Assert.Equal(
-                $"報告記錄: synthetic disk full{Environment.NewLine}偏好設定: synthetic in use",
+                $"執行報告: synthetic disk full{Environment.NewLine}偏好設定: synthetic in use",
                 notice.DetailToolTip);
 
             files.Fail(files.HistoryPath, null);
@@ -204,6 +206,7 @@ public sealed class LocalStateSaveNoticeTests
             await AwaitHistoryReadyAsync(window);
             var shell = (MainWindowViewModel)window.DataContext!;
             LocalStateSaveNoticeViewModel notice = Notice(window);
+            ((MainWindowViewModel)window.DataContext!).MessageCenter.ToggleDebugActivityCommand.Execute(null);
             Border host = window.FindControl<Border>(NoticeHostName)!;
             files.Fail(files.PreferencesPath, static () => new UnauthorizedAccessException("synthetic access denied"));
             shell.ExpandInputDetailsByDefault = !shell.ExpandInputDetailsByDefault;
@@ -273,6 +276,7 @@ public sealed class LocalStateSaveNoticeTests
             await AwaitHistoryReadyAsync(window);
             var shell = (MainWindowViewModel)window.DataContext!;
             LocalStateSaveNoticeViewModel notice = Notice(window);
+            ((MainWindowViewModel)window.DataContext!).MessageCenter.ToggleDebugActivityCommand.Execute(null);
             Border host = window.FindControl<Border>(NoticeHostName)!;
             files.Fail(files.PreferencesPath, static () => new UnauthorizedAccessException("synthetic access denied"));
             shell.ExpandInputDetailsByDefault = !shell.ExpandInputDetailsByDefault;
@@ -395,6 +399,7 @@ public sealed class LocalStateSaveNoticeTests
             files.Fail(files.PreferencesPath, static () => new UnauthorizedAccessException("synthetic access denied"));
             shell.IsReducedMotionEnabled = !shell.IsReducedMotionEnabled;
             LocalStateSaveNoticeViewModel notice = Notice(window);
+            ((MainWindowViewModel)window.DataContext!).MessageCenter.ToggleDebugActivityCommand.Execute(null);
             await WaitUntilAsync(() => notice.IsVisible);
             Render(window);
 
@@ -554,6 +559,7 @@ public sealed class LocalStateSaveNoticeTests
 
             // Layout only: present the longest detail sentence, the report-history size failure, directly.
             LocalStateSaveNoticeViewModel notice = Notice(window);
+            ((MainWindowViewModel)window.DataContext!).MessageCenter.ToggleDebugActivityCommand.Execute(null);
             notice.ObserveSave(LocalStateSaveTarget.ReportHistory, new ReportHistoryPersistenceException(
                 ReportHistoryPersistenceFailure.EntryTooLargeToPersist, "synthetic too large"));
             Render(window);
@@ -805,14 +811,14 @@ public sealed class LocalStateSaveNoticeTests
             "io" => new IOException("generic"),
             _ => new InvalidOperationException("other"),
         };
-        var notice = new LocalStateSaveNoticeViewModel(() => ShellTextResources.For(ShellLanguage.English));
+        var notice = new LocalStateSaveNoticeViewModel(() => ShellTextResources.For(ShellLanguage.English), DebugMessageCenter());
 
         notice.ObserveSave(LocalStateSaveTarget.ReportHistory, failure);
 
         Assert.Equal(
-            $"Couldn't save your recent work state: {reason}. Your current work isn't affected. Diagnostic: Report history: {failure.Message}",
+            $"Could not save: {reason}. Your current work is not affected. Diagnostic: Run reports: {failure.Message}",
             notice.Detail);
-        Assert.Equal($"Report history: {failure.Message}", notice.DetailToolTip);
+        Assert.Equal($"Run reports: {failure.Message}", notice.DetailToolTip);
     }
 
     /// <summary>A redirected local-state directory has an actionable reason and cannot be retried in this process.</summary>
@@ -823,7 +829,7 @@ public sealed class LocalStateSaveNoticeTests
     {
         ShellTextResources text = ShellTextResources.For(chinese
             ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
-        var notice = new LocalStateSaveNoticeViewModel(() => text);
+        var notice = new LocalStateSaveNoticeViewModel(() => text, DebugMessageCenter());
         int retries = 0;
         notice.Attach(LocalStateSaveTarget.Preferences, () => { retries++; return true; });
         var failure = new IOException("Could not anchor local file directory (NTSTATUS 0xC000050B).",
@@ -849,7 +855,7 @@ public sealed class LocalStateSaveNoticeTests
     [Fact]
     public void RetrySkipsRedirectedTargetButRequeuesRecoverableTarget()
     {
-        var notice = new LocalStateSaveNoticeViewModel(() => ShellTextResources.For(ShellLanguage.English));
+        var notice = new LocalStateSaveNoticeViewModel(() => ShellTextResources.For(ShellLanguage.English), DebugMessageCenter());
         List<LocalStateSaveTarget> retries = [];
         notice.Attach(LocalStateSaveTarget.Preferences, () => { retries.Add(LocalStateSaveTarget.Preferences); return true; });
         notice.Attach(LocalStateSaveTarget.ReportHistory,
@@ -883,6 +889,7 @@ public sealed class LocalStateSaveNoticeTests
             var shell = (MainWindowViewModel)window.DataContext!;
             shell.ExpandInputDetailsByDefault = !shell.ExpandInputDetailsByDefault;
             LocalStateSaveNoticeViewModel notice = Notice(window);
+            ((MainWindowViewModel)window.DataContext!).MessageCenter.ToggleDebugActivityCommand.Execute(null);
             await WaitUntilAsync(() => notice.IsVisible);
             window.UpdateLayout();
 
@@ -906,7 +913,7 @@ public sealed class LocalStateSaveNoticeTests
     public void NoticeRelocalizesAndIgnoresUnrelatedSuccess()
     {
         ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
-        var notice = new LocalStateSaveNoticeViewModel(() => text);
+        var notice = new LocalStateSaveNoticeViewModel(() => text, DebugMessageCenter());
         List<string?> changed = [];
         notice.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
@@ -921,7 +928,7 @@ public sealed class LocalStateSaveNoticeTests
         Assert.Contains(nameof(LocalStateSaveNoticeViewModel.RetryLabel), changed);
         Assert.Equal("重試", notice.RetryLabel);
         Assert.Equal("最近的工作未儲存", notice.Title);
-        Assert.Equal("無法儲存最近的工作狀態：存取遭拒。目前的工作不受影響。 診斷資訊：偏好設定: denied",
+        Assert.Equal("無法儲存：存取遭拒。目前的工作不受影響。 診斷資訊：偏好設定: denied",
             notice.Detail);
         Assert.Equal("偏好設定: denied", notice.DetailToolTip);
         notice.ObserveSave(LocalStateSaveTarget.ReportHistory, null);
@@ -932,7 +939,7 @@ public sealed class LocalStateSaveNoticeTests
     [Fact]
     public void RetryReachesFailedOwnersUntilDetached()
     {
-        var notice = new LocalStateSaveNoticeViewModel(() => ShellTextResources.For(ShellLanguage.English));
+        var notice = new LocalStateSaveNoticeViewModel(() => ShellTextResources.For(ShellLanguage.English), DebugMessageCenter());
         List<LocalStateSaveTarget> retried = [];
         notice.Attach(LocalStateSaveTarget.ReportHistory, () =>
         {
@@ -1046,6 +1053,13 @@ public sealed class LocalStateSaveNoticeTests
         FieldInfo field = typeof(MainWindow).GetField("_shellPreferencePersistence",
             BindingFlags.NonPublic | BindingFlags.Instance)!;
         return (LatestSnapshotPersistenceCoordinator<ShellPreferenceSnapshot>)field.GetValue(window)!;
+    }
+
+    private static MessageCenterViewModel DebugMessageCenter()
+    {
+        MessageCenterViewModel center = PresentationTestHost.CreateViewModel().MessageCenter;
+        center.ToggleDebugActivityCommand.Execute(null);
+        return center;
     }
 
     private static string Detail(ShellTextResources text, string reason, string diagnostic)

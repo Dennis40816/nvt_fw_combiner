@@ -347,7 +347,7 @@ internal sealed partial class ShellTextResources
         Add("Standard", standardMerge);
         Add("AB", abMerge);
         Add("CtrlRAM", ctrlRamReplace);
-        Add("Customized", generalReplace);
+        Add(SelectLanguage("Customized", "自訂"), generalReplace);
         return workflows.Count == 0
             ? SelectLanguage("No executable workflow", "目前沒有可執行流程")
             : string.Join(" · ", workflows);
@@ -372,7 +372,7 @@ internal sealed partial class ShellTextResources
         List<string> open = [];
         List<string> unavailable = [];
         Add("CtrlRAM", ctrlRam);
-        Add("Customized", general);
+        Add(SelectLanguage("Customized", "自訂"), general);
 
         List<string> summaries = [];
         if (verified.Count > 0)
@@ -457,8 +457,8 @@ internal sealed partial class ShellTextResources
                 "Ready: Build will compile explicit mappings and run postbuild when TP ranges are touched.",
                 "已就緒：Build 會編譯明確對應；寫入 TP 範圍時會執行 postbuild。"),
             ExperienceIds.GeneralReplace => SelectLanguage(
-                "General Replace is not ready; check the base BIN, mappings, and Build status.",
-                "General Replace 尚未就緒，請檢查基底 BIN、對應及 Build 狀態。"),
+                "Customized Replace is not ready; check the base BIN, mappings, and Build status.",
+                "自訂取代尚未就緒，請檢查基底 BIN、對應及 Build 狀態。"),
             _ => SelectLanguage("Build blocked: select a Replace mode.", "無法 Build：請選擇 Replace 模式。"),
         };
     }
@@ -607,23 +607,13 @@ internal sealed partial class ShellTextResources
                 $"{ic}：Standard Merge 尚未可用。"),
             ExperienceIds.GeneralMerge when generalMappingFileCount > 0 => SelectLanguage(
                 $"{ic}: Customized Merge maps {generalMappingFileCount} source BIN file(s) into a blank output.",
-                $"{ic}：Customized Merge 會將 {generalMappingFileCount} 筆來源 BIN 檔案對應寫入空白輸出映像。"),
+                $"{ic}：自訂 Merge 會將 {generalMappingFileCount} 筆來源 BIN 檔案對應寫入空白輸出映像。"),
             ExperienceIds.GeneralMerge => SelectLanguage(
                 $"{ic}: add at least one source BIN mapping.",
                 $"{ic}：至少新增一筆來源 BIN 檔案對應。"),
             _ => SelectLanguage(
                 "AB Code Merge is reserved for a later workflow.",
                 "AB Code Merge 保留給後續流程。"),
-        };
-    }
-
-    public string GetReportHistorySummary(int count)
-    {
-        return count switch
-        {
-            <= 0 => SelectLanguage("No reports in history", "目前沒有 report history"),
-            1 => SelectLanguage("1 report in history", "history 中有 1 份 report"),
-            _ => SelectLanguage($"{count} reports in history", $"history 中有 {count} 份 report"),
         };
     }
 
@@ -635,8 +625,8 @@ internal sealed partial class ShellTextResources
     public string GetReportHistoryStorageWarning(string total, string limit)
     {
         return SelectLanguage(
-            $"History uses {total}, above the {limit} limit. Clear history to keep local UI state small.",
-            $"History 使用 {total}，已超過 {limit} 限制。清除 history 可維持本機 UI 狀態精簡。");
+            $"Run reports use {total}, above the {limit} limit. Select Clear all to free space.",
+            $"執行報告使用 {total}，已超過 {limit} 限制。請按「清除全部」釋放空間。");
     }
 
     public string GetReportActionLabel(bool hasLoadedReport)
@@ -653,6 +643,11 @@ internal sealed partial class ShellTextResources
             : SelectLanguage("Build creates one", "Build 後產生");
     }
 
+    public string FormatReportLoadFailedToast(string reason)
+    {
+        return SelectLanguage($"Report could not be loaded: {reason}", $"無法載入報告：{reason}");
+    }
+
     public string FormatReportLoadedToast(string sourceName)
     {
         return SelectLanguage($"Report loaded: {sourceName}", $"Report loaded：{sourceName}");
@@ -661,8 +656,8 @@ internal sealed partial class ShellTextResources
     public string FormatReportIssueToast(string sourceName)
     {
         return SelectLanguage(
-            "An error report was created; open it for details.",
-            "已建立錯誤報告，請開啟查看詳細內容。") + Environment.NewLine + sourceName;
+            "An error report was created. Open it in Run reports.",
+            "已建立錯誤報告。請在「執行報告」中開啟。") + Environment.NewLine + sourceName;
     }
 
     public string FormatReportSavedToast(string destinationName, bool bestEffortProviderWrite = false)
@@ -676,14 +671,14 @@ internal sealed partial class ShellTextResources
 
     public string FormatReportGeneratedToast(string action)
     {
-        return SelectLanguage($"{action} report generated", $"{action} report 已產生");
+        return SelectLanguage($"{action} report ready in Run reports", $"{action} 報告已備妥，請到「執行報告」查看");
     }
 
     public string FormatReportSaveFailedToast(string reason)
     {
         return SelectLanguage(
-            "Report save failed and the file may be incomplete; save it again.",
-            "報告儲存失敗且檔案可能不完整，請重新儲存。") + Environment.NewLine + reason;
+            "Report save failed. The file may be incomplete. Save it again.",
+            "報告儲存失敗。檔案可能不完整。請重新儲存。") + Environment.NewLine + reason;
     }
 
     public string FormatVerifiedFirmwareContextToast(string selectionLabel, byte chipNumber)

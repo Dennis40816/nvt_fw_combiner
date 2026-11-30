@@ -181,7 +181,7 @@ public sealed partial class RunReportsListTests
         Assert.Equal(previousToast, reports.ReportToastText);
         Assert.Equal(json, reports.LoadedReportJson);
         await modal.SaveReportAsync(CreateSaveProvider("open", reports));
-        Assert.StartsWith("報告儲存失敗且檔案可能不完整，請重新儲存。" + Environment.NewLine, reports.ReportToastText, StringComparison.Ordinal);
+        Assert.StartsWith("報告儲存失敗。檔案可能不完整。請重新儲存。" + Environment.NewLine, reports.ReportToastText, StringComparison.Ordinal);
     }
 
     [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The simulated picker transfers file ownership to the actual save operation under test.")]

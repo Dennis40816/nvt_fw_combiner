@@ -71,6 +71,10 @@ internal sealed partial class ShellTextResources
 
     public string LocalStateSaveRedirectedReason { get; private init; } = string.Empty;
 
+    public string LocalStateSaveRedirectedHelp => SelectLanguage(
+        "(usually when NFC is launched from another packaged app)",
+        "（通常是從其他已封裝的 app 啟動 NFC）");
+
     public string LocalStateSaveDiagnosticFormat { get; private init; } = string.Empty;
 
     public string LocalStateSaveRetryUnavailableReason { get; private init; } = string.Empty;

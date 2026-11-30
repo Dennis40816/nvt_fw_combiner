@@ -94,9 +94,9 @@ public sealed class ReportImportOutcomeTests
     [Theory]
     [InlineData("info", "Succeeded")]
     [InlineData("warning", "Succeeded with 1 warning(s)")]
-    [InlineData("error", "1 issue(s)")]
-    [InlineData("fatal", "1 issue(s)")]
-    [InlineData(null, "1 issue(s)")]
+    [InlineData("error", "1 blocking issue(s)")]
+    [InlineData("fatal", "1 blocking issue(s)")]
+    [InlineData(null, "1 blocking issue(s)")]
     public void SerializedReportsKeepIssueOutcomes(string? severity, string expected)
     {
         string json = ReportInputFeedbackTests.Json(ReportInputFeedbackTests.Report(

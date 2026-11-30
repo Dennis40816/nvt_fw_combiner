@@ -23,7 +23,6 @@ internal sealed partial class ReportPresentationViewModel
 
     public int ReportHistoryCount => ReportHistoryEntries.Count;
 
-    public string ReportHistorySummary => Text.GetReportHistorySummary(ReportHistoryCount);
     public string RunReportSummary => Text.GetRunReportCount(ReportHistoryCount);
 
     /// <summary>Total in-memory persisted history payload size.</summary>
@@ -134,7 +133,7 @@ internal sealed partial class ReportPresentationViewModel
             var entry = new ReportHistoryEntryViewModel(
                 sequence + 1,
                 normalizedSnapshot,
-                materializedReport?.ReportJsonUtf8ByteCount);
+                materializedReport?.ReportJsonUtf8ByteCount, language);
             if (entries.Count > 0 && ExceedsReportHistoryStorageBudget(retainedBytes, entry.StoredByteCount))
             {
                 continue;
@@ -378,7 +377,7 @@ internal sealed partial class ReportPresentationViewModel
         return new ReportHistoryEntryViewModel(
             _reportHistorySequence + 1,
             CreateReportHistorySnapshot(report, reportJson),
-            report.ReportJsonUtf8ByteCount);
+            report.ReportJsonUtf8ByteCount, Text.Language);
     }
 
     /// <summary>
@@ -413,7 +412,6 @@ internal sealed partial class ReportPresentationViewModel
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasReportHistory)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(IsReportHistoryEmpty)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReportHistoryCount)));
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReportHistorySummary)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReportHistoryTotalBytes)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReportHistoryStorageSummary)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasReportHistoryStorageWarning)));
@@ -451,6 +449,13 @@ internal sealed partial class ReportPresentationViewModel
             long generation = Volatile.Read(ref _reportProjectionGeneration);
             if (string.IsNullOrWhiteSpace(reportJson))
             {
+                for (int index = 0; index < historyEntries.Length; index++)
+                {
+                    ReportHistoryEntryViewModel entry = historyEntries[index];
+                    ReportHistoryEntries[index] = new ReportHistoryEntryViewModel(
+                        entry.Sequence, entry.ToSnapshot(), reportJsonUtf8ByteCount: null, language);
+                }
+                NotifyReportHistoryChanged();
                 return;
             }
 
@@ -563,7 +568,7 @@ internal sealed partial class ReportPresentationViewModel
             ReportHistoryEntries[index] = new ReportHistoryEntryViewModel(
                 entry.Sequence,
                 CreateReportHistorySnapshot(report, entry.ReportJson),
-                report.ReportJsonUtf8ByteCount);
+                report.ReportJsonUtf8ByteCount, Text.Language);
         }
 
         NotifyReportChanged();
