@@ -160,5 +160,10 @@ public sealed class CliSystemDiagnosticsTests
     private sealed class StubClock : ISystemClock
     {
         public DateTimeOffset UtcNow => DateTimeOffset.UnixEpoch;
+
+        public DateTimeOffset ToLocalTime(DateTimeOffset instant)
+        {
+            return instant.ToUniversalTime();
+        }
     }
 }

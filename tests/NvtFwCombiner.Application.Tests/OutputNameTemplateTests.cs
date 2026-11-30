@@ -114,9 +114,9 @@ public sealed class OutputNameTemplateTests
         _ = Assert.Throws<ArgumentException>(() => OutputNameTokenValue.ForIc(icId));
     }
 
-    /// <summary>The typed date uses the supplied instant in UTC even across a local date boundary.</summary>
+    /// <summary>The typed date preserves the supplied local calendar across a UTC date boundary.</summary>
     [Fact]
-    public void DateTokenUsesUtcAcrossALocalDateBoundary()
+    public void DateTokenUsesSuppliedLocalCalendar()
     {
         string name = CompiledOutputNameResolver.ResolveTemplate(
             "{ic}_{date}.bin",
@@ -125,7 +125,7 @@ public sealed class OutputNameTemplateTests
                 OutputNameTokenValue.ForDate(new DateTimeOffset(2026, 7, 29, 1, 0, 0, TimeSpan.FromHours(8))),
             ]);
 
-        Assert.Equal("NT51929_20260728.bin", name);
+        Assert.Equal("NT51929_20260729.bin", name);
     }
 
     /// <summary>The shared expander fills repeated tokens and keeps literal text between them.</summary>

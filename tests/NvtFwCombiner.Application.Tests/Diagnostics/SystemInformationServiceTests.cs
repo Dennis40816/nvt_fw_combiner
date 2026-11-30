@@ -7,7 +7,7 @@ using NvtFwCombiner.Application.Ports;
 namespace NvtFwCombiner.Application.Tests.Diagnostics;
 
 /// <summary>Protects the current-session diagnostic lifecycle from report/history coupling.</summary>
-public sealed class SystemInformationServiceTests
+public sealed partial class SystemInformationServiceTests
 {
     /// <summary>Each diagnostic producer carries its original immutable cause and typed remedy into activity history.</summary>
     [Theory]
@@ -551,12 +551,5 @@ public sealed class SystemInformationServiceTests
             ReloadEntered.SetResult();
             ReleaseReload.Task.Wait(cancellationToken);
         }
-    }
-
-    private sealed class StubClock : ISystemClock
-    {
-        private long _ticks;
-
-        public DateTimeOffset UtcNow => DateTimeOffset.UnixEpoch.AddSeconds(_ticks++);
     }
 }

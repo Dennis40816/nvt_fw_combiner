@@ -75,7 +75,7 @@ public sealed partial class IcRuleRouteComparisonTests
         return existing is null
             ? new IcRuleRouteComparisonResult("BLOCKED", false, "existing General compiler rejected the shared typed mapping")
             : CompareCompiled(existing, rule, IcRuleCompiler.Compile(catalog, rule, request),
-                expandedIcId: rule.Plan.Kind == ExperienceIds.GeneralMerge ? route.IcId : null);
+                expandedIcId: rule.Plan.Kind == ExperienceIds.GeneralMerge ? route.IcId : null, inputs: request.Inputs);
     }
 
     private static ExplicitMapping GeneralMapping(ExplicitMappingOperationKind kind, ByteRange target)
@@ -86,7 +86,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
     private static IcRuleRouteComparisonResult CompareCompiled(
         CompiledComposition existing, IcRuleSelection rule, IcFileResult<IcCompiledRulePlan> result,
-        string? expandedIcId = null)
+        string? expandedIcId = null, ImmutableArray<IcResolvedInput> inputs = default)
     {
         if (result is IcFileResult<IcCompiledRulePlan>.Failure failure)
         {
@@ -103,7 +103,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 string.Join("; ", differences.Select(static difference =>
                     $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
         {
-            Projection = CompareContractProjection(existing, rule, compiled),
+            Projection = CompareContractProjection(existing, rule, compiled, inputs),
         };
     }
 

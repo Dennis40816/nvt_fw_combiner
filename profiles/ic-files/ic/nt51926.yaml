@@ -228,6 +228,7 @@ layouts:
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
     metadata-membership: ["nt51926-normal-tp-flash-header", "firmware-config-general-parameters", "dpcmi", "tp-svn"]
+    read-view: "nt51926-standard-merge-256k-full-image-metadata"
   -
     id: "nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
     size: "0x3C000"
@@ -869,6 +870,7 @@ rules:
         layout: "nt51926-standard-merge-256k"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+    contract: "nt51926-standard-merge-gen-flash"
   -
     id: "nt51926-ctrlram-replace-fw141-runtime-cascade@nt51926-ctrlram-fw141-tp-work-240k"
     ic-refs: ["NT51926"]
@@ -897,6 +899,7 @@ rules:
         layout: "nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51926-ctrlram-replace-fw141-runtime-cascade"
   -
     id: "nt51926-ctrlram-replace-fw141-runtime-cascade@nt51926-ctrlram-fw141-full-flash-256k"
     ic-refs: ["NT51926"]
@@ -925,6 +928,7 @@ rules:
         layout: "nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51926-ctrlram-replace-fw141-runtime-cascade"
   -
     id: "nt51926-ctrlram-replace-fw141-runtime-single@nt51926-ctrlram-fw141-tp-work-240k"
     ic-refs: ["NT51926"]
@@ -953,6 +957,7 @@ rules:
         layout: "nt51926-ctrlram-fw141-tp-work-240k-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51926-ctrlram-replace-fw141-runtime-single"
   -
     id: "nt51926-ctrlram-replace-fw141-runtime-single@nt51926-ctrlram-fw141-full-flash-256k"
     ic-refs: ["NT51926"]
@@ -981,6 +986,7 @@ rules:
         layout: "nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51926-ctrlram-replace-fw141-runtime-single"
   -
     id: "nt51926-ctrlram-replace-fw200-runtime-cascade@nt51926-ctrlram-fw200-tp-work-240k"
     ic-refs: ["NT51926"]
@@ -1008,6 +1014,7 @@ rules:
         layout: "nt51926-ctrlram-fw200-tp-work-240k-ic-count2"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw200-tp-work-240k-ic-count2"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51926-ctrlram-replace-fw200-runtime-cascade"
   -
     id: "nt51926-ctrlram-replace-fw200-runtime-cascade@nt51926-ctrlram-fw200-full-flash-256k"
     ic-refs: ["NT51926"]
@@ -1035,6 +1042,7 @@ rules:
         layout: "nt51926-ctrlram-fw200-full-flash-256k-ctrlram-replace-ic-count2"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw200-tp-work-240k-ic-count2"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51926-ctrlram-replace-fw200-runtime-cascade"
   -
     id: "nt51926-ctrlram-replace-fw200-runtime-single@nt51926-ctrlram-fw200-tp-work-240k"
     ic-refs: ["NT51926"]
@@ -1062,6 +1070,7 @@ rules:
         layout: "nt51926-ctrlram-fw200-tp-work-240k-ic-count1"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw200-tp-work-240k-ic-count1"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51926-ctrlram-replace-fw200-runtime-single"
   -
     id: "nt51926-ctrlram-replace-fw200-runtime-single@nt51926-ctrlram-fw200-full-flash-256k"
     ic-refs: ["NT51926"]
@@ -1089,6 +1098,7 @@ rules:
         layout: "nt51926-ctrlram-fw200-full-flash-256k-ctrlram-replace-ic-count1"
         plan: "ctrlram-replace-for-nt51926-ctrlram-fw200-tp-work-240k-ic-count1"
         naming-ref: "nt51926-ctrlram-replace-fw141-runtime-cascade"
+    contract: "nt51926-ctrlram-replace-fw200-runtime-single"
   -
     id: "nt51926-general-replace-dp-single-candidate@nt51926-general-replace-full-flash-256k"
     ic-refs: ["NT51926"]
@@ -1117,6 +1127,7 @@ rules:
         layout: "nt51926-general-replace-full-flash-256k"
         plan: "general-replace-nt51926-dp-single-candidate"
         naming-ref: "nt51926-general-replace-dp-single-candidate"
+    contract: "nt51926-general-replace-dp-single-candidate"
   -
     id: "general-replace@nt51926-ctrlram-fw141-full-flash-256k@nt51926-ctrlram-replace-fw141-runtime-cascade"
     ic-refs: ["NT51926"]
@@ -1245,6 +1256,7 @@ rules:
         layout: "logical-output"
         plan: "general-merge-for-logical-output"
         naming-ref: "logical-output"
+    contract: "nt51917-general-merge-logical-candidate"
 aliases:
   -
     previous-id: "gap-2a000"
@@ -1288,37 +1300,47 @@ aliases:
   -
     previous-id: "gap-prefix-60-to-fc"
     current-id: "gap-prefix-offset60-to-fc"
-metadata-views:
+  -
+    previous-id: "header-crc-18-output"
+    current-id: "header-crc-offset18-output"
+read-views:
   -
     id: "nt51926-standard-merge-256k-full-image-metadata"
+    map: "nt51926-standard-merge-256k"
+    members: ["NT51926"]
+    metadata:
+      -
+        binding-id: "firmware-config-general-parameters-inspection"
+        structure-id: "firmware-config-general-parameters"
+        target-references:
+          -
+            target-kind: "field"
+            target-id: "tp-firmware-version"
+          -
+            target-kind: "field"
+            target-id: "tp-firmware-version-complement"
+        evidence-refs: ["gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden"]
+      -
+        binding-id: "dpcmi-inspection"
+        structure-id: "dpcmi"
+        target-references:
+          -
+            target-kind: "field"
+            target-id: "jira-low"
+          -
+            target-kind: "field"
+            target-id: "dp-major"
+          -
+            target-kind: "field"
+            target-id: "dp-minor"
+          -
+            target-kind: "field"
+            target-id: "jira-high"
+        evidence-refs: ["gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden", "legacy-dpcmi-owner-table"]
+    access: "read-only"
+    evidence-refs: ["legacy-dpcmi-owner-table", "gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden", "dp-replace-owner-decision-2026-07-20"]
     source:
       family: "nt51923-nt51926"
       version: "1.3.2"
       content-hash: "f7594c8678d5d1b16ffb27cca72267f0d2654d264f3390dc9b8dcb2950334173"
-    map: "nt51926-standard-merge-256k"
-    members: ["NT51926"]
     capacity: "0x40000"
-    bindings:
-      -
-        id: "firmware-config-general-parameters-inspection"
-        structure: "firmware-config-general-parameters"
-        targets:
-          -
-            field: "tp-firmware-version"
-          -
-            field: "tp-firmware-version-complement"
-        evidence-refs: ["gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden"]
-      -
-        id: "dpcmi-inspection"
-        structure: "dpcmi"
-        targets:
-          -
-            field: "jira-low"
-          -
-            field: "dp-major"
-          -
-            field: "dp-minor"
-          -
-            field: "jira-high"
-        evidence-refs: ["gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden", "legacy-dpcmi-owner-table"]
-    evidence-refs: ["legacy-dpcmi-owner-table", "gen-flash-bin-v2-51923-golden", "gen-flash-bin-v2-51926-golden", "dp-replace-owner-decision-2026-07-20"]

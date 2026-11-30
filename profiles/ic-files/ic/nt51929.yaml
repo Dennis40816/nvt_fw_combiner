@@ -40,6 +40,7 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
+    physical-map: "nt51919-ab-merge-512k-ab-merge-ic-count1"
   -
     id: "nt51929-ab-merge-512k-ab-merge-ic-count1"
     size: "0x80000"
@@ -77,6 +78,7 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
+    physical-map: "nt51929-ab-merge-512k-ab-merge-ic-count1"
   -
     id: "nt51932-ab-merge-512k-ab-merge-ic-count1"
     size: "0x80000"
@@ -114,6 +116,7 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
+    physical-map: "nt51929-ab-merge-512k-ab-merge-ic-count1"
   -
     id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count2"
     size: "0x40000"
@@ -984,6 +987,7 @@ layouts:
         fact-set: "shared-fields-and-inputs-tp-a-svn"
         field-refs: ["version-info", "type-ab-tpa-tp-flash-header", "type-ab-tpb-tp-flash-header", "tp-a-svn", "tp-b-svn"]
         input-refs: ["reference-base"]
+    physical-map: "nt51929-ab-merge-512k-ab-merge-ic-count1"
   -
     id: "nt51919-ab-merge-512k-ab-replace-ic-count1"
     size: "0x80000"
@@ -1048,6 +1052,7 @@ layouts:
         fact-set: "shared-fields-and-inputs-tp-a-svn"
         field-refs: ["version-info", "type-ab-tpa-tp-flash-header", "type-ab-tpb-tp-flash-header", "tp-a-svn", "tp-b-svn"]
         input-refs: ["reference-base"]
+    physical-map: "nt51919-ab-merge-512k-ab-merge-ic-count1"
   -
     id: "nt51919-ab-merge-512k-ab-replace-ic-count2"
     size: "0x80000"
@@ -1112,6 +1117,7 @@ layouts:
         fact-set: "shared-fields-and-inputs-tp-a-svn"
         field-refs: ["version-info", "type-ab-tpa-tp-flash-header", "type-ab-tpb-tp-flash-header", "tp-a-svn", "tp-b-svn"]
         input-refs: ["reference-base"]
+    physical-map: "nt51919-ab-merge-512k-ab-merge-ic-count1"
   -
     id: "nt51929-ab-merge-512k-ab-replace-ic-count2"
     size: "0x80000"
@@ -1176,6 +1182,7 @@ layouts:
         fact-set: "shared-fields-and-inputs-tp-a-svn"
         field-refs: ["version-info", "type-ab-tpa-tp-flash-header", "type-ab-tpb-tp-flash-header", "tp-a-svn", "tp-b-svn"]
         input-refs: ["reference-base"]
+    physical-map: "nt51929-ab-merge-512k-ab-merge-ic-count1"
   -
     id: "nt51932-ab-merge-512k-ab-replace-ic-count1"
     size: "0x80000"
@@ -1240,6 +1247,7 @@ layouts:
         fact-set: "shared-fields-and-inputs-tp-a-svn"
         field-refs: ["version-info", "type-ab-tpa-tp-flash-header", "type-ab-tpb-tp-flash-header", "tp-a-svn", "tp-b-svn"]
         input-refs: ["reference-base"]
+    physical-map: "nt51929-ab-merge-512k-ab-merge-ic-count1"
   -
     id: "nt51932-ab-merge-512k-ab-replace-ic-count2"
     size: "0x80000"
@@ -1304,6 +1312,7 @@ layouts:
         fact-set: "shared-fields-and-inputs-tp-a-svn"
         field-refs: ["version-info", "type-ab-tpa-tp-flash-header", "type-ab-tpb-tp-flash-header", "tp-a-svn", "tp-b-svn"]
         input-refs: ["reference-base"]
+    physical-map: "nt51929-ab-merge-512k-ab-merge-ic-count1"
   -
     id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count3"
     size: "0x40000"
@@ -4687,6 +4696,7 @@ rules:
         layout: "nt51919-ab-merge-512k-ab-merge-ic-count1"
         plan: "ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1"
         naming-ref: "nt51919-ab-merge-alias"
+    contract: "nt51919-ab-merge-alias"
   -
     id: "nt51929-ab-merge@nt51929-ab-merge-512k"
     ic-refs: ["NT51929"]
@@ -4922,6 +4932,7 @@ rules:
         layout: "nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51919"
         plan: "ctrlram-replace-for-nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51919"
         naming-ref: "nt51919-ctrlram-replace-fw1x-cascade"
+    contract: "nt51919-ctrlram-replace-fw200-single"
   -
     id: "nt51929-ctrlram-replace-fw1x-cascade@nt51929-ctrlram-fw1x-cascade-full-flash"
     ic-refs: ["NT51929"]
@@ -5119,6 +5130,7 @@ rules:
         layout: "nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51929"
         plan: "ctrlram-replace-for-nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51929"
         naming-ref: "nt51929-ctrlram-replace-fw1x-cascade"
+    contract: "nt51919-ctrlram-replace-fw200-single"
   -
     id: "nt51919-standard-merge-gen-flash-alias@nt51919-standard-merge-256k"
     ic-refs: ["NT51919"]
@@ -5138,6 +5150,7 @@ rules:
         layout: "nt51919-standard-merge-256k"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+    contract: "nt51919-standard-merge-gen-flash-alias"
   -
     id: "nt51929-standard-merge-gen-flash@nt51929-standard-merge-256k"
     ic-refs: ["NT51929"]
@@ -5157,6 +5170,7 @@ rules:
         layout: "nt51929-standard-merge-256k"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+    contract: "nt51929-standard-merge-gen-flash"
   -
     id: "nt51932-standard-merge-gen-flash@nt51932-standard-merge-256k"
     ic-refs: ["NT51932"]
@@ -5176,6 +5190,7 @@ rules:
         layout: "nt51932-standard-merge-256k"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+    contract: "nt51932-standard-merge-gen-flash"
   -
     id: "nt51932-ctrlram-replace-fw1x-single@nt51932-ctrlram-fw1x-single-full-flash"
     ic-refs: ["NT51932"]
@@ -5203,6 +5218,7 @@ rules:
         layout: "nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace"
         naming-ref: "nt51932-ctrlram-replace-fw1x-single"
+    contract: "nt51932-ctrlram-replace-fw1x-single"
   -
     id: "nt51932-ctrlram-replace-fw200-cascade@nt51932-ctrlram-fw200-cascade-full-flash"
     ic-refs: ["NT51932"]
@@ -5373,6 +5389,7 @@ rules:
         layout: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count8"
         plan: "ctrlram-replace-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count8"
         naming-ref: "nt51932-ctrlram-replace-fw1x-single"
+    contract: "nt51932-ctrlram-replace-fw200-cascade"
   -
     id: "ab-replace@nt51929-ab-merge-512k@1-ic"
     ic-refs: ["NT51929"]
@@ -5427,6 +5444,7 @@ rules:
         layout: "nt51919-ab-merge-512k-ab-replace-ic-count1"
         plan: "ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1"
         naming-ref: "nt51919-ctrlram-replace-fw1x-cascade"
+    contract: "nt51919-ctrlram-replace-fw200-single"
   -
     id: "ab-replace@nt51919-ab-merge-512k@ic-count2-through8"
     ic-refs: ["NT51919"]
@@ -5455,6 +5473,7 @@ rules:
         layout: "nt51919-ab-merge-512k-ab-replace-ic-count2"
         plan: "ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1"
         naming-ref: "nt51919-ctrlram-replace-fw1x-cascade"
+    contract: "nt51919-ctrlram-replace-fw200-single"
   -
     id: "ab-replace@nt51929-ab-merge-512k@ic-count2-through8"
     ic-refs: ["NT51929"]
@@ -5510,6 +5529,7 @@ rules:
         layout: "nt51932-ab-merge-512k-ab-replace-ic-count1"
         plan: "ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1"
         naming-ref: "nt51932-ctrlram-replace-fw1x-single"
+    contract: "nt51932-ctrlram-replace-fw1x-single"
   -
     id: "ab-replace@nt51932-ab-merge-512k@ic-count2-through8"
     ic-refs: ["NT51932"]
@@ -5538,6 +5558,7 @@ rules:
         layout: "nt51932-ab-merge-512k-ab-replace-ic-count2"
         plan: "ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1"
         naming-ref: "nt51932-ctrlram-replace-fw1x-single"
+    contract: "nt51932-ctrlram-replace-fw1x-single"
   -
     id: "general-replace@nt51929-ctrlram-fw1x-cascade-full-flash"
     ic-refs: ["NT51919"]
@@ -6147,16 +6168,8 @@ rules:
         layout: "logical-output"
         plan: "general-merge-for-logical-output"
         naming-ref: "logical-output"
+    contract: "nt51917-general-merge-logical-candidate"
 aliases:
-  -
-    previous-id: "ab-replace@nt51919-ab-merge-512k@2-8-ic"
-    current-id: "ab-replace@nt51919-ab-merge-512k@ic-count2-through8"
-  -
-    previous-id: "ab-replace@nt51929-ab-merge-512k@2-8-ic"
-    current-id: "ab-replace@nt51929-ab-merge-512k@ic-count2-through8"
-  -
-    previous-id: "ab-replace@nt51932-ab-merge-512k@2-8-ic"
-    current-id: "ab-replace@nt51932-ab-merge-512k@ic-count2-through8"
   -
     previous-id: "gap-280f0"
     current-id: "gap-offset280f0"
@@ -6193,28 +6206,289 @@ aliases:
   -
     previous-id: "header-dlm-crc-7128-7144"
     current-id: "header-dlm-crc-offset7128-offset7144"
-metadata-views:
+  -
+    previous-id: "header-crc-7100-output"
+    current-id: "header-crc-offset7100-output"
+  -
+    previous-id: "header-crc-7118-output"
+    current-id: "header-crc-offset7118-output"
+  -
+    previous-id: "header-dlm-crc-7128-7144-output"
+    current-id: "header-dlm-crc-offset7128-offset7144-output"
+read-views:
   -
     id: "nt51919-nt51929-nt51932-perfect-map-256k-full-image-metadata"
+    map: "nt51919-nt51929-nt51932-perfect-map-256k"
+    members: ["NT51919", "NT51929", "NT51932"]
+    metadata:
+      -
+        binding-id: "dpcmi-inspection"
+        structure-id: "dpcmi"
+        target-references:
+          -
+            target-kind: "field"
+            target-id: "jira-low"
+          -
+            target-kind: "field"
+            target-id: "dp-major"
+          -
+            target-kind: "field"
+            target-id: "dp-minor"
+          -
+            target-kind: "field"
+            target-id: "jira-high"
+        evidence-refs: ["gen-flash-bin-v2-51929-golden", "owner-handoff-nt51929-dpcmi-2026-07-10"]
+    access: "read-only"
+    evidence-refs: ["gen-flash-bin-v2-51929-golden", "gen-flash-bin-v2-51932-golden", "standard-merge-alias-51919-to-51929", "dp-replace-owner-decision-2026-07-20", "owner-handoff-nt51929-dpcmi-2026-07-10"]
     source:
       family: "nt51929-nt51932"
       version: "1.4.0"
       content-hash: "0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a"
-    map: "nt51919-nt51929-nt51932-perfect-map-256k"
-    members: ["NT51919", "NT51929", "NT51932"]
     capacity: "0x40000"
-    bindings:
+physical-maps:
+  -
+    id: "nt51919-ab-merge-512k-ab-merge-ic-count1"
+    regions:
       -
-        id: "dpcmi-inspection"
-        structure: "dpcmi"
-        targets:
-          -
-            field: "jira-low"
-          -
-            field: "dp-major"
-          -
-            field: "dp-minor"
-          -
-            field: "jira-high"
-        evidence-refs: ["gen-flash-bin-v2-51929-golden", "owner-handoff-nt51929-dpcmi-2026-07-10"]
-    evidence-refs: ["gen-flash-bin-v2-51929-golden", "gen-flash-bin-v2-51932-golden", "standard-merge-alias-51919-to-51929", "dp-replace-owner-decision-2026-07-20", "owner-handoff-nt51929-dpcmi-2026-07-10"]
+        id: "ab-image"
+        space: "flash"
+        start: "0x0"
+        end: "0x80000"
+        kind: "image"
+        owner: "system"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-bank"
+        space: "flash"
+        start: "0x0"
+        end: "0x40000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "dp-a-before-cmi"
+        space: "flash"
+        start: "0x0"
+        end: "0x401A"
+        kind: "code"
+        owner: "dp"
+        parent: "a-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-cmi-dp-version"
+        space: "flash"
+        start: "0x401A"
+        end: "0x401D"
+        kind: "command"
+        owner: "dp"
+        parent: "a-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "dp-a-after-cmi"
+        space: "flash"
+        start: "0x401D"
+        end: "0x7000"
+        kind: "code"
+        owner: "dp"
+        parent: "a-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "tpa-code"
+        space: "flash"
+        start: "0x7000"
+        end: "0x40000"
+        kind: "code"
+        owner: "tp"
+        parent: "a-bank"
+        access: "whole"
+        align: 1
+        origin: "map"
+      -
+        id: "b-bank"
+        space: "flash"
+        start: "0x40000"
+        end: "0x80000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "dp-b-before-cmi"
+        space: "flash"
+        start: "0x40000"
+        end: "0x4401A"
+        kind: "code"
+        owner: "dp"
+        parent: "b-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-cmi-dp-version"
+        space: "flash"
+        start: "0x4401A"
+        end: "0x4401D"
+        kind: "command"
+        owner: "dp"
+        parent: "b-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "dp-b-after-cmi"
+        space: "flash"
+        start: "0x4401D"
+        end: "0x47000"
+        kind: "code"
+        owner: "dp"
+        parent: "b-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "tpb-code"
+        space: "flash"
+        start: "0x47000"
+        end: "0x80000"
+        kind: "code"
+        owner: "tp"
+        parent: "b-bank"
+        access: "whole"
+        align: 1
+        origin: "map"
+  -
+    id: "nt51929-ab-merge-512k-ab-merge-ic-count1"
+    regions:
+      -
+        id: "ab-image"
+        space: "flash"
+        start: "0x0"
+        end: "0x80000"
+        kind: "image"
+        owner: "system"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-bank"
+        space: "flash"
+        start: "0x0"
+        end: "0x40000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "dp-a-before-cmi"
+        space: "flash"
+        start: "0x0"
+        end: "0x401A"
+        kind: "code"
+        owner: "dp"
+        parent: "a-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-cmi-dp-version"
+        space: "flash"
+        start: "0x401A"
+        end: "0x401D"
+        kind: "command"
+        owner: "dp"
+        parent: "a-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "dp-a-after-cmi"
+        space: "flash"
+        start: "0x401D"
+        end: "0x7000"
+        kind: "code"
+        owner: "dp"
+        parent: "a-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "tpa-code"
+        space: "flash"
+        start: "0x7000"
+        end: "0x40000"
+        kind: "code"
+        owner: "tp"
+        parent: "a-bank"
+        access: "whole"
+        align: 1
+        origin: "map"
+      -
+        id: "b-bank"
+        space: "flash"
+        start: "0x40000"
+        end: "0x80000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "dp-b-before-cmi"
+        space: "flash"
+        start: "0x40000"
+        end: "0x4401A"
+        kind: "code"
+        owner: "dp"
+        parent: "b-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-cmi-dp-version"
+        space: "flash"
+        start: "0x4401A"
+        end: "0x4401D"
+        kind: "command"
+        owner: "dp"
+        parent: "b-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "dp-b-after-cmi"
+        space: "flash"
+        start: "0x4401D"
+        end: "0x47000"
+        kind: "code"
+        owner: "dp"
+        parent: "b-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "tpb-code"
+        space: "flash"
+        start: "0x47000"
+        end: "0x80000"
+        kind: "code"
+        owner: "tp"
+        parent: "b-bank"
+        access: "whole"
+        align: 1
+        origin: "map"

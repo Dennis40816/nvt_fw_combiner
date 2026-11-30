@@ -6,5 +6,11 @@ namespace NvtFwCombiner.Infrastructure.Time;
 public sealed class SystemClock : ISystemClock
 {
     /// <inheritdoc />
-    public DateTimeOffset UtcNow => DateTimeOffset.UtcNow;
+    public DateTimeOffset UtcNow => TimeProvider.System.GetUtcNow();
+
+    /// <inheritdoc />
+    public DateTimeOffset ToLocalTime(DateTimeOffset instant)
+    {
+        return TimeZoneInfo.ConvertTime(instant, TimeZoneInfo.Local);
+    }
 }

@@ -175,7 +175,7 @@ public sealed record CanonicalCapabilityCompilationContract
         }
         if (!StringComparer.Ordinal.Equals(
                 TrustedDefinitionSha256,
-                provenance.Bundle.ContentHash))
+                provenance.DefinitionContentHash))
         {
             throw new ArgumentException(
                 "Compiled composition trusted definition does not match its canonical capability definition.",
@@ -342,7 +342,7 @@ public sealed record CanonicalCapabilityCompilationContract
         return new CanonicalCapabilityCompilationContract(
             composition.V2Details.ProfileId,
             composition.V2Details.ProfileVersion,
-            composition.V2Details.Provenance.Bundle.ContentHash,
+            composition.V2Details.Provenance.DefinitionContentHash,
             [validatedMapId],
             composition.V2Details.Provenance.Context switch
             {

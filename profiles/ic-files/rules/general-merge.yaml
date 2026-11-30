@@ -44,3 +44,29 @@ plans:
     pre: []
     steps: []
     post: []
+contracts:
+  -
+    id: "nt51917-general-merge-logical-candidate"
+    inputs:
+      -
+        slot-id: "source"
+        role: "source"
+        artifact-class: "auxiliary"
+        required: true
+        cardinality: "one-or-more"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "bounded"
+            minimum-bytes: "0x1"
+            maximum-bytes: "0x7FFFFFFF"
+          normalization:
+            kind: "none"
+    bindings:
+      -
+        space: "source-template"
+        input: "source"
+        policy: "per-binding"
+    groups: []
+    access: []
+    views: []

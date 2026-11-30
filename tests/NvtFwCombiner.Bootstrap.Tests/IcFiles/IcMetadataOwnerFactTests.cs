@@ -58,36 +58,36 @@ public sealed class IcMetadataOwnerFactTests(IcMetadataComparisonFixture fixture
         string[] expectedIds = [.. views.Where(view => view.MemberIds.Any(ic.IcIds.Contains))
             .Select(static view => view.ViewId).Order(StringComparer.Ordinal)];
 
-        Assert.Equal(expectedIds, ic.MetadataViews.Select(static view => view.Id).Order(StringComparer.Ordinal));
-        Assert.All(ic.MetadataViews, declaration => AssertView(owner, views, declaration, ownerPath));
+        Assert.Equal(expectedIds, ic.ReadViews.Values.Select(static view => view.Id).Order(StringComparer.Ordinal));
+        Assert.All(ic.ReadViews.Values, declaration => AssertView(owner, views, declaration, ownerPath));
     }
 
     /// <summary>All thirteen declared views survive; two NT51928 views deliberately carry no metadata bindings.</summary>
     [Fact]
     public void DeliberatelyEmptyMetadataViewsRemainDeclared()
     {
-        IcMetadataViewDeclaration[] views = [.. fixture.Catalog.Ics.Values.SelectMany(static ic => ic.MetadataViews)];
+        IcReadView[] views = [.. fixture.Catalog.Ics.Values.SelectMany(static ic => ic.ReadViews.Values)];
 
         Assert.Equal(13, views.Length);
-        Assert.Equal(2, views.Count(static view => view.Bindings.IsEmpty));
-        Assert.All(fixture.Catalog.Ics["ic/nt51928.yaml"].MetadataViews, static view => Assert.Empty(view.Bindings));
-        Assert.Empty(fixture.Catalog.Ics["ic/nt51925.yaml"].MetadataViews);
+        Assert.Equal(2, views.Count(static view => view.MetadataBindings.IsEmpty));
+        Assert.All(fixture.Catalog.Ics["ic/nt51928.yaml"].ReadViews.Values, static view => Assert.Empty(view.MetadataBindings));
+        Assert.Empty(fixture.Catalog.Ics["ic/nt51925.yaml"].ReadViews.Values);
     }
 
     private static void AssertView(FirmwareFamilyResolutionDefinition owner, IReadOnlyList<FirmwareFullImageMetadataView> views,
-        IcMetadataViewDeclaration actual, string ownerPath)
+        IcReadView actual, string ownerPath)
     {
         FirmwareFullImageMetadataView expected = Assert.Single(views, view => view.ViewId == actual.Id);
-        Assert.Equal(owner.FamilyId, actual.Source.FamilyId);
-        Assert.Equal(owner.FamilyVersion, actual.Source.FamilyVersion);
-        Assert.Equal(SourceHash(ownerPath), actual.Source.ContentHash);
+        Assert.Equal(owner.FamilyId, Assert.IsType<IcMetadataViewSource>(actual.Source).FamilyId);
+        Assert.Equal(owner.FamilyVersion, Assert.IsType<IcMetadataViewSource>(actual.Source).FamilyVersion);
+        Assert.Equal(SourceHash(ownerPath), Assert.IsType<IcMetadataViewSource>(actual.Source).ContentHash);
         Assert.Equal(expected.ImageMap.MapId, actual.MapId);
         Assert.Equal(expected.ImageMap.CapacityBytes, actual.CapacityBytes);
         Assert.Equal(expected.MemberIds, actual.Members.Order(StringComparer.Ordinal));
         Assert.Equal(expected.EvidenceRefs, actual.EvidenceRefs.Order(StringComparer.Ordinal));
         Assert.Equal(expected.MetadataBindings.Select(static binding => binding.BindingId).Order(StringComparer.Ordinal),
-            actual.Bindings.Select(static binding => binding.Id).Order(StringComparer.Ordinal));
-        Assert.All(actual.Bindings, binding =>
+            actual.MetadataBindings.Select(static binding => binding.Id).Order(StringComparer.Ordinal));
+        Assert.All(actual.MetadataBindings, binding =>
         {
             FirmwareFullImageMetadataBinding target = Assert.Single(expected.MetadataBindings, candidate => candidate.BindingId == binding.Id);
             Assert.Equal(target.Structure.StructureId, binding.StructureId);

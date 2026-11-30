@@ -22,7 +22,8 @@ internal sealed record IcFacts(
 {
     internal ImmutableArray<long> Sizes { get; init; } = [];
 
-    internal ImmutableArray<IcMetadataViewDeclaration> MetadataViews { get; init; } = [];
+    internal ImmutableDictionary<string, IcReadView> ReadViews { get; init; } = [];
+    internal ImmutableDictionary<string, string> IdentityAliases { get; init; } = [];
 }
 
 internal sealed record IcTopology(string Kind, long MinimumCount, long? MaximumCount);
@@ -45,6 +46,8 @@ internal sealed record IcLayout(
     SourceMark Mark)
 {
     internal ImmutableArray<string>? MetadataMembership { get; init; }
+    internal ImmutableArray<IcRegion> PhysicalRegions { get; init; } = [];
+    internal string? ReadViewId { get; init; }
 
     internal IcSourceEnvelope? SourceEnvelope { get; init; }
     internal ImmutableArray<IcSourceCheck> SourceChecks { get; init; } = [];
@@ -80,7 +83,10 @@ internal sealed record IcRegion(
     string? Access,
     long? Alignment,
     string Origin,
-    SourceMark Mark);
+    SourceMark Mark)
+{
+    internal string? WriteConstraint { get; init; }
+}
 
 internal sealed record IcInput(
     string Id,
@@ -134,7 +140,10 @@ internal sealed record IcRuleBinding(
     string RuleId,
     ImmutableArray<IcVariant> Variants,
     ImmutableArray<IcPlanBinding> Plans,
-    SourceMark Mark);
+    SourceMark Mark)
+{
+    internal string? ContractId { get; init; }
+}
 
 internal sealed record IcVariant(string Id, ImmutableArray<IcVariantCase> Cases);
 
@@ -146,7 +155,11 @@ internal sealed record IcRule(
     string Id,
     ImmutableArray<string> IcRefs,
     ImmutableDictionary<string, IcRulePlan> Plans,
-    ImmutableDictionary<string, IcNaming> Naming);
+    ImmutableDictionary<string, IcNaming> Naming)
+{
+    internal ImmutableDictionary<string, IcViewContract> Contracts { get; init; } = [];
+    internal string? DefaultContractId { get; init; }
+}
 
 internal enum IcInitialKind { Blank, Clone }
 
@@ -281,4 +294,5 @@ internal sealed record IcRuleSelection(
     // Only a saved user rule sets this: its later writes win and user-check
     // reports the overlap. A built-in selection keeps the profile overlap rule.
     internal bool LaterWriteWins { get; init; }
+    internal IcViewContract? Contract { get; init; }
 }

@@ -344,6 +344,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "header-crc-1c"
         space: "flash"
@@ -354,6 +355,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "header-crc-3c"
         space: "flash"
@@ -364,6 +366,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "header-crc-4c"
         space: "flash"
@@ -374,6 +377,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "header-crc-5c"
         space: "flash"
@@ -384,6 +388,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "header-crc-fc"
         space: "flash"
@@ -394,6 +399,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
   -
     id: "shared-regions-header-copy-for-nt51926-general-replace-full-flash-256k"
     regions:
@@ -407,6 +413,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "fw-config-backup"
         space: "flash"
@@ -417,6 +424,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
   -
     id: "shared-regions-and-integrity-nt51926-fw141-runtime-combiner"
     regions:
@@ -818,6 +826,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset32b70"
         space: "flash"
@@ -838,6 +847,7 @@ fact-sets:
         parent: "flash-image"
         access: "hidden"
         origin: "map"
+        write-constraint: "explicit-range"
       -
         id: "gap-offset3b780"
         space: "flash"
