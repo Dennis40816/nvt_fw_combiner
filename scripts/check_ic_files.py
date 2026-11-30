@@ -1652,7 +1652,10 @@ def builtin_instances(profile, layout):
     results = []
     for image in family["imageMaps"]:
         if image["mapId"] in profile["mapBinding"]["mapIds"] and image["applicability"]["capacityBytes"] == int(layout["size"], 16):
-            results.append({i["instanceId"]: i["baseOffset"] for s in family["regionSets"] if s["regionSetId"] in image["regionSetIds"] for i in s.get("regionInstances", [])})
+            # An aliased set takes its instances from the source region set.
+            aliases = {a["targetRegionSetId"]: a["sourceRegionSetId"] for a in family.get("factAliases", []) if a["factKind"] == "region-set" and a["targetMapId"] == image["mapId"]}
+            sets = {aliases.get(name, name) for name in image["regionSetIds"]}
+            results.append({i["instanceId"]: i["baseOffset"] for s in family["regionSets"] if s["regionSetId"] in sets for i in s.get("regionInstances", [])})
     return results
 
 
@@ -1761,7 +1764,11 @@ def processor_stage_checks(tree):
                         layout, builtin_instances(profile, layout), context,
                     )
                 plan = next(p for p in tree.rules[binding["rule"]]["plans"] if p["id"] == link["plan"])
-                if profile["experience"]["experienceId"] == "general-replace":
+                require(
+                    plan["kind"] == profile["experience"]["experienceId"],
+                    "Plan kind differs from built-in experience: " + context + ":" + plan["id"],
+                )
+                if plan["kind"] == "general-replace":
                     profile_checks.check_general_access(
                         tree, binding, link, plan, layout, profile, context,
                         builtin_regions(profile, layout),

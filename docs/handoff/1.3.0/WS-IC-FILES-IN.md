@@ -2,7 +2,7 @@
 
 ## Current state (checker follow-up of PR 753, 2026-11-30)
 
-- Base: trunk `1.3.0` at `a7fe7d89b`. The delivery holds the IC data of the
+- Base: trunk `1.3.0` at `94ceaf696`. The delivery holds the IC data of the
   rule comparison work, the corrections below and the bank region instances.
   No C#, loader switch or built-in JSON is changed.
 - Bank region instances: the banks of NT51950 and NT51951 that relocate B name
@@ -12,8 +12,9 @@
   addend source. The addend values are unchanged. A bank without
   `region-instance` is named by its own `id`. The checker resolves both names,
   requires the bank start difference to equal the addend, and compares the complete
-  instance identity/start dictionary with every bound built-in map that declares
-  instances. Removing an instance, bank or start no longer skips comparison.
+  instance identity/start dictionary with every bound built-in map, including a
+  map that takes its region set from a fact alias. A map without instances needs a
+  layout without banks. Removing or adding a bank, instance or start is refused.
 - The IC files do not carry `nt51926-ctrlram-replace-fw141-cascade`. The package
   trust index never registers this profile, so no product run can select it
   (decision 269, R61 evaluation). Its two bindings and the General Replace binding
@@ -97,10 +98,8 @@
 - Previous-checkpoint verification: formatter and `--check`, both checker modes and the two complete
   pytest modules pass (208 tests). Measured checker times: normal 3.91 s,
   fallback 3.15 s. No executed firmware parity is claimed.
-- PR 753 follow-up is a local patch, not a new passing checkpoint. Strict
-  registration IC comparison rejects the pre-existing crossed Standard Merge
-  bindings in `ic/nt51917.yaml` and `ic/nt51927.yaml`. No YAML repair or alias
-  exception is authorized in this lane; host resolution is required.
+- The crossed Standard Merge bindings that the strict registration comparison
+  rejected in `ic/nt51917.yaml` and `ic/nt51927.yaml` are removed, see above.
 
 Known migration limits (loader-switch blockers):
 
@@ -228,14 +227,16 @@ built-in profile or runtime behavior changes. The new module keeps the existing
 checker below its starting size; the isolated-clone fixture includes it.
 Each relocation/bank fault now asserts its own complete deterministic message.
 Negative coverage adds missing/empty staged copies, source range drift, empty
-General Replace mappings, root/lock/kind drift, missing/mis-spaced allowed
+General Replace and CtrlRAM mappings, root/lock drift, missing/mis-spaced allowed
 regions, and incomplete/changed/extra bank instance sets (including bank-ID
-fallback). No stage with required staged copies has an authorized omission.
+fallback and an aliased region set). The plan kind of every compared binding must
+equal the built-in experience, so no plan escapes its access check. No stage with
+required staged copies has an authorized omission.
 
 On the merge with 1.3.0 (e10cfaad, 591db6ce, 94ceaf69) the host ran both
 checker modes, the structure verifier and the three IC pytest files: all pass
-(229 cases). The NT51925 CtrlRAM access check of #755 moved to the profile
-checks module without a change of its rule.
+(233 cases). The NT51925 CtrlRAM access check of #755 moved to the profile
+checks module and now also refuses an empty mapping list.
 Delivery ledger: `BUG-20261130-ici-chk-comparison-skips`.
 
 All checkpoint text below is historical, superseded by this Current state section where it differs.

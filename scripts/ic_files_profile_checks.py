@@ -133,19 +133,14 @@ def check_builtin_bank_instances(layout, instance_maps, context):
     """Require the complete instance identity/base set for every banked map."""
     starts = bank_starts(layout, context)
     for instances in instance_maps:
-        if instances:
-            require(
-                starts == instances,
-                "Bank region instances differ from built-in map: " + context,
-            )
+        require(
+            starts == instances,
+            "Bank region instances differ from built-in map: " + context,
+        )
 
 
 def check_general_access(tree, binding, link, plan, layout, profile, context, region_maps):
     """Compare General Replace mappings and naming against the selected profile."""
-    require(
-        plan["kind"] == "general-replace",
-        "General Replace plan kind differs from built-in experience: " + context,
-    )
     require(plan["user-mappings"], "General Replace requires a user mapping: " + context)
     allowed = {
         rule["regionId"] for rule in profile["regionAccessRules"]
@@ -193,6 +188,7 @@ def check_general_access(tree, binding, link, plan, layout, profile, context, re
 def check_ctrlram_access(plan, layout, profile, context, built_in_regions):
     """Compare CtrlRAM target geometry and access with the bound profile."""
     allowed = {r["regionId"] for r in profile["regionAccessRules"] if r["access"] == "explicit-range"}
+    require(plan["user-mappings"], "CtrlRAM Replace requires a user mapping: " + context)
     built_in_regions = list(built_in_regions)
     actual_regions = {r["id"]: r for r in layout["regions"]}
     for mapping in plan["user-mappings"]:

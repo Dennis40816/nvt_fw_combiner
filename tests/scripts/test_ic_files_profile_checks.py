@@ -114,6 +114,20 @@ def test_builtin_bank_set_cannot_lose_or_change_an_instance(checker, fault) -> N
     assert str(error.value) == "Bank region instances differ from built-in map: " + CONTEXT
 
 
+@pytest.mark.parametrize("fault", ["extra", "start"])
+def test_aliased_region_set_keeps_the_source_bank_instances(checker, fault) -> None:
+    tree = checker.Tree(IC_FILES)
+    file, layout = "ic/nt51929.yaml", "nt51919-ab-merge-512k-ab-merge-ic-count1"
+    banks = tree.layout(file, layout)["banks"]
+    if fault == "extra":
+        banks.append({"id": "tpa-code", "start": "0x7000", "region-instance": "extra-placement"})
+    else:
+        banks[-1]["start"] = "0x7000"
+    with pytest.raises(ValueError) as error:
+        checker.processor_stage_checks(tree)
+    assert str(error.value) == "Bank region instances differ from built-in map: " + file + ":" + layout
+
+
 def test_bank_ids_are_valid_instance_identities_when_the_map_uses_them(checker) -> None:
     tree = checker.Tree(IC_FILES)
     layout = tree.layout("ic/nt51929.yaml", "nt51919-ab-merge-512k-ab-merge-ic-count1")

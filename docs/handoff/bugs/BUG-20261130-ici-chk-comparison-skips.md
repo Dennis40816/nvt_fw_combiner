@@ -13,8 +13,11 @@ assert deterministic fault-specific rejection, per the owner's five P2 notes.
 Evidence: Original `in ([], targets)`, empty mapping iteration and
 `if "region-instance" in bank` branches; owner-requested mutation tests are added.
 Owner: primary Codex session, `feature/1.3.0/ici-chk`; host reviews.
-Resolution: The checker gains the missing comparisons through a pure neighboring
-module, with a negative test for each. The host ran check_ic_files.py and 229
-tests on the merge with 1.3.0. No data and no expected firmware bytes changed.
-Source-envelope, unmatched-binding and metadata completeness gaps stay listed in
-WS-IC-FILES-IN.md.
+Resolution: The checker gains the missing comparisons through a pure
+neighboring module, with a negative test for each. A required staged source is
+always refused instead of compared, because no bound profile declares one.
+Plan kind is compared for every binding, and aliased region sets keep their
+source bank instances. The host ran check_ic_files.py and 233 tests on the
+merge with 1.3.0. No data and no expected firmware bytes changed. Source-
+envelope, unmatched-binding and metadata completeness gaps stay listed in WS-
+IC-FILES-IN.md.

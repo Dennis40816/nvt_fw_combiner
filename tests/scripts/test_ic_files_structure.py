@@ -95,8 +95,15 @@ def test_all_same_id_bindings_require_the_exact_builtin_stage_set(checker, fault
         checker.processor_stage_checks(tree)
 
 
-@pytest.mark.parametrize("fault", ["missing", "duplicate", "protected", "range", "access"])
-def test_nt51925_cascade_mapping_matches_builtin_access(checker, fault) -> None:
+@pytest.mark.parametrize(("fault", "message"), [
+    ("missing", "CtrlRAM mapping targets differ from built-in access rules"),
+    ("duplicate", "CtrlRAM mapping targets differ from built-in access rules"),
+    ("protected", "CtrlRAM mapping requires explicit physical TP CtrlRAM"),
+    ("range", "CtrlRAM mapping targets differ from built-in access rules"),
+    ("access", "CtrlRAM mapping requires explicit physical TP CtrlRAM"),
+    ("no-mappings", "CtrlRAM Replace requires a user mapping"),
+])
+def test_nt51925_cascade_mapping_matches_builtin_access(checker, fault, message) -> None:
     tree = checker.Tree(IC_FILES)
     rule = tree.rules["ctrlram-replace.nt51925"]
     targets = rule["plans"][0]["user-mappings"][0]["allowed-regions"]
@@ -110,9 +117,11 @@ def test_nt51925_cascade_mapping_matches_builtin_access(checker, fault) -> None:
         targets.append("mp-slave-ctrlram")
     elif fault == "range":
         normal["end"] = "0x29781"
+    elif fault == "no-mappings":
+        rule["plans"][0]["user-mappings"] = []
     else:
         normal["access"] = "read-only"
-    with pytest.raises(ValueError, match="CtrlRAM mapping (targets differ|requires explicit)"):
+    with pytest.raises(ValueError, match="^" + message + ": "):
         checker.processor_stage_checks(tree)
 
 
@@ -325,7 +334,7 @@ def test_general_replace_candidate_matches_builtin_access(checker, fault) -> Non
             message = "General Replace naming lock differs from built-in profile"
         case "plan-kind":
             plan["kind"] = "ctrlram-replace"
-            message = "General Replace plan kind differs from built-in experience"
+            message = "Plan kind differs from built-in experience"
         case "missing-region" | "region-space":
             layout = tree.layout("ic/nt51926.yaml", "nt51926-general-replace-full-flash-256k")
             if fault == "missing-region":
@@ -338,10 +347,19 @@ def test_general_replace_candidate_matches_builtin_access(checker, fault) -> Non
             next(n for n in rule["naming"] if n["id"] == "nt51926-general-replace-dp-single-candidate")["template"] = "other.bin"
             message = "General Replace naming differs from built-in profile"
     context = "ic/nt51926.yaml:nt51926-general-replace-full-flash-256k"
-    suffix = ":" + region if fault in {"range", "region-space"} else ""
+    suffix = ":" + region if fault in {"range", "region-space"} else ":" + plan["id"] if fault == "plan-kind" else ""
     with pytest.raises(ValueError) as error:
         checker.processor_stage_checks(tree)
     assert str(error.value) == message + ": " + context + suffix
+
+
+def test_general_replace_plan_cannot_bind_a_ctrlram_profile(checker) -> None:
+    tree = checker.Tree(IC_FILES)
+    plan = tree.rules["ctrlram-replace.nt51925"]["plans"][0]
+    plan["kind"] = "general-replace"
+    with pytest.raises(ValueError, match="^Plan kind differs from built-in experience: ic/nt51925.yaml:") as error:
+        checker.processor_stage_checks(tree)
+    assert str(error.value).endswith(":" + plan["id"])
 
 
 @pytest.mark.parametrize("path", ["same-id", "reused"])
