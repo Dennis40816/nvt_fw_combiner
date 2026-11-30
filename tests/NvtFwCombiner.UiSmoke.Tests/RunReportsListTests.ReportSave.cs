@@ -15,11 +15,16 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 public sealed partial class RunReportsListTests
 {
     /// <summary>A local picker result must use the existing atomic file adapter.</summary>
-    [AvaloniaFact]
-    public async Task LocalReportSaveUsesAtomicFileStoreWithoutOpeningProviderWriteStream()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LocalReportSaveUsesAtomicFileStoreWithoutOpeningProviderWriteStream(
+        bool chinese)
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-report-atomic-success");
-        var reports = new ReportPresentationViewModel(() => ShellTextResources.For(ShellLanguage.English), static () => { });
+        ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
+        var reports = new ReportPresentationViewModel(
+            () => ShellTextResources.For(language), static () => { });
         string json = ReportJsonSamples.Succeeded(runId: "atomic-local");
         reports.LoadReportJson(json, "source.json");
         reports.LocalFiles = new LocalFileStore();
@@ -39,7 +44,10 @@ public sealed partial class RunReportsListTests
         await new ReportModal { DataContext = reports }.SaveReportAsync(picker);
 
         Assert.Equal(json, await File.ReadAllTextAsync(destination, TestContext.Current.CancellationToken));
-        Assert.Equal(reports.Text.FormatReportSavedToast("atomic-local-report.json"), reports.ReportToastText);
+        Assert.Equal(reports.Text.FormatReportSavedToast("atomic-local-report.json"),
+            reports.ReportToastText);
+        Assert.Equal(chinese ? "報告已儲存：atomic-local-report.json"
+            : "Report saved: atomic-local-report.json", reports.ReportToastText);
     }
 
     /// <summary>A failed local precommit keeps the original report file and never publishes success.</summary>

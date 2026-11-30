@@ -77,6 +77,61 @@ public sealed partial class ReportReviewHistoryTests
         Assert.Equal("preview-report.json", viewModel.Reports.LoadedReport.SourceName);
     }
 
+    /// <summary>All history outcomes follow language changes in both directions.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReportHistoryRelocalizesAllOutcomesInBothDirections(bool warningLoaded)
+    {
+        using var uiThread = new UiThreadTestContext();
+        await uiThread.InvokeAsync(async () =>
+        {
+            MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
+            string cleanJson = ReportJsonSamples.Succeeded(runId: "clean-preview");
+            string warningJson = ReportJsonSamples.CtrlRamWarning(runId: "warning-preview");
+            viewModel.Reports.LoadReportJson(
+                warningLoaded ? cleanJson : warningJson, "first-preview.json");
+            viewModel.Reports.LoadReportJson(
+                warningLoaded ? warningJson : cleanJson, "second-preview.json");
+            string loadedJson = viewModel.Reports.LoadedReportJson;
+            ReportHistorySnapshot[] original = [.. viewModel.Reports.ExportReportHistory()];
+            int[] sequences =
+                [.. viewModel.Reports.ReportHistoryEntries.Select(entry => entry.Sequence)];
+            long storedBytes = viewModel.Reports.ReportHistoryTotalBytes;
+
+            for (int pass = 0; pass < 2; pass++)
+            {
+                bool chinese = pass == 0;
+                viewModel.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
+                Task relocalization = Assert.IsType<Task>(
+                    viewModel.Reports.RelocalizationTask, exactMatch: false);
+                await relocalization;
+                viewModel.Reports.ShowReportHistoryCommand.Execute(null);
+
+                Assert.True(viewModel.Reports.IsReportHistoryViewOpen);
+                Assert.Equal(2, viewModel.Reports.ReportHistoryCount);
+                Assert.Equal(sequences,
+                    viewModel.Reports.ReportHistoryEntries.Select(entry => entry.Sequence));
+                Assert.Equal(storedBytes, viewModel.Reports.ReportHistoryTotalBytes);
+                Assert.Equal(loadedJson, viewModel.Reports.LoadedReportJson);
+                for (int index = 0; index < original.Length; index++)
+                {
+                    ReportHistoryEntryViewModel entry =
+                        viewModel.Reports.ReportHistoryEntries[index];
+                    string expected = entry.ReportJson == warningJson
+                        ? chinese ? "成功，含 1 個警告" : "Succeeded with 1 warning(s)"
+                        : chinese ? "成功" : "Succeeded";
+                    Assert.Equal(expected, entry.Status);
+                    Assert.Equal(original[index].ReportJson, entry.ReportJson);
+                    Assert.Equal(original[index].SourceName, entry.SourceName);
+                    Assert.Equal(original[index].OutputArtifactPath, entry.ArtifactPath);
+                }
+                Assert.Equal(viewModel.Reports.ReportHistoryEntries[0].Status,
+                    viewModel.Reports.LoadedReport.Status);
+            }
+        });
+    }
+
     /// <summary>A blocked build is recorded as having no artifact, not as a zero-byte output file.</summary>
     [Fact]
     public void ReportHistoryDistinguishesMissingOutputFromZeroByteArtifact()
