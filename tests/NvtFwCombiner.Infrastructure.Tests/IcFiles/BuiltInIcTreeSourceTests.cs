@@ -201,6 +201,7 @@ public sealed partial class BuiltInIcTreeSourceTests
                 .Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", newline, StringComparison.Ordinal));
         }
 
+        fixture.ResealRawFiles();
         return fixture;
     }
 

@@ -18,7 +18,8 @@ public static class AcceptedSessionOutputNameResolver
         ResolvedCapability currentCapability,
         DateTimeOffset resolvedAtUtc,
         TopologySelection? abMergeTopologySelection = null,
-        CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null)
+        CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null,
+        DateTimeOffset? runDateLocal = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(currentCapability);
@@ -140,7 +141,8 @@ public static class AcceptedSessionOutputNameResolver
             inputBytes,
             summaries,
             resolvedAtUtc,
-            ctrlRamVersionEdit);
+            ctrlRamVersionEdit,
+            runDateLocal);
         CompositionOutputNamePreview preview = new(
             resolution.FileName,
             resolution.Summary,

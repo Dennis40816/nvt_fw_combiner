@@ -27,7 +27,7 @@ not change firmware bytes, compiled operations, profiles, or Golden evidence.
 Application accepts one optional typed bundle-delivery intent with the parent
 destination and one validated plain folder name. It derives the proposed
 Standard Merge name from the accepted canonical IC, typed DP/TP naming tokens,
-and the same injected UTC run clock as primary output naming. Other routes use
+and the same injected run clock and local date as primary output naming. Other routes use
 an explicitly owned template or the canonical output basename. The default
 folder name does not add a redundant `_bundle` suffix; destination collisions
 still receive the next numeric suffix. Presentation never parses firmware facts
@@ -158,7 +158,7 @@ semantics change. Independent R2 design admission: `name_validation_design`,
 ## Verification
 
 - Test Standard Merge typed default naming and generic fallback without filename
-  parsing, including unknown tokens and the injected UTC date.
+  parsing, including unknown tokens and the injected local date.
 - Test invalid/reserved/traversal/path-length names and inline UI diagnostics.
 - Test deterministic source order, identical-source de-duplication, duplicate
   basename suffixes, destination races, cancellation, and injected copy failure.

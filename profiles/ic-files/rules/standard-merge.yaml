@@ -294,3 +294,383 @@ plans:
           kind: "equals"
           equals: true
         run: "vendor-footer-for-nt51951-ab-desay-1024k"
+contracts:
+  -
+    id: "nt51917-standard-merge-gen-flash-alias"
+    inputs:
+      -
+        slot-id: "tp-input"
+        role: "tp"
+        artifact-class: "tp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+      -
+        slot-id: "dp-input"
+        role: "dp"
+        artifact-class: "dp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+    bindings:
+      -
+        space: "tp-input"
+        input: "tp-input"
+        policy: "singleton"
+      -
+        space: "dp-input"
+        input: "dp-input"
+        policy: "singleton"
+    groups: []
+    access:
+      -
+        region: "tp-code"
+        access: "whole"
+        reason: "Owner-confirmed NT51917 perfect-family member uses the canonical NT51927 Standard Merge TP range."
+      -
+        region: "dp-code"
+        access: "whole"
+        reason: "Owner-confirmed NT51917 perfect-family member uses the canonical NT51927 Standard Merge DP range."
+    views:
+      -
+        id: "tp-source"
+        space: "tp-input"
+        region: "tp-code"
+      -
+        id: "dp-source"
+        space: "dp-input"
+        region: "dp-code"
+      -
+        id: "tp-output"
+        space: "output-image"
+        region: "tp-code"
+      -
+        id: "dp-output"
+        space: "output-image"
+        region: "dp-code"
+  -
+    id: "nt51927-standard-merge-gen-flash"
+    access:
+      -
+        region: "tp-code"
+        access: "whole"
+        reason: "Owner-approved gen_flash_bin_v2 NT51927 Standard Merge TP range."
+      -
+        region: "dp-code"
+        access: "whole"
+        reason: "Owner-approved gen_flash_bin_v2 NT51927 Standard Merge DP range."
+    extends: "nt51917-standard-merge-gen-flash-alias"
+  -
+    id: "nt51919-standard-merge-gen-flash-alias"
+    access:
+      -
+        region: "tp-code"
+        access: "whole"
+        reason: "Owner-confirmed NT51919 alias inherits the NT51929 Standard Merge TP range."
+      -
+        region: "dp-code"
+        access: "whole"
+        reason: "Owner-confirmed NT51919 alias inherits the NT51929 Standard Merge DP range."
+    extends: "nt51917-standard-merge-gen-flash-alias"
+  -
+    id: "nt51923-standard-merge-gen-flash"
+    access:
+      -
+        region: "tp-code"
+        access: "whole"
+        reason: "Owner-approved gen_flash_bin_v2 NT51923 Standard Merge TP range."
+      -
+        region: "dp-code"
+        access: "whole"
+        reason: "Owner-approved gen_flash_bin_v2 NT51923 Standard Merge DP range."
+    extends: "nt51917-standard-merge-gen-flash-alias"
+  -
+    id: "nt51925-standard-merge-gen-flash"
+    access:
+      -
+        region: "tp-code"
+        access: "whole"
+        reason: "The declared TP prefix [0x0, 0x30000) is copied whole, including the content from 0x2EA80 (owner 2026-10-14 20:58)."
+      -
+        region: "dp-code"
+        access: "whole"
+        reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy the declared 0x2000-byte DP window at 0x3E000."
+    extends: "nt51917-standard-merge-gen-flash-alias"
+  -
+    id: "nt51926-standard-merge-gen-flash"
+    access:
+      -
+        region: "tp-code"
+        access: "whole"
+        reason: "Owner-approved gen_flash_bin_v2 NT51926 Standard Merge TP range."
+      -
+        region: "dp-code"
+        access: "whole"
+        reason: "Owner-approved gen_flash_bin_v2 NT51926 Standard Merge DP range."
+    extends: "nt51917-standard-merge-gen-flash-alias"
+  -
+    id: "nt51928-standard-merge-gen-flash"
+    inputs:
+      -
+        slot-id: "tp-input"
+        role: "tp"
+        artifact-class: "tp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+      -
+        slot-id: "dp-input"
+        role: "dp"
+        artifact-class: "dp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+      -
+        slot-id: "ldc-input"
+        role: "ldc"
+        artifact-class: "auxiliary"
+        required: false
+        cardinality: "zero-or-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+        not-applicable-reason: "Reference length does not include LDC"
+    bindings:
+      -
+        space: "tp-input"
+        input: "tp-input"
+        policy: "singleton"
+      -
+        space: "dp-input"
+        input: "dp-input"
+        policy: "singleton"
+      -
+        space: "ldc-input"
+        input: "ldc-input"
+        policy: "singleton"
+    groups:
+      -
+        id: "ldc-selection"
+        inputs: ["ldc-input"]
+        min: 0
+        max: 1
+        applicable: []
+    access:
+      -
+        region: "tp-code"
+        access: "whole"
+        reason: "Owner-approved gen_flash_bin_v2 NT51928 Standard Merge TP range."
+      -
+        region: "dp-code"
+        access: "whole"
+        reason: "Owner-approved gen_flash_bin_v2 NT51928 Standard Merge DP range."
+    extends: "nt51917-standard-merge-gen-flash-alias"
+  -
+    id: "nt51928-standard-merge-gen-flash-nt51928-standard-merge-512k"
+    inputs:
+      -
+        slot-id: "tp-input"
+        role: "tp"
+        artifact-class: "tp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+      -
+        slot-id: "dp-input"
+        role: "dp"
+        artifact-class: "dp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+      -
+        slot-id: "ldc-input"
+        role: "ldc"
+        artifact-class: "auxiliary"
+        required: false
+        cardinality: "zero-or-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+        not-applicable-reason: "Reference length does not include LDC"
+    bindings:
+      -
+        space: "tp-input"
+        input: "tp-input"
+        policy: "singleton"
+      -
+        space: "dp-input"
+        input: "dp-input"
+        policy: "singleton"
+      -
+        space: "ldc-input"
+        input: "ldc-input"
+        policy: "singleton"
+    groups:
+      -
+        id: "ldc-selection"
+        inputs: ["ldc-input"]
+        min: 0
+        max: 1
+        applicable: ["ldc-input"]
+    access:
+      -
+        region: "tp-code"
+        access: "whole"
+        reason: "Owner-approved gen_flash_bin_v2 NT51928 Standard Merge TP range."
+      -
+        region: "dp-code"
+        access: "whole"
+        reason: "Owner-approved gen_flash_bin_v2 NT51928 Standard Merge DP range."
+      -
+        region: "ldc-code"
+        access: "whole"
+        reason: "Owner-approved gen_flash_bin_v2 NT51928 Standard Merge LDC range."
+    views:
+      -
+        id: "tp-source"
+        space: "tp-input"
+        region: "tp-code"
+      -
+        id: "dp-source"
+        space: "dp-input"
+        region: "dp-code"
+      -
+        id: "ldc-source"
+        space: "ldc-input"
+        region: "ldc-code"
+      -
+        id: "tp-output"
+        space: "output-image"
+        region: "tp-code"
+      -
+        id: "dp-output"
+        space: "output-image"
+        region: "dp-code"
+      -
+        id: "ldc-output"
+        space: "output-image"
+        region: "ldc-code"
+  -
+    id: "nt51929-standard-merge-gen-flash"
+    access:
+      -
+        region: "tp-code"
+        access: "whole"
+        reason: "Owner-approved gen_flash_bin_v2 NT51929 Standard Merge TP range."
+      -
+        region: "dp-code"
+        access: "whole"
+        reason: "Owner-approved gen_flash_bin_v2 NT51929 Standard Merge DP range."
+    extends: "nt51917-standard-merge-gen-flash-alias"
+  -
+    id: "nt51932-standard-merge-gen-flash"
+    access:
+      -
+        region: "tp-code"
+        access: "whole"
+        reason: "Owner-approved gen_flash_bin_v2 NT51932 Standard Merge TP range."
+      -
+        region: "dp-code"
+        access: "whole"
+        reason: "Owner-approved gen_flash_bin_v2 NT51932 Standard Merge DP range."
+    extends: "nt51917-standard-merge-gen-flash-alias"
+  -
+    id: "nt51950-standard-merge-dp-perspective"
+    inputs:
+      -
+        slot-id: "dp-input"
+        role: "dp"
+        artifact-class: "dp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slot-id: "tp-input"
+        role: "tp"
+        artifact-class: "tp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+    bindings:
+      -
+        space: "dp-input"
+        input: "dp-input"
+        policy: "singleton"
+      -
+        space: "tp-input"
+        input: "tp-input"
+        policy: "singleton"
+    access:
+      -
+        region: "dp-container"
+        access: "explicit-range"
+        reason: "Owner-approved DP Perspective merge writes the full DP container, then the declared TP overlay only."
+    views:
+      -
+        id: "dp-container-source"
+        space: "dp-input"
+        region: "dp-container"
+      -
+        id: "dp-container-output"
+        space: "output-image"
+        region: "dp-container"
+      -
+        id: "dp-identity-source"
+        space: "dp-input"
+        region: "unmapped-prefix"
+      -
+        id: "tp-overlay-source"
+        space: "tp-input"
+        region: "tp-overlay"
+      -
+        id: "tp-overlay-output"
+        space: "output-image"
+        region: "tp-overlay"
+    extends: "nt51917-standard-merge-gen-flash-alias"
+default-contract: "nt51950-standard-merge-dp-perspective"

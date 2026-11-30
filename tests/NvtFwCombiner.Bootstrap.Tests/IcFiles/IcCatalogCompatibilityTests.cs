@@ -23,7 +23,7 @@ public sealed partial class IcCatalogCompatibilityTests(IcCatalogBaselineFixture
         Assert.Equal(94, projection.Routes.Length);
         Assert.False(joined.Succeeded);
         Assert.Empty(joined.Routes);
-        Assert.Equal(63, joined.Issues.Length);
+        Assert.Equal(19, joined.Issues.Length);
         IcCatalogCompatibilityComparison.AssertIssues(IcCatalogCompatibilityComparison.BaselineIssues,
             report.Pins.Select(static pin => pin.IcValue).OfType<IcCatalogIssue>());
         Assert.Equal(99, projection.Routes.Sum(static route => route.Selections.Length));
@@ -46,7 +46,7 @@ public sealed partial class IcCatalogCompatibilityTests(IcCatalogBaselineFixture
     {
         Assert.Equal("canonical-capability-policy", fixture.Baseline.CatalogId);
         Assert.Equal("1.25.0", fixture.Baseline.CatalogVersion);
-        Assert.Equal("130e44e4c5ce8b23fce5150438c6df1292aca0e0067e776c96cc7d84796d23fb", fixture.Baseline.SourceSha256);
+        Assert.Equal("f23247a818056098ddf1140e19ba3363cc250c96b6dab698bbe4dfc94c5a12f3", fixture.Baseline.SourceSha256);
         Assert.Equal("NT51950", fixture.Baseline.Defaults.PreferredIc);
         Assert.Equal("NT51926", fixture.Baseline.Defaults.FallbackIc);
         Assert.All(fixture.Baseline.Routes, route =>

@@ -16,6 +16,7 @@ internal static partial class IcFileTreeLoader
         foreach (IcLayout layout in ic.Layouts.Values)
         {
             IcSourceContracts.Validate(layout);
+            Require(layout.Integrity.All(static item => item.Kind != "preserve"), document, "integrity.preserve.binding-required");
         }
 
         foreach (IcRuleBinding binding in ic.Bindings.Values)
@@ -32,6 +33,7 @@ internal static partial class IcFileTreeLoader
             foreach (IcPlanBinding link in binding.Plans)
             {
                 IcLayout layout = Find(ic.Layouts, link.LayoutId, bindingNode);
+                _ = IcRuleBinder.IntegrityLayout(layout, link);
                 IcRulePlan plan = Find(rule.Plans, link.PlanId, bindingNode);
                 IcNaming naming = Find(rule.Naming, link.NamingId, bindingNode);
                 YamlNode rawLayout = ExpandLayout(Find(layouts, link.LayoutId, bindingNode), documents);

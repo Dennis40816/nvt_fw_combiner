@@ -48,8 +48,8 @@ public sealed class IcMetadataViewAdmissionTests
         IcFileSource[] sources = ViewTargetSources();
         _ = IcFileAssertions.Success(IcFileTreeLoader.Load(sources));
         IcFileSource original = Assert.Single(sources, static source => source.Path == "ic/nt51917.yaml");
-        const string before = "structure: \"firmware-config-general-parameters\"\n        targets:\n          -\n            field: \"tp-firmware-version\"";
-        const string after = "structure: \"firmware-config-general-parameters\"\n        targets:\n          -\n            field: \" \"";
+        const string before = "structure-id: \"firmware-config-general-parameters\"\n        target-references:\n          -\n            target-kind: \"field\"\n            target-id: \"tp-firmware-version\"";
+        const string after = "structure-id: \"firmware-config-general-parameters\"\n        target-references:\n          -\n            target-kind: \"field\"\n            target-id: \" \"";
         Assert.Contains(before, original.Text, StringComparison.Ordinal);
         IcFileSource[] invalid = [.. sources.Select(source => source.Path == original.Path
             ? source with { Text = source.Text.Replace(before, after, StringComparison.Ordinal) } : source)];

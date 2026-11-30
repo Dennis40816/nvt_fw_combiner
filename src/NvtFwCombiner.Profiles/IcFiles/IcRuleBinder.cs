@@ -6,13 +6,17 @@ using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
-internal static class IcRuleBinder
+internal static partial class IcRuleBinder
 {
     internal static IcRule Rule(YamlNode node)
     {
         return new IcRule(Text(node, "rule"), Strings(node, "ic-refs"),
             Items(node, "plans").Select(Plan).ToImmutableDictionary(static plan => plan.Id, StringComparer.Ordinal),
-            Items(node, "naming").Select(Naming).ToImmutableDictionary(static naming => naming.Id, StringComparer.Ordinal));
+            Items(node, "naming").Select(Naming).ToImmutableDictionary(static naming => naming.Id, StringComparer.Ordinal))
+        {
+            Contracts = ViewContracts(node),
+            DefaultContractId = OptionalText(node, "default-contract"),
+        };
     }
 
     internal static IcRuleBinding Binding(YamlNode node)
@@ -21,7 +25,13 @@ internal static class IcRuleBinder
             [.. Items(node, "variants").Select(variant => new IcVariant(Text(variant, "id"),
                 [.. Items(variant, "cases").Select(item => new IcVariantCase(When(Required(item, "when")), Text(item, "use")))]))],
             [.. Items(node, "plan-bindings").Select(link => new IcPlanBinding(
-                Text(link, "layout"), Text(link, "plan"), Text(link, "naming-ref")))], node.Mark);
+                Text(link, "layout"), Text(link, "plan"), Text(link, "naming-ref"))
+                {
+                    Integrity = [.. Items(link, "integrity").Select(Integrity)],
+                })], node.Mark)
+        {
+            ContractId = OptionalText(node, "contract"),
+        };
     }
 
     internal static IcRulePlan Plan(YamlNode node)
@@ -189,7 +199,10 @@ internal static class IcRuleBinder
         return new IcRegion(Text(node, "id"), addressed.Space, addressed.Range,
             OptionalText(node, "kind"), OptionalText(node, "owner"), OptionalText(node, "parent"),
             OptionalText(node, "access"), Optional(node, "align") is { } align ? Integer(align) : null,
-            OptionalText(node, "origin") ?? "map", node.Mark);
+            OptionalText(node, "origin") ?? "map", node.Mark)
+        {
+            WriteConstraint = OptionalText(node, "write-constraint"),
+        };
     }
 
     internal static IcInput Input(YamlNode node)
@@ -211,7 +224,11 @@ internal static class IcRuleBinder
     {
         return new IcIntegrity(Text(node, "id"), OptionalText(node, "run"), OptionalText(node, "kind"),
             OptionalText(node, "reason"), [.. Items(node, "read-locations").Select(AddressedRange)],
-            [.. Items(node, "write-locations").Select(AddressedRange)]);
+            [.. Items(node, "write-locations").Select(AddressedRange)])
+        {
+            Sources = Strings(node, "sources"),
+            ProcessorStages = Strings(node, "processor-stages"),
+        };
     }
 
     internal static byte Fill(YamlNode node)

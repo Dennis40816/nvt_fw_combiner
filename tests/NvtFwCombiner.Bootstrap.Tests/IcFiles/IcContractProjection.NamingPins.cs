@@ -1,7 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Collections.Immutable;
-using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -60,8 +59,7 @@ public sealed partial class IcRuleRouteComparisonTests
         string[] remaining = [.. original.Where(static path => path != "OutputNamingRequirement.TokenRequirements")];
         string[] added = kind switch
         {
-            "standard" => [IcContractProjector.LocalDatePinPath],
-            "bank" => [],
+            "standard" or "bank" => [],
             _ => ["OutputNamingRequirement.TokenRequirements[ic].SourceKind"],
         };
         return [.. remaining.Concat(added).Order(StringComparer.Ordinal)];
@@ -74,26 +72,13 @@ public sealed partial class IcRuleRouteComparisonTests
         // behind the date decision or the unchanged General template.
         Assert.Equal(expected.OrderBy(static difference => difference.Path, StringComparer.Ordinal),
             actual.OrderBy(static difference => difference.Path, StringComparer.Ordinal));
-        Assert.All(expected, difference => Assert.False(string.IsNullOrWhiteSpace(NamingPinReason(difference))));
     }
 
     private static PlanDifference[] ExpectedNamingDifferences(string key)
     {
-        if (!NamingSelections.TryGetValue(key, out string? kind))
-        {
-            return [];
-        }
-        const string DateFact = "OutputNamingRequirement.TokenRequirements[date].Fact";
-        return kind switch
-        {
-            "standard" =>
-            [
-                new PlanDifference(DateFact, "run-date-utc", "run-date-local"),
-                new PlanDifference(IcContractProjector.LocalDatePinPath, "run-date-utc", "run-date-local"),
-            ],
-            "bank" => [new PlanDifference(DateFact, "run-date-utc", "run-date-local")],
-            _ => GeneralNamingDifferences(kind),
-        };
+        return !NamingSelections.TryGetValue(key, out string? kind) || kind is "standard" or "bank"
+            ? []
+            : GeneralNamingDifferences(kind);
     }
 
     private static PlanDifference[] GeneralNamingDifferences(string productLiteral)
@@ -119,12 +104,5 @@ public sealed partial class IcRuleRouteComparisonTests
             .. tokenFacts.Select(static pair => new PlanDifference(
                 "OutputNamingRequirement.TokenRequirements[ic]." + pair.Key, "<undeclared>", pair.Value)),
         ];
-    }
-
-    private static string NamingPinReason(PlanDifference difference)
-    {
-        return difference.Actual == "run-date-local"
-            ? IcContractProjector.LocalDatePinReason
-            : "product declares a literal name and no tokens; IC keeps the existing dynamic template";
     }
 }

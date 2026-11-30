@@ -39,6 +39,8 @@ internal sealed partial class IcTreeResourceFixture
         JsonNode receipt = JsonNode.Parse(Resources[BuiltInIcTreeSource.ReceiptName])!;
         JsonNode entry = receipt["Files"]!.AsArray().First(node => node!["Path"]!.GetValue<string>() == path)!;
         entry["Sha256"] = Convert.ToHexStringLower(SHA256.HashData(raw));
+        entry["Length"] = raw.Length;
+        entry["RawSha256"] = Convert.ToHexStringLower(SHA256.HashData(raw));
         Resources[BuiltInIcTreeSource.ReceiptName] = Encoding.UTF8.GetBytes(receipt.ToJsonString());
     }
 
@@ -62,7 +64,15 @@ internal sealed partial class IcTreeResourceFixture
                 }, StringComparer.Ordinal);
         BuiltInIcResourceAccess access = BuiltInIcTreeSource.AssemblyAccess();
         resources.Add(BuiltInIcTreeSource.ReceiptName, Read(access.Open(BuiltInIcTreeSource.ReceiptName)!));
-        return resources;
+        IcTreeResourceFixture fixture = new();
+        fixture.Resources.Clear();
+        foreach ((string name, byte[] bytes) in resources)
+        {
+            fixture.Resources.Add(name, bytes);
+        }
+
+        fixture.ResealRawFiles();
+        return fixture.Resources;
     }
 
     internal static BuiltInIcTreeCapture Success(BuiltInIcTreeCaptureResult result)

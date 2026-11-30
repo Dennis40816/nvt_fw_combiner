@@ -10,6 +10,10 @@
 - Amended: 2026-08-25 by the repository owner to keep support publication
   independent from evidence rank while preserving every R3 release gate
 
+Amended by [ADR 0088](0088-embedded-ic-file-receipt.md) only for built-in
+source custody after its production-switch and delete gates. Retained semantics
+and the exact replaced sections are listed there. Old checks remain during migration.
+
 ## Context
 
 The first canonical tracer materialized one fixed route as one

@@ -81,12 +81,17 @@ public sealed partial class IcRuleCompilerTests
         IcRegion seed = selection.Layout.Regions["seed-region"] with { Parent = "parent" };
         IcRegion parent = seed with
         {
-            Id = "parent", Range = new ByteRange(0, 9),
-            Access = depth == 1 ? access : "explicit", Parent = "root",
+            Id = "parent",
+            Range = new ByteRange(0, 9),
+            Access = depth == 1 ? access : "explicit",
+            Parent = "root",
         };
         IcRegion root = parent with
         {
-            Id = "root", Range = new ByteRange(0, 10), Access = depth == 2 ? access : "explicit", Parent = null,
+            Id = "root",
+            Range = new ByteRange(0, 10),
+            Access = depth == 2 ? access : "explicit",
+            Parent = null,
         };
         selection = selection with
         {
@@ -110,7 +115,10 @@ public sealed partial class IcRuleCompilerTests
         (IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request) = OmittedSeedFixture();
         IcRegion alias = selection.Layout.Regions["seed-region"] with
         {
-            Id = "alias", Space = "unrelated-space", Origin = "operation", Access = null,
+            Id = "alias",
+            Space = "unrelated-space",
+            Origin = "operation",
+            Access = null,
         };
         IcStep seed = selection.Plan.Steps[0] with
         {

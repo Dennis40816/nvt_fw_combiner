@@ -51,6 +51,8 @@ public sealed partial class BuiltInIcTreeSourceRefusalTests
         fixture.EditReceipt(static receipt => Assert.IsType<JsonArray>(receipt["Files"]).Add(new JsonObject
         {
             ["Path"] = "ic/absent.yaml",
+            ["RawSha256"] = new string('0', 64),
+            ["Length"] = 1,
             ["Sha256"] = new string('0', 64),
             ["Locked"] = true,
         }));

@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Bundles;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.IcReload;
@@ -54,11 +55,12 @@ internal sealed partial class BuiltInIcTreeSource
     {
         try
         {
-            BuiltInIcTreeReceipt receipt = ReadReceipt();
+            (BuiltInIcTreeReceipt receipt, string receiptSha256) = ReadReceipt();
             Dictionary<string, BuiltInIcTreeReceiptFile> expected = AdmitReceipt(receipt);
             string[] names = _access.Names();
             VerifyInventory(names, expected);
             Dictionary<string, string> text = new(StringComparer.Ordinal);
+            Dictionary<string, (int Length, string Sha256)> rawFiles = new(StringComparer.Ordinal);
             long total = 0;
             foreach (string path in expected.Keys.Order(StringComparer.Ordinal))
             {
@@ -70,8 +72,10 @@ internal sealed partial class BuiltInIcTreeSource
                 }
 
                 text.Add(path, Decode(raw, path));
+                rawFiles.Add(path, (raw.Length, Convert.ToHexStringLower(SHA256.HashData(raw))));
             }
 
+            VerifyReceiptFiles(receipt, rawFiles);
             Dictionary<string, string> verifiedHashes = new(StringComparer.Ordinal);
             foreach ((string path, string content) in text)
             {
@@ -94,7 +98,7 @@ internal sealed partial class BuiltInIcTreeSource
                     .Select(static pair => new IcFileSource(pair.Key, pair.Value))],
                 hashes, expected.Where(static pair => pair.Value.Locked).ToImmutableDictionary(
                     static pair => pair.Key, static pair => pair.Value.Sha256, StringComparer.Ordinal),
-                receipt.UnitHashes.ToImmutableDictionary(StringComparer.Ordinal), total);
+                receipt.UnitHashes.ToImmutableDictionary(StringComparer.Ordinal), total, receiptSha256);
             return new BuiltInIcTreeCaptureResult(capture, null);
         }
         catch (BuiltInIcTreeCaptureException error)
@@ -115,18 +119,20 @@ internal sealed partial class BuiltInIcTreeSource
         }
     }
 
-    private BuiltInIcTreeReceipt ReadReceipt()
+    private (BuiltInIcTreeReceipt Receipt, string Sha256) ReadReceipt()
     {
-        string text = Decode(ReadResource(ReceiptName), ReceiptName);
+        byte[] raw = ReadResource(ReceiptName);
+        _ = Decode(raw, ReceiptName);
         using JsonDocument document = StrictJsonDocumentReader.ParseOwnedSnapshot(
-            StrictUtf8.GetBytes(text), MaximumFileBytes, 16);
-        return document.RootElement.Deserialize(BuiltInIcTreeJsonContext.Default.BuiltInIcTreeReceipt)
+            raw, MaximumFileBytes, 16);
+        BuiltInIcTreeReceipt receipt = document.RootElement.Deserialize(BuiltInIcTreeJsonContext.Default.BuiltInIcTreeReceipt)
             ?? throw Refuse(BuiltInIcTreeRefusalCode.InvalidReceipt, ReceiptName);
+        return (receipt, Convert.ToHexStringLower(SHA256.HashData(raw)));
     }
 
     private static Dictionary<string, BuiltInIcTreeReceiptFile> AdmitReceipt(BuiltInIcTreeReceipt receipt)
     {
-        if (receipt.SchemaVersion != 1 || !IsHash(receipt.TreeDigest) || receipt.Files is null ||
+        if (receipt.SchemaVersion != ReceiptSchemaVersion || !IsHash(receipt.TreeDigest) || receipt.Files is null ||
             receipt.Files.Length is 0 or > MaximumFileCount || receipt.UnitHashes is null ||
             receipt.UnitHashes.Count == 0 || receipt.UnitHashes.Any(static pair =>
                 string.IsNullOrWhiteSpace(pair.Key) || !IsHash(pair.Value)))
@@ -139,7 +145,8 @@ internal sealed partial class BuiltInIcTreeSource
         HashSet<string> insensitive = new(StringComparer.OrdinalIgnoreCase);
         foreach (BuiltInIcTreeReceiptFile file in receipt.Files)
         {
-            if (file is null || !ValidPath(file.Path) || !IsHash(file.Sha256))
+            if (file is null || !ValidPath(file.Path) || !IsHash(file.Sha256) || !IsHash(file.RawSha256) ||
+                file.Length is < 0 or > MaximumFileBytes)
             {
                 throw Refuse(BuiltInIcTreeRefusalCode.InvalidReceipt, ReceiptName);
             }

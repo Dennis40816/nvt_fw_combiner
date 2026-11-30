@@ -7,17 +7,62 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal static partial class IcContractProjector
 {
+    internal static IcFileResult<IcPhysicalMapCompilationContext> ProjectPhysicalContext(
+        IcRuleSelection selection, IcCompilationIdentity identity, string mapId,
+        TopologySelection? topologySelection = null, SourceEnvelopeExtent? sourceEnvelope = null)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        ArgumentNullException.ThrowIfNull(identity);
+        return Capture<IcPhysicalMapCompilationContext>(selection, () =>
+        {
+            if (identity.SourcePath != selection.Ic.SourcePath || identity.BindingId != selection.Binding.Id ||
+                identity.RuleId != selection.Binding.RuleId || identity.LayoutId != selection.Layout.Id ||
+                identity.PlanId != selection.Plan.Id || identity.NamingId != selection.Naming.Id ||
+                !selection.Binding.IcRefs.Contains(identity.MemberId, StringComparer.Ordinal))
+            {
+                return Missing<IcPhysicalMapCompilationContext>(selection, "Context.IcIdentity", "exact selection identity is required");
+            }
+            IcFileResult<FirmwareMapGeometry?> memory = ProjectMemory(selection);
+            if (memory is IcFileResult<FirmwareMapGeometry?>.Failure failure)
+            {
+                return new IcFileResult<IcPhysicalMapCompilationContext>.Failure(failure.Error);
+            }
+            if (((IcFileResult<FirmwareMapGeometry?>.Success)memory).Value is not { } geometry)
+            {
+                return Missing<IcPhysicalMapCompilationContext>(selection, "Context.Geometry", "a physical workflow is required");
+            }
+            if (topologySelection is not null && (!selection.Facts.TryGetValue("ic-count", out IcFactValue? count) ||
+                IcRuleSelector.ParseInteger(count) != topologySelection.ChipCount))
+            {
+                return Missing<IcPhysicalMapCompilationContext>(selection, "Context.Topology", "topology must equal the selected IC fact");
+            }
+            List<IcPhysicalBankContext> banks = [];
+            foreach (IcBank bank in selection.Layout.Banks)
+            {
+                FirmwareRegion? region = geometry.Regions.FirstOrDefault(region => region.RegionId == bank.InstanceId);
+                if (region is null || region.Range.Start != bank.Start)
+                {
+                    return Missing<IcPhysicalMapCompilationContext>(selection, "Context.Banks[" + bank.Id + "]",
+                        "the bank requires its declared physical region instance");
+                }
+                banks.Add(new IcPhysicalBankContext(bank.Id, region.RegionId, region.Range));
+            }
+            return new IcFileResult<IcPhysicalMapCompilationContext>.Success(new IcPhysicalMapCompilationContext(
+                identity, selection.Plan.Kind, mapId, geometry, banks, topologySelection, sourceEnvelope));
+        });
+    }
+
     private static IcFileResult<FirmwareMapGeometry?> ProjectMemory(IcRuleSelection selection)
     {
         if (selection.Plan.Kind == ExperienceIds.GeneralMerge)
         {
             return new IcFileResult<FirmwareMapGeometry?>.Success(null);
         }
-        if (!selection.Layout.Banks.IsEmpty)
+        if (!selection.Layout.Banks.IsEmpty && selection.Layout.PhysicalRegions.IsEmpty)
         {
             return Missing<FirmwareMapGeometry?>(selection, "MemoryGeometry.Regions", "bank facets require the bank projection owner");
         }
-        if (!selection.Layout.RegionIssues.IsEmpty)
+        if (selection.Layout.PhysicalRegions.IsEmpty && !selection.Layout.RegionIssues.IsEmpty)
         {
             return new IcFileResult<FirmwareMapGeometry?>.Failure(selection.Layout.RegionIssues[0]);
         }
@@ -26,7 +71,9 @@ internal static partial class IcContractProjector
             return Missing<FirmwareMapGeometry?>(selection, "MemoryGeometry.CapacityBytes", "physical layout size");
         }
 
-        IcRegion[] physical = [.. selection.Layout.Regions.Values.Where(static region => region.Origin == "map")];
+        IcRegion[] physical = selection.Layout.PhysicalRegions.IsEmpty
+            ? [.. selection.Layout.Regions.Values.Where(static region => region.Origin == "map")]
+            : [.. selection.Layout.PhysicalRegions];
         string[] spaces = [.. physical.Select(static region => region.Space).Distinct(StringComparer.Ordinal)];
         return spaces is [string space]
             ? new IcFileResult<FirmwareMapGeometry?>.Success(new FirmwareMapGeometry(space, capacity,
@@ -65,13 +112,14 @@ internal static partial class IcContractProjector
             "unmapped" => FirmwareRegionKind.Unmapped,
             _ => throw new IcBindingException(new IcFileError(IcFileErrorCode.UnsupportedPlan, mark, region.Id)),
         };
-        FirmwareWriteConstraint constraint = region.Access switch
-        {
-            "explicit" => FirmwareWriteConstraint.ExplicitRange,
-            "whole" => FirmwareWriteConstraint.WholeRegion,
-            "hidden" or "read-only" => FirmwareWriteConstraint.Forbidden,
-            _ => throw new IcBindingException(new IcFileError(IcFileErrorCode.UnsupportedPlan, mark, region.Id)),
-        };
+        FirmwareWriteConstraint constraint = region.WriteConstraint is { } declared
+            ? DeclaredWriteConstraint(declared, region, mark) : region.Access switch
+            {
+                "explicit" => FirmwareWriteConstraint.ExplicitRange,
+                "whole" => FirmwareWriteConstraint.WholeRegion,
+                "hidden" or "read-only" => FirmwareWriteConstraint.Forbidden,
+                _ => throw new IcBindingException(new IcFileError(IcFileErrorCode.UnsupportedPlan, mark, region.Id)),
+            };
         return new FirmwareRegion(region.Id, region.Parent, owner, kind, region.Range, constraint,
             checked((int)(region.Alignment ?? 1)));
     }

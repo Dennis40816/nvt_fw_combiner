@@ -25,11 +25,16 @@ internal static partial class IcFileTreeLoader
             ImmutableDictionary<string, IcRule> rules = documents.Where(static pair => pair.Key.StartsWith("rules/", StringComparison.Ordinal))
                 .Select(static pair => IcRuleBinder.Rule(pair.Value)).ToImmutableDictionary(static rule => rule.Id, StringComparer.Ordinal);
             ImmutableDictionary<string, IcInvocation> invocations = BindInvocations(documents);
+            foreach (IcRule rule in rules.Values)
+            {
+                CheckRuleContracts(rule);
+            }
             ImmutableDictionary<string, IcFacts>.Builder ics = ImmutableDictionary.CreateBuilder<string, IcFacts>(StringComparer.Ordinal);
             foreach ((string path, YamlMapping document) in documents.Where(static pair => pair.Key.StartsWith("ic/", StringComparison.Ordinal)))
             {
                 IcFacts facts = BindIc(path, document, documents);
                 CheckLinks(facts, document, documents, rules, invocations);
+                CheckViewContracts(facts, rules);
                 ics.Add(path, facts);
             }
 
@@ -141,12 +146,13 @@ internal static partial class IcFileTreeLoader
         return topology is { MaximumCount: { } maximum } && topology.MinimumCount > maximum
             ? throw Error(Required(document, "topology"), IcFileErrorCode.InvalidField, "topology")
             : new IcFacts(path, Strings(document, "ic"), topology,
-                Items(document, "layouts").Select(layout => BindLayout(ExpandLayout(layout, documents), definitions))
+                Items(document, "layouts").Select(layout => BindViewLayout(ExpandLayout(layout, documents), definitions, document))
                     .ToImmutableDictionary(static layout => layout.Id, StringComparer.Ordinal),
                 Items(document, "rules").Select(IcRuleBinder.Binding).ToImmutableDictionary(static binding => binding.Id, StringComparer.Ordinal))
             {
                 Sizes = [.. Items(document, "sizes").Select(Hex)],
-                MetadataViews = ReadMetadataViews(document),
+                ReadViews = ReadViews(document),
+                IdentityAliases = ReadIdentityAliases(document, documents),
             };
     }
 
@@ -240,6 +246,7 @@ internal static partial class IcFileTreeLoader
                 regionIssues, node.Mark)
             {
                 MetadataMembership = ReadMetadataMembership(node),
+                ReadViewId = OptionalText(node, "read-view"),
                 SourceEnvelope = IcSourceContracts.Envelope(node),
                 SourceChecks = IcSourceContracts.Checks(node),
             };

@@ -42,7 +42,7 @@ public enum CompiledOutputTokenSourceKind
     Unspecified,
     /// <summary>The canonical IC identity retained by the compiled composition.</summary>
     CompiledIc,
-    /// <summary>The UTC date captured once when the run starts.</summary>
+    /// <summary>Legacy serialized identifier for the local calendar date of the captured run instant.</summary>
     RunDateUtc,
     /// <summary>The DPCMI version projected from one accepted metadata binding.</summary>
     DpcmiVersion,

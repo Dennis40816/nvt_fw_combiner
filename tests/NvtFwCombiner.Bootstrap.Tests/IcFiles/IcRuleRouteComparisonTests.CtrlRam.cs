@@ -184,7 +184,7 @@ public sealed partial class IcRuleRouteComparisonTests
             differences.IsEmpty ? "complete plan, validations, naming and independently declared processor facts equal; host supplies protocol, placement and sections" :
                 string.Join("; ", differences.Select(static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
         {
-            Projection = CompareContractProjection(existing, comparison.Rule, compiled),
+            Projection = CompareContractProjection(existing, comparison.Rule, compiled, candidateRequest.Inputs),
         };
     }
 }

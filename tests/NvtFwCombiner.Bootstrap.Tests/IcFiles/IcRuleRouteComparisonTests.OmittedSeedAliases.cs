@@ -2,7 +2,6 @@
 
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 
@@ -28,7 +27,7 @@ public sealed partial class IcRuleRouteComparisonTests
         CompiledComposition product = CompileSelectedAb(RouteIdentity(route.RouteId), rule, includeDp: includeDp);
         IcRuleCompileRequest request = AliasSeedRequest(catalog, rule, includeDp);
 
-        IcRuleRouteComparisonResult comparison = CompareCompiled(product, IcRuleCompiler.Compile(catalog, rule, request));
+        IcRuleRouteComparisonResult comparison = CompareCompiled(product, rule, IcRuleCompiler.Compile(catalog, rule, request), inputs: request.Inputs);
 
         Assert.True(comparison.Compared && comparison.Status == "PASS", comparison.Detail);
     }
@@ -49,14 +48,19 @@ public sealed partial class IcRuleRouteComparisonTests
         V2CompositionPlanCompileResult product = products.GetOrCompile("omitted-seed-desay", new { slots }, () =>
             BuiltInV2BundleRegistry.All["nt51950-ab-merge"].Compile(
                 "nt51951-ab-merge-desay", "0.2.1", "NT51951", ExperienceIds.AbMerge, 0x100000,
-                requestedTopology: null, resolutionArtifacts: [], selectedInputSlotIds: slots,
-                explicitMapId: "nt51951-ab-desay-1024k"));
+                requestedTopology: null, resolutionArtifacts: [], selectedInputSlotIds: slots));
         Assert.True(product.IsCompiled, string.Join(" | ", product.Issues.Select(static issue => issue.Message)));
         IcRuleCompileRequest request = AliasSeedRequest(catalog, rule, includeDp);
 
-        IcRuleRouteComparisonResult comparison = CompareCompiled(product.CompiledComposition!,
-            IcRuleCompiler.Compile(catalog, rule, request));
+        IcRuleRouteComparisonResult comparison = CompareCompiled(product.CompiledComposition!, rule,
+            IcRuleCompiler.Compile(catalog, rule, request), inputs: request.Inputs);
 
+        if (includeDp)
+        {
+            // The unregistered Desay candidate has no IC declaration for this warning yet. The comparer must keep the gap visible.
+            Assert.Equal("addressSpaces[1].unexpectedInputLengthIssueCode: expected=DESAY_DP_SIZE_WARNING, actual=<null>", comparison.Detail);
+            return;
+        }
         Assert.True(comparison.Compared && comparison.Status == "PASS", comparison.Detail);
     }
 
