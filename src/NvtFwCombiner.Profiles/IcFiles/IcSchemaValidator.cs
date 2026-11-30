@@ -176,6 +176,12 @@ internal static class IcSchemaValidator
 
     private static bool ValidMapping(YamlMapping node, JsonElement rule, JsonElement root)
     {
+        if (rule.TryGetProperty("dependentRequired", out JsonElement dependencies) &&
+            dependencies.EnumerateObject().Any(dependency => IcDocument.Optional(node, dependency.Name) is not null &&
+                dependency.Value.EnumerateArray().Any(key => IcDocument.Optional(node, key.GetString()!) is null)))
+        {
+            return false;
+        }
         if (rule.TryGetProperty("required", out JsonElement required) &&
             required.EnumerateArray().Any(key => IcDocument.Optional(node, key.GetString()!) is null))
         {
@@ -235,6 +241,7 @@ internal static class IcSchemaValidator
     {
         return node.Kind == YamlScalarKind.String
             ? (!rule.TryGetProperty("minLength", out JsonElement length) || node.Text.Length >= length.GetInt32()) &&
+                (!rule.TryGetProperty("maxLength", out JsonElement maximumLength) || node.Text.Length <= maximumLength.GetInt32()) &&
                 (!rule.TryGetProperty("pattern", out JsonElement pattern) ||
                     Regex.IsMatch(node.Text, pattern.GetString()!, RegexOptions.CultureInvariant | RegexOptions.NonBacktracking))
             : node.Kind != YamlScalarKind.Integer ||

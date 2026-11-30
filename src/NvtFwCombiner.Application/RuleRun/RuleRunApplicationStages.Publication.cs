@@ -30,7 +30,7 @@ internal sealed partial class RuleRunApplicationStages
                     return ValueTask.FromResult(Block<NamedRunRule>(context, "rule.naming.bank-source-required", authority.Preparation.Naming.Id));
                 }
                 resolution = CompiledOutputNameResolver.ResolveRule(runtime.Request, inputs.InputBytes, inputs.InputSummaries,
-                    context.StartedAtUtc, TimeZoneInfo.ConvertTime(context.StartedAtUtc, clock.LocalTimeZone));
+                    context.StartedAtUtc, context.StartedAtLocal);
                 if (requestedName is not null) { resolution = resolution.WithExplicitOverride(runtime.Request.CompiledComposition, requestedName); }
             }
             else
@@ -50,7 +50,7 @@ internal sealed partial class RuleRunApplicationStages
                     List<OutputNameTokenValue> values = [];
                     foreach (RuleRunNamingToken tokenDeclaration in naming.Tokens)
                     {
-                        OutputNameTokenValue? value = SavedNameToken(tokenDeclaration, authority.Preparation.IcId, context.StartedAtUtc);
+                        OutputNameTokenValue? value = SavedNameToken(tokenDeclaration, authority.Preparation.IcId, context.StartedAtLocal);
                         if (value is null)
                         {
                             return ValueTask.FromResult(Block<NamedRunRule>(context, "rule.naming.field-source-required", tokenDeclaration.Id));
@@ -63,7 +63,7 @@ internal sealed partial class RuleRunApplicationStages
                         return ValueTask.FromResult(Block<NamedRunRule>(context, "rule.naming.field-source-required", naming.Id));
                     }
                     resolution = CompiledOutputNameResolver.ResolveRuleTemplate(naming.Template, values, null,
-                        context.StartedAtUtc, naming.Tokens.Any(static item => item.Fact == "run-date-local") ? "run-date-local" : "utc");
+                        context.StartedAtUtc, naming.Tokens.Any(static item => item.Fact is "run-date-local" or "run-date-utc") ? "run-date-local" : "utc");
                 }
             }
             CompositionIssue? blocker = resolution.Issues.FirstOrDefault(static issue => issue.Severity == CompositionIssueSeverity.Error);
@@ -76,7 +76,7 @@ internal sealed partial class RuleRunApplicationStages
         });
     }
 
-    private OutputNameTokenValue? SavedNameToken(RuleRunNamingToken declaration, string icId, DateTimeOffset startedAtUtc)
+    private static OutputNameTokenValue? SavedNameToken(RuleRunNamingToken declaration, string icId, DateTimeOffset startedAtLocal)
     {
         if (declaration.Fact == "compiled-ic" && (declaration.Formatter is "compiled-ic" or "lowercase"))
         {
@@ -85,9 +85,7 @@ internal sealed partial class RuleRunApplicationStages
         }
         if ((declaration.Fact is "run-date-local" or "run-date-utc") && declaration.Formatter == "yyyyMMdd")
         {
-            bool local = declaration.Fact == "run-date-local";
-            OutputNameTokenValue date = OutputNameTokenValue.ForDate(
-                local ? TimeZoneInfo.ConvertTime(startedAtUtc, clock.LocalTimeZone) : startedAtUtc, local);
+            OutputNameTokenValue date = OutputNameTokenValue.ForDate(startedAtLocal);
             return date with { FieldId = declaration.Id };
         }
         return declaration.HasFieldSources && declaration.MissingText is { } placeholder

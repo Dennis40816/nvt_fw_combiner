@@ -150,7 +150,7 @@ public sealed class IcNamingAdmissionTests
     [Fact]
     public void ProjectorRejectsNonCanonicalRequiredTokenOrder()
     {
-        IcRuleSelection selection = UtcStandard();
+        IcRuleSelection selection = LocalStandard();
         IcNaming changed = selection.Naming with { Tokens = [.. selection.Naming.Tokens.Reverse()] };
         selection = selection with { Naming = changed };
 
@@ -169,7 +169,7 @@ public sealed class IcNamingAdmissionTests
     [InlineData("invalid-characters")]
     public void DomainRejectsIncoherentTypedNamingFacts(string fact)
     {
-        IcRuleSelection selection = UtcStandard();
+        IcRuleSelection selection = LocalStandard();
         IcNaming naming = selection.Naming;
         IcNaming changed = fact switch
         {
@@ -187,7 +187,7 @@ public sealed class IcNamingAdmissionTests
         Assert.Equal("OutputNamingRequirement", error.Subject);
     }
 
-    private static IcRuleSelection UtcStandard()
+    private static IcRuleSelection LocalStandard()
     {
         IcRuleCatalog catalog = Load();
         IcRuleSelection general = IcFileAssertions.Success(IcRuleSelector.Select(catalog, "NT51950", "general-merge",
@@ -198,11 +198,6 @@ public sealed class IcNamingAdmissionTests
             }));
         IcNaming naming = Assert.Single(catalog.Rules["standard-merge"].Naming.Values);
         IcLayout layout = catalog.Ics["ic/nt51950.yaml"].Layouts["nt51950-standard-merge-256k"];
-        // Characterization only: the persisted IC date stays local. No code in
-        // the projector substitutes UTC to make this Domain validation pass.
-        IcNamingToken[] tokens = [.. naming.Tokens.Select(static token =>
-            token.Id == "date" ? token with { Fact = "run-date-utc" } : token)];
-        naming = naming with { Tokens = [.. tokens] };
         return general with { Naming = naming, Layout = layout };
     }
 

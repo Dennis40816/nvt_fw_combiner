@@ -8,7 +8,7 @@ internal sealed record BuiltInIcTreeReceipt(
     string TreeDigest, int SchemaVersion, string LoaderSemanticVersion, BuiltInIcTreeReceiptFile[] Files,
     Dictionary<string, string> UnitHashes);
 
-internal sealed record BuiltInIcTreeReceiptFile(string Path, string Sha256, bool Locked);
+internal sealed record BuiltInIcTreeReceiptFile(string Path, string Sha256, bool Locked, int Length, string RawSha256);
 
 [JsonSourceGenerationOptions(UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
 [JsonSerializable(typeof(BuiltInIcTreeReceipt))]

@@ -122,7 +122,7 @@ public sealed partial class AbMergeCliCommandTests
         Assert.Equal("ab-code-v1", naming.GetProperty("RendererKind").GetString());
         Assert.Equal(outputName, naming.GetProperty("AutomaticFileName").GetString());
         Assert.False(naming.GetProperty("IsExplicitOverride").GetBoolean());
-        Assert.Equal("utc", naming.GetProperty("DateSource").GetString());
+        Assert.Equal("run-date-local", naming.GetProperty("DateSource").GetString());
         Assert.Equal(
             report.RootElement.GetProperty("StartedAtUtc").GetDateTimeOffset(),
             naming.GetProperty("ResolvedAtUtc").GetDateTimeOffset());

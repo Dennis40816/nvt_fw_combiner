@@ -6,7 +6,7 @@ namespace NvtFwCombiner.Application.Tests;
 
 public sealed partial class CompositionOutputNameResolverTests
 {
-    /// <summary>The rule renderer uses an injected local run date while the existing UTC renderer stays stable.</summary>
+    /// <summary>The rule and composition renderers share the supplied local calendar date.</summary>
     [Fact]
     public void RuleNamingUsesLocalRunDateAcrossUtcMidnight()
     {
@@ -16,10 +16,11 @@ public sealed partial class CompositionOutputNameResolverTests
         OutputNameResolution actual = CompiledOutputNameResolver.ResolveNormal("NT51929", NormalFlashCodeOutput(),
             NormalFlashCodeOutput().FileNameTemplate, false, fixture.AcceptedInspection, [fixture.InputSummary], RunTime, runDateLocal: local);
         OutputNameResolution current = CompiledOutputNameResolver.ResolveNormal("NT51929", NormalFlashCodeOutput(),
-            NormalFlashCodeOutput().FileNameTemplate, false, fixture.AcceptedInspection, [fixture.InputSummary], RunTime);
+            NormalFlashCodeOutput().FileNameTemplate, false, fixture.AcceptedInspection, [fixture.InputSummary], local);
 
         Assert.Equal("NT51929_FlashCode_D8205T8004_20260729.bin", actual.FileName);
-        Assert.Equal("NT51929_FlashCode_D8205T8004_20260728.bin", current.FileName);
+        Assert.Equal(actual.FileName, current.FileName);
+        Assert.Equal(RunTime, current.Summary?.ResolvedAtUtc);
         Assert.Equal("run-date-local", Assert.IsType<OutputNamingSummary>(actual.Summary).DateSource);
     }
 }

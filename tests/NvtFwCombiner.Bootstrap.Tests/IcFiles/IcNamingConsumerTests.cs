@@ -36,7 +36,7 @@ public sealed partial class IcNamingConsumerTests(
     /// <summary>Runs automatic and override naming with one clock and compares every public result leaf.</summary>
     [Theory]
     [MemberData(nameof(Selections))]
-    public void SameDateConsumersCompareCompleteResultsAndRetainProjectionBlockers(string key)
+    public void SameDateConsumersCompareCompleteResults(string key)
     {
         ArgumentNullException.ThrowIfNull(key);
         IcNamingConsumerCase item = fixture.Cases[key];
@@ -48,30 +48,31 @@ public sealed partial class IcNamingConsumerTests(
         CompareSameDateConsumer(key, item, clock, zone);
     }
 
-    /// <summary>Both exact names remain pinned when the supplied zone has already crossed midnight.</summary>
+    /// <summary>Product and IC names agree when the supplied local calendar has already crossed midnight.</summary>
     [Theory]
     [MemberData(nameof(DateSelections))]
-    public void DifferentDatesPinBothNamesWithoutChangingTheProjection(string key)
+    public void LocalDateConsumersAgreeAcrossUtcDateBoundary(string key)
     {
         ArgumentNullException.ThrowIfNull(key);
         IcNamingConsumerCase item = fixture.Cases[key];
         ManualTimeProvider clock = ClockAt(new DateTimeOffset(2026, 7, 28, 20, 0, 0, TimeSpan.Zero));
         TimeZoneInfo zone = TestZone();
-        CompiledOutputNamingRequirement naming = CharacterizeSameDateRequirement(item);
-        OutputNameResolution product = ResolveDateControl(item, naming, clock.GetUtcNow());
+        CompiledOutputNamingRequirement naming = ProjectConsumerNaming(item);
+        DateTimeOffset instant = clock.GetUtcNow();
+        OutputNameResolution product = ResolveDateControl(item, naming, instant, TimeZoneInfo.ConvertTime(instant, zone));
         OutputNameTokenValue[] values = LocalTemplateValues(item, product, clock, zone);
 
         string localName = RenderLocalName(item, values);
-        (string utcName, string expectedLocalName) = DateNamePin(key);
+        string expectedLocalName = DateNamePin(key);
 
-        Assert.Equal(utcName, product.FileName);
+        Assert.Equal(expectedLocalName, product.FileName);
         Assert.Equal(expectedLocalName, localName);
-        Assert.NotEqual(utcName, localName);
+        Assert.Equal(product.FileName, localName);
         Assert.Equal("20260729", Assert.Single(values, static value => value.TokenId == "date").Summary.Value);
-        Assert.Equal("20260728", Assert.Single(product.Summary!.Tokens, static token => token.TokenId == "date").Value);
+        Assert.Equal("20260729", Assert.Single(product.Summary!.Tokens, static token => token.TokenId == "date").Value);
         Assert.Equal(naming.FileNameTemplate, item.Product.V2Details.OutputNamingRequirement.FileNameTemplate);
         Assert.Equal("run-date-local", Assert.Single(item.Selection.Naming.Tokens, static token => token.Id == "date").Fact);
-        output.WriteLine(key + " | product=" + utcName + " | IC-local=" + localName + " | known difference: local date is unresolved");
+        output.WriteLine(key + " | EQUAL | product=" + product.FileName + " | IC-local=" + localName);
     }
 
     private void CompareSameDateConsumer(string key, IcNamingConsumerCase item, TimeProvider clock, TimeZoneInfo zone)
@@ -85,9 +86,7 @@ public sealed partial class IcNamingConsumerTests(
             return;
         }
 
-        // This conditional characterization is NOT an executable projection
-        // claim: the original local-date refusal is asserted separately above.
-        CompiledOutputNamingRequirement projected = CharacterizeSameDateRequirement(item);
+        CompiledOutputNamingRequirement projected = ProjectConsumerNaming(item);
         NamingExecution candidate = ExecuteConsumer(item, projected, instant);
         AssertCompleteConsumerEquality(item.Product.V2Details.OutputNamingRequirement, projected, product, candidate);
         AssertOverrideEquality(product, candidate);
@@ -105,29 +104,13 @@ public sealed partial class IcNamingConsumerTests(
             Assert.Equal("OutputNamingRequirement.TokenRequirements[ic].SourceKind", error.Subject);
             return;
         }
-        if (item.Selection.Naming.RuleId == "normal-flashcode-v1")
-        {
-            IcFileError error = Assert.IsType<IcFileResult<CompiledOutputNamingRequirement>.Failure>(result).Error;
-            Assert.Equal(IcFileErrorCode.MissingFact, error.Code);
-            Assert.Equal(IcContractProjector.LocalDatePinPath, error.Subject);
-            Assert.Equal(IcContractProjector.LocalDatePinReason, error.RelatedSubject);
-            return;
-        }
         _ = Assert.IsType<IcFileResult<CompiledOutputNamingRequirement>.Success>(result);
     }
 
-    private static CompiledOutputNamingRequirement CharacterizeSameDateRequirement(IcNamingConsumerCase item)
+    private static CompiledOutputNamingRequirement ProjectConsumerNaming(IcNamingConsumerCase item)
     {
-        IcNaming naming = item.Selection.Naming;
-        IcNaming characterization = naming.RuleId == "normal-flashcode-v1"
-            ? naming with
-            {
-                Tokens = [.. naming.Tokens.Select(static token => token.Id == "date"
-                ? token with { Fact = "run-date-utc" } : token)]
-            }
-            : naming;
-        return Assert.IsType<IcFileResult<CompiledOutputNamingRequirement>.Success>(IcContractProjector.ProjectNaming(
-            item.Selection with { Naming = characterization }, item.Compiled with { Naming = characterization })).Value;
+        return Assert.IsType<IcFileResult<CompiledOutputNamingRequirement>.Success>(
+            IcContractProjector.ProjectNaming(item.Selection, item.Compiled)).Value;
     }
 
     private static void AssertCompleteConsumerEquality(CompiledOutputNamingRequirement productNaming,

@@ -179,5 +179,10 @@ internal sealed partial class RuleRunApplicationStages(
     private sealed class RuleClock(TimeProvider time) : ISystemClock
     {
         public DateTimeOffset UtcNow => time.GetUtcNow();
+
+        public DateTimeOffset ToLocalTime(DateTimeOffset instant)
+        {
+            return TimeZoneInfo.ConvertTime(instant, time.LocalTimeZone);
+        }
     }
 }

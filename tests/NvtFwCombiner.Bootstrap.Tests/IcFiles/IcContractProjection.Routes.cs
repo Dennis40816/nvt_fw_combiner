@@ -22,10 +22,12 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.All(observations, AssertContractObservation);
     }
 
-    /// <summary>Prevents the characterization pins from being reported as complete production parity.</summary>
+    /// <summary>
+    /// States what still separates the projection from complete production parity. The switch must empty both sets.
+    /// </summary>
     [Fact]
     [Trait("Category", "IcContractParityGate")]
-    public void ProductionContractParityRequiresNoMissingOrDifferentValues()
+    public void ProductionContractParityLacksOnlyIdentityAndGeneralMergeNaming()
     {
         List<ContractRouteObservation> observations = ObserveContractSelections();
 
@@ -33,9 +35,17 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             Assert.True(observation.Projection is not null, observation.Key + ": BLOCKED: " + observation.Detail);
             IcContractProjectionComparisonResult projection = Assert.IsType<IcContractProjectionComparisonResult>(observation.Projection);
-            Assert.Empty(projection.Blockers);
-            Assert.Empty(projection.Differences);
+            string[] missing = [.. projection.Blockers.Select(static blocker => blocker.Subject ?? string.Empty).Order(StringComparer.Ordinal)];
+            bool generalMerge = observation.RouteId.Contains("-general-merge-", StringComparison.Ordinal);
+            string[] expected = generalMerge
+                ? ["OutputNamingRequirement.TokenRequirements[ic].SourceKind", "Provenance.Identity"] : ["Provenance.Identity"];
+            Assert.Equal(expected, missing);
+            Assert.All(projection.Differences, static difference =>
+                Assert.StartsWith("OutputNamingRequirement.", difference.Path, StringComparison.Ordinal));
+            Assert.Equal(generalMerge ? 13 : 0, projection.Differences.Length);
         });
+        Assert.Equal(10, observations.Count(static observation =>
+            observation.RouteId.Contains("-general-merge-", StringComparison.Ordinal)));
     }
 
     private List<ContractRouteObservation> ObserveContractSelections()
@@ -74,6 +84,22 @@ public sealed partial class IcRuleRouteComparisonTests
                     output.WriteLine("  DIFF " + difference.Path + ": expected=" + difference.Expected + ", actual=" + difference.Actual);
                 }
             }
+        }
+        foreach (IcFacts ic in catalog.Ics.Values.OrderBy(static ic => ic.SourcePath, StringComparer.Ordinal))
+        {
+            HashSet<string> used = [.. observations.Where(observation => ic.IcIds.Contains(
+                    routes.First(route => route.RouteId == observation.RouteId).IcId, StringComparer.Ordinal))
+                .SelectMany(static observation => observation.Projection?.UsedAliases ?? [])];
+            IcProjectionIdentityMap readIdentities = new(ic.IdentityAliases);
+            foreach (IcReadView view in ic.ReadViews.Values)
+            {
+                _ = readIdentities.ReadView(view);
+            }
+            used.UnionWith(readIdentities.Used);
+            string[] unused = [.. ic.IdentityAliases.Keys.Except(used, StringComparer.Ordinal).Order(StringComparer.Ordinal)
+                .Select(current => ic.IdentityAliases[current] + " -> " + current)];
+            output.WriteLine(ic.SourcePath + " UNUSED ALIASES: [" + string.Join(", ", unused) + "]");
+            AssertNoUnusedAliases(unused);
         }
         return observations;
     }

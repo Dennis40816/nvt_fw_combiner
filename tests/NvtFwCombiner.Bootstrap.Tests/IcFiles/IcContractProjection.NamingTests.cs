@@ -10,38 +10,26 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Mutates naming facts independently of the immutable product expectation.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    /// <summary>Local date is an exact named refusal, never silently converted into UTC.</summary>
+    /// <summary>Local date lowers to the same complete naming contract as the product route.</summary>
     [Fact]
-    public void NamingLocalDateRemainsAnExactOwnerDecisionPin()
+    public void NamingLocalDateMatchesEveryProductValue()
     {
         (CompiledOutputNamingRequirement product, IcRuleSelection selection, IcCompiledRulePlan compiled) = NamingCase("standard");
 
-        IcFileError error = Assert.IsType<IcFileResult<CompiledOutputNamingRequirement>.Failure>(
-            IcContractProjector.ProjectNaming(selection, compiled)).Error;
-        PlanDifference[] differences = IcNamingContractComparison.Compare(product, selection);
+        CompiledOutputNamingRequirement projected = Assert.IsType<IcFileResult<CompiledOutputNamingRequirement>.Success>(
+            IcContractProjector.ProjectNaming(selection, compiled)).Value;
 
-        Assert.Equal(IcFileErrorCode.MissingFact, error.Code);
-        Assert.Equal(IcContractProjector.LocalDatePinPath, error.Subject);
-        Assert.Equal("owner decision, production still uses the UTC date", error.RelatedSubject);
-        Assert.Equal("rules/standard-merge.yaml", error.SourcePath);
-        Assert.Equal(selection.Naming.Tokens[0].Mark, error.Mark);
-        Assert.True(error.Mark.Line > 0);
+        Assert.Null(IcContractStructuralComparer.FirstDifference(product, projected, "OutputNamingRequirement"));
+        Assert.Empty(IcNamingContractComparison.Compare(product, selection));
         Assert.Equal("run-date-local", selection.Naming.Tokens[0].Fact);
-        Assert.Equal(2, differences.Length);
-        Assert.All(differences, static difference =>
-        {
-            Assert.Equal("run-date-utc", difference.Expected);
-            Assert.Equal("run-date-local", difference.Actual);
-        });
     }
 
-    /// <summary>The production UTC declaration can construct exactly the existing Domain requirement.</summary>
+    /// <summary>The legacy UTC spelling remains a compatibility alias for the local calendar contract.</summary>
     [Fact]
-    public void NamingUtcCharacterizationMatchesEveryProductValue()
+    public void NamingLegacyUtcAliasMatchesEveryProductValue()
     {
         (CompiledOutputNamingRequirement product, IcRuleSelection selection, IcCompiledRulePlan compiled) = NamingCase("standard");
-        // Test-only characterization of the Domain's current authority. IC data
-        // remains local and the production projector never performs this edit.
+        // The legacy source spelling retains its serialized Domain enum value.
         IcNaming naming = ChangeToken(selection.Naming, "date", static token => token with { Fact = "run-date-utc" });
         selection = selection with { Naming = naming };
         compiled = compiled with { Naming = naming };
@@ -57,7 +45,6 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Every existing source kind and both missing policies have a mutation that the comparison rejects.</summary>
     [Theory]
     [InlineData("standard", "compiled-ic", "ic", "Fact")]
-    [InlineData("standard", "run-date-utc", "date", "Fact")]
     [InlineData("standard", "run-date-local", "date", "Fact")]
     [InlineData("standard", "dpcmi-version", "dp-version", "Formatter")]
     [InlineData("standard", "firmware-config-tp-version", "tp-version", "Formatter")]
@@ -69,17 +56,13 @@ public sealed partial class IcRuleRouteComparisonTests
     public void NamingComparisonRejectsOneTokenFactMutation(string kind, string mutation, string tokenId, string field)
     {
         (CompiledOutputNamingRequirement product, IcRuleSelection selection, _) = NamingCase(kind);
-        IcNaming baselineNaming = mutation == "run-date-utc"
-            ? ChangeToken(selection.Naming, "date", static token => token with { Fact = "run-date-utc" })
-            : selection.Naming;
-        selection = selection with { Naming = baselineNaming };
         PlanDifference[] baseline = IcNamingContractComparison.Compare(product, selection);
         IcNaming changed = ChangeToken(selection.Naming, tokenId, token => MutateNamingToken(token, mutation));
         IcRuleSelection candidate = selection with { Naming = changed };
 
         bool rejected = RejectsNamingMutation(product, candidate, baseline, tokenId, field);
 
-        Assert.True(rejected, mutation + " must not be concealed by an existing date pin.");
+        Assert.True(rejected, mutation + " must not be concealed by another token difference.");
     }
 
     /// <summary>Invalid binding mutations fail closed with an exact typed source error.</summary>
@@ -100,7 +83,7 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.True(error.Error.Mark.Line > 0);
     }
 
-    /// <summary>Non-token contract mutations also remain visible beside the exact date pin.</summary>
+    /// <summary>Non-token contract mutations also remain visible in the complete contract.</summary>
     [Theory]
     [InlineData("order", "TokenOrder")]
     [InlineData("override", "AllowOverride")]
@@ -147,10 +130,7 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.Equal<string>(["date", "dp-a", "dp-b", "ic", "tp-a", "tp-b"], projected.TokenRequirements.Select(static token => token.TokenId));
         Assert.Equal<string?>([null, "Dxxxx", "Dxxxx", null, "Txxxx", "Txxxx"], projected.TokenRequirements.Select(static token => token.Placeholder));
         Assert.All(projected.TokenRequirements, static token => Assert.Equal(CompiledOutputTokenSourceKind.Unspecified, token.SourceKind));
-        PlanDifference difference = Assert.Single(IcNamingContractComparison.Compare(product, selection));
-        Assert.Equal("OutputNamingRequirement.TokenRequirements[date].Fact", difference.Path);
-        Assert.Equal("run-date-utc", difference.Expected);
-        Assert.Equal("run-date-local", difference.Actual);
+        Assert.Empty(IcNamingContractComparison.Compare(product, selection));
     }
 
     private static bool RejectsNamingMutation(CompiledOutputNamingRequirement product, IcRuleSelection candidate,
@@ -166,7 +146,6 @@ public sealed partial class IcRuleRouteComparisonTests
         return mutation switch
         {
             "compiled-ic" => token with { Fact = "unspecified" },
-            "run-date-utc" => token with { Fact = "run-date-local" },
             "run-date-local" => token with { Fact = "compiled-ic" },
             "dpcmi-version" => token with { Formatter = "firmware-config-tp-version" },
             "firmware-config-tp-version" => token with { Formatter = "dpcmi-version" },

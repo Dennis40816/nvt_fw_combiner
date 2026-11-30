@@ -40,13 +40,14 @@ def write_loader_version(output: Path) -> None:
                "namespace NvtFwCombiner.Infrastructure.IcFiles;\n"
                "internal sealed partial class BuiltInIcTreeSource\n{\n"
                f"    internal const string LoaderSemanticVersion = {json.dumps(version)};\n"
+               "    internal const int ReceiptSchemaVersion = 1;\n"
                "}\n").encode("utf-8")
     output.parent.mkdir(parents=True, exist_ok=True)
     if not output.exists() or output.read_bytes() != payload:
         output.write_bytes(payload)
 
 
-def generate(root: Path, output: Path) -> dict:
+def generate(root: Path, output: Path, embedded_output: Path | None = None) -> dict:
     root = root.resolve()
     files: dict[str, bytes] = {}
     for path in sorted(root.rglob("*")):
@@ -105,24 +106,71 @@ def generate(root: Path, output: Path) -> dict:
         "TreeDigest": ic_files.ic_unit_sha256(first, union, hashes, version),
         "SchemaVersion": 1,
         "LoaderSemanticVersion": version,
-        "Files": [{"Path": path, "Sha256": hashes.get(path) or hashlib.sha256(raw).hexdigest(),
-                   "Locked": path in hashes} for path, raw in files.items()],
+        "Files": [{"Path": path, "Length": len(files[path]),
+                   "RawSha256": hashlib.sha256(files[path]).hexdigest(),
+                   "Sha256": hashes.get(path) or hashlib.sha256(files[path]).hexdigest(),
+                   "Locked": path in hashes} for path in sorted(files)],
         "UnitHashes": units,
     }
     payload = (json.dumps(receipt, ensure_ascii=True, sort_keys=True, indent=2) + "\n").encode("utf-8")
     if not output.exists() or output.read_bytes() != payload:
         output.write_bytes(payload)
+    if embedded_output is not None:
+        embedded_output.mkdir(parents=True, exist_ok=True)
+        for path in embedded_output.rglob("*"):
+            if path.is_symlink():
+                raise ValueError("Generated IC resource symlinks are forbidden")
+            if path.is_file() and path.relative_to(embedded_output).as_posix() not in files:
+                raise ValueError("Stale generated IC resource; clean the build output before generation")
+        for relative, raw in files.items():
+            destination = embedded_output / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if not destination.exists() or destination.read_bytes() != raw:
+                destination.write_bytes(raw)
     return receipt
+
+
+def check(root: Path, output: Path | None, version_output: Path | None,
+          embedded_output: Path | None = None) -> None:
+    """Regenerate twice in private staging; compare both products and optional build outputs."""
+    with tempfile.TemporaryDirectory(prefix="ic-receipt-check-") as directory:
+        staging = Path(directory)
+        first, second = staging / "first.json", staging / "second.json"
+        first_version, second_version = staging / "first.g.cs", staging / "second.g.cs"
+        first_files = staging / "first-files"
+        generate(root, first, first_files)
+        write_loader_version(first_version)
+        generate(root, second)
+        write_loader_version(second_version)
+        if first.read_bytes() != second.read_bytes() or first_version.read_bytes() != second_version.read_bytes():
+            raise ValueError("IC receipt generation is not deterministic")
+        for existing, regenerated in ((output, first), (version_output, first_version)):
+            if existing is not None and existing.read_bytes() != regenerated.read_bytes():
+                raise ValueError("IC generated output differs from independently regenerated sources")
+        if embedded_output is not None:
+            expected = {path.relative_to(first_files).as_posix(): path.read_bytes()
+                        for path in first_files.rglob("*") if path.is_file()}
+            actual = {path.relative_to(embedded_output).as_posix(): path.read_bytes()
+                      for path in embedded_output.rglob("*") if path.is_file()}
+            if actual != expected:
+                raise ValueError("Embedded IC resources differ from independently regenerated sources")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--output", type=Path)
     parser.add_argument("--loader-version-output", type=Path)
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--embedded-output", type=Path)
     args = parser.parse_args()
     try:
-        generate(args.root, args.output)
+        if args.check:
+            check(args.root, args.output, args.loader_version_output, args.embedded_output)
+            return 0
+        if args.output is None:
+            parser.error("--output is required unless --check is used")
+        generate(args.root, args.output, args.embedded_output)
         if args.loader_version_output is not None:
             write_loader_version(args.loader_version_output)
         return 0

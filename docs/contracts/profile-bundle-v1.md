@@ -1,5 +1,9 @@
 # Profile Bundle Contract 1.0
 
+Migration: [ADR 0088](../adr/0088-embedded-ic-file-receipt.md) replaces built-in
+source custody only after the production switch. This contract and all old
+checks stay in force for old callers until the separate delete PR.
+
 The executable schema is [`profile-bundle-v1.schema.json`](profile-bundle-v1.schema.json).
 A bundle is the closed production allowlist for schemas, firmware families, composition profiles,
 evidence manifests, and saved rules.

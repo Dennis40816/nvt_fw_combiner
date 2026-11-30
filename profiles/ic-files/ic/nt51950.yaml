@@ -158,6 +158,7 @@ layouts:
       expected-lengths: ["0x100000"]
       coverage: "declared-ranges"
       warning-code: "DP_NONSTANDARD_SIZE_WARNING"
+    physical-map: "nt51950-ab-merge-1024k-ab-merge-banks"
   -
     id: "nt51950-ab-desay-single-1024k"
     size: "0x100000"
@@ -222,6 +223,7 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-integrity-header-crc"
         integrity-refs: ["header-crc"]
+    physical-map: "nt51950-ab-desay-single-1024k"
   -
     id: "nt51950-ab-desay-cascade-1024k"
     size: "0x100000"
@@ -286,6 +288,7 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-integrity-header-crc"
         integrity-refs: ["header-crc"]
+    physical-map: "nt51950-ab-desay-single-1024k"
   -
     id: "nt51950-ab-merge-512k-ab-merge-banks"
     size: "0x80000"
@@ -376,6 +379,7 @@ layouts:
       expected-lengths: ["0x80000"]
       coverage: "declared-ranges"
       warning-code: "DP_NONSTANDARD_SIZE_WARNING"
+    physical-map: "nt51950-ab-merge-512k-ab-merge-banks"
   -
     id: "nt51950-ctrlram-fw1x-cascade-tp-work"
     size: "0x37000"
@@ -714,6 +718,7 @@ layouts:
       expected-lengths: ["0x40000", "0x80000", "0x100000"]
       coverage: "declared-ranges"
       warning-code: "DP_NONSTANDARD_SIZE_WARNING"
+    read-view: "nt51950-standard-merge-256k-full-image-metadata"
   -
     id: "nt51950-standard-merge-512k"
     size: "0x80000"
@@ -781,6 +786,7 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-integrity-header-crc"
         integrity-refs: ["header-crc"]
+    read-view: "nt51950-standard-merge-512k-full-image-metadata"
   -
     id: "nt51950-standard-merge-1024k"
     size: "0x100000"
@@ -848,6 +854,7 @@ layouts:
         file: "parts/nt51950.facts.yaml"
         fact-set: "shared-integrity-header-crc"
         integrity-refs: ["header-crc"]
+    read-view: "nt51950-standard-merge-1024k-full-image-metadata"
   -
     id: "nt51950-ab-merge-512k-ab-replace-banks-b-and-both"
     size: "0x80000"
@@ -984,6 +991,7 @@ layouts:
       expected-lengths: ["0x80000"]
       coverage: "declared-ranges"
       warning-code: "DP_NONSTANDARD_SIZE_WARNING"
+    physical-map: "nt51950-ab-merge-512k-ab-merge-banks"
   -
     id: "nt51950-ab-merge-1024k-ab-replace-banks-b-and-both"
     size: "0x100000"
@@ -1120,6 +1128,7 @@ layouts:
       expected-lengths: ["0x100000"]
       coverage: "declared-ranges"
       warning-code: "DP_NONSTANDARD_SIZE_WARNING"
+    physical-map: "nt51950-ab-merge-1024k-ab-merge-banks"
   -
     id: "nt51950-ab-merge-512k-ab-replace-banks-a"
     size: "0x80000"
@@ -1483,6 +1492,7 @@ rules:
         layout: "nt51950-ab-merge-1024k-ab-merge-banks"
         plan: "ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks"
         naming-ref: "nt51950-ab-merge"
+    contract: "nt51950-ab-merge-cascade"
   -
     id: "nt51950-ab-merge-cascade@nt51950-ab-merge-1024k@format=desay"
     ic-refs: ["NT51950"]
@@ -1510,6 +1520,7 @@ rules:
         layout: "nt51950-ab-merge-1024k-ab-merge-banks"
         plan: "ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks"
         naming-ref: "nt51950-ab-merge"
+    contract: "nt51950-ab-merge-cascade"
   -
     id: "nt51950-ab-merge-desay@nt51950-ab-desay-single-1024k"
     ic-refs: ["NT51950"]
@@ -1583,6 +1594,7 @@ rules:
         layout: "nt51950-ab-merge-512k-ab-merge-banks"
         plan: "ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks"
         naming-ref: "nt51950-ab-merge"
+    contract: "nt51950-ab-merge"
   -
     id: "nt51950-ab-merge@nt51950-ab-merge-512k@format=desay"
     ic-refs: ["NT51950"]
@@ -1610,6 +1622,7 @@ rules:
         layout: "nt51950-ab-merge-512k-ab-merge-banks"
         plan: "ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks"
         naming-ref: "nt51950-ab-merge"
+    contract: "nt51950-ab-merge"
   -
     id: "nt51950-ctrlram-replace-fw1x-cascade@nt51950-ctrlram-fw1x-cascade-tp-work"
     ic-refs: ["NT51950"]
@@ -1691,6 +1704,7 @@ rules:
         layout: "nt51950-ctrlram-fw200-single-tp-work"
         plan: "ctrlram-replace-for-nt51950-ctrlram-fw200-single-tp-work"
         naming-ref: "nt51950-ctrlram-replace-fw1x-cascade"
+    contract: "nt51950-ctrlram-replace-fw200-single"
   -
     id: "nt51950-ctrlram-replace-fw200-single@nt51950-ctrlram-fw200-single-full-flash"
     ic-refs: ["NT51950"]
@@ -1718,6 +1732,7 @@ rules:
         layout: "nt51950-ctrlram-fw200-single-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51950-ctrlram-fw200-single-tp-work"
         naming-ref: "nt51950-ctrlram-replace-fw1x-cascade"
+    contract: "nt51950-ctrlram-replace-fw200-single"
   -
     id: "nt51950-standard-merge-dp-perspective@nt51950-standard-merge-256k"
     ic-refs: ["NT51950"]
@@ -1989,6 +2004,7 @@ rules:
         layout: "logical-output"
         plan: "general-merge-for-logical-output"
         naming-ref: "logical-output"
+    contract: "nt51917-general-merge-logical-candidate"
 aliases:
   -
     previous-id: "gap-2d50c-to-diff"
@@ -1996,109 +2012,646 @@ aliases:
   -
     previous-id: "gap-prefix-00000"
     current-id: "gap-prefix-offset00000"
-metadata-views:
+read-views:
   -
     id: "nt51950-standard-merge-256k-full-image-metadata"
-    source:
-      family: "nt51950-nt51951-dp-perspective"
-      version: "1.4.3"
-      content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
     map: "nt51950-standard-merge-256k"
     members: ["NT51950"]
-    capacity: "0x40000"
-    bindings:
+    metadata:
       -
-        id: "firmware-config-dp-replace-inspection"
-        structure: "firmware-config-dp-replace"
-        targets:
+        binding-id: "firmware-config-dp-replace-inspection"
+        structure-id: "firmware-config-dp-replace"
+        target-references:
           -
-            field: "tp-firmware-version"
+            target-kind: "field"
+            target-id: "tp-firmware-version"
           -
-            field: "tp-firmware-version-complement"
+            target-kind: "field"
+            target-id: "tp-firmware-version-complement"
           -
-            field: "observed-ic-count"
+            target-kind: "field"
+            target-id: "observed-ic-count"
         evidence-refs: ["ic-flashmap-20260725-51950-tp-firmware-config"]
       -
-        id: "nt51950-dpcmi-dp-replace-inspection"
-        structure: "nt51950-dpcmi-dp-replace"
-        targets:
+        binding-id: "nt51950-dpcmi-dp-replace-inspection"
+        structure-id: "nt51950-dpcmi-dp-replace"
+        target-references:
           -
-            field: "jira-low"
+            target-kind: "field"
+            target-id: "jira-low"
           -
-            field: "dp-major"
+            target-kind: "field"
+            target-id: "dp-major"
           -
-            field: "dp-minor"
+            target-kind: "field"
+            target-id: "dp-minor"
           -
-            field: "jira-high"
+            target-kind: "field"
+            target-id: "jira-high"
         evidence-refs: ["ic-flashmap-20260725-51950-dp-perspective"]
+    access: "read-only"
     evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "dp-perspective-51950-51951-owner-map", "standard-merge-51950-256k-golden", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
+    source:
+      family: "nt51950-nt51951-dp-perspective"
+      version: "1.4.3"
+      content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+    capacity: "0x40000"
   -
     id: "nt51950-standard-merge-512k-full-image-metadata"
-    source:
-      family: "nt51950-nt51951-dp-perspective"
-      version: "1.4.3"
-      content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
     map: "nt51950-standard-merge-512k"
     members: ["NT51950"]
-    capacity: "0x80000"
-    bindings:
+    metadata:
       -
-        id: "firmware-config-dp-replace-inspection"
-        structure: "firmware-config-dp-replace"
-        targets:
+        binding-id: "firmware-config-dp-replace-inspection"
+        structure-id: "firmware-config-dp-replace"
+        target-references:
           -
-            field: "tp-firmware-version"
+            target-kind: "field"
+            target-id: "tp-firmware-version"
           -
-            field: "tp-firmware-version-complement"
+            target-kind: "field"
+            target-id: "tp-firmware-version-complement"
           -
-            field: "observed-ic-count"
+            target-kind: "field"
+            target-id: "observed-ic-count"
         evidence-refs: ["ic-flashmap-20260725-51950-tp-firmware-config"]
       -
-        id: "nt51950-dpcmi-dp-replace-inspection"
-        structure: "nt51950-dpcmi-dp-replace"
-        targets:
+        binding-id: "nt51950-dpcmi-dp-replace-inspection"
+        structure-id: "nt51950-dpcmi-dp-replace"
+        target-references:
           -
-            field: "jira-low"
+            target-kind: "field"
+            target-id: "jira-low"
           -
-            field: "dp-major"
+            target-kind: "field"
+            target-id: "dp-major"
           -
-            field: "dp-minor"
+            target-kind: "field"
+            target-id: "dp-minor"
           -
-            field: "jira-high"
+            target-kind: "field"
+            target-id: "jira-high"
         evidence-refs: ["ic-flashmap-20260725-51950-dp-perspective"]
+    access: "read-only"
     evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "dp-perspective-51950-51951-owner-map", "standard-merge-51950-256k-golden", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
-  -
-    id: "nt51950-standard-merge-1024k-full-image-metadata"
     source:
       family: "nt51950-nt51951-dp-perspective"
       version: "1.4.3"
       content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+    capacity: "0x80000"
+  -
+    id: "nt51950-standard-merge-1024k-full-image-metadata"
     map: "nt51950-standard-merge-1024k"
     members: ["NT51950"]
-    capacity: "0x100000"
-    bindings:
+    metadata:
       -
-        id: "firmware-config-dp-replace-inspection"
-        structure: "firmware-config-dp-replace"
-        targets:
+        binding-id: "firmware-config-dp-replace-inspection"
+        structure-id: "firmware-config-dp-replace"
+        target-references:
           -
-            field: "tp-firmware-version"
+            target-kind: "field"
+            target-id: "tp-firmware-version"
           -
-            field: "tp-firmware-version-complement"
+            target-kind: "field"
+            target-id: "tp-firmware-version-complement"
           -
-            field: "observed-ic-count"
+            target-kind: "field"
+            target-id: "observed-ic-count"
         evidence-refs: ["ic-flashmap-20260725-51950-tp-firmware-config"]
       -
-        id: "nt51950-dpcmi-dp-replace-inspection"
-        structure: "nt51950-dpcmi-dp-replace"
-        targets:
+        binding-id: "nt51950-dpcmi-dp-replace-inspection"
+        structure-id: "nt51950-dpcmi-dp-replace"
+        target-references:
           -
-            field: "jira-low"
+            target-kind: "field"
+            target-id: "jira-low"
           -
-            field: "dp-major"
+            target-kind: "field"
+            target-id: "dp-major"
           -
-            field: "dp-minor"
+            target-kind: "field"
+            target-id: "dp-minor"
           -
-            field: "jira-high"
+            target-kind: "field"
+            target-id: "jira-high"
         evidence-refs: ["ic-flashmap-20260725-51950-dp-perspective"]
+    access: "read-only"
     evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "dp-perspective-51950-51951-owner-map", "standard-merge-51950-256k-golden", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
+    source:
+      family: "nt51950-nt51951-dp-perspective"
+      version: "1.4.3"
+      content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+    capacity: "0x100000"
+physical-maps:
+  -
+    id: "nt51950-ab-merge-1024k-ab-merge-banks"
+    regions:
+      -
+        id: "ab-image"
+        space: "flash"
+        start: "0x0"
+        end: "0x100000"
+        kind: "image"
+        owner: "system"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-bank"
+        space: "flash"
+        start: "0x0"
+        end: "0x80000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-before-tp"
+        space: "flash"
+        start: "0x0"
+        end: "0xA000"
+        kind: "image"
+        owner: "dp"
+        parent: "a-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-cmi-dp-version"
+        space: "flash"
+        start: "0x5016"
+        end: "0x5019"
+        kind: "command"
+        owner: "dp"
+        parent: "a-dp-before-tp"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-before-cmi"
+        space: "flash"
+        start: "0x0"
+        end: "0x5016"
+        kind: "data"
+        owner: "dp"
+        parent: "a-dp-before-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-after-cmi-before-tp"
+        space: "flash"
+        start: "0x5019"
+        end: "0xA000"
+        kind: "data"
+        owner: "dp"
+        parent: "a-dp-before-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-after-tp"
+        space: "flash"
+        start: "0x37000"
+        end: "0x80000"
+        kind: "image"
+        owner: "dp"
+        parent: "a-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-bank"
+        space: "flash"
+        start: "0x80000"
+        end: "0x100000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-before-tp"
+        space: "flash"
+        start: "0x80000"
+        end: "0x8A000"
+        kind: "image"
+        owner: "dp"
+        parent: "b-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-cmi-dp-version"
+        space: "flash"
+        start: "0x84016"
+        end: "0x84019"
+        kind: "command"
+        owner: "dp"
+        parent: "b-dp-before-tp"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-before-cmi"
+        space: "flash"
+        start: "0x80000"
+        end: "0x84016"
+        kind: "data"
+        owner: "dp"
+        parent: "b-dp-before-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-after-cmi-before-tp"
+        space: "flash"
+        start: "0x84019"
+        end: "0x8A000"
+        kind: "data"
+        owner: "dp"
+        parent: "b-dp-before-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-after-tp"
+        space: "flash"
+        start: "0xB7000"
+        end: "0x100000"
+        kind: "image"
+        owner: "dp"
+        parent: "b-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-tp-code"
+        space: "flash"
+        start: "0xA000"
+        end: "0x37000"
+        kind: "code"
+        owner: "tp"
+        parent: "a-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-tp-code"
+        space: "flash"
+        start: "0x8A000"
+        end: "0xB7000"
+        kind: "code"
+        owner: "tp"
+        parent: "b-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+  -
+    id: "nt51950-ab-desay-single-1024k"
+    regions:
+      -
+        id: "a-bank"
+        space: "flash"
+        start: "0x0"
+        end: "0x40000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-bank"
+        space: "flash"
+        start: "0x40000"
+        end: "0x80000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-tp-code"
+        space: "flash"
+        start: "0xA000"
+        end: "0x37000"
+        kind: "code"
+        owner: "tp"
+        parent: "a-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-tp-code"
+        space: "flash"
+        start: "0x4A000"
+        end: "0x77000"
+        kind: "code"
+        owner: "tp"
+        parent: "b-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "ab-image"
+        space: "flash"
+        start: "0x0"
+        end: "0x100000"
+        kind: "image"
+        owner: "system"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-before-tp"
+        space: "flash"
+        start: "0x0"
+        end: "0xA000"
+        kind: "image"
+        owner: "dp"
+        parent: "a-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-cmi-dp-version"
+        space: "flash"
+        start: "0x5016"
+        end: "0x5019"
+        kind: "command"
+        owner: "dp"
+        parent: "a-dp-before-tp"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-before-cmi"
+        space: "flash"
+        start: "0x0"
+        end: "0x5016"
+        kind: "data"
+        owner: "dp"
+        parent: "a-dp-before-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-after-cmi-before-tp"
+        space: "flash"
+        start: "0x5019"
+        end: "0xA000"
+        kind: "data"
+        owner: "dp"
+        parent: "a-dp-before-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-after-tp"
+        space: "flash"
+        start: "0x37000"
+        end: "0x40000"
+        kind: "image"
+        owner: "dp"
+        parent: "a-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-before-tp"
+        space: "flash"
+        start: "0x40000"
+        end: "0x4A000"
+        kind: "image"
+        owner: "dp"
+        parent: "b-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-cmi-dp-version"
+        space: "flash"
+        start: "0x45016"
+        end: "0x45019"
+        kind: "command"
+        owner: "dp"
+        parent: "b-dp-before-tp"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-before-cmi"
+        space: "flash"
+        start: "0x40000"
+        end: "0x45016"
+        kind: "data"
+        owner: "dp"
+        parent: "b-dp-before-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-after-cmi-before-tp"
+        space: "flash"
+        start: "0x45019"
+        end: "0x4A000"
+        kind: "data"
+        owner: "dp"
+        parent: "b-dp-before-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-after-tp"
+        space: "flash"
+        start: "0x77000"
+        end: "0x80000"
+        kind: "image"
+        owner: "dp"
+        parent: "b-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "dp-container-tail"
+        space: "flash"
+        start: "0x80000"
+        end: "0x100000"
+        kind: "image"
+        owner: "dp"
+        parent: "ab-image"
+        access: "hidden"
+        align: 1
+        origin: "map"
+  -
+    id: "nt51950-ab-merge-512k-ab-merge-banks"
+    regions:
+      -
+        id: "ab-image"
+        space: "flash"
+        start: "0x0"
+        end: "0x80000"
+        kind: "image"
+        owner: "system"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-after-tp"
+        space: "flash"
+        start: "0x37000"
+        end: "0x40000"
+        kind: "image"
+        owner: "dp"
+        parent: "a-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-cmi-dp-version"
+        space: "flash"
+        start: "0x3B016"
+        end: "0x3B019"
+        kind: "command"
+        owner: "dp"
+        parent: "a-dp-after-tp"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-before-tp"
+        space: "flash"
+        start: "0x0"
+        end: "0xA000"
+        kind: "image"
+        owner: "dp"
+        parent: "a-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-after-tp-before-cmi"
+        space: "flash"
+        start: "0x37000"
+        end: "0x3B016"
+        kind: "data"
+        owner: "dp"
+        parent: "a-dp-after-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-after-cmi"
+        space: "flash"
+        start: "0x3B019"
+        end: "0x40000"
+        kind: "data"
+        owner: "dp"
+        parent: "a-dp-after-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-after-tp"
+        space: "flash"
+        start: "0x77000"
+        end: "0x80000"
+        kind: "image"
+        owner: "dp"
+        parent: "b-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-cmi-dp-version"
+        space: "flash"
+        start: "0x7B016"
+        end: "0x7B019"
+        kind: "command"
+        owner: "dp"
+        parent: "b-dp-after-tp"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-before-tp"
+        space: "flash"
+        start: "0x40000"
+        end: "0x4A000"
+        kind: "image"
+        owner: "dp"
+        parent: "b-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-after-tp-before-cmi"
+        space: "flash"
+        start: "0x77000"
+        end: "0x7B016"
+        kind: "data"
+        owner: "dp"
+        parent: "b-dp-after-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-after-cmi"
+        space: "flash"
+        start: "0x7B019"
+        end: "0x80000"
+        kind: "data"
+        owner: "dp"
+        parent: "b-dp-after-tp"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-bank"
+        space: "flash"
+        start: "0x0"
+        end: "0x40000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-bank"
+        space: "flash"
+        start: "0x40000"
+        end: "0x80000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-tp-code"
+        space: "flash"
+        start: "0xA000"
+        end: "0x37000"
+        kind: "code"
+        owner: "tp"
+        parent: "a-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-tp-code"
+        space: "flash"
+        start: "0x4A000"
+        end: "0x77000"
+        kind: "code"
+        owner: "tp"
+        parent: "b-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"

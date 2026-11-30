@@ -7,14 +7,15 @@ using NvtFwCombiner.Profiles.IcFiles;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 // A test-only, full declaration comparison. It never renders a name or lowers
-// local time to UTC. Comparing every leaf keeps date pins from masking another
+// calendar values. Comparing every leaf prevents a token from masking another
 // token's source, binding, order, policy, placeholder or formatting mutation.
 internal static class IcNamingContractComparison
 {
-    internal static PlanDifference[] Compare(CompiledOutputNamingRequirement expected, IcRuleSelection selection)
+    internal static PlanDifference[] Compare(CompiledOutputNamingRequirement expected, IcRuleSelection selection,
+        IcProjectionIdentityMap? identities = null)
     {
         Dictionary<string, string?> left = ProductFacts(expected);
-        Dictionary<string, string?> right = DeclarationFacts(selection);
+        Dictionary<string, string?> right = DeclarationFacts(selection, identities ?? new IcProjectionIdentityMap(selection.Ic.IdentityAliases));
         return CompareFacts(left, right);
     }
 
@@ -45,7 +46,7 @@ internal static class IcNamingContractComparison
             {
                 CompiledOutputTokenSourceKind.Unspecified => token.TokenId switch
                 {
-                    "date" => "run-date-utc",
+                    "date" => "run-date-local",
                     "ic" => "compiled-ic",
                     _ => "unspecified",
                 },
@@ -74,7 +75,7 @@ internal static class IcNamingContractComparison
         return facts;
     }
 
-    private static Dictionary<string, string?> DeclarationFacts(IcRuleSelection selection)
+    private static Dictionary<string, string?> DeclarationFacts(IcRuleSelection selection, IcProjectionIdentityMap identities)
     {
         IcNaming naming = selection.Naming;
         Dictionary<string, string?> facts = Header(naming.Template, !naming.Locked,
@@ -82,10 +83,12 @@ internal static class IcNamingContractComparison
             naming.Tokens.Select(static token => token.Id));
         foreach (IcNamingToken token in naming.Tokens)
         {
-            AddToken(facts, token.Id, IcNamingAdmission.Source(token),
-                IcNamingAdmission.ResolveBinding(token, selection.Layout), token.MetadataSpace,
+            string source = IcNamingAdmission.Source(token);
+            string? binding = IcNamingAdmission.ResolveBinding(token, selection.Layout);
+            AddToken(facts, token.Id, source == "run-date-utc" ? "run-date-local" : source,
+                binding is null ? null : identities.Identity(binding), token.MetadataSpace,
                 token.MissingText is null ? "Block" : "UsePlaceholder", token.MissingText,
-                token.Fact, token.FromFields, token.Formatter, token.SourceKind);
+                token.Fact == "run-date-utc" ? "run-date-local" : token.Fact, token.FromFields, token.Formatter, token.SourceKind);
         }
         return facts;
     }
@@ -129,7 +132,7 @@ internal static class IcNamingContractComparison
         {
             CompiledOutputTokenSourceKind.Unspecified => "unspecified",
             CompiledOutputTokenSourceKind.CompiledIc => "compiled-ic",
-            CompiledOutputTokenSourceKind.RunDateUtc => "run-date-utc",
+            CompiledOutputTokenSourceKind.RunDateUtc => "run-date-local",
             CompiledOutputTokenSourceKind.DpcmiVersion => "dpcmi-version",
             CompiledOutputTokenSourceKind.FirmwareConfigTpVersion => "firmware-config-tp-version",
             _ => throw new InvalidOperationException("Unknown product token source."),
@@ -158,13 +161,13 @@ internal static class IcNamingContractComparison
     }
 }
 
-/// <summary>Compares every naming fact even when the local-date contract cannot construct a Domain requirement.</summary>
+/// <summary>Compares every naming fact and the complete lowered Domain requirement.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
     private static void CompareNamingProjection(CompiledOutputNamingRequirement expected, IcRuleSelection selection,
-        IcFileResult<CompiledOutputNamingRequirement> projected, List<PlanDifference> differences)
+        IcFileResult<CompiledOutputNamingRequirement> projected, List<PlanDifference> differences, IcProjectionIdentityMap identities)
     {
-        differences.AddRange(IcNamingContractComparison.Compare(expected, selection));
+        differences.AddRange(IcNamingContractComparison.Compare(expected, selection, identities));
         // Successful projections also compare all public Domain properties,
         // including its exclusively selected RendererKind.
         CompareProjected("OutputNamingRequirement", expected, projected, differences);
