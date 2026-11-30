@@ -58,8 +58,12 @@ internal sealed record UserRuleStepFacts(string StepId)
 
 internal enum UserRuleDpVersionStatus { NotApplicable, Readable, Unreadable }
 
+// RequestedOutputLength retains the planned write bound. FinalOutputLength only
+// supplies the adopted image length for declared-size warnings.
 internal sealed record UserRuleCheckRequest(
     UserRuleResolvedLayout Layout,
     ImmutableArray<UserRuleStepFacts> Steps,
     long? RequestedOutputLength = null,
-    UserRuleDpVersionStatus DpVersion = UserRuleDpVersionStatus.NotApplicable);
+    UserRuleDpVersionStatus DpVersion = UserRuleDpVersionStatus.NotApplicable,
+    long? FinalOutputLength = null,
+    bool CheckDeclaredOutputLength = true);
