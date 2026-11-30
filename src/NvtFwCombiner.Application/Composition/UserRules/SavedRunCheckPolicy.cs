@@ -18,11 +18,15 @@ internal sealed class SavedRunCheckPolicy : IRuleRunSavedCheckPolicy
             [.. facts.Integrity.Select(static integrity => new UserRuleIntegrity(integrity.Id, Integrity(integrity.Kind), integrity.Coverage))]);
         HashSet<string> stepIds = plan.OrderedOperations.Select(static operation => operation.OperationId).ToHashSet(StringComparer.Ordinal);
         ImmutableArray<UserRuleStepFacts> scripts = UserRuleCheckClassifier.ScriptFacts(executed.UserScripts, plan.OutputSpaceId, stepIds);
+        bool generalMerge = executed.Compilation.Admission.Authority.Preparation.ExperienceId == ExperienceIds.GeneralMerge;
         UserRuleCheckRequest request = new(layout,
             [.. scripts.Where(static step => step.ScriptInputSlot is not null),
                 .. plan.OrderedOperations.Select(operation => StepFacts(operation, executed)),
                 .. scripts.Where(static step => step.ScriptInputSlot is null)],
-            DpVersion: facts.RequiresDpVersion ? UserRuleDpVersionStatus.Unreadable : UserRuleDpVersionStatus.NotApplicable);
+            RequestedOutputLength: plan.OutputInitialization.Capacity,
+            DpVersion: facts.RequiresDpVersion ? UserRuleDpVersionStatus.Unreadable : UserRuleDpVersionStatus.NotApplicable,
+            FinalOutputLength: executed.Execution.OutputBytes.Length,
+            CheckDeclaredOutputLength: !generalMerge);
         UserRuleCheckResult checks = UserRuleCheckClassifier.Classify(request);
         CompositionIssue? failure = checks.CanProduceOutput ? null
             : ((CompositionIssueUserRuleDetail)checks.Failures[0].Detail).Issue;
