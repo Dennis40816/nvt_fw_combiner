@@ -1,0 +1,95 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Collections.Immutable;
+using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Infrastructure.UserScripts;
+using NvtFwCombiner.TestSupport;
+
+namespace NvtFwCombiner.Infrastructure.Tests.UserScripts;
+
+internal sealed class ScriptCatalogFixture : IDisposable
+{
+    internal TempWorkspace Workspace { get; } = TempWorkspace.Create("nfc-script-catalog");
+    // Tests are the sole writer; the injected reader observes one immutable snapshot.
+    internal ImmutableDictionary<UserScriptIdentity, ImmutableArray<UserScriptRule>> Rules { get; set; } = [];
+
+    internal UserScriptCatalog Catalog { get; }
+
+    internal ScriptCatalogFixture()
+    {
+        Catalog = CreateCatalog();
+    }
+
+    internal UserScriptCatalog CreateCatalog(Func<CancellationToken, ValueTask>? beforeReplace = null)
+    {
+        UserScriptCatalogSeams seams = new(TimeProvider.System, ReadRulesAsync, ReadVersionAsync);
+        if (beforeReplace is not null)
+        {
+            seams = seams with { BeforeGlobalsReplace = beforeReplace };
+        }
+
+        return new(Workspace.PathFor("user"), seams,
+            new UserScriptInterpreterResolver(false, Workspace.PathFor));
+    }
+
+    internal async Task<UserScriptIdentity> ImportAsync(string name = "script.py", byte marker = 1)
+    {
+        string source = Workspace.Write("source" + Path.GetExtension(name), [marker]);
+        UserScriptLibraryResult imported = await Catalog.ImportAsync(name, source, TestContext.Current.CancellationToken);
+        Assert.Null(imported.Failure);
+        return Assert.IsType<UserScriptIdentity>(imported.Identity);
+    }
+
+    internal async Task<UserScriptCatalogSnapshot> SeedAsync(int count)
+    {
+        ImmutableArray<UserScriptGlobalEntry>.Builder entries = ImmutableArray.CreateBuilder<UserScriptGlobalEntry>();
+        foreach (int index in Enumerable.Range(0, count))
+        {
+            string name = "script-" + index.ToString("D4", System.Globalization.CultureInfo.InvariantCulture) + ".py";
+            byte[] source = System.Text.Encoding.UTF8.GetBytes(name);
+            UserScriptIdentity script = new(name, UserScriptProcessorAdapter.Hash(source));
+            _ = Workspace.Write(Path.Combine("user", "scripts", name, script.Sha256), source);
+            entries.Add(new(script));
+        }
+
+        UserScriptCatalogSnapshot before = await ReadAsync();
+        return Assert.IsType<UserScriptCatalogResult.Ready>(await Catalog.SaveGlobalsAsync(
+            new(entries.ToImmutable(), before.Revision), TestContext.Current.CancellationToken)).Snapshot;
+    }
+
+    internal Task<UserScriptCatalogSnapshot> ReadAsync()
+    {
+        return ReadAsync(Catalog);
+    }
+
+    internal static async Task<UserScriptCatalogSnapshot> ReadAsync(IUserScriptCatalog catalog)
+    {
+        return Assert.IsType<UserScriptCatalogResult.Ready>(
+            await catalog.ReadCatalogAsync([], TestContext.Current.CancellationToken)).Snapshot;
+    }
+
+    internal static async Task<byte[]> ReadBytesAsync(string path)
+    {
+        await using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using MemoryStream bytes = new();
+        await stream.CopyToAsync(bytes, TestContext.Current.CancellationToken);
+        return bytes.ToArray();
+    }
+
+    private ValueTask<ImmutableArray<UserScriptRule>> ReadRulesAsync(UserScriptIdentity script, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return ValueTask.FromResult(Rules.GetValueOrDefault(script, []));
+    }
+
+    private static ValueTask<string?> ReadVersionAsync(ResolvedUserScriptInterpreter interpreter, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return ValueTask.FromResult<string?>(interpreter.Language == UserScriptLanguage.Python ? "Python 3.13" : "7.5");
+    }
+
+    public void Dispose()
+    {
+        Workspace.Dispose();
+    }
+}

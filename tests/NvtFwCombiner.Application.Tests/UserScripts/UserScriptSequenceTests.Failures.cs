@@ -187,7 +187,10 @@ public sealed partial class UserScriptSequenceTests
         Assert.Equal([UserScriptStoreFailure.InvalidName, UserScriptStoreFailure.NameCaseConflict,
             UserScriptStoreFailure.UnsafePath, UserScriptStoreFailure.TooLarge, UserScriptStoreFailure.NotFound,
             UserScriptStoreFailure.HashMismatch, UserScriptStoreFailure.InvalidApprovalDocument,
-            UserScriptStoreFailure.Unavailable], Enum.GetValues<UserScriptStoreFailure>());
+            UserScriptStoreFailure.Unavailable, UserScriptStoreFailure.StaleRevision,
+            UserScriptStoreFailure.DuplicateScript, UserScriptStoreFailure.InvalidTimeout,
+            UserScriptStoreFailure.InterpreterNotFound, UserScriptStoreFailure.InterpreterLanguageMismatch,
+            UserScriptStoreFailure.InUse, UserScriptStoreFailure.InvalidGlobals], Enum.GetValues<UserScriptStoreFailure>());
     }
 
     /// <summary>Length changes remain usable and the next step receives exactly the adopted work bytes.</summary>

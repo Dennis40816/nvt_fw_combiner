@@ -7,7 +7,7 @@ using NvtFwCombiner.Application.UserScripts;
 namespace NvtFwCombiner.Infrastructure.UserScripts;
 
 /// <summary>Strict exact-hash approvals with atomic promotion and interprocess read-modify-write custody.</summary>
-public sealed class UserScriptApprovalStore : IUserScriptApprovalRepository
+public sealed partial class UserScriptApprovalStore : IUserScriptApprovalRepository
 {
     private readonly UserScriptUserFolder _folder;
 
@@ -62,17 +62,7 @@ public sealed class UserScriptApprovalStore : IUserScriptApprovalRepository
         {
             using FileStream custody = await _folder.LockAsync(cancellationToken).ConfigureAwait(false);
             HashSet<string> hashes = await ReadHashesAsync(cancellationToken).ConfigureAwait(false);
-            _ = approved ? hashes.Add(hash) : hashes.Remove(hash);
-
-            UserScriptApprovalDocument document = new() { SchemaVersion = 1, ApprovedSha256 = [.. hashes.Order(StringComparer.Ordinal)] };
-            byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(document, UserScriptApprovalJson.Default.UserScriptApprovalDocument);
-            if (bytes.Length > UserScriptStorageLimits.MaximumApprovalBytes)
-            {
-                return new(false, UserScriptStoreFailure.TooLarge);
-            }
-
-            await UserScriptUserFolder.WriteAsync(Path.Combine(_folder.Root, "script-approvals.json"), bytes, false,
-                cancellationToken).ConfigureAwait(false);
+            await SetApprovalUnderLockAsync(hashes, hash, approved, cancellationToken).ConfigureAwait(false);
             return new(approved);
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
