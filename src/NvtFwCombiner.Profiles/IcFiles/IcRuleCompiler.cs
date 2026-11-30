@@ -235,7 +235,7 @@ internal static partial class IcRuleCompiler
                 PatchBytes = step.Kind == IcStepKind.Patch ? Patch(step.Scalar!, width, order) : [],
                 Transform = step.Kind == IcStepKind.Transform ? LowerScalarTransform(selection, step, width, order) : null,
             };
-            Operations.Add(Value(StepLowering.Lower(resolved)));
+            Operations.Add(LowerOmittedSeedFirstWrite(step, Value(StepLowering.Lower(resolved))));
         }
 
         private IcAddressedRange Range(IcEndpoint endpoint)
