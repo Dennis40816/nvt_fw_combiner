@@ -40,6 +40,7 @@ public sealed partial class IcOverrideIsolationTests
         string root = Path.Combine(Root.FullName, "src");
 
         Assert.DoesNotContain(Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories), path =>
+            !path.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal) &&
             !Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/').StartsWith("NvtFwCombiner.Infrastructure/IcFiles/", StringComparison.Ordinal) &&
             File.ReadAllText(path).Contains("BuiltInIcTree", StringComparison.Ordinal));
     }
