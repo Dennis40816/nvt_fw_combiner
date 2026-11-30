@@ -197,6 +197,7 @@ internal static partial class V2CompositionPlanCompiler
             CompositionOperationKind.FillRange or
             CompositionOperationKind.PatchScalar => inactiveInputSpaces.Contains(views[operation.TargetViewId].SpaceId),
             CompositionOperationKind.RunExternalProcessor => false,
+            CompositionOperationKind.ExclusiveMerge => throw new InvalidOperationException("V2 does not declare an exclusive merge."),
             _ => throw new InvalidOperationException("Unknown canonical operation kind."),
         };
     }

@@ -195,7 +195,7 @@ internal static partial class V2CompositionPlanCompiler
                     CompositionOperationKind.PatchScalar or
                     CompositionOperationKind.TransformScalar =>
                     operation.OverlapPolicy == OverlapPolicy.Reject,
-                CompositionOperationKind.ReplaceRange => false,
+                CompositionOperationKind.ReplaceRange or CompositionOperationKind.ExclusiveMerge => false,
                 _ => throw new InvalidOperationException("Unknown canonical operation kind."),
             }
             : operation.Kind switch
@@ -214,7 +214,7 @@ internal static partial class V2CompositionPlanCompiler
                             operation.SourceViewId)).SpaceId),
                 CompositionOperationKind.FillRange or
                     CompositionOperationKind.PatchScalar or
-                    CompositionOperationKind.TransformScalar => false,
+                    CompositionOperationKind.TransformScalar or CompositionOperationKind.ExclusiveMerge => false,
                 _ => throw new InvalidOperationException("Unknown canonical operation kind."),
             };
     }

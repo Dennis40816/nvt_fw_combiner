@@ -55,10 +55,9 @@ public static partial class CompositionEngine
             }
             else
             {
-                CompositionIssue? hostIssue = ApplyHostOperation(
-                    operation,
-                    normalizedInputs.InputBytes,
-                    mutableBuffers);
+                CompositionIssue? hostIssue = operation.Kind == CompositionOperationKind.ExclusiveMerge
+                    ? ApplyExclusiveMerge(operation, normalizedInputs.InputBytes, mutableBuffers, cancellationToken)
+                    : ApplyHostOperation(operation, normalizedInputs.InputBytes, mutableBuffers);
                 if (hostIssue is not null)
                 {
                     return CompositionExecutionResult.Failed([.. normalizedInputs.Issues, hostIssue]);
