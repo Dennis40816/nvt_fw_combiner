@@ -1,0 +1,261 @@
+schema-version: 1
+routes:
+  -
+    route-id: "route-7-nt51928-15-ctrlram-replace-4-1-ic-39-nt51928-ctrlram-fw141-single-full-flash"
+    ic: "NT51928"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "1-ic"
+    map-variant: "nt51928-ctrlram-fw141-single-full-flash"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51928-ctrlram-replace-fw141-single"
+        profile-version: "0.4.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["gen-flash-bin-v2-51928-golden", "ctrlram-replace-partial-family-51928-non-nb-to-51927"]
+    selections:
+      -
+        file: "ic/nt51928.yaml"
+        binding: "nt51928-ctrlram-replace-fw141-single@nt51928-ctrlram-fw141-single-full-flash"
+        layout: "nt51928-ctrlram-fw141-single-full-flash-ctrlram-replace"
+        rule: "ctrlram-replace.nt51928"
+        plan: "ctrlram-replace-for-nt51928-ctrlram-fw141-single-tp-work-212k"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 1
+          reference-base.length: 524288
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: ""
+  -
+    route-id: "route-7-nt51928-15-ctrlram-replace-4-1-ic-41-nt51928-ctrlram-fw141-single-tp-work-212k"
+    ic: "NT51928"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "1-ic"
+    map-variant: "nt51928-ctrlram-fw141-single-tp-work-212k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51928-ctrlram-replace-fw141-single"
+        profile-version: "0.4.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["gen-flash-bin-v2-51928-golden", "ctrlram-replace-partial-family-51928-non-nb-to-51927"]
+    selections:
+      -
+        file: "ic/nt51928.yaml"
+        binding: "nt51928-ctrlram-replace-fw141-single@nt51928-ctrlram-fw141-single-tp-work-212k"
+        layout: "nt51928-ctrlram-fw141-single-tp-work-212k"
+        rule: "ctrlram-replace.nt51928"
+        plan: "ctrlram-replace-for-nt51928-ctrlram-fw141-single-tp-work-212k"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 1
+          reference-base.length: 217088
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: ""
+  -
+    route-id: "route-7-nt51928-15-ctrlram-replace-4-2-ic-40-nt51928-ctrlram-fw132-twochip-full-flash"
+    ic: "NT51928"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "2-ic"
+    map-variant: "nt51928-ctrlram-fw132-twochip-full-flash"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51928-ctrlram-replace-fw132-twochip"
+        profile-version: "0.3.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["gen-flash-bin-v2-51928-golden", "ctrlram-replace-partial-family-51928-non-nb-to-51927"]
+    selections:
+      -
+        file: "ic/nt51928.yaml"
+        binding: "nt51928-ctrlram-replace-fw132-twochip@nt51928-ctrlram-fw132-twochip-full-flash"
+        layout: "nt51928-ctrlram-fw132-twochip-full-flash-ctrlram-replace"
+        rule: "ctrlram-replace.nt51928"
+        plan: "ctrlram-replace-for-nt51928-ctrlram-fw132-twochip-tp-work-212k"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 2
+          reference-base.length: 524288
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: ""
+  -
+    route-id: "route-7-nt51928-15-ctrlram-replace-4-2-ic-42-nt51928-ctrlram-fw132-twochip-tp-work-212k"
+    ic: "NT51928"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "2-ic"
+    map-variant: "nt51928-ctrlram-fw132-twochip-tp-work-212k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51928-ctrlram-replace-fw132-twochip"
+        profile-version: "0.3.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["gen-flash-bin-v2-51928-golden", "ctrlram-replace-partial-family-51928-non-nb-to-51927"]
+    selections:
+      -
+        file: "ic/nt51928.yaml"
+        binding: "nt51928-ctrlram-replace-fw132-twochip@nt51928-ctrlram-fw132-twochip-tp-work-212k"
+        layout: "nt51928-ctrlram-fw132-twochip-tp-work-212k"
+        rule: "ctrlram-replace.nt51928"
+        plan: "ctrlram-replace-for-nt51928-ctrlram-fw132-twochip-tp-work-212k"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 2
+          reference-base.length: 217088
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: ""
+  -
+    route-id: "route-7-nt51928-15-ctrlram-replace-4-3-ic-42-nt51928-ctrlram-fw140-threechip-full-flash"
+    ic: "NT51928"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "3-ic"
+    map-variant: "nt51928-ctrlram-fw140-threechip-full-flash"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51928-ctrlram-replace-fw140-threechip"
+        profile-version: "0.4.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["gen-flash-bin-v2-51928-golden", "ctrlram-replace-partial-family-51928-non-nb-to-51927"]
+    selections:
+      -
+        file: "ic/nt51928.yaml"
+        binding: "nt51928-ctrlram-replace-fw140-threechip@nt51928-ctrlram-fw140-threechip-full-flash"
+        layout: "nt51928-ctrlram-fw140-threechip-full-flash-ctrlram-replace"
+        rule: "ctrlram-replace.nt51928"
+        plan: "ctrlram-replace-for-nt51928-ctrlram-fw140-threechip-tp-work-212k"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 3
+          reference-base.length: 524288
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: ""
+  -
+    route-id: "route-7-nt51928-15-ctrlram-replace-4-3-ic-44-nt51928-ctrlram-fw140-threechip-tp-work-212k"
+    ic: "NT51928"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "3-ic"
+    map-variant: "nt51928-ctrlram-fw140-threechip-tp-work-212k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51928-ctrlram-replace-fw140-threechip"
+        profile-version: "0.4.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["gen-flash-bin-v2-51928-golden", "ctrlram-replace-partial-family-51928-non-nb-to-51927"]
+    selections:
+      -
+        file: "ic/nt51928.yaml"
+        binding: "nt51928-ctrlram-replace-fw140-threechip@nt51928-ctrlram-fw140-threechip-tp-work-212k"
+        layout: "nt51928-ctrlram-fw140-threechip-tp-work-212k"
+        rule: "ctrlram-replace.nt51928"
+        plan: "ctrlram-replace-for-nt51928-ctrlram-fw140-threechip-tp-work-212k"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 3
+          reference-base.length: 217088
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: ""
+  -
+    route-id: "route-7-nt51928-13-general-merge-14-not-applicable-7-generic"
+    ic: "NT51928"
+    workflow: "general-merge"
+    ic-count-variant: "not-applicable"
+    map-variant: "generic"
+    request-facts: ["setting.requested-output-length"]
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51928-general-merge-logical-candidate"
+        profile-version: "0.1.0"
+        promotion:
+          stage: "executable-candidate"
+          blockers:
+            -
+              blocker-id: "legacy-parity-review"
+              kind: "golden"
+              reason: "Direct General Merge legacy parity must be retained before this candidate can replace the default runtime route."
+              evidence-refs: ["general-merge-v2-candidate-parity"]
+            -
+              blocker-id: "support-decision"
+              kind: "human-review"
+              reason: "This logical-output candidate makes no firmware support or physical-map claim."
+              evidence-refs: ["general-merge-v2-candidate-parity"]
+        evidence-refs: ["general-merge-v2-candidate-parity"]
+    selections:
+      -
+        file: "ic/nt51928.yaml"
+        binding: "general-merge"
+        layout: "logical-output"
+        rule: "general-merge"
+        plan: "general-merge-for-logical-output"
+        facts:
+          ic-count: 1
+          setting.requested-output-length: "0x4"
+        v2-plan-fingerprint: ""
+  -
+    route-id: "route-7-nt51928-14-standard-merge-13-selector-free-31-nt51928-dual-capacity-256k-512k"
+    ic: "NT51928"
+    workflow: "standard-merge"
+    ic-count-variant: "selector-free"
+    map-variant: "nt51928-dual-capacity-256k-512k"
+    request-facts: []
+    discriminator-facts: ["ldc-input"]
+    profiles:
+      -
+        profile-id: "nt51928-standard-merge-gen-flash"
+        profile-version: "0.9.1"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["gen-flash-bin-v2-51928-golden", "adr-0043-owner-accepted-2026-07-28"]
+    selections:
+      -
+        file: "ic/nt51928.yaml"
+        binding: "nt51928-standard-merge-gen-flash@nt51928-standard-merge-256k"
+        layout: "nt51928-standard-merge-256k"
+        rule: "standard-merge"
+        plan: "standard-merge-for-nt51928-standard-merge-256k"
+        facts:
+          ic-count: 1
+          reference-base.length: 262144
+          tp-input: "present"
+          dp-input: "present"
+        v2-plan-fingerprint: ""
+      -
+        file: "ic/nt51928.yaml"
+        binding: "nt51928-standard-merge-gen-flash@nt51928-standard-merge-512k"
+        layout: "nt51928-standard-merge-512k"
+        rule: "standard-merge"
+        plan: "standard-merge-for-nt51928-standard-merge-512k"
+        facts:
+          ic-count: 1
+          reference-base.length: 524288
+          tp-input: "present"
+          dp-input: "present"
+          ldc-input: "present"
+        v2-plan-fingerprint: ""

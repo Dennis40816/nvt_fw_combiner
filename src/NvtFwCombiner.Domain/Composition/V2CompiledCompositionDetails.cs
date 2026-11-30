@@ -161,113 +161,6 @@ public sealed class CompiledProfilePromotion
     public IReadOnlyList<CompiledProfilePromotionBlocker> Blockers { get; }
 }
 
-/// <summary>Immutable provenance retained by one profile-bundle-v2 compiled composition.</summary>
-public sealed class V2CompilationProvenance
-{
-    private readonly CompiledValidationRequirement[] _validationRequirements;
-    private readonly FirmwareMapFactBinding<FirmwareCapabilityFact>[] _requiredCapabilities;
-
-    internal V2CompilationProvenance(
-        ProfileBundleIdentity bundle,
-        ProfileBundleEntryIdentity profileEntry,
-        V2CompilationContext context,
-        CompiledProfilePromotion promotion,
-        IEnumerable<string> profileEvidenceRefs,
-        IEnumerable<CompiledValidationRequirement> validationRequirements,
-        IEnumerable<FirmwareMapFactBinding<FirmwareCapabilityFact>> requiredCapabilities)
-    {
-        ArgumentNullException.ThrowIfNull(bundle);
-        ArgumentNullException.ThrowIfNull(profileEntry);
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(promotion);
-        string[] profileEvidenceRefsSnapshot = ImmutableStringSnapshot.Create(
-            profileEvidenceRefs,
-            nameof(profileEvidenceRefs),
-            "Identifiers must be non-empty values.",
-            "Identifiers must be non-empty values.",
-            "Identifiers must be ordinally unique.");
-        _validationRequirements = ImmutableReferenceSnapshot.CreateUnique(
-            validationRequirements,
-            static requirement => requirement.RuleId,
-            "Validation requirements must be non-null with ordinally unique rule ids.",
-            "Validation requirements must be non-null with ordinally unique rule ids.",
-            StringComparer.Ordinal);
-
-        Array.Sort(_validationRequirements, static (left, right) =>
-        {
-            int stage = left.Stage.CompareTo(right.Stage);
-            return stage != 0
-                ? stage
-                : StringComparer.Ordinal.Compare(left.RuleId, right.RuleId);
-        });
-
-        _requiredCapabilities = ImmutableReferenceSnapshot.CreateUnique(
-            requiredCapabilities,
-            static binding => binding.Value.CapabilityId,
-            "Required capability admissions must be non-null with ordinally unique capability ids.",
-            "Required capability admissions must be non-null with ordinally unique capability ids.",
-            StringComparer.Ordinal);
-
-        Array.Sort(_requiredCapabilities, static (left, right) => StringComparer.Ordinal.Compare(
-            left.Value.CapabilityId,
-            right.Value.CapabilityId));
-        foreach (FirmwareMapFactBinding<FirmwareCapabilityFact> binding in _requiredCapabilities)
-        {
-            DomainInvariant.Reject(
-                context is not MapBoundV2CompilationContext mapContext ||
-                binding.Value.State != FirmwareCapabilityState.ConfirmedPresent ||
-                !StringComparer.Ordinal.Equals(binding.EffectiveKey.MemberId, mapContext.ResolvedMap.MemberId) ||
-                !StringComparer.Ordinal.Equals(binding.EffectiveKey.MapId, mapContext.ResolvedMap.ImageMap.MapId) ||
-                binding.Applicability.Evaluate(mapContext.ResolvedMap) != FirmwareApplicabilityResult.Match,
-                "Required capability admissions must apply to the compiled resolved map.",
-                nameof(requiredCapabilities));
-        }
-
-        DomainInvariant.Reject(
-            context is LogicalOutputV2CompilationContext &&
-            (_validationRequirements.Length != 0 || _requiredCapabilities.Length != 0),
-            "Logical-output provenance cannot claim physical validation or capability admissions.",
-            nameof(context));
-
-        Bundle = bundle;
-        ProfileEntry = profileEntry;
-        Context = context;
-        Promotion = promotion;
-        ProfileEvidenceRefs = Array.AsReadOnly(profileEvidenceRefsSnapshot);
-        ValidationRequirements = Array.AsReadOnly(_validationRequirements);
-        RequiredCapabilities = Array.AsReadOnly(_requiredCapabilities);
-    }
-
-    /// <summary>Trusted bundle-root identity recorded by the compiler.</summary>
-    public ProfileBundleIdentity Bundle { get; }
-
-    /// <summary>Composite identity when Bundle/ProfileEntry identify the real layout source rather than the whole definition.</summary>
-    public BankReferenceReplaceDefinition? BankReplaceDefinition =>
-        (Context as RuntimeReferenceBankReplaceV2CompilationContext)?.Definition;
-
-    /// <summary>Exact allowlisted composition-profile entry identity.</summary>
-    public ProfileBundleEntryIdentity ProfileEntry { get; }
-
-    /// <summary>Closed physical-map or logical-output context established by the Profiles compiler.</summary>
-    public V2CompilationContext Context { get; }
-
-    /// <summary>Resolver-owned physical map for map-bound artifacts only.</summary>
-    public FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap ResolvedMap => Context is MapBoundV2CompilationContext mapContext
-        ? mapContext.ResolvedMap
-        : throw new InvalidOperationException("Logical-output provenance does not contain a resolved firmware image map.");
-
-    /// <summary>Profile-owned promotion stage and blockers.</summary>
-    public CompiledProfilePromotion Promotion { get; }
-
-    /// <summary>Profile evidence references consumed by compilation.</summary>
-    public IReadOnlyList<string> ProfileEvidenceRefs { get; }
-
-    /// <summary>Complete closed validation stages retained for future runtime admission.</summary>
-    public IReadOnlyList<CompiledValidationRequirement> ValidationRequirements { get; }
-
-    internal IReadOnlyList<FirmwareMapFactBinding<FirmwareCapabilityFact>> RequiredCapabilities { get; }
-}
-
 /// <summary>Single typed v2 artifact payload that keeps provenance and unrendered naming requirements paired.</summary>
 public sealed class V2CompiledCompositionDetails
 {
@@ -314,7 +207,7 @@ public sealed class V2CompiledCompositionDetails
         }
         if (provenance.Context is MapBoundV2CompilationContext mapContext)
         {
-            ValidateRegionAccessContract(mapContext.ResolvedMap.ImageMap, regionAccessContract);
+            ValidateRegionAccessContract(mapContext.ResolvedMap.ImageMap.Geometry, regionAccessContract);
             if (mapContext is ResolvedMapV2CompilationContext { SourceEnvelope: { } envelope })
             {
                 DomainInvariant.Reject(
@@ -328,6 +221,10 @@ public sealed class V2CompiledCompositionDetails
                     "Source envelope must retain a full-root canonical layout template.",
                     nameof(provenance));
             }
+        }
+        else if (provenance.Context is IcPhysicalMapCompilationContext icContext)
+        {
+            ValidateRegionAccessContract(icContext.Geometry, regionAccessContract);
         }
         else if (regionAccessContract.Requirements.Count != 0 || regionAccessContract.ResolvedViews.Count != 0)
         {
@@ -382,7 +279,7 @@ public sealed class V2CompiledCompositionDetails
     public AbCodeDefinition? Ab { get; }
 
     private static void ValidateRegionAccessContract(
-        FirmwareImageMap map,
+        FirmwareMapGeometry map,
         CompiledRegionAccessContract contract)
     {
         var regionsById = map.Regions.ToDictionary(static region => region.RegionId, StringComparer.Ordinal);

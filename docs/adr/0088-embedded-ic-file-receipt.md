@@ -12,7 +12,7 @@ Choice A binds the embedded IC files, their loader version and the executable
 through the reviewed build and release identity. It replaces the external
 `profile-bundle.json` and `package-trust-index.json` admission lists for built-in
 IC files. Those lists do not become a second IC authority.
-The outer release inventory, its hashes and independent regeneration remain.
+The outer release inventory, its hashes and reviewed-source regeneration remain.
 This lane prepares the receipt. It does not switch the production catalog.
 
 ## Decision
@@ -48,21 +48,22 @@ clean inventory. Stale extra staging files fail closed and are never deleted by
 the generator. `--check` regenerates receipt and loader
 output twice in private staging and compares bytes. With output paths it also
 compares the supplied build outputs, including staged embedded file bytes.
-The build target runs this comparison before embedding. `verify.py --structure-only` invokes
-this check through its structure-postcheck hook. It does not run dotnet.
+The build target runs this comparison before embedding, on every build.
 
-The package records `embeddedIcReceiptSha256` in `RELEASE-MANIFEST.json`.
+The package records `embeddedIcReceiptSha256` in the provenance sidecar.
+`RELEASE-MANIFEST.json` does not change. Installed 1.2.x versions read that
+manifest with a closed schema and refuse an unknown field, so a new field there
+would stop a managed update to 1.3.0. The manifest already holds the SHA-256 of
+the executable, and the executable holds the receipt.
 The packager regenerates the receipt from its exact reviewed source snapshot,
 compares independent generation and queries the actual built executable using
 `--embedded-ic-receipt-probe-v1`. The probe performs normal capture admission
 and prints one path-free JSON line before catalog or UI initialization.
 The recorded digest must match that executable. Standalone smoke repeats
-the manifest-to-executable comparison. Old package readers keep historical
-manifest compatibility; fresh version 1.3.0 and later packages require this field.
-This is backward reading compatibility, not forward acceptance by old binaries.
-An older closed-schema verifier rejects the new field. Existing immutable
-Bootstrap and Launcher upgrade compatibility remains a release gate; this lane
-does not replace installed trust anchors or authorize an upgrade workaround.
+the provenance-to-executable comparison. Version 1.3.0 and later packages
+require this provenance field. Older packages do not have it.
+`scripts/ic_receipt_package.ps1` holds these checks and keeps release-owner
+approval under the authority policy, like the two scripts that call it.
 
 ## Migration and retained gates
 
@@ -100,7 +101,7 @@ prove byte parity or turn unknown integrity into none.
 - `profile-bundle-v1.md`, "Hash and trust model", "Build-bound built-in
   admission" and "Packaging boundary", and the trust-index contract's authority,
   registration, materialization and lifetime sections retire only with old callers.
-- `release-manifest-v1.md` gains the receipt digest and executable comparison.
+- `release-manifest-v1.md` keeps its fields and names the provenance digest.
 - ADR 0059 is already superseded by ADR 0080. This ADR neither revives its
   checkpoint nor replaces current approval rules.
 
@@ -112,7 +113,9 @@ inside the executable is stopped only by the release identity.
 A matching self-declared receipt cannot authorize an unreviewed executable.
 
 Tests cover changed bytes, removed/added files, receipt order, loader/schema
-mismatch, empty sets and byte-equal independent generation. Existing H1/H3,
+mismatch, empty sets and byte-equal repeated generation. The generator is one
+program, so a fault in its logic is caught by the .NET recomputation and by the
+test that reads the source tree directly, not by a second run. Existing H1/H3,
 normalization, immutable capture and package checks stay. Host build, analyzer,
 package/single-file smoke, exact-head review and required owner gates remain
 pending until executed on the integrated candidate.

@@ -513,6 +513,18 @@ rules:
         layout: "nt51923-ctrlram-fw141-cascade3-tp-work-240k"
         plan: "ctrlram-replace-for-nt51923-ctrlram-fw141-cascade3-tp-work-240k"
         naming-ref: "nt51923-ctrlram-replace-fw141-cascade3"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51923-fw141-cascade3-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x100"
   -
     id: "nt51923-ctrlram-replace-fw141-cascade3@nt51923-ctrlram-fw141-cascade3-full-flash"
     ic-refs: ["NT51923"]
@@ -540,6 +552,18 @@ rules:
         layout: "nt51923-ctrlram-fw141-cascade3-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51923-ctrlram-fw141-cascade3-tp-work-240k"
         naming-ref: "nt51923-ctrlram-replace-fw141-cascade3"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51923-fw141-cascade3-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x100"
   -
     id: "nt51923-ctrlram-replace-fw141-single@nt51923-ctrlram-fw141-single-tp-work-240k"
     ic-refs: ["NT51923"]
@@ -567,6 +591,18 @@ rules:
         layout: "nt51923-ctrlram-fw141-single-tp-work-240k"
         plan: "ctrlram-replace-for-nt51923-ctrlram-fw141-single-tp-work-240k"
         naming-ref: "nt51923-ctrlram-replace-fw141-cascade3"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51923-fw141-single-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x100"
     contract: "nt51923-ctrlram-replace-fw141-single"
   -
     id: "nt51923-ctrlram-replace-fw141-single@nt51923-ctrlram-fw141-single-full-flash"
@@ -595,6 +631,18 @@ rules:
         layout: "nt51923-ctrlram-fw141-single-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51923-ctrlram-fw141-single-tp-work-240k"
         naming-ref: "nt51923-ctrlram-replace-fw141-cascade3"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51923-fw141-single-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x100"
     contract: "nt51923-ctrlram-replace-fw141-single"
   -
     id: "nt51923-standard-merge-gen-flash@nt51923-standard-merge-256k"
@@ -615,6 +663,18 @@ rules:
         layout: "nt51923-standard-merge-256k"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["tp-input"]
+            processor-stages: []
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x100"
     contract: "nt51923-standard-merge-gen-flash"
   -
     id: "general-replace@nt51923-ctrlram-fw141-cascade3-full-flash"

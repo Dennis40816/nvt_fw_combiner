@@ -7,6 +7,51 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal static partial class IcContractProjector
 {
+    internal static IcFileResult<IcPhysicalMapCompilationContext> ProjectPhysicalContext(
+        IcRuleSelection selection, IcCompilationIdentity identity, string mapId,
+        TopologySelection? topologySelection = null, SourceEnvelopeExtent? sourceEnvelope = null)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        ArgumentNullException.ThrowIfNull(identity);
+        return Capture<IcPhysicalMapCompilationContext>(selection, () =>
+        {
+            if (identity.SourcePath != selection.Ic.SourcePath || identity.BindingId != selection.Binding.Id ||
+                identity.RuleId != selection.Binding.RuleId || identity.LayoutId != selection.Layout.Id ||
+                identity.PlanId != selection.Plan.Id || identity.NamingId != selection.Naming.Id ||
+                !selection.Binding.IcRefs.Contains(identity.MemberId, StringComparer.Ordinal))
+            {
+                return Missing<IcPhysicalMapCompilationContext>(selection, "Context.IcIdentity", "exact selection identity is required");
+            }
+            IcFileResult<FirmwareMapGeometry?> memory = ProjectMemory(selection);
+            if (memory is IcFileResult<FirmwareMapGeometry?>.Failure failure)
+            {
+                return new IcFileResult<IcPhysicalMapCompilationContext>.Failure(failure.Error);
+            }
+            if (((IcFileResult<FirmwareMapGeometry?>.Success)memory).Value is not { } geometry)
+            {
+                return Missing<IcPhysicalMapCompilationContext>(selection, "Context.Geometry", "a physical workflow is required");
+            }
+            if (topologySelection is not null && (!selection.Facts.TryGetValue("ic-count", out IcFactValue? count) ||
+                IcRuleSelector.ParseInteger(count) != topologySelection.ChipCount))
+            {
+                return Missing<IcPhysicalMapCompilationContext>(selection, "Context.Topology", "topology must equal the selected IC fact");
+            }
+            List<IcPhysicalBankContext> banks = [];
+            foreach (IcBank bank in selection.Layout.Banks)
+            {
+                FirmwareRegion? region = geometry.Regions.FirstOrDefault(region => region.RegionId == bank.InstanceId);
+                if (region is null || region.Range.Start != bank.Start)
+                {
+                    return Missing<IcPhysicalMapCompilationContext>(selection, "Context.Banks[" + bank.Id + "]",
+                        "the bank requires its declared physical region instance");
+                }
+                banks.Add(new IcPhysicalBankContext(bank.Id, region.RegionId, region.Range));
+            }
+            return new IcFileResult<IcPhysicalMapCompilationContext>.Success(new IcPhysicalMapCompilationContext(
+                identity, selection.Plan.Kind, mapId, geometry, banks, topologySelection, sourceEnvelope));
+        });
+    }
+
     private static IcFileResult<FirmwareMapGeometry?> ProjectMemory(IcRuleSelection selection)
     {
         if (selection.Plan.Kind == ExperienceIds.GeneralMerge)

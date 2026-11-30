@@ -163,10 +163,12 @@ public sealed partial class IcRuleRouteComparisonTests
         IcFileResult<IcCompiledRulePlan> result = IcRuleCompiler.Compile(catalog, comparison.Rule, candidateRequest);
         if (result is IcFileResult<IcCompiledRulePlan>.Failure failure)
         {
-            return authority.IsEmpty || failure.Error.Code == IcFileErrorCode.UnsupportedPlan ? Block("IC-rule compile", failure.Error)
+            IcRuleRouteComparisonResult refusal = authority.IsEmpty || failure.Error.Code == IcFileErrorCode.UnsupportedPlan
+                ? Block("IC-rule compile", failure.Error)
                 : new IcRuleRouteComparisonResult("DIFF", true, "IC-rule compile rejected: " + failure.Error.Code + "; " +
                     string.Join("; ", authority.Select(static difference =>
                         $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")));
+            return refusal with { V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan) };
         }
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)result).Value;
         AssertEnvelopeMetadata(existing, compiled);
@@ -184,6 +186,7 @@ public sealed partial class IcRuleRouteComparisonTests
             differences.IsEmpty ? "complete plan, validations, naming and independently declared processor facts equal; host supplies protocol, placement and sections" :
                 string.Join("; ", differences.Select(static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
         {
+            V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan),
             Projection = CompareContractProjection(existing, comparison.Rule, compiled, candidateRequest.Inputs),
         };
     }

@@ -186,11 +186,11 @@ No production source tree, editable source profile tree, Python runtime installa
 [ADR 0088](../adr/0088-embedded-ic-file-receipt.md) adds one embedded receipt.
 The existing IC build generator stages canonical UTF-8/LF resources and emits
 one ordered path/length/raw-SHA-256 receipt with schema and loader versions.
-The packager independently regenerates the receipt from its exact source snapshot
+The packager regenerates the receipt from its exact reviewed source snapshot
 and requires equality with the executable's admitted resource capture through
-`--embedded-ic-receipt-probe-v1`. It records `embeddedIcReceiptSha256` and compares
-the persisted manifest with the executable before ZIP creation. Standalone smoke
-repeats the comparison for 1.3.0 and later packages, even with `-SkipUiLaunch`.
+`--embedded-ic-receipt-probe-v1`. It records `embeddedIcReceiptSha256` in the
+provenance sidecar and compares the persisted sidecar with the executable before
+ZIP creation. Standalone smoke repeats the comparison for 1.3.0 and later packages, even with `-SkipUiLaunch`.
 The probe does not load the production catalog or write application state.
 All legacy profile, trust-index, prebuilt-pack, inventory and hash checks remain
 until the separately reviewed delete PR. This receipt does not switch production.

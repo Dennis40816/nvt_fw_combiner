@@ -750,6 +750,62 @@
             "reason"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "const": "preserve"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "processor-stages": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "read-locations": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/endpoint"
+              }
+            },
+            "write-locations": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/endpoint"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "reason",
+            "sources",
+            "processor-stages",
+            "write-locations"
+          ],
+          "additionalProperties": false,
+          "description": "Rule/layout/plan preservation only: no CRC calculation by the rule; named inputs or declared recalculation stages supply bytes. Not a verified CRC value."
         }
       ]
     },
@@ -1504,6 +1560,28 @@
               "naming-ref": {
                 "type": "string",
                 "minLength": 1
+              },
+              "integrity": {
+                "type": "array",
+                "items": {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/integrityFact"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "preserve"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    }
+                  ]
+                },
+                "minItems": 1
               }
             },
             "required": [
