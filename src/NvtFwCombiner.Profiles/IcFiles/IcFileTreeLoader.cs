@@ -145,6 +145,7 @@ internal static partial class IcFileTreeLoader
                     .ToImmutableDictionary(static layout => layout.Id, StringComparer.Ordinal),
                 Items(document, "rules").Select(IcRuleBinder.Binding).ToImmutableDictionary(static binding => binding.Id, StringComparer.Ordinal))
             {
+                Sizes = [.. Items(document, "sizes").Select(Hex)],
                 MetadataViews = ReadMetadataViews(document),
             };
     }

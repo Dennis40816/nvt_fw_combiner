@@ -186,7 +186,7 @@ public sealed partial class IcRuleRouteComparisonTests
         return naming with { Tokens = [.. naming.Tokens.Select(token => token.Id == id ? change(token) : token)] };
     }
 
-    private static (CompiledOutputNamingRequirement Product, IcRuleSelection Selection, IcCompiledRulePlan Compiled) NamingCase(
+    private (CompiledOutputNamingRequirement Product, IcRuleSelection Selection, IcCompiledRulePlan Compiled) NamingCase(
         string kind, string ic = "NT51950")
     {
         IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
@@ -199,7 +199,7 @@ public sealed partial class IcRuleRouteComparisonTests
         CapabilityRouteIdentity identity = Assert.Single(BuiltInCanonicalCapabilityPolicy.Load().Routes,
             candidate => candidate.Identity.RouteId == route.RouteId).Identity;
         CompiledComposition product = kind == "bank"
-            ? IcRuleRouteComparisonFixture.CompileAb(identity, selection) : CompileSelectedStandard(identity, selection);
+            ? CompileSelectedAb(identity, selection) : CompileSelectedStandard(identity, selection);
         return (product.V2Details.OutputNamingRequirement, selection, new IcCompiledRulePlan(product.Plan, selection.Naming));
     }
 }

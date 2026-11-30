@@ -38,6 +38,7 @@ public sealed class UserScriptApprovalStore : IUserScriptApprovalRepository
     /// <inheritdoc />
     public async ValueTask<UserScriptApprovalResult> ReadApprovalAsync(string sha256, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(sha256);
         cancellationToken.ThrowIfCancellationRequested();
         string hash = NormalizeHash(sha256);
         try
@@ -54,6 +55,7 @@ public sealed class UserScriptApprovalStore : IUserScriptApprovalRepository
     /// <inheritdoc />
     public async ValueTask<UserScriptApprovalResult> SetApprovalAsync(string sha256, bool approved, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(sha256);
         cancellationToken.ThrowIfCancellationRequested();
         string hash = NormalizeHash(sha256);
         try

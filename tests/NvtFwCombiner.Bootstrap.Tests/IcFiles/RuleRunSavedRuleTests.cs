@@ -97,8 +97,11 @@ public sealed class RuleRunSavedRuleTests
         IcRuleBinding binding = new("merge-flash", ["SYNTHETIC-IC"], rule.Id,
             [new IcVariant("layout", [new IcVariantCase(new IcWhen([]), layout.Id)])],
             [new IcPlanBinding(layout.Id, plan.Id, naming.Id)], mark);
-        IcFacts ic = new("ic/synthetic.yaml", ["SYNTHETIC-IC"], [32], null,
-            ImmutableDictionary<string, IcLayout>.Empty.Add(layout.Id, layout), ImmutableDictionary<string, IcRuleBinding>.Empty.Add(binding.Id, binding));
+        IcFacts ic = new("ic/synthetic.yaml", ["SYNTHETIC-IC"], null,
+            ImmutableDictionary<string, IcLayout>.Empty.Add(layout.Id, layout), ImmutableDictionary<string, IcRuleBinding>.Empty.Add(binding.Id, binding))
+        {
+            Sizes = [32],
+        };
         return new IcRuleCatalog(ImmutableDictionary<string, IcFacts>.Empty.Add(ic.SourcePath, ic),
             ImmutableDictionary<string, IcRule>.Empty.Add(rule.Id, rule), []);
     }

@@ -20,6 +20,8 @@ internal sealed record IcFacts(
     ImmutableDictionary<string, IcLayout> Layouts,
     ImmutableDictionary<string, IcRuleBinding> Bindings)
 {
+    internal ImmutableArray<long> Sizes { get; init; } = [];
+
     internal ImmutableArray<IcMetadataViewDeclaration> MetadataViews { get; init; } = [];
 }
 

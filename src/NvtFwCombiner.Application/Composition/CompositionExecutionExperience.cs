@@ -8,7 +8,7 @@ using NvtFwCombiner.Domain.Firmware;
 namespace NvtFwCombiner.Application.Composition;
 
 /// <summary>Executes every accepted workflow through one Application-owned operation.</summary>
-internal sealed partial class CompositionExecutionExperience : ICompositionExecution
+internal sealed class CompositionExecutionExperience : ICompositionExecution
 {
     private readonly ICanonicalCapabilityQuery _capabilities;
     private readonly ICompositionExecutionDestinationProvider _destinations;
@@ -600,7 +600,7 @@ internal sealed partial class CompositionExecutionExperience : ICompositionExecu
 
     private string CreateRunId(string prefix, bool build)
     {
-        return CreateRunId(prefix, build, _clock.UtcNow, Guid.NewGuid());
+        return CompositionRunIdentity.Create(prefix, build, _clock.UtcNow, Guid.NewGuid());
     }
 
     internal static (string Directory, string FileName) ResolveOutputTarget(
