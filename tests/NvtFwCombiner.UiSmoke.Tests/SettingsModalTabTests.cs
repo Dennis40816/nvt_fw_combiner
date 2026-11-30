@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -206,9 +205,9 @@ public sealed class SettingsModalTabTests
                 return [Action(vm.Settings.RunVersionSelfTestCommand), Assert.Single(visible.OfType<TextBox>()),
                     Action(vm.Settings.BeginEditUpdateSourceCommand), Action(vm.Settings.CheckNowCommand)];
             case "SupportMatrix":
-                Expander details = Assert.Single(visible.OfType<Expander>());
-                return [.. visible.OfType<Border>().Where(control => control.DataContext is SupportMatrixCellViewModel),
-                    Assert.Single(details.GetVisualDescendants().OfType<ToggleButton>())];
+                Assert.Empty(visible.OfType<Expander>());
+                return [Assert.Single(visible.OfType<ToggleSwitch>()),
+                    .. visible.OfType<Border>().Where(control => control.DataContext is SupportMatrixCellViewModel)];
             default:
                 throw new ArgumentOutOfRangeException(nameof(section));
         }

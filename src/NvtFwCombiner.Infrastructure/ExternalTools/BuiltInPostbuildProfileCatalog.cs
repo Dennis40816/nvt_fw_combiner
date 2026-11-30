@@ -7,7 +7,7 @@ namespace NvtFwCombiner.Infrastructure.ExternalTools;
 internal static class BuiltInPostbuildProfileCatalog
 {
     private const string RelativePath = "profiles/built-in/ctrlram-postbuild-v2/catalog.json";
-    private const string ExpectedSha256 = "bbbc79ca6b7008afab82821edc4606ebce54deeb3dc2e1bdb310401f1bf7e2d5";
+    private const string ExpectedSha256 = "7ce6152485359b5349dfdb694bd2f8f941f121b12d5139a9d82489c317156624";
     private static readonly Lazy<IReadOnlyList<LegacyCombinerPostbuildProfile>> Profiles = new(Load);
 
     internal static IReadOnlyList<LegacyCombinerPostbuildProfile> All => Profiles.Value;
