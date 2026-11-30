@@ -16,11 +16,12 @@ internal sealed record IcRuleCatalog(
 internal sealed record IcFacts(
     string SourcePath,
     ImmutableArray<string> IcIds,
-    ImmutableArray<long> Sizes,
     IcTopology? Topology,
     ImmutableDictionary<string, IcLayout> Layouts,
     ImmutableDictionary<string, IcRuleBinding> Bindings)
 {
+    internal ImmutableArray<long> Sizes { get; init; } = [];
+
     internal ImmutableArray<IcMetadataViewDeclaration> MetadataViews { get; init; } = [];
 }
 
@@ -224,11 +225,23 @@ internal sealed record IcFactValue(YamlScalarKind Kind, string Text)
     }
 }
 
-internal sealed record IcNaming(string Id, string Template, bool Locked, ImmutableArray<IcNamingToken> Tokens);
+internal sealed record IcNaming(string Id, string Template, bool Locked, ImmutableArray<IcNamingToken> Tokens)
+{
+    internal string? RuleId { get; init; }
+    internal string? ArtifactType { get; init; }
+    internal string? InvalidCharacters { get; init; }
+    internal SourceMark Mark { get; init; }
+}
 
 internal sealed record IcNamingToken(
     string Id, string? Fact, string? FromFields, string? Formatter,
-    string? MissingText, ImmutableArray<IcNamingCase> Cases);
+    string? MissingText, ImmutableArray<IcNamingCase> Cases)
+{
+    internal string? SourceKind { get; init; }
+    internal ImmutableArray<string> MetadataBindings { get; init; } = [];
+    internal string? MetadataSpace { get; init; }
+    internal SourceMark Mark { get; init; }
+}
 
 internal sealed record IcNamingCase(IcWhen When, string Text);
 
@@ -240,10 +253,7 @@ internal sealed record IcExternalInvocation(
     ImmutableArray<IcStep> Pre, ImmutableArray<IcToolCommand> Commands,
     ImmutableArray<IcToolArtifact> Artifacts,
     IcPlacement? Placement,
-    IcToolMetadata Tool) : IcInvocation(Id)
-{
-    internal ImmutableArray<(IcEndpoint From, IcEndpoint To)> StagedSources { get; init; } = [];
-}
+    IcToolMetadata Tool) : IcInvocation(Id);
 
 internal sealed record IcPlacement(
     string Marker, IcEndpoint Within, long Length,
@@ -266,4 +276,9 @@ internal sealed record IcFooterInvocation(
 
 internal sealed record IcRuleSelection(
     IcFacts Ic, IcRuleBinding Binding, IcLayout Layout, IcRulePlan Plan, IcNaming Naming,
-    ImmutableDictionary<string, IcFactValue> Facts);
+    ImmutableDictionary<string, IcFactValue> Facts)
+{
+    // Only a saved user rule sets this: its later writes win and user-check
+    // reports the overlap. A built-in selection keeps the profile overlap rule.
+    internal bool LaterWriteWins { get; init; }
+}

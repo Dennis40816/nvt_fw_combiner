@@ -92,7 +92,7 @@
   uses: ["definitions/dpcmi.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51923-normal-tp-fw-header.yaml", "definitions/tp-svn.yaml", "parts/nt51923.facts.yaml", "rules/ctrlram-replace.nt51923.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "ic/nt51925.yaml"
-  sha256: "039006981dcbb6e4481f1a4d151caae626617841d762b7b5569024c5ed251699"
+  sha256: "1844c0f09b2afd3247c31163411ade99c6b239ca2a3765e8eecffe8415a30ff0"
   uses: ["parts/nt51925.facts.yaml", "rules/ctrlram-replace.nt51925.yaml", "rules/general-merge.yaml", "rules/general-replace.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "ic/nt51926.yaml"
@@ -128,7 +128,7 @@
   uses: ["definitions/field-common-fw-version-from-nt51923-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51925.facts.yaml"
-  sha256: "300a3b377bdb710e7a93569b8cc2d7046b50fdceaf6940d5c8815337a33ac82b"
+  sha256: "df729f1b92a7b9aa28c3ca9e8c4f2a67bd283fcb54616d3c42f7b789f351ec88"
   uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51925-fwconfig-backup-envelope.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51925-fwconfig-backup-envelope.yaml", "definitions/nt51926-normal-tp-fw-header.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "parts/nt51926.facts.yaml"
@@ -164,15 +164,15 @@
   uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51951-fwconfig-backup-envelope.yaml", "definitions/field-nt51950-partial-family-ab-event-buffer.yaml", "definitions/field-version-info-dp-tp.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "rules/ab-merge.nt51929.yaml"
-  sha256: "dc977eb550f7707e28c62ad0c421bb757cf360d13836dece03683532fe16171c"
+  sha256: "8ea9b175bb72d20cc563c5cc1c446a6b6283336336569c67ba97acaf7cba0951"
   uses: []
 -
   path: "rules/ab-merge.nt51950.yaml"
-  sha256: "e42e7989ae8f3ded4122e33814cd18ce8de682b43c9798e87a6323a2240c0ca6"
+  sha256: "447e2c1037faad7b09139b49fbe63d9b96dbf06ca22f9e732d09592e30bca7c1"
   uses: ["tools/legacy-combiner.yaml"]
 -
   path: "rules/ab-merge.nt51951.yaml"
-  sha256: "8ebf165afacf894278efd8b42bbc6cd480778ea8b9d01d27888a6716a6c774c3"
+  sha256: "da1d348a7ab4a49915061dc15c46d86c1200a0b023a5e47b71c239ecb378ccc3"
   uses: ["tools/legacy-combiner.yaml"]
 -
   path: "rules/ab-replace.nt51929.yaml"
@@ -192,7 +192,7 @@
   uses: ["tools/legacy-combiner.yaml"]
 -
   path: "rules/ctrlram-replace.nt51925.yaml"
-  sha256: "6da95697a21017863df3da6d5737ec2a1470804456f20f1b13e854ff7116d4ff"
+  sha256: "a742e049ca6b3aab4ce7312fed2e04997672f29716606853d279dc6d203e1efe"
   uses: ["tools/legacy-combiner.yaml"]
 -
   path: "rules/ctrlram-replace.nt51926.yaml"
@@ -220,7 +220,7 @@
   uses: ["tools/legacy-combiner.yaml"]
 -
   path: "rules/general-merge.yaml"
-  sha256: "c760be55d67357ae58d728447ed396ef2b50bc4ad1a301dd9ff62687ab305e92"
+  sha256: "70b5b731b32ac3caa58c4d60001accc530303a392dd8862e0fe7304a153cf80b"
   uses: []
 -
   path: "rules/general-replace.yaml"
@@ -228,7 +228,7 @@
   uses: []
 -
   path: "rules/standard-merge.yaml"
-  sha256: "387914312c5b5129ee945f2f5db1d9821ba8c66011cfc28749002242c5fc619e"
+  sha256: "d29fee668b5b91d0cf6a502c8a2ce4fb50419140bf9d9937c17645cc249fe6d6"
   uses: ["tools/integrity-methods.yaml"]
 -
   path: "tools/integrity-methods.yaml"
@@ -236,5 +236,5 @@
   uses: []
 -
   path: "tools/legacy-combiner.yaml"
-  sha256: "107ad36b1b841320bdf8cdfc8483b45d68dd0a95b0e91918447c388d6a71801d"
+  sha256: "bc6c5e28a797e7cb53791d1e5f0a2c311be78347adf904fb838613ad0fce28c7"
   uses: []

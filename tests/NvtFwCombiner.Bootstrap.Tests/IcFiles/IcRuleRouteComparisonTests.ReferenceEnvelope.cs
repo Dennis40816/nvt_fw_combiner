@@ -59,4 +59,16 @@ public sealed partial class IcRuleRouteComparisonTests
             ?? throw new InvalidDataException("Product has no published reference envelope advisory.");
         return new V2RuntimeReferenceReplaceSourceEnvelope(capacity, binding.ExpectedOuterLengths, binding.UnexpectedLengthIssueCode);
     }
+
+    private static V2RuntimeReferenceReplaceSourceEnvelope? ResolveProductReferenceEnvelope(CanonicalCtrlRamDefinition definition, long length)
+    {
+        IReadOnlyList<NvtFwCombiner.Domain.Firmware.FirmwareImageMap> maps = BuiltInV2BundleRegistry.All[definition.Route.BundleId].GetMapVariants(
+            definition.Route.ProfileId, definition.Route.ProfileVersion, definition.Route.Key.IcId, ExperienceIds.CtrlRamReplace,
+            out IReadOnlyList<CompositionIssue> issues);
+        Assert.Empty(issues);
+        return CanonicalDynamicRouteInventory.TryResolveCtrlRamEnvelopeTemplate(definition.Route, maps, length,
+            out NvtFwCombiner.Domain.Firmware.FirmwareImageMap? template, out SourceEnvelopeProfileBinding? envelope)
+            ? new V2RuntimeReferenceReplaceSourceEnvelope(template.CapacityBytes, envelope.ExpectedOuterLengths, envelope.UnexpectedLengthIssueCode)
+            : null;
+    }
 }

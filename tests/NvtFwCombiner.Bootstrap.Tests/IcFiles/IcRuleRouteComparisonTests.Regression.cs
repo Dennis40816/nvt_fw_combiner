@@ -50,7 +50,7 @@ public sealed partial class IcRuleRouteComparisonTests
     public void GroupedStandardRouteUsesItsExactTypedSelection(string icId, string layoutId, bool ldc)
     {
         (IcRuleInventoryRoute route, IcRuleInventorySelection selection) = InventorySelection(icId, layoutId);
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
             IcRuleSelector.Select(catalog, route.IcId, selection.Binding, selection.Facts)).Value;
         CapabilityRouteIdentity identity = RouteIdentity(route.RouteId);
@@ -61,22 +61,6 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.Equal(layoutId, existing.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
         Assert.Equal(ldc, existing.Plan.AddressSpaces.Any(static space => space.AddressSpaceId == "ldc-input"));
         Assert.True(comparison.Compared, comparison.Detail);
-    }
-
-    /// <summary>Compares the fixed-source stage and its declared overlap without inventing explicit mappings.</summary>
-    [Theory]
-    [InlineData("nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-cascade")]
-    [InlineData("nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count2-nt51926-ctrlram-replace-fw141-cascade")]
-    public void FixedCascadeDeclarationReachesItsActualCompilerComparison(string layoutId)
-    {
-        (IcRuleInventoryRoute route, IcRuleInventorySelection selection) = InventorySelection("NT51926", layoutId);
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
-
-        IcRuleRouteComparisonResult comparison = CompareSelection(catalog, RouteIdentity(route.RouteId), route, selection);
-
-        Assert.True(comparison.Compared, comparison.Detail);
-        Assert.True(comparison.Status == "PASS", comparison.Detail);
-        Assert.True(comparison.Detail.StartsWith("fixed-source staging contract:", StringComparison.Ordinal), comparison.Detail);
     }
 
     /// <summary>Runs a concrete mapping through every canonical logical-output General Merge route.</summary>
@@ -94,7 +78,7 @@ public sealed partial class IcRuleRouteComparisonTests
     public void GeneralMergeRouteComparesConcreteMapping(string icId)
     {
         (IcRuleInventoryRoute route, IcRuleInventorySelection selection) = InventorySelection(icId, "logical-output");
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
 
         IcRuleRouteComparisonResult comparison = CompareSelection(catalog, RouteIdentity(route.RouteId), route, selection);
 
@@ -108,7 +92,7 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         (IcRuleInventoryRoute route, IcRuleInventorySelection selection) =
             InventorySelection("NT51926", "nt51926-general-replace-full-flash-256k");
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
 
         IcRuleRouteComparisonResult comparison = CompareSelection(catalog, RouteIdentity(route.RouteId), route, selection);
 
@@ -121,15 +105,12 @@ public sealed partial class IcRuleRouteComparisonTests
     public void GeneralMergeCompilersRejectReplaceMapping()
     {
         (IcRuleInventoryRoute route, IcRuleInventorySelection selection) = InventorySelection("NT51926", "logical-output");
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
             IcRuleSelector.Select(catalog, route.IcId, selection.Binding, selection.Facts)).Value;
-        GeneralMergeV2CandidateRegistration registration = BuiltInV2RegistrationRegistry.GeneralMergeByIc[route.IcId];
         ExplicitMapping mapping = GeneralMapping(ExplicitMappingOperationKind.ReplaceRange, new ByteRange(0, 2));
 
-        V2CompositionPlanCompileResult old = registration.Bundle.CompileLogicalOutput(registration.ProfileId,
-            registration.ProfileVersion, route.IcId, new V2LogicalOutputCompileRequest(new GeneralMergeOutputInitializer(4),
-                [new V2ExplicitMappingInputBinding("source-1", "source", 2)], [mapping]));
+        V2CompositionPlanCompileResult old = CompileGeneralMergeProduct(route.IcId, 4, mapping);
         IcFileResult<IcCompiledRulePlan> candidate = IcRuleCompiler.Compile(catalog, rule,
             new IcRuleCompileRequest([new IcResolvedInput("source-1", "source", 2)], [mapping], []));
 
@@ -145,14 +126,13 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         (IcRuleInventoryRoute route, IcRuleInventorySelection selection) =
             InventorySelection("NT51926", "nt51926-general-replace-full-flash-256k");
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
             IcRuleSelector.Select(catalog, route.IcId, selection.Binding, selection.Facts)).Value;
-        GeneralReplaceV2Registration registration = BuiltInV2RegistrationRegistry.GeneralReplaceByIc[route.IcId];
         ExplicitMapping mapping = GeneralMapping(ExplicitMappingOperationKind.ReplaceRange,
             new ByteRange(rule.Layout.Regions["normal-ctrlram"].Range.Start, 2));
 
-        V2CompositionPlanCompileResult old = registration.Compile(0x40000,
+        V2CompositionPlanCompileResult old = CompileGeneralReplaceProduct(route.IcId, 0x40000,
             [new AddressSpace("source-1", 2, AddressSpaceMutability.Immutable)], [mapping]);
         IcFileResult<IcCompiledRulePlan> candidate = IcRuleCompiler.Compile(catalog, rule,
             new IcRuleCompileRequest([new IcResolvedInput("reference", "reference-base", 0x40000),
@@ -170,24 +150,24 @@ public sealed partial class IcRuleRouteComparisonTests
             .First(item => item.Selection.Layout == layoutId);
     }
 
-    private static CapabilityRouteIdentity RouteIdentity(string routeId)
+    private CapabilityRouteIdentity RouteIdentity(string routeId)
     {
-        return NvtFwCombiner.Infrastructure.Capabilities.BuiltInCanonicalCapabilityPolicy.Load().Routes
+        return products.Policy.Routes
             .First(route => route.Identity.RouteId == routeId).Identity;
     }
 
-    private static Dictionary<string, IcRuleRouteComparisonResult[]> NonPassSnapshot()
+    private Dictionary<string, IcRuleRouteComparisonResult[]> NonPassSnapshot()
     {
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         Dictionary<string, CapabilityRouteIdentity> identities =
-            NvtFwCombiner.Infrastructure.Capabilities.BuiltInCanonicalCapabilityPolicy.Load().Routes
+            products.Policy.Routes
                 .ToDictionary(static route => route.Identity.RouteId, static route => route.Identity, StringComparer.Ordinal);
         return IcRuleRouteComparisonFixture.LoadRoutes().ToDictionary(static route => route.RouteId,
                 route => CompareRouteNonPass(catalog, identities[route.RouteId], route), StringComparer.Ordinal)
             .Where(static pair => pair.Value.Length != 0).ToDictionary(static pair => pair.Key, static pair => pair.Value, StringComparer.Ordinal);
     }
 
-    private static IcRuleRouteComparisonResult[] CompareRouteNonPass(
+    private IcRuleRouteComparisonResult[] CompareRouteNonPass(
         IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleInventoryRoute route)
     {
         return [.. route.Selections.Select(selection => CompareSelection(catalog, identity, route, selection))

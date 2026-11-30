@@ -254,7 +254,7 @@ $MaximumPackageBytes = 134217728
 $ApprovedCanonicalCapabilityPolicyPackageContract = [pscustomobject]@{
     path = 'docs/contracts/canonical-capability-policy-v1.json'
     role = 'capabilityPolicy'
-    sha256 = '130e44e4c5ce8b23fce5150438c6df1292aca0e0067e776c96cc7d84796d23fb'
+    sha256 = 'f23247a818056098ddf1140e19ba3363cc250c96b6dab698bbe4dfc94c5a12f3'
 }
 
 $ApprovedCanonicalCapabilityPolicyPackagePath =
@@ -1739,6 +1739,10 @@ $ProfileFiles = @(Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'profiles') -F
 $SchemaFiles = @(Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'docs/contracts') -Filter '*.schema.json' -File | ForEach-Object FullName)
 $ProfileDigest = Get-TreeDigest -Paths $ProfileFiles
 $SchemaDigest = Get-TreeDigest -Paths $SchemaFiles
+. (Join-Path $RepoRoot 'scripts/ic_receipt_package.ps1')
+$IcReceiptDigest = Get-ReviewedIcReceiptDigest -RepositoryRoot $RepoRoot -Python $Python -StagingRoot $WorkRoot
+$ExecutableIcReceiptDigest = Get-EmbeddedIcReceiptDigest -ApplicationPath $AppExe -StagingRoot $WorkRoot
+Assert-IcReceiptDigest -ExpectedDigest $IcReceiptDigest -ActualDigest $ExecutableIcReceiptDigest
 $ExternalToolEntries = @(Get-ExternalToolManifestEntries `
     -PackageRoot $PackageRoot `
     -ExternalToolsRoot $ExternalToolsDestination)
@@ -1867,6 +1871,7 @@ $Provenance = [ordered]@{
     sourceTag = $SourceTag
     builder = 'GitHub Actions / scripts/package.ps1'
     runtimeIdentifier = 'win-x64'
+    embeddedIcReceiptSha256 = $IcReceiptDigest
     subjects = $FileEntries | ForEach-Object { [ordered]@{ name = $_.path; sha256 = $_.sha256 } }
 }
 $Provenance | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $ReleaseRoot $ProvenanceName) -Encoding utf8NoBOM
@@ -1897,6 +1902,10 @@ if (Compare-Object -ReferenceObject $Expected -DifferenceObject $Actual) {
     throw "Release package contents differ from the closed allowlist: $($Actual -join ', ')"
 }
 Assert-CanonicalJsonSchema -JsonPath $ManifestPath -SchemaPath $ReleaseManifestSchemaPath
+Assert-PackageIcReceipt `
+    -Provenance (Get-Content -LiteralPath (Join-Path $ReleaseRoot $ProvenanceName) -Raw | ConvertFrom-Json) `
+    -ApplicationPath $AppExe `
+    -StagingRoot $WorkRoot
 
 Assert-PackageRelativePathLength -RelativePaths $Actual
 

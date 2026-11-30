@@ -14,7 +14,6 @@ public sealed class FirmwareImageMap
 {
     private readonly FirmwareMapFactBinding<FirmwareRegionSet>[] _regionSetBindings;
     private readonly FirmwareMapFactBinding<FirmwareMetadataSet>[] _metadataSetBindings;
-    private readonly FirmwareRegion[] _regions;
 
     /// <summary>Creates a checked physical image map from member-scoped immutable fact bindings.</summary>
     internal FirmwareImageMap(
@@ -49,15 +48,15 @@ public sealed class FirmwareImageMap
         ValidateCanonicalValueIdentity(_regionSetBindings);
         ValidateCanonicalValueIdentity(_metadataSetBindings);
         FirmwareRegionSet[] regionSetsSnapshot = DeriveCanonicalValues(_regionSetBindings, addressSpaceId);
-        _regions = [.. regionSetsSnapshot.SelectMany(static set => set.Regions)];
+        FirmwareRegion[] regions = [.. regionSetsSnapshot.SelectMany(static set => set.Regions)];
         DomainInvariant.Reject(
-            _regions.Select(static region => region.RegionId).Distinct(StringComparer.Ordinal).Count() !=
-            _regions.Length,
+            regions.Select(static region => region.RegionId).Distinct(StringComparer.Ordinal).Count() !=
+            regions.Length,
             "Firmware region ids must be ordinally unique across a map.",
             nameof(regionSetBindings));
 
-        Array.Sort(_regions, FirmwareRangeOrdering.Compare);
-        ValidateRegionGraph(_regions, applicability.CapacityBytes);
+        Array.Sort(regions, FirmwareRangeOrdering.Compare);
+        Geometry = new FirmwareMapGeometry(addressSpaceId, applicability.CapacityBytes, regions);
         string[] evidenceRefsSnapshot = ImmutableStringSnapshot.Create(
             evidenceRefs,
             nameof(evidenceRefs),
@@ -72,9 +71,11 @@ public sealed class FirmwareImageMap
         RegionSetBindings = Array.AsReadOnly(_regionSetBindings);
         MetadataSetBindings = Array.AsReadOnly(_metadataSetBindings);
         RegionSets = Array.AsReadOnly(regionSetsSnapshot);
-        Regions = Array.AsReadOnly(_regions);
         EvidenceRefs = Array.AsReadOnly(evidenceRefsSnapshot);
     }
+
+    /// <summary>Physical geometry independent of family, bundle and profile identity.</summary>
+    public FirmwareMapGeometry Geometry { get; }
 
     /// <summary>Stable canonical image-map identifier.</summary>
     public string MapId { get; }
@@ -99,7 +100,7 @@ public sealed class FirmwareImageMap
     internal IReadOnlyList<FirmwareRegionSet> RegionSets { get; }
 
     /// <summary>Flattened physical region graph in deterministic range order.</summary>
-    public IReadOnlyList<FirmwareRegion> Regions { get; }
+    public IReadOnlyList<FirmwareRegion> Regions => Geometry.Regions;
 
     /// <summary>Map-level evidence manifest ids in ordinal order.</summary>
     public IReadOnlyList<string> EvidenceRefs { get; }
@@ -259,17 +260,6 @@ public sealed class FirmwareImageMap
         return kindComparison != 0
             ? kindComparison
             : StringComparer.Ordinal.Compare(left.EffectiveKey.FactId, right.EffectiveKey.FactId);
-    }
-
-    private static void ValidateRegionGraph(IReadOnlyList<FirmwareRegion> regions, long capacityBytes)
-    {
-        IReadOnlyList<FirmwareRegionGraphViolation> violations = FirmwareRegionGraph.Validate(
-            [.. regions.Select(static region => new FirmwareRegionGraphNode(
-                region.RegionId, region.ParentRegionId, region.Range))], capacityBytes);
-        if (violations.Count != 0)
-        {
-            throw violations[0].CreateException();
-        }
     }
 
 }

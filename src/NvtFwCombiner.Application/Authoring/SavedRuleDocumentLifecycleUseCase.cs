@@ -56,10 +56,10 @@ public sealed record SavedRuleDocumentSaveResult(
 /// Application-owned Saved Rule write use case. Storage authority always comes
 /// from the configured host adapter, never from request fields or JSON claims.
 /// </summary>
-public sealed class SavedRuleDocumentLifecycleUseCase
+public sealed partial class SavedRuleDocumentLifecycleUseCase
 {
     private readonly ISavedRuleDocumentStorage _storage;
-    private readonly ISavedRuleDocumentIdentityReader _identityReader;
+    private readonly ISavedRuleDocumentIdentityReader? _identityReader;
 
     /// <summary>Creates one lifecycle use case over a controlled storage port.</summary>
     public SavedRuleDocumentLifecycleUseCase(
@@ -79,7 +79,7 @@ public sealed class SavedRuleDocumentLifecycleUseCase
     {
         ArgumentNullException.ThrowIfNull(request);
         SavedRuleExecutionIdentity? editedIdentity =
-            _identityReader.TryReadIdentity(request.DocumentBytes);
+            _identityReader?.TryReadIdentity(request.DocumentBytes);
         if (editedIdentity is null)
         {
             return new SavedRuleDocumentSaveResult(

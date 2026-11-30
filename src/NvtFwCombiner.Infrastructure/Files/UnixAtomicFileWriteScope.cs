@@ -114,10 +114,21 @@ internal sealed partial class UnixAtomicFileWriteScope : IAtomicFileWriteScope
         return WriteCoreAsync(documentBytes, mode, cancellationToken);
     }
 
+    public ValueTask WriteAsync(
+        ReadOnlyMemory<byte> documentBytes,
+        LocalFileWriteMode mode,
+        Func<CancellationToken, ValueTask> beforeReplace,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(beforeReplace);
+        return WriteCoreAsync(documentBytes, mode, cancellationToken, beforeReplace);
+    }
+
     private async ValueTask WriteCoreAsync(
         ReadOnlyMemory<byte> documentBytes,
         LocalFileWriteMode? mode,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<CancellationToken, ValueTask>? beforeReplace = null)
     {
         string tempName = $".{_destinationName}.{Guid.NewGuid():N}.tmp";
         int directoryDescriptor = _directoryHandle.DangerousGetHandle().ToInt32();
@@ -150,6 +161,12 @@ internal sealed partial class UnixAtomicFileWriteScope : IAtomicFileWriteScope
             }
 
             RequireExactDirectory(_directoryHandle, _directoryPath);
+            if (beforeReplace is not null)
+            {
+                await beforeReplace(cancellationToken).ConfigureAwait(false);
+                RequireExactDirectory(_directoryHandle, _directoryPath);
+            }
+
             // Explicit write options add the cancellation boundary; legacy callers retain their promotion behavior.
             if (mode.HasValue) { cancellationToken.ThrowIfCancellationRequested(); }
             if (mode == LocalFileWriteMode.CreateNew)

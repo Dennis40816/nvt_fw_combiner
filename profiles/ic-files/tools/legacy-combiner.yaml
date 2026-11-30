@@ -1500,6 +1500,15 @@ invocations:
       -
         space: "output-image"
         region: "slice-invocation-nt51925-fw141-runtime-combiner-may-write-header-crc-fc-output-image"
+      -
+        space: "output-image"
+        region: "slice-invocation-nt51925-fw141-runtime-combiner-may-write-normal-slave-ctrlram-output-image"
+      -
+        space: "output-image"
+        region: "slice-invocation-nt51925-fw141-runtime-combiner-may-write-s0-header-crc-1c-output-image"
+      -
+        space: "output-image"
+        region: "slice-invocation-nt51925-fw141-runtime-combiner-may-write-s0-header-crc-fc-output-image"
     pre: []
     commands:
       -
@@ -1525,6 +1534,16 @@ invocations:
             to:
               space: "output-image"
               region: "slice-invocation-nt51925-fw141-runtime-combiner-commands-nt51925-fw141-cascade-merge-crc-blocks-mp-to-output-image"
+          -
+            kind: "copy"
+            id: "normal-slave"
+            overlap: "replace-existing"
+            from:
+              space: "postbuild-normal-ctrlram-s"
+              region: "slice-invocation-nt51925-fw141-runtime-combiner-commands-nt51925-fw141-cascade-merge-crc-blocks-normal-slave-from-postbuild-normal-ctrlram-s"
+            to:
+              space: "output-image"
+              region: "slice-invocation-nt51925-fw141-runtime-combiner-commands-nt51925-fw141-cascade-merge-crc-blocks-normal-slave-to-output-image"
           -
             kind: "copy"
             id: "vn"

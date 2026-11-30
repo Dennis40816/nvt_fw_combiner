@@ -25,14 +25,18 @@ public sealed partial class IcRuleRouteComparisonTests
     [InlineData("NT51951", 0x40001, "nt51951-standard-merge-256k")]
     public void StandardSourceEnvelopeMatchesProductPlanAndWarnings(string ic, int length, string layout)
     {
+        CompareStandardEnvelope(ic, length, layout);
+    }
+
+    private void CompareStandardEnvelope(string ic, int length, string layout)
+    {
         (IcRuleCatalog catalog, IcRuleSelection rule) = EnvelopeSelection(ic, layout);
         BuiltInV2Registration registration = BuiltInV2RegistrationRegistry.StandardMergeByIc[ic];
         byte[] dp = new byte[length];
         byte[] tp = new byte[0x37000];
         Array.Fill(tp, (byte)0xA5);
-        registration.TryCompile(length, null, ["dp-input", "tp-input"],
-            [new FirmwareArtifactPayload("dp-input", dp)], out CompiledComposition? existing,
-            out IReadOnlyList<CompositionIssue> issues);
+        (CompiledComposition? existing, IReadOnlyList<CompositionIssue> issues) = CompileRegisteredProduct(
+            registration, length, null, ["dp-input", "tp-input"], [new FirmwareArtifactPayload("dp-input", dp)]);
         Assert.NotNull(existing);
         Assert.Empty(issues);
         IcRuleCompileRequest request = new([new IcResolvedInput("dp-input", "dp-input", length),
@@ -46,6 +50,7 @@ public sealed partial class IcRuleRouteComparisonTests
         CompositionExecutionResult icOutput = CompositionEngine.Execute(candidate.Plan, new CompositionExecutionInput(inputs));
 
         Assert.Empty(differences);
+        Assert.Empty(NeutralPlanComparison.CompareValidations(existing.V2Details.Provenance.ValidationRequirements, candidate.Validations));
         AssertEnvelopeMetadata(existing, candidate);
         Assert.Equal(CompositionExecutionStatus.Succeeded, productOutput.Status);
         Assert.Equal(productOutput.Status, icOutput.Status);
@@ -62,8 +67,8 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         (IcRuleCatalog catalog, IcRuleSelection rule) = EnvelopeSelection(ic, layout);
         BuiltInV2Registration registration = BuiltInV2RegistrationRegistry.StandardMergeByIc[ic];
-        registration.TryCompile(0x36FFF, null, ["dp-input", "tp-input"],
-            [new FirmwareArtifactPayload("dp-input", new byte[0x36FFF])], out CompiledComposition? existing, out IReadOnlyList<CompositionIssue> issues);
+        (CompiledComposition? existing, IReadOnlyList<CompositionIssue> issues) = CompileRegisteredProduct(
+            registration, 0x36FFF, null, ["dp-input", "tp-input"], [new FirmwareArtifactPayload("dp-input", new byte[0x36FFF])]);
 
         IcFileResult<IcCompiledRulePlan> candidate = IcRuleCompiler.Compile(catalog, rule,
             new IcRuleCompileRequest([new IcResolvedInput("dp-input", "dp-input", 0x36FFF),
@@ -98,10 +103,10 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.Equal(expected.UnexpectedLengthIssueCode, actual.UnexpectedLengthIssueCode);
     }
 
-    private static (IcRuleCatalog Catalog, IcRuleSelection Rule) EnvelopeSelection(string ic, string layout)
+    private (IcRuleCatalog Catalog, IcRuleSelection Rule) EnvelopeSelection(string ic, string layout)
     {
         (IcRuleInventoryRoute _, IcRuleInventorySelection inventory) = InventorySelection(ic, layout);
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = products.Catalog;
         IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
             IcRuleSelector.Select(catalog, ic, inventory.Binding, inventory.Facts)).Value;
         return (catalog, rule);

@@ -4,6 +4,7 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Infrastructure.Diagnostics;
+using NvtFwCombiner.Infrastructure.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap;
 
@@ -12,7 +13,7 @@ public sealed partial class CompositionHostServices
     /// <summary>Handles the closed catalog probe before UI, managed startup, or user-state resolution.</summary>
     public static bool TryHandleProfileCatalogProbe(string[] arguments, TextWriter output, out int exitCode)
     {
-        return TryHandleProfileCatalogProbe(arguments, output, static () =>
+        return EmbeddedIcReceiptProbe.TryHandle(arguments, output, out exitCode) || TryHandleProfileCatalogProbe(arguments, output, static () =>
         {
             // Explicit, never-created placeholder. Only the normal catalog loader is invoked.
             CompositionHostServices host = Create(Path.Combine(AppContext.BaseDirectory, ".catalog-probe-unused-state"));
