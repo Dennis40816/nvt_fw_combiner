@@ -22,7 +22,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             if (enabled && _merge.AbMergeSlotsByAddressSpace.TryGetValue(
                     CompositionAddressSpaceIds.DpAbInput, out FirmwareSlotViewModel? dp))
             {
-                ClearFirmwareSlot(dp);
+                FirmwareSlotSelection.Clear(dp);
             }
             _merge.ApplyAbDummyDpMode(enabled);
             _merge.RefreshMergeMemoryMapState();

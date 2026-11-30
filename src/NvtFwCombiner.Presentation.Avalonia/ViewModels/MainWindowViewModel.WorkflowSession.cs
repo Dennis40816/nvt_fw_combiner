@@ -7,16 +7,6 @@ internal sealed partial class MainWindowViewModel
     /// <summary>Focused shared workflow-context and selected-firmware prompt presentation.</summary>
     public WorkflowSessionPresentationViewModel WorkflowSession { get; }
 
-    private string GetWorkflowSelectedIc()
-    {
-        return WorkflowSession.SelectedIc;
-    }
-
-    private string GetWorkflowSelectedNumber()
-    {
-        return WorkflowSession.SelectedNumber;
-    }
-
     private bool IsWorkflowLoaded()
     {
         return WorkflowSession.IsWorkflowLoaded;

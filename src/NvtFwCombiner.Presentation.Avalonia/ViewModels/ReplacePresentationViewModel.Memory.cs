@@ -169,12 +169,15 @@ internal sealed partial class ReplacePresentationViewModel
     }
 
     /// <summary>Returns dynamic CtrlRAM inputs to discovery state after their Base identity is cleared.</summary>
-    internal void ClearCtrlRamBaseSelectionState()
+    internal void ClearCtrlRamBaseSelectionState(bool preserveSelectedInputs = false)
     {
         CurrentCtrlRamDraft = null;
         NotifyCtrlRamBankState();
         PrepareClearCtrlRamInspectionDisplay();
-        RefreshReplaceModeState();
+        RefreshReplaceModeState(preserveSlotFiles: preserveSelectedInputs,
+            ctrlRamInputSlots: preserveSelectedInputs
+                ? [.. ReplaceSlots.Where(slot => !ReferenceEquals(slot, ReplaceBaseSlot))]
+                : null);
         PublishAcceptedModeContext();
     }
 
