@@ -1,4 +1,5 @@
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
@@ -33,8 +34,6 @@ internal static partial class IcRuleCompiler
 
                 IcAddressedRange source = IcRuleRanges.Resolve(selection.Layout, from);
                 IcAddressedRange target = IcRuleRanges.Resolve(selection.Layout, to);
-                // Operation slices may name a complete canonical map region, but
-                // slices alone never grant region identity or write authority.
                 IcRegion? wholeRegion = ResolveWholeSeedRegion(from, to, source.Range, target.Range);
                 if (wholeRegion is null || !CanReadOmittedSeed(input, source.Range, seed.Mark))
                 {
@@ -47,7 +46,7 @@ internal static partial class IcRuleCompiler
                     InactiveBecauseInputAbsent: true, SameWholeRegion: true,
                     target.Space, source.Range, target.Range,
                     AuthorizedWrite: target.Space == CompositionAddressSpaceIds.OutputImage &&
-                        (wholeRegion.Access is "explicit" or "whole") &&
+                        CanWriteOmittedSeed(wholeRegion) &&
                         Spaces.TryGetValue(target.Space, out AddressSpace? space) &&
                         space.Mutability == AddressSpaceMutability.Mutable && space.Contains(target.Range));
             }
@@ -58,6 +57,8 @@ internal static partial class IcRuleCompiler
         {
             IcRegion sourceView = selection.Layout.Regions[from.RegionId];
             IcRegion targetView = selection.Layout.Regions[to.RegionId];
+            // Admit operation aliases only in their endpoint spaces when both
+            // cover exactly one whole canonical map region; aliases grant no access.
             IcRegion[] regions = [.. selection.Layout.Regions.Values.Where(region =>
                 region.Origin == "map" && region.Range == source && region.Range == target &&
                 (sourceView.Origin == "map" ? sourceView.Id == region.Id :
@@ -67,12 +68,42 @@ internal static partial class IcRuleCompiler
             return regions is [IcRegion wholeRegion] ? wholeRegion : null;
         }
 
-        private static bool CanReadOmittedSeed(IcInput input, ByteRange range, SourceMark mark)
+        private bool CanWriteOmittedSeed(IcRegion wholeRegion)
+        {
+            Dictionary<string, FirmwareRegion> chain = new(StringComparer.Ordinal);
+            for (IcRegion current = wholeRegion; ;)
+            {
+                if (current.Origin != "map" || current.Space != wholeRegion.Space ||
+                    !current.Range.Contains(wholeRegion.Range) || current.Access is not ("explicit" or "whole") ||
+                    !chain.TryAdd(current.Id, ProjectGeneralRegion(current)))
+                {
+                    return false;
+                }
+                if (current.Parent is not { } parent)
+                {
+                    return chain.Values.All(region =>
+                        CompiledRegionAccessContract.AllowsPhysicalTarget(region, wholeRegion.Range, chain));
+                }
+                if (!selection.Layout.Regions.TryGetValue(parent, out IcRegion? ancestor))
+                {
+                    return false;
+                }
+                current = ancestor;
+            }
+        }
+
+        private bool CanReadOmittedSeed(IcInput input, ByteRange range, SourceMark mark)
         {
             try
             {
+                // An absent envelope source uses the resolved map, as in product
+                // lowering; other inputs must prove coverage from their declaration.
+                long length = selection.Layout.SourceEnvelope is { Binding.AllowsAbsentSource: true } envelope &&
+                    envelope.Binding.SourceSlotId == input.Id
+                    ? ResolveExtent(selection.Layout.Size)
+                    : input.Sizes.IsEmpty ? input.MinimumLength ?? 0 : input.Sizes.Min();
                 AddressSpace space = IcRuleInputGeometry.CreateRuleInputAddressSpace(input, input.Id,
-                    range.EndExclusive, mark);
+                    length, mark);
                 return space.Contains(range);
             }
             catch (IcBindingException)
