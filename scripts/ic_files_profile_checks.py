@@ -188,3 +188,20 @@ def check_general_access(tree, binding, link, plan, layout, profile, context, re
         naming["locked"] == (not profile["output"]["allowOverride"]),
         "General Replace naming lock differs from built-in profile: " + context,
     )
+
+
+def check_ctrlram_access(plan, layout, profile, context, built_in_regions):
+    """Compare CtrlRAM target geometry and access with the bound profile."""
+    allowed = {r["regionId"] for r in profile["regionAccessRules"] if r["access"] == "explicit-range"}
+    built_in_regions = list(built_in_regions)
+    actual_regions = {r["id"]: r for r in layout["regions"]}
+    for mapping in plan["user-mappings"]:
+        targets = [actual_regions[name] for name in mapping["allowed-regions"]]
+        require(
+            all(r.get("owner") == "tp" and r.get("kind") == "ctrlram" and r.get("access") == "explicit" and r["space"] == "flash" for r in targets),
+            "CtrlRAM mapping requires explicit physical TP CtrlRAM: " + context,
+        )
+        actual = sorted((int(r["start"], 16), int(r["end"], 16)) for r in targets)
+        for regions in built_in_regions:
+            expected = sorted((regions[name]["start"], regions[name]["start"] + regions[name]["length"]) for name in allowed)
+            require(actual == expected, "CtrlRAM mapping targets differ from built-in access rules: " + context)

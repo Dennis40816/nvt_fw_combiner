@@ -1,6 +1,6 @@
 # BUG-20261130-ici-chk-comparison-skips: missing facts bypass built-in comparisons
 
-Status: fixing
+Status: fixed
 Severity: P2
 Found: 2026-11-30, primary Codex session, implementing the owner's checker review
 at `feature/1.3.0/ici-chk@24133f708391f38a9176cb9abca4da2021e87046`.
@@ -13,8 +13,8 @@ assert deterministic fault-specific rejection, per the owner's five P2 notes.
 Evidence: Original `in ([], targets)`, empty mapping iteration and
 `if "region-instance" in bank` branches; owner-requested mutation tests are added.
 Owner: primary Codex session, `feature/1.3.0/ici-chk`; host reviews.
-Resolution: Local patch extends the existing checker using a pure neighboring
-module and adds negative tests. Host execution remains pending because the
-user-level fixed test-area declaration is absent. No data or expected firmware
-bytes changed. Remaining source-envelope/unmatched-binding/metadata completeness
-gaps are explicitly inventoried in the workstream and root report.
+Resolution: The checker gains the missing comparisons through a pure neighboring
+module, with a negative test for each. The host ran check_ic_files.py and 229
+tests on the merge with 1.3.0. No data and no expected firmware bytes changed.
+Source-envelope, unmatched-binding and metadata completeness gaps stay listed in
+WS-IC-FILES-IN.md.

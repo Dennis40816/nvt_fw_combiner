@@ -232,12 +232,10 @@ General Replace mappings, root/lock/kind drift, missing/mis-spaced allowed
 regions, and incomplete/changed/extra bank instance sets (including bank-ID
 fallback). No stage with required staged copies has an authorized omission.
 
-Local `git diff --check` passed. No Python test/verifier or dotnet ran: the
-user-level test-area declaration is absent, although the process has an inherited
-root; no task-specific temp exception is assumed. Both checker modes, all IC
-pytest cases and the scoped host review remain pending. See
-`report-nfc-ici-chk.md` at the worktree root for commands, missing-key dispositions
-and remaining gaps; no new passing or integration-ready result is claimed.
+On the merge with 1.3.0 (e10cfaad, 591db6ce, 94ceaf69) the host ran both
+checker modes, the structure verifier and the three IC pytest files: all pass
+(229 cases). The NT51925 CtrlRAM access check of #755 moved to the profile
+checks module without a change of its rule.
 Delivery ledger: `BUG-20261130-ici-chk-comparison-skips`.
 
 All checkpoint text below is historical, superseded by this Current state section where it differs.

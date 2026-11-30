@@ -120,7 +120,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
             viewModel.Replace.ReplaceSlots,
             static slot => slot.SlotId == "replace-ctrlram-normal");
         Assert.Equal(
-            "Ready: the selected BIN satisfies the compiled input contract.",
+            "Ready: the selected BIN has passed the input checks.",
             initialCode.InputInspectionStatus);
 
         viewModel.SelectedLanguage = "Traditional Chinese";
@@ -128,7 +128,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         Assert.Equal(FirmwareSlotSemanticState.Verified, initialCode.SemanticState);
         Assert.Equal("已驗證", initialCode.SemanticStateLabel);
         Assert.Equal(
-            "Ready：所選 BIN 符合 compiled input contract。",
+            "Ready：所選 BIN 已通過輸入檢查。",
             initialCode.InputInspectionStatus);
     }
 

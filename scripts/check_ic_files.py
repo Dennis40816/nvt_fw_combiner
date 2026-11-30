@@ -1766,6 +1766,10 @@ def processor_stage_checks(tree):
                         tree, binding, link, plan, layout, profile, context,
                         builtin_regions(profile, layout),
                     )
+                if plan["kind"] == "ctrlram-replace" and "NT51925" in document["ic"]:
+                    profile_checks.check_ctrlram_access(
+                        plan, layout, profile, context, builtin_regions(profile, layout),
+                    )
                 pairs += 1
             checked += 1
     # Local/General/bank bindings may reuse a stage without a same-ID profile.

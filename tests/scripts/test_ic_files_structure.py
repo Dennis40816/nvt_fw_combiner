@@ -95,6 +95,27 @@ def test_all_same_id_bindings_require_the_exact_builtin_stage_set(checker, fault
         checker.processor_stage_checks(tree)
 
 
+@pytest.mark.parametrize("fault", ["missing", "duplicate", "protected", "range", "access"])
+def test_nt51925_cascade_mapping_matches_builtin_access(checker, fault) -> None:
+    tree = checker.Tree(IC_FILES)
+    rule = tree.rules["ctrlram-replace.nt51925"]
+    targets = rule["plans"][0]["user-mappings"][0]["allowed-regions"]
+    layout = tree.layout("ic/nt51925.yaml", "nt51925-ctrlram-fw141-cascade-tp-work-192k")
+    normal = next(r for r in layout["regions"] if r["id"] == "normal-slave-ctrlram")
+    if fault == "missing":
+        targets.remove("normal-slave-ctrlram")
+    elif fault == "duplicate":
+        targets.append("normal-slave-ctrlram")
+    elif fault == "protected":
+        targets.append("mp-slave-ctrlram")
+    elif fault == "range":
+        normal["end"] = "0x29781"
+    else:
+        normal["access"] = "read-only"
+    with pytest.raises(ValueError, match="CtrlRAM mapping (targets differ|requires explicit)"):
+        checker.processor_stage_checks(tree)
+
+
 def test_logical_output_has_unknown_header_crc_for_every_ic_file(checker) -> None:
     tree = checker.Tree(IC_FILES)
     reasons = set()
