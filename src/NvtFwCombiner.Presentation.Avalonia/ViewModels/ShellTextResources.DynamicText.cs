@@ -12,7 +12,7 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ShellTextResources
 {
-    private string SelectLanguage(string english, string traditionalChinese)
+    internal string SelectLanguage(string english, string traditionalChinese)
     {
         return Language == ShellLanguage.ChineseTraditional ? traditionalChinese : english;
     }
@@ -691,13 +691,6 @@ internal sealed partial class ShellTextResources
         return SelectLanguage(
             $"IC number set to {selectionLabel} from the unique, verified NVT FWConfig (Chip Num 0x{chipNumber:X2}).",
             $"已依唯一且驗證一致的 NVT FWConfig 將 IC 數量設為 {selectionLabel}（Chip Num 0x{chipNumber:X2}）。");
-    }
-
-    public string FormatFirmwareSelectionNotRetainedToast(string fileName)
-    {
-        return SelectLanguage(
-            "The previous BIN selection was not kept for this IC; select a compatible BIN.",
-            "切換至此 IC 後未保留先前的 BIN 選擇，請選擇相容的 BIN。") + Environment.NewLine + fileName;
     }
 }
 

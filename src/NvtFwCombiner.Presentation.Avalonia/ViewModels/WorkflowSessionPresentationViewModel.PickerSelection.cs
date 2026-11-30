@@ -9,6 +9,18 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     private long _pickerContextVersion;
     private PickerContextSnapshot? _observedPickerContext;
 
+    internal long CapturePickerContextVersion()
+    {
+        ObservePickerContextTransition();
+        return _pickerContextVersion;
+    }
+
+    internal long GetPickerSelectionVersion(object target)
+    {
+        return _pickerSelectionVersions.TryGetValue(target, out PickerSelectionVersion? version) && version is not null
+            ? version.Value : 0;
+    }
+
     internal WorkflowPickerSelectionLease? BeginFirmwarePickerSelection(
         string slotId,
         object target)
