@@ -102,6 +102,7 @@ def test_all_same_id_bindings_require_the_exact_builtin_stage_set(checker, fault
     ("range", "CtrlRAM mapping targets differ from built-in access rules"),
     ("access", "CtrlRAM mapping requires explicit physical TP CtrlRAM"),
     ("no-mappings", "CtrlRAM Replace requires a user mapping"),
+    ("no-targets", "CtrlRAM mapping requires allowed regions"),
 ])
 def test_nt51925_cascade_mapping_matches_builtin_access(checker, fault, message) -> None:
     tree = checker.Tree(IC_FILES)
@@ -119,6 +120,8 @@ def test_nt51925_cascade_mapping_matches_builtin_access(checker, fault, message)
         normal["end"] = "0x29781"
     elif fault == "no-mappings":
         rule["plans"][0]["user-mappings"] = []
+    elif fault == "no-targets":
+        del rule["plans"][0]["user-mappings"][0]["allowed-regions"]
     else:
         normal["access"] = "read-only"
     with pytest.raises(ValueError, match="^" + message + ": "):

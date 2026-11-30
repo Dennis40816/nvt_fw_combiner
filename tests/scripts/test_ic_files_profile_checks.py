@@ -128,6 +128,16 @@ def test_aliased_region_set_keeps_the_source_bank_instances(checker, fault) -> N
     assert str(error.value) == "Bank region instances differ from built-in map: " + file + ":" + layout
 
 
+def test_map_without_instances_refuses_a_bank(checker) -> None:
+    tree = checker.Tree(IC_FILES)
+    file, layout = "ic/nt51929.yaml", "nt51919-standard-merge-256k"
+    assert not tree.layout(file, layout)["banks"]
+    tree.layout(file, layout)["banks"].append({"id": "x", "start": "0x0"})
+    with pytest.raises(ValueError) as error:
+        checker.processor_stage_checks(tree)
+    assert str(error.value) == "Bank region instances differ from built-in map: " + file + ":" + layout
+
+
 def test_bank_ids_are_valid_instance_identities_when_the_map_uses_them(checker) -> None:
     tree = checker.Tree(IC_FILES)
     layout = tree.layout("ic/nt51929.yaml", "nt51919-ab-merge-512k-ab-merge-ic-count1")

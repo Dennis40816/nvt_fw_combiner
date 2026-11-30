@@ -192,6 +192,7 @@ def check_ctrlram_access(plan, layout, profile, context, built_in_regions):
     built_in_regions = list(built_in_regions)
     actual_regions = {r["id"]: r for r in layout["regions"]}
     for mapping in plan["user-mappings"]:
+        require(mapping.get("allowed-regions"), "CtrlRAM mapping requires allowed regions: " + context)
         targets = [actual_regions[name] for name in mapping["allowed-regions"]]
         require(
             all(r.get("owner") == "tp" and r.get("kind") == "ctrlram" and r.get("access") == "explicit" and r["space"] == "flash" for r in targets),
