@@ -2,11 +2,12 @@
 
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.V2;
 using static NvtFwCombiner.Profiles.V2.V2CompositionPlanCompiler;
 
-namespace NvtFwCombiner.Profiles.V2;
+namespace NvtFwCombiner.Profiles.Composition;
 
-internal static class V2GeneralRuleLowering
+internal static class GeneralRuleLowering
 {
     // A second declaration producer enters the existing General stages, without
     // fabricating a trusted bundle, resolved-map provenance or runtime admission.
@@ -73,7 +74,7 @@ internal static class V2GeneralRuleLowering
             : null;
     }
 
-    private static CompositionInputSlotDefinition RuleGeneralSlot(
+    internal static CompositionInputSlotDefinition RuleGeneralSlot(
         string slotId, CompiledInputArtifactClass artifactClass, CompiledInputSlotCardinality cardinality)
     {
         return new CompositionInputSlotDefinition(slotId, slotId, artifactClass, true, cardinality, [".bin"],

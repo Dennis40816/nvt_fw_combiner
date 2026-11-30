@@ -44,6 +44,7 @@ internal static partial class SavedRuleBinder
         return basis with
         {
             Plan = plan,
+            LaterWriteWins = true,
             Facts = facts.ToImmutable(),
             // Successful Bind already classified every retained layout diagnostic
             // as a user warning. Its notices remain on the resolved run result.

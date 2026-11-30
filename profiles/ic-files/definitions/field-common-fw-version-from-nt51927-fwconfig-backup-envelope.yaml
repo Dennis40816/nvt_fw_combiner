@@ -5,3 +5,4 @@ definition: "field-common-fw-version-from-nt51927-fwconfig-backup-envelope"
 kind: "projection"
 from-fields: ["nt51927-fwconfig-backup-envelope.common-fw-major", "nt51927-fwconfig-backup-envelope.common-fw-minor", "nt51927-fwconfig-backup-envelope.common-fw-additional"]
 decoder: "common-fw-version"
+target: "common-firmware-version"

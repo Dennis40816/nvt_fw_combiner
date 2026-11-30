@@ -126,7 +126,7 @@ internal static partial class V2CompositionPlanCompiler
             return;
         }
 
-        bool validShape = V2PostbuildPlacementRules.IsRulePostbuildPolicyValid(postbuildPolicy, truncatesCtrlRamSources,
+        bool validShape = NvtFwCombiner.Profiles.Composition.PostbuildPlacementRules.IsRulePostbuildPolicyValid(postbuildPolicy, truncatesCtrlRamSources,
             resolvedMap.TopologySelection?.ChipCount, resolvedMap.CapacityBytes,
             bindings.ToDictionary(static pair => pair.Key, static pair => pair.Value.ExactLengthBytes, StringComparer.Ordinal),
             mappingOperations, processorOperations);

@@ -19,6 +19,7 @@ internal sealed partial class MergePresentationViewModel : ObservableObject
             throw new ArgumentNullException(nameof(compositionServices));
         _textProvider = textProvider ?? throw new ArgumentNullException(nameof(textProvider));
         _stateBindings = stateBindings ?? throw new ArgumentNullException(nameof(stateBindings));
+        Issues = new MergeIssuePresentationViewModel(this, () => _generalMergeDraft);
         InspectionLifecycles = new(NotifyCommandStateChanged, NormalMergeMode, AbCodeMergeMode, GeneralMergeMode);
         ToggleAbSameTpCommand = new AsyncRelayCommand(ToggleAbSameTpAsync);
         KeepTpAForAbSameTpCommand = new AsyncRelayCommand(() => KeepTpForAbSameTpAsync(
@@ -39,6 +40,8 @@ internal sealed partial class MergePresentationViewModel : ObservableObject
             RequestBuildOutputDeliveryAsync,
             CanRunMerge);
     }
+
+    public MergeIssuePresentationViewModel Issues { get; }
 
     /// <summary>Gets the current localized text used by Merge-only presentation.</summary>
     public ShellTextResources Text => _textProvider();

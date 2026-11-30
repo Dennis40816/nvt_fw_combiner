@@ -8,7 +8,6 @@ using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.RuleRun;
 using NvtFwCombiner.Infrastructure.UserScripts;
-using NvtFwCombiner.Profiles.SavedRules;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Infrastructure.Tests.UserScripts;

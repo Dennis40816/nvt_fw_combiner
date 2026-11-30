@@ -639,6 +639,9 @@ UISMOKE_PARTITION_PART_2 = (
     "MemoryInitializationTextTests",
     "MemoryPostprocessingTextTests",
     "MergeWorkflowTests",
+    "MergeWorkspaceLayoutTests",
+    "MergeIssueProjectionTests",
+    "MergeIssueHostTests",
     "ModeSelectorBindingTests",
     "NavigationClearModalAccessibilityTests",
     "NavigationFocusIndicatorTests",
@@ -1180,6 +1183,7 @@ def verify_structure_sync(log_path: Path | None = None) -> None:
 
 
 def verify_structure_postchecks(log_path: Path | None = None) -> None:
+    run([sys.executable, "-B", "eng/ic-tree/build_receipt.py", "--root", "profiles/ic-files", "--check"], log_path=log_path)
     verify_confidential_reference_paths()
     verify_confidential_reference_manifest()
     run([sys.executable, "scripts/validate_repository.py"], log_path=log_path)

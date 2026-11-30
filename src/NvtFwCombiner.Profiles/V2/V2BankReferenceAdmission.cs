@@ -8,21 +8,37 @@ namespace NvtFwCombiner.Profiles.V2;
 
 internal static class V2BankReferenceAdmission
 {
+    internal const long PartialIlmAddress = 0xA100;
+    internal const long PartialDlmAddress = 0xA110;
+    internal const long PartialHeaderCrc = 0xA130;
+    internal const long PartialFirmwareConfigStart = 0x22200;
+    internal const long PartialFirmwareConfigLength = 0x780;
+
+    internal static ByteRange[] PartialFinalizerWriteRanges(long delta)
+    {
+        return [new ByteRange(checked(delta + PartialIlmAddress), sizeof(uint)),
+            new ByteRange(checked(delta + PartialDlmAddress), sizeof(uint)),
+            new ByteRange(checked(delta + PartialHeaderCrc), sizeof(uint))];
+    }
+
     internal static void ValidatePartialBankFinalizer(CompositionOperation finalizer, long delta, long imageCapacity)
     {
         ExternalProcessorInvocation invocation = finalizer.ExternalProcessorInvocation!;
-        RequireBankShape(invocation.ToolBindingId == "legacy-combiner-1.13.0" &&
-            invocation.ProcessorId == (delta == 0x40000 ? "nfc-nt51950-ab-merge-combiner-v1" :
+        ValidatePartialBankFinalizer(invocation.ToolBindingId, invocation.ProcessorId, finalizer.TargetRange,
+            invocation.AllowedWriteRanges, invocation.StagedArtifactBindings.Select(static binding =>
+                (binding.ArtifactId, binding.SourceRange)), delta, imageCapacity);
+    }
+
+    internal static void ValidatePartialBankFinalizer(string toolBindingId, string processorId, ByteRange targetRange,
+        IEnumerable<ByteRange> writes, IEnumerable<(string ArtifactId, ByteRange SourceRange)> artifacts,
+        long delta, long imageCapacity)
+    {
+        RequireBankShape(toolBindingId == "legacy-combiner-1.13.0" &&
+            processorId == (delta == 0x40000 ? "nfc-nt51950-ab-merge-combiner-v1" :
                 "nfc-nt51951-ab-merge-combiner-v1") &&
-            finalizer.TargetRange == new ByteRange(0, imageCapacity) &&
-            invocation.AllowedWriteRanges.SequenceEqual(
-            [
-                new ByteRange(checked(delta + 0xA100), sizeof(uint)),
-                new ByteRange(checked(delta + 0xA110), sizeof(uint)),
-                new ByteRange(checked(delta + 0xA130), sizeof(uint)),
-            ]) &&
-            invocation.StagedArtifactBindings.Select(static binding =>
-                (binding.ArtifactId, binding.SourceRange)).SequenceEqual(
+            targetRange == new ByteRange(0, imageCapacity) &&
+            writes.SequenceEqual(PartialFinalizerWriteRanges(delta)) &&
+            artifacts.SequenceEqual(
             [
                 ("a-bank", new ByteRange(0, delta)),
                 ("b-bank", new ByteRange(delta, delta)),
@@ -32,20 +48,31 @@ internal static class V2BankReferenceAdmission
     internal static FirmwareArtifactPayload CaptureBankReference(
         FirmwareArtifactPayload reference, ByteRange bankRange, long localCapacity, string bindingId)
     {
-        RequireBankShape(bankRange.EndExclusive <= reference.LengthBytes && localCapacity > 0 &&
-            localCapacity <= bankRange.Length, "Bank or local prefix exceeds the captured Reference.");
-        return new FirmwareArtifactPayload(bindingId,
-            reference.Bytes.Slice(checked((int)bankRange.Start), checked((int)localCapacity)));
+        return bankRange.EndExclusive > reference.LengthBytes || localCapacity <= 0 || localCapacity > bankRange.Length
+            ? throw new ArgumentOutOfRangeException(nameof(bankRange), "Bank or local prefix exceeds the captured Reference.")
+            : new FirmwareArtifactPayload(bindingId,
+                reference.Bytes.Slice(checked((int)bankRange.Start), checked((int)localCapacity)));
     }
 
-    internal static void ValidateLocalBankPlan(CompositionPlan plan, long capacity)
+    internal static void ValidateLocalBankPlan(CompositionPlan plan, long capacity,
+        string message = "Bank-local compilation must retain the existing single Replace/postbuild contract.")
     {
         RequireBankShape(plan.OutputInitialization.Kind == ImageInitializationKind.Reference &&
             plan.OutputInitialization.Capacity == capacity &&
             plan.Initializations.Where(initial => initial.TargetSpaceId != plan.OutputSpaceId)
                 .All(static initial => initial.Kind == ImageInitializationKind.Blank) &&
             plan.OrderedOperations.Count(static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor) == 1,
-            "Bank-local compilation must retain the existing single Replace/postbuild contract.");
+            message);
+    }
+
+    internal static void ValidateV2LocalBankPlan(CompositionPlan plan, long capacity,
+        string message = "Bank-local compilation must retain the existing single Replace/postbuild contract.")
+    {
+        RequireBankShape(plan.Initializations.Count == 1, message);
+        ValidateLocalBankPlan(plan, capacity, message);
+        RequireBankShape(plan.OrderedOperations.All(static operation =>
+            operation.Kind is CompositionOperationKind.ReplaceRange or CompositionOperationKind.PatchScalar or
+                CompositionOperationKind.RunExternalProcessor), "Unsupported bank-local operation.");
     }
 
     internal static void ValidateBankAddress(FirmwareArtifactPayload reference, string fieldId,
@@ -79,7 +106,8 @@ internal static class V2BankReferenceAdmission
     internal static void ValidateBankNativeInputs(long tpStart, IReadOnlyDictionary<string, ByteRange> localRegions,
         FirmwareArtifactPayload reference, ByteRange diffAddressField, long capacity, long delta, int topologyCount)
     {
-        ByteRange source = localRegions["fw-config-source"];
+        RequireBankShape(localRegions.TryGetValue("fw-config-source", out ByteRange source),
+            "Canonical FWConfig source envelope or selected topology is invalid.");
         ByteRange? fixedBackup = localRegions.TryGetValue("fw-config-backup", out ByteRange backup) ? backup : null;
         // Closed 1.13 compatibility preconditions, not a generic metadata resolver.
         // Recovered Combiner.c:1395-1423,1495,1515-1526 read the count/pointer and copy a full 4KiB page.
@@ -128,7 +156,7 @@ internal static class V2BankReferenceAdmission
     internal static void ValidatePartialBankReference(FirmwareArtifactPayload reference, long delta,
         IReadOnlyList<ByteRange> headerAddressFields, ByteRange diffAddressField, ByteRange processorView)
     {
-        RequireBankShape(headerAddressFields.SequenceEqual([new ByteRange(0xA100, sizeof(uint)), new ByteRange(0xA110, sizeof(uint))]) &&
+        RequireBankShape(headerAddressFields.SequenceEqual([new ByteRange(PartialIlmAddress, sizeof(uint)), new ByteRange(PartialDlmAddress, sizeof(uint))]) &&
             diffAddressField == new ByteRange(0xA120, sizeof(uint)), "Partial AB Header fields differ from the canonical native contract.");
         foreach (long field in headerAddressFields.Select(static range => range.Start).Append(diffAddressField.Start))
         {
@@ -140,8 +168,8 @@ internal static class V2BankReferenceAdmission
         long[] bankBases = [0L, delta];
         foreach (long bankBase in bankBases)
         {
-            RequireBankShape(ReadBankAddress(reference.Bytes, checked(bankBase + 0xA038)) == 0x22200,
-                $"AB FWConfig source mismatch: bank=0x{bankBase:X}; expected 0x22200.");
+            RequireBankShape(ReadBankAddress(reference.Bytes, checked(bankBase + 0xA038)) == PartialFirmwareConfigStart,
+                $"AB FWConfig source mismatch: bank=0x{bankBase:X}; expected 0x{PartialFirmwareConfigStart:X}.");
             foreach (ByteRange field in headerAddressFields)
             {
                 uint start = ReadBankAddress(reference.Bytes, checked(bankBase + field.Start));

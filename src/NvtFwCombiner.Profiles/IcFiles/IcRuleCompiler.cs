@@ -33,6 +33,7 @@ internal sealed record IcRuleCompileRequest(
 // status and no fabricated V2 bundle provenance or source identity/hash.
 internal sealed record IcCompiledRulePlan(CompositionPlan Plan, IcNaming Naming)
 {
+    internal SourceEnvelopeExtent? SourceEnvelope { get; init; }
     internal ImmutableArray<CompiledValidationRequirement> Validations { get; init; } = [];
     internal ImmutableArray<FirmwareArtifactPayload> CapturedReferences { get; init; } = [];
     internal ImmutableDictionary<string, ImmutableArray<CompiledValidationRequirement>> BankValidations { get; init; } = [];
@@ -58,11 +59,25 @@ internal static partial class IcRuleCompiler
             state.AppendMappings();
             state.Append(selection.Plan.Steps);
             state.Append(selection.Plan.Post);
+            List<CompositionIssue> overlapIssues = [];
+            // A rule with user mappings edits a cloned reference: its processors rewrite reference bytes that no earlier
+            // step wrote, so the overlap rule covers the mapping steps only (the same scope as the product compiler).
+            if (!selection.LaterWriteWins)
+            {
+                V2CompositionPlanCompiler.ValidateOperationOverlaps(selection.Plan.UserMappings.IsEmpty ? state.Operations
+                    : [.. state.Operations.Where(static operation => operation.Kind != CompositionOperationKind.RunExternalProcessor)],
+                    overlapIssues);
+            }
+            if (overlapIssues.Count != 0)
+            {
+                return Failure(selection, IcFileErrorCode.InvalidCompilation, overlapIssues[0].Message);
+            }
             CompositionPlan plan = new(state.Initializations, CompositionAddressSpaceIds.OutputImage,
                 state.Spaces.Values, state.Operations);
             return new IcFileResult<IcCompiledRulePlan>.Success(new IcCompiledRulePlan(plan, selection.Naming)
             {
                 Validations = [.. state.Validations],
+                SourceEnvelope = state.Envelope,
             });
         }
         catch (IcBindingException error)
@@ -96,6 +111,7 @@ internal static partial class IcRuleCompiler
 
         internal void Initialize()
         {
+            AdmitSourceContracts();
             _ = Value(IcFileIdIndex.Create(request.Inputs.Select(input => new IdDeclaration("binding", input.BindingId, selection.Plan.Mark))));
             foreach (IcResolvedInput input in request.Inputs)
             {
@@ -105,10 +121,14 @@ internal static partial class IcRuleCompiler
                     throw Error(IcFileErrorCode.DanglingReference, input.SlotId);
                 }
 
-                Spaces.Add(input.BindingId, V2RuleInputGeometry.CreateRuleInputAddressSpace(
+                Spaces.Add(input.BindingId, IcRuleInputGeometry.CreateRuleInputAddressSpace(
                     declaration, input.BindingId, input.Length, selection.Plan.Mark,
                     isCloneSource: selection.Plan.Initial.Kind == IcInitialKind.Clone &&
-                        StringComparer.Ordinal.Equals(selection.Plan.Initial.Input, input.SlotId)));
+                        StringComparer.Ordinal.Equals(selection.Plan.Initial.Input, input.SlotId),
+                    envelope: Envelope is { } envelope &&
+                        input.SlotId == envelope.SourceSlotId ? envelope : null,
+                    isExactCapacity: selection.Layout.SourceEnvelope is { Reference: false } declaredEnvelope &&
+                        input.SlotId == declaredEnvelope.Binding.SourceSlotId && input.Length == selection.Layout.Size.Length));
             }
 
             foreach (string slot in selection.Plan.UsesInputs)
@@ -123,6 +143,7 @@ internal static partial class IcRuleCompiler
             }
 
             AddInitialization(CompositionAddressSpaceIds.OutputImage, selection.Plan.Initial);
+            LowerSourceChecks();
         }
 
         internal void Append(ImmutableArray<IcStep> steps)
@@ -164,50 +185,13 @@ internal static partial class IcRuleCompiler
             }
         }
 
-        internal void AppendMappings()
-        {
-            foreach (ExplicitMapping mapping in request.Mappings.OrderBy(static mapping => mapping.Sequence).ThenBy(static mapping => mapping.MappingId, StringComparer.Ordinal))
-            {
-                IcResolvedInput input = request.Inputs.FirstOrDefault(input => input.BindingId == mapping.SourceBindingId)
-                    ?? throw Error(IcFileErrorCode.DanglingReference, mapping.SourceBindingId);
-                IcMappingPolicy policy = selection.Plan.UserMappings.FirstOrDefault(policy => policy.Input == input.SlotId)
-                    ?? throw Error(IcFileErrorCode.InvalidField, input.SlotId);
-                if (mapping.TargetSpaceId != CompositionAddressSpaceIds.OutputImage || mapping.TargetRegionId is not null ||
-                    mapping.OverlapPolicy != policy.Overlap || policy.LengthPolicy != "exact" || policy.OnProtected != "enforce" ||
-                    (selection.Plan.Kind == ExperienceIds.CtrlRamReplace && mapping.OperationKind != ExplicitMappingOperationKind.ReplaceRange))
-                {
-                    throw Error(IcFileErrorCode.InvalidField, mapping.MappingId);
-                }
-
-                IcRegion[] targets = [.. policy.AllowedRegions.Select(id => selection.Layout.Regions[id])
-                    .Where(region => region.Range.Contains(mapping.TargetRange))];
-                IcRegion? target = targets.OrderBy(static region => region.Range.Length).FirstOrDefault();
-                if (target is null || target.Access is not ("explicit" or "whole") ||
-                    mapping.Alignment != (target.Alignment ?? 1) ||
-                    (target.Access == "whole" && target.Range != mapping.TargetRange) ||
-                    (selection.Plan.Kind == ExperienceIds.CtrlRamReplace && (target.Kind != "ctrlram" || target.Owner != "tp")))
-                {
-                    throw Error(IcFileErrorCode.InvalidField, mapping.MappingId);
-                }
-
-                CompositionOperationKind kind = mapping.OperationKind switch
-                {
-                    ExplicitMappingOperationKind.CopyRange => CompositionOperationKind.CopyRange,
-                    ExplicitMappingOperationKind.ReplaceRange => CompositionOperationKind.ReplaceRange,
-                    _ => throw Error(IcFileErrorCode.UnsupportedStepKind, mapping.MappingId),
-                };
-                Operations.Add(Value(StepLowering.Lower(new ResolvedStep(mapping.MappingId, Operations.Count, kind,
-                    mapping.TargetSpaceId, mapping.TargetRange, mapping.OverlapPolicy, mapping.Reason, selection.Plan.Mark)
-                {
-                    SourceSpaceId = input.BindingId,
-                    SourceRange = mapping.SourceRange,
-                })));
-            }
-        }
-
         private void AddInitialization(string targetSpace, IcInitial initial, long? capacity = null)
         {
             long length = capacity ?? ResolveExtent(initial.Length ?? selection.Layout.Size);
+            if (targetSpace == CompositionAddressSpaceIds.OutputImage && Envelope is { } envelope)
+            {
+                length = envelope.ActualOutputLength;
+            }
             IcResolvedInput? source = initial.Input is { } slot
                 ? request.Inputs.FirstOrDefault(input => input.SlotId == slot) : null;
             if (initial.Kind == IcInitialKind.Clone && source is null)
@@ -216,7 +200,7 @@ internal static partial class IcRuleCompiler
             }
             if (initial.SizeWithoutSource is { } withoutSource)
             {
-                length = source?.Length ?? ResolveExtent(withoutSource);
+                length = source is not null ? Spaces[source.BindingId].Length : ResolveExtent(withoutSource);
             }
 
             Spaces.Add(targetSpace, new AddressSpace(targetSpace, length, AddressSpaceMutability.Mutable));
@@ -254,7 +238,7 @@ internal static partial class IcRuleCompiler
                 PatchBytes = step.Kind == IcStepKind.Patch ? Patch(step.Scalar!, width, order) : [],
                 Transform = step.Kind == IcStepKind.Transform ? LowerScalarTransform(selection, step, width, order) : null,
             };
-            Operations.Add(Value(StepLowering.Lower(resolved)));
+            Operations.Add(LowerOmittedSeedFirstWrite(step, Value(StepLowering.Lower(resolved))));
         }
 
         private IcAddressedRange Range(IcEndpoint endpoint)
@@ -264,10 +248,13 @@ internal static partial class IcRuleCompiler
                 ? Input(addressed.Space).BindingId
                 : Spaces.TryGetValue(addressed.Space, out AddressSpace? declared) && declared.Mutability == AddressSpaceMutability.Mutable
                     ? addressed.Space : throw Error(IcFileErrorCode.DanglingReference, addressed.Space);
-            return endpoint is IcEndpoint.Region { Offset: 0, Length: null } reference && reference.RegionId == selection.Plan.Initial.Root &&
+            IcAddressedRange resolved = endpoint is IcEndpoint.Region { Offset: 0, Length: null } reference && reference.RegionId == selection.Plan.Initial.Root &&
                 selection.Plan.Initial.SizeWithoutSource is not null
                 ? new IcAddressedRange(space, new ByteRange(addressed.Range.Start, Spaces[CompositionAddressSpaceIds.OutputImage].Length))
                 : addressed with { Space = space };
+            return Envelope is not null && !Spaces[space].Contains(resolved.Range)
+                ? throw Error(IcFileErrorCode.InvalidCompilation, "profile.v2.plan.invalid-view")
+                : resolved;
         }
 
         private IcResolvedInput Input(string slot)
