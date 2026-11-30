@@ -72,7 +72,8 @@ General Merge additionally closes over one `imageInitialization` object. It decl
 Normal rule consumption uses the closed-over value and cannot accept an out-of-band capacity or
 fill override. Changing capacity or fill changes the rule and compiled output identity.
 
-`slotTemplates` may add declarative BIN slots. `mappingFragments` compile to the parent's normal
+`slotTemplates` may add declarative BIN slots. The `acceptedExtensions` of a slot only filter the
+file picker. They are not a limit: a file with another extension can still be bound. `mappingFragments` compile to the parent's normal
 `copy-range` or `replace-range` operation. Source ranges are relative to a named parent/rule slot;
 targets are offsets within canonical map regions, never absolute unowned writes. Equal length,
 bounds, alignment, overlap, atomicity, protected range, and processor dependencies are checked by

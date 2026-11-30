@@ -28,7 +28,7 @@ internal static partial class MergeCliCommandHandler
             return UsageError;
         }
 
-        if (!TryParseOptions(args[1..], action == "build", error, out ParsedOptions options))
+        if (!TryParseOptions(args[1..], action == "build", error, out ParsedCliOptions options))
         {
             return UsageError;
         }

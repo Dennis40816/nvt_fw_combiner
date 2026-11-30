@@ -65,8 +65,8 @@ internal static partial class SavedCompositionRuleV2Admission
 
         SavedRuleV2ParentBinding parentBinding =
             NormalizeParentBinding(root.GetProperty("parentBinding"));
-        GeneralMergeOutputInitializer initializer =
-            NormalizeInitializer(root.GetProperty("imageInitialization"));
+        GeneralMergeOutputInitializer? initializer =
+            ReadInitializer(root.GetProperty("imageInitialization"), issues);
         if (parentBinding != context.ParentBinding)
         {
             issues.Add(Issue(
@@ -102,18 +102,6 @@ internal static partial class SavedCompositionRuleV2Admission
             parent.GetProperty("familyVersion").GetString()!,
             parent.GetProperty("familyContentHash").GetString()!,
             parent.GetProperty("mapId").GetString()!);
-    }
-
-    private static GeneralMergeOutputInitializer NormalizeInitializer(
-        JsonElement initialization)
-    {
-        long capacity = initialization.GetProperty("capacity").GetInt64();
-        byte fillByte = initialization.TryGetProperty(
-            "fillByte",
-            out JsonElement fill)
-            ? checked((byte)fill.GetInt32())
-            : GeneralMergeOutputInitializer.DefaultFillByte;
-        return new GeneralMergeOutputInitializer(capacity, fillByte);
     }
 
     private static void ValidatePromotion(
@@ -440,19 +428,7 @@ internal static partial class SavedCompositionRuleV2Admission
                             targetRegionId,
                             out ByteRange targetRegion))
                     {
-                        long offset = fragment
-                            .GetProperty("targetOffset")
-                            .GetInt64();
-                        ByteRange target = new(
-                            checked(targetRegion.Start + offset),
-                            length);
-                        if (!targetRegion.Contains(target))
-                        {
-                            issues.Add(Issue(
-                                SavedRuleIssueCodes.MappingRowTargetRegionUnsupported,
-                                $"General Replace Saved Rule target range is outside canonical region '{targetRegionId}'.",
-                                $"{path}.targetOffset"));
-                        }
+                        ValidateTargetRange(fragment, targetRegion, targetRegionId, length, path, issues);
                     }
 
                     totalWriteBytes = checked(totalWriteBytes + length);

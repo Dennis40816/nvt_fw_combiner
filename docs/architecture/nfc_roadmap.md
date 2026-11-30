@@ -24,6 +24,25 @@ Earlier dated checkpoints below remain history, not open release gates.
 
 ## Current release sequence — 2026-09-14
 
+### Owner additions for 1.3.1 — 2026-11-30
+
+The owner decided on 2026-11-30 that these items wait for `1.3.1`. No work starts
+before `v1.3.0` is published. They are additional to the `1.3.1` row in the table.
+
+- **NT51951 256K route** (R3): `1.3.0` keeps the route unchanged. `1.3.1` removes it
+  and moves its use to the 512K template.
+- **Code size reduction**: retire old code and simplify the rest without a behavior
+  change. The first step is an inventory table with the candidate, the line count, the
+  risk and whether the owner must approve it. It covers at least:
+  - the per-route merge code that the unified exclusive merge step replaces;
+  - the files whose name contains `Legacy`;
+  - repeated argument checks and cancellation boilerplate;
+  - the VersionManagement projects;
+  - finished documents under `docs/handoff`, test tool scripts, and duplicate tests
+    proven by coverage.
+- The commander checks every deletion list before anything is deleted. Tests must prove
+  that behavior does not change.
+
 ### Owner allocation after the 1.2.0 release — 2026-09-30
 
 `v1.2.0` was published on 2026-09-30 from `main` `3a73620c8` (release pull request
