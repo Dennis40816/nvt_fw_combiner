@@ -4,9 +4,9 @@ namespace NvtFwCombiner.Application.Composition;
 
 internal static class CompositionRunTime
 {
-    internal static (DateTimeOffset Utc, DateTimeOffset Local) Capture(ISystemClock clock)
+    internal static (DateTimeOffset Utc, DateTimeOffset Local) Capture(ISystemClock clock, DateTimeOffset? namingInstant = null)
     {
-        DateTimeOffset instant = clock.UtcNow;
+        DateTimeOffset instant = namingInstant ?? clock.UtcNow;
         return (instant, clock.ToLocalTime(instant));
     }
 }

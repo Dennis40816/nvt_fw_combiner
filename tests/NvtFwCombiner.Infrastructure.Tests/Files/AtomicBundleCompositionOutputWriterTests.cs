@@ -5,7 +5,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Infrastructure.Tests.Files;
 
 /// <summary>Tests sibling-staged atomic bundle promotion.</summary>
-public sealed class AtomicBundleCompositionOutputWriterTests
+public sealed partial class AtomicBundleCompositionOutputWriterTests
 {
     /// <summary>Source collision suffixes cannot create an illegal filename component.</summary>
     [Fact]
