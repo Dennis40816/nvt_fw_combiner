@@ -14,7 +14,9 @@ internal static class RunCliCommandHandler
 {
     internal const string Usage = "nfc run <built-in-binding | rule-file> [--ic <IC>] --input <slot>=<file> ... " +
         "[--option <id>=<value>] [--out <file | directory-with-trailing-separator>] [--name <filename>] [--report <file>] [--yes] " +
-        "[--allow-script <sha256> (repeatable)]. Built-in bindings require --ic; omit --ic for rule files.";
+        "[--allow-script <sha256> (repeatable)]. Built-in bindings require --ic; omit --ic for rule files. " +
+        "Exit codes: 0 completed; 10 completed with warnings; 1 failed; 2 invalid arguments; " +
+        "3 blocked; 4 confirmation required; 130 cancelled.";
 
     internal static async Task<int> RunAsync(string[] args, IRuleRunService service, TextWriter output, CancellationToken token)
     {

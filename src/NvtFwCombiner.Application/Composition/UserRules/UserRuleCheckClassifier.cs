@@ -23,7 +23,7 @@ internal static partial class UserRuleCheckClassifier
         // Stable order: size, unknown integrity by id, then execution step order
         // (references, reads, writes, script), and finally naming. Within a write:
         // bounds, earlier-write pairs, regions by id, integrity by id and range.
-        if (request.RequestedOutputLength is { } requested && !layout.Sizes.Contains(requested))
+        if (request.CheckDeclaredOutputLength && (request.FinalOutputLength ?? request.RequestedOutputLength) is { } requested && !layout.Sizes.Contains(requested))
         {
             Add(issues, UserRuleCheckKind.OutputLengthNotDeclared, "output",
                 new UserRuleCheckEvidence.Size(requested, [.. layout.Sizes.Order()]));
