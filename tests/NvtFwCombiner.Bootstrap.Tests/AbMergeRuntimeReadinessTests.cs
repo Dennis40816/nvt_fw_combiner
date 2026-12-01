@@ -170,7 +170,8 @@ public sealed partial class AbMergeGoldenRegressionTests
 
         Assert.Equal(31, runtime.Generation);
         Assert.Equal(1, destinations.Calls);
-        Assert.Equal(1, runtime.ProcessorFor(30).CallCount);
+        Assert.Equal(1, runtime.Acquisitions);
+        Assert.Equal(2, runtime.ProcessorFor(30).CallCount);
         Assert.Equal(0, runtime.ProcessorFor(31).CallCount);
 
         string nextOutputPath = workspace.PathFor("next.bin");
@@ -183,7 +184,7 @@ public sealed partial class AbMergeGoldenRegressionTests
 
         Assert.Contains("changed from 30 to 31", Assert.Single(refusal.Issues).Message, StringComparison.Ordinal);
         Assert.Equal(1, destinations.Calls);
-        Assert.Equal(1, runtime.ProcessorFor(30).CallCount);
+        Assert.Equal(2, runtime.ProcessorFor(30).CallCount);
         Assert.Equal(0, runtime.ProcessorFor(31).CallCount);
         Assert.False(File.Exists(nextOutputPath));
     }
@@ -258,6 +259,8 @@ public sealed partial class AbMergeGoldenRegressionTests
 
         internal long Generation { get; private set; } = generation;
 
+        internal int Acquisitions { get; private set; }
+
         internal CountingPassThroughProcessor ProcessorFor(long leaseGeneration)
         {
             if (!_processors.TryGetValue(leaseGeneration, out CountingPassThroughProcessor? processor))
@@ -271,6 +274,7 @@ public sealed partial class AbMergeGoldenRegressionTests
 
         internal CompositionExternalProcessorLease Acquire()
         {
+            Acquisitions++;
             return new CompositionExternalProcessorLease(Generation, ProcessorFor(Generation));
         }
 

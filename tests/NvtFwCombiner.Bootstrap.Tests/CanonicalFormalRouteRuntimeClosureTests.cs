@@ -166,7 +166,11 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
         AssertOperationsSucceededAndConstrained(build);
         int processorOperationCount = capability.CompiledComposition.Plan.OrderedOperations.Count(
             static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor);
-        Assert.Equal(processorOperationCount * 2, processor.Requests.Count);
+        int intermediateProcessorOperationCount = runtimeCase.Fixture.Policy.Identity.WorkflowId == ExperienceIds.AbMerge
+            ? canonical.AbMergeAuthoring.CompileIntermediateCapability(accepted)?.CompiledComposition.Plan.OrderedOperations.Count(
+                static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor) ?? 0
+            : 0;
+        Assert.Equal((processorOperationCount * 2) + intermediateProcessorOperationCount, processor.Requests.Count);
         if (runtimeCase.ExpectedResolvedIcCount is { } expectedIcCount)
         {
             Assert.All(processor.Requests, request =>

@@ -122,7 +122,9 @@ internal static partial class AcceptedSessionCompositionExecution
         CompositionExecutionBundleDelivery? bundleDelivery,
         CompositionRunProgressFeed progress,
         CancellationToken cancellationToken,
-        AbMergeFormatRunSummary? abMergeFormat = null)
+        AbMergeFormatRunSummary? abMergeFormat = null,
+        CompositionOutputBundleCommitArtifact? intermediate = null,
+        DateTimeOffset? namingInstant = null)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
@@ -146,6 +148,8 @@ internal static partial class AcceptedSessionCompositionExecution
         {
             PreparedOutputName = bundleDelivery?.PreparedOutputName,
             BundleDelivery = bundleDelivery,
+            PreparedIntermediate = intermediate,
+            NamingInstant = namingInstant,
             AcceptedGeneralMappingDraft = acceptedGeneralMappingDraft,
             AbMergeFormat = abMergeFormat,
         };
