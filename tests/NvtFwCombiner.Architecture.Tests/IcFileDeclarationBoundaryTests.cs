@@ -1,0 +1,157 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace NvtFwCombiner.Architecture.Tests;
+
+/// <summary>Keeps IC identities and numeric bank geometry in declarations on the IC-file path.</summary>
+public sealed partial class IcFileDeclarationBoundaryTests
+{
+    /// <summary>IC identities have a zero budget; existing numeric IO limits have a decreasing occurrence budget.</summary>
+    [Fact]
+    public void IcFileSourcesContainNoIcNamesOrBankGeometry()
+    {
+        string root = Path.Combine(Root.FullName, "src");
+        string[] violations = [.. Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
+            .Where(static path => path.Contains(Path.DirectorySeparatorChar + "IcFiles" + Path.DirectorySeparatorChar,
+                StringComparison.Ordinal))
+            .Select(path => (Path: Path.GetRelativePath(root, path).Replace('\\', '/'),
+                Source: ReadText(Path.GetRelativePath(Root.FullName, path))))
+            .Where(static item => ViolatesBoundary(item.Path, item.Source))
+            .Select(static item => item.Path).Order(StringComparer.Ordinal)];
+
+        Assert.Empty(violations);
+    }
+
+    /// <summary>Identity and geometry additions fail the same predicate, including decimal and separated literals.</summary>
+    [Theory]
+    [InlineData("const string ic = \"NT51950\";")]
+    [InlineData("const string route = \"nt51929-ab-merge\";")]
+    [InlineData("bool isNt51950 = true;")]
+    [InlineData("long start = 0x40000;")]
+    [InlineData("long start = 262144L;")]
+    [InlineData("long start = 0x4_0000;")]
+    [InlineData("long start = V2BankReferenceAdmission.PartialFirmwareConfigStart;")]
+    [InlineData("long length = PartialFirmwareConfigLength;")]
+    public void GuardRejectsGeometryCopies(string source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        Assert.True(ViolatesBoundary("generic/IcFiles/Compiler.cs", source));
+    }
+
+    /// <summary>Declared ranges, scalar widths and byte constants remain available to generic compilers.</summary>
+    [Fact]
+    public void GuardAllowsDeclaredGeometryAndByteConstants()
+    {
+        Assert.False(ViolatesBoundary("generic/IcFiles/Compiler.cs",
+            "new ByteRange(0, region.Range.Length); byte fill = 0xFF;"));
+    }
+
+    /// <summary>V2 callers reuse native compatibility admission instead of rebuilding its geometry.</summary>
+    [Theory]
+    [InlineData("src/NvtFwCombiner.Profiles/V2/TrustedProfileBundleCatalog.BankDefinitions.cs")]
+    [InlineData("src/NvtFwCombiner.Profiles/V2/V2CompositionPlanCompiler.RuntimeReferenceReplace.Banks.cs")]
+    public void NativeFirmwareConfigGeometryStaysInItsAdmissionOwner(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+
+        Assert.False(HasNativeGeometryReference(ReadText(path)));
+    }
+
+    /// <summary>Every budgeted file refuses an additional large numeric literal.</summary>
+    [Theory]
+    [InlineData("NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.cs")]
+    [InlineData("NvtFwCombiner.Profiles/IcFiles/IcMetadataEnvelopeAdmission.cs")]
+    public void GuardRejectsGrowthInsideAnExistingNumericBudget(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+
+        string source = ReadText("src/" + path);
+
+        Assert.False(ViolatesBoundary(path, source));
+        Assert.True(ViolatesBoundary(path, source + "\nlong start = 0x40000;"));
+    }
+
+    /// <summary>An override above the declared numeric budget is refused.</summary>
+    [Theory]
+    [InlineData("NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.cs")]
+    [InlineData("NvtFwCombiner.Profiles/IcFiles/IcMetadataEnvelopeAdmission.cs")]
+    public void GuardRejectsOverrideAboveDeclaredNumericBudget(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+
+        string source = ReadText("src/" + path) + "\nlong start = 0x40000;";
+
+        Assert.True(ViolatesBoundary(path, source, NumericLimitBudget(path) + 1));
+    }
+
+    /// <summary>Removing a literal must lower that file's budget immediately, leaving no refill allowance.</summary>
+    [Theory]
+    [InlineData("NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.cs")]
+    [InlineData("NvtFwCombiner.Profiles/IcFiles/IcMetadataEnvelopeAdmission.cs")]
+    public void GuardRejectsUnusedNumericBudget(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+
+        string source = ReadText("src/" + path);
+        Match literal = NumericTokens().Matches(source)
+            .First(static match => IsGeometry(match.Groups["number"].Value));
+        string reduced = source[..literal.Index] + "1" + source[(literal.Index + literal.Length)..];
+
+        Assert.True(ViolatesBoundary(path, reduced));
+        Assert.False(ViolatesBoundary(path, reduced, NumericLimitBudget(path) - 1));
+    }
+
+    private static bool ViolatesBoundary(string path, string source, int? declaredBudget = null)
+    {
+        int baseline = NumericLimitBudget(path);
+        int budget = declaredBudget ?? baseline;
+        return HasForbiddenIdentity(source) || budget < 0 || budget > baseline ||
+            GeometryCount(source) != budget;
+    }
+
+    private static bool HasForbiddenIdentity(string source)
+    {
+        return IcIdentity().IsMatch(source) || HasNativeGeometryReference(source);
+    }
+
+    private static bool HasNativeGeometryReference(string source)
+    {
+        return source.Contains("PartialFirmwareConfigStart", StringComparison.Ordinal) ||
+            source.Contains("PartialFirmwareConfigLength", StringComparison.Ordinal);
+    }
+
+    private static int GeometryCount(string source)
+    {
+        return NumericTokens().Matches(source).Count(static match => IsGeometry(match.Groups["number"].Value));
+    }
+
+    private static int NumericLimitBudget(string path)
+    {
+        // Only capture/envelope size limits and a read buffer remain, never bank geometry.
+        // Lower these counts when removing a literal; do not raise or transfer the budgets.
+        return path switch
+        {
+            "NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.cs" => 5,
+            "NvtFwCombiner.Profiles/IcFiles/IcMetadataEnvelopeAdmission.cs" => 2,
+            _ => 0,
+        };
+    }
+
+    private static bool IsGeometry(string token)
+    {
+        string digits = token.Replace("_", string.Empty, StringComparison.Ordinal);
+        bool hex = digits.StartsWith("0x", StringComparison.OrdinalIgnoreCase);
+        return digits.Length > 0 && (!ulong.TryParse(hex ? digits[2..] : digits,
+            hex ? NumberStyles.AllowHexSpecifier : NumberStyles.None, CultureInfo.InvariantCulture, out ulong value) || value > byte.MaxValue);
+    }
+
+    [GeneratedRegex(@"nt[0-9]{5}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex IcIdentity();
+
+    // Skip comments and quoted values; only numeric C# tokens count as geometry.
+    [GeneratedRegex("//[^\\r\\n]*|/\\*[\\s\\S]*?\\*/|\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|\\b(?<number>0[xX][0-9a-fA-F_]+|[0-9][0-9_]*)(?:[uUlL]*)\\b", RegexOptions.CultureInvariant)]
+    private static partial Regex NumericTokens();
+}

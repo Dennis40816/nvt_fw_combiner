@@ -1,0 +1,48 @@
+// Copyright (c) 2026. All rights reserved.
+
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.IcFiles;
+
+namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
+
+/// <summary>Retains exact native FWConfig geometry when bank-local declarations change.</summary>
+public sealed partial class IcRuleBankReplaceCompilerTests
+{
+    /// <summary>Changing only both declared lengths cannot expand the closed native copy contract.</summary>
+    [Theory]
+    [InlineData("NT51950", 1, "nt51950-ab-merge-512k")]
+    [InlineData("NT51950", 2, "nt51950-ab-merge-1024k")]
+    [InlineData("NT51951", 1, "nt51951-ab-merge-1024k")]
+    [InlineData("NT51951", 2, "nt51951-ab-merge-1024k")]
+    public void PartialBanksRejectEqualUnsupportedFirmwareConfigLengths(string ic, int count, string map)
+    {
+        ArgumentNullException.ThrowIfNull(ic);
+        ArgumentNullException.ThrowIfNull(map);
+
+        IcRuleCatalog catalog = IcRuleBankTestSupport.Catalog();
+        IcRuleSelection selection = IcRuleBankTestSupport.Select(catalog, ic, $"ab-replace@{map}@{count}-ic", count);
+        IcBankReplaceCompileRequest request = PartialRequest(catalog, selection, count);
+        IcRuleSelection local = IcRuleCompiler.SelectBankLocal(catalog, selection, "a-bank", request.Topology);
+        IcRegion source = local.Layout.Regions["fw-config-source"];
+        IcRegion backup = local.Layout.Regions["fw-config-backup"];
+        IcLayout layout = local.Layout with
+        {
+            Regions = local.Layout.Regions
+                .SetItem(source.Id, source with { Range = new ByteRange(source.Range.Start, 0x800) })
+                .SetItem(backup.Id, backup with { Range = new ByteRange(backup.Range.Start, 0x800) }),
+        };
+        catalog = catalog with
+        {
+            Ics = catalog.Ics.SetItem(local.Ic.SourcePath, local.Ic with
+            {
+                Layouts = local.Ic.Layouts.SetItem(layout.Id, layout),
+            }),
+        };
+        selection = selection with { Ic = catalog.Ics[local.Ic.SourcePath] };
+
+        IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection, request),
+            IcFileErrorCode.UnsupportedPlan);
+
+        Assert.Equal("partial bank-local native contract", error.Subject);
+    }
+}

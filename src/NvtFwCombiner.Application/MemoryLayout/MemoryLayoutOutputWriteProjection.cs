@@ -68,7 +68,7 @@ internal static class MemoryLayoutOutputWriteProjection
         {
             return false;
         }
-        if (composition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext context &&
+        if (composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: { } context } &&
             context.Banks.Any(bank => MemoryLayoutProjector.IsBankSeed(operation, bank)))
         {
             return true;
