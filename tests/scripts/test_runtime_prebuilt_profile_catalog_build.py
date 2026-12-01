@@ -7,12 +7,250 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
+import time
 import unittest
+from unittest.mock import MagicMock, patch
 from xml.sax.saxutils import escape
+
+from scripts import verify
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGET = ROOT / "eng/profile-bundle-materializer/NvtFwCombiner.ProfileBundleMaterializer.targets"
+
+
+def run_command(command: list[str], *, cwd: Path, folder: Path,
+                timeout: float) -> subprocess.CompletedProcess[str]:
+    """Capture SDK output without pipes and retain the verifier's tree ownership."""
+    # Shared compilation stays at the SDK default. A compiler server cannot block a
+    # file capture, and disabling it made these builds about 50 percent slower.
+    environment = dict(os.environ, MSBUILDDISABLENODEREUSE="1",
+                       DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER="1",
+                       AVALONIA_TELEMETRY_OPTOUT="1")
+    temporary = Path(tempfile.mkdtemp(prefix="command-", dir=folder))
+    stdout_path = temporary / "stdout.log"
+    stderr_path = temporary / "stderr.log"
+    failure = None
+    cleanup_errors = []
+    cleanup_confirmed = False
+    try:
+        with stdout_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
+            process = verify.start_owned_process(command, cwd=cwd, environment=environment,
+                                                 stdout=stdout, stderr=stderr)
+            try:
+                returncode = process.wait(timeout=timeout)
+            except BaseException as error:
+                failure = error
+                try:
+                    verify.terminate_process_tree(process)
+                except Exception as error:
+                    cleanup_errors.append(error)
+            finally:
+                try:
+                    verify.unregister_active_process(process)
+                except Exception as error:
+                    cleanup_errors.append(error)
+            cleanup_confirmed = not cleanup_errors
+        output = stdout_path.read_text(encoding="utf-8", errors="replace")
+        errors = stderr_path.read_text(encoding="utf-8", errors="replace")
+        if failure is not None or cleanup_errors:
+            if isinstance(failure, subprocess.TimeoutExpired):
+                summary = f"Command timed out after {timeout}s"
+            elif failure is not None:
+                summary = f"Command failed: {type(failure).__name__}: {failure}"
+            else:
+                summary = f"Command cleanup failed after exit code {returncode}"
+            detail = "".join(f"\nProcess-tree cleanup failed: {error}" for error in cleanup_errors)
+            diagnostics = (
+                f"{summary}: {subprocess.list2cmdline(command)}"
+                f"{detail}\nstdout:\n{output}\nstderr:\n{errors}"
+            )
+            if failure is not None and not isinstance(failure, subprocess.TimeoutExpired):
+                failure.add_note(diagnostics)
+                raise failure
+            raise AssertionError(diagnostics) from (failure or cleanup_errors[0])
+        return subprocess.CompletedProcess(command, returncode, output, errors)
+    finally:
+        # An unconfirmed process may still hold the logs. Removing them would replace
+        # the error above, which already carries both streams.
+        if cleanup_confirmed:
+            shutil.rmtree(temporary)
+
+
+class CatalogCommandTests(unittest.TestCase):
+    """Exercise capture and timeout handling without starting the SDK."""
+
+    def test_file_capture_preserves_exit_status_streams_and_isolates_build_servers(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            command = [sys.executable, "-c", (
+                "import json, os, sys; "
+                "print(json.dumps([os.environ[name] for name in "
+                "['MSBUILDDISABLENODEREUSE', 'DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER', "
+                "'AVALONIA_TELEMETRY_OPTOUT']])); "
+                "print('error stream', file=sys.stderr); sys.exit(17)"
+            )]
+            with patch.object(verify, "start_owned_process", wraps=verify.start_owned_process) as start:
+                result = run_command(command, cwd=root, folder=root, timeout=30)
+            self.assertEqual(17, result.returncode)
+            self.assertEqual(["1", "1", "1"], json.loads(result.stdout))
+            self.assertEqual("error stream\n", result.stderr)
+            for stream in ("stdout", "stderr"):
+                self.assertTrue(Path(start.call_args.kwargs[stream].name).is_relative_to(root))
+            self.assertEqual([], list(root.iterdir()))
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows inherited-handle regression")
+    def test_exited_parent_does_not_wait_for_descendant_holding_output_handles(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            command = [sys.executable, "-c", (
+                "import subprocess, sys; "
+                "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(120)']); "
+                "print('parent finished')"
+            )]
+            result = run_command(command, cwd=root, folder=root, timeout=30)
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertEqual("parent finished\n", result.stdout)
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows inherited-handle regression")
+    def test_timeout_releases_descendant_handles_before_removing_capture_folder(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            ready = root / "child-ready"
+            child = (
+                "from pathlib import Path; import time; "
+                f"Path({str(ready)!r}).touch(); time.sleep(120)"
+            )
+            command = [sys.executable, "-c", (
+                "import subprocess, sys, time; "
+                f"subprocess.Popen([sys.executable, '-c', {child!r}]); "
+                "print('parent running', flush=True); time.sleep(120)"
+            )]
+            start_owned_process = verify.start_owned_process
+
+            def start_after_child_is_ready(*args, **options):
+                process = start_owned_process(*args, **options)
+                try:
+                    deadline = time.monotonic() + 30
+                    while not ready.exists():
+                        if process.poll() is not None or time.monotonic() >= deadline:
+                            self.fail("descendant did not become ready")
+                        time.sleep(0.01)
+                    return process
+                except BaseException:
+                    try:
+                        verify.terminate_process_tree(process)
+                    finally:
+                        verify.unregister_active_process(process)
+                    raise
+
+            with (
+                patch.object(verify, "start_owned_process", side_effect=start_after_child_is_ready),
+                self.assertRaisesRegex(AssertionError, "Command timed out") as failure,
+            ):
+                run_command(command, cwd=root, folder=root, timeout=0.01)
+            self.assertIn("parent running", str(failure.exception))
+            ready.unlink()
+            self.assertEqual([], list(root.iterdir()))
+
+    def test_timeout_kills_owned_tree_and_names_command_even_when_cleanup_fails(self):
+        for cleanup_error in (None, RuntimeError("tree termination not confirmed")):
+            with self.subTest(cleanup_error=cleanup_error), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                command = ["dotnet", "build", "project with spaces.csproj"]
+                process = MagicMock()
+                process.wait.side_effect = subprocess.TimeoutExpired(command, 30)
+
+                def start(_command, **options):
+                    options["stdout"].write(b"last output")
+                    options["stderr"].write(b"last error")
+                    return process
+
+                with (
+                    patch.object(verify, "start_owned_process", side_effect=start),
+                    patch.object(verify, "terminate_process_tree", side_effect=cleanup_error) as terminate,
+                    patch.object(verify, "unregister_active_process") as unregister,
+                    self.assertRaises(AssertionError) as failure,
+                ):
+                    run_command(command, cwd=root, folder=root, timeout=30)
+                self.assertIn(subprocess.list2cmdline(command), str(failure.exception))
+                self.assertIn("Command timed out after 30s", str(failure.exception))
+                self.assertIn("last output", str(failure.exception))
+                self.assertIn("last error", str(failure.exception))
+                if cleanup_error:
+                    self.assertIn(str(cleanup_error), str(failure.exception))
+                terminate.assert_called_once_with(process)
+                unregister.assert_called_once_with(process)
+                process.communicate.assert_not_called()
+
+    def test_unconfirmed_job_cleanup_preserves_failure_diagnostics_and_capture_files(self):
+        command = ["mock-sdk", "build", "project with spaces.csproj"]
+        for wait_error, returncode in (
+            (subprocess.TimeoutExpired(command, 30), None),
+            (OSError("wait failed"), None),
+            (None, 0),
+            (None, 17),
+        ):
+            for query_fails in (False, True):
+                with (self.subTest(wait_error=wait_error, returncode=returncode,
+                                   query_fails=query_fails),
+                      tempfile.TemporaryDirectory() as temporary):
+                    root = Path(temporary)
+                    process = MagicMock()
+                    process.wait.side_effect = wait_error
+                    process.wait.return_value = returncode
+                    kernel32 = MagicMock()
+                    job = verify.WindowsKillOnCloseJob(123)
+                    boundary = verify.ProcessTerminationBoundary(windows_job=job)
+
+                    def query(_handle, _kind, information, _size, _returned):
+                        if query_fails:
+                            raise OSError("job query failed")
+                        information._obj.ActiveProcesses = 2
+                        return True
+
+                    def start(_command, **options):
+                        options["stdout"].write(b"last output")
+                        options["stderr"].write(b"last error")
+                        return process
+
+                    kernel32.QueryInformationJobObject.side_effect = query
+                    expected_error = OSError if isinstance(wait_error, OSError) else AssertionError
+                    with (
+                        patch.object(verify, "start_owned_process", side_effect=start),
+                        patch.object(verify, "terminate_process_tree",
+                                     side_effect=RuntimeError("tree termination not confirmed")) as terminate,
+                        patch.object(verify, "ACTIVE_PROCESSES", {process}),
+                        patch.dict(verify.PROCESS_TERMINATION_BOUNDARIES, {process: boundary}, clear=True),
+                        patch.object(job, "_kernel32", return_value=kernel32),
+                        patch.object(verify, "monotonic", side_effect=[
+                            0, verify.PROCESS_TERMINATION_TIMEOUT_SECONDS,
+                        ]),
+                        self.assertRaises(expected_error) as failure,
+                    ):
+                        run_command(command, cwd=root, folder=root, timeout=30)
+
+                    diagnostics = "\n".join([
+                        str(failure.exception), *getattr(failure.exception, "__notes__", []),
+                    ])
+                    self.assertIn(subprocess.list2cmdline(command), diagnostics)
+                    self.assertIn("last output", diagnostics)
+                    self.assertIn("last error", diagnostics)
+                    self.assertIn("job query failed" if query_fails else "2 active process", diagnostics)
+                    if wait_error is not None:
+                        terminate.assert_called_once_with(process)
+                        self.assertIn("tree termination not confirmed", diagnostics)
+                        if isinstance(wait_error, subprocess.TimeoutExpired):
+                            self.assertIn("Command timed out after 30s", diagnostics)
+                            self.assertIs(wait_error, failure.exception.__cause__)
+                        else:
+                            self.assertIs(wait_error, failure.exception)
+                    else:
+                        terminate.assert_not_called()
+                        self.assertIn(f"exit code {returncode}", diagnostics)
+                    kernel32.CloseHandle.assert_called_once()
+                    process.communicate.assert_not_called()
 
 
 class CatalogOutputLifecycleTests(unittest.TestCase):
@@ -39,9 +277,8 @@ class CatalogOutputLifecycleTests(unittest.TestCase):
 <OutputPath>{escape(str(normal_output))}/</OutputPath><OutDir>{escape(str(normal_output))}/</OutDir>
 </PropertyGroup><Import Project="{escape(str(target))}" />
 <Target Name="PrepareForBuild" /></Project>''', encoding="utf-8")
-                    result = subprocess.run(["dotnet", "msbuild", str(driver), "-t:PrepareForBuild", "-nologo",
-                                             f"-p:{override}={shared}/"], cwd=ROOT, capture_output=True,
-                                            text=True, encoding="utf-8", errors="replace", timeout=30)
+                    result = run_command(["dotnet", "msbuild", str(driver), "-t:PrepareForBuild", "-nologo",
+                                          f"-p:{override}={shared}/"], cwd=ROOT, folder=root, timeout=30)
                     self.assertNotEqual(0, result.returncode, result.stdout + result.stderr)
                     self.assertIn("configuration/TFM/RID", result.stdout)
                     self.assertEqual(b"other configuration owns this pack", pack.read_bytes())
@@ -57,25 +294,18 @@ class CatalogOutputLifecycleTests(unittest.TestCase):
                          "global.json", "VERSION", ".editorconfig"):
                 shutil.copy2(ROOT / name, root / name)
             project = root / "src/NvtFwCombiner.Bootstrap/NvtFwCombiner.Bootstrap.csproj"
+            desktop = root / "src/NvtFwCombiner.Desktop/NvtFwCombiner.Desktop.csproj"
             cache = Path(os.environ.get("NUGET_PACKAGES", str(Path.home() / ".nuget/packages")))
             # A CI test job has no package cache; locked restore then uses the configured feeds.
             sources = ["--source", str(cache)] if cache.is_dir() else []
 
             def run(*args):
-                # The telemetry collector can outlive dotnet and lock its working
-                # directory on Windows, preventing TemporaryDirectory cleanup.
-                return subprocess.run(["dotnet", *map(str, args)], cwd=root, capture_output=True,
-                                      text=True, encoding="utf-8", errors="replace", timeout=240,
-                                      env=dict(os.environ, MSBUILDDISABLENODEREUSE="1",
-                                               DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER="1",
-                                               AVALONIA_TELEMETRY_OPTOUT="1"))
+                return run_command(["dotnet", *map(str, args)], cwd=root, folder=root, timeout=240)
 
-            for dependency in [*root.glob("src/*/*.csproj"), *root.glob("eng/*/*.csproj")]:
-                lock = json.loads(dependency.with_name("packages.lock.json").read_bytes())
-                rid = ["-r", "win-x64"] if "net10.0/win-x64" in lock["dependencies"] else []
-                restored = run("restore", dependency, "--no-dependencies", "--locked-mode", *sources,
-                               "-p:NuGetAudit=false", *rid)
-                self.assertEqual(0, restored.returncode, restored.stdout + restored.stderr)
+            # Restore the tested Desktop graph once, including Bootstrap's build-only tool.
+            # Directory.Build.props supplies each project's locked RID projection during restore.
+            restored = run("restore", desktop, "--locked-mode", *sources, "-p:NuGetAudit=false")
+            self.assertEqual(0, restored.returncode, restored.stdout + restored.stderr)
             pack = project.parent / "bin/Debug/net10.0/profiles/built-in/prebuilt-profile-catalog.pack"
             for attempt in range(2):
                 built = run("build", project, "--no-restore", "-nologo")
@@ -99,12 +329,10 @@ class CatalogOutputLifecycleTests(unittest.TestCase):
             previous_assembly = (tool_output / admission_dll).read_bytes()
             admission_source = root / "src/NvtFwCombiner.Infrastructure/Bundles/PrebuiltProfileCatalogCodec.cs"
             admission_source.write_bytes(admission_source.read_bytes() + b"\n// Build closure invalidation probe.\n")
-            rebuilt = run("build", project, "--no-restore", "-nologo")
-            self.assertEqual(0, rebuilt.returncode, rebuilt.stdout + rebuilt.stderr)
-            self.assertNotEqual(previous_assembly, (tool_output / admission_dll).read_bytes())
-            desktop = root / "src/NvtFwCombiner.Desktop/NvtFwCombiner.Desktop.csproj"
+            # One Desktop build proves both closure invalidation and exact host/tool agreement.
             host_built = run("build", desktop, "--no-restore", "-nologo")
             self.assertEqual(0, host_built.returncode, host_built.stdout + host_built.stderr)
+            self.assertNotEqual(previous_assembly, (tool_output / admission_dll).read_bytes())
             host_output = desktop.parent / "bin/Debug/net10.0"
             self.assertFalse(list(host_output.glob("*PrebuiltProfileCatalogGenerator*")))
             for assembly in tool_output.glob("*.dll"):
@@ -155,7 +383,6 @@ class CatalogOutputLifecycleTests(unittest.TestCase):
             tool_program.write_bytes(original_program)
             targets.write_bytes(original_targets)
             # Publish uses the actual Desktop graph and the same executable-only flags as packaging.
-            desktop = root / "src/NvtFwCombiner.Desktop/NvtFwCombiner.Desktop.csproj"
             restored = run("restore", desktop, "-r", "win-x64", *sources,
                            "-p:NuGetAudit=false", "-p:PublishReadyToRun=true")
             self.assertEqual(0, restored.returncode, restored.stdout + restored.stderr)
@@ -196,8 +423,8 @@ class AdmissionBuildTests(unittest.TestCase):
 </LoadProfileBundleTrustIndex>
 <WriteLinesToFile File="{escape(str(output))}" Lines="@(Bundle->'%(Identity)|%(HasCompositionProfileSchema)|%(HasFirmwareFamilySchema)|%(CanonicalFirmwareFamilySource)|%(CanonicalFirmwareFamilyDestination)'){identity_lines}" Overwrite="true" />
 </Target></Project>''', encoding="utf-8")
-            result = subprocess.run(["dotnet", "msbuild", str(driver), "-t:Probe", "-nologo"],
-                                    cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)
+            result = run_command(["dotnet", "msbuild", str(driver), "-t:Probe", "-nologo"],
+                                 cwd=ROOT, folder=root, timeout=90)
             return result, output.read_text(encoding="utf-8-sig").splitlines() if output.exists() else []
 
     def test_existing_materializer_enumerates_all_reviewed_bundles_and_metadata(self):
