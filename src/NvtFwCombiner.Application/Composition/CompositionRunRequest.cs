@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -106,6 +107,12 @@ public sealed class CompositionRunRequest
 
     /// <summary>Exact prepared bundle source and receipt expectation.</summary>
     internal CompositionExecutionBundleDelivery? BundleDelivery { get; set; }
+
+    /// <summary>Mandatory immutable Dummy output prepared through the shared AB compiler and executor.</summary>
+    internal CompositionOutputBundleCommitArtifact? PreparedIntermediate { get; set; }
+
+    /// <summary>One captured naming instant shared by both outputs of an AB Build.</summary>
+    internal DateTimeOffset? NamingInstant { get; init; }
 
     /// <summary>Exact accepted General draft captured before execution begins.</summary>
     internal GeneralMappingDraftState? AcceptedGeneralMappingDraft { get; init; }
