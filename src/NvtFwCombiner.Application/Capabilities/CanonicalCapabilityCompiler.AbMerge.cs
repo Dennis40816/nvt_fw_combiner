@@ -168,8 +168,8 @@ public static class AbMergeTopologyChoiceProjection
     internal static void ValidateCompilation(CapabilityRouteIdentity identity, CompiledComposition composition)
     {
         if (identity.WorkflowId != ExperienceIds.AbMerge) { return; }
-        TopologySelection? topology = composition.V2Details.Provenance.Context is MapBoundV2CompilationContext context
-            ? context.ResolvedMap.TopologySelection
+        TopologySelection? topology = composition.V2Details.Provenance.Context is IPhysicalCompilationContext context
+            ? context.TopologySelection
             : throw new ArgumentException("AB topology requires a map-bound compilation.", nameof(composition));
         bool valid = identity.IcCountVariant switch
         {

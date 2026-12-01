@@ -18,15 +18,15 @@ internal sealed record MemoryLayoutProjectedFacts(
 /// <summary>Read-only translation of compiled access, operations and already-resolved metadata facts.</summary>
 internal static class MemoryLayoutFactProjection
 {
-    internal static MemoryLayoutProjectedFacts Create(
+    internal static MemoryLayoutProjectedFacts CreatePhysical(
         ResolvedCapability capability, ActiveSessionSnapshot authoring,
-        FirmwareImageMap? map, string addressSpaceId, long capacity,
+        FirmwareMapGeometry? map, string addressSpaceId, long capacity,
         Func<string, ByteRange, IReadOnlyList<ByteRange>>? findOutputLocations = null,
         CompiledComposition? compiledOverlay = null,
         MemoryLayoutFactSet<MemoryLayoutOutputWrite>? outputWrites = null)
     {
         return new(
-            ProjectReadOnlyRanges(capability.CompiledComposition,
+            ProjectPhysicalReadOnlyRanges(capability.CompiledComposition,
                 map, addressSpaceId, capacity),
             ProjectDpVersionLocations(capability, authoring, addressSpaceId, capacity, findOutputLocations),
             compiledOverlay is null
@@ -40,8 +40,14 @@ internal static class MemoryLayoutFactProjection
     internal static MemoryLayoutFactSet<MemoryLayoutReadOnlyRange> ProjectReadOnlyRanges(
         CompiledComposition composition, FirmwareImageMap? map, string addressSpaceId, long capacity)
     {
+        return ProjectPhysicalReadOnlyRanges(composition, map?.Geometry, addressSpaceId, capacity);
+    }
+
+    private static MemoryLayoutFactSet<MemoryLayoutReadOnlyRange> ProjectPhysicalReadOnlyRanges(
+        CompiledComposition composition, FirmwareMapGeometry? map, string addressSpaceId, long capacity)
+    {
         // This context retains AB Merge access for layout authority, not active Replace authoring.
-        if (composition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext)
+        if (composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: not null })
         {
             return MemoryLayoutFactSet<MemoryLayoutReadOnlyRange>.Unavailable(
                 MemoryLayoutFactUnavailableReason.ActiveAuthoringPolicyNotResolved);
