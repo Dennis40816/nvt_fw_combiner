@@ -19,7 +19,7 @@ public sealed partial class ApplicationBoundaryTests
         AssertContainsAll(application, "CompositionRunService", "AcceptedSessionExecutionInputs.Create",
             ") CreateBindings(", ") CreateGeneralBindings(");
         AssertContainsAll(execution,
-            "internal sealed class CompositionExecutionExperience : ICompositionExecution",
+            "internal sealed partial class CompositionExecutionExperience : ICompositionExecution",
             "AcceptedSessionCompositionExecution.ExecuteAsync", "GetAcceptedAbMergeTopologySelection",
             "request.Route(this, request, progress, cancellationToken)",
             "ICompositionExecutionDestinationProvider");

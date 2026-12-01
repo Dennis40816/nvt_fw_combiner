@@ -8,7 +8,7 @@ using NvtFwCombiner.Domain.Firmware;
 namespace NvtFwCombiner.Application.Composition;
 
 /// <summary>Executes every accepted workflow through one Application-owned operation.</summary>
-internal sealed class CompositionExecutionExperience : ICompositionExecution
+internal sealed partial class CompositionExecutionExperience : ICompositionExecution
 {
     private readonly ICanonicalCapabilityQuery _capabilities;
     private readonly ICompositionExecutionDestinationProvider _destinations;
@@ -163,7 +163,8 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             AcceptedSessionExecutionInputs.CreateGeneralBindings(
                 composition,
                 session,
-                plan.InputBindings);
+                plan.InputBindings,
+                verifySnapshotsInReader: true);
         return await RunCompiledCompositionAsync(
             "ui-merge-general",
                 composition,
@@ -394,15 +395,8 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             outputFileName = request.PreviewOutputFileName;
         }
 
-        if (request.Build && request.AcceptedSession.WorkflowId is
-            ExperienceIds.StandardMerge or ExperienceIds.AbMerge or ExperienceIds.CtrlRamReplace)
-        {
-            await AcceptedSessionCompositionExecution.VerifySelectedFilesAsync(
-                    bindings,
-                    _contentInspector,
-                    cancellationToken)
-                .ConfigureAwait(false);
-        }
+        advisoryIssues = await CheckBuildSelectedFilesAsync(request, bindings, advisoryIssues, cancellationToken)
+            .ConfigureAwait(false);
 
         // The single admission point, before destination preparation: a processor-backed run's lease is
         // acquired here and Admit checks it together with the catalog, with no await in between. The

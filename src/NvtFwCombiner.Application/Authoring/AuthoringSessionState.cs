@@ -6,20 +6,25 @@ namespace NvtFwCombiner.Application.Authoring;
 
 /// <summary>
 /// Host-independent state and transition policy for one workflow mode. The
-/// desktop owns one instance per mode; CLI creates an ephemeral instance.
+/// desktop retains one accepted instance per mode; CLI creates an ephemeral
+/// instance. General Merge prepares a private candidate with the same transition
+/// lock and a separate publication identity, then adopts it once while current.
 /// </summary>
 public sealed partial class AuthoringSessionState
 {
-    private readonly Lock _transitionLock = new();
+    private readonly Lock _transitionLock;
     private readonly object _publicationIdentity = new();
     private AuthoringCapabilityCatalogSnapshot? _catalog;
     private ActiveSessionSnapshot? _current;
+    // Protected by _transitionLock; candidates never publish into the accepted session.
+    private GeneralPreparationLease? _generalPreparationLease;
 
     /// <summary>Creates one isolated mode session without process-global state.</summary>
     public AuthoringSessionState(string workflowId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(workflowId);
         WorkflowId = workflowId;
+        _transitionLock = new();
     }
 
     /// <summary>Mode/workflow identity permanently owned by this instance.</summary>
@@ -37,6 +42,7 @@ public sealed partial class AuthoringSessionState
     {
         lock (_transitionLock)
         {
+            _generalPreparationLease = null;
             _catalog = null;
             Volatile.Write(ref _current, null);
         }

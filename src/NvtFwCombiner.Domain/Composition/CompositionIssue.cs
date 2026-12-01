@@ -5,7 +5,8 @@ public sealed class CompositionIssue(
     string code,
     string message,
     string? operationId = null,
-    string severity = CompositionIssueSeverity.Error)
+    string severity = CompositionIssueSeverity.Error,
+    IReadOnlyList<string>? arguments = null)
 {
     /// <summary>Stable machine-readable issue code.</summary>
     public string Code { get; } = RequiredValue.NotBlank(code);
@@ -18,6 +19,10 @@ public sealed class CompositionIssue(
 
     /// <summary>Operation id associated with the issue when available.</summary>
     public string? OperationId { get; } = string.IsNullOrWhiteSpace(operationId) ? null : operationId;
+
+    /// <summary>Ordered, owner-published formatting arguments; never parsed from the message.</summary>
+    public IReadOnlyList<string> Arguments { get; } = Array.AsReadOnly<string>(
+        arguments is null ? [] : [.. arguments]);
 
     private static string RequireSeverity(string severity)
     {

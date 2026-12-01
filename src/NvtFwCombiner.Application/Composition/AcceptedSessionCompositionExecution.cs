@@ -42,37 +42,18 @@ internal static partial class AcceptedSessionCompositionExecution
             FileStamp acceptedStamp = binding.AcceptedContentStamp ??
                 throw new InvalidOperationException(
                     $"Input binding '{binding.BindingId}' has no accepted content identity.");
-            try
+            (FileStamp? current, CompositionIssue? failure) = await ReadSelectedFileIdentityAsync(
+                binding, inspector, Math.Max(1, acceptedStamp.AcceptedLength), cancellationToken)
+                .ConfigureAwait(false);
+            if (failure is not null)
             {
-                SelectedFileContentInspection current = await inspector.InspectAsync(
-                        binding.ArtifactId,
-                        Math.Max(1, acceptedStamp.AcceptedLength),
-                        cancellationToken,
-                        SelectedFileContentInspectionMode.IdentityOnly)
-                    .ConfigureAwait(false);
-                if (current.FileStamp != acceptedStamp)
-                {
-                    issues.Add(new CompositionIssue(
-                        CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch,
-                        $"Artifact binding '{binding.BindingId}' no longer matches its accepted length and SHA-256; the run was not started.",
-                        binding.BindingId));
-                }
+                issues.Add(failure);
             }
-            catch (Exception exception) when (
-                exception is SelectedFileSizeLimitExceededException or SelectedFileChangedDuringInspectionException)
+            else if (current != acceptedStamp)
             {
                 issues.Add(new CompositionIssue(
                     CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch,
-                    $"Artifact binding '{binding.BindingId}' changed length or content during verification; the run was not started.",
-                    binding.BindingId));
-            }
-            catch (Exception exception) when (
-                exception is IOException or UnauthorizedAccessException or
-                    System.Security.SecurityException or ArgumentException or NotSupportedException)
-            {
-                issues.Add(new CompositionIssue(
-                    CompositionPlanningIssueCodes.InputArtifactReadFailed,
-                    $"Unable to read artifact binding '{binding.BindingId}' ({exception.GetType().Name}); it may be missing or locked by another program. The run was not started.",
+                    $"Artifact binding '{binding.BindingId}' no longer matches its accepted length and SHA-256; the run was not started.",
                     binding.BindingId));
             }
         }
@@ -148,6 +129,12 @@ internal static partial class AcceptedSessionCompositionExecution
             BundleDelivery = bundleDelivery,
             AcceptedGeneralMappingDraft = acceptedGeneralMappingDraft,
             AbMergeFormat = abMergeFormat,
+            IssueSnapshotIdentity = inputs.Session.WorkflowId == ExperienceIds.GeneralMerge
+                ? new CompositionIssueSnapshotIdentity(
+                    inputs.Session.WorkflowId, inputs.Session.SelectedRouteId,
+                    inputs.Session.AuthoringRevision, inputs.Session.ResolutionToken,
+                    build ? CompositionIssueStage.Build : CompositionIssueStage.Preview, runId)
+                : null,
         };
         var service = new CompositionRunService(
             inputs.Reader,
@@ -268,7 +255,8 @@ internal sealed class AcceptedSessionExecutionInputs
         CompiledComposition compiledComposition,
         ActiveSessionSnapshot acceptedSession,
         IEnumerable<InputArtifactBinding> plannedBindings,
-        IReadOnlyDictionary<string, ReadOnlyMemory<byte>>? virtualArtifacts = null)
+        IReadOnlyDictionary<string, ReadOnlyMemory<byte>>? virtualArtifacts = null,
+        bool verifySnapshotsInReader = false)
     {
         ArgumentNullException.ThrowIfNull(compiledComposition);
         ArgumentNullException.ThrowIfNull(acceptedSession);
@@ -315,7 +303,16 @@ internal sealed class AcceptedSessionExecutionInputs
                 planned.ArtifactId,
                 acceptedContentStamp: acceptedStamp));
 
-            AddAcceptedArtifact(artifacts, stamps, bindings[^1], slot.AcceptedByteArray);
+            if (verifySnapshotsInReader)
+            {
+                // Each binding retains its own stamp. The shared reader verifies
+                // every binding before composition and reports typed conflicts.
+                _ = artifacts.TryAdd(planned.ArtifactId, slot.AcceptedByteArray);
+            }
+            else
+            {
+                AddAcceptedArtifact(artifacts, stamps, bindings[^1], slot.AcceptedByteArray);
+            }
         }
 
         return ([.. bindings], artifacts);

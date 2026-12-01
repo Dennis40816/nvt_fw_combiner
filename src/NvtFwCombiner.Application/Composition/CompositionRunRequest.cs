@@ -113,6 +113,9 @@ public sealed class CompositionRunRequest
     /// <summary>Execution-admitted format capture; absent for routes without format policy.</summary>
     internal AbMergeFormatRunSummary? AbMergeFormat { get; init; }
 
+    /// <summary>Exact accepted session and run scope for check-time issue projection.</summary>
+    internal CompositionIssueSnapshotIdentity? IssueSnapshotIdentity { get; init; }
+
     private static void ValidateResolvedCapability(
         CompiledComposition compiledComposition,
         ResolvedCapability? resolvedCapability)

@@ -26,6 +26,13 @@ internal static partial class MergeCliCommandHandler
 
         if (result.Succeeded)
         {
+            CompositionIssue[] warnings = [.. result.Report.Issues.Where(static issue =>
+                issue.Severity == CompositionIssueSeverity.Warning)];
+            if (warnings.Length > 0)
+            {
+                await output.WriteLineAsync("Warnings:").ConfigureAwait(false);
+                await PrintReportIssuesAsync(warnings, output).ConfigureAwait(false);
+            }
             return;
         }
 

@@ -88,7 +88,7 @@ public sealed partial class CanonicalCatalogBoundaryTests
             "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
 
         Assert.Contains(
-            "internal sealed class CompositionExecutionExperience : ICompositionExecution",
+            "internal sealed partial class CompositionExecutionExperience : ICompositionExecution",
             execution,
             StringComparison.Ordinal);
         Assert.False(File.Exists(Path.Combine(
