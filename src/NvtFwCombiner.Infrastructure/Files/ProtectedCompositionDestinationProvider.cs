@@ -4,7 +4,7 @@ using NvtFwCombiner.Domain.Composition;
 namespace NvtFwCombiner.Infrastructure.Files;
 
 /// <summary>Creates path-protected atomic filesystem destinations for composition output.</summary>
-internal sealed class ProtectedCompositionDestinationProvider :
+internal sealed partial class ProtectedCompositionDestinationProvider :
     ICompositionExecutionDestinationProvider
 {
     public CompositionExecutionDestination Prepare(
@@ -31,6 +31,7 @@ internal sealed class ProtectedCompositionDestinationProvider :
                 nameof(request.OutputFileName));
         }
 
+        EnsureIntermediateDestination(request, protectedPaths);
         ICompositionOutputWriter outputWriter = request.BundleDelivery is { } bundle
             ? new AtomicBundleCompositionOutputWriter(
                 bundle.ParentDirectory,
@@ -40,15 +41,8 @@ internal sealed class ProtectedCompositionDestinationProvider :
                     source.Summary.OriginalFileName,
                     source.AcceptedIdentity,
                     source.Bytes.Span)),
-                additionalArtifacts: bundle.AdditionalDelivery is null
-                    ? []
-                    :
-                    [
-                        new AtomicBundlePlannedArtifact(
-                            "additional-delivery",
-                            bundle.AdditionalDelivery.DeliveryKind,
-                            bundle.AdditionalDelivery.FileName),
-                    ])
+                additionalArtifacts: CreatePlannedArtifacts(request),
+                additionalProtectedPaths: protectedPaths)
             : new ProtectedCompositionOutputWriter(
                 new AtomicFileCompositionOutputWriter(
                     request.OutputDirectory,
@@ -60,12 +54,12 @@ internal sealed class ProtectedCompositionDestinationProvider :
             : new ProtectedCompositionDeliveryWriter(
                 request.OutputDirectory,
                 request.AdditionalDelivery,
-                protectedPaths);
+                GetDeliveryProtectedPaths(request, protectedPaths));
         return new CompositionExecutionDestination(outputWriter, deliveryWriter);
     }
 
-    private sealed class ProtectedCompositionOutputWriter :
-        ICompositionOutputWriter,
+    private sealed partial class ProtectedCompositionOutputWriter :
+        ICompositionOutputBundleWriter,
         ICompositionOutputCommitPreflight
     {
         private readonly ICompositionOutputWriter _inner;

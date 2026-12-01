@@ -188,9 +188,10 @@ public sealed class AbMergeDpOuterLengthWarningTests
             prepared.Snapshot!, TestContext.Current.CancellationToken))!;
         Assert.True(readiness.Build.IsAvailable);
         Assert.True(readiness.Preview.IsAvailable);
+        _ = Directory.CreateDirectory(workspace.PathFor(prefix));
         var request = new AcceptedCompositionExecutionRequest(prepared.Snapshot!,
             inputs.ToDictionary(input => input.SlotId, input => input.SelectedPathHint), build: true,
-            outputPath: workspace.PathFor($"{prefix}-output.bin"), actionReadiness: readiness);
+            outputPath: workspace.PathFor($"{prefix}/{prefix}-output.bin"), actionReadiness: readiness);
         CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(request,
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));

@@ -235,9 +235,9 @@ public sealed partial class BundleCliCommandTests
         JsonElement bundle = report.RootElement.GetProperty("BundleDelivery");
         Assert.Equal(bundleDirectory, bundle.GetProperty("ResolvedDirectory").GetString());
         JsonElement[] artifacts = [.. bundle.GetProperty("Artifacts").EnumerateArray()];
-        Assert.Equal(5, artifacts.Length);
+        Assert.Equal(6, artifacts.Length);
         Assert.Equal<string>(
-            ["output", "additional-delivery", "source", "source", "source"],
+            ["output", "additional-delivery", "intermediate", "source", "source", "source"],
             [.. artifacts.Select(artifact => artifact.GetProperty("Role").GetString()!)]);
         JsonElement additional = Assert.Single(
             artifacts,
@@ -318,9 +318,9 @@ public sealed partial class BundleCliCommandTests
                 .EnumerateArray(),
         ];
         Assert.Equal<string>(
-            ["output", "additional-delivery", "source", "source"],
+            ["output", "additional-delivery", "intermediate", "source", "source"],
             [.. artifacts.Select(artifact => artifact.GetProperty("Role").GetString()!)]);
-        Assert.Equal(4, Directory.EnumerateFiles(sharedBundle).Count());
+        Assert.Equal(5, Directory.EnumerateFiles(sharedBundle).Count());
         JsonElement[] distinctArtifacts =
         [
             .. distinctReport.RootElement.GetProperty("BundleDelivery")
@@ -328,9 +328,9 @@ public sealed partial class BundleCliCommandTests
                 .EnumerateArray(),
         ];
         Assert.Equal<string>(
-            ["output", "additional-delivery", "source", "source", "source"],
+            ["output", "additional-delivery", "intermediate", "source", "source", "source"],
             [.. distinctArtifacts.Select(artifact => artifact.GetProperty("Role").GetString()!)]);
-        Assert.Equal(5, Directory.EnumerateFiles(distinctBundle).Count());
+        Assert.Equal(6, Directory.EnumerateFiles(distinctBundle).Count());
         Assert.Equal<string>(
             [
                 CompositionAddressSpaceIds.DpAbInput,
