@@ -5,7 +5,7 @@ using NvtFwCombiner.Application.UserScripts;
 
 namespace NvtFwCombiner.Application.Tests.UiPorts;
 
-/// <summary>Reusable settings-write and exact-version removal contract; adapters supply only Create.</summary>
+/// <summary>Reusable settings-write and exact-version removal contract over adapter-specific fixtures.</summary>
 public abstract partial class UserScriptCatalogContractTests
 {
     /// <summary>Boundary violations use values, without measuring elapsed time.</summary>

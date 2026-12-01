@@ -6,15 +6,37 @@ using NvtFwCombiner.Application.UserScripts;
 namespace NvtFwCombiner.Application.Tests.UiPorts;
 
 /// <summary>Reusable C4 contract over existing library, approval, sequence and audit types.</summary>
-public abstract partial class UserScriptCatalogContractTests
+public abstract partial class UserScriptCatalogContractTests : IDisposable
 {
+    /// <summary>Owns adapter-specific setup, source paths, dependency faults and cleanup.</summary>
+    protected abstract IUserScriptCatalogContractFixture Fixture { get; }
+
     /// <summary>Creates synthetic source files and approval storage behind the adapter under test.</summary>
-    protected abstract IUserScriptCatalog Create(UiPortSample sample, UserScriptStoreFailure? refusal = null);
+    protected IUserScriptCatalog Create(UiPortSample sample, UserScriptStoreFailure? refusal = null)
+    {
+        return Fixture.Create(sample, refusal);
+    }
 
     /// <summary>Returns an importable source with the extension of the requested name; adapters supply a real path.</summary>
-    protected virtual string ImportSource(string name)
+    protected string ImportSource(string name)
     {
-        return "import" + Path.GetExtension(name);
+        return Fixture.ImportSource(name);
+    }
+
+    /// <summary>Releases every catalog and source owned by this test instance.</summary>
+    public void Dispose()
+    {
+        Dispose(disposing: true);
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Releases managed fixture resources for derived contract suites.</summary>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            Fixture.Dispose();
+        }
     }
 
     /// <summary>Normal, empty and 500-row catalogs preserve exact declared identities.</summary>
@@ -256,15 +278,5 @@ public abstract partial class UserScriptCatalogContractTests
             return ValueTask.FromResult(UserScriptOutcome.Unusable(request.Script,
                 UserScriptFailureReason.NotConfigured, "Synthetic host cannot execute processes."));
         }
-    }
-}
-
-/// <summary>Executes the reusable C4 contract against the copyable fake.</summary>
-public sealed class FakeUserScriptCatalogContractTests : UserScriptCatalogContractTests
-{
-    /// <inheritdoc />
-    protected override IUserScriptCatalog Create(UiPortSample sample, UserScriptStoreFailure? refusal = null)
-    {
-        return new FakeUserScriptCatalog(sample, refusal);
     }
 }
