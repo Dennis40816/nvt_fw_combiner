@@ -14,6 +14,7 @@ public sealed class StartupTraceSessionTests
     [Theory]
     [InlineData(BuiltInProfileAdmissionSource.Prebuilt, "prebuilt")]
     [InlineData(BuiltInProfileAdmissionSource.Json, "json")]
+    [InlineData(BuiltInProfileAdmissionSource.EmbeddedIc, "embedded-ic")]
     public void AdmissionMarkerIsTypedPassiveAndOnceOnly(BuiltInProfileAdmissionSource source, string token)
     {
         using var workspace = TempWorkspace.Create("catalog-trace");

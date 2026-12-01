@@ -149,7 +149,10 @@ internal sealed class CanonicalCapabilityCatalogSource(
         CanonicalCompiledRoute route = resolveCompiledRoute(policy.Identity);
         CompiledComposition composition = route.Composition
             .BindCapabilityFingerprint(route.CapabilityFingerprint);
-        string mapId = composition.V2Details.Provenance.ResolvedMap.ImageMap.MapId;
+        string mapId = composition.V2Details.Provenance.IcIdentity is null
+            ? composition.V2Details.Provenance.ResolvedMap.ImageMap.MapId
+            : (composition.V2Details.Provenance.Context as IPhysicalCompilationContext)?.MapId ??
+                throw new ArgumentException("A static route requires a physical compilation context.", nameof(policy));
         return !StringComparer.Ordinal.Equals(mapId, policy.Identity.MapVariant)
             ? throw new InvalidDataException(
                 $"Compiler map '{mapId}' does not match route '{policy.Identity.MapVariant}'.")

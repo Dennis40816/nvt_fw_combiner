@@ -132,8 +132,8 @@ internal sealed partial class RuleRunApplicationStages(
         {
             return new RuleRunResult.Blocked("rule.admission.route-mismatch", bound.Rule.Id);
         }
-        if (current.V2Details.Provenance.Context is MapBoundV2CompilationContext map &&
-            map.ResolvedMap.TopologySelection is { } topology && preparation.IcCount is { } count && count != topology.ChipCount)
+        if (preparation.IcCount is { } count && current.V2Details.Provenance.Context is IPhysicalCompilationContext map &&
+            (map.TopologySelection is { } topology ? count != topology.ChipCount : current.V2Details.Provenance.IcIdentity is not null))
         {
             return new RuleRunResult.Blocked("rule.admission.topology-mismatch", bound.Rule.Id);
         }

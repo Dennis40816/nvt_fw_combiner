@@ -1,5 +1,6 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
+using System.Collections.Immutable;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.RuleRun;
@@ -84,7 +85,7 @@ public sealed class FakeSavedRuleFileService : ISavedRuleFileService
     public SavedRuleStepProjection ReadSteps(SavedRuleFileSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        return _codec.Project(session.Document.CanonicalText);
+        return _codec.Project(session);
     }
 
     /// <inheritdoc />
@@ -99,12 +100,26 @@ public sealed class FakeSavedRuleFileService : ISavedRuleFileService
                 [new UiPortFieldIssue("steps", UiPortSamples.Message("saved-rule.step.duplicate-id"))]);
         }
 
-        RuleRunStep? unsupported = rows
-            .FirstOrDefault(step => !_codec.CanEdit(session.Document.CanonicalText, step));
-        if (unsupported is not null)
+        (string Phase, ImmutableArray<RuleRunStep> Rows)[] phases =
+            [("pre", steps.Pre), ("steps", steps.Steps), ("post", steps.Post)];
+        foreach ((string phase, ImmutableArray<RuleRunStep> phaseRows) in phases)
         {
-            return new SavedRuleStepEditResult(new SavedRuleFileResult(SavedRuleFileStatus.InvalidDocument),
-                [new UiPortFieldIssue(unsupported.Id, UiPortSamples.Message("saved-rule.step.unsupported-edit"))]);
+            for (int index = 0; index < phaseRows.Length; index++)
+            {
+                RuleRunStep row = phaseRows[index];
+                string path = FormattableString.Invariant($"$.{phase}[{index}]");
+                if (!_codec.IsCurrentHandle(session, row))
+                {
+                    return new SavedRuleStepEditResult(new SavedRuleFileResult(SavedRuleFileStatus.InvalidDocument),
+                        [new UiPortFieldIssue(path + ".handle", UiPortSamples.Message("saved-rule.step.stale-handle"))]);
+                }
+                if (!_codec.CanEdit(session.Document.CanonicalText, row))
+                {
+                    string field = !row.Enabled ? ".enabled" : row.Notes is not null ? ".notes" : ".conditions";
+                    return new SavedRuleStepEditResult(new SavedRuleFileResult(SavedRuleFileStatus.InvalidDocument),
+                        [new UiPortFieldIssue(path + field, UiPortSamples.Message("saved-rule.step.unsupported-edit"))]);
+                }
+            }
         }
 
         string text = _codec.Admit(steps);

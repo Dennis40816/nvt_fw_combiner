@@ -52,7 +52,7 @@ internal static partial class SavedRuleCliCommandHandler
         foreach (GeneralMappingDraftRow row in draft.Rows)
         {
             await output.WriteLineAsync(
-                    $"  {row.MappingId}: {row.Source.Reference} {FormatRange(row.SourceRange)} -> {row.TargetAddressSpaceId} {FormatRange(row.TargetRange)}")
+                    $"  {row.MappingId}: {row.Source.Reference} {CliCompositionRunSupport.FormatRange(row.SourceRange)} -> {row.TargetAddressSpaceId} {CliCompositionRunSupport.FormatRange(row.TargetRange)}")
                 .ConfigureAwait(false);
         }
 
@@ -93,13 +93,6 @@ internal static partial class SavedRuleCliCommandHandler
         {
             await error.WriteLineAsync($"  {issue.Code} at {issue.Path}: {issue.Message}").ConfigureAwait(false);
         }
-    }
-
-    private static string FormatRange(Domain.Composition.ByteRange range)
-    {
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"0x{range.Start:X}-0x{range.EndExclusive - 1:X} (len 0x{range.Length:X})");
     }
 
     private static Task WriteUsageAsync(TextWriter output)

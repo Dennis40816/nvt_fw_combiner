@@ -38,7 +38,7 @@ internal static class VerifiedBankReferenceInputs
 
     internal static void Add(CompiledComposition compilation, Dictionary<string, byte[]> inputs, List<CompositionIssue> issues)
     {
-        if (compilation.V2Details.Provenance.Context is not RuntimeReferenceBankReplaceV2CompilationContext context)
+        if (compilation.V2Details.Provenance.Context is not IPhysicalCompilationContext { BankReference: { } context })
         {
             return;
         }

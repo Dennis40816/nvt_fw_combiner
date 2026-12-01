@@ -459,8 +459,10 @@ public sealed class CanonicalCapabilityCatalog :
                 StringComparer.Ordinal.Equals(
                     capability.Identity.WorkflowId,
                     workflowId) &&
-                capability.CompiledComposition.V2Details.Provenance.ResolvedMap
-                    .ImageMap.Applicability.TopologyRequirement.Matches(topology)),
+                (capability.CompiledComposition.V2Details.Provenance.IcIdentity is null
+                    ? capability.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.Applicability.TopologyRequirement.Matches(topology)
+                    : capability.CompiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext
+                        { TopologyRequirement: { } requirement } && requirement.Matches(topology))),
         ];
         return matches.Length switch
         {

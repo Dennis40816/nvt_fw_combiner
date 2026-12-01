@@ -62,34 +62,25 @@ public static partial class MemoryLayoutProjector
         V2CompiledCompositionDetails details = composition.V2Details;
         CompositionPlan plan = composition.Plan;
         ImageInitialization initialization = plan.OutputInitialization;
-        FirmwareImageMap? map;
+        FirmwareMapGeometry? map;
         long capacity;
         ProjectionRegion[] primaryRegions;
         switch (details.Provenance.Context)
         {
-            case MapBoundV2CompilationContext mapContext:
-                FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap =
-                    mapContext.ResolvedMap;
-                map = resolvedMap.ImageMap;
-                SourceEnvelopeExtent? envelope = mapContext switch
-                {
-                    ResolvedMapV2CompilationContext resolved => resolved.SourceEnvelope,
-                    RuntimeReferenceBankReplaceV2CompilationContext bankContext => bankContext.SourceEnvelope,
-                    RuntimeReferenceReplaceV2CompilationContext runtime => runtime.SourceEnvelope,
-                    _ => null,
-                };
-                capacity = envelope?.ActualOutputLength ?? resolvedMap.CapacityBytes;
+            case IPhysicalCompilationContext mapContext:
+                map = mapContext.Geometry;
+                SourceEnvelopeExtent? envelope = mapContext.SourceEnvelope;
+                capacity = envelope?.ActualOutputLength ?? map.CapacityBytes;
                 if (initialization.Capacity != capacity ||
-                    map.CapacityBytes != resolvedMap.CapacityBytes ||
-                    (envelope is null && map.CapacityBytes != capacity))
+                    (mapContext is MapBoundV2CompilationContext legacy &&
+                        (map.CapacityBytes != legacy.ResolvedMap.CapacityBytes ||
+                         (envelope is null && map.CapacityBytes != capacity))))
                 {
                     throw new ArgumentException(
-                        "Compiled output and resolved physical-map capacities must agree.",
-                        nameof(capability));
+                        "Compiled output and resolved physical-map capacities must agree.", nameof(capability));
                 }
-
-                primaryRegions = mapContext is RuntimeReferenceBankReplaceV2CompilationContext banks
-                    ? SelectBankPrimaryRegions(banks, ctrlRamRegions)
+                primaryRegions = mapContext.BankReference is not null
+                    ? SelectBankPrimaryRegions(mapContext, ctrlRamRegions)
                     : SelectPrimaryRegions(map, ctrlRamRegions);
                 if (envelope is not null)
                 {
@@ -166,7 +157,7 @@ public static partial class MemoryLayoutProjector
                 contentSources);
 
         MemoryLayoutBankLocator[] bankLocators = ProjectBanks(composition, map?.AddressSpaceId ?? plan.OutputSpaceId, capacity);
-        MemoryLayoutProjectedFacts facts = MemoryLayoutFactProjection.Create(
+        MemoryLayoutProjectedFacts facts = MemoryLayoutFactProjection.CreatePhysical(
             capability, authoring, map, map?.AddressSpaceId ?? plan.OutputSpaceId, capacity,
             (sourceSpaceId, range) => contentSources.FindOutputLocations(sourceSpaceId, range, after,
                 compiledOverlay is null ? 0 : plan.OrderedOperations.Count),
@@ -187,7 +178,7 @@ public static partial class MemoryLayoutProjector
             : new MemoryLayoutSnapshot(
                 capability,
                 authoring,
-                map,
+                details.Provenance.PhysicalContext,
                 capacity,
                 before,
                 after,
@@ -228,7 +219,7 @@ public static partial class MemoryLayoutProjector
     }
 
     private static ProjectionRegion[] SelectPrimaryRegions(
-        FirmwareImageMap map,
+        FirmwareMapGeometry map,
         IReadOnlyList<CtrlRamRegion>? ctrlRamRegions)
     {
         FirmwareRegion[] roots =
@@ -430,7 +421,7 @@ public static partial class MemoryLayoutProjector
 
     private static MemoryLayoutSegment[] CreateInitialCoverage(
         ProjectionRegion[] primaryRegions,
-        FirmwareImageMap? map,
+        FirmwareMapGeometry? map,
         string addressSpaceId,
         ImageInitialization initialization,
         Dictionary<string, string> slotsBySpace,
@@ -465,7 +456,7 @@ public static partial class MemoryLayoutProjector
 
     private static MemoryLayoutSegment[] ApplyOperations(
         ProjectionRegion[] primaryRegions,
-        FirmwareImageMap? map,
+        FirmwareMapGeometry? map,
         string addressSpaceId,
         CompiledComposition composition,
         Dictionary<string, string> slotsBySpace,
@@ -551,7 +542,7 @@ public static partial class MemoryLayoutProjector
                     : null;
             MemoryLayoutContentSource? contentSource = contentSources.After(range);
             if (dominant.SourceSpaceId is not null &&
-                composition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext)
+                composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: not null })
             {
                 sourceSlotId ??= contentSource?.SourceSlotId;
             }
@@ -632,7 +623,7 @@ public static partial class MemoryLayoutProjector
 
     private static MemoryLayoutSegment CreateSegment(
         ProjectionRegion canonicalRegion,
-        FirmwareImageMap? map,
+        FirmwareMapGeometry? map,
         ByteRange range,
         string addressSpaceId,
         MemoryWorkflowDisposition disposition,
