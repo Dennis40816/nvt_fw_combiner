@@ -43,10 +43,11 @@ public sealed partial class CompiledComposition
         HasCheckedBankReplacePlan;
 
     private bool HasCheckedBankReplacePlan =>
-        V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext bank &&
+        V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: { } bank } &&
         ReferenceEquals(Plan, bank.CheckedPlan) && V2Details.CompositionKind == CompositionKind.Replace &&
-        V2Details.ExperienceId == ExperienceIds.CtrlRamReplace && V2Details.ProfileId == bank.Definition.DefinitionId &&
-        V2Details.ProfileVersion == bank.Definition.Version &&
+        V2Details.ExperienceId == ExperienceIds.CtrlRamReplace &&
+        (V2Details.Provenance.Context is not RuntimeReferenceBankReplaceV2CompilationContext legacy ||
+            (V2Details.ProfileId == legacy.Definition.DefinitionId && V2Details.ProfileVersion == legacy.Definition.Version)) &&
         V2Details.Provenance.Promotion.Stage == CompiledProfilePromotionStage.ExecutableCandidate &&
         V2Details.Provenance.Promotion.Blockers.Any(static blocker => blocker.Kind == CompiledProfilePromotionBlockerKind.Golden) &&
         V2Details.Provenance.Promotion.Blockers.Any(static blocker => blocker.Kind == CompiledProfilePromotionBlockerKind.HumanReview) &&
@@ -61,7 +62,8 @@ public sealed partial class CompiledComposition
     public bool IsV2AbFunctionOpenCandidate =>
         Eligibility == CompiledCompositionEligibility.V2PlanCompiled &&
         V2Details.Provenance.Promotion.Stage == CompiledProfilePromotionStage.ExecutableCandidate &&
-        V2Details.Provenance.Context is ResolvedMapV2CompilationContext &&
+        V2Details.Provenance.Context.ContractFacts.Kind == V2CompilationContextKind.ResolvedMap &&
+        V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: null } &&
         V2Details.CompositionKind == CompositionKind.Merge &&
         V2Details.OutputNamingRequirement.RendererKind == CompiledOutputNameRendererKind.AbCodeV1 &&
         V2Details.Provenance.Promotion.Blockers.Count != 0 &&
@@ -78,7 +80,8 @@ public sealed partial class CompiledComposition
     public bool IsV2StandardMergeOpenCandidate =>
         Eligibility == CompiledCompositionEligibility.V2PlanCompiled &&
         V2Details.Provenance.Promotion.Stage == CompiledProfilePromotionStage.ExecutableCandidate &&
-        V2Details.Provenance.Context is ResolvedMapV2CompilationContext &&
+        V2Details.Provenance.Context.ContractFacts.Kind == V2CompilationContextKind.ResolvedMap &&
+        V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: null } &&
         V2Details.CompositionKind == CompositionKind.Merge &&
         V2Details.ExperienceId == ExperienceIds.StandardMerge &&
         V2Details.OutputNamingRequirement.RendererKind == CompiledOutputNameRendererKind.NormalFlashCodeV1 &&
@@ -99,7 +102,8 @@ public sealed partial class CompiledComposition
     public bool IsV2AbMergeRuntimeRoute =>
         (Eligibility == CompiledCompositionEligibility.V2RuntimeExecutable ||
          IsV2AbFunctionOpenCandidate) &&
-        V2Details.Provenance.Context is ResolvedMapV2CompilationContext &&
+        V2Details.Provenance.Context.ContractFacts.Kind == V2CompilationContextKind.ResolvedMap &&
+        V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: null } &&
         V2Details.CompositionKind == CompositionKind.Merge &&
         V2Details.OutputNamingRequirement.RendererKind == CompiledOutputNameRendererKind.AbCodeV1;
 

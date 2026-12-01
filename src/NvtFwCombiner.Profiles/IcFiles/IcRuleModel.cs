@@ -11,9 +11,12 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 internal sealed record IcRuleCatalog(
     ImmutableDictionary<string, IcFacts> Ics,
     ImmutableDictionary<string, IcRule> Rules,
-    ImmutableDictionary<string, IcInvocation> Invocations);
+    ImmutableDictionary<string, IcInvocation> Invocations)
+{
+    internal ImmutableArray<IcPublishedRoute> PublishedRoutes { get; init; } = [];
+}
 
-internal sealed record IcFacts(
+internal sealed partial record IcFacts(
     string SourcePath,
     ImmutableArray<string> IcIds,
     IcTopology? Topology,
@@ -63,6 +66,8 @@ internal sealed record IcBank(string Id, long Start)
     // is not the bank region itself. Its base is the bank start.
     internal string? RegionInstance { get; init; }
 
+    internal string? TpCodeRegion { get; init; }
+
     internal string InstanceId => RegionInstance ?? Id;
 }
 
@@ -105,7 +110,11 @@ internal sealed record IcInput(
 internal sealed record IcIntegrity(
     string Id, string? Run, string? Kind, string? Reason,
     ImmutableArray<IcAddressedRange> ReadLocations,
-    ImmutableArray<IcAddressedRange> WriteLocations);
+    ImmutableArray<IcAddressedRange> WriteLocations)
+{
+    internal ImmutableArray<string> Sources { get; init; } = [];
+    internal ImmutableArray<string> ProcessorStages { get; init; } = [];
+}
 
 internal sealed record IcAddressedRange(string Space, ByteRange Range);
 
@@ -149,7 +158,10 @@ internal sealed record IcVariant(string Id, ImmutableArray<IcVariantCase> Cases)
 
 internal sealed record IcVariantCase(IcWhen When, string LayoutId);
 
-internal sealed record IcPlanBinding(string LayoutId, string PlanId, string NamingId);
+internal sealed record IcPlanBinding(string LayoutId, string PlanId, string NamingId)
+{
+    internal ImmutableArray<IcIntegrity> Integrity { get; init; } = [];
+}
 
 internal sealed record IcRule(
     string Id,
@@ -199,7 +211,7 @@ internal abstract record IcEndpoint(string Space, SourceMark Mark)
     internal sealed record Absolute(string Space, ByteRange Range, SourceMark Mark) : IcEndpoint(Space, Mark);
 }
 
-internal sealed record IcStep(
+internal sealed partial record IcStep(
     IcStepKind Kind, string? Id, IcWhen When, OverlapPolicy? Overlap, SourceMark Mark)
 {
     internal IcEndpoint? From { get; init; }

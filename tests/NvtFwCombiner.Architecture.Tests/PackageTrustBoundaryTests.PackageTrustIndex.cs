@@ -74,7 +74,7 @@ public sealed partial class PackageTrustBoundaryTests
         string routes = ReadText(
             "src/NvtFwCombiner.Infrastructure/Composition/CtrlRamV2RouteRegistry.cs");
         string application = ReadText(
-            "src/NvtFwCombiner.Application/Capabilities/CanonicalDynamicCapabilityModels.cs");
+            "src/NvtFwCombiner.Application/Capabilities/CanonicalCapabilityCompilationContract.cs");
         Assert.Contains("ReportMetadataMapId", routes, StringComparison.Ordinal);
         Assert.Contains("report-metadata-map:", application, StringComparison.Ordinal);
         Assert.DoesNotContain("referenceCapacity", adapter, StringComparison.Ordinal);

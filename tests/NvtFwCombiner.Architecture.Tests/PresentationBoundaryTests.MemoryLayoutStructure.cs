@@ -38,7 +38,7 @@ public sealed partial class PresentationBoundaryTests
         AssertContainsAll(models, "public FirmwareRegion? CanonicalRegion { get; }",
             "public string RegionId { get; }", "MemoryLayoutGeometryKind", "MemoryLayoutPendingItem");
         AssertContainsAll(projector, "ReferenceEquals(compiledOverlay, capability.CompiledComposition)",
-            "case MapBoundV2CompilationContext mapContext:", "case LogicalOutputV2CompilationContext:",
+            "case IPhysicalCompilationContext mapContext:", "case LogicalOutputV2CompilationContext:",
             "MemoryContentRole.CustomerInformation", "MemoryContentRole.Unmapped",
             "ProjectCtrlRamDiscovery");
         AssertContainsAll(classifications, "CustomerInformation", "Unmapped");
