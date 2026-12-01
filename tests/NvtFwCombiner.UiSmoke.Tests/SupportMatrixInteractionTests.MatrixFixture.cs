@@ -14,12 +14,12 @@ public sealed partial class SupportMatrixInteractionTests
         [
             MatrixRoute("NT51929", ExperienceIds.StandardMerge, CapabilityEvidenceStatus.DirectGolden),
             MatrixRoute("NT51929", ExperienceIds.CtrlRamReplace, CapabilityEvidenceStatus.SyntheticOracle),
-            MatrixRoute("NT51929", ExperienceIds.GeneralMerge, CapabilityEvidenceStatus.ContractOnly),
-            MatrixRoute("NT51929", ExperienceIds.GeneralReplace, CapabilityEvidenceStatus.ApprovedAlias),
-            MatrixRoute("NT51929", ExperienceIds.GeneralReplace, CapabilityEvidenceStatus.Missing, false),
+            MatrixRoute("NT51929", ExperienceIds.AbMerge, CapabilityEvidenceStatus.ContractOnly),
+            MatrixRoute("NT51929", ExperienceIds.DpReplace, CapabilityEvidenceStatus.ApprovedAlias),
+            MatrixRoute("NT51929", ExperienceIds.DpReplace, CapabilityEvidenceStatus.Missing, false),
             MatrixRoute("NT51950", ExperienceIds.StandardMerge, CapabilityEvidenceStatus.DirectGolden),
             MatrixRoute("NT51950", ExperienceIds.StandardMerge, CapabilityEvidenceStatus.Missing),
-            MatrixRoute("NT51950", ExperienceIds.GeneralMerge, CapabilityEvidenceStatus.Missing, false),
+            MatrixRoute("NT51950", ExperienceIds.AbMerge, CapabilityEvidenceStatus.Missing, false),
             MatrixRoute("NT51951", ExperienceIds.StandardMerge, CapabilityEvidenceStatus.DirectGolden, false),
         ];
         return new CanonicalSupportMatrixQueryResult(

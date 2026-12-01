@@ -45,7 +45,7 @@ public sealed partial class SupportMatrixInteractionTests
             string available = chinese ? "可用" : "Available";
             string experimental = chinese ? "實驗中" : "Experimental";
             Assert.Equal(
-                [available, available, experimental, available, experimental, "—", "—", "—", "—", "—", "—", "—"],
+                [available, experimental, available, available, experimental, "—", "—", "—", "—", "—", "—", "—"],
                 matrix.IcRows.SelectMany(static row => row.Cells).Select(static cell => cell.StatusLabel));
             AssertPlainMatrixSurface(page);
             Assert.DoesNotContain(matrix.SourceHash, SurfaceText(page), StringComparison.Ordinal);
