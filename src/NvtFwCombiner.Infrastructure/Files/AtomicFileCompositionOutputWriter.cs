@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 namespace NvtFwCombiner.Infrastructure.Files;
 
 /// <summary>Commits successful composition output atomically under a configured output directory.</summary>
-public sealed class AtomicFileCompositionOutputWriter : ICompositionOutputWriter
+public sealed partial class AtomicFileCompositionOutputWriter : ICompositionOutputBundleWriter
 {
     private readonly bool _overwrite;
     private readonly string _outputRoot;

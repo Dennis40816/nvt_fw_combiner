@@ -1,0 +1,238 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Text.Json;
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Infrastructure.Files;
+using NvtFwCombiner.TestSupport;
+
+namespace NvtFwCombiner.Bootstrap.Tests;
+
+/// <summary>Default intermediate delivery through the shared Application use case.</summary>
+public sealed partial class AbMergeRuntimeAdmissionTests
+{
+    /// <summary>The intermediate matches the complete explicit Dummy output for identical accepted TP inputs.</summary>
+    [Theory]
+    [InlineData("NT51919")]
+    [InlineData("NT51929")]
+    [InlineData("NT51932")]
+    public async Task NormalBuildSavesByteIdenticalDummyIntermediateAsync(string icId)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-bytes");
+        Dictionary<string, string> paths = WriteInputs(workspace);
+        CompositionRunResult dummy = await PreviewDummyIntermediateAsync(icId, paths);
+        CompositionRunResult normal = await AbMergeTestSupport.RunAsync(BootstrapTestHost.Services,
+            icId, paths, true, TestContext.Current.CancellationToken, outputPath: workspace.PathFor("output/normal.bin"));
+
+        Assert.True(normal.Succeeded, CompositionRunReportJson.Serialize(normal));
+        CompositionOutputBundleDeliverySummary manifest = Assert.IsType<CompositionOutputBundleDeliverySummary>(normal.Report.BundleDelivery);
+        CompositionOutputBundleDeliveredArtifactSummary intermediate = Assert.Single(manifest.Artifacts, static artifact => artifact.Role == "intermediate");
+        ReadOnlyMemory<byte> written = await new FileArtifactReader([workspace.Root]).ReadAsync(
+            Path.Combine(manifest.ResolvedDirectory, intermediate.DeliveredFileName), TestContext.Current.CancellationToken);
+        Assert.Equal(dummy.OutputBytes.ToArray(), written.ToArray());
+        Assert.Equal(dummy.OutputSize, intermediate.Size);
+        Assert.Equal(dummy.OutputSha256, intermediate.Sha256);
+        Assert.Equal(dummy.OutputFileName, intermediate.DeliveredFileName);
+        Assert.Equal("normal.bin", normal.OutputFileName);
+        Assert.Equal(2, Directory.EnumerateFiles(manifest.ResolvedDirectory).Count());
+        using JsonDocument report = JsonDocument.Parse(CompositionRunReportJson.Serialize(normal));
+        JsonElement recorded = Assert.Single(report.RootElement.GetProperty("BundleDelivery").GetProperty("Artifacts").EnumerateArray(),
+            static artifact => artifact.GetProperty("Role").GetString() == "intermediate");
+        Assert.Equal(intermediate.DeliveredFileName, recorded.GetProperty("DeliveredFileName").GetString());
+        Assert.Equal(intermediate.Size, recorded.GetProperty("Size").GetInt64());
+        Assert.Equal(intermediate.Sha256, recorded.GetProperty("Sha256").GetString());
+    }
+
+    /// <summary>Explicit Dummy mode already is the intermediate and commits exactly one file.</summary>
+    [Fact]
+    public async Task ExplicitDummyBuildCommitsOnlyOneFileAsync()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-dummy-only");
+        Dictionary<string, string> paths = WriteInputs(workspace);
+        Dictionary<string, string> tpPaths = paths.Where(static pair => pair.Key != CompositionAddressSpaceIds.DpAbInput)
+            .ToDictionary(static pair => pair.Key, static pair => pair.Value, StringComparer.Ordinal);
+        CompiledAuthoringSessionPreparation prepared = await AbMergeTestSupport.PrepareAsync(BootstrapTestHost.Services,
+            "NT51929", tpPaths, TestContext.Current.CancellationToken, dpMode: AbMergeDpMode.Dummy);
+        Assert.True(prepared.Succeeded);
+        CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(prepared.Snapshot!, tpPaths, true, outputPath: workspace.PathFor("output/dummy.bin")),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.Null(result.Report.BundleDelivery);
+        Assert.Equal(workspace.PathFor("output/dummy.bin"), Assert.Single(Directory.EnumerateFiles(workspace.PathFor("output"))));
+    }
+
+    /// <summary>A preexisting intermediate is never overwritten and the primary remains unchanged.</summary>
+    [Fact]
+    public async Task ExistingIntermediateRefusesBeforeChangingEitherOutputAsync()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-existing");
+        Dictionary<string, string> paths = WriteInputs(workspace);
+        CompositionRunResult dummy = await PreviewDummyIntermediateAsync("NT51929", paths);
+        string primary = workspace.Write("output/normal.bin", [1, 2, 3]);
+        string intermediate = workspace.Write("output/" + dummy.OutputFileName, [4, 5, 6]);
+
+        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
+            AbMergeTestSupport.RunAsync(BootstrapTestHost.Services, "NT51929", paths, true,
+                TestContext.Current.CancellationToken, outputPath: primary).AsTask());
+
+        Assert.Equal("ab-merge.intermediate.destination-refused", Assert.Single(refusal.Issues).Code);
+        Assert.Equal([1, 2, 3], (await new FileArtifactReader([workspace.Root]).ReadAsync(primary, TestContext.Current.CancellationToken)).ToArray());
+        Assert.Equal([4, 5, 6], (await new FileArtifactReader([workspace.Root]).ReadAsync(intermediate, TestContext.Current.CancellationToken)).ToArray());
+        Assert.Equal(2, Directory.EnumerateFiles(workspace.PathFor("output")).Count());
+    }
+
+    /// <summary>A primary override equal to the canonical intermediate name fails closed.</summary>
+    [Fact]
+    public async Task PrimaryOverrideCannotAliasIntermediateAsync()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-name-alias");
+        Dictionary<string, string> paths = WriteInputs(workspace);
+        CompositionRunResult dummy = await PreviewDummyIntermediateAsync("NT51929", paths);
+        string primary = workspace.PathFor("output/" + dummy.OutputFileName);
+
+        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
+            AbMergeTestSupport.RunAsync(BootstrapTestHost.Services, "NT51929", paths, true,
+                TestContext.Current.CancellationToken, outputPath: primary).AsTask());
+
+        Assert.Equal("ab-merge.intermediate.path-collision", Assert.Single(refusal.Issues).Code);
+        Assert.False(File.Exists(primary));
+        Assert.Empty(Directory.EnumerateFiles(workspace.PathFor("output")));
+    }
+
+    /// <summary>The future report path participates in intermediate alias protection before either output commits.</summary>
+    [Fact]
+    public async Task IntermediateCannotAliasReportPathAsync()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-report-alias");
+        Dictionary<string, string> paths = WriteInputs(workspace);
+        CompositionRunResult dummy = await PreviewDummyIntermediateAsync("NT51929", paths);
+        string primary = workspace.PathFor("output/normal.bin");
+        string report = workspace.PathFor("output/" + dummy.OutputFileName);
+
+        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
+            AbMergeTestSupport.RunAsync(BootstrapTestHost.Services, "NT51929", paths, true,
+                TestContext.Current.CancellationToken, outputPath: primary, reportPath: report).AsTask());
+
+        Assert.Equal("ab-merge.intermediate.destination-refused", Assert.Single(refusal.Issues).Code);
+        Assert.False(File.Exists(primary));
+        Assert.False(File.Exists(report));
+    }
+
+    /// <summary>Processor-backed Single, Cascade and selector-free routes retain explicit Dummy byte behavior.</summary>
+    [Theory]
+    [InlineData("NT51950", "single", (byte)1)]
+    [InlineData("NT51950", "cascade", (byte)2)]
+    [InlineData("NT51951", null, (byte)1)]
+    public async Task ProcessorBackedBuildSavesByteIdenticalIntermediateAsync(string icId, string? token, byte count)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-processed");
+        CompositionHostServices host = await CreateFormatTestHostAsync(workspace);
+        Dictionary<string, string> paths = WriteNt51950Inputs(workspace, count, count);
+        paths[CompositionAddressSpaceIds.DpAbInput] = workspace.Write("inputs/dp-ab.bin",
+            new byte[icId == "NT51951" ? 0x100000 : 0x80000]);
+        TopologySelection? topology = host.Compiler.ResolveAbMergeTopologySelection(icId, token);
+        CompositionRunResult dummy = await PreviewDummyIntermediateAsync(icId, paths, host, topology);
+        CompositionRunResult normal = await AbMergeTestSupport.RunAsync(host, icId, paths, true,
+            TestContext.Current.CancellationToken, outputPath: workspace.PathFor("output/normal.bin"), topologySelection: topology);
+
+        Assert.True(normal.Succeeded, CompositionRunReportJson.Serialize(normal));
+        CompositionOutputBundleDeliverySummary manifest = Assert.IsType<CompositionOutputBundleDeliverySummary>(normal.Report.BundleDelivery);
+        CompositionOutputBundleDeliveredArtifactSummary artifact = Assert.Single(manifest.Artifacts, static artifact => artifact.Role == "intermediate");
+        ReadOnlyMemory<byte> written = await new FileArtifactReader([workspace.Root]).ReadAsync(
+            Path.Combine(manifest.ResolvedDirectory, artifact.DeliveredFileName), TestContext.Current.CancellationToken);
+        Assert.Equal(dummy.OutputBytes.ToArray(), written.ToArray());
+        Assert.Equal(dummy.OutputSha256, artifact.Sha256);
+        Assert.Equal(dummy.OutputSize, artifact.Size);
+        Assert.Equal(2, Directory.EnumerateFiles(workspace.PathFor("output")).Count());
+    }
+
+    /// <summary>The intermediate shares input identity guards with the normal output.</summary>
+    [Fact]
+    public async Task IntermediateCannotOverwriteAcceptedTpInputAsync()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-input-alias");
+        Dictionary<string, string> paths = WriteInputs(workspace);
+        CompositionRunResult dummy = await PreviewDummyIntermediateAsync("NT51929", paths);
+        byte[] tp = CreateTpImage(0x81, 0);
+        paths[CompositionAddressSpaceIds.TpAInput] = workspace.Write("output/" + dummy.OutputFileName, tp);
+        string primary = workspace.PathFor("output/normal.bin");
+
+        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
+            AbMergeTestSupport.RunAsync(BootstrapTestHost.Services, "NT51929", paths, true,
+                TestContext.Current.CancellationToken, outputPath: primary).AsTask());
+
+        Assert.Equal("ab-merge.intermediate.destination-refused", Assert.Single(refusal.Issues).Code);
+        Assert.Equal(tp, (await new FileArtifactReader([workspace.Root]).ReadAsync(
+            paths[CompositionAddressSpaceIds.TpAInput], TestContext.Current.CancellationToken)).ToArray());
+        Assert.False(File.Exists(primary));
+    }
+
+    /// <summary>A prepared source bundle includes the mandatory intermediate in its one promoted directory.</summary>
+    [Fact]
+    public async Task PreparedBundleIncludesRequiredIntermediateAndAllSourcesAsync()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-bundle");
+        Dictionary<string, string> paths = WriteInputs(workspace);
+        CompositionRunResult dummy = await PreviewDummyIntermediateAsync("NT51929", paths);
+        CompiledAuthoringSessionPreparation prepared = await AbMergeTestSupport.PrepareAsync(BootstrapTestHost.Services,
+            "NT51929", paths, TestContext.Current.CancellationToken);
+        Assert.True(prepared.Succeeded);
+        CompositionOutputBundleProposal proposal = BootstrapTestHost.Services.CompositionOutputNaming.ResolveAcceptedBundleProposal(prepared.Snapshot!);
+        CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(prepared.Snapshot!, paths, true,
+                outputBundle: proposal.CreateIntent(workspace.Root, "bundle")),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        CompositionOutputBundleDeliverySummary manifest = Assert.IsType<CompositionOutputBundleDeliverySummary>(result.Report.BundleDelivery);
+        CompositionOutputBundleDeliveredArtifactSummary artifact = Assert.Single(manifest.Artifacts, static artifact => artifact.Role == "intermediate");
+        Assert.Equal(["output", "intermediate", "source", "source", "source"], manifest.Artifacts.Select(static entry => entry.Role));
+        Assert.Equal(dummy.OutputBytes.ToArray(), (await new FileArtifactReader([workspace.Root]).ReadAsync(
+            Path.Combine(manifest.ResolvedDirectory, artifact.DeliveredFileName), TestContext.Current.CancellationToken)).ToArray());
+    }
+
+    /// <summary>A future CLI report path cannot replace the intermediate inside a promoted source bundle.</summary>
+    [Fact]
+    public async Task BundleIntermediateCannotAliasReportPathAsync()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-bundle-report");
+        Dictionary<string, string> paths = WriteInputs(workspace);
+        CompositionRunResult dummy = await PreviewDummyIntermediateAsync("NT51929", paths);
+        CompiledAuthoringSessionPreparation prepared = await AbMergeTestSupport.PrepareAsync(BootstrapTestHost.Services,
+            "NT51929", paths, TestContext.Current.CancellationToken);
+        Assert.True(prepared.Succeeded);
+        CompositionOutputBundleProposal proposal = BootstrapTestHost.Services.CompositionOutputNaming.ResolveAcceptedBundleProposal(prepared.Snapshot!);
+        string report = workspace.PathFor("bundle/" + dummy.OutputFileName);
+
+        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
+            BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
+                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, paths, true, reportPath: report,
+                    outputBundle: proposal.CreateIntent(workspace.Root, "bundle")),
+                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken).AsTask());
+
+        Assert.Equal("ab-merge.intermediate.destination-refused", Assert.Single(refusal.Issues).Code);
+        Assert.False(Directory.Exists(workspace.PathFor("bundle")));
+        Assert.False(File.Exists(report));
+    }
+
+    private static async Task<CompositionRunResult> PreviewDummyIntermediateAsync(string icId, Dictionary<string, string> paths,
+        CompositionHostServices? host = null, TopologySelection? topology = null)
+    {
+        CompositionHostServices services = host ?? BootstrapTestHost.Services;
+        Dictionary<string, string> tpPaths = paths.Where(static pair => pair.Key != CompositionAddressSpaceIds.DpAbInput)
+            .ToDictionary(static pair => pair.Key, static pair => pair.Value, StringComparer.Ordinal);
+        CompiledAuthoringSessionPreparation prepared = await AbMergeTestSupport.PrepareAsync(services,
+            icId, tpPaths, TestContext.Current.CancellationToken, topology, AbMergeDpMode.Dummy);
+        Assert.True(prepared.Succeeded);
+        NvtFwCombiner.Application.Capabilities.CapabilityActionReadinessSnapshot? readiness =
+            await services.AbMergeAuthoring.GetActionReadinessAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
+        CompositionRunResult result = await services.CompositionExecution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(prepared.Snapshot!, tpPaths, false, actionReadiness: readiness),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        return result;
+    }
+}

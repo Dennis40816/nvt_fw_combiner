@@ -10,7 +10,7 @@ public interface ICompositionOutputWriter
         CancellationToken cancellationToken);
 }
 
-/// <summary>Commits prepared dynamic artifacts in the same atomic bundle as the primary output.</summary>
+/// <summary>Stages a required artifact set with the primary output before publishing the complete delivery.</summary>
 public interface ICompositionOutputBundleWriter : ICompositionOutputWriter
 {
     /// <summary>Stages the primary output and exact prepared additional artifacts before one promotion.</summary>
@@ -49,7 +49,7 @@ public sealed class CompositionOutputBundleCommitArtifact
     /// <summary>Prepared plain filename before deterministic collision allocation.</summary>
     public string SuggestedFileName { get; }
 
-    /// <summary>Immutable bytes sliced from the completed primary output.</summary>
+    /// <summary>Immutable bytes prepared by the shared composition executor.</summary>
     public ReadOnlyMemory<byte> Bytes { get; }
 }
 
@@ -100,7 +100,7 @@ public sealed class CompositionOutputCommitReceipt
     /// <summary>Lowercase SHA-256 of delivered primary bytes.</summary>
     public string OutputSha256 { get; }
 
-    /// <summary>Atomic bundle evidence, or null for the legacy loose output path.</summary>
+    /// <summary>Required artifact manifest, or null for a single loose output.</summary>
     public CompositionOutputBundleCommitReceipt? Bundle { get; }
 
     internal static void RequireSha256(string value, string parameterName)
@@ -116,7 +116,7 @@ public sealed class CompositionOutputCommitReceipt
     }
 }
 
-/// <summary>Typed evidence for one atomically promoted output bundle.</summary>
+/// <summary>Typed evidence for a completed required artifact delivery.</summary>
 public sealed class CompositionOutputBundleCommitReceipt
 {
     /// <summary>Creates one complete promoted-directory receipt.</summary>
@@ -130,7 +130,7 @@ public sealed class CompositionOutputBundleCommitReceipt
         Artifacts = Array.AsReadOnly([.. artifacts]);
     }
 
-    /// <summary>Actual suffix-resolved promoted directory.</summary>
+    /// <summary>Actual directory containing the delivered artifacts.</summary>
     public string ResolvedDirectory { get; }
 
     /// <summary>Actual delivered names and hashes: output, additional deliveries, then sources.</summary>

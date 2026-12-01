@@ -15,7 +15,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>The real host must apply its saved configuration to AB preparation, not only to a pure helper.</summary>
-public sealed class AbMergeFormatRuntimeTests
+public sealed partial class AbMergeFormatRuntimeTests
 {
     /// <summary>Fresh installations and deletion of a custom override build with defaults without Save.</summary>
     [Theory]
