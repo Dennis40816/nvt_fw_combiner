@@ -212,7 +212,7 @@ public sealed record GeneralResourceLimits
 /// Exact Trusted Parent resource authority supplied to the Application admission use case.
 /// Every file-backed mapping must have a named slot declaration in this policy.
 /// </summary>
-public sealed record GeneralTrustedParentResourcePolicy
+public sealed partial record GeneralTrustedParentResourcePolicy
 {
     /// <summary>Creates one exact Parent policy with stable provenance.</summary>
     public GeneralTrustedParentResourcePolicy(
@@ -242,7 +242,7 @@ public sealed record GeneralTrustedParentResourcePolicy
         ArgumentException.ThrowIfNullOrWhiteSpace(parentId);
         ArgumentNullException.ThrowIfNull(limits);
         ParentId = parentId;
-        ParentIdentity = parentIdentity;
+        ParentTrust = parentIdentity is null ? null : new SavedRuleParentTrust(parentIdentity, []);
         Limits = limits;
     }
 
@@ -250,7 +250,7 @@ public sealed record GeneralTrustedParentResourcePolicy
     public string ParentId { get; }
 
     /// <summary>Exact content identity when this Parent admits a Saved Rule v2 revision.</summary>
-    public SavedRuleParentIdentity? ParentIdentity { get; }
+    public SavedRuleParentIdentity? ParentIdentity => ParentTrust?.Current;
 
     /// <summary>Parent semantic ceilings and explicitly declared file slots.</summary>
     public GeneralResourceLimits Limits { get; }

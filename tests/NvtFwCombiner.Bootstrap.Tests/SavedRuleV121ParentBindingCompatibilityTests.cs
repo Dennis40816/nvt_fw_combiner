@@ -5,7 +5,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>v1.2.1 Saved Rule parent identities remain executable after NT51925 was isolated (owner decision 334).</summary>
-public sealed class SavedRuleV121ParentBindingCompatibilityTests
+public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
 {
     /// <summary>Literal v1.2.1 General Merge parent bindings remain trusted and executable.</summary>
     [Theory]

@@ -3,7 +3,7 @@ using NvtFwCombiner.Domain.Composition;
 namespace NvtFwCombiner.Application.Authoring;
 
 /// <summary>One immutable General occupancy and resource-admission result.</summary>
-public sealed record GeneralAuthoringAdmissionResult
+public sealed partial record GeneralAuthoringAdmissionResult
 {
     private readonly GeneralOccupancySegment[] _occupancySegments;
     private readonly GeneralAuthoringAdmissionIssue[] _issues;
@@ -111,7 +111,8 @@ public sealed record GeneralAuthoringAdmissionResult
             InputResources,
             OccupancySegments,
             Issues,
-            SavedRule);
+            SavedRule,
+            ExecutingParent);
     }
 }
 
@@ -157,7 +158,7 @@ public static class GeneralAuthoringAdmission
             admittedSavedRuleId = null;
         }
         else if (exactSavedRule is not null &&
-            exactSavedRule.Parent != trustedParent.ParentIdentity)
+            trustedParent.ParentTrust?.Matches(exactSavedRule.Parent) != true)
         {
             issues.Add(CreateIssue(
                 GeneralAuthoringIssueCodes.SavedRuleParentMismatch,
@@ -191,7 +192,7 @@ public static class GeneralAuthoringAdmission
                 null,
                 observedResources,
                 occupancy,
-                issues);
+                issues).WithExecutingParent(trustedParent.ParentIdentity);
         }
 
         Dictionary<string, GeneralInputResource> resources = BuildResourceIndex(
@@ -207,7 +208,7 @@ public static class GeneralAuthoringAdmission
             effective,
             observedResources,
             occupancy,
-            issues);
+            issues).WithExecutingParent(trustedParent.ParentIdentity);
     }
 
     private static Dictionary<string, GeneralInputResource> BuildResourceIndex(
@@ -496,7 +497,7 @@ public static class GeneralAuthoringAdmission
 /// Path-free immutable General admission provenance carried by reports and
 /// Preview/Build identity.
 /// </summary>
-public sealed record GeneralAuthoringAdmissionSummary
+public sealed partial record GeneralAuthoringAdmissionSummary
 {
     private readonly GeneralOccupancySegment[] _occupancySegments;
     private readonly GeneralAuthoringAdmissionIssue[] _issues;
@@ -510,7 +511,8 @@ public sealed record GeneralAuthoringAdmissionSummary
         IEnumerable<GeneralInputResource> inputResources,
         IEnumerable<GeneralOccupancySegment> occupancySegments,
         IEnumerable<GeneralAuthoringAdmissionIssue> issues,
-        SavedRuleExecutionIdentity? savedRule = null)
+        SavedRuleExecutionIdentity? savedRule = null,
+        SavedRuleParentIdentity? executingParent = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(trustedParentId);
         ArgumentNullException.ThrowIfNull(occupancySegments);
@@ -529,6 +531,7 @@ public sealed record GeneralAuthoringAdmissionSummary
         }
 
         SavedRule = savedRule;
+        ExecutingParent = executingParent;
         EffectiveLimits = effectiveLimits;
         _inputResources = [.. inputResources];
         _occupancySegments = [.. occupancySegments];

@@ -550,7 +550,7 @@ public sealed partial class ReplaceCliCommandTests
         Assert.Equal("postbuild-cascade", operation.GetProperty("OperationId").GetString());
         Assert.Equal("Succeeded", operation.GetProperty("Status").GetString());
         Assert.Equal(trace.GetProperty("processorId").GetString(), operation.GetProperty("ProcessorId").GetString());
-        Assert.Equal(trace.GetProperty("toolBindingId").GetString(), operation.GetProperty("ToolBindingId").GetString());
+        Assert.Equal("legacy-combiner-1.14.0", operation.GetProperty("ToolBindingId").GetString());
         JsonElement[] actualCommands = [.. operation.GetProperty("ExecutedCommands").EnumerateArray()];
         JsonElement[] expectedCommands = [.. trace.GetProperty("commands").EnumerateArray()];
         Assert.Equal(expectedCommands.Length, actualCommands.Length);
@@ -571,7 +571,7 @@ public sealed partial class ReplaceCliCommandTests
         string executablePath = Path.Combine(
             deployedToolsRoot,
             "legacy-combiner",
-            trace.GetProperty("toolVersion").GetString()!,
+            "1.14.0",
             trace.GetProperty("executableName").GetString()!);
         string stagingRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "nvt-fw-combiner", "external-tools"));
         for (int index = 0; index < actualCommands.Length; index++)
@@ -593,7 +593,7 @@ public sealed partial class ReplaceCliCommandTests
                 arguments);
         }
         Assert.Equal(
-            trace.GetProperty("executableSha256").GetString(),
+            "b4934e59aa009d217679dc3c8f2a2c515cbb67f5da02b118410551d45d225445",
             Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(executablePath))).ToLowerInvariant());
 
         JsonElement mutation = reportDocument.RootElement.GetProperty("Mutations").EnumerateArray()
