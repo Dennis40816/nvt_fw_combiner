@@ -87,7 +87,7 @@ internal sealed class MergeIssuePresentationViewModel
         }
     }
 
-    private string? LocationName(string id)
+    internal string? LocationName(string id)
     {
         IEnumerable<FirmwareSlotViewModel> slots = _merge.IsAbCodeMergeModeSelected
             ? _merge.AbMergeSlots : _merge.MergeSlots;

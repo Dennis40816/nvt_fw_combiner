@@ -115,6 +115,45 @@ public sealed class MergeIssueProjectionTests
         Assert.Equal(0L, projection.Model.ErrorCount);
     }
 
+    /// <summary>Confirmation expands warning groups using the list sentence and each member's localized location.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ConfirmationRowsRetainWarningMultiplicityAndExcludeErrorsAndInformation(bool chinese)
+    {
+        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        CompositionIssue info = new("output-naming.dummy-dp", "Informational owner detail.", severity: CompositionIssueSeverity.Info);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity,
+            new(Identity, new CapabilityActionAvailability([new RankedBlocker(0, Blocker())])),
+            [Slot("warning-a"), Slot("error", error: true), Slot("warning-b")],
+            naming: new(Identity, new CompositionOutputNamePreview("fixture.bin", null, [info])));
+        MergeIssueProjection projection = new();
+        projection.Publish(snapshot, text, LocationName);
+        IssueListItem warning = Assert.Single(projection.Model!.Issues, static item => item.Severity == IssueListSeverity.Warning);
+        Assert.Equal(2, warning.OccurrenceCount);
+        Assert.Equal(1L, projection.Model.ErrorCount);
+        IReadOnlyList<OutputConfirmationWarningRow> rows = MergeIssueProjection.FormatWarningRows(snapshot, text, LocationName);
+        Assert.Equal(snapshot.WarningOccurrenceCount, rows.Count);
+        Assert.Equal(projection.Model.WarningCount, rows.Count);
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(warning.LocationChips, rows.Select(static row => row.Role));
+        Assert.Contains(chinese ? "輸入 A" : "Input A", rows[0].Role, StringComparison.Ordinal);
+        Assert.Contains(chinese ? "輸入 B" : "Input B", rows[1].Role, StringComparison.Ordinal);
+        Assert.All(rows, row => Assert.Equal(warning.Sentence, row.Detail));
+        Assert.DoesNotContain(rows, static row => row.Role.Contains("error", StringComparison.Ordinal));
+        Assert.DoesNotContain(rows, row => row.Detail == info.Message);
+
+        string? LocationName(string id)
+        {
+            return id switch
+            {
+                "warning-a" => chinese ? "輸入 A" : "Input A",
+                "warning-b" => chinese ? "輸入 B" : "Input B",
+                _ => null,
+            };
+        }
+    }
+
     private static CompositionIssueSnapshot NamingSnapshot(CompositionIssueSnapshotIdentity identity)
     {
         CapabilityActionAvailability available = new([]);
