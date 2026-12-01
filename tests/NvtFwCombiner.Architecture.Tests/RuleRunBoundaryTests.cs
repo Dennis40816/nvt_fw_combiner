@@ -65,10 +65,12 @@ public sealed partial class RuleRunBoundaryTests
         Assert.Equal(allowed, IsAllowedRuleCompilerCaller(path));
     }
 
-    /// <summary>The Saved Rule exclusion admits exactly two full relative paths.</summary>
+    /// <summary>The Saved Rule exclusion admits only listed full relative paths.</summary>
     [Theory]
     [InlineData("src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.cs", true)]
     [InlineData("src/NvtFwCombiner.Infrastructure/Files/SavedRuleFileCodec.cs", true)]
+    [InlineData("src/NvtFwCombiner.Infrastructure/Files/SavedRuleStepCodec.Edit.cs", true)]
+    [InlineData("src/NvtFwCombiner.Infrastructure/Files/SavedRuleStepCodec.Other.cs", false)]
     [InlineData("src/NvtFwCombiner.Infrastructure/Other/SavedRuleFileCodec.cs", false)]
     [InlineData("src/NvtFwCombiner.Infrastructure/Other/IcRuleRunAdapter.cs", false)]
     [InlineData("src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.cs.extra", false)]

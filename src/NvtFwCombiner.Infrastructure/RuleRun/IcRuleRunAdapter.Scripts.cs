@@ -1,11 +1,9 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Collections.Immutable;
-using System.Text.Json;
 using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.SavedRules;
 
 namespace NvtFwCombiner.Infrastructure.RuleRun;
@@ -77,35 +75,10 @@ internal sealed partial class IcRuleRunAdapter
     private RuleRunScripts ScriptDeclarations(SavedRuleDocument document)
     {
         (SavedRuleStep.Script Script, string Phase)[] steps = ScriptSteps(document);
-        return new([.. steps.Where(static item => item.Phase == "pre").Select(static item => SequenceStep(item.Script))],
-            [.. steps.Where(static item => item.Phase == "post").Select(static item => SequenceStep(item.Script))],
+        return new([.. steps.Where(static item => item.Phase == "pre").Select(static item => SavedRuleScriptProjection.Project(item.Script))],
+            [.. steps.Where(static item => item.Phase == "post").Select(static item => SavedRuleScriptProjection.Project(item.Script))],
             globalScripts.IsDefault ? [] : globalScripts,
             [.. document.SkippedGlobalScripts.Select(static item => new UserScriptIdentity(item.Name, item.Sha256))]);
-    }
-
-    private static UserScriptSequenceStep SequenceStep(SavedRuleStep.Script script)
-    {
-        using MemoryStream bytes = new();
-        using (Utf8JsonWriter writer = new(bytes))
-        {
-            writer.WriteStartObject();
-            foreach (SavedRuleValue parameter in script.Parameters.OrderBy(static item => item.Id, StringComparer.Ordinal))
-            {
-                writer.WritePropertyName(parameter.Id);
-                if (parameter.Value.Kind == YamlScalarKind.String)
-                {
-                    writer.WriteStringValue(parameter.Value.Text);
-                }
-                else
-                {
-                    writer.WriteRawValue(parameter.Value.Text);
-                }
-            }
-            writer.WriteEndObject();
-        }
-        using JsonDocument parameters = JsonDocument.Parse(bytes.ToArray());
-        return new(new UserScriptIdentity(script.Name, script.Sha256!), script.Language == "python"
-            ? UserScriptLanguage.Python : UserScriptLanguage.PowerShell, parameters.RootElement, script.TimeoutSeconds, script.InputSlot);
     }
 
     public UserScriptRequest CreateScriptRequest(RuleRunHandle handle, CompositionPlan plan,
