@@ -276,8 +276,34 @@ handoff, workload completion, and exact-session cleanup.
 
 Add broader tests only when the change crosses that boundary. Run
 `python scripts/verify.py --all` once on the frozen R1-R3 integration/release
-candidate. Ordinary R0 prose may finish locally after the short path above;
-it does not disable any protected CI or release gate.
+candidate, except for a [tier B pull request](#tier-b-pull-requests). Ordinary
+R0 prose may finish locally after the short path above; it does not disable any
+protected CI or release gate.
+
+## Tier B pull requests
+
+Owner decision, 2026-12-01: 「B 级的测试可以在云端上面跑，没问题」.
+
+A tier B pull request is an R1 or R2 pull request that the commander merges
+without an owner review. A tier A pull request is one the owner reviews. The
+commander states the tier before the pull request opens.
+
+For a tier B pull request:
+
+- Run locally the affected tests and the build. Run `dotnet format
+  NvtFwCombiner.slnx whitespace --verify-no-changes --no-restore` for C#
+  changes, and the Ruff format and lint checks for Python changes.
+- Do not run the full local verifier first. The full run is the CI run of a
+  non-draft pull request on its exact head. Every job of that run must succeed.
+  A skipped job does not count. The commander merges after that.
+- A change that regenerates or lowers a baseline also runs the check of that
+  baseline locally.
+- The author fixes a CI failure before the merge.
+
+Tier A, R3 and release candidates keep the local full run. If a tier B pull
+request becomes tier A, run it before the owner review. A check that CI does not
+run also stays local, such as a private Golden test, and the pull request names
+it. [Test architecture](../../tests/README.md) shows the local and CI runs.
 
 ## Review checkpoints
 
@@ -296,7 +322,8 @@ instead of becoming a serial tail after implementation:
    expand the current task: allocate unrelated improvements to a named later
    ticket.
 3. **Fixed head.** Commit the coherent candidate, review that exact head once,
-   then run the final gate once. A correction invalidates only the affected
+   then run the final gate once. For a [tier B pull request](#tier-b-pull-requests)
+   that gate is the CI run on the head. A correction invalidates only the affected
    review lane and evidence: rerun its narrow gates and exact-head review, not
    unrelated lanes. Completion requires one exact head with no open P0/P1,
    every P2 disposition recorded, applicable tests green, and required human or

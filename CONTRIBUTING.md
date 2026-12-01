@@ -27,7 +27,7 @@ For R1-R3 implementation:
 3. Read root and applicable nested `AGENTS.md`; update an ADR when an architectural decision changes.
 4. Implement a coherent change and run the relevant behavioral tests. Reuse an existing regression when it covers the change.
 5. At an authorized, tested checkpoint, review the exact staged files and create a Conventional Commit. Do not stage unrelated work or require a commit per paragraph/test correction.
-6. Run `python scripts/verify.py --all` once on the frozen R1-R3 integration/release candidate; root risk rules control interim local checks.
+6. Run `python scripts/verify.py --all` once on the frozen R1-R3 integration/release candidate; root risk rules control interim local checks. A [tier B pull request](docs/governance/development-execution-workflow.md#tier-b-pull-requests) uses CI as this full run.
 7. Open the pull request to the target set by branch governance, with the exact-head review and each required role's approval. Use a Conventional Commit style title.
 
 ## Current test-platform scope
