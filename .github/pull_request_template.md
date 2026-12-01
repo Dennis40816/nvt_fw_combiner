@@ -15,6 +15,15 @@ What changed and why.
 - Disposition: `reuse` / `extend-owner` / `reject-duplicate`
 - Affected authority and paths:
 
+## Duplication
+
+<!-- Count concepts, not lines: a button, a file row, a name parser, an output layout, a data load.
+     Look for an existing implementation first. Write "none" when a line does not apply. -->
+
+- New copies added: <none, or each concept that now has one more implementation, and why>
+- Copies removed: <none, or each concept and how many implementations remain>
+- Styles or animations removed: <none, or what a user can no longer see; UI changes only>
+
 ## Authority (ADR 0080)
 
 <!--
