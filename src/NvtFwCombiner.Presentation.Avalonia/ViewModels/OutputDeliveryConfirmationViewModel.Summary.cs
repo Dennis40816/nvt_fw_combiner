@@ -42,7 +42,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
         Confirmation.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge or ExperienceIds.GeneralMerge;
     internal CompositionIssueSnapshot? IssueSnapshot => UsesIssueSnapshot ? Confirmation!.IssueSnapshot : null;
     public int WarningCount => UsesIssueSnapshot ? Confirmation!.IssueSnapshot!.WarningOccurrenceCount : WarningRows.Count;
-    public IReadOnlyList<OutputConfirmationWarningRow> WarningRows => UsesIssueSnapshot ? [] : Confirmation?.Inputs.SelectMany(input =>
+    public IReadOnlyList<OutputConfirmationWarningRow> WarningRows => IssueSnapshot is { } snapshot
+        ? MergeIssueProjection.FormatWarningRows(snapshot, Text, _issueLocationName) : Confirmation?.Inputs.SelectMany(input =>
         Text.FormatOutputInputWarnings(input).Select(detail =>
             new OutputConfirmationWarningRow(ShellTextResources.GetOutputInputLabel(input.BindingId), detail))).ToArray() ?? [];
     public bool HasInputWarnings => WarningCount > 0;

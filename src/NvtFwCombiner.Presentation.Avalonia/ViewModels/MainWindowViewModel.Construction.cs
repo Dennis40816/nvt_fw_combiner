@@ -67,8 +67,8 @@ internal sealed partial class MainWindowViewModel
         };
         Settings.EventBufferFormatCloseAccepted += Settings_EventBufferFormatCloseAccepted;
         OutputDelivery = new OutputDeliveryConfirmationViewModel(
-            _compositionServices.OutputNaming,
-            () => Text);
+            _compositionServices.OutputNaming, () => Text,
+            id => Merge!.Issues.LocationName(id));
         OutputDelivery.PropertyChanged += OutputDelivery_OnPropertyChanged;
         BuildResult = new BuildResultViewModel(_fileRevealService, () => Text.BuildCompletedOpenFolderError);
         BuildResult.PropertyChanged += BuildResult_OnPropertyChanged;
