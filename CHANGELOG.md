@@ -17,6 +17,8 @@ Later changes remain assigned by the canonical roadmap.
 
 ### Changed
 
+- AB Merge and CtrlRAM Replace now use the bundled Windows x64 Combiner 1.14.0 instead of 1.13.0.
+- The tool upgrade changes processor-backed bundle and compilation identities. General Merge Saved Rule parent identities are unchanged. NT51926 General Replace Saved Rules made with 1.2.1 stay usable after the tool upgrade through their explicitly registered earlier parent identity; their profile, family and map remain unchanged.
 - The date in automatic output names and bundle folder names is now the local date of the computer that runs the build. Before, it was the UTC date, so an output made between midnight and 08:00 in Taiwan showed the previous day. Firmware bytes are unchanged. Reports name the date source as the local run date.
 
 ### Fixed

@@ -48,3 +48,7 @@ evidence remain pending.
 Choice A for embedded IC custody. The reviewed release binds the IC files,
 loader and receipt to the executable. Production switching and old-format
 deletion remain separate gates; the outer release inventory stays.
+
+[ADR 0091](0091-saved-rule-earlier-published-parents.md) proposes the closed
+earlier-published-parent exception for Saved Rule v2, limited to unchanged
+profile bytes, family bytes and map. Owner approval accompanies the 1.14.0 x64 PR.

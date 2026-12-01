@@ -48,9 +48,9 @@ public sealed class CanonicalCatalogSnapshotDigestTests
 
     private static readonly (string Name, int Length, string Sha256)[] PinnedSections =
     [
-        ("catalog", 341, "ce3acd12b6057bde81c70131dae464ece0bf4b19e72db9c183fee3bdae2274be"),
+        ("catalog", 341, "10835e765cb3083c6c4b1326f615796b4588ce74edabb6104183bd49b781c832"),
         ("static-routes", 108_496, "bd79eb2c64579f10aa1c7cbccd519d66151cbcdf0e5ab6f25f72e8727e4daf01"),
-        ("dynamic-routes", 277_595, "03368b12b6d3eec0d234719100f043d5929a182fc16324074d8447088ae8f310"),
+        ("dynamic-routes", 277_595, "2692196333ecbe967a437462f400a2ad79cfe1ae5a13e910489330fbd3cebd04"),
         ("full-image-plans", 106_364, "3052ae411884f7c44713a18286360b2d4f1d410bf0c4bc97ab2c3f3c9dea2df9"),
         ("disclosure", 20_003, "d950b9463bd0fe11e96a8b2ca4a650448ff9aad0bdaa16beb1a5502c978d35be"),
         ("selector", 11_642, "5bdbc27ac9ba3b60337a34e6f204ac02ae7fbda9c82e5642ba8b6353168b0e14"),

@@ -853,6 +853,11 @@ bundle/profile/map hashes and compiled by the same compiler. Future REG Replace 
 a pending capability over canonical Register regions, with no executable profile or UI exposure
 until owner evidence exists. Neither creates a new executor.
 
+Proposed amendment: [ADR 0091](0091-saved-rule-earlier-published-parents.md)
+permits explicitly certified earlier bundle identities only when the exact
+profile, family and map identities remain unchanged. Owner approval accompanies
+the 1.14.0 x64 pull request; all other decisions here remain in force.
+
 The legacy migration covered all 13 then-selectable ICs for evidence/catalog
 resolution. ADR 0042 removes NT51920, NT51925, NT51930, and NT51931 from the
 `0.10.x` production capability set, so their legacy coverage cannot materialize

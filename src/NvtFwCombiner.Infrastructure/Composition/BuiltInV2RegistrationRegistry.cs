@@ -59,7 +59,9 @@ internal static class BuiltInV2RegistrationRegistry
                 item.Registration.IcId,
                 item.Registration.ProfileId,
                 item.Registration.ProfileVersion,
-                BuiltInV2BundleRegistry.All[item.Bundle.BundleDirectory]))
+                BuiltInV2BundleRegistry.All[item.Bundle.BundleDirectory],
+                GeneralReplaceV2Registration.GetEarlierPublishedParents(
+                    item.Registration.IcId, item.Registration.ProfileId)))
             .ToDictionary(static registration => registration.IcId, StringComparer.Ordinal));
 
     private static ReadOnlyCollection<BuiltInV2Registration> CreateRegistrations(string workflowId)
@@ -693,7 +695,7 @@ internal sealed record GeneralMergeV2CandidateRegistration(
     string ProfileVersion,
     BuiltInV2Bundle Bundle);
 
-internal sealed class GeneralReplaceV2Registration
+internal sealed partial class GeneralReplaceV2Registration
 {
     internal const string ReferenceAddressSpaceId = "reference-image";
     private readonly Lazy<SavedRuleV2GeneralReplaceExactParent> _exactParent;
@@ -702,13 +704,14 @@ internal sealed class GeneralReplaceV2Registration
         string icId,
         string profileId,
         string profileVersion,
-        BuiltInV2Bundle bundle)
+        BuiltInV2Bundle bundle,
+        IReadOnlyList<NvtFwCombiner.Application.Authoring.SavedRulePublishedParent>? earlierPublishedParents = null)
     {
         IcId = icId;
         ProfileId = profileId;
         ProfileVersion = profileVersion;
         Bundle = bundle;
-        _exactParent = new(() => Bundle.GetGeneralReplaceExactParent(ProfileId));
+        _exactParent = CreateExactParent(earlierPublishedParents);
     }
 
     internal string IcId { get; }

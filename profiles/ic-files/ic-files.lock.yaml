@@ -236,5 +236,5 @@
   uses: []
 -
   path: "tools/legacy-combiner.yaml"
-  sha256: "bc6c5e28a797e7cb53791d1e5f0a2c311be78347adf904fb838613ad0fce28c7"
+  sha256: "23bc92cce7d39e17820c75cf004b08c76653da8d5c4cf530ed7d46df5d408d80"
   uses: []

@@ -165,7 +165,7 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         OperationRunSummary processor = Assert.Single(result.Report.Operations,
             static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor);
         Assert.Equal(major == 1 ? "nfc.nt51925.ctrlram-postbuild-fw1.4.1" : "nfc.nt51925.ctrlram-postbuild-v1", processor.ProcessorId);
-        Assert.Equal("legacy-combiner-1.13.0", processor.ToolBindingId);
+        Assert.Equal("legacy-combiner-1.14.0", processor.ToolBindingId);
         Assert.Equal(writes, processor.ProcessorAllowedWriteRanges);
         Assert.Equal(major == 1 ? 1 : 2, processor.ExecutedCommands.Count);
         Assert.All(processor.ExecutedCommands, static command => Assert.Equal("CRC_Enable", command.Arguments[0]));
