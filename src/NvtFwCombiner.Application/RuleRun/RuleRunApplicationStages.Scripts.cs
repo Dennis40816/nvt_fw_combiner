@@ -59,7 +59,7 @@ internal sealed partial class RuleRunApplicationStages
                 null, cancellation).ConfigureAwait(false);
             return mapping.Status == CompositionExecutionStatus.Succeeded
                 ? UserScriptMappingResult.Success(mapping.OutputBytes)
-                : UserScriptMappingResult.Refused(mapping.Issues is [var issue, ..] ? issue.Code : "rule.execute.failed");
+                : UserScriptMappingResult.Refused(ProjectExecutionFailure(mapping, compiled.Admission.Bound.Rule.Id).Code);
         }
         UserScriptSequenceRequest sequence = new(UserScriptRuleKind.User, ReadOnlyMemory<byte>.Empty,
             declarations.Pre, declarations.Post, declarations.Global, declarations.SkippedGlobals,
@@ -90,8 +90,8 @@ internal sealed partial class RuleRunApplicationStages
             {
                 UserScripts = audit,
                 StoreFailure = result.StoreFailure,
-                ExclusiveMergeOverlap = mapping?.Issues.Select(static issue => issue.ExclusiveMergeOverlap)
-                    .FirstOrDefault(static failure => failure is not null),
+                ExclusiveMergeOverlap = mapping is { Status: CompositionExecutionStatus.Failed }
+                    ? ProjectExecutionFailure(mapping, compiled.Admission.Bound.Rule.Id).ExclusiveMergeOverlap : null,
             });
     }
 

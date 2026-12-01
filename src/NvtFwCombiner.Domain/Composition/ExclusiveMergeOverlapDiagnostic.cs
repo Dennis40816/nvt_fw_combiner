@@ -2,13 +2,13 @@
 
 namespace NvtFwCombiner.Domain.Composition;
 
-/// <summary>One bounded, ordered diagnostic for all exclusive merge conflicts in a target space.</summary>
-public sealed class ExclusiveMergeOverlapFailure
+/// <summary>One bounded, ordered diagnostic for one kind of exclusive merge overlap in a target space.</summary>
+public sealed class ExclusiveMergeOverlapDiagnostic
 {
-    /// <summary>Maximum number of maximal conflict ranges retained in one failure.</summary>
+    /// <summary>Maximum number of maximal overlap ranges retained in one issue.</summary>
     public const int MaximumReportedRanges = 256;
 
-    internal ExclusiveMergeOverlapFailure(string targetSpaceId, IReadOnlyList<ExclusiveMergeOverlapRange> ranges, long totalRangeCount)
+    internal ExclusiveMergeOverlapDiagnostic(string targetSpaceId, IReadOnlyList<ExclusiveMergeOverlapRange> ranges, long totalRangeCount)
     {
         TargetSpaceId = targetSpaceId;
         Ranges = Array.AsReadOnly<ExclusiveMergeOverlapRange>([.. ranges]);
@@ -24,13 +24,18 @@ public sealed class ExclusiveMergeOverlapFailure
     /// <summary>Complete number of maximal conflict ranges, including omitted details.</summary>
     public long TotalRangeCount { get; }
 
-    /// <summary>Stable message arguments; range and slot details remain in the typed payload.</summary>
+    /// <summary>Invariant half-open addresses and ordered source slots for the retained ranges.</summary>
+    internal string RangeDetails => string.Join("; ", Ranges.Select(static item =>
+        FormattableString.Invariant($"[0x{item.Range.Start:X}, 0x{item.Range.EndExclusive:X}): {string.Join(", ", item.SlotIds)}")));
+
+    /// <summary>Stable message arguments, including the retained addresses and ordered source slots.</summary>
     public IReadOnlyDictionary<string, string> MessageArguments =>
         new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["targetSpaceId"] = TargetSpaceId,
             ["totalRangeCount"] = TotalRangeCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["reportedRangeCount"] = Ranges.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["ranges"] = RangeDetails,
         });
 
     /// <summary>Whether details were omitted because the diagnostic reached its cap.</summary>
@@ -46,7 +51,7 @@ public sealed class ExclusiveMergeOverlapRange
         SlotIds = Array.AsReadOnly<string>([.. slotIds]);
     }
 
-    /// <summary>Half-open range in the failure's named target address space.</summary>
+    /// <summary>Half-open range in the diagnostic's named target address space.</summary>
     public ByteRange Range { get; }
 
     /// <summary>All conflicting slot ids, including equal-valued contributors, in declaration order.</summary>
