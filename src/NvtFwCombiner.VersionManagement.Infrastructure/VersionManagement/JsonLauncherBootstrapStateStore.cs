@@ -87,7 +87,11 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
             {
                 return new(LauncherBootstrapStateSaveIssue.Unavailable);
             }
-            await WriteAtomicallyAsync(_path, bytes, cancellationToken).ConfigureAwait(false);
+            await DurableJsonStateFileWriter.WriteAsync(
+                _path,
+                bytes,
+                "Launcher state has no parent directory.",
+                cancellationToken).ConfigureAwait(false);
             return new(LauncherBootstrapStateSaveIssue.None);
         }
         catch (OperationCanceledException)
@@ -223,53 +227,6 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
             LauncherActivationPhase.ActiveLaunchRecorded => "activeLaunchRecorded",
             _ => throw new InvalidOperationException("Unknown launcher activation phase."),
         };
-    }
-
-    private static async ValueTask WriteAtomicallyAsync(
-        string destination,
-        ReadOnlyMemory<byte> bytes,
-        CancellationToken cancellationToken)
-    {
-        string? directory = Path.GetDirectoryName(destination);
-        if (string.IsNullOrWhiteSpace(directory))
-        {
-            throw new InvalidOperationException("Launcher state has no parent directory.");
-        }
-        _ = Directory.CreateDirectory(directory);
-        string temporary = Path.Combine(directory, $".{Path.GetFileName(destination)}.{Guid.NewGuid():N}.tmp");
-        try
-        {
-            await using (var stream = new FileStream(
-                temporary,
-                FileMode.CreateNew,
-                FileAccess.Write,
-                FileShare.None,
-                64 * 1024,
-                FileOptions.Asynchronous | FileOptions.WriteThrough))
-            {
-                await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-                stream.Flush(flushToDisk: true);
-            }
-            cancellationToken.ThrowIfCancellationRequested();
-            File.Move(temporary, destination, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(temporary))
-            {
-                try
-                {
-                    File.Delete(temporary);
-                }
-                catch (IOException)
-                {
-                }
-                catch (UnauthorizedAccessException)
-                {
-                }
-            }
-        }
     }
 
     private static LauncherBootstrapStateLoadResult Failure(LauncherBootstrapStateLoadIssue issue)
