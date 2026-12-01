@@ -265,7 +265,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             _replace.RefreshReplaceMemoryMapState();
         }
 
-        _stateBindings.RefreshCommandState();
+        _stateBindings.RefreshAfterFileSelection();
         return slot;
     }
 

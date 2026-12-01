@@ -1,5 +1,5 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Data;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -11,14 +11,14 @@ using NvtFwCombiner.Presentation.Avalonia.Views;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Completed-output actions retain keyboard navigation inside the completion surface.</summary>
-public sealed class BuildCompletedModalTabTests
+/// <summary>Completed-output actions participate in the page's ordinary keyboard navigation.</summary>
+public sealed class BuildCompletedNoticeTabTests
 {
-    /// <summary>Visible output actions and bottom actions cycle in both directions without reaching the background.</summary>
+    /// <summary>The notice preserves focus and permits Tab in both directions through the surrounding page.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task TabCyclesThroughVisibleCompletedActionsAndSkipsBackground(bool hasAdditionalOutput)
+    public async Task TabReachesVisibleCompletedActionsAndReturnsToThePage(bool hasAdditionalOutput)
     {
         MainWindowViewModel viewModel = await PresentationTestHost.CreateViewModelAsync(
             TestContext.Current.CancellationToken);
@@ -31,27 +31,25 @@ public sealed class BuildCompletedModalTabTests
                     0x40000, new ByteRange(0, 0x40000), "a-hash")]
                 : [],
             isDeliveryComplete: true);
-        var modal = new BuildCompletedModal { DataContext = viewModel };
-        var modalHost = new ContentControl { Content = modal, DataContext = viewModel };
-        using IDisposable visibility = modalHost.Bind(UserControl.IsVisibleProperty, new Binding("BuildResult.IsOpen"));
-        var before = new Button { Content = "Background before" };
-        var after = new Button { Content = "Background after" };
-        var host = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
-        Grid.SetRow(modalHost, 1);
-        Grid.SetRow(after, 2);
-        host.Children.Add(before);
-        host.Children.Add(modalHost);
-        host.Children.Add(after);
+        var notice = new BuildCompletedNotice { DataContext = viewModel };
+        var before = new Button { Content = "Page before" };
+        var after = new Button { Content = "Page after" };
+        var host = new StackPanel { Children = { before, notice, after } };
         var window = new Window { Width = 800, Height = 700, Content = host };
         window.Show();
         try
         {
             Dispatcher.UIThread.RunJobs();
+            Assert.False(notice.IsEffectivelyVisible);
             Assert.True(before.Focus(NavigationMethod.Tab));
             Assert.True(viewModel.TryShowBuildCompleted(completed, build: true));
             Dispatcher.UIThread.RunJobs();
-            Button[] buttons = [.. modal.GetVisualDescendants().OfType<Button>()];
+            Assert.True(notice.IsEffectivelyVisible);
+            Assert.Same(before, window.FocusManager?.GetFocusedElement());
+            Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(notice));
+            Button[] buttons = [.. notice.GetVisualDescendants().OfType<Button>()];
             Assert.Equal(4, buttons.Length);
+            Assert.DoesNotContain(buttons, button => button.Classes.Contains("primary"));
             Button output = Assert.Single(buttons, button => button.Classes.Contains("fileRevealAction") &&
                 ReferenceEquals(button.Command, viewModel.BuildResult.RevealOutputCommand));
             Button additional = Assert.Single(buttons, button =>
@@ -63,47 +61,45 @@ public sealed class BuildCompletedModalTabTests
             Assert.Equal("output.bin", output.Content);
             Assert.Equal(outputPath, output.Tag);
             Assert.Equal(viewModel.Text.BuildCompletedOpenFolderLabel, folder.Content);
-            Assert.Equal(viewModel.Text.BuildCompletedOkLabel, close.Content);
+            Assert.Contains("secondary", folder.Classes);
+            Assert.Contains("closeButton", close.Classes);
+            Assert.Equal(viewModel.Text.CloseLabel, AutomationProperties.GetName(close));
             Assert.Equal(hasAdditionalOutput, additional.IsEffectivelyVisible);
             Assert.Equal(hasAdditionalOutput ? additionalPath : string.Empty, additional.CommandParameter);
             Assert.Equal(hasAdditionalOutput ? "a.bin" : string.Empty, additional.Content);
 
-            Button[] order = hasAdditionalOutput ? [output, additional, folder, close] : [output, folder, close];
-            Assert.Same(close, window.FocusManager?.GetFocusedElement());
-            window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
-            window.KeyRelease(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
-            Dispatcher.UIThread.RunJobs();
-            Assert.Same(output, window.FocusManager?.GetFocusedElement());
+            Button[] order = hasAdditionalOutput
+                ? [before, close, output, additional, folder, after]
+                : [before, close, output, folder, after];
             foreach (bool reverse in new[] { false, true })
             {
-                for (int step = 1; step <= order.Length * 2; step++)
+                foreach (Button expected in (reverse ? order.Reverse() : order.AsEnumerable()).Skip(1))
                 {
                     RawInputModifiers modifiers = reverse ? RawInputModifiers.Shift : RawInputModifiers.None;
                     window.KeyPress(Key.Tab, modifiers, PhysicalKey.Tab, null);
                     window.KeyRelease(Key.Tab, modifiers, PhysicalKey.Tab, null);
                     Dispatcher.UIThread.RunJobs();
-                    int expectedIndex = reverse
-                        ? (order.Length - (step % order.Length)) % order.Length
-                        : step % order.Length;
-                    Assert.Same(order[expectedIndex], window.FocusManager?.GetFocusedElement());
-                    Assert.False(before.IsFocused);
-                    Assert.False(after.IsFocused);
-                    Assert.True(order[expectedIndex].IsEffectivelyVisible);
+                    Assert.Same(expected, window.FocusManager?.GetFocusedElement());
+                    Assert.True(expected.IsEffectivelyVisible);
                 }
             }
 
+            Assert.True(output.Focus(NavigationMethod.Tab));
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Dispatcher.UIThread.RunJobs();
             Assert.True(viewModel.BuildResult.IsOpen);
             Assert.Equal(outputPath, viewModel.BuildResult.OutputPath);
             Assert.Equal(outputPath, viewModel.BuildResult.LatestCommittedOutputPath);
             Assert.Equal(hasAdditionalOutput, viewModel.BuildResult.HasAdditionalOutput);
             Assert.Equal(hasAdditionalOutput ? additionalPath : string.Empty, viewModel.BuildResult.AdditionalOutputPath);
-            viewModel.BuildResult.CloseCommand.Execute(null);
+            Assert.True(close.Focus(NavigationMethod.Tab));
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
             Dispatcher.UIThread.RunJobs();
-            Assert.Same(before, window.FocusManager?.GetFocusedElement());
-            window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
-            window.KeyRelease(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
-            Dispatcher.UIThread.RunJobs();
-            Assert.Same(after, window.FocusManager?.GetFocusedElement());
+            Assert.False(notice.IsEffectivelyVisible);
+            Assert.False(viewModel.BuildResult.IsOpen);
+            Assert.Equal(outputPath, viewModel.BuildResult.LatestCommittedOutputPath);
         }
         finally
         {

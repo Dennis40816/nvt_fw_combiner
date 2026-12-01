@@ -2,19 +2,21 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class XamlControlStyleContractTests
 {
-    /// <summary>A committed Build exposes its path and both requested completion actions.</summary>
+    /// <summary>A committed Build exposes its outputs in both page-owned action columns.</summary>
     [Fact]
-    public void SuccessfulBuildUsesActionableOutputConfirmation()
+    public void SuccessfulBuildUsesActionableInlineNotice()
     {
         string shell = ReadPresentationFile("MainWindow.axaml");
-        string modal = ReadPresentationFile("Views/BuildCompletedModal.axaml");
+        string workspace = ReadPresentationFile("Views/MergeWorkspace.axaml");
+        string notice = ReadPresentationFile("Views/BuildCompletedNotice.axaml");
 
-        Assert.Contains("<views:BuildCompletedModal", shell, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding BuildResult.IsOpen}\"", shell, StringComparison.Ordinal);
-        Assert.Contains("Content=\"{Binding BuildResult.OutputDisplayName}\"", modal, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{Binding BuildResult.RevealOutputCommand}\"", modal, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{Binding BuildResult.CloseCommand}\"", modal, StringComparison.Ordinal);
-        Assert.DoesNotContain("Click=\"RevealOutputFileButton_OnClick\"", modal, StringComparison.Ordinal);
+        Assert.Contains("<views:BuildCompletedNotice", shell, StringComparison.Ordinal);
+        Assert.Contains("<views:BuildCompletedNotice", workspace, StringComparison.Ordinal);
+        Assert.Contains("IsVisible=\"{Binding BuildResult.IsOpen}\"", notice, StringComparison.Ordinal);
+        Assert.Contains("Content=\"{Binding BuildResult.OutputDisplayName}\"", notice, StringComparison.Ordinal);
+        Assert.Contains("Command=\"{Binding BuildResult.RevealOutputCommand}\"", notice, StringComparison.Ordinal);
+        Assert.Contains("Command=\"{Binding BuildResult.CloseCommand}\"", notice, StringComparison.Ordinal);
+        Assert.DoesNotContain("Click=\"RevealOutputFileButton_OnClick\"", notice, StringComparison.Ordinal);
     }
 
     /// <summary>AB A-only selection belongs to the one shared Build Settings surface.</summary>
@@ -25,7 +27,7 @@ public sealed partial class XamlControlStyleContractTests
         string buildCodeBehind = ReadPresentationFile("MainWindow.Build.cs");
         string buildSettings = ReadPresentationFile("Views/OutputDeliveryConfirmationModal.axaml");
         string viewModel = ReadPresentationFile("ViewModels/OutputDeliveryConfirmationViewModel.cs");
-        string modal = ReadPresentationFile("Views/BuildCompletedModal.axaml");
+        string notice = ReadPresentationFile("Views/BuildCompletedNotice.axaml");
 
         Assert.Contains("OutputDeliveryConfirmationModalHost", shell, StringComparison.Ordinal);
         Assert.Contains("RequestBuildOutputDeliveryAsync", buildCodeBehind, StringComparison.Ordinal);
@@ -37,7 +39,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.DoesNotMatch(
             "if \\(AdditionalDeliveryEnabled\\)\\s*\\{\\s*BundleEnabled = false",
             viewModel);
-        Assert.Contains("IsVisible=\"{Binding BuildResult.HasAdditionalOutput}\"", modal, StringComparison.Ordinal);
+        Assert.Contains("IsVisible=\"{Binding BuildResult.HasAdditionalOutput}\"", notice, StringComparison.Ordinal);
     }
 
     /// <summary>Replace retains its rail and Merge keeps output actions in the fixed workspace column.</summary>
