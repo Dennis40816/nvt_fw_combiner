@@ -92,7 +92,8 @@ public static class CompositionRunReportJson
         if (typeInfo.Type == typeof(NvtFwCombiner.Domain.Composition.CompositionIssue))
         {
             foreach (JsonPropertyInfo property in typeInfo.Properties.Where(static item =>
-                item.Name == nameof(NvtFwCombiner.Domain.Composition.CompositionIssue.ExclusiveMergeOverlap)))
+                item.Name is nameof(NvtFwCombiner.Domain.Composition.CompositionIssue.ExclusiveMergeOverlap) or
+                    nameof(NvtFwCombiner.Domain.Composition.CompositionIssue.MessageArguments)))
             {
                 property.ShouldSerialize = static (_, value) => value is not null;
             }

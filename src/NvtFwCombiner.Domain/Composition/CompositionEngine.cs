@@ -29,6 +29,7 @@ public static partial class CompositionEngine
         }
 
         NormalizedExecutionInputs normalizedInputs = NormalizeExecutionInputs(plan, input);
+        issues.AddRange(normalizedInputs.Issues);
         Dictionary<string, byte[]> mutableBuffers = InitializeMutableBuffers(plan, normalizedInputs.InputBytes);
         List<MutationRecord> mutations = [];
 
@@ -50,7 +51,7 @@ public static partial class CompositionEngine
                     .ConfigureAwait(false);
                 if (externalFailure is not null)
                 {
-                    return PrependIssues(externalFailure, normalizedInputs.Issues);
+                    return PrependIssues(externalFailure, issues);
                 }
             }
             else
@@ -60,7 +61,11 @@ public static partial class CompositionEngine
                     : ApplyHostOperation(operation, normalizedInputs.InputBytes, mutableBuffers);
                 if (hostIssue is not null)
                 {
-                    return CompositionExecutionResult.Failed([.. normalizedInputs.Issues, hostIssue]);
+                    issues.Add(hostIssue);
+                    if (hostIssue.Severity == CompositionIssueSeverity.Error)
+                    {
+                        return CompositionExecutionResult.Failed(issues);
+                    }
                 }
             }
 
@@ -71,7 +76,7 @@ public static partial class CompositionEngine
         return CompositionExecutionResult.Succeeded(
             mutableBuffers[plan.OutputSpaceId],
             mutations,
-            normalizedInputs.Issues);
+            issues);
     }
 
 }
