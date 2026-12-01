@@ -39,7 +39,7 @@ public sealed partial class CompositionRunService
                     : executedCommands.Count > 0
                         ? OperationRunStatus.Failed
                         : OperationRunStatus.Skipped;
-                return ToOperationSummary(operation, status, executedCommands);
+                return OperationRunSummary.FromDeclaration(operation, status, executedCommands, execution.Issues);
             }),
         ];
 
