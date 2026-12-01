@@ -66,7 +66,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
         return ResolveMetadataStructureCore(view.ImageMap, binding.Structure, artifacts, requestedTopology: null);
     }
 
-    private FirmwareMetadataStructureResolution ResolveMetadataStructureCore(
+    private static FirmwareMetadataStructureResolution ResolveMetadataStructureCore(
         FirmwareImageMap map,
         FirmwareMetadataStructure structure,
         FirmwareMapResolutionInputs inputs)
@@ -74,7 +74,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
         return ResolveMetadataStructureCore(map, structure, inputs.Artifacts, inputs.RequestedTopology);
     }
 
-    private FirmwareMetadataStructureResolution ResolveMetadataStructureCore(
+    private static FirmwareMetadataStructureResolution ResolveMetadataStructureCore(
         FirmwareImageMap map,
         FirmwareMetadataStructure structure,
         IReadOnlyList<FirmwareArtifactPayload> artifacts,
@@ -140,7 +140,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
                 decoded));
     }
 
-    private FirmwareMetadataStructureResolution ResolveMetadataSelectedStructure(
+    private static FirmwareMetadataStructureResolution ResolveMetadataSelectedStructure(
         FirmwareImageMap map,
         FirmwareMetadataStructure structure,
         FirmwareMetadataFieldSelectedLocator locator,
@@ -148,14 +148,11 @@ public sealed partial class FirmwareFamilyResolutionDefinition
         IReadOnlyList<FirmwareArtifactPayload> artifacts,
         TopologySelection? requestedTopology)
     {
-        if (!TryResolveStructure(
-            map.MapId,
-            locator.PrerequisiteStructureId,
-            out FirmwareMetadataStructure? prerequisiteStructure))
-        {
-            throw new InvalidOperationException(
+        FirmwareMetadataStructure prerequisiteStructure = map.MetadataSetBindings
+            .SelectMany(static binding => binding.Value.Structures)
+            .FirstOrDefault(candidate => candidate.StructureId == locator.PrerequisiteStructureId)
+            ?? throw new InvalidOperationException(
                 $"Validated metadata prerequisite '{locator.PrerequisiteStructureId}' is unavailable.");
-        }
 
         var prerequisite = new FirmwareMetadataPrerequisite(
             prerequisiteStructure.ArtifactBindingId,

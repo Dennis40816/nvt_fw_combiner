@@ -22,9 +22,9 @@ public static partial class MemoryLayoutProjector
         {
             _plan = composition.Plan;
             _abMerge = composition.V2Details.ExperienceId == ExperienceIds.AbMerge &&
-                composition.V2Details.Provenance.Context is MapBoundV2CompilationContext;
-            _canonicalRegions = composition.V2Details.Provenance.Context is MapBoundV2CompilationContext map
-                ? map.ResolvedMap.ImageMap.Regions
+                composition.V2Details.Provenance.Context is IPhysicalCompilationContext;
+            _canonicalRegions = composition.V2Details.Provenance.Context is IPhysicalCompilationContext map
+                ? map.Geometry.Regions
                 : [];
             StringComparer pathComparer = OperatingSystem.IsWindows()
                 ? StringComparer.OrdinalIgnoreCase
@@ -53,7 +53,7 @@ public static partial class MemoryLayoutProjector
 
                 _inputs.Add(spaceId, new MemoryLayoutContentSource(spaceId, slotId, identity));
             }
-            if (composition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext banks &&
+            if (composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: { } banks } &&
                 _inputs.TryGetValue(banks.Reference.ArtifactId, out MemoryLayoutContentSource? reference))
             {
                 foreach (CompiledReferenceBank bank in banks.Banks)

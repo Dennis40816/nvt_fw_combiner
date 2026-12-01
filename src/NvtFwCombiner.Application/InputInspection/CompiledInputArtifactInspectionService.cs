@@ -239,12 +239,8 @@ public static class CompiledInputArtifactInspectionService
         CompiledInputSlotRequirement slot,
         CompiledInputArtifactInspectionResult inspection)
     {
-        SourceEnvelopeExtent? envelope = details.Provenance.Context switch
-        {
-            ResolvedMapV2CompilationContext resolved => resolved.SourceEnvelope,
-            RuntimeReferenceReplaceV2CompilationContext runtime => runtime.SourceEnvelope,
-            _ => null,
-        };
+        SourceEnvelopeExtent? envelope = details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext
+            ? null : (details.Provenance.Context as IPhysicalCompilationContext)?.SourceEnvelope;
         return envelope is null ||
             !StringComparer.Ordinal.Equals(slot.SlotId, envelope.SourceSlotId) ||
             inspection.Severity != CompiledInputArtifactInspectionSeverity.Valid ||
