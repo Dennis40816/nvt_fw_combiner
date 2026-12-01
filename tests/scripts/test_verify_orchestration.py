@@ -4066,7 +4066,10 @@ class VerifyOrchestrationTests(unittest.TestCase):
     def test_coverlet_adapter_comes_only_from_baseline_and_repository_packages(
         self,
     ) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
+        with (
+            patch.dict(os.environ, {"NUGET_PACKAGES": ""}),
+            tempfile.TemporaryDirectory() as temporary,
+        ):
             root = Path(temporary)
             adapter = root / ".packages/coverlet.collector/6.0.4/build/netstandard2.0"
             adapter.mkdir(parents=True)
@@ -4120,7 +4123,10 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 )
 
     def test_coverlet_adapter_rejects_a_link_before_vstest(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
+        with (
+            patch.dict(os.environ, {"NUGET_PACKAGES": ""}),
+            tempfile.TemporaryDirectory() as temporary,
+        ):
             root = Path(temporary)
             external = root / "external"
             external.mkdir()

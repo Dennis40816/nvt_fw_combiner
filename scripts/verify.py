@@ -43,6 +43,7 @@ except ModuleNotFoundError as error:
 
 if __package__:
     from .canonical_golden_validation import validate_canonical_golden
+    from .nuget_paths import resolve_nuget_packages_root
     from .coverage_policy import (
         load_baseline,
         repository_relative_coverage_source,
@@ -50,6 +51,7 @@ if __package__:
     )
 else:
     from canonical_golden_validation import validate_canonical_golden
+    from nuget_paths import resolve_nuget_packages_root
     from coverage_policy import (
         load_baseline,
         repository_relative_coverage_source,
@@ -3052,9 +3054,9 @@ def resolve_coverlet_adapter_path(
     if report_format != "json,cobertura":
         raise RuntimeError(f"unsupported .NET coverage format: {report_format}")
 
+    packages_root = resolve_nuget_packages_root(repository_root)
     adapter = (
-        repository_root
-        / ".packages"
+        packages_root
         / "coverlet.collector"
         / version
         / "build"
@@ -3062,7 +3064,7 @@ def resolve_coverlet_adapter_path(
     )
     hashes = regular_tree_hashes(
         adapter,
-        boundary=repository_root,
+        boundary=packages_root,
         description="Coverlet adapter",
     )
     for required in ("coverlet.collector.dll", "coverlet.collector.deps.json"):

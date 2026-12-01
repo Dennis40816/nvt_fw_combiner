@@ -66,6 +66,19 @@ unverified. Bump the pin in the same change that updates the mirror.
 
 Run `python -B scripts/fetch_core_packages.py` before a manual `dotnet restore`.
 
+To share one NuGet package cache across worktrees, set `NUGET_PACKAGES` to an
+absolute directory in the developer or host environment before restoring and
+verifying. For example, PowerShell can use
+`$env:NUGET_PACKAGES = Join-Path $env:LOCALAPPDATA 'NuGet/shared-packages'`.
+Unset it to keep the repository's `.packages` default; CI needs no change.
+Restore remains locked (`dotnet restore NvtFwCombiner.slnx --locked-mode`).
+The predecessor comparator deliberately removes this override from child
+processes: its contract requires a fresh `.packages` restore in each worktree.
+On older branches, NuGet still honors the variable, but verification tools
+that assume repository-local `.packages` may fail; unset it on those branches
+or apply the shared-cache tooling change before verifying. Older predecessor
+comparators also inherit the override, so unset it before running them.
+
 Create one absolute test root outside the repository once and persist it as the
 user-level `NFC_TEST_AREA_ROOT`. On Windows the canonical local root is
 `D:\NvtFwCombiner-TestArea` when that drive is available:
