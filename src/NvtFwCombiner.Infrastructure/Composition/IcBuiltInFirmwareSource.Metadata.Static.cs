@@ -1,0 +1,150 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Collections.Immutable;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.IcFiles;
+
+namespace NvtFwCombiner.Infrastructure.Composition;
+
+internal sealed partial class IcBuiltInFirmwareSource
+{
+    private BuiltInFirmwareSourceResult<MetadataPlanDefinition> CreateStaticMetadata(
+        CapabilityRouteIdentity identity, IcRuleSelection selection, IcPublishedProfile profile,
+        IcPhysicalMapCompilationContext context, CompiledInputContract inputs, IcPublishedPlanBinding planBinding)
+    {
+        IcMetadataProjection projection = IcMetadataProjector.Project(selection.Layout);
+        // ADR 0087 admits only plan equality. It does not rewrite the declared
+        // integrity kind or suppress unrelated metadata projection failures.
+        IcFileError? error = projection.Errors.FirstOrDefault(candidate =>
+            !IsBoundIntegrityDiagnostic(candidate, selection, planBinding));
+        if (error is not null)
+        {
+            return StaticProjectionFailure<MetadataPlanDefinition>(identity, error);
+        }
+        BuiltInFirmwareSourceResult<ImmutableArray<IcProjectedMetadataFamily>> families = ReadMetadataFamilies();
+        if (families is BuiltInFirmwareSourceResult<ImmutableArray<IcProjectedMetadataFamily>>.Refused refused)
+        {
+            return new BuiltInFirmwareSourceResult<MetadataPlanDefinition>.Refused(refused.Refusal);
+        }
+        if (profile.MetadataPlan.IsDefaultOrEmpty)
+        {
+            return Missing<MetadataPlanDefinition>($"Routes[{identity.RouteId}].MetadataPlan.Bindings");
+        }
+        MetadataPlanSourceIdentity metadataSource = MetadataPlanSourceIdentity.ForIcSource(
+            profile.ProfileId, profile.ProfileVersion, context.IcIdentity ??
+                throw new InvalidOperationException("IC metadata requires the producer's source identity."));
+        List<MetadataPlanEntry> entries = [];
+        foreach (IcPublishedMetadataBinding declaration in profile.MetadataPlan)
+        {
+            BuiltInFirmwareSourceResult<MetadataPlanEntry> entry = CreateStaticMetadataEntry(
+                identity, context, inputs, declaration, families.Require(), metadataSource);
+            if (entry is BuiltInFirmwareSourceResult<MetadataPlanEntry>.Refused entryRefusal)
+            {
+                return new BuiltInFirmwareSourceResult<MetadataPlanDefinition>.Refused(entryRefusal.Refusal);
+            }
+            entries.Add(entry.Require());
+        }
+        return entries.Count == 0
+            ? Missing<MetadataPlanDefinition>($"Routes[{identity.RouteId}].MetadataPlan.Bindings")
+            : new BuiltInFirmwareSourceResult<MetadataPlanDefinition>.Available(new(entries, metadataSource));
+    }
+
+    private BuiltInFirmwareSourceResult<MetadataPlanEntry> CreateStaticMetadataEntry(
+        CapabilityRouteIdentity identity, IcPhysicalMapCompilationContext context, CompiledInputContract inputs,
+        IcPublishedMetadataBinding declaration, ImmutableArray<IcProjectedMetadataFamily> families,
+        MetadataPlanSourceIdentity metadataSource)
+    {
+        string fact = $"Routes[{identity.RouteId}].MetadataPlan.Bindings[{declaration.Id}]";
+        CompiledInputSpaceBinding[] bindings = [.. inputs.SpaceBindings.Where(candidate =>
+            candidate.AddressSpaceId == declaration.SpaceId)];
+        if (bindings is not [CompiledInputSpaceBinding binding] ||
+            !inputs.Slots.Any(slot => slot.SlotId == binding.SlotId))
+        {
+            return Missing<MetadataPlanEntry>(fact + ".Targets");
+        }
+        if (declaration.StructureId is not { } structureId)
+        {
+            return Missing<MetadataPlanEntry>(fact + ".MetadataSet");
+        }
+        if (declaration.Purposes.IsDefaultOrEmpty)
+        {
+            return Missing<MetadataPlanEntry>(fact + ".Purposes");
+        }
+        if (declaration.Targets.IsDefaultOrEmpty)
+        {
+            return Missing<MetadataPlanEntry>(fact + ".Targets");
+        }
+        if (declaration.EvidenceRefs.IsDefault)
+        {
+            return Missing<MetadataPlanEntry>(fact + ".EvidenceRefs");
+        }
+        BuiltInFirmwareSourceResult<FirmwareImageMap> mapResult = ResolveStaticMetadataMap(identity, context, declaration, families);
+        if (mapResult is BuiltInFirmwareSourceResult<FirmwareImageMap>.Refused mapRefusal)
+        {
+            return new BuiltInFirmwareSourceResult<MetadataPlanEntry>.Refused(mapRefusal.Refusal);
+        }
+        FirmwareImageMap map = mapResult.Require();
+        FirmwareMapFactBinding<FirmwareMetadataSet>[] sets = [.. map.MetadataSetBindings.Where(candidate =>
+            candidate.EffectiveKey.MemberId == identity.IcId && candidate.Value.Structures.Any(item =>
+                item.StructureId == structureId && item.ArtifactBindingId == binding.AddressSpaceId))];
+        if (sets is not [FirmwareMapFactBinding<FirmwareMetadataSet> set])
+        {
+            return Missing<MetadataPlanEntry>(fact + ".MetadataSet");
+        }
+        FirmwareMetadataStructure structure = set.Value.Structures.First(item => item.StructureId == structureId &&
+            item.ArtifactBindingId == binding.AddressSpaceId);
+        return new BuiltInFirmwareSourceResult<MetadataPlanEntry>.Available(MetadataPlanEntry.ForIcContext(
+            declaration.Id, binding.AddressSpaceId, binding.SlotId, context, map, set, structure,
+            declaration.Targets, declaration.Purposes.Select(StaticMetadataPurpose), declaration.EvidenceRefs, metadataSource));
+    }
+
+    private BuiltInFirmwareSourceResult<FirmwareImageMap> ResolveStaticMetadataMap(
+        CapabilityRouteIdentity identity, IcPhysicalMapCompilationContext context,
+        IcPublishedMetadataBinding declaration, ImmutableArray<IcProjectedMetadataFamily> families)
+    {
+        if (declaration.Source is not { } source || declaration.MapId != context.MapId)
+        {
+            return Missing<FirmwareImageMap>($"Routes[{identity.RouteId}].MetadataPlan.ExactMapSource");
+        }
+        FirmwareImageMap[] maps = [.. families.Where(owner => owner.Declaration.MetadataProvider &&
+            owner.Family.FamilyId == source.FamilyId && owner.Family.FamilyVersion == source.FamilyVersion &&
+            owner.Declaration.SourceContentHash == source.ContentHash)
+            .SelectMany(static owner => owner.Family.ImageMaps).Where(candidate => candidate.MapId == declaration.MapId &&
+                candidate.Applicability.MemberIds.Contains(identity.IcId, StringComparer.Ordinal))];
+        return maps is [FirmwareImageMap map]
+            ? new BuiltInFirmwareSourceResult<FirmwareImageMap>.Available(map)
+            : Missing<FirmwareImageMap>($"Routes[{identity.RouteId}].MetadataPlan.ExactMapBinding");
+    }
+
+    private static bool IsBoundIntegrityDiagnostic(IcFileError error, IcRuleSelection selection, IcPublishedPlanBinding binding)
+    {
+        return error.Code == IcFileErrorCode.MissingFact && binding.Selection.SourcePath == selection.Ic.SourcePath &&
+            binding.Selection.BindingId == selection.Binding.Id && binding.Selection.LayoutId == selection.Layout.Id &&
+            binding.Selection.PlanId == selection.Plan.Id && selection.Layout.Integrity.Any(integrity =>
+                integrity.Kind == "unknown" && error.Subject == "integrity." + integrity.Id);
+    }
+
+    private static MetadataReferencePurpose StaticMetadataPurpose(string purpose)
+    {
+        return purpose switch
+        {
+            "map-resolution" => MetadataReferencePurpose.MapResolution,
+            "validation" => MetadataReferencePurpose.Validation,
+            "output-naming" => MetadataReferencePurpose.OutputNaming,
+            "display" => MetadataReferencePurpose.Display,
+            "version" => MetadataReferencePurpose.Version,
+            "inspection" => MetadataReferencePurpose.Inspection,
+            "formatting" => MetadataReferencePurpose.Formatting,
+            "copy" => MetadataReferencePurpose.Copy,
+            "relocation" => MetadataReferencePurpose.Relocation,
+            "integrity" => MetadataReferencePurpose.Integrity,
+            "processor" => MetadataReferencePurpose.Processor,
+            "memory-projection" => MetadataReferencePurpose.MemoryProjection,
+            "report-classification" => MetadataReferencePurpose.ReportClassification,
+            _ => throw new ArgumentException("Unknown IC metadata purpose.", nameof(purpose)),
+        };
+    }
+}

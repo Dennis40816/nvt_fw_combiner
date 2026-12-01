@@ -21,7 +21,7 @@ public sealed partial class RuntimeReferenceCompilationProof
     {
         ArgumentNullException.ThrowIfNull(composition);
         ArgumentNullException.ThrowIfNull(plans);
-        RuntimeReferenceBankReplaceV2CompilationContext context = ValidateBankAssembly(composition);
+        IReferenceBankCompilationContext context = ValidateBankAssembly(composition);
         _ = plans.Count == context.Banks.Count && context.Banks.All(bank => plans.ContainsKey(bank.BankId))
             ? true : throw new ArgumentException("Every selected bank requires exactly one local postbuild proof.", nameof(plans));
 
@@ -31,13 +31,13 @@ public sealed partial class RuntimeReferenceCompilationProof
 
     private IReadOnlyList<string> ValidateBankProof(CompiledComposition composition)
     {
-        RuntimeReferenceBankReplaceV2CompilationContext context = ValidateBankAssembly(composition);
+        IReferenceBankCompilationContext context = ValidateBankAssembly(composition);
         if (composition.CompilationFingerprint != _compilationFingerprint || _bankProofs!.Length != context.Banks.Count)
         {
             throw new ArgumentException("The bank proof does not identify this exact compilation.", nameof(composition));
         }
 
-        var bindings = new List<string> { "bank-definition:" + context.Definition.ContentHash };
+        var bindings = new List<string> { "bank-definition:" + context.DefinitionContentHash };
         foreach (CompiledReferenceBank bank in context.Banks)
         {
             BankProof proof = _bankProofs.Single(candidate => candidate.BankId == bank.BankId);
@@ -52,11 +52,11 @@ public sealed partial class RuntimeReferenceCompilationProof
         return [.. bindings.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
     }
 
-    private static RuntimeReferenceBankReplaceV2CompilationContext ValidateBankAssembly(CompiledComposition composition)
+    private static IReferenceBankCompilationContext ValidateBankAssembly(CompiledComposition composition)
     {
         ArgumentNullException.ThrowIfNull(composition);
         if ((!composition.IsV2BankReplaceCandidate && !composition.IsV2BankReplaceInspection) ||
-            composition.V2Details.Provenance.Context is not RuntimeReferenceBankReplaceV2CompilationContext context)
+            (composition.V2Details.Provenance.Context as IPhysicalCompilationContext)?.BankReference is not { } context)
         {
             throw new ArgumentException("Bank proof requires the closed checked AB Replace candidate.", nameof(composition));
         }
@@ -73,13 +73,13 @@ public sealed partial class RuntimeReferenceCompilationProof
             composition.Plan.Initializations.Count == context.Banks.Count + 1);
         int firstProcessor = composition.Plan.OrderedOperations.First(static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor).Sequence;
         CompositionOperation[] relocations = [.. context.LayoutComposition.Plan.OrderedOperations.Where(static operation => operation.Kind == CompositionOperationKind.TransformScalar)];
-        bool partial = context.Definition.FinalizationKind == BankReferenceFinalizationKind.RunAbHeaderProcessor;
+        bool partial = context.FinalizationKind == BankReferenceFinalizationKind.RunAbHeaderProcessor;
         CompositionOperation? abFinalizer = partial ? context.LayoutComposition.Plan.OrderedOperations.Single(static operation =>
             operation.Kind == CompositionOperationKind.RunExternalProcessor) : null;
         ByteRange[] headerAddressFields = abFinalizer is null ? [] :
         [
             .. abFinalizer.ExternalProcessorInvocation!.AllowedWriteRanges.Take(2).Select(range =>
-                new ByteRange(checked(range.Start - context.Definition.BankCapacityBytes), range.Length)),
+                new ByteRange(checked(range.Start - context.BankCapacityBytes), range.Length)),
         ];
         foreach (CompiledReferenceBank bank in context.Banks)
         {
@@ -127,7 +127,7 @@ public sealed partial class RuntimeReferenceCompilationProof
                             normalize.SourceSpaceId == bank.WorkspaceId && normalize.TargetSpaceId == bank.WorkspaceId &&
                             normalize.SourceRange == field &&
                             normalize.TargetRange == normalize.SourceRange &&
-                            normalize.ScalarTransform!.Addend == -context.Definition.BankCapacityBytes &&
+                            normalize.ScalarTransform!.Addend == -context.BankCapacityBytes &&
                             normalize.ScalarTransform.ExpectedBefore is not null &&
                             normalize.Sequence > seed.Sequence && normalize.Sequence < firstProcessor);
                     }

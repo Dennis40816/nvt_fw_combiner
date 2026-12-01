@@ -153,7 +153,7 @@ internal sealed partial class FirmwareArtifactClassificationResolver
         CanonicalCapabilityCatalogSnapshot publication, CompiledComposition layout,
         ReadOnlyMemory<byte> reference, ICtrlRamAuthoringAdapter adapter)
     {
-        FirmwareRegion[] banks = [.. layout.V2Details.Provenance.ResolvedMap.ImageMap.Regions
+        FirmwareRegion[] banks = [.. layout.V2Details.Provenance.PhysicalContext.Geometry.Regions
             .Where(static region => region.RegionId is "a-bank" or "b-bank")
             .OrderBy(static region => region.Range.Start)];
         if (banks.Length != 2 || banks.Any(bank => bank.Range.EndExclusive > reference.Length) ||
@@ -172,7 +172,7 @@ internal sealed partial class FirmwareArtifactClassificationResolver
         // NVT-END-FLAG-1113-01: the AB layout declares each bank's NVT end flag in bank-local coordinates; only that
         // position is bank evidence and markers anywhere else in the bank never count. A migration-inventory layout
         // keeps the existing compatibility read; a failed declaration gives no marker evidence.
-        FirmwareNvtEndFlagResolution bankEndFlag = layout.V2Details.Provenance.ResolvedMap.NvtEndFlagResolution;
+        FirmwareNvtEndFlagResolution bankEndFlag = layout.V2Details.Provenance.PhysicalContext.NvtEndFlagResolution;
         var facts = new List<CtrlRamBaseBankInspection>(2);
         var issues = new List<CompositionIssue>();
         bool oneNvtMarkerPerBank = true;
@@ -205,7 +205,7 @@ internal sealed partial class FirmwareArtifactClassificationResolver
                     : null, bankIssues,
                 // TP-SVN-MODEL-1113-01: each bank carries its own stamp, read bank-locally through the exact
                 // Standard plan of the bank length; A and B are never compared and FWConfig validity is not required.
-                tpSvn: hasStandard && bytes.Length == standard!.V2Details.Provenance.ResolvedMap.CapacityBytes
+                tpSvn: hasStandard && bytes.Length == ((IPhysicalCompilationContext)standard!.V2Details.Provenance.Context).Geometry.CapacityBytes
                     ? TpSvnMetadataProjector.Read(standardCapability!.MetadataPlan, CompositionAddressSpaceIds.TpInput, bytes)
                     : null));
             issues.AddRange(bankIssues);
@@ -235,10 +235,10 @@ internal sealed partial class FirmwareArtifactClassificationResolver
         ResolvedCapability? exactStandard, IReadOnlyList<ResolvedCapability>? consensusStandards)
     {
         return FirmwareNvtEndFlagResolution.Common(exactStandard is not null
-            ? [exactStandard.CompiledComposition.V2Details.Provenance.ResolvedMap.NvtEndFlagResolution]
+            ? [exactStandard.CompiledComposition.V2Details.Provenance.PhysicalContext.NvtEndFlagResolution]
             : consensusStandards is { Count: > 0 }
                 ? [.. consensusStandards.Select(static capability =>
-                    capability.CompiledComposition.V2Details.Provenance.ResolvedMap.NvtEndFlagResolution)]
+                    capability.CompiledComposition.V2Details.Provenance.PhysicalContext.NvtEndFlagResolution)]
                 : []);
     }
 
@@ -335,12 +335,8 @@ internal sealed partial class FirmwareArtifactClassificationResolver
                     FirmwareConfigGeneralParametersContract.StructureId).Take(2)];
             if (matches.Length != 1) { return null; }
             MetadataPlanEntry entry = matches[0];
-            FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap map = standard.V2Details.Provenance.ResolvedMap;
-            if (bankBytes.Length != map.CapacityBytes ||
-                entry.ImageMap.MapId != map.ImageMap.MapId ||
-                entry.MemberId != standard.V2Details.Provenance.Context.MemberId ||
-                entry.FamilyDefinition.FamilyContentHash != standard.V2Details.Provenance.Context.FamilyContentHash ||
-                entry.ResolvedMap.ResolutionFingerprint != map.ResolutionFingerprint)
+            IPhysicalCompilationContext map = standard.V2Details.Provenance.PhysicalContext;
+            if (bankBytes.Length != map.CapacityBytes || !entry.MatchesClassificationContext(map))
             {
                 return null;
             }
