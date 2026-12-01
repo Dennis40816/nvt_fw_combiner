@@ -120,7 +120,7 @@ public abstract record RuleRunResult
 
         /// <summary>Canonical exclusive merge conflict facts, preserved without reclassification.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public ExclusiveMergeOverlapFailure? ExclusiveMergeOverlap { get; init; }
+        public ExclusiveMergeOverlapDiagnostic? ExclusiveMergeOverlap { get; init; }
 
         /// <summary>Arguments for Code; conflict ranges and slot identities stay in the typed payload.</summary>
         [JsonIgnore]

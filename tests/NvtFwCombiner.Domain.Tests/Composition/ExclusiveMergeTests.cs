@@ -27,7 +27,7 @@ public sealed partial class ExclusiveMergeTests
             CreatePlan([Slot("a", 0, 2, 15)], bytes));
     }
 
-    /// <summary>Equal non-empty values still have two contributors and fail.</summary>
+    /// <summary>Equal non-empty values still conflict, but warn and produce the common value.</summary>
     [Theory]
     [InlineData((byte)0)]
     [InlineData((byte)7)]
@@ -37,14 +37,16 @@ public sealed partial class ExclusiveMergeTests
 
         CompositionExecutionResult result = Run([Slot("a", 0, 1, 4), Slot("b", 0, 1, 4)], bytes);
         CompositionIssue issue = Assert.Single(result.Issues);
-        ExclusiveMergeOverlapFailure failure = Assert.IsType<ExclusiveMergeOverlapFailure>(issue.ExclusiveMergeOverlap);
+        ExclusiveMergeOverlapDiagnostic overlap = Assert.IsType<ExclusiveMergeOverlapDiagnostic>(issue.ExclusiveMergeOverlap);
 
-        Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
-        Assert.Equal(CompositionIssueCodes.ExecutionExclusiveMergeOverlap, issue.Code);
-        Assert.Equal("output", failure.TargetSpaceId);
-        Assert.Equal(new ByteRange(4, 1), Assert.Single(failure.Ranges).Range);
-        Assert.Equal(["a", "b"], failure.Ranges[0].SlotIds);
-        Assert.Empty(result.OutputBytes.ToArray());
+        Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
+        Assert.Equal(CompositionIssueSeverity.Warning, issue.Severity);
+        Assert.Equal(CompositionIssueCodes.ExecutionExclusiveMergeEqualValues, issue.Code);
+        Assert.Equal("output", overlap.TargetSpaceId);
+        Assert.Equal(new ByteRange(4, 1), Assert.Single(overlap.Ranges).Range);
+        Assert.Equal(["a", "b"], overlap.Ranges[0].SlotIds);
+        Assert.Equal(Enumerable.Repeat((byte)0, 4).Append(value).Concat(Enumerable.Repeat((byte)0, 11)),
+            result.OutputBytes.ToArray());
     }
 
     /// <summary>Every conflicting contributor is named in declaration order.</summary>
@@ -58,7 +60,7 @@ public sealed partial class ExclusiveMergeTests
             ["m"] = [0xFF, 3, 3],
         };
 
-        ExclusiveMergeOverlapFailure failure = Failure(Run(
+        ExclusiveMergeOverlapDiagnostic failure = Failure(Run(
             [Slot("z", 0, 3, 0), Slot("a", 0, 3, 0), Slot("m", 0, 3, 0)], bytes));
 
         Assert.Equal<ByteRange>([new(0, 1), new(1, 1), new(2, 1)], failure.Ranges.Select(static item => item.Range));
@@ -74,7 +76,7 @@ public sealed partial class ExclusiveMergeTests
     {
         Dictionary<string, byte[]> bytes = new() { ["a"] = [1, 2, 3], ["b"] = [9, 8, 7] };
 
-        ExclusiveMergeOverlapFailure failure = Failure(Run([Slot("a", 0, 3, 2), Slot("b", 0, 3, 2)], bytes));
+        ExclusiveMergeOverlapDiagnostic failure = Failure(Run([Slot("a", 0, 3, 2), Slot("b", 0, 3, 2)], bytes));
 
         Assert.Equal(new ByteRange(2, 3), Assert.Single(failure.Ranges).Range);
         Assert.Equal(1, failure.TotalRangeCount);
@@ -86,7 +88,7 @@ public sealed partial class ExclusiveMergeTests
     {
         Dictionary<string, byte[]> bytes = new() { ["a"] = [1, 0xFF], ["b"] = [2, 2], ["c"] = [0xFF, 3] };
 
-        ExclusiveMergeOverlapFailure failure = Failure(Run(
+        ExclusiveMergeOverlapDiagnostic failure = Failure(Run(
             [Slot("a", 0, 2, 0), Slot("b", 0, 2, 0), Slot("c", 0, 2, 0)], bytes));
 
         Assert.Equal<ByteRange>([new(0, 1), new(1, 1)], failure.Ranges.Select(static item => item.Range));
@@ -200,7 +202,7 @@ public sealed partial class ExclusiveMergeTests
     [Fact]
     public void CapsRangesWithoutLosingTotalCount()
     {
-        int count = ExclusiveMergeOverlapFailure.MaximumReportedRanges + 9;
+        int count = ExclusiveMergeOverlapDiagnostic.MaximumReportedRanges + 9;
         Dictionary<string, byte[]> bytes = new()
         {
             ["a"] = [.. Enumerable.Repeat((byte)1, count)],
@@ -208,13 +210,13 @@ public sealed partial class ExclusiveMergeTests
             ["c"] = [.. Enumerable.Range(0, count).Select(static index => (byte)(index % 2 == 0 ? 0xFF : 3))],
         };
 
-        ExclusiveMergeOverlapFailure failure = Failure(Run(
+        ExclusiveMergeOverlapDiagnostic failure = Failure(Run(
             [Slot("a", 0, count, 0), Slot("b", 0, count, 0), Slot("c", 0, count, 0)], bytes, count));
 
         Assert.Equal(count, failure.TotalRangeCount);
-        Assert.Equal(ExclusiveMergeOverlapFailure.MaximumReportedRanges, failure.Ranges.Count);
+        Assert.Equal(ExclusiveMergeOverlapDiagnostic.MaximumReportedRanges, failure.Ranges.Count);
         Assert.Equal(new ByteRange(0, 1), failure.Ranges[0].Range);
-        Assert.Equal(new ByteRange(ExclusiveMergeOverlapFailure.MaximumReportedRanges - 1, 1), failure.Ranges[^1].Range);
+        Assert.Equal(new ByteRange(ExclusiveMergeOverlapDiagnostic.MaximumReportedRanges - 1, 1), failure.Ranges[^1].Range);
         Assert.True(failure.IsTruncated);
     }
 
@@ -240,9 +242,9 @@ public sealed partial class ExclusiveMergeTests
         return CompositionEngine.Execute(CreatePlan(slots, bytes, capacity, fill), new CompositionExecutionInput(bytes));
     }
 
-    private static ExclusiveMergeOverlapFailure Failure(CompositionExecutionResult result)
+    private static ExclusiveMergeOverlapDiagnostic Failure(CompositionExecutionResult result)
     {
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
-        return Assert.IsType<ExclusiveMergeOverlapFailure>(Assert.Single(result.Issues).ExclusiveMergeOverlap);
+        return Assert.IsType<ExclusiveMergeOverlapDiagnostic>(Assert.Single(result.Issues).ExclusiveMergeOverlap);
     }
 }
