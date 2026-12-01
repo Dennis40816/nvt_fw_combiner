@@ -4,10 +4,14 @@ using System.Security.Cryptography;
 namespace NvtFwCombiner.Infrastructure.Files;
 
 /// <summary>Commits successful composition output atomically under a configured output directory.</summary>
-public sealed class AtomicFileCompositionOutputWriter : ICompositionOutputWriter
+public sealed partial class AtomicFileCompositionOutputWriter : ICompositionOutputBundleWriter
 {
     private readonly bool _overwrite;
     private readonly string _outputRoot;
+
+    internal Func<string, string, bool> RefersToSameFile { get; init; } = LocalFileIdentity.RefersToSameFile;
+
+    internal Action<string> DeleteFile { get; init; } = File.Delete;
 
     /// <summary>Creates an atomic output writer constrained to one output directory.</summary>
     public AtomicFileCompositionOutputWriter(string outputDirectory, bool overwrite = false)
@@ -28,17 +32,7 @@ public sealed class AtomicFileCompositionOutputWriter : ICompositionOutputWriter
             $".{Guid.NewGuid():N}.tmp");
         try
         {
-            await using (var stream = new FileStream(
-                             tempPath,
-                             FileMode.CreateNew,
-                             FileAccess.Write,
-                             FileShare.None,
-                             bufferSize: 131_072,
-                             FileOptions.Asynchronous | FileOptions.SequentialScan))
-            {
-                await stream.WriteAsync(outputBytes, cancellationToken).ConfigureAwait(false);
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-            }
+            await WriteStagedFileAsync(tempPath, outputBytes, cancellationToken).ConfigureAwait(false);
 
             cancellationToken.ThrowIfCancellationRequested();
             File.Move(tempPath, destinationPath, _overwrite);
@@ -57,5 +51,21 @@ public sealed class AtomicFileCompositionOutputWriter : ICompositionOutputWriter
 
             throw;
         }
+    }
+
+    internal static async ValueTask WriteStagedFileAsync(
+        string path,
+        ReadOnlyMemory<byte> bytes,
+        CancellationToken cancellationToken)
+    {
+        await using FileStream stream = new(
+            path,
+            FileMode.CreateNew,
+            FileAccess.Write,
+            FileShare.None,
+            bufferSize: 131_072,
+            FileOptions.Asynchronous | FileOptions.SequentialScan);
+        await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
+        await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
     }
 }
