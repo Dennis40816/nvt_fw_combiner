@@ -30,7 +30,7 @@ from ctypes import wintypes
 from dataclasses import dataclass
 from importlib import metadata as importlib_metadata
 from pathlib import Path, PurePosixPath
-from time import monotonic
+from time import monotonic, sleep
 from unittest.loader import VALID_MODULE_NAME
 
 try:
@@ -142,6 +142,19 @@ CI_RUN_NUMBER_PATTERN = re.compile(r"[1-9][0-9]*")
 NUGET_VERSION_PATTERN = re.compile(r"[0-9]+(?:\.[0-9]+){2}(?:[-+][0-9A-Za-z.-]+)?")
 
 
+class _JobObjectBasicAccountingInformation(ctypes.Structure):
+    _fields_ = [
+        ("TotalUserTime", ctypes.c_longlong),
+        ("TotalKernelTime", ctypes.c_longlong),
+        ("ThisPeriodTotalUserTime", ctypes.c_longlong),
+        ("ThisPeriodTotalKernelTime", ctypes.c_longlong),
+        ("TotalPageFaultCount", wintypes.DWORD),
+        ("TotalProcesses", wintypes.DWORD),
+        ("ActiveProcesses", wintypes.DWORD),
+        ("TotalTerminatedProcesses", wintypes.DWORD),
+    ]
+
+
 class _JobObjectBasicLimitInformation(ctypes.Structure):
     _fields_ = [
         ("PerProcessUserTimeLimit", ctypes.c_longlong),
@@ -236,6 +249,7 @@ class _JobObjectExtendedLimitInformation(ctypes.Structure):
 class WindowsKillOnCloseJob:
     """Own a Windows process tree after its root process exits."""
 
+    JOB_OBJECT_BASIC_ACCOUNTING_INFORMATION = 1
     JOB_OBJECT_EXTENDED_LIMIT_INFORMATION = 9
     JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
 
@@ -290,6 +304,14 @@ class WindowsKillOnCloseJob:
         kernel32.AssignProcessToJobObject.restype = wintypes.BOOL
         kernel32.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]
         kernel32.TerminateJobObject.restype = wintypes.BOOL
+        kernel32.QueryInformationJobObject.argtypes = [
+            wintypes.HANDLE,
+            ctypes.c_int,
+            ctypes.c_void_p,
+            wintypes.DWORD,
+            ctypes.POINTER(wintypes.DWORD),
+        ]
+        kernel32.QueryInformationJobObject.restype = wintypes.BOOL
         kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
         kernel32.CloseHandle.restype = wintypes.BOOL
         return kernel32
@@ -298,18 +320,46 @@ class WindowsKillOnCloseJob:
         with self._lock:
             if self._handle is None:
                 return
-            kernel32 = self._kernel32()
-            if not kernel32.TerminateJobObject(wintypes.HANDLE(self._handle), 1):
+            self._terminate_and_wait(self._kernel32())
+
+    def _terminate_and_wait(self, kernel32) -> None:
+        handle = wintypes.HANDLE(self._handle)
+        if not kernel32.TerminateJobObject(handle, 1):
+            raise ctypes.WinError(ctypes.get_last_error())
+        deadline = monotonic() + PROCESS_TERMINATION_TIMEOUT_SECONDS
+        information = _JobObjectBasicAccountingInformation()
+        while True:
+            if not kernel32.QueryInformationJobObject(
+                handle,
+                self.JOB_OBJECT_BASIC_ACCOUNTING_INFORMATION,
+                ctypes.byref(information),
+                ctypes.sizeof(information),
+                None,
+            ):
                 raise ctypes.WinError(ctypes.get_last_error())
+            if information.ActiveProcesses == 0:
+                return
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                raise RuntimeError(
+                    "Windows verification process-tree termination was not confirmed: "
+                    f"Job Object still has {information.ActiveProcesses} active process(es)"
+                )
+            sleep(min(0.01, remaining))
 
     def close(self) -> None:
         with self._lock:
             if self._handle is None:
                 return
             kernel32 = self._kernel32()
-            if not kernel32.CloseHandle(wintypes.HANDLE(self._handle)):
-                raise ctypes.WinError(ctypes.get_last_error())
-            self._handle = None
+            try:
+                # Closing the last handle only requests asynchronous termination.
+                # Retain it until descendants release their output handles/CWD.
+                self._terminate_and_wait(kernel32)
+            finally:
+                if not kernel32.CloseHandle(wintypes.HANDLE(self._handle)):
+                    raise ctypes.WinError(ctypes.get_last_error())
+                self._handle = None
 
 
 @dataclass(frozen=True)
@@ -1301,12 +1351,17 @@ def verify_repository_scripts(
     )
     if not paths:
         raise RuntimeError(f"no repository-script tests match: {pattern}")
+    hq_pattern = dict(REPOSITORY_SCRIPT_TEST_SHARDS).get("repository-scripts-h-q")
+    verbosity = ["-v"] if hq_pattern is not None and all(
+        fnmatch(path.name, hq_pattern) for path in paths
+    ) else []
     with tempfile.TemporaryDirectory(prefix="nfc-script-pytest-") as temporary:
         run(
             [
                 sys.executable,
                 "-m",
                 "pytest",
+                *verbosity,
                 "-p",
                 "no:cacheprovider",
                 f"--confcutdir={REPOSITORY_SCRIPT_TESTS}",

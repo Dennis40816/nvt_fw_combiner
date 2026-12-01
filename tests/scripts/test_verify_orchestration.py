@@ -1823,6 +1823,35 @@ class VerifyOrchestrationTests(unittest.TestCase):
                         MODULE.verify_repository_scripts(root / "runner.log", "test_a_probe.py")
                 self.assertNotEqual(0, failure.exception.returncode)
 
+    def test_only_hq_shard_and_its_module_lanes_print_running_test_names(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "test_hq_probe.py").write_text("def test_running_name():\n    pass\n", encoding="utf-8")
+            (root / "test_a_probe.py").touch()
+            log = root / "runner.log"
+            with patch.object(MODULE, "REPOSITORY_SCRIPT_TESTS", root):
+                MODULE.verify_repository_scripts(log, "test_[h-q]*.py")
+                # pytest omits the module part of the node id when the probe is on another drive than rootdir.
+                self.assertIn("::test_running_name PASSED", log.read_text(encoding="utf-8"))
+                for pattern, verbose in (("test_[h-q]*.py", True), ("test_hq_probe.py", True),
+                                         ("test_[a-g]*.py", False), ("test_*.py", False)):
+                    with self.subTest(pattern=pattern), patch.object(MODULE, "run") as run:
+                        MODULE.verify_repository_scripts(pattern=pattern)
+                        self.assertEqual(verbose, "-v" in run.call_args.args[0])
+
+    def test_script_owner_without_hq_shard_runs_without_verbose_names(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "test_hq_probe.py").touch()
+            with (
+                patch.object(MODULE, "REPOSITORY_SCRIPT_TESTS", root),
+                patch.object(MODULE, "REPOSITORY_SCRIPT_TEST_SHARDS",
+                             (("repository-scripts-all", "test_*.py"),)),
+                patch.object(MODULE, "run") as run,
+            ):
+                MODULE.verify_repository_scripts()
+            self.assertNotIn("-v", run.call_args.args[0])
+
     def test_script_owner_rejects_selection_overrides_before_starting_process(self) -> None:
         for name in ("PYTEST_ADDOPTS", "COVERAGE_RCFILE", "COVERAGE_PROCESS_START"):
             with (
@@ -2546,6 +2575,80 @@ class VerifyOrchestrationTests(unittest.TestCase):
         self.assertNotEqual(0, creation_flags & MODULE.WINDOWS_CREATE_SUSPENDED)
         self.assertEqual(["attach", "resume"], events)
         fake_job.close.assert_called_once_with()
+
+    def test_windows_job_waits_for_all_active_processes_before_releasing_ownership(self) -> None:
+        for action in ("terminate", "close"):
+            with self.subTest(action=action):
+                kernel32 = MagicMock()
+                events: list[str] = []
+                active_counts = iter((2, 1, 0))
+
+                def query(_handle, information_class, information, size, returned):
+                    self.assertEqual(1, information_class)
+                    self.assertEqual(48, size)
+                    self.assertIsNone(returned)
+                    information._obj.ActiveProcesses = next(active_counts)
+                    events.append(f"active:{information._obj.ActiveProcesses}")
+                    return True
+
+                kernel32.TerminateJobObject.side_effect = (
+                    lambda *_args: events.append("terminate") or True
+                )
+                kernel32.QueryInformationJobObject.side_effect = query
+                kernel32.CloseHandle.side_effect = lambda *_args: events.append("close") or True
+                job = MODULE.WindowsKillOnCloseJob(123)
+                with (
+                    patch.object(job, "_kernel32", return_value=kernel32),
+                    patch.object(MODULE, "monotonic", return_value=0),
+                    patch.object(MODULE, "sleep") as sleep,
+                ):
+                    getattr(job, action)()
+                    if action == "close":
+                        job.close()
+
+                self.assertEqual(["terminate", "active:2", "active:1", "active:0"]
+                                 + (["close"] if action == "close" else []), events)
+                self.assertEqual(2, sleep.call_count)
+
+    def test_windows_job_close_reports_unconfirmed_termination_and_releases_handle(self) -> None:
+        kernel32 = MagicMock()
+
+        def query(_handle, _information_class, information, _size, _returned):
+            information._obj.ActiveProcesses = 2
+            return True
+
+        kernel32.QueryInformationJobObject.side_effect = query
+        job = MODULE.WindowsKillOnCloseJob(123)
+        with (
+            patch.object(job, "_kernel32", return_value=kernel32),
+            patch.object(MODULE, "monotonic", side_effect=[
+                0, MODULE.PROCESS_TERMINATION_TIMEOUT_SECONDS,
+            ]),
+            patch.object(MODULE, "sleep") as sleep,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "2 active process"):
+                job.close()
+            job.close()
+
+        kernel32.CloseHandle.assert_called_once()
+        sleep.assert_not_called()
+
+    def test_windows_job_close_propagates_native_cleanup_errors(self) -> None:
+        for failed_operation in ("TerminateJobObject", "QueryInformationJobObject"):
+            with self.subTest(failed_operation=failed_operation):
+                kernel32 = MagicMock()
+                getattr(kernel32, failed_operation).return_value = False
+                job = MODULE.WindowsKillOnCloseJob(123)
+                with (
+                    patch.object(job, "_kernel32", return_value=kernel32),
+                    patch.object(MODULE.ctypes, "get_last_error", return_value=5, create=True),
+                    patch.object(MODULE.ctypes, "WinError",
+                                 return_value=OSError("native cleanup failed"), create=True),
+                ):
+                    with self.assertRaisesRegex(OSError, "native cleanup failed"):
+                        job.close()
+                    job.close()
+                kernel32.CloseHandle.assert_called_once()
 
     def test_interrupting_lane_orchestration_terminates_all_active_commands(
         self,
