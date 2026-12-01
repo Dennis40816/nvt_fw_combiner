@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Behaviors;
 
@@ -29,12 +30,20 @@ public sealed class HexTextInputBehavior : AvaloniaObject
     public static readonly AttachedProperty<HexTextInputMode> ModeProperty =
         AvaloniaProperty.RegisterAttached<HexTextInputBehavior, TextBox, HexTextInputMode>("Mode");
 
+    /// <summary>
+    /// Output length text inherited by address inputs. An unfocused input is zero-padded to its hexadecimal
+    /// width, at least five digits; without it the digits stay as typed.
+    /// </summary>
+    public static readonly AttachedProperty<string?> AddressWidthSourceProperty =
+        AvaloniaProperty.RegisterAttached<HexTextInputBehavior, Control, string?>("AddressWidthSource", inherits: true);
+
     private static readonly AttachedProperty<bool> IsNormalizingProperty =
         AvaloniaProperty.RegisterAttached<HexTextInputBehavior, TextBox, bool>("IsNormalizing");
 
     static HexTextInputBehavior()
     {
         _ = ModeProperty.Changed.AddClassHandler<TextBox>(OnModeChanged);
+        _ = AddressWidthSourceProperty.Changed.AddClassHandler<TextBox>(static (textBox, _) => PadAddress(textBox));
     }
 
     private HexTextInputBehavior()
@@ -55,13 +64,75 @@ public sealed class HexTextInputBehavior : AvaloniaObject
         _ = element.SetValue(ModeProperty, value);
     }
 
+    /// <summary>Gets the output length that sets the padded address width.</summary>
+    public static string? GetAddressWidthSource(AvaloniaObject element)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        return element.GetValue(AddressWidthSourceProperty);
+    }
+
+    /// <summary>Sets the output length that sets the padded address width.</summary>
+    public static void SetAddressWidthSource(AvaloniaObject element, string? value)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        _ = element.SetValue(AddressWidthSourceProperty, value);
+    }
+
+    /// <summary>True when two address texts differ only in leading zeros, as the padding above rewrites them.</summary>
+    internal static bool KeepsAddressValue(string? before, string after)
+    {
+        return before is { Length: > 2 } && after.Length > 2 &&
+            before.StartsWith("0x", StringComparison.Ordinal) && after.StartsWith("0x", StringComparison.Ordinal) &&
+            before.AsSpan(2).TrimStart('0').SequenceEqual(after.AsSpan(2).TrimStart('0'));
+    }
+
     private static void OnModeChanged(TextBox textBox, AvaloniaPropertyChangedEventArgs e)
     {
         textBox.TextChanged -= TextBox_OnTextChanged;
+        textBox.LostFocus -= TextBox_OnLostFocus;
         if (e.NewValue is HexTextInputMode mode && mode != HexTextInputMode.None)
         {
             textBox.TextChanged += TextBox_OnTextChanged;
+            textBox.LostFocus += TextBox_OnLostFocus;
             Normalize(textBox, mode);
+            PadAddress(textBox);
+        }
+    }
+
+    private static void TextBox_OnLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (sender is TextBox textBox)
+        {
+            PadAddress(textBox);
+        }
+    }
+
+    private static void PadAddress(TextBox textBox)
+    {
+        string text = textBox.Text ?? string.Empty;
+        if (textBox.IsFocused || GetMode(textBox) != HexTextInputMode.Address ||
+            textBox.GetValue(AddressWidthSourceProperty) is not { } widthSource ||
+            text.Length <= 2 || !text.StartsWith("0x", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        int digits = Math.Max(5, NormalizeAddress(widthSource, 0).Text[2..].TrimStart('0').Length);
+        // Trim first: zeros added for a longer output length must go when the length shrinks.
+        string padded = "0x" + text[2..].TrimStart('0').PadLeft(digits, '0');
+        if (string.Equals(text, padded, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _ = textBox.SetValue(IsNormalizingProperty, true);
+        try
+        {
+            textBox.Text = padded;
+        }
+        finally
+        {
+            _ = textBox.SetValue(IsNormalizingProperty, false);
         }
     }
 
@@ -70,6 +141,7 @@ public sealed class HexTextInputBehavior : AvaloniaObject
         if (sender is TextBox textBox && !textBox.GetValue(IsNormalizingProperty))
         {
             Normalize(textBox, GetMode(textBox));
+            PadAddress(textBox);
         }
     }
 

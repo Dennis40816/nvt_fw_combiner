@@ -1,11 +1,13 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Presentation.Avalonia.Behaviors;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal abstract partial class GeneralMappingRowViewModel : ObservableObject
 {
     private readonly ShellTextResources _text;
+    private string? _zeroPaddedRange;
 
     protected GeneralMappingRowViewModel(
         string mappingId,
@@ -78,6 +80,32 @@ internal abstract partial class GeneralMappingRowViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string Length { get; set; } = "0x00000";
+
+    /// <summary>True when the latest change of that range only rewrote its leading zeros.</summary>
+    internal bool IsZeroPaddingChange(string? propertyName)
+    {
+        return propertyName is not null && string.Equals(_zeroPaddedRange, propertyName, StringComparison.Ordinal);
+    }
+
+    partial void OnSourceStartAddressChanging(string oldValue, string newValue)
+    {
+        TrackZeroPadding(nameof(SourceStartAddress), oldValue, newValue);
+    }
+
+    partial void OnTargetStartAddressChanging(string oldValue, string newValue)
+    {
+        TrackZeroPadding(nameof(TargetStartAddress), oldValue, newValue);
+    }
+
+    partial void OnLengthChanging(string oldValue, string newValue)
+    {
+        TrackZeroPadding(nameof(Length), oldValue, newValue);
+    }
+
+    private void TrackZeroPadding(string propertyName, string oldValue, string newValue)
+    {
+        _zeroPaddedRange = HexTextInputBehavior.KeepsAddressValue(oldValue, newValue) ? propertyName : null;
+    }
 
     /// <summary>Updates the one-based display index after rows are added or removed.</summary>
     public void SetIndex(int index)

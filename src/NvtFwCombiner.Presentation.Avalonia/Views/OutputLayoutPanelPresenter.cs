@@ -222,7 +222,8 @@ internal sealed partial class OutputLayoutPanelPresenter
             if (localBar is not null) { body.Children.Add(localBar); }
             for (int index = 0; index < row.Members.Count; index++)
             {
-                body.Children.Add(OutputLayoutVisuals.Indent(BuildRow(new(row.FirstPin + index, [row.Members[index]], row.Group), previous).Disclosure.Root));
+                body.Children.Add(OutputLayoutVisuals.Indent(BuildRow(new(row.FirstPin + index, [row.Members[index]], row.Group,
+                    _owner.Model!.MappingLabel([row.Members[index]])), previous).Disclosure.Root));
             }
         }
         else
@@ -237,7 +238,10 @@ internal sealed partial class OutputLayoutPanelPresenter
             WireZoom(zoom, laneLink, key);
         }
         Grid header = OutputLayoutVisuals.MarkerGrid("10,*,Auto");
-        header.Children.Add(OutputLayoutVisuals.Pin(row.PinLabel));
+        Control marker = OutputLayoutVisuals.Pin(row.PinLabel);
+        // A range without a mapping keeps the column so names stay aligned.
+        marker.Opacity = row.PinLabel.Length > 0 ? 1 : 0;
+        header.Children.Add(marker);
         Control swatch = OutputLayoutVisuals.Swatch(_owner, segment);
         Grid.SetColumn(swatch, 1);
         header.Children.Add(swatch);
@@ -258,8 +262,9 @@ internal sealed partial class OutputLayoutPanelPresenter
         var highlight = new Border { Classes = { "outputLayoutRow" }, Child = header };
         string accessible = row.Members.Count == 1 ? segment.AccessibleDetail :
             $"{Text.SmallBlocks(row.Members.Count)}. {string.Join(". ", row.Members.Select(static member => member.AccessibleDetail))}";
-        var disclosure = new OutputLayoutDisclosure(highlight, body, $"{row.PinLabel}. {accessible}",
-            $"OutputLayout.Row.{row.PinLabel}", previous.GetValueOrDefault(key).Expanded);
+        var disclosure = new OutputLayoutDisclosure(highlight, body,
+            row.PinLabel.Length > 0 ? $"{row.PinLabel}. {accessible}" : accessible,
+            $"OutputLayout.Row.{row.Id}", previous.GetValueOrDefault(key).Expanded);
         disclosure.Header.DataContext = row;
         disclosure.Header.Tag = new FocusAnchor(key, null, "row");
         var entry = new Entry(key, row, disclosure, technical, highlight);
@@ -530,6 +535,8 @@ internal sealed partial class OutputLayoutPanelPresenter
         }
     }
 
+    private const double MinimumMappedBlockWidth = 4;
+
     private void ArrangeMap()
     {
         if (_owner.Model is not { Notice: null } model) { return; }
@@ -560,6 +567,13 @@ internal sealed partial class OutputLayoutPanelPresenter
             block.IsVisible = true;
             Canvas.SetLeft(block, _bar.Bounds.Width * (range.Start - start) / length);
             block.Width = _bar.Bounds.Width * (range.EndExclusive - range.Start) / length;
+            if (model.MarksMappings && segment.IsSelectedForWrite)
+            {
+                // Keep a few mapped bytes visible in a large image.
+                block.Width = Math.Max(MinimumMappedBlockWidth, block.Width);
+                Canvas.SetLeft(block, Math.Max(0, Math.Min(Canvas.GetLeft(block), _bar.Bounds.Width - block.Width)));
+                block.ZIndex = 1;
+            }
             if (block is Border { Child: Panel content } && content.Children[^1] is TextBlock label)
             {
                 label.IsVisible = block.Width >= Math.Max(80, _bar.Bounds.Width * 0.12);
@@ -584,7 +598,7 @@ internal sealed partial class OutputLayoutPanelPresenter
         for (int index = 0; index < model.Rows.Count; index++)
         {
             OutputLayoutPanelRow row = model.Rows[index];
-            if (model.RangeFor(row.Members[0]) is not { } first ||
+            if (row.PinLabel.Length == 0 || model.RangeFor(row.Members[0]) is not { } first ||
                 model.RangeFor(row.Members[^1]) is not { } last || first.Space != last.Space || first.Space != space)
             {
                 continue;
@@ -669,6 +683,7 @@ internal sealed partial class OutputLayoutPanelPresenter
 
     private static string ClusterLabel(OutputLayoutPanelModel model, IReadOnlyList<int> indices)
     {
+        if (model.MarksMappings) { return model.MappingLabel(indices.SelectMany(index => model.Rows[index].Members))!; }
         OutputLayoutPanelRow first = model.Rows[indices[0]];
         OutputLayoutPanelRow last = model.Rows[indices[^1]];
         return first.FirstPin == last.LastPin ? first.PinLabel :

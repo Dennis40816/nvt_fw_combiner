@@ -304,6 +304,11 @@
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="input:InputMethod.IsInputMethodEnabled" Value="False" />
   </Style>
+  <!-- Customized Merge only: its mapping rows are shared with Replace, so scope them by their list.
+       Same face as TextBlock.firmwareSlotFactValue (technical font, 13, Medium). -->
+  <Style Selector="TextBox.technicalCenteredInput.mergeHexInput, ItemsControl.mergeMappings TextBox.technicalCenteredInput">
+    <Setter Property="FontWeight" Value="Medium" />
+  </Style>
   <Style Selector="TextBox.addressInput">
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderBrush}" />

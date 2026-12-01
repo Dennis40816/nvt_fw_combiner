@@ -650,6 +650,7 @@ UISMOKE_PARTITION_PART_1 = (
     "BinInspectorViewportAdapterTests",
     "CtrlRamMemoryDisplayFailureTests",
     "CtrlRamMemoryLayoutTests",
+    "CustomizedMergeMappingTests",
     "ForegroundLoadingStateTests",
     "GeneralWorkflowTests",
     "HexEditorLoadOrderingTests",

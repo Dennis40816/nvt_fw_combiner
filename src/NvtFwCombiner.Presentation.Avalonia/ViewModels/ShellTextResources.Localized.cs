@@ -225,7 +225,7 @@ internal sealed partial class ShellTextResources
             SourceBinLabel = "Source BIN",
             OutputLengthLabel = Pick("Output length", "輸出長度"),
             OutputLengthPlaceholder = "0x...",
-            OutputFillByteLabel = Pick("Fill byte", "填充值元組"),
+            OutputFillByteLabel = Pick("Fill byte", "填充位元組"),
             OutputFillBytePlaceholder = "0x00",
             BrowseLabel = Pick("Browse", "瀏覽"),
             ClearFirmwareSelectionLabel = Pick("Clear selected file", "清除已選檔案"),
