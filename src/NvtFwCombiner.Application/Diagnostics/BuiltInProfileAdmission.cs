@@ -7,6 +7,8 @@ public enum BuiltInProfileAdmissionSource
     Prebuilt,
     /// <summary>The existing JSON admission path was selected.</summary>
     Json,
+    /// <summary>The embedded IC tree and receipt passed admission in this executable.</summary>
+    EmbeddedIc,
 }
 
 /// <summary>Closed, path-free rejection categories in acceptance-check order.</summary>
@@ -53,9 +55,9 @@ public sealed record BuiltInProfileAdmission
         {
             throw new ArgumentOutOfRangeException(nameof(rejectionReason));
         }
-        if (source == BuiltInProfileAdmissionSource.Prebuilt && rejectionReason is not null)
+        if ((source is BuiltInProfileAdmissionSource.Prebuilt or BuiltInProfileAdmissionSource.EmbeddedIc) && rejectionReason is not null)
         {
-            throw new ArgumentException("Prebuilt admission cannot have a rejection.", nameof(rejectionReason));
+            throw new ArgumentException($"{source} admission cannot have a rejection.", nameof(rejectionReason));
         }
         Source = source;
         RejectionReason = rejectionReason;
@@ -66,7 +68,13 @@ public sealed record BuiltInProfileAdmission
     /// <summary>Optional path-free rejection reason.</summary>
     public BuiltInProfileAdmissionRejectionReason? RejectionReason { get; }
     /// <summary>Stable protocol token.</summary>
-    public string SourceToken => Source == BuiltInProfileAdmissionSource.Prebuilt ? "prebuilt" : "json";
+    public string SourceToken => Source switch
+    {
+        BuiltInProfileAdmissionSource.Prebuilt => "prebuilt",
+        BuiltInProfileAdmissionSource.Json => "json",
+        BuiltInProfileAdmissionSource.EmbeddedIc => "embedded-ic",
+        _ => throw new InvalidOperationException("Invalid admission observation."),
+    };
     /// <summary>Stable closed rejection token.</summary>
     public string? RejectionCode => RejectionReason switch
     {

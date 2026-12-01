@@ -90,7 +90,7 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         if (result is IcFileResult<IcCompiledRulePlan>.Failure failure)
         {
-            return Block("IC-rule compile", failure.Error);
+            return Block("IC-rule compile", failure.Error) with { V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan) };
         }
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)result).Value;
         ImmutableArray<PlanDifference> differences = [.. NeutralPlanComparison.Compare(existing.Plan, compiled.Plan),
@@ -103,6 +103,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 string.Join("; ", differences.Select(static difference =>
                     $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
         {
+            V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan),
             Projection = CompareContractProjection(existing, rule, compiled, inputs),
         };
     }

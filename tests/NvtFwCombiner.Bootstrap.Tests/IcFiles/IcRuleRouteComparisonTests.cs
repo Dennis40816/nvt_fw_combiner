@@ -94,7 +94,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
             statuses.Any(static status => status == "DIFF") ? "DIFF" : "BLOCKED";
     }
 
-    private IcRuleRouteComparisonResult CompareSelection(
+    internal IcRuleRouteComparisonResult CompareSelection(
         IcRuleCatalog catalog, CapabilityRouteIdentity identity,
         IcRuleInventoryRoute route, IcRuleInventorySelection inventorySelection)
     {
@@ -160,7 +160,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
         IcFileResult<IcCompiledRulePlan> candidate = IcRuleCompiler.Compile(catalog, rule, request);
         if (candidate is IcFileResult<IcCompiledRulePlan>.Failure compileFailure)
         {
-            return Block("IC-rule compile", compileFailure.Error);
+            return Block("IC-rule compile", compileFailure.Error) with { V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan) };
         }
 
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)candidate).Value;
@@ -177,6 +177,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
             differences.IsEmpty ? "operation/address-space contracts and naming template/override equal" : string.Join("; ", differences.Select(
                 static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
         {
+            V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan),
             Projection = CompareContractProjection(existing, rule, compiled, request.Inputs),
         };
     }
@@ -359,8 +360,9 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
             $"{phase}: {error.Code} {error.SourcePath}:{error.Mark.Line} {error.Subject}");
     }
 
-    private sealed record IcRuleRouteComparisonResult(string Status, bool Compared, string Detail)
+    internal sealed record IcRuleRouteComparisonResult(string Status, bool Compared, string Detail)
     {
+        internal string? V2PlanFingerprint { get; init; }
         internal IcContractProjectionComparisonResult? Projection { get; init; }
     }
 }

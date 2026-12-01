@@ -1,0 +1,397 @@
+schema-version: 1
+routes:
+  -
+    route-id: "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k"
+    ic: "NT51951"
+    workflow: "ab-merge"
+    ic-count-variant: "selector-free"
+    map-variant: "nt51951-ab-merge-1024k"
+    request-facts: []
+    discriminator-facts: ["fields.nt51950-partial-family-ab-event-buffer"]
+    profiles:
+      -
+        profile-id: "nt51951-ab-merge"
+        profile-version: "0.7.0"
+        promotion:
+          stage: "executable-candidate"
+          blockers:
+            -
+              blocker-id: "direct-golden-evidence"
+              kind: "golden"
+              reason: "A direct NT51951 AB input/output golden remains required before supported certification; the distinct synthetic topology vector is not product evidence."
+              evidence-refs: ["nt51951-ab-combiner-topology-regression-2026-07-15"]
+            -
+              blocker-id: "firmware-owner-review"
+              kind: "human-review"
+              reason: "Firmware owner must approve the exact NT51951 AB Combiner staging and TP-only import sequence before certified release."
+              evidence-refs: ["nt51951-ab-combiner-topology-regression-2026-07-15"]
+        evidence-refs: ["nt51951-ab-combiner-topology-regression-2026-07-15"]
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ab-merge@nt51951-ab-merge-1024k"
+        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        rule: "ab-merge.nt51951"
+        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        facts:
+          ic-count: 1
+          reference-base.length: 1048576
+          dp-ab-input: "present"
+          tp-a-input: "present"
+          tp-b-input: "present"
+          fields.nt51950-partial-family-ab-event-buffer: "common"
+        v2-plan-fingerprint: "3d00920d77c86c96095bf9c510d28c2ffb62624b31745f4138ed301ea931c7ed"
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ab-merge@nt51951-ab-merge-1024k@format=desay"
+        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        rule: "ab-merge.nt51951"
+        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        facts:
+          ic-count: 1
+          reference-base.length: 1048576
+          dp-ab-input: "present"
+          tp-a-input: "present"
+          tp-b-input: "present"
+          fields.nt51950-partial-family-ab-event-buffer: "desay"
+        v2-plan-fingerprint: "3d00920d77c86c96095bf9c510d28c2ffb62624b31745f4138ed301ea931c7ed"
+  -
+    route-id: "route-7-nt51951-15-ctrlram-replace-4-1-ic-39-nt51951-ctrlram-fw200-single-full-flash"
+    ic: "NT51951"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "1-ic"
+    map-variant: "nt51951-ctrlram-fw200-single-full-flash"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-ctrlram-replace-fw200-single"
+        profile-version: "0.5.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51951-fw200-single-auto-prj-695-owner-golden-20260718"]
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ctrlram-replace-fw200-single@nt51951-ctrlram-fw200-single-full-flash"
+        layout: "nt51951-ctrlram-fw200-single-full-flash-ctrlram-replace"
+        rule: "ctrlram-replace.nt51951"
+        plan: "ctrlram-replace-for-nt51951-ctrlram-fw200-single-tp-work"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 1
+          reference-base.length: 524288
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "48b3bc4cc32be0303ebcb080a47d6989392fda3fd8ae0a7d81f3febc960e2103"
+  -
+    route-id: "route-7-nt51951-15-ctrlram-replace-4-1-ic-36-nt51951-ctrlram-fw200-single-tp-work"
+    ic: "NT51951"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "1-ic"
+    map-variant: "nt51951-ctrlram-fw200-single-tp-work"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-ctrlram-replace-fw200-single"
+        profile-version: "0.5.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51951-fw200-single-auto-prj-695-owner-golden-20260718"]
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ctrlram-replace-fw200-single@nt51951-ctrlram-fw200-single-tp-work"
+        layout: "nt51951-ctrlram-fw200-single-tp-work"
+        rule: "ctrlram-replace.nt51951"
+        plan: "ctrlram-replace-for-nt51951-ctrlram-fw200-single-tp-work"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 1
+          reference-base.length: 225280
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "81e5e9b4a39cea32287f238f2ac2506805d89adb1afb87b72cbe9e809d61c564"
+  -
+    route-id: "route-7-nt51951-15-ctrlram-replace-4-2-ic-39-nt51951-ctrlram-fw1x-cascade-full-flash"
+    ic: "NT51951"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "2-ic"
+    map-variant: "nt51951-ctrlram-fw1x-cascade-full-flash"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-ctrlram-replace-fw1x-cascade"
+        profile-version: "0.7.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51951-fw200-cascade2-auto-prj-599-20260731"]
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ctrlram-replace-fw1x-cascade@nt51951-ctrlram-fw1x-cascade-full-flash"
+        layout: "nt51951-ctrlram-fw1x-cascade-full-flash-ctrlram-replace"
+        rule: "ctrlram-replace.nt51951"
+        plan: "ctrlram-replace-for-nt51951-ctrlram-fw1x-cascade-tp-work"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 2
+          reference-base.length: 524288
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "1955f7459c2c66f63df1d87ff1021b8a878a59bb9d08b35137a9cfd86f8bfcb4"
+  -
+    route-id: "route-7-nt51951-15-ctrlram-replace-4-2-ic-36-nt51951-ctrlram-fw1x-cascade-tp-work"
+    ic: "NT51951"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "2-ic"
+    map-variant: "nt51951-ctrlram-fw1x-cascade-tp-work"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-ctrlram-replace-fw1x-cascade"
+        profile-version: "0.7.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51951-fw200-cascade2-auto-prj-599-20260731"]
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ctrlram-replace-fw1x-cascade@nt51951-ctrlram-fw1x-cascade-tp-work"
+        layout: "nt51951-ctrlram-fw1x-cascade-tp-work"
+        rule: "ctrlram-replace.nt51951"
+        plan: "ctrlram-replace-for-nt51951-ctrlram-fw1x-cascade-tp-work"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 2
+          reference-base.length: 225280
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "a91b014a84f94ccd4a4341b2d1e33f209f5d1bb68e2fa9f34137bac094c473d8"
+  -
+    route-id: "route-7-nt51951-13-general-merge-14-not-applicable-7-generic"
+    ic: "NT51951"
+    workflow: "general-merge"
+    ic-count-variant: "not-applicable"
+    map-variant: "generic"
+    request-facts: ["setting.requested-output-length"]
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-general-merge-logical-candidate"
+        profile-version: "0.1.0"
+        promotion:
+          stage: "executable-candidate"
+          blockers:
+            -
+              blocker-id: "legacy-parity-review"
+              kind: "golden"
+              reason: "Direct General Merge legacy parity must be retained before this candidate can replace the default runtime route."
+              evidence-refs: ["general-merge-v2-candidate-parity"]
+            -
+              blocker-id: "support-decision"
+              kind: "human-review"
+              reason: "This logical-output candidate makes no firmware support or physical-map claim."
+              evidence-refs: ["general-merge-v2-candidate-parity"]
+        evidence-refs: ["general-merge-v2-candidate-parity"]
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "general-merge"
+        layout: "logical-output"
+        rule: "general-merge"
+        plan: "general-merge-for-logical-output"
+        facts:
+          ic-count: 1
+          setting.requested-output-length: "0x4"
+        v2-plan-fingerprint: "e5510ab1d21bfe907a61451e38209406ecd41b7c64b4eeaa196999d6911858ca"
+  -
+    route-id: "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k"
+    ic: "NT51951"
+    workflow: "standard-merge"
+    ic-count-variant: "selector-free"
+    map-variant: "nt51951-standard-merge-1024k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-standard-merge-dp-perspective"
+        profile-version: "0.8.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["dp-perspective-51950-51951-owner-map", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k"
+        layout: "nt51951-standard-merge-1024k"
+        rule: "standard-merge"
+        plan: "standard-merge-for-nt51950-standard-merge-256k"
+        facts:
+          ic-count: 1
+          reference-base.length: 1048576
+          tp-input: "present"
+          dp-input: "present"
+        v2-plan-fingerprint: "b4979f7559e4351b28a7b40822cb9a7ed8a1abdc9e7ccddfb74a4a5f559a94c9"
+  -
+    route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k"
+    ic: "NT51951"
+    workflow: "standard-merge"
+    ic-count-variant: "selector-free"
+    map-variant: "nt51951-standard-merge-256k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-standard-merge-dp-perspective"
+        profile-version: "0.8.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["dp-perspective-51950-51951-owner-map", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k"
+        layout: "nt51951-standard-merge-256k"
+        rule: "standard-merge"
+        plan: "standard-merge-for-nt51950-standard-merge-256k"
+        facts:
+          ic-count: 1
+          reference-base.length: 262144
+          tp-input: "present"
+          dp-input: "present"
+        v2-plan-fingerprint: "333eee8d0e94de6b4bd15bec64a40a3102bc38a62bdfe1eae1b57c5df4bc8d95"
+  -
+    route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k"
+    ic: "NT51951"
+    workflow: "standard-merge"
+    ic-count-variant: "selector-free"
+    map-variant: "nt51951-standard-merge-512k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-standard-merge-dp-perspective"
+        profile-version: "0.8.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["dp-perspective-51950-51951-owner-map", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k"
+        layout: "nt51951-standard-merge-512k"
+        rule: "standard-merge"
+        plan: "standard-merge-for-nt51950-standard-merge-256k"
+        facts:
+          ic-count: 1
+          reference-base.length: 524288
+          tp-input: "present"
+          dp-input: "present"
+        v2-plan-fingerprint: "b389125be2df04e7c499a799ae1f5e151c7aaf3007cf7bb2e02540ed15b84c50"
+  -
+    route-id: "route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k"
+    ic: "NT51951"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "1-ic"
+    map-variant: "nt51951-ab-merge-1024k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-ab-merge"
+        profile-version: "0.7.0"
+        promotion:
+          stage: "executable-candidate"
+          blockers:
+            -
+              blocker-id: "direct-golden-evidence"
+              kind: "golden"
+              reason: "A direct NT51951 AB input/output golden remains required before supported certification; the distinct synthetic topology vector is not product evidence."
+              evidence-refs: ["nt51951-ab-combiner-topology-regression-2026-07-15"]
+            -
+              blocker-id: "firmware-owner-review"
+              kind: "human-review"
+              reason: "Firmware owner must approve the exact NT51951 AB Combiner staging and TP-only import sequence before certified release."
+              evidence-refs: ["nt51951-ab-combiner-topology-regression-2026-07-15"]
+        evidence-refs: ["nt51951-ab-combiner-topology-regression-2026-07-15"]
+      -
+        profile-id: "nt51951-ctrlram-replace-fw200-single"
+        profile-version: "0.5.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51951-fw200-single-auto-prj-695-owner-golden-20260718"]
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "ab-replace@nt51951-ab-merge-1024k@1-ic"
+        layout: "nt51951-ab-merge-1024k-ab-replace-ic-count1-banks-b-and-both"
+        rule: "ab-replace.nt51950-and-nt51951"
+        plan: "ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-b-and-both"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 1
+          reference-base.length: 1048576
+          fields.common-fw-version: "1.0.0"
+          setting.banks: "both"
+        v2-plan-fingerprint: "f900d14d721baf180909c41e74304eda5214391dff959c38c88b2d53a56558ad"
+  -
+    route-id: "route-7-nt51951-15-ctrlram-replace-4-2-ic-22-nt51951-ab-merge-1024k"
+    ic: "NT51951"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "2-ic"
+    map-variant: "nt51951-ab-merge-1024k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-ab-merge"
+        profile-version: "0.7.0"
+        promotion:
+          stage: "executable-candidate"
+          blockers:
+            -
+              blocker-id: "direct-golden-evidence"
+              kind: "golden"
+              reason: "A direct NT51951 AB input/output golden remains required before supported certification; the distinct synthetic topology vector is not product evidence."
+              evidence-refs: ["nt51951-ab-combiner-topology-regression-2026-07-15"]
+            -
+              blocker-id: "firmware-owner-review"
+              kind: "human-review"
+              reason: "Firmware owner must approve the exact NT51951 AB Combiner staging and TP-only import sequence before certified release."
+              evidence-refs: ["nt51951-ab-combiner-topology-regression-2026-07-15"]
+        evidence-refs: ["nt51951-ab-combiner-topology-regression-2026-07-15"]
+      -
+        profile-id: "nt51951-ctrlram-replace-fw1x-cascade"
+        profile-version: "0.7.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51951-fw200-cascade2-auto-prj-599-20260731"]
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "ab-replace@nt51951-ab-merge-1024k@2-ic"
+        layout: "nt51951-ab-merge-1024k-ab-replace-ic-count2-banks-b-and-both"
+        rule: "ab-replace.nt51950-and-nt51951"
+        plan: "ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-b-and-both"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 2
+          reference-base.length: 1048576
+          fields.common-fw-version: "1.0.0"
+          setting.banks: "both"
+        v2-plan-fingerprint: "7676def83e140ffd5c7d92b53d082128ea083180cf19a0c826e7db3ea3f04ad9"
