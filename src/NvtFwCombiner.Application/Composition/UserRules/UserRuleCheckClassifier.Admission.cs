@@ -9,7 +9,7 @@ internal static partial class UserRuleCheckClassifier
     private static bool HasSupportedFacts(UserRuleCheckRequest request)
     {
         if (request.Layout is not { } layout || string.IsNullOrWhiteSpace(layout.OutputAddressSpaceId) ||
-            layout.Capacity <= 0 || request.RequestedOutputLength is <= 0 || !Enum.IsDefined(request.DpVersion) ||
+            layout.Capacity <= 0 || request.RequestedOutputLength is <= 0 || request.FinalOutputLength is < 0 || !Enum.IsDefined(request.DpVersion) ||
             layout.Sizes.IsDefault || layout.Regions.IsDefault || layout.Integrity.IsDefault || request.Steps.IsDefault)
         {
             return false;
