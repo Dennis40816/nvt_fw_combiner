@@ -182,6 +182,7 @@ fill-range
 patch-scalar
 transform-scalar
 run-processor
+exclusive-merge (compiled plans only, ADR 0089)
 ```
 
 Every operation declares id, sequence, source/target logical views when applicable, overlap policy,

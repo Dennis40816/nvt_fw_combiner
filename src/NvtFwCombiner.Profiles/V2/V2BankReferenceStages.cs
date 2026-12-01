@@ -205,6 +205,7 @@ internal static class V2BankReferenceStages
                 Bind(operation.SourceSpaceId!), operation.SourceRange!.Value, Bind(operation.TargetSpaceId), operation.TargetRange,
                 operation.ScalarTransform!, operation.TargetSpaceId == bank.LocalPlan.OutputSpaceId ? overlap : operation.OverlapPolicy,
                 operation.Reason, operation.Provenance),
+            CompositionOperationKind.ExclusiveMerge => throw new ArgumentOutOfRangeException(nameof(operation)),
             _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
 
