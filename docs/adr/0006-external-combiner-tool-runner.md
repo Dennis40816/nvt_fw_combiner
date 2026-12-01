@@ -115,7 +115,7 @@ cannot inline command arguments or host paths.
 
 ## Tool manifest
 
-External combiner tools are declared by `docs/contracts/external-combiner-tool-manifest-v1.md` and its schema. Source control may include manifest examples and internal release manifest entries. Real `combiner.exe` binaries should not be committed unless the owner explicitly approves license, security, storage, and release policy. Combiner `1.13.0` is owner-approved for this repository and is pinned by manifest SHA-256.
+External combiner tools are declared by `docs/contracts/external-combiner-tool-manifest-v1.md` and its schema. Source control may include manifest examples and internal release manifest entries. Real `combiner.exe` binaries should not be committed unless the owner explicitly approves license, security, storage, and release policy. The current Combiner `1.14.0` package is pinned by manifest SHA-256; the earlier `1.13.0` approval and evidence remain historical records. Publication of the current candidate retains its release-owner gate.
 
 Recommended runtime package layout:
 

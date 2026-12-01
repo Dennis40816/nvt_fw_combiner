@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
+using System.Collections.Frozen;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -12,6 +13,7 @@ public sealed class Nt51925VersionSelectionIdentityTests
     /// <summary>
     /// The new opt-in does not alter any other IC's bundle declaration or policy row. NT51925 bundles and routes are
     /// excluded on both sides: the owner decision of 2026-11-28 (9b, 9c) changes the NT51925 CtrlRAM Replace bundle.
+    /// The exact Combiner 1.14.0 amendment changes only processor-backed identities; all other rows retain the task base.
     /// </summary>
     [Fact]
     public void OtherIcIdentitiesRemainExactlyAtTheTaskBase()
@@ -28,8 +30,8 @@ public sealed class Nt51925VersionSelectionIdentityTests
             .ToDictionary(static row => row.GetProperty("routeId").GetString()!, HashRow, StringComparer.Ordinal);
 
         Assert.Equal("d554add5e98eba11064dda83c47b4222b3209341", baseline.RootElement.GetProperty("sourceBase").GetString());
-        AssertRows(baseline.RootElement.GetProperty("bundleRows"), actualBundles, IsNt51925Bundle);
-        AssertRows(baseline.RootElement.GetProperty("policyRows"), actualPolicy, static _ => false);
+        AssertRows(baseline.RootElement.GetProperty("bundleRows"), actualBundles, IsNt51925Bundle, Combiner114IdentityPins.BundleRows);
+        AssertRows(baseline.RootElement.GetProperty("policyRows"), actualPolicy, static _ => false, Combiner114IdentityPins.PolicyRows);
     }
 
     /// <summary>All seven previous family schema files retain their exact base bytes.</summary>
@@ -43,11 +45,18 @@ public sealed class Nt51925VersionSelectionIdentityTests
                 RepositoryPaths.FromRepositoryRoot("docs", "contracts", entry.Name))))));
     }
 
-    private static void AssertRows(JsonElement expected, Dictionary<string, string> actual, Func<string, bool> excluded)
+    private static void AssertRows(
+        JsonElement expected,
+        Dictionary<string, string> actual,
+        Func<string, bool> excluded,
+        FrozenDictionary<string, string> toolIdentityPins)
     {
         JsonProperty[] rows = [.. expected.EnumerateObject().Where(entry => !excluded(entry.Name))];
         Assert.Equal(rows.Length, actual.Count);
-        Assert.All(rows, entry => Assert.Equal(entry.Value.GetString(), actual[entry.Name]));
+        Assert.All(toolIdentityPins.Keys, key => Assert.Contains(rows, entry => entry.Name == key));
+        Assert.All(rows, entry => Assert.Equal(
+            toolIdentityPins.TryGetValue(entry.Name, out string? pin) ? pin : entry.Value.GetString(),
+            actual[entry.Name]));
     }
 
     private static bool IsNt51925Bundle(string bundleDirectory)

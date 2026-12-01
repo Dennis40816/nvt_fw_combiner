@@ -54,7 +54,7 @@ public sealed class Nt51926CtrlRamReplaceCandidateProfileTests
                 "output-image", new ByteRange(0x315D0, 0x1660), null, null),
             (CompositionOperationKind.RunExternalProcessor, null, null,
                 "output-image", new ByteRange(0, 0x3C000),
-                "nfc.nt51926.ctrlram-postbuild-fw1.4.1", "legacy-combiner-1.13.0"),
+                "nfc.nt51926.ctrlram-postbuild-fw1.4.1", "legacy-combiner-1.14.0"),
         ];
         Assert.Equal(
             expectedOperations,
@@ -91,7 +91,7 @@ public sealed class Nt51926CtrlRamReplaceCandidateProfileTests
         Assert.Equal(Capacity, composition.Plan.OutputInitialization.Capacity);
         Assert.Equal(new ByteRange(0, Capacity), processorOperation.TargetRange);
         Assert.Equal("nfc.nt51926.ctrlram-postbuild-fw1.4.1", invocation.ProcessorId);
-        Assert.Equal("legacy-combiner-1.13.0", invocation.ToolBindingId);
+        Assert.Equal("legacy-combiner-1.14.0", invocation.ToolBindingId);
         Assert.Equal([new ByteRange(0, Capacity)], invocation.AllowedReadRanges);
         Assert.Equal(
             [
@@ -202,7 +202,7 @@ public sealed class Nt51926CtrlRamReplaceCandidateProfileTests
                 "output-image", new ByteRange(0x315D0, 0x1660), null, null),
             (CompositionOperationKind.RunExternalProcessor, null, null,
                 "output-image", new ByteRange(0, 0x3C000),
-                "nfc.nt51926.ctrlram-postbuild-fw1.4.1", "legacy-combiner-1.13.0"),
+                "nfc.nt51926.ctrlram-postbuild-fw1.4.1", "legacy-combiner-1.14.0"),
         ];
         Assert.Equal(
             expectedOperations,
@@ -257,7 +257,7 @@ public sealed class Nt51926CtrlRamReplaceCandidateProfileTests
             "9b3c01ce065cbbc97ac78c0d7044d98916ba9d66b49a9e6eeed388390f66b087",
             first.V2Details.Provenance.ResolvedMap.ResolutionFingerprint);
         Assert.Equal(
-            "d58278d6b1dd32289532c77462984e6fe85031b21ed0600e6127422fbe265a78",
+            "b5d6e9ad10aa71a0de86e536ee21ac1ecea791686595a8a3e301cdfbf03a8d1a",
             first.CompilationFingerprint);
         Assert.Equal(
             first.V2Details.Provenance.ResolvedMap.ResolutionFingerprint,

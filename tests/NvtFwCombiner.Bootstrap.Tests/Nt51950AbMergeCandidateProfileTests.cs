@@ -12,7 +12,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 public sealed class Nt51950AbMergeCandidateProfileTests
 {
     private const string BundleDirectory = "nt51950-ab-merge";
-    private const string BundleContentHash = "68b3a4d6daa55ba9ac76dc4b1815f744f0f1ff82afa734b24b7a28afae5e677c";
+    private const string BundleContentHash = "ca9e992249652028db9666e1f02197d5b92a5f9a017854ab41c14a2774e108a1";
     private const int Capacity = 0x80000;
     private const int BankLength = 0x40000;
     private const int TpInputLength = 0x37000;
@@ -29,7 +29,7 @@ public sealed class Nt51950AbMergeCandidateProfileTests
         Assert.Equal(CompiledCompositionEligibility.V2PlanCompiled, composition.Eligibility);
         Assert.True(composition.IsV2AbFunctionOpenCandidate);
         Assert.True(StringComparer.Ordinal.Equals(
-            "b474c4ba26f72d90848d0105a7e2e744bfb3a481aa26e0340f0b1fa517851f78",
+            "be5d738cfebb25391f15710c20f98beaa7fb7812a3655077f293f37749dd629b",
             composition.CompilationFingerprint), composition.CompilationFingerprint);
         V2CompiledCompositionDetails details = Assert.IsType<V2CompiledCompositionDetails>(composition.V2Details);
         Assert.Equal("nt51950-ab-merge-512k", details.Provenance.ResolvedMap.ImageMap.MapId);
@@ -74,7 +74,7 @@ public sealed class Nt51950AbMergeCandidateProfileTests
         ExternalProcessorInvocation invocation = Assert.IsType<ExternalProcessorInvocation>(postbuild.ExternalProcessorInvocation);
         Assert.Equal("ab-combiner-work", postbuild.TargetSpaceId);
         Assert.Equal("nfc-nt51950-ab-merge-combiner-v1", invocation.ProcessorId);
-        Assert.Equal("legacy-combiner-1.13.0", invocation.ToolBindingId);
+        Assert.Equal("legacy-combiner-1.14.0", invocation.ToolBindingId);
         Assert.Equal(
             [new ByteRange(0x4A100, 4), new ByteRange(0x4A110, 4), new ByteRange(0x4A130, 4)],
             invocation.AllowedWriteRanges);

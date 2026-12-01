@@ -16,7 +16,7 @@ internal sealed record SavedRuleV2ParentInputPolicy(
 /// Immutable trusted-parent facts required before a Saved Rule v2 document may
 /// materialize a General Merge draft.
 /// </summary>
-internal sealed record SavedRuleV2GeneralMergeAdmissionContext(
+internal sealed partial record SavedRuleV2GeneralMergeAdmissionContext(
     SavedRuleV2ParentBinding ParentBinding,
     string PromotionStage,
     IReadOnlyList<SavedRuleV2ParentInputPolicy> InputPolicies,
@@ -67,7 +67,7 @@ internal static partial class SavedCompositionRuleV2Admission
             NormalizeParentBinding(root.GetProperty("parentBinding"));
         GeneralMergeOutputInitializer initializer =
             NormalizeInitializer(root.GetProperty("imageInitialization"));
-        if (parentBinding != context.ParentBinding)
+        if (!context.ParentTrust.Matches(parentBinding))
         {
             issues.Add(Issue(
                 SavedRuleIssueCodes.V2ParentNarrowingInvalid,

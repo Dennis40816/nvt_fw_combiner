@@ -14,7 +14,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>Decisions 192 and 195 declare the DP complement and CMI positions while preserving AB writes.</summary>
 public sealed class Nt51950AbDpRegionTests
 {
-    private const string BundleHash = "68b3a4d6daa55ba9ac76dc4b1815f744f0f1ff82afa734b24b7a28afae5e677c";
+    private const string BundleHash = "ca9e992249652028db9666e1f02197d5b92a5f9a017854ab41c14a2774e108a1";
 
     /// <summary>Publication pins follow the existing dynamic compiler without changing route decisions.</summary>
     [Fact]
@@ -38,23 +38,23 @@ public sealed class Nt51950AbDpRegionTests
     /// <summary>Every map exposes its exact compiled writes for before/after auditing, including dummy DP.</summary>
     [Theory]
     [InlineData("NT51950", "-desay", "0.2.1", 1, 0x100000, "nt51950-ab-desay-single-1024k", 0x40000,
-        "d144b4266f2f9ef71c37f6b7d0062cbfa06a4659264e3cbf546d06450683915d",
-        "ebf76760ba08a89df319353e299778275a3de1c721349d3f1b32d0c561870bcd")]
+        "8a7258861296250e5fe2a9e1cfa795466ca87c9caf1297ec40e45c1fc0ac7f17",
+        "62992277b1f77af901689a4a23ccaa2f96b5de8e9b9a3f3512f5b84429cef5a4")]
     [InlineData("NT51950", "-desay", "0.2.1", 2, 0x100000, "nt51950-ab-desay-cascade-1024k", 0x40000,
-        "fc0a3197028ba1f97968e28989997fd2e24d4fd8b42372344cd5024c5a10e60c",
-        "4239e04831afeb17f3690665baade0e98e74103295b736193bbf01a6596ec9ab")]
+        "807b9324a81e06b75dd4c212bab4758af1b1efb62727a5161e663b0a7f9036f7",
+        "c854aa139b0382109b8b6304d69155bbcadf81b07d286e77960b0c414556d0c9")]
     [InlineData("NT51951", "-desay", "0.2.1", 0, 0x100000, "nt51951-ab-desay-1024k", 0x40000,
-        "c2ceff2b12858c7856829a2756457f2108e36edbcbba425891eaadca401ae043",
-        "56adba9615d976c8029d1f2845a6dd7b88d2547c60c2eb7168e796805e0fcc07")]
+        "2e705becd9d15977c881cc08e77ed60b6cc925335b66c78ccef4ad70831be16f",
+        "705db488b4d8c22b0161f604f72f33cc11e9ac18f851adcf4eb54b3044ae1f87")]
     [InlineData("NT51950", "", "0.8.0", 1, 0x80000, "nt51950-ab-merge-512k", 0x40000,
-        "046c6c36a3c4a7cc8739aa6d2cf9f5deb37586f3e107e75d5ff9e4a02c3ce3e4",
-        "e1def5e48b017ccb578f83f81710c47b2fbfbbc7f7644704bf45233e8c0e7911")]
+        "d7c35e1dfd9984564898f4bc540b4c9e9ac2968a1e1b9051e785cf7c29257998",
+        "cfbbdc4616d0fa405cc0eb50e578bf71c7c4595b91ec8123c3bbccc41c9a3f38")]
     [InlineData("NT51950", "-cascade", "0.4.0", 2, 0x100000, "nt51950-ab-merge-1024k", 0x80000,
-        "0ea9b1bf4de754b9b8a8ad25eb462681e5347ba0a9ce9828142f0319bb5ab020",
-        "38977c70a3804b1f5536537957ee4984310080893975bad42f8dd9fc847ad087")]
+        "98881d9688b20290010b471e47a3eb61bcd057a7e203453aee7b9d734a4c694f",
+        "ffee9f8c1a71d0ae5399d3ce09e7b1e43e4c15e0fac525111b6b514bd245dba4")]
     [InlineData("NT51951", "", "0.7.0", 0, 0x100000, "nt51951-ab-merge-1024k", 0x80000,
-        "abe450e52fb6f2f49822f227ff084c68c39d679e383f38450d9c01d81cd762a5",
-        "12b5fb9250b2dd2b9ca382d562e8c0d95c12e26e9fdb571837732d5b8d249c58")]
+        "1da492456dd3eaf228a48e7069f5ad67ba109b6c68ca35e21de7b7bf5fab0116",
+        "6a13fd2a448d22cc17623eaa327135bdacb18c6f439fcd9c3f67a8ecaa3aae7e")]
     public void CompiledWritesRemainTpOnlyAfterDpInitialization(
         string ic, string suffix, string version, int count, int capacity, string mapId, int bankOffset,
         string normalSha256, string dummySha256)

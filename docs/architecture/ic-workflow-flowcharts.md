@@ -290,7 +290,7 @@ flowchart TD
 
 ## CtrlRAM Replace flowcharts
 
-All CtrlRAM Replace flows require post-replace legacy Combiner 1.13.0 processing before the result can be treated as a finished TDDI firmware image. Command sequences are stored as structured command data, then converted to argv arrays. Production resolves requested IC family, effective Common FW profile interval, and typed Number plan in that order. A trusted V2 profile then scopes map resolution and processor write authority; an absent route fails closed. Firmware metadata is still reported, and FWConfig chip count is cross-checked against the requested plan, but PID, exact golden versions, filename, and SHA never choose a route.
+All CtrlRAM Replace flows require post-replace legacy Combiner 1.14.0 processing before the result can be treated as a finished TDDI firmware image. Command sequences are stored as structured command data, then converted to argv arrays. Production resolves requested IC family, effective Common FW profile interval, and typed Number plan in that order. A trusted V2 profile then scopes map resolution and processor write authority; an absent route fails closed. Firmware metadata is still reported, and FWConfig chip count is cross-checked against the requested plan, but PID, exact golden versions, filename, and SHA never choose a route.
 
 ### R-CTRLRAM-927
 
