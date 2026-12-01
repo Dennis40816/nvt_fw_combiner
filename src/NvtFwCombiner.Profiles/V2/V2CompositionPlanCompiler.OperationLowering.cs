@@ -110,6 +110,7 @@ internal static partial class V2CompositionPlanCompiler
                         issues,
                         useProcessorWriteAuthority);
                     break;
+                case CompositionOperationKind.ExclusiveMerge:
                 default:
                     throw new InvalidOperationException("Validated V2 lowering encountered an unsupported operation shape.");
             }
@@ -191,11 +192,10 @@ internal static partial class V2CompositionPlanCompiler
                 CompositionOperationKind.CopyRange or
                     CompositionOperationKind.RunExternalProcessor =>
                     operation.OverlapPolicy is OverlapPolicy.Reject or OverlapPolicy.ReplaceExisting,
-                CompositionOperationKind.FillRange or
-                    CompositionOperationKind.PatchScalar or
+                CompositionOperationKind.FillRange or CompositionOperationKind.PatchScalar or
                     CompositionOperationKind.TransformScalar =>
                     operation.OverlapPolicy == OverlapPolicy.Reject,
-                CompositionOperationKind.ReplaceRange => false,
+                CompositionOperationKind.ReplaceRange or CompositionOperationKind.ExclusiveMerge => false,
                 _ => throw new InvalidOperationException("Unknown canonical operation kind."),
             }
             : operation.Kind switch
@@ -212,9 +212,8 @@ internal static partial class V2CompositionPlanCompiler
                         profile.Views.Single(view => StringComparer.Ordinal.Equals(
                             view.ViewId,
                             operation.SourceViewId)).SpaceId),
-                CompositionOperationKind.FillRange or
-                    CompositionOperationKind.PatchScalar or
-                    CompositionOperationKind.TransformScalar => false,
+                CompositionOperationKind.FillRange or CompositionOperationKind.PatchScalar or
+                    CompositionOperationKind.TransformScalar or CompositionOperationKind.ExclusiveMerge => false,
                 _ => throw new InvalidOperationException("Unknown canonical operation kind."),
             };
     }

@@ -288,6 +288,7 @@ public sealed partial class CompiledComposition
             operation.FillByte?.ToString(CultureInfo.InvariantCulture) ?? string.Empty);
         AppendField(builder, $"{prefix}.patch-bytes", Convert.ToHexString(operation.PatchBytes.Span).ToLowerInvariant());
         AppendScalarTransform(builder, prefix, operation.ScalarTransform);
+        AppendExclusiveMerge(builder, prefix, operation);
     }
 
     private static void AppendScalarTransform(

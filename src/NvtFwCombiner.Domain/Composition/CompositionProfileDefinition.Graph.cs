@@ -441,6 +441,8 @@ internal sealed partial class CompositionProfileDefinition
                         operation.ProcessorStageId,
                         "Operation references an unknown processor stage.");
                     break;
+                case CompositionOperationKind.ExclusiveMerge:
+                    throw new InvalidOperationException("Exclusive merge is not declared by canonical profile definitions.");
                 default:
                     throw new InvalidOperationException("Unknown canonical operation kind.");
             }
