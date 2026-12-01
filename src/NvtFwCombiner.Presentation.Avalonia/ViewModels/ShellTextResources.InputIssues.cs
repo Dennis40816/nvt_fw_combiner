@@ -83,6 +83,10 @@ internal sealed partial class ShellTextResources
         {
             "warning" => code switch
             {
+                CompositionIssueCodes.ExecutionExclusiveMergeEqualValues => (
+                    SelectLanguage("Source slots overlap with the same value", "來源 slots 在重疊地址寫入相同值"),
+                    SelectLanguage("The overlapping source slots contain the same value. This warning does not block Build. Addresses and source slots are listed in the original diagnostic below.",
+                        "重疊的來源 slots 包含相同值。此警告不會阻擋 Build；地址與來源 slots 列於下方的原始診斷。")),
                 "DP_NONSTANDARD_SIZE_WARNING" => DpSizeWarningText.Get(Language,
                     inspection?.ActualLength ?? actualLength ?? evidence?.ActualLength,
                     inspection?.ExpectedOuterLengths ?? expectedOuterLengths),
