@@ -2,6 +2,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:authoring="clr-namespace:NvtFwCombiner.Application.Authoring;assembly=NvtFwCombiner.Application"
+    xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels">
 
@@ -202,7 +203,7 @@
           <StackPanel Grid.Column="1" Spacing="{DynamicResource NfcSpace4}">
             <TextBlock Classes="fieldLabel" Text="{Binding Text.OutputLengthLabel}" />
             <TextBox
-                Classes="technicalCenteredInput addressInput"
+                Classes="technicalCenteredInput addressInput mergeHexInput"
                 AutomationProperties.Name="{Binding Text.OutputLengthLabel}"
                 Text="{Binding GeneralMergeOutputLength, Mode=TwoWay}"
                 PlaceholderText="{Binding Text.OutputLengthPlaceholder}" />
@@ -210,7 +211,7 @@
           <StackPanel Grid.Column="2" Spacing="{DynamicResource NfcSpace4}">
             <TextBlock Classes="fieldLabel" Text="{Binding Text.OutputFillByteLabel}" />
             <TextBox
-                Classes="technicalCenteredInput addressInput"
+                Classes="technicalCenteredInput addressInput mergeHexInput"
                 AutomationProperties.Name="{Binding Text.OutputFillByteLabel}"
                 Text="{Binding GeneralMergeOutputFillByte, Mode=TwoWay}"
                 PlaceholderText="{Binding Text.OutputFillBytePlaceholder}" />
@@ -238,7 +239,9 @@
             <TextBlock Grid.Column="3" Classes="tableHeader" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding Text.LengthLabel}" />
             <TextBlock Grid.Column="4" Classes="tableHeader" Margin="10,0,0,0" HorizontalAlignment="Left" Text="{Binding Text.SourceBinLabel}" />
           </Grid>
-          <ItemsControl ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding GeneralMergeMappings}">
+          <ItemsControl Classes="mergeMappings" ItemContainerTheme="{StaticResource StretchContentPresenterTheme}"
+              ItemsSource="{Binding GeneralMergeMappings}"
+              behaviors:HexTextInputBehavior.AddressWidthSource="{Binding GeneralMergeOutputLength}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:GeneralMergeMappingViewModel">
                 <views:GeneralMappingRow

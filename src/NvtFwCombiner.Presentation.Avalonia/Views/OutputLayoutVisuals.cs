@@ -100,6 +100,10 @@ internal static class OutputLayoutVisuals
         Control fill = template.Build(segment)!;
         fill.DataContext = segment;
         fill.IsHitTestVisible = false;
+        if (owner.Model?.MappingFillBrushKey(segment) is { } brush)
+        {
+            Resource(fill, Border.BackgroundProperty, brush);
+        }
         return fill;
     }
 

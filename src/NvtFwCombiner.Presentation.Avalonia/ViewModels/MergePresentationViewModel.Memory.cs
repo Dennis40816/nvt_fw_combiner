@@ -37,7 +37,7 @@ internal sealed partial class MergePresentationViewModel
                 SelectedMergeMode == NormalMergeMode ? _appliedStandardMergeRequired : null,
                 Text.GetMergeMemorySummary(SelectedMergeMode, IsStandardMergeSupported,
                     GeneralMergeMappings.Any(static mapping => mapping.HasFile)),
-                IsGeneralMergeModeSelected ? BuildAvailability : null);
+                IsGeneralMergeModeSelected ? BuildAvailability : null, mappings: IsGeneralMergeModeSelected ? GeneralMergeMappings : null);
         }
     }
 }
