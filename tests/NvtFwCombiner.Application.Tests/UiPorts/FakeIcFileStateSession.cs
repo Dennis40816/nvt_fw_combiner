@@ -1,7 +1,7 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
-using System.Reflection;
 using NvtFwCombiner.Application.UiPorts;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Application.Tests.UiPorts;
 
@@ -43,17 +43,7 @@ public sealed class FakeIcFileStateSession : IIcFileStateSession
         if (!ReferenceEquals(next, Current))
         {
             Current = next;
-            foreach (Delegate observer in Changed?.GetInvocationList() ?? [])
-            {
-                try
-                {
-                    _ = observer.DynamicInvoke(this, Current);
-                }
-                catch (TargetInvocationException)
-                {
-                    // DynamicInvoke wraps observer failures. One observer cannot prevent publication.
-                }
-            }
+            TestEventPublisher.Publish(Changed, this, Current);
         }
 
         return ValueTask.FromResult(Current);
