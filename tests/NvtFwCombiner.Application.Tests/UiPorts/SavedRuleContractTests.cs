@@ -64,14 +64,33 @@ public abstract class SavedRuleContractTests
         Assert.Empty(edited.Issues);
     }
 
+    /// <summary>A handle from the previous immutable session cannot edit its successor.</summary>
+    [Fact]
+    public async Task StaleHandleRefusesTheWholeEdit()
+    {
+        ISavedRuleFileService service = Create(UiPortSample.Normal);
+        SavedRuleFileSession original = await OpenAsync(service);
+        SavedRuleStepProjection.Ready rows = Assert.IsType<SavedRuleStepProjection.Ready>(service.ReadSteps(original));
+        SavedRuleFileSession successor = Assert.IsType<SavedRuleFileSession>(service.EditSteps(original, rows).FileResult.Session);
+
+        SavedRuleStepEditResult result = service.EditSteps(successor, rows);
+
+        Assert.Equal(SavedRuleFileStatus.InvalidDocument, result.FileResult.Status);
+        Assert.Null(result.FileResult.Session);
+        Assert.Equal("$.steps[0].handle", result.Issues[0].FieldId);
+        Assert.All(result.Issues, static issue => Assert.Equal("saved-rule.step.stale-handle", issue.Message.Code));
+    }
+
     /// <summary>Legacy files require rebuilding and unknown fields remain located typed diagnostics.</summary>
     [Theory]
     [InlineData("{\"schemaVersion\":2}", SavedRuleFileStatus.RebuildRequired, "LegacyFormatUnsupported")]
-    [InlineData("schema-version: 1\nunexpected: true\n", SavedRuleFileStatus.InvalidDocument, "UnknownField")]
-    public async Task RefusedFormatHasNoEditableSession(string text, SavedRuleFileStatus expected, string code)
+    [InlineData(null, SavedRuleFileStatus.InvalidDocument, "UnknownField")]
+    public async Task RefusedFormatHasNoEditableSession(string? text, SavedRuleFileStatus expected, string code)
     {
-        ISavedRuleFileService service = Create(UiPortSample.Empty);
-        ChangeOnDisk(service, text);
+        ISavedRuleFileService service = Create(UiPortSample.Normal);
+        // Only a complete document reaches the unknown field: the validator reports missing fields first.
+        string changed = text ?? ((await OpenAsync(service)).Document.CanonicalText + "unexpected: true\n");
+        ChangeOnDisk(service, changed);
         SavedRuleFileResult result = await service.OpenAsync("rule.yaml", CancellationToken.None);
 
         Assert.Equal(expected, result.Status);
@@ -113,6 +132,7 @@ public abstract class SavedRuleContractTests
         Assert.Equal(SavedRuleFileStatus.InvalidDocument, result.FileResult.Status);
         Assert.Null(result.FileResult.Session);
         Assert.Equal("saved-rule.step.unsupported-edit", Assert.Single(result.Issues).Message.Code);
+        Assert.Equal(enabled ? "$.steps[0].notes" : "$.steps[0].enabled", Assert.Single(result.Issues).FieldId);
         Assert.Equal(session.Document, (await OpenAsync(service)).Document);
     }
 
