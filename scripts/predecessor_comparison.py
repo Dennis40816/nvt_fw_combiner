@@ -226,16 +226,21 @@ def require_fresh_output(path: Path) -> None:
 def _temporary_environment(directory: Path) -> Iterator[None]:
     """Adapt the existing host without copying its subprocess implementation.
 
-    LocalExecutionHost inherits the process environment; serialize the three
-    temporary overrides through invocation and restore them even on failure.
+    LocalExecutionHost inherits the process environment; serialize temporary
+    overrides and remove the shared NuGet override through invocation. Restore
+    all four variables even on failure; executors require fresh local packages.
     APPDATA, LOCALAPPDATA and USERPROFILE are never changed.
     """
 
     with _ENVIRONMENT_LOCK:
-        previous = {name: os.environ.get(name) for name in ("TEMP", "TMP", "TMPDIR")}
+        previous = {
+            name: os.environ.get(name)
+            for name in ("TEMP", "TMP", "TMPDIR", "NUGET_PACKAGES")
+        }
         try:
-            for name in previous:
+            for name in ("TEMP", "TMP", "TMPDIR"):
                 os.environ[name] = str(directory)
+            os.environ.pop("NUGET_PACKAGES", None)
             yield
         finally:
             for name, value in previous.items():
