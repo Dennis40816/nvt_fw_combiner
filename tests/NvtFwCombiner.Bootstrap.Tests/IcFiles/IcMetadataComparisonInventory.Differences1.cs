@@ -74,13 +74,17 @@ internal static partial class IcMetadataComparisonInventory
         return
         [
             "Error[integrity.header-crc]: MissingFact:integrity.header-crc",
-            "Error[tp-b-svn]: RegionOutsideParent:at.within",
-            "Error[type-ab-tpb-tp-flash-header]: RegionOutsideParent:at.within",
             "Error[version-info]: MissingField:at.within",
             "Structures[tp-a-svn].ArtifactBindingId: tp-a-input != reference-base",
-            "Structures[tp-b-svn]: <present> != <absent>",
+            "Structures[tp-b-svn].ArtifactBindingId: tp-b-input != reference-base",
+            "Structures[tp-b-svn].Locator.AllowedResultRegionId: tpa-code != tpb-code",
+            "Structures[tp-b-svn].Locator.Range.Range.EndExclusive: 28712 != 290856",
+            "Structures[tp-b-svn].Locator.Range.Range.Start: 28708 != 290852",
             "Structures[type-ab-tpa-tp-flash-header].ArtifactBindingId: tp-a-input != reference-base",
-            "Structures[type-ab-tpb-tp-flash-header]: <present> != <absent>",
+            "Structures[type-ab-tpb-tp-flash-header].ArtifactBindingId: tp-b-input != reference-base",
+            "Structures[type-ab-tpb-tp-flash-header].Locator.AllowedResultRegionId: tpa-code != tpb-code",
+            "Structures[type-ab-tpb-tp-flash-header].Locator.Range.Range.EndExclusive: 29184 != 291328",
+            "Structures[type-ab-tpb-tp-flash-header].Locator.Range.Range.Start: 28928 != 291072",
         ];
     }
 }

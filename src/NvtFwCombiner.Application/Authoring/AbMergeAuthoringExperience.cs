@@ -79,6 +79,11 @@ internal sealed partial class AbMergeAuthoringExperience :
         ActiveSessionSnapshot? retainedSession = null,
         AbMergeDpMode dpMode = AbMergeDpMode.Normal)
     {
+        if (retainedSession?.ExactCapability?.CompiledComposition.V2Details.Provenance.IcIdentity is not null)
+        {
+            throw new CompilationContextRefusalException("compilation.context.family-required",
+                "AB format authoring requires the canonical family declarations.", nameof(retainedSession));
+        }
         TopologySelection? topology = _compiler.ResolveAbMergeTopologySelection(icId, topologyToken);
         (ResolvedCapabilityRoute route, CanonicalAbAuthoringDefinition definition) = GetAbDeclarations(icId, topology);
         if (definition.Family.AbFormatPolicy is not null)
@@ -87,7 +92,8 @@ internal sealed partial class AbMergeAuthoringExperience :
             return retained is not null && retained.Identity.IcId == route.Identity.IcId &&
                 retained.Identity.WorkflowId == ExperienceIds.AbMerge &&
                 _catalog.ResolveCurrentCompilation(retained.CompiledComposition, retained) is not null &&
-                retained.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.Applicability.TopologyRequirement.Matches(topology) &&
+                retained.CompiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext { TopologyRequirement: { } requirement } &&
+                requirement.Matches(topology) &&
                 retained.CompiledComposition.V2Details.InputContract.Slots.Any(slot =>
                     definition.SelectionGroupMemberSlotIds.Contains(slot.SlotId, StringComparer.Ordinal)) == (dpMode == AbMergeDpMode.Normal)
                 ? new CompiledAuthoringWorkflowService(new AbMergeAuthoringResolver(topology, _compiler, dpMode, retained))

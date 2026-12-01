@@ -36,7 +36,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
                 : throw new KeyNotFoundException(
                     $"Image map '{mapId}' does not select metadata structure '{metadataStructureId}'.");
 
-        return ResolveMetadataStructureCore(map, structure, inputs.Artifacts, inputs.RequestedTopology);
+        return ResolveMetadataStructureCore(map, structure, inputs);
     }
 
     /// <summary>Reads an exact declared view from one captured full image without resolving an execution map.</summary>
@@ -66,15 +66,20 @@ public sealed partial class FirmwareFamilyResolutionDefinition
         return ResolveMetadataStructureCore(view.ImageMap, binding.Structure, artifacts, requestedTopology: null);
     }
 
-    private FirmwareMetadataStructureResolution ResolveMetadataStructureCore(
+    private static FirmwareMetadataStructureResolution ResolveMetadataStructureCore(
         FirmwareImageMap map,
         FirmwareMetadataStructure structure,
         FirmwareMapResolutionInputs inputs)
     {
-        return ResolveMetadataStructureCore(map, structure, inputs.Artifacts, inputs.RequestedTopology);
+        FirmwareMetadataStructureResolution result = ResolveMetadataStructureCore(
+            map, structure, inputs.Artifacts, inputs.RequestedTopology);
+        return result.Resolved is not { } resolved ? result : FirmwareMetadataStructureResolution.Success(
+            MetadataResolutionConstructionToken, new FirmwareResolvedMetadataStructure(MetadataResolutionConstructionToken,
+                map.MapId, resolved.ArtifactIdentity, structure, inputs.RequestedTopology,
+                resolved.LocatorOutcome, resolved.DecodedStructure, inputs));
     }
 
-    private FirmwareMetadataStructureResolution ResolveMetadataStructureCore(
+    private static FirmwareMetadataStructureResolution ResolveMetadataStructureCore(
         FirmwareImageMap map,
         FirmwareMetadataStructure structure,
         IReadOnlyList<FirmwareArtifactPayload> artifacts,
@@ -140,7 +145,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
                 decoded));
     }
 
-    private FirmwareMetadataStructureResolution ResolveMetadataSelectedStructure(
+    private static FirmwareMetadataStructureResolution ResolveMetadataSelectedStructure(
         FirmwareImageMap map,
         FirmwareMetadataStructure structure,
         FirmwareMetadataFieldSelectedLocator locator,
@@ -148,14 +153,11 @@ public sealed partial class FirmwareFamilyResolutionDefinition
         IReadOnlyList<FirmwareArtifactPayload> artifacts,
         TopologySelection? requestedTopology)
     {
-        if (!TryResolveStructure(
-            map.MapId,
-            locator.PrerequisiteStructureId,
-            out FirmwareMetadataStructure? prerequisiteStructure))
-        {
-            throw new InvalidOperationException(
+        FirmwareMetadataStructure prerequisiteStructure = map.MetadataSetBindings
+            .SelectMany(static binding => binding.Value.Structures)
+            .FirstOrDefault(candidate => candidate.StructureId == locator.PrerequisiteStructureId)
+            ?? throw new InvalidOperationException(
                 $"Validated metadata prerequisite '{locator.PrerequisiteStructureId}' is unavailable.");
-        }
 
         var prerequisite = new FirmwareMetadataPrerequisite(
             prerequisiteStructure.ArtifactBindingId,

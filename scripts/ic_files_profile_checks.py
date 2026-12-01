@@ -76,6 +76,37 @@ def reference_range(reference, regions, context):
     return reference["space"], start, end
 
 
+def builtin_region_set(region_set):
+    """Project FirmwareRegionSet / FirmwareRegionInstance.ExpandRegions declarations.
+
+    Geometry belongs to those Domain owners: explicit resolved IDs, template
+    relative ranges plus the declared instance base; never derive bank names.
+    """
+    regions = {r['regionId']: {**r['range'], 'space': region_set['addressSpaceId']}
+               for r in region_set['regions']}
+    templates = {t['templateId']: t for t in region_set.get('regionTemplates', [])}
+    for instance in region_set.get('regionInstances', []):
+        require(instance['templateId'] in templates, 'Bank template missing')
+        template = templates[instance['templateId']]
+        bindings = {b['templateRegionId']: b['resolvedRegionId'] for b in instance['resolvedRegionIds']}
+        require(len(bindings) == len(instance['resolvedRegionIds'])
+                and set(bindings) == {r['regionId'] for r in template['regions']}
+                and len(set(bindings.values())) == len(bindings), 'Bank template bindings incomplete or duplicated')
+        base = instance['baseOffset']
+        require(0 <= base <= (2**63 - 1) - template['capacityBytes'], 'Bank instance range overflow')
+        for relative in template['regions']:
+            name = bindings[relative['regionId']]
+            bounds = relative['range']
+            require(0 <= bounds['start'] < bounds['start'] + bounds['length'] <= template['capacityBytes'],
+                    'Bank template range outside capacity')
+            require(name not in regions, 'Duplicate expanded bank region ' + name)
+            regions[name] = {'space': region_set['addressSpaceId'],
+                             'start': base + bounds['start'], 'length': bounds['length'],
+                             'instance': instance['instanceId'], 'template-region': relative['regionId'],
+                             'relative-start': bounds['start']}
+    return regions
+
+
 def builtin_view_range(view, regions):
     selector = view["selector"]
     kind = selector["kind"]
@@ -86,9 +117,37 @@ def builtin_view_range(view, regions):
         bounds = regions[selector["regionId"]]
         start = bounds["start"] + selector.get("offset", 0)
         length = selector.get("length", bounds["length"])
+        require(0 <= selector.get("offset", 0) and start + length <= bounds["start"] + bounds["length"],
+                "Built-in view escapes map region")
+    elif kind == "region-template-range":
+        matches = [r for r in regions.values() if r.get('instance') == selector['regionInstanceId']
+                   and r.get('template-region') == selector['templateRegionId']]
+        require(len(matches) == 1, "Unresolved bank template view")
+        start, length = matches[0]['relative-start'], matches[0]['length']
     else:
         raise ValueError("Unsupported processor view selector: " + kind)
+    require(0 <= start < start + length <= 2**63 - 1, "Invalid built-in view range")
     return view["spaceId"], start, start + length
+
+
+def check_ab_layout(layout, context):
+    """Resolve the schema-required TP references without copying any IC geometry."""
+    banks = layout["banks"]
+    if not banks and not layout.get("bank-processing"):
+        return
+    require(len(banks) == 2, "Missing A/B TP code declarations: " + context)
+    regions = {region["id"]: region for region in layout["regions"]}
+    for bank in banks:
+        identity = bank.get("tp-code-region")
+        require(identity is not None, "Missing tp-code-region: " + context + ":" + bank["id"])
+        require(identity in regions, "Dangling TP code region: " + context + ":" + identity)
+        require(bank["id"] in regions, "Dangling bank region: " + context + ":" + bank["id"])
+        tp, container = regions[identity], regions[bank["id"]]
+        require(tp.get("origin", "map") == "map" and tp.get("owner") == "tp"
+                and tp.get("kind") == "code" and tp["space"] == container["space"]
+                and int(container["start"], 16) <= int(tp["start"], 16)
+                < int(tp["end"], 16) <= int(container["end"], 16),
+                "Invalid TP code region: " + context + ":" + identity)
 
 
 def bank_starts(layout, context):
@@ -103,6 +162,8 @@ def bank_starts(layout, context):
 def check_bank_instances(layout, plan, context):
     """Resolve each relocation addend against the layout's bank instances."""
     starts = bank_starts(layout, context)
+    require(plan["kind"] != "ab-merge" or bool(starts),
+            "Missing A/B TP code declarations: " + context)
     require(
         plan["kind"] != "ab-merge" or plan.get("require-addend-source") is True,
         "AB Merge plan must require an addend source: " + context,

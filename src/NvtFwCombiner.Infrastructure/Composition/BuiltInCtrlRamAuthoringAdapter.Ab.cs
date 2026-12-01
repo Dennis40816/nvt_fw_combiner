@@ -34,7 +34,8 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             BankReferenceReplaceDefinition definition = definitionRoute.Definition;
             BankReferenceDefinitionSource source = definition.Layout;
             V2CompiledCompositionDetails details = layout.V2Details;
-            if (details.ProfileId != source.ProfileId || details.ProfileVersion != source.ProfileVersion ||
+            if (details.Provenance.IcIdentity is not null ||
+                details.ProfileId != source.ProfileId || details.ProfileVersion != source.ProfileVersion ||
                 details.Provenance.Bundle.ContentHash != source.Bundle.ContentHash ||
                 details.Provenance.ProfileEntry.ContentHash != source.Entry.ContentHash ||
                 details.Provenance.Context.FamilyContentHash != source.FamilyHash ||
