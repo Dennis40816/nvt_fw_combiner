@@ -120,7 +120,7 @@ internal sealed record CanonicalGeneralParametersObservation(
     FirmwareConfigGeneralParametersFacts Facts, CanonicalEventBufferFieldObservation? EventBuffer);
 
 /// <summary>Projects canonical FirmwareConfig facts without selecting IC, IC Count, family, or route.</summary>
-public static class FirmwareConfigGeneralParametersProjector
+public static partial class FirmwareConfigGeneralParametersProjector
 {
     private const string MarkerCountMismatchCode = "firmware-config.marker-count-mismatch";
 
@@ -128,49 +128,15 @@ public static class FirmwareConfigGeneralParametersProjector
     public static FirmwareConfigGeneralParametersFacts? ReadGeneralParameters(
         ResolvedMetadataPlan plan, ReadOnlyMemory<byte> image, long expectedStructureStart)
     {
-        return ReadObservation(plan, image, expectedStructureStart)?.Facts;
+        return ReadFacts(plan, image, expectedStructureStart, out _, out _);
     }
 
     internal static CanonicalGeneralParametersObservation? ReadObservation(
         ResolvedMetadataPlan plan, ReadOnlyMemory<byte> image, long expectedStructureStart)
     {
-        ArgumentNullException.ThrowIfNull(plan);
-        MetadataPlanEntry[] entries =
-        [
-            .. plan.Entries.Select(static item => item.Definition)
-                .Where(entry => StringComparer.Ordinal.Equals(entry.StructureDefinition.Definition.DefinitionId,
-                    FirmwareConfigGeneralParametersContract.StructureId))
-                .Take(2),
-        ];
-        if (entries.Length != 1)
-        {
-            return null;
-        }
-
-        MetadataPlanEntry entry = entries[0];
-        FirmwareResolvedMetadataStructure? resolved;
-        if (plan.Definition.FullImageContext is { } fullImage)
-        {
-            if (image.Length != fullImage.View.ImageMap.CapacityBytes) { return null; }
-            MetadataInspectionSnapshot snapshot = FirmwareMetadataInspector.InspectFullImage(plan,
-                new FirmwareArtifactPayload(entry.SpaceId, image.Span));
-            resolved = FindSingle(snapshot, entry.BindingId)?.Resolution?.Resolved;
-        }
-        else
-        {
-            if (image.Length > entry.ResolvedMap.CapacityBytes ||
-                !StringComparer.Ordinal.Equals(entry.SpaceId, entry.StructureDefinition.ArtifactBindingId))
-            {
-                return null;
-            }
-            var inputs = new FirmwareMapResolutionInputs(entry.MemberId, entry.ResolvedMap.ModeId,
-                entry.ResolvedMap.CapacityBytes, requestedTopology: null,
-                [new FirmwareArtifactPayload(entry.SpaceId, image.Span)]);
-            resolved = entry.FamilyDefinition.ResolveMetadataStructure(
-                entry.ImageMap.MapId, entry.StructureDefinition.StructureId, inputs).Resolved;
-        }
-        if (resolved is null || resolved.LocatorOutcome.ResolvedRange.Range.Start != expectedStructureStart ||
-            !TryProjectDecoded(resolved.DecodedStructure, entry.StructureDefinition, out FirmwareConfigGeneralParametersFacts facts))
+        FirmwareConfigGeneralParametersFacts? facts = ReadFacts(plan, image, expectedStructureStart,
+            out MetadataPlanEntry? entry, out FirmwareResolvedMetadataStructure? resolved);
+        if (facts is null || entry is null || resolved is null)
         {
             return null;
         }
@@ -183,6 +149,11 @@ public static class FirmwareConfigGeneralParametersProjector
             return new(facts with { EventBufferFormatVersion = null }, null);
         }
 
+        if (entry.IcContext is not null)
+        {
+            throw new NvtFwCombiner.Domain.Composition.CompilationContextRefusalException(
+                "compilation.context.family-required", "Event-buffer observations require canonical family provenance.", nameof(plan));
+        }
         FirmwareAddressedRange structureRange = resolved.LocatorOutcome.ResolvedRange;
         return new(facts, new CanonicalEventBufferFieldObservation(raw, entry.FamilyDefinition.FamilyContentHash,
             entry.StructureDefinition.StructureId, entry.StructureDefinition.Definition.DefinitionId,

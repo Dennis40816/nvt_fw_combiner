@@ -33,9 +33,7 @@ public sealed partial class CompiledComposition
             AppendV2ProfileIdentity(builder, composition);
             AppendV2ProfileAdmission(builder, composition, provenance);
         }
-        AppendField(builder, "logical.family.id", context.FamilyId);
-        AppendField(builder, "logical.family.version", context.FamilyVersion);
-        AppendField(builder, "logical.family.content-hash", context.FamilyContentHash);
+        AppendLogicalSourceIdentity(builder, context);
         AppendField(builder, "logical.member", context.MemberId);
         AppendField(builder, "logical.mode", context.ModeId);
         return CompleteV2Fingerprint(

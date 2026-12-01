@@ -1,0 +1,480 @@
+{
+  "schema-version": 1,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema-version": {
+      "type": "integer",
+      "const": 1
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "route-id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ic": {
+            "type": "string",
+            "minLength": 1
+          },
+          "workflow": {
+            "enum": [
+              "standard-merge",
+              "ab-merge",
+              "general-merge",
+              "general-replace",
+              "ctrlram-replace"
+            ]
+          },
+          "ic-count-variant": {
+            "type": "string",
+            "minLength": 1
+          },
+          "map-variant": {
+            "type": "string",
+            "minLength": 1
+          },
+          "request-facts": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "ctrlram-source",
+                "dp-ab-input",
+                "dp-input",
+                "fields.common-fw-version",
+                "fields.nt51950-partial-family-ab-event-buffer",
+                "ic-count",
+                "ldc-input",
+                "reference-base",
+                "reference-base.length",
+                "setting.banks",
+                "setting.requested-output-length",
+                "tp-a-input",
+                "tp-b-input",
+                "tp-input"
+              ]
+            },
+            "minItems": 0,
+            "uniqueItems": true
+          },
+          "discriminator-facts": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "ctrlram-source",
+                "dp-ab-input",
+                "dp-input",
+                "fields.common-fw-version",
+                "fields.nt51950-partial-family-ab-event-buffer",
+                "ic-count",
+                "ldc-input",
+                "reference-base",
+                "reference-base.length",
+                "setting.banks",
+                "setting.requested-output-length",
+                "tp-a-input",
+                "tp-b-input",
+                "tp-input"
+              ]
+            },
+            "minItems": 0,
+            "uniqueItems": true
+          },
+          "profiles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "profile-id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "profile-version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "promotion": {
+                  "type": "object",
+                  "properties": {
+                    "stage": {
+                      "enum": [
+                        "known",
+                        "map-resolvable",
+                        "inspectable",
+                        "authorable",
+                        "compilable",
+                        "executable-candidate",
+                        "supported"
+                      ]
+                    },
+                    "blockers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "blocker-id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "kind": {
+                            "enum": [
+                              "map",
+                              "metadata",
+                              "operation",
+                              "processor",
+                              "integrity",
+                              "golden",
+                              "human-review",
+                              "ui",
+                              "release"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "evidence-refs": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "minItems": 0,
+                            "uniqueItems": true
+                          }
+                        },
+                        "required": [
+                          "blocker-id",
+                          "kind",
+                          "reason",
+                          "evidence-refs"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 0
+                    }
+                  },
+                  "required": [
+                    "stage",
+                    "blockers"
+                  ],
+                  "additionalProperties": false
+                },
+                "evidence-refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 0,
+                  "uniqueItems": true
+                },
+                "source-envelope-scope": {
+                  "enum": [
+                    "none",
+                    "profile"
+                  ],
+                  "description": "Explicit profile-wide sourceEnvelopeBinding scope, independent of selected layout."
+                },
+                "ab": {
+                  "type": "object",
+                  "properties": {
+                    "fully-symmetric": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "metadata-plan": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "binding-id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "map-source": {
+                        "type": "object",
+                        "properties": {
+                          "family": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "version": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "content-hash": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$"
+                          },
+                          "map": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [],
+                        "additionalProperties": false
+                      },
+                      "target-references": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "target-kind": {
+                              "enum": [
+                                "field",
+                                "span",
+                                "series",
+                                "group"
+                              ]
+                            },
+                            "target-id": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "target-kind",
+                            "target-id"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 1,
+                        "uniqueItems": true
+                      },
+                      "evidence-refs": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "minItems": 0,
+                        "uniqueItems": true
+                      },
+                      "space-id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "structure-id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "purposes": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "map-resolution",
+                            "validation",
+                            "output-naming",
+                            "display",
+                            "version",
+                            "inspection",
+                            "formatting",
+                            "copy",
+                            "relocation",
+                            "integrity",
+                            "processor",
+                            "memory-projection",
+                            "report-classification"
+                          ]
+                        },
+                        "minItems": 1,
+                        "uniqueItems": true
+                      }
+                    },
+                    "required": [
+                      "binding-id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 0
+                }
+              },
+              "required": [
+                "profile-id",
+                "profile-version",
+                "promotion",
+                "evidence-refs"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          },
+          "selections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "binding": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "layout": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "rule": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "plan": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "facts": {
+                  "type": "object",
+                  "properties": {
+                    "reference-base": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "ctrlram-source": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "ic-count": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "reference-base.length": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "fields.common-fw-version": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "setting.requested-output-length": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "tp-input": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "dp-input": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "dp-ab-input": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "tp-a-input": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "tp-b-input": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "ldc-input": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "setting.banks": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fields.nt51950-partial-family-ab-event-buffer": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "ic-count"
+                  ],
+                  "additionalProperties": false
+                },
+                "v2-plan-fingerprint": {
+                  "type": "string",
+                  "pattern": "^([0-9a-f]{64})?$",
+                  "description": "Current V2 FingerprintRulePlan value. Empty means ungenerated and cannot admit a compilation."
+                }
+              },
+              "required": [
+                "file",
+                "binding",
+                "layout",
+                "rule",
+                "plan",
+                "facts",
+                "v2-plan-fingerprint"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "route-id",
+          "ic",
+          "workflow",
+          "ic-count-variant",
+          "map-variant",
+          "request-facts",
+          "discriminator-facts",
+          "profiles",
+          "selections"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "workflow": {
+                  "const": "general-merge"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "request-facts": {
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "const": "setting.requested-output-length"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "not": {
+                "properties": {
+                  "workflow": {
+                    "const": "general-merge"
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "request-facts": {
+                  "maxItems": 0
+                }
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "schema-version",
+    "routes"
+  ],
+  "additionalProperties": false
+}

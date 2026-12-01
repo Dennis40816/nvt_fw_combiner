@@ -163,7 +163,7 @@ public sealed class CompiledReferenceBank
 }
 
 /// <summary>Candidate CtrlRAM composition over an immutable AB layout; the source map keeps its original mode.</summary>
-public sealed class RuntimeReferenceBankReplaceV2CompilationContext : MapBoundV2CompilationContext
+public sealed partial class RuntimeReferenceBankReplaceV2CompilationContext : MapBoundV2CompilationContext, IReferenceBankCompilationContext
 {
     internal RuntimeReferenceBankReplaceV2CompilationContext(CompiledComposition layout, FirmwareArtifactIdentity reference,
         BankReferenceReplaceDefinition definition, CompositionPlan checkedPlan, IEnumerable<CompiledReferenceBank> banks)

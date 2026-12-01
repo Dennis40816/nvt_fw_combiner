@@ -78,16 +78,16 @@ internal static class CompositionOutputConfirmationProjector
             });
         }
         return new(capability.Identity.IcId, session.WorkflowId,
-            compiled.V2Details.Provenance.Context is MapBoundV2CompilationContext map ? map.ResolvedMap.TopologySelection : null,
+            compiled.V2Details.Provenance.Context is IPhysicalCompilationContext map ? map.TopologySelection : null,
             compiled.Plan.AddressSpaces.Single(space => space.AddressSpaceId == compiled.Plan.OutputSpaceId).Length,
             format is null ? null : new(format.FormatId, format.DisplayName,
                 format.ConfigurationGeneration, format.ConfigurationSourceSha256),
             Array.AsReadOnly(inputs.ToArray()), generated)
         {
-            FlashMap = compiled.V2Details.Provenance.Context is MapBoundV2CompilationContext physical
-                ? new(physical.ResolvedMap.ImageMap.MapId, physical.ResolvedMap.DisplayName) : null,
-            TopologyRequirement = compiled.V2Details.Provenance.Context is MapBoundV2CompilationContext context
-                ? context.ResolvedMap.ImageMap.Applicability.TopologyRequirement : null,
+            FlashMap = compiled.V2Details.Provenance.Context is IPhysicalCompilationContext physical
+                ? new(physical.MapId, physical.DisplayName) : null,
+            TopologyRequirement = compiled.V2Details.Provenance.Context is IPhysicalCompilationContext context
+                ? context.TopologyRequirement : null,
             IcNumber = capability.CtrlRamExecutionPlan?.IcNumberSelection ??
                 capability.GeneralExecutionPlan?.IcNumberSelection,
         };
