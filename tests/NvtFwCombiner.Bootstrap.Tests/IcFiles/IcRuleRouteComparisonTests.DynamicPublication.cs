@@ -1,0 +1,131 @@
+// Copyright (c) 2026. All rights reserved.
+
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.MemoryLayout;
+using NvtFwCombiner.Infrastructure.Composition;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>Compares every dynamic publication independently of executable-plan comparison.</summary>
+public sealed partial class IcRuleRouteComparisonTests
+{
+    /// <summary>Enumerates all 73 canonical dynamic routes, including each AB form.</summary>
+    public static TheoryData<string> CanonicalDynamicPublicationRoutes()
+    {
+        TheoryData<string> cases = [];
+        foreach (IcRuleInventoryRoute route in IcRuleRouteComparisonFixture.LoadRoutes().Where(static route =>
+            route.Workflow.StartsWith("ctrlram-replace", StringComparison.Ordinal) || route.Workflow is "general-merge" or "general-replace"))
+        {
+            cases.Add(route.RouteId);
+        }
+        return cases;
+    }
+
+    /// <summary>A missing declaration or any non-identity difference remains an explicit route-and-field failure.</summary>
+    [Theory]
+    [MemberData(nameof(CanonicalDynamicPublicationRoutes))]
+    public void EveryDynamicRouteMatchesCompleteV2Publication(string routeId)
+    {
+        CapabilityRouteIdentity identity = products.Policy.Routes.First(route => route.Identity.RouteId == routeId).Identity;
+        CanonicalDynamicRoute expected = products.LoadDynamicPublication(identity);
+        BuiltInFirmwareSourceResult<CanonicalDynamicRoute> result = products.DynamicSource.ReadDynamicRoute(identity);
+        Assert.True(result is BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Available,
+            routeId + " | Publication.Refusal=" + (result as BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused)?.Refusal.Fact);
+        CanonicalDynamicRoute actual = result.Require();
+        List<PlanDifference> differences = [];
+
+        AddPublicationField("CapabilityFingerprint", expected.CapabilityFingerprint, actual.CapabilityFingerprint, differences);
+        AddPublicationField("CompilationContract.ProfileId", expected.CompilationContract.ProfileId, actual.CompilationContract.ProfileId, differences);
+        AddPublicationField("CompilationContract.ProfileVersion", expected.CompilationContract.ProfileVersion, actual.CompilationContract.ProfileVersion, differences);
+        AddPublicationField("CompilationContract.TrustedDefinitionSha256", expected.CompilationContract.TrustedDefinitionSha256,
+            actual.CompilationContract.TrustedDefinitionSha256, differences);
+        AddPublicationField("CompilationContract.AllowedMapVariantIds", expected.CompilationContract.AllowedMapVariantIds,
+            actual.CompilationContract.AllowedMapVariantIds, differences);
+        AddPublicationField("CompilationContract.CompilerSemanticId", expected.CompilationContract.CompilerSemanticId,
+            actual.CompilationContract.CompilerSemanticId, differences);
+        AddPublicationField("CompilationContract.AllowsLogicalOutput", expected.CompilationContract.AllowsLogicalOutput,
+            actual.CompilationContract.AllowsLogicalOutput, differences);
+        string? familyBinding = expected.CompilationContract.SemanticBindingIds
+            .FirstOrDefault(static binding => binding.StartsWith("family:", StringComparison.Ordinal));
+        AddPublicationField("CompilationContract.DeclaredLogicalFamilyId", familyBinding is null ? null : familyBinding[7..],
+            actual.CompilationContract.DeclaredLogicalFamilyId, differences);
+        AddPublicationField("SemanticBindingIds", NormalizePublicationBindings(expected.CompilationContract.SemanticBindingIds),
+            NormalizePublicationBindings(actual.CompilationContract.SemanticBindingIds), differences);
+        AddPublicationField("NumberChoice", expected.NumberChoice, actual.NumberChoice, differences);
+        AddPublicationField("AbMergeTopologyChoice", expected.AbMergeTopologyChoice, actual.AbMergeTopologyChoice, differences);
+        ComparePublicationMemory(expected.MemoryLayoutContext, actual.MemoryLayoutContext, differences);
+
+        Assert.True(differences.Count == 0, routeId + " | " + string.Join("; ", differences.Select(static difference =>
+            difference.Path + ": expected=" + difference.Expected + ", actual=" + difference.Actual)));
+        Assert.True(CapabilityRouteIdentity.IsSha256(actual.CompilationContract.TrustedDefinitionSha256));
+        AssertPublicationSourceIdentity(identity, actual);
+        output.WriteLine("Allowed source identities: " + string.Join(", ", DynamicIdentityDifferences));
+    }
+
+    /// <summary>Repeated projections retain one source-owned map instance required by metadata admission.</summary>
+    [Fact]
+    public void DynamicMetadataRetainsOneSourceSnapshot()
+    {
+        NvtFwCombiner.Domain.Firmware.FirmwareImageMap first = products.DynamicSource.CreateFullImageMetadataPlans().Require()
+            .SelectMany(static plan => plan.Entries).First().ImageMap;
+        NvtFwCombiner.Domain.Firmware.FirmwareImageMap second = products.DynamicSource.CreateFullImageMetadataPlans().Require()
+            .SelectMany(static plan => plan.Entries).First().ImageMap;
+
+        Assert.Same(first, second);
+    }
+
+    private void AssertPublicationSourceIdentity(CapabilityRouteIdentity identity, CanonicalDynamicRoute publication)
+    {
+        if (publication.CompilationContract.CompilerSemanticId == CapabilityDefinitionFingerprint.RuntimeBankReplaceCompilerSemanticId)
+        {
+            Assert.Contains("bank-definition:" + publication.CompilationContract.TrustedDefinitionSha256,
+                publication.CompilationContract.SemanticBindingIds);
+        }
+        else
+        {
+            Assert.Equal(products.LoadIcUnitHash(identity.IcId), publication.CompilationContract.TrustedDefinitionSha256);
+        }
+        if (publication.MemoryLayoutContext is { } memory)
+        {
+            Assert.Equal(products.LoadIcUnitHash(memory.IcId), memory.TrustedDefinitionSha256);
+        }
+    }
+
+    private static void AddPublicationField(string path, object? expected, object? actual, List<PlanDifference> differences)
+    {
+        string field = "Publication." + path;
+        if (!DynamicIdentityDifferences.Contains(field, StringComparer.Ordinal) &&
+            IcContractStructuralComparer.FirstDifference(expected, actual, field) is { } difference)
+        {
+            differences.Add(difference);
+        }
+    }
+
+    private static string[] NormalizePublicationBindings(IReadOnlyList<string> bindings)
+    {
+        return [.. bindings.Select(binding =>
+        {
+            int separator = binding.IndexOf(':');
+            string kind = separator < 0 ? binding : binding[..separator];
+            return DynamicIdentityDifferences.Contains("Publication.SemanticBindingIds." + kind, StringComparer.Ordinal)
+                ? kind + ":<source-identity>" : binding;
+        }).Order(StringComparer.Ordinal)];
+    }
+
+    private static void ComparePublicationMemory(MemoryLayoutContextMap? expected, MemoryLayoutContextMap? actual,
+        List<PlanDifference> differences)
+    {
+        if (expected is null || actual is null)
+        {
+            AddPublicationField("MemoryLayoutContext", expected, actual, differences);
+            return;
+        }
+        AddPublicationField("MemoryLayoutContext.IcId", expected.IcId, actual.IcId, differences);
+        AddPublicationField("MemoryLayoutContext.ProfileId", expected.ProfileId, actual.ProfileId, differences);
+        AddPublicationField("MemoryLayoutContext.ProfileVersion", expected.ProfileVersion, actual.ProfileVersion, differences);
+        AddPublicationField("MemoryLayoutContext.TrustedDefinitionSha256", expected.TrustedDefinitionSha256, actual.TrustedDefinitionSha256, differences);
+        AddPublicationField("MemoryLayoutContext.Map", expected.Map, actual.Map, differences);
+        AddPublicationField("MemoryLayoutContext.SemanticBindingIds", NormalizePublicationBindings(expected.SemanticBindingIds),
+            NormalizePublicationBindings(actual.SemanticBindingIds), differences);
+    }
+}

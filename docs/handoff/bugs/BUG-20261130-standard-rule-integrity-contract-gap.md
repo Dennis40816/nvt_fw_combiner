@@ -1,6 +1,6 @@
 # BUG-20261130-standard-rule-integrity-contract-gap: Standard and CtrlRAM Replace execution lack an integrity contract
 
-Status: open
+Status: fixing (local declarations; host verification and R3 approval pending)
 Severity: P1 (blocks Standard and CtrlRAM Replace execution parity and production switch)
 Found: 2026-11-30, Codex primary session, during the nfc-g2-run owner search at feature/1.3.0/g2-run@196a2abd672ed96ff9684cd8a5723d3ca0c501f7
 Where: profiles/ic-files/parts/nt51926.facts.yaml:119 and the corresponding header declarations and layout integrity references in the other IC files
@@ -56,3 +56,27 @@ in `RuleRunApplicationStages.UnknownIntegrityBlocker`.
 Tests: `RuleRunRejectsAdmissionForDifferentPlan` (one byte less, and the same length one
 byte later), `RuleRunSavedRuleKeepsUnknownIntegrityBlockerWithHostPlan` and
 `RuleRunStandardMergeRetainsUnknownIntegrityBlocker`.
+
+## 2026-11-30 nfc-swig local declaration checkpoint
+
+The local patch adds `kind: preserve` only on an exact rule/layout/plan binding,
+with named immutable sources, processor stage IDs and the unchanged header
+locations. It computes no CRC and asserts no observed or verified CRC value.
+The raw layout stays unknown, so saved rules cannot inherit the built-in proof.
+`IcCatalogPolicyProjection` still rejects supported unknown-integrity routes.
+
+The checker compares V2 copy/clone operations, `regionAccessRules`, stage
+`integrityDisposition: recalculate-and-write`, execution and exact write ranges.
+56 selection bindings cover 54 of the 94 published routes. 40 routes remain
+unknown; 19 of those have a supported policy (previously 63). See
+[`report-nfc-swig.md`](../../../report-nfc-swig.md) for every remaining route and
+its missing proof. No regions, ranges, access/support facts, built-in profiles,
+firmware bytes or expected bytes change.
+
+The transitional `UnknownIntegrityBlocker` exception remains necessary and is
+unchanged. The local test process has no user-level `NFC_TEST_AREA_ROOT`, so
+Python tests/checkers and receipt verification await host setup. The formatter
+ran successfully. C# compilation/tests are explicitly host-owned for this lane.
+This checkpoint is not a fixed bug, a Golden pass or switch approval. Host
+review, combined-lane tests, accepted firmware evidence and firmware-owner R3
+approval remain outstanding.
