@@ -480,7 +480,7 @@ public sealed partial class CompositionRunService
             resolvedCapability: request.ResolvedCapability,
             deliveryArtifacts: deliveredArtifacts,
             isDeliveryComplete: isDeliveryComplete,
-            deliveryFailureMessage: deliveryFailureMessage);
+            deliveryFailureMessage: deliveryFailureMessage, issueSnapshotIdentity: request.IssueSnapshotIdentity);
     }
 
     private static CompositionOutputBundleDeliverySummary? ValidateCommitReceipt(

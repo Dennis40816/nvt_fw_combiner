@@ -1576,7 +1576,24 @@ to each `0.10.x` version.
   path's current length and SHA-256 with its accepted stamp and refuse any
   difference. Execution uses accepted bytes; current path content never enters
   execution. Preview does not check paths. There is no repeat metadata decode
-  or Build-confirmation lease reread. General retains ADR 0044.
+  or Build-confirmation lease reread. General Replace keeps its present behavior.
+  **Dated clarification (2026-11-30, owner decision 16:27):** General Merge
+  Build performs the same identity-only check at Build start, once per distinct
+  selected path. A changed length or SHA-256 produces one nonblocking
+  `authoring.general.selected-file-changed` warning per selected row, with row
+  id, plain file name, accepted SHA prefix and current SHA prefix (12 lowercase
+  hexadecimal characters). Missing, unreadable or unstable paths instead produce
+  `authoring.general.selected-file-unavailable`, with no fabricated current SHA.
+  All affected rows are reported together. Cancellation remains cancellation.
+  General Merge always executes the accepted bytes, so these warnings never
+  replace input bytes or block the run. Preview and preparation perform no
+  additional path-identity check; explicit selection/Reload still captures the
+  selected content. Each Build checks afresh: restored accepted content or a
+  new selection of the same path removes the warning. The typed issue snapshot,
+  Application run report JSON and CLI text retain the same warnings. This
+  supersedes ADR 0044's General Merge run-bound reread/refusal wording and the
+  General Merge references to that wording in ADRs 0048 and 0049; it changes no
+  other workflow's checks or output-byte contract.
 - The 2026-08-09 memory-projection decision makes the Application
   `MemoryLayoutProjector` the only owner of semantic memory and input-slot
   projection. It consumes the exact accepted session and its canonical

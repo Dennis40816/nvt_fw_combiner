@@ -29,7 +29,8 @@ public sealed partial class ApplicationBoundaryTests
             "NvtFwCombiner.Bootstrap",
             "CanonicalAuthoringAdapter.GeneralSelectedFiles.cs")));
         string session = ReadText(
-            "src/NvtFwCombiner.Application/Authoring/GeneralAuthoringExperience.cs");
+            "src/NvtFwCombiner.Application/Authoring/GeneralAuthoringExperience.cs") + ReadText(
+            "src/NvtFwCombiner.Application/Authoring/GeneralAuthoringExperience.MergePreparation.cs");
         Assert.Contains("PrepareMergeSessionAsync(", session, StringComparison.Ordinal);
         Assert.Contains("PrepareReplaceSessionAsync(", session, StringComparison.Ordinal);
 

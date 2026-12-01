@@ -27,6 +27,35 @@ Canonical schema: [`composition-report-v1.schema.json`](composition-report-v1.sc
 
 ## Application Run Report Semantic Extension
 
+### General Merge selected-file warnings (1.3.0)
+
+At Build start, Application checks each distinct selected path's current length
+and SHA-256 once through the selected-file inspection port in identity-only mode.
+Current bytes never enter composition. Each affected mapping row retains its own
+warning in `Issues`, including two rows sharing one path. Preview and preparation
+do not perform this additional check. Cancellation creates no warning result.
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `authoring.general.selected-file-changed` | `warning` | A stable current length or SHA differs from the accepted identity. |
+| `authoring.general.selected-file-unavailable` | `warning` | No stable current identity could be read (missing, unreadable or changing during inspection). |
+
+`OperationId` is the mapping row id. `Arguments` is an immutable ordered array:
+`[rowId, fileName, acceptedShaPrefix, currentShaPrefix]`. File names contain no
+directory. Prefixes have 12 lowercase hexadecimal characters; an unavailable
+current SHA is represented by an empty string, never an invented hash. Existing
+issues have an empty argument array. These additive Application issue fields do
+not change the frozen canonical report-v1 schema.
+
+The run's input summaries and output hash continue to describe accepted bytes.
+Warnings do not block output. A fresh Build replaces check-time warnings; restoring
+accepted content or explicitly selecting the current file clears the difference.
+`CompositionRunResult.IssueSnapshot` binds these warnings to the exact accepted
+session revision/publication and Build run. Its detail retains the original issue
+and arguments; the shared projector also accepts scoped selected-file issues for
+the screen's combined list. CLI prints warnings even when Build succeeds and a
+JSON report was written. Other workflows retain their existing refusal policy.
+
 ### Execution-captured capability verification (1.2.2)
 
 The Application run report optionally includes `Capability`, containing

@@ -21,8 +21,9 @@ Later changes remain assigned by the canonical roadmap.
 
 ### Fixed
 
+- General Merge previously gave no notice when a selected file changed on disk; Build now warns for every affected row and continues using the bytes accepted at selection, leaving output bytes unchanged.
 - Keep 1.3.0 release manifests readable by installed 1.2.x verifiers: store the embedded IC receipt digest in the existing provenance asset, while preserving the required profile and schema bundle digests. Packaging and standalone smoke still compare the persisted digest with the built executable. Frozen 1.2.0/1.2.1 closed schemas cover both manifest shapes; actual legacy-verifier package validation remains a host release gate.
-- Standard Merge, AB Merge and CtrlRAM Replace now block Build, in the application and in the CLI, before creating output when a selected file no longer matches its accepted length and SHA-256 or cannot be read. Select the file again to use its new content. Preview and the General workflows are unchanged.
+- Standard Merge, AB Merge and CtrlRAM Replace now block Build, in the application and in the CLI, before creating output when a selected file no longer matches its accepted length and SHA-256 or cannot be read. Select the file again to use its new content. This refusal check does not affect Preview or General Replace; General Merge uses the warning policy above.
 
 ## [1.2.2]
 
