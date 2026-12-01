@@ -59,8 +59,9 @@ source-shadow field restoration must refuse; whole-file shadow removal already e
 ## C3: one rule row and one file lifecycle
 
 Port: existing `ISavedRuleFileService`, extended in its Steps partial with ReadSteps
-and EditSteps. The default implementation returns Unavailable until the codec can
-project/edit safely. The existing lifecycle/storage/codec remain the sole file owners.
+and EditSteps. Both interface members are abstract. The lifecycle returns Unavailable
+when its format does not implement `ISavedRuleStepCodec`. The existing lifecycle,
+storage and codec remain the sole file owners.
 New projections: `RuleRunStepKind`, `RuleRunStepComparison`, `RuleRunStepCondition`,
 `RuleRunStep`; `SavedRuleStepProjection` and `SavedRuleStepEditResult` are receipts.
 General Merge and General Replace use this same row type. `RuleRunHandle` retains
@@ -69,8 +70,8 @@ Saved Rule declaration nor an executable operation. Input/output ranges reuse ch
 `FirmwareAddressedRange` / `ByteRange`: named spaces, half-open bounds. Length and
 output address are derived. Conditions are conjunctive; canonical intervals project
 as AtLeast plus Below. The canonical evaluator alone decides conditions.
-The future Steps extension of `SavedRuleDocumentLifecycleUseCase` and
-`SavedRuleFileCodec` projects `SavedRuleStep` / `IcStep`, edits through
+The Steps extension of `SavedRuleDocumentLifecycleUseCase` uses
+`SavedRuleStepCodec` to project `SavedRuleStep` / `IcStep`, edits through
 `SavedRuleReader` / `SavedRuleWriter`, then uses the existing Edit/Save lifecycle.
 Disposition: **reuse** lifecycle, revision, diagnostics and RuleRun; **extend-owner**
 for row projection; **reject-duplicate** step grammar, writer or Merge/Replace model.
@@ -79,6 +80,13 @@ UnknownField diagnostics; changed raw bytes return ChangedOnDisk with observed r
 All other existing `SavedRuleFileStatus` refusals remain intact; no exception text parsing.
 Current v1 cannot persist enabled/notes, conditions or all canonical step kinds;
 unsupported edits return InvalidDocument plus `saved-rule.step.unsupported-edit`.
+A script row with an explicit phase cannot move to another list that disagrees with
+that phase. Reordering such a row inside `steps` does not change its run phase. A
+document with comments refuses step reads and step edits. A new row needs a retained
+built-in row as its template, and a row keeps its region. Other refusals include
+`saved-rule.step.stale-handle`, `saved-rule.step.region-reference-required`,
+`saved-rule.step.invalid-list`, `saved-rule.step.invalid-row`,
+`saved-rule.steps.invalid-session`, an invalid range or scalar, and a duplicate id.
 Opaque handles must be scoped to their opened declaration. Preserve all non-edited data.
 
 ## C4: script library and run data

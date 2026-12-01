@@ -41,9 +41,11 @@ internal sealed class SavedRuleUiCodec : ISavedRuleFileCodec
             [new SavedRuleFileDiagnostic(legacy ? "LegacyFormatUnsupported" : "UnknownField", "unexpected", 2, 1, null)]);
     }
 
-    internal SavedRuleStepProjection Project(string text)
+    internal SavedRuleStepProjection Project(SavedRuleFileSession session)
     {
-        return _examples.TryGetValue(text, out SavedRuleStepProjection.Ready? projection) ? projection
+        return _examples.TryGetValue(session.Document.CanonicalText, out SavedRuleStepProjection.Ready? projection)
+            ? new SavedRuleStepProjection.Ready(BindHandles(projection.Pre, session),
+                BindHandles(projection.Steps, session), BindHandles(projection.Post, session))
             : new SavedRuleStepProjection.Refused(SavedRuleFileStatus.InvalidDocument,
                 UiPortSamples.Message("saved-rule.steps.unknown-document"));
     }
@@ -51,7 +53,8 @@ internal sealed class SavedRuleUiCodec : ISavedRuleFileCodec
     internal bool CanEdit(string text, RuleRunStep step)
     {
         return _examples.TryGetValue(text, out SavedRuleStepProjection.Ready? original) &&
-            original.Pre.Concat(original.Steps).Concat(original.Post).Any(row => row.Id == step.Id && row.Handle == step.Handle) &&
+            original.Pre.Concat(original.Steps).Concat(original.Post).Any(row => row.Id == step.Id && row.Handle is StepHandle originalHandle &&
+                step.Handle is StepHandle requestedHandle && originalHandle.Index == requestedHandle.Index) &&
             step.Enabled && step.Notes is null && step.Kind == RuleRunStepKind.Fill &&
             step.SourceInput is null && step.InputRange is null && step.Script is null && step.Conditions.IsEmpty &&
             step.OutputRange is { AddressSpaceId: "output-image" };
@@ -74,7 +77,18 @@ internal sealed class SavedRuleUiCodec : ISavedRuleFileCodec
             "\"\n    fill: \"0xff\"\n    overlap: \"reject\"\n"));
     }
 
-    private sealed record StepHandle(object Owner, int Index) : RuleRunHandle;
+    private static ImmutableArray<RuleRunStep> BindHandles(ImmutableArray<RuleRunStep> rows, SavedRuleFileSession session)
+    {
+        return [.. rows.Select(row => row with { Handle = ((StepHandle)row.Handle) with { Session = session } })];
+    }
+
+    internal bool IsCurrentHandle(SavedRuleFileSession session, RuleRunStep row)
+    {
+        return row.Handle is StepHandle handle && ReferenceEquals(handle.Owner, _identity) &&
+            ReferenceEquals(handle.Session, session);
+    }
+
+    private sealed record StepHandle(object Owner, int Index, SavedRuleFileSession? Session = null) : RuleRunHandle;
 }
 
 internal sealed class SavedRuleUiStorage(string initialText, SavedRuleFileStatus? refusal) : ISavedRuleFileStorage

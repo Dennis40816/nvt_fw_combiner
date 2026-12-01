@@ -22,30 +22,30 @@ public abstract record SavedRuleStepProjection
 public sealed record SavedRuleStepEditResult(SavedRuleFileResult FileResult,
     ImmutableArray<UiPortFieldIssue> Issues);
 
+/// <summary>Canonical text for a complete step list, or the field issues that refuse it.</summary>
+public sealed record SavedRuleStepText(string? Text, ImmutableArray<UiPortFieldIssue> Issues);
+
+/// <summary>Step projection seam of the format; the lifecycle keeps every file decision.</summary>
+public interface ISavedRuleStepCodec : ISavedRuleFileCodec
+{
+    /// <summary>Projects every row of an admitted session or refuses the whole document.</summary>
+    SavedRuleStepProjection ReadSteps(SavedRuleFileSession session);
+    /// <summary>Writes the complete lists as canonical text without any IO.</summary>
+    SavedRuleStepText WriteSteps(SavedRuleFileSession session, SavedRuleStepProjection.Ready steps);
+}
+
 public partial interface ISavedRuleFileService
 {
     /// <summary>
-    /// Projects admitted canonical declarations for either General mode. The existing staged codec
-    /// remains unavailable until its adapter can project every row without losing information.
+    /// Projects admitted canonical declarations for either General mode. A format without a step
+    /// codec is unavailable: every row is projected without losing information or none is.
     /// </summary>
-    SavedRuleStepProjection ReadSteps(SavedRuleFileSession session)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        return new SavedRuleStepProjection.Refused(SavedRuleFileStatus.Unavailable,
-            new UiPortMessage("saved-rule.steps.unavailable", []));
-    }
+    SavedRuleStepProjection ReadSteps(SavedRuleFileSession session);
 
     /// <summary>
     /// Replaces typed rows through the canonical reader/writer and existing Edit operation.
     /// Unsupported properties, stale handles and unknown kinds must refuse the entire edit.
     /// Enabled/notes are not yet persisted by v1; adapters must refuse unsupported changes.
     /// </summary>
-    SavedRuleStepEditResult EditSteps(SavedRuleFileSession session, SavedRuleStepProjection.Ready steps)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(steps);
-        return new SavedRuleStepEditResult(new SavedRuleFileResult(SavedRuleFileStatus.Unavailable),
-            [new UiPortFieldIssue("steps", new UiPortMessage("saved-rule.steps.unavailable",
-                []))]);
-    }
+    SavedRuleStepEditResult EditSteps(SavedRuleFileSession session, SavedRuleStepProjection.Ready steps);
 }
