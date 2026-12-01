@@ -319,7 +319,7 @@ public sealed partial class ProfileBoundaryTests
             "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
 
         Assert.Contains("CompiledInputArtifactObservationService.DecodeDpRegion", outputNaming, StringComparison.Ordinal);
-        Assert.Contains("Provenance.ResolvedMap.ImageMap.Regions", versionDecoder, StringComparison.Ordinal);
+        Assert.Contains("Provenance.PhysicalContext.Geometry.Regions", versionDecoder, StringComparison.Ordinal);
         Assert.DoesNotContain("GenFlashVersionCatalog", outputNaming, StringComparison.Ordinal);
         Assert.DoesNotContain("TryReadCmiDpCode", outputNaming, StringComparison.Ordinal);
         Assert.DoesNotContain("GenFlashVersionCatalog", inputProjection, StringComparison.Ordinal);

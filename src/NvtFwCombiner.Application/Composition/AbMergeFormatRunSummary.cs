@@ -49,7 +49,10 @@ public sealed class AbMergeFormatRunSummary
         ArgumentNullException.ThrowIfNull(selection);
         ArgumentNullException.ThrowIfNull(composition);
         ArgumentNullException.ThrowIfNull(bindings);
-        return !composition.IsV2AbMergeRuntimeRoute ||
+        return composition.V2Details.Provenance.IcIdentity is not null
+            ? throw new CompilationContextRefusalException("compilation.context.family-required",
+                "Captured AB format reports require the declared canonical family identity.", nameof(composition))
+            : !composition.IsV2AbMergeRuntimeRoute ||
             composition.V2Details.Provenance.Context is not MapBoundV2CompilationContext context ||
             selection.MapId != context.ResolvedMap.ImageMap.MapId ||
             selection.FamilyId != context.FamilyId ||

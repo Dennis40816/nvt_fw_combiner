@@ -117,7 +117,8 @@ public static class CompiledFirmwareArtifactClassifier
             return Unknown(capacity: 0);
         }
 
-        long capacity = details.Provenance.ResolvedMap.CapacityBytes;
+        long capacity = details.Provenance.Context is IPhysicalCompilationContext physical
+            ? physical.CapacityBytes : details.Provenance.ResolvedMap.CapacityBytes;
         CompiledFirmwareArtifactSignal capacitySignal = new(
             CompiledFirmwareArtifactSignalKind.DeclaredContainerCapacity,
             candidate.Length == capacity
@@ -616,7 +617,7 @@ internal sealed partial class FirmwareArtifactClassificationResolver(
             [
                 .. dynamicCompositions
                     .Select(static candidate =>
-                        candidate.Composition.V2Details.Provenance.ResolvedMap.ImageMap.MapId)
+                        candidate.Composition.V2Details.Provenance.PhysicalContext.MapId)
                     .Distinct(StringComparer.Ordinal)
                     .Order(StringComparer.Ordinal),
             ];
