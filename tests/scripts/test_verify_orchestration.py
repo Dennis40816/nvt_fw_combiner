@@ -870,25 +870,27 @@ class VerifyOrchestrationTests(unittest.TestCase):
 
     def test_split_repository_script_shards_preserve_original_a_q_files(self) -> None:
         shards = MODULE.repository_script_test_shards()
-        # The former a-q shard is spread over three shards, balanced by run time.
         split = tuple(
             (name, pattern)
             for name, pattern in shards
-            if name != "repository-scripts-s-z"
+            if name not in {"repository-scripts-r", "repository-scripts-s-z"}
         )
-        self.assertEqual(3, len(split))
-        paths = tuple(MODULE.REPOSITORY_SCRIPT_TESTS.glob("test_*.py"))
+        self.assertEqual(2, len(split))
+        original = {
+            path.name
+            for path in MODULE.REPOSITORY_SCRIPT_TESTS.glob("test_*.py")
+            if fnmatch(path.name, "test_[a-q]*.py")
+        }
         assignments = {
             path.name: tuple(
                 name for name, pattern in split if fnmatch(path.name, pattern)
             )
-            for path in paths
+            for path in MODULE.REPOSITORY_SCRIPT_TESTS.glob("test_*.py")
         }
         self.assertEqual(
-            {path.name for path in paths if fnmatch(path.name, "test_[a-r]*.py")},
-            {name for name, owners in assignments.items() if owners},
+            original, {name for name, owners in assignments.items() if owners}
         )
-        self.assertTrue(all(len(owners) <= 1 for owners in assignments.values()))
+        self.assertTrue(all(len(assignments[name]) == 1 for name in original))
 
     def test_local_full_pool_restores_before_postchecks_and_runs_tests_without_waiting_for_structure(self) -> None:
         for structure_fails in (False, True):
@@ -1824,14 +1826,14 @@ class VerifyOrchestrationTests(unittest.TestCase):
     def test_only_build_shard_and_its_module_lanes_print_running_test_names(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            (root / "test_p_probe.py").write_text("def test_running_name():\n    pass\n", encoding="utf-8")
+            (root / "test_r_probe.py").write_text("def test_running_name():\n    pass\n", encoding="utf-8")
             (root / "test_a_probe.py").touch()
             log = root / "runner.log"
             with patch.object(MODULE, "REPOSITORY_SCRIPT_TESTS", root):
-                MODULE.verify_repository_scripts(log, "test_[p-r]*.py")
+                MODULE.verify_repository_scripts(log, "test_r*.py")
                 # pytest omits the module part of the node id when the probe is on another drive than rootdir.
                 self.assertIn("::test_running_name PASSED", log.read_text(encoding="utf-8"))
-                for pattern, verbose in (("test_[p-r]*.py", True), ("test_p_probe.py", True),
+                for pattern, verbose in (("test_r*.py", True), ("test_r_probe.py", True),
                                          ("test_[a-g]*.py", False), ("test_*.py", False)):
                     with self.subTest(pattern=pattern), patch.object(MODULE, "run") as run:
                         MODULE.verify_repository_scripts(pattern=pattern)
@@ -2387,8 +2389,8 @@ class VerifyOrchestrationTests(unittest.TestCase):
             expected_calls = {
                 "structure": ["structure"],
                 "repository-scripts-a-g": ["test_[a-g]*.py"],
-                "repository-scripts-h-q": ["test_[h-o]*.py"],
-                "repository-scripts-r": ["test_[p-r]*.py"],
+                "repository-scripts-h-q": ["test_[h-q]*.py"],
+                "repository-scripts-r": ["test_r*.py"],
                 "repository-scripts-s-z": ["test_[s-z]*.py"],
                 "python": ["python"],
                 "dotnet": ["dotnet"],

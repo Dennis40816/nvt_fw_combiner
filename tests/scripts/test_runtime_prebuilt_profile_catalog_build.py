@@ -23,9 +23,11 @@ TARGET = ROOT / "eng/profile-bundle-materializer/NvtFwCombiner.ProfileBundleMate
 def run_command(command: list[str], *, cwd: Path, folder: Path,
                 timeout: float) -> subprocess.CompletedProcess[str]:
     """Capture SDK output without pipes and retain the verifier's tree ownership."""
+    # Shared compilation stays at the SDK default. A compiler server cannot block a
+    # file capture, and disabling it made these builds about 50 percent slower.
     environment = dict(os.environ, MSBUILDDISABLENODEREUSE="1",
                        DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER="1",
-                       UseSharedCompilation="false", AVALONIA_TELEMETRY_OPTOUT="1")
+                       AVALONIA_TELEMETRY_OPTOUT="1")
     temporary = Path(tempfile.mkdtemp(prefix="command-", dir=folder))
     stdout_path = temporary / "stdout.log"
     stderr_path = temporary / "stderr.log"
@@ -86,13 +88,13 @@ class CatalogCommandTests(unittest.TestCase):
                 "import json, os, sys; "
                 "print(json.dumps([os.environ[name] for name in "
                 "['MSBUILDDISABLENODEREUSE', 'DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER', "
-                "'UseSharedCompilation', 'AVALONIA_TELEMETRY_OPTOUT']])); "
+                "'AVALONIA_TELEMETRY_OPTOUT']])); "
                 "print('error stream', file=sys.stderr); sys.exit(17)"
             )]
             with patch.object(verify, "start_owned_process", wraps=verify.start_owned_process) as start:
                 result = run_command(command, cwd=root, folder=root, timeout=30)
             self.assertEqual(17, result.returncode)
-            self.assertEqual(["1", "1", "false", "1"], json.loads(result.stdout))
+            self.assertEqual(["1", "1", "1"], json.loads(result.stdout))
             self.assertEqual("error stream\n", result.stderr)
             for stream in ("stdout", "stderr"):
                 self.assertTrue(Path(start.call_args.kwargs[stream].name).is_relative_to(root))

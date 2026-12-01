@@ -62,12 +62,10 @@ SOLUTION = ROOT / "NvtFwCombiner.slnx"
 CTRL_RAM_SENTINEL_CREATOR = ROOT / "scripts" / "create_ctrlram_universal_sentinel.py"
 IDLE_BUILD_WORKER_STOPPER = ROOT / "scripts" / "stop-idle-build-workers.ps1"
 REPOSITORY_SCRIPT_TESTS = ROOT / "tests" / "scripts"
-# The names are the CI check names in ci.yml. The patterns are balanced by run time,
-# so a name does not have to match its letters: the h-q lane reached its 900 s limit.
 REPOSITORY_SCRIPT_TEST_SHARDS = (
     ("repository-scripts-a-g", "test_[a-g]*.py"),
-    ("repository-scripts-h-q", "test_[h-o]*.py"),
-    ("repository-scripts-r", "test_[p-r]*.py"),
+    ("repository-scripts-h-q", "test_[h-q]*.py"),
+    ("repository-scripts-r", "test_r*.py"),
     ("repository-scripts-s-z", "test_[s-z]*.py"),
 )
 COVERAGE_ROOT = ROOT / "artifacts" / "coverage"

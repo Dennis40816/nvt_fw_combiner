@@ -37,7 +37,19 @@ missing `PyYAML`; SDK execution and host review are still pending.
 No firmware bytes, profile facts, expected values, or workflow changes.
 Follow-up 2026-12-01: successful CI runs of the h-q lane took 475 s to 893 s
 against its 900 s limit, and pull requests 762, 764, 765 and 766 all reached
-the limit inside this module. The lane was also too large. The shard patterns
-now give the h-q lane the files h to o and the r lane the files p to r, so the
-SDK catalog builds no longer share a lane with the IC file tests. The lane names
-and the 900 s limit are unchanged. CI evidence is still pending.
+the limit inside this module. The lane was also too large. A first change moved
+the files p and q to the r lane. That lane then failed, see below.
+
+Second follow-up 2026-12-01: the first r lane run failed. The composite
+publish reached its 240 s command timeout and the lane took 884 s. The helper
+had also set `UseSharedCompilation=false`. A local measurement of the whole
+module gave 456.7 s with that setting and 307.4 s without it, and the first
+build took 95.2 s against 30.7 s. The helper no longer sets it. A compiler
+server cannot hold a file capture open, and on Windows the job ends a server
+that the command started. This replaces the compiler server part of the
+Resolution above. The shard patterns are back to their former values. The
+module is now `tests/scripts/test_runtime_prebuilt_profile_catalog_build.py`,
+so it runs in the r lane and no longer shares a lane with the IC file tests.
+Successful CI runs of the r lane took 245 s to 297 s before this module was
+added. The lane names and the 900 s limit are unchanged. CI evidence is still
+pending.
