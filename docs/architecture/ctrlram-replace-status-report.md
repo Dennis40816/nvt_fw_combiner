@@ -128,7 +128,7 @@ Primary code and evidence identifiers (the latter resolve through the
 - `profiles/built-in/ctrlram-postbuild-v2/flash-map.json`
 - `src/NvtFwCombiner.Infrastructure/FlashMaps/BuiltInTpFlashMapCatalog*.cs`
 - `src/NvtFwCombiner.Infrastructure/ExternalTools/LegacyCombinerPostbuildProcessor.cs`
-- `external-tools/legacy-combiner/1.13.0/Combiner.exe`
+- `external-tools/legacy-combiner/1.14.0/Combiner.exe`
 - `postbuild-*` entries for command evidence
 - `mmap-*` entries for address and header evidence
 - `common-fw-configuration-source`

@@ -93,7 +93,9 @@ Attribution, range by range:
   copied-header-copy CRC words; the 1.x profile makes the regions
   `header-crc-a11c`, `header-crc-a130` and `header-copy` writable only by the
   declared Legacy Combiner postbuild processor, which recalculates them; and
-  v0.9.16 and 1.x register the same Legacy Combiner 1.13.0. No evidence in the
+  the recorded v0.9.16 and 1.x comparison used Legacy Combiner 1.13.0 on both
+  sides. Product 1.3.0 registers Combiner 1.14.0. That does not change the
+  recorded comparison. No evidence in the
   repository shows independently that these words change because the Diff NF
   tail they cover differs. Decision 12 accepts this exact difference, so the
   row accepts exactly these 16 bytes as part of it and nothing wider.

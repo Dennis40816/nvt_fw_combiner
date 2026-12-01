@@ -58,7 +58,7 @@ CAPABILITY_POLICY_RELATIVE_PATH = Path(
 )
 CAPABILITY_POLICY_ROLE = "capabilityPolicy"
 CAPABILITY_POLICY_SHA256 = (
-    "f23247a818056098ddf1140e19ba3363cc250c96b6dab698bbe4dfc94c5a12f3"
+    "d92e04c0212307e0a6c96594041e830ce80985c75c988e77718aebba85b90345"
 )
 RUNTIME_CAPABILITY_POLICY = (
     ROOT
@@ -71,9 +71,9 @@ APPROVED_EXTERNAL_TOOL_PATHS = (
     "external-tools/README.md",
     "external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe",
     "external-tools/legacy-combiner/README.md",
-    "external-tools/legacy-combiner/1.13.0/Combiner.exe",
-    "external-tools/legacy-combiner/1.13.0/manifest.json",
-    "external-tools/legacy-combiner/1.13.0/vcruntime140.dll",
+    "external-tools/legacy-combiner/1.14.0/Combiner.exe",
+    "external-tools/legacy-combiner/1.14.0/manifest.json",
+    "external-tools/legacy-combiner/1.14.0/vcruntime140.dll",
 )
 HISTORICAL_EXTERNAL_TOOL_PATHS = tuple(
     path for path in APPROVED_EXTERNAL_TOOL_PATHS if not path.endswith("/vcruntime140.dll")

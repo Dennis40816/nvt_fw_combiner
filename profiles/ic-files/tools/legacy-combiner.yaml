@@ -2,7 +2,7 @@
 # Architecture is the manifest-declared platform architecture; no executable was run.
 schema-version: 1
 tool: "legacy-combiner"
-version: "1.13.0"
+version: "1.14.0"
 architecture: "x64"
 platform: "win-x64"
 parameters:

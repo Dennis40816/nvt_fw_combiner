@@ -60,7 +60,7 @@ uses a checked little-endian `u32` scalar transform for TPB DIFF
 the complete ILM `[0x4A100,0x4A104)`, DLM `[0x4A110,0x4A114)`, and header CRC
 `[0x4A130,0x4A134)` fields. C# never calculates or writes the AB header CRC.
 
-The committed Combiner 1.13.0
+The Combiner 1.13.0 that products before 1.3.0 carry
 (`ED6B58289CC780F73D36B831F5424CEF44AD93187BA7518D36DF6A77AD0C76BF`) now
 reproduces both owner-approved NT51950 outputs byte-for-byte after the V2 DIFF
 relocation. The Windows-only `Nt51951CombinerTopologyMatchesPythonReferenceVectorAsync`

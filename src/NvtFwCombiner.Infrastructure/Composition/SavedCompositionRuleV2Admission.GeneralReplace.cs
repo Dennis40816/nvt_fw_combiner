@@ -9,7 +9,7 @@ using NvtFwCombiner.Profiles.V2;
 namespace NvtFwCombiner.Infrastructure.Composition;
 
 /// <summary>Exact Parent facts and canonical target regions admitted for General Replace.</summary>
-internal sealed record SavedRuleV2GeneralReplaceAdmissionContext(
+internal sealed partial record SavedRuleV2GeneralReplaceAdmissionContext(
     SavedRuleV2ParentBinding ParentBinding,
     string PromotionStage,
     IReadOnlyList<SavedRuleV2ParentInputPolicy> InputPolicies,
@@ -135,7 +135,7 @@ internal static partial class SavedCompositionRuleV2Admission
 
         SavedRuleV2ParentBinding parent =
             NormalizeParentBinding(root.GetProperty("parentBinding"));
-        if (parent != context.ParentBinding)
+        if (!context.ParentTrust.Matches(parent))
         {
             issues.Add(Issue(
                 SavedRuleIssueCodes.V2ParentNarrowingInvalid,
