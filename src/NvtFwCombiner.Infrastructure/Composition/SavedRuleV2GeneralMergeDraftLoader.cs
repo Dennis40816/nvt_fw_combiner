@@ -43,6 +43,11 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
                 admission.Issues);
         }
 
+        if (FindUnknownSlotBinding(root, slotsById, admissionContext.InputPolicies) is { } bindingIssue)
+        {
+            return Failed(bindingIssue);
+        }
+
         SavedRuleV2MappingProjection? projection = ProjectMappings(
             root,
             slotsById,
@@ -165,51 +170,6 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
                             row.MappingId,
                             minimumBytes: 1,
                             maximumBytes: int.MaxValue))));
-    }
-
-    private static HashSet<string> ReadSlotTemplateIds(
-        JsonElement root,
-        List<SavedRuleValidationIssue> issues)
-    {
-        HashSet<string> result = new(StringComparer.Ordinal);
-        if (!root.TryGetProperty("slotTemplates", out JsonElement templates) ||
-            templates.ValueKind != JsonValueKind.Array)
-        {
-            issues.Add(Issue(
-                SavedRuleIssueCodes.InputSlotTemplatesInvalid,
-                "Saved Rule v2 slotTemplates must be an array.",
-                "$.slotTemplates"));
-            return result;
-        }
-
-        int index = 0;
-        foreach (JsonElement template in templates.EnumerateArray())
-        {
-            string path = $"$.slotTemplates[{index++}]";
-            if (template.ValueKind != JsonValueKind.Object)
-            {
-                issues.Add(Issue(
-                    SavedRuleIssueCodes.InputSlotTemplateInvalid,
-                    "Saved Rule v2 slot template must be an object.",
-                    path));
-                continue;
-            }
-
-            string id = ReadRequiredString(
-                template,
-                "slotTemplateId",
-                $"{path}.slotTemplateId",
-                issues);
-            if (id.Length > 0 && !result.Add(id))
-            {
-                issues.Add(Issue(
-                    SavedRuleIssueCodes.InputSlotTemplateDuplicate,
-                    $"Saved Rule v2 slot template '{id}' is duplicated.",
-                    $"{path}.slotTemplateId"));
-            }
-        }
-
-        return result;
     }
 
     private static GeneralMappingDraftRow[] ReadMappings(
