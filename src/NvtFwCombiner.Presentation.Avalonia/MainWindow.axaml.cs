@@ -752,7 +752,6 @@ public sealed partial class MainWindow : Window, IDisposable
         LoadContent(AbDummyDpConfirmationModalHost, viewModel.Merge.IsAbDummyDpPromptOpen, viewModel.Merge);
         LoadContent(MessageCenterModalHost, viewModel.MessageCenter.IsOpen, viewModel.MessageCenter);
         LoadContent(ReportModalHost, viewModel.Reports.IsReportModalOpen, viewModel.Reports);
-        LoadContent(BuildCompletedModalHost, viewModel.BuildResult.IsOpen, viewModel);
     }
 
     private static void LoadContent(ContentControl host, bool shouldLoad, object content)

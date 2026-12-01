@@ -1,0 +1,64 @@
+<UserControl
+    x:Class="NvtFwCombiner.Presentation.Avalonia.Views.BuildCompletedNotice"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
+    x:DataType="vm:MainWindowViewModel"
+    IsVisible="{Binding BuildResult.IsOpen}"
+    AutomationProperties.LiveSetting="Polite">
+  <!-- The announced name carries the file name, so a new Build changes the live region. -->
+  <AutomationProperties.Name>
+    <MultiBinding StringFormat="{}{0}: {1}">
+      <Binding Path="Text.BuildCompletedTitle" />
+      <Binding Path="BuildResult.OutputDisplayName" />
+    </MultiBinding>
+  </AutomationProperties.Name>
+  <Border Classes="statusNotice info" Padding="12">
+    <StackPanel Spacing="{DynamicResource NfcSpace8}">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace8}">
+        <TextBlock Classes="bodyEmphasisText" Text="{Binding Text.BuildCompletedTitle}"
+            VerticalAlignment="Center" TextWrapping="Wrap" />
+        <Button Grid.Column="1" Classes="semanticAction closeButton"
+            AutomationProperties.Name="{Binding Text.CloseLabel}"
+            Command="{Binding BuildResult.CloseCommand}" ToolTip.Tip="{Binding Text.CloseLabel}"
+            Click="DismissingButton_OnClick">
+          <Path Width="16" Height="16" Data="{StaticResource NfcCloseIconGeometry}" Stretch="Uniform" />
+        </Button>
+      </Grid>
+      <StackPanel Spacing="{DynamicResource NfcSpace4}">
+        <TextBlock Classes="fieldLabel" Text="{Binding Text.BuildCompletedOutputLabel}" />
+        <Button
+            AutomationProperties.HelpText="{Binding BuildResult.OutputPath}"
+            AutomationProperties.Name="{Binding BuildResult.OutputDisplayName}"
+            Classes="fileRevealAction"
+            Click="DismissingButton_OnClick"
+            Command="{Binding BuildResult.RevealOutputCommand}"
+            Content="{Binding BuildResult.OutputDisplayName}"
+            HorizontalAlignment="Left"
+            Tag="{Binding BuildResult.OutputPath}"
+            ToolTip.Tip="{Binding BuildResult.OutputPath}" />
+      </StackPanel>
+      <StackPanel IsVisible="{Binding BuildResult.HasAdditionalOutput}" Spacing="{DynamicResource NfcSpace4}">
+        <TextBlock Classes="fieldLabel" Text="{Binding Text.BuildCompletedAdditionalOutputLabel}" />
+        <Button
+            AutomationProperties.HelpText="{Binding BuildResult.AdditionalOutputPath}"
+            AutomationProperties.Name="{Binding BuildResult.AdditionalOutputDisplayName}"
+            Classes="fileRevealAction"
+            Command="{Binding RevealFileCommand}"
+            CommandParameter="{Binding BuildResult.AdditionalOutputPath}"
+            Content="{Binding BuildResult.AdditionalOutputDisplayName}"
+            HorizontalAlignment="Left"
+            Tag="{Binding BuildResult.AdditionalOutputPath}"
+            ToolTip.Tip="{Binding BuildResult.AdditionalOutputPath}" />
+      </StackPanel>
+      <TextBlock Classes="warningText" AutomationProperties.LiveSetting="Polite"
+          IsVisible="{Binding BuildResult.HasOpenFolderError}"
+          Text="{Binding BuildResult.OpenFolderError}" TextWrapping="Wrap" />
+      <Button Classes="semanticAction secondary" HorizontalAlignment="Left"
+          AutomationProperties.Name="{Binding Text.BuildCompletedOpenFolderLabel}"
+          Click="DismissingButton_OnClick"
+          Command="{Binding BuildResult.RevealOutputCommand}"
+          Content="{Binding Text.BuildCompletedOpenFolderLabel}" />
+    </StackPanel>
+  </Border>
+</UserControl>

@@ -255,16 +255,17 @@ public sealed partial class PresentationBoundaryTests
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/BuildResultViewModel.cs");
         string shell = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/MainWindow.axaml");
-        string modal = ReadText(
-            "src/NvtFwCombiner.Presentation.Avalonia/Views/BuildCompletedModal.axaml");
+        string notice = ReadText(
+            "src/NvtFwCombiner.Presentation.Avalonia/Views/BuildCompletedNotice.axaml");
 
         Assert.Contains("BuildResult = new BuildResultViewModel", construction, StringComparison.Ordinal);
         Assert.Contains("public BuildResultViewModel BuildResult", shellBuildResult, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkbenchDeliveryArtifact?", shellBuildResult, StringComparison.Ordinal);
         Assert.Contains("IFileRevealService", buildResult, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding BuildResult.IsOpen}\"", shell, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{Binding BuildResult.RevealOutputCommand}\"", modal, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{Binding BuildResult.CloseCommand}\"", modal, StringComparison.Ordinal);
+        Assert.Contains("<views:BuildCompletedNotice", shell, StringComparison.Ordinal);
+        Assert.Contains("IsVisible=\"{Binding BuildResult.IsOpen}\"", notice, StringComparison.Ordinal);
+        Assert.Contains("Command=\"{Binding BuildResult.RevealOutputCommand}\"", notice, StringComparison.Ordinal);
+        Assert.Contains("Command=\"{Binding BuildResult.CloseCommand}\"", notice, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies all composition commands share one UI-owned run lifecycle.</summary>

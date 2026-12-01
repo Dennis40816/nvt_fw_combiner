@@ -10,4 +10,5 @@ internal sealed record WorkflowSessionStateBindings(
     Func<string> DisplayedDeviceContextRefreshSummary,
     Action<CompositionRunContext> ResetRunResult,
     Action RefreshCommandState,
+    Action RefreshAfterFileSelection,
     Action NotifyRunContextChanged);

@@ -91,6 +91,7 @@ internal sealed partial class MainWindowViewModel
 
     private void ResetRunResultForContextChange(CompositionRunContext context)
     {
+        BuildResult.Close();
         RunSession.ResetRunResultForContextChange(context);
     }
 
@@ -98,6 +99,7 @@ internal sealed partial class MainWindowViewModel
     {
         if (!RunSession.IsRunInProgress)
         {
+            BuildResult.Close();
             RunSession.PublishRunResult(owner, result);
         }
     }

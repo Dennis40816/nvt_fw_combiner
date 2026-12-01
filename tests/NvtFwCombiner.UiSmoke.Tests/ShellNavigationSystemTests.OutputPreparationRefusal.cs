@@ -63,6 +63,25 @@ public sealed partial class ShellNavigationSystemTests
         Assert.False(viewModel.RunSession.IsRunInProgress);
     }
 
+    /// <summary>A refused build does not leave the earlier "Build completed" notice on screen.</summary>
+    [Fact]
+    public async Task RefusedOutputPreparationClosesTheEarlierBuildNotice()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("build-notice-refused");
+        CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
+            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+        MainWindowViewModel viewModel = await CreateLoadedFormatAbViewModelAsync(workspace, host);
+        Assert.True(viewModel.TryShowBuildCompleted(
+            BuildOutcomeTests.CreateRunResult(succeeded: true, workspace.PathFor("merged.bin")), build: true));
+        Assert.True(viewModel.BuildResult.IsOpen);
+        _ = workspace.Write("format.json", "invalid"u8.ToArray());
+
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+
+        Assert.Equal("Build blocked", viewModel.RunSession.LastRunResult.Title);
+        Assert.False(viewModel.BuildResult.IsOpen);
+    }
+
     /// <summary>A stale refusal cannot replace the current result or disturb a newer confirmation.</summary>
     [Theory]
     [InlineData("cancel")]
