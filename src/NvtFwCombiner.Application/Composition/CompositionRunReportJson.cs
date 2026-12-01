@@ -81,8 +81,23 @@ public static class CompositionRunReportJson
             AbMergeFormatReportJsonContext.Default,
             SourceEnvelopeRunReportJsonContext.Default,
             CapabilityRunReportJsonContext.Default,
-            new DefaultJsonTypeInfoResolver()),
+            new DefaultJsonTypeInfoResolver
+            {
+                Modifiers = { OmitAbsentExclusiveMergeFailure },
+            }),
     };
+
+    private static void OmitAbsentExclusiveMergeFailure(JsonTypeInfo typeInfo)
+    {
+        if (typeInfo.Type == typeof(NvtFwCombiner.Domain.Composition.CompositionIssue))
+        {
+            foreach (JsonPropertyInfo property in typeInfo.Properties.Where(static item =>
+                item.Name == nameof(NvtFwCombiner.Domain.Composition.CompositionIssue.ExclusiveMergeOverlap)))
+            {
+                property.ShouldSerialize = static (_, value) => value is not null;
+            }
+        }
+    }
 
     /// <summary>Serializes one typed result using the existing composition-report-v1 projection.</summary>
     public static string Serialize(CompositionRunResult result)

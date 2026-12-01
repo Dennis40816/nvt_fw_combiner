@@ -706,7 +706,7 @@ CompositionOperation
   operationId
   sequence
   kind: copy-range | replace-range | fill-range | patch-scalar |
-        transform-scalar | run-processor
+        transform-scalar | run-processor | exclusive-merge (compiled plans only, ADR 0089)
   sourceViewId?
   targetViewId?
   overlapPolicy

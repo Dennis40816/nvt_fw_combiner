@@ -118,6 +118,15 @@ public abstract record RuleRunResult
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public RuleRunScriptAudit? UserScripts { get; init; }
 
+        /// <summary>Canonical exclusive merge conflict facts, preserved without reclassification.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ExclusiveMergeOverlapFailure? ExclusiveMergeOverlap { get; init; }
+
+        /// <summary>Arguments for Code; conflict ranges and slot identities stay in the typed payload.</summary>
+        [JsonIgnore]
+        public IReadOnlyDictionary<string, string> MessageArguments =>
+            ExclusiveMergeOverlap?.MessageArguments ?? ImmutableDictionary<string, string>.Empty;
+
         /// <summary>Exact library or approval-store refusal, when script preparation failed.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public UserScriptStoreFailure? StoreFailure { get; init; }

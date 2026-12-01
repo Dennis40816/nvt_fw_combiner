@@ -65,6 +65,7 @@ internal static class StepLowering
             CompositionOperationKind.RunExternalProcessor => CompositionOperation.RunExternalProcessor(
                 step.Id, step.Sequence, step.TargetSpaceId, step.TargetRange,
                 step.Processor!, step.OverlapPolicy, step.Reason),
+            CompositionOperationKind.ExclusiveMerge => throw new InvalidOperationException("IC files do not declare an exclusive merge."),
             _ => throw new InvalidOperationException("A validated operation kind has no factory."),
         };
         return new IcFileResult<CompositionOperation>.Success(operation);
@@ -86,6 +87,7 @@ internal static class StepLowering
             (step.Kind switch
             {
                 CompositionOperationKind.CopyRange or CompositionOperationKind.ReplaceRange => true,
+                CompositionOperationKind.ExclusiveMerge => false,
                 CompositionOperationKind.FillRange => step.FillByte is not null,
                 CompositionOperationKind.PatchScalar => step.PatchBytes.Length == step.TargetRange.Length,
                 CompositionOperationKind.TransformScalar => step.Transform is { } transform && transform.WidthBytes == step.TargetRange.Length,

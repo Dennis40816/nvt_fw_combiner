@@ -170,24 +170,7 @@ public sealed partial class CompositionRunService
         OperationRunStatus status,
         IReadOnlyList<ExternalProcessInvocation> executedCommands)
     {
-        ExternalProcessorInvocation? invocation = operation.ExternalProcessorInvocation;
-        return new OperationRunSummary(
-            operation.OperationId,
-            operation.Sequence,
-            operation.Kind,
-            status,
-            operation.SourceSpaceId,
-            operation.SourceRange,
-            operation.TargetSpaceId,
-            operation.TargetRange,
-            operation.OverlapPolicy,
-            invocation?.ProcessorId,
-            invocation?.ToolBindingId,
-            invocation?.AllowedReadRanges ?? [],
-            invocation?.AllowedWriteRanges ?? [],
-            operation.Reason,
-            operation.Provenance,
-            executedCommands);
+        return OperationRunSummary.FromDeclaration(operation, status, executedCommands);
     }
 
     internal static OperationRunSummary ToPlanningOperationSummary(

@@ -121,6 +121,11 @@ public static partial class MemoryLayoutProjector
             }
 
             CompositionOperation writer = _plan.OrderedOperations[writerIndex];
+            if (writer.Kind == CompositionOperationKind.ExclusiveMerge)
+            {
+                // Content ownership depends on slot bytes; declarations alone cannot select one source.
+                return null;
+            }
             if (writer.Kind is CompositionOperationKind.RunExternalProcessor or
                 CompositionOperationKind.PatchScalar or CompositionOperationKind.TransformScalar)
             {

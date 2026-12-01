@@ -8,6 +8,24 @@ namespace NvtFwCombiner.Domain.Composition;
 
 public sealed partial class CompiledComposition
 {
+    private static void AppendExclusiveMerge(StringBuilder builder, string prefix, CompositionOperation operation)
+    {
+        if (operation.Kind != CompositionOperationKind.ExclusiveMerge)
+        {
+            return;
+        }
+        AppendInteger(builder, $"{prefix}.exclusive-merge.empty-byte", 0xFF);
+        AppendList(builder, $"{prefix}.exclusive-merge.slot", operation.ExclusiveMergeSlots, AppendExclusiveMergeSlot);
+    }
+
+    private static void AppendExclusiveMergeSlot(StringBuilder builder, string prefix, ExclusiveMergeSlot slot)
+    {
+        AppendField(builder, $"{prefix}.id", slot.SlotId);
+        AppendField(builder, $"{prefix}.source-space", slot.SourceSpaceId);
+        AppendRange(builder, $"{prefix}.source-window", slot.SourceWindow);
+        AppendRange(builder, $"{prefix}.destination-range", slot.DestinationRange);
+    }
+
     /// <summary>Returns the plan-only identity of every executable plan fact. It is never support admission.</summary>
     // Reuse the canonical serializers. Authoring ids, reasons and provenance
     // do not change execution; order and every executable processor fact do.
