@@ -105,7 +105,8 @@ internal static class AbMergeTestSupport
 
     internal static async ValueTask<CompiledAuthoringSessionPreparation> PrepareAsync(
         CompositionHostServices host, string icId, IReadOnlyDictionary<string, string> slotPaths,
-        CancellationToken cancellationToken, TopologySelection? topologySelection = null)
+        CancellationToken cancellationToken, TopologySelection? topologySelection = null,
+        AbMergeDpMode dpMode = AbMergeDpMode.Normal)
     {
         var inputs = new List<CompiledAuthoringSelectedInput>();
         foreach ((string slot, string path) in slotPaths)
@@ -113,7 +114,7 @@ internal static class AbMergeTestSupport
             inputs.Add(new(slot, path, await File.ReadAllBytesAsync(path, cancellationToken)));
         }
         return await host.AbMergeAuthoring.PrepareSessionAsync(new AuthoringSessionState(ExperienceIds.AbMerge),
-            icId, ResolveTopologyToken(host, icId, topologySelection), inputs, AbMergeDpMode.Normal, cancellationToken);
+            icId, ResolveTopologyToken(host, icId, topologySelection), inputs, dpMode, cancellationToken);
     }
 
     private static string? ResolveTopologyToken(

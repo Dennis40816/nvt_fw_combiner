@@ -59,6 +59,7 @@ internal sealed class AtomicBundleCompositionOutputWriter :
     private const int MaximumPromotionAttempts = 1000;
     private readonly IReadOnlyList<AtomicBundleArtifact> _artifacts;
     private readonly IReadOnlyList<AtomicBundlePlannedArtifact> _additionalArtifacts;
+    private readonly IReadOnlyList<ProtectedPathGuard.ProtectedPath> _additionalProtectedPaths;
     private readonly string _folderName;
     private readonly IAtomicBundleFileWriter _fileWriter;
     private readonly string _parentDirectory;
@@ -68,7 +69,8 @@ internal sealed class AtomicBundleCompositionOutputWriter :
         string folderName,
         IEnumerable<AtomicBundleArtifact> artifacts,
         IAtomicBundleFileWriter? fileWriter = null,
-        IEnumerable<AtomicBundlePlannedArtifact>? additionalArtifacts = null)
+        IEnumerable<AtomicBundlePlannedArtifact>? additionalArtifacts = null,
+        IEnumerable<ProtectedPathGuard.ProtectedPath>? additionalProtectedPaths = null)
     {
         ArgumentNullException.ThrowIfNull(artifacts);
         _parentDirectory = FileSystemPathGuard.ResolveExistingRoot(parentDirectory);
@@ -79,6 +81,7 @@ internal sealed class AtomicBundleCompositionOutputWriter :
         _folderName = folderName;
         _artifacts = [.. artifacts];
         _additionalArtifacts = [.. additionalArtifacts ?? []];
+        _additionalProtectedPaths = [.. additionalProtectedPaths ?? []];
         _fileWriter = fileWriter ?? new PhysicalAtomicBundleFileWriter();
     }
 
@@ -266,6 +269,7 @@ internal sealed class AtomicBundleCompositionOutputWriter :
             .. _artifacts.Select(static artifact => new ProtectedPathGuard.ProtectedPath(
                 artifact.AcceptedIdentity,
                 $"accepted source '{artifact.BindingId}'")),
+            .. _additionalProtectedPaths,
         ];
         string outputPath = Path.Combine(directory, outputFileName);
         AtomicBundlePathRules.EnsureSupportedPathLength(
@@ -362,15 +366,8 @@ internal sealed class AtomicBundleCompositionOutputWriter :
             ReadOnlyMemory<byte> bytes,
             CancellationToken cancellationToken)
         {
-            await using FileStream stream = new(
-                path,
-                FileMode.CreateNew,
-                FileAccess.Write,
-                FileShare.None,
-                bufferSize: 131_072,
-                FileOptions.Asynchronous | FileOptions.SequentialScan);
-            await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
-            await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+            await AtomicFileCompositionOutputWriter.WriteStagedFileAsync(path, bytes, cancellationToken)
+                .ConfigureAwait(false);
         }
     }
 }
