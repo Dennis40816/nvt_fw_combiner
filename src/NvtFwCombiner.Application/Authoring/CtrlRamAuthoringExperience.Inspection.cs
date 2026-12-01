@@ -133,7 +133,7 @@ internal sealed partial class CtrlRamAuthoringExperience
             draft = baseInspection.EffectiveDraft;
         }
         if (capability is not null &&
-            (capability.CompiledComposition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext) != (draft is AbCtrlRamDraftState))
+            (capability.CompiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: not null }) != (draft is AbCtrlRamDraftState))
         {
             capability = null;
         }

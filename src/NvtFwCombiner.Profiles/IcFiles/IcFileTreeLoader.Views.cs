@@ -68,7 +68,7 @@ internal static partial class IcFileTreeLoader
         }
     }
 
-    private static FirmwareMetadataReferenceTarget ReadTarget(YamlNode node)
+    internal static FirmwareMetadataReferenceTarget ReadTarget(YamlNode node)
     {
         try
         {

@@ -63,7 +63,7 @@ internal sealed partial class AbMergeAuthoringExperience
         if (selected.Any(input => !ReferenceEquals(input.ExactCapability, exact)) ||
             (exact is not null && (exact.Identity.IcId != IcIdentifier.Normalize(icId) ||
                 exact.Identity.WorkflowId != ExperienceIds.AbMerge ||
-                !exact.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.Applicability.TopologyRequirement.Matches(topology) ||
+                !((exact.CompiledComposition.V2Details.Provenance.Context as IPhysicalCompilationContext)?.TopologyRequirement?.Matches(topology) ?? false) ||
                 _catalog.ResolveCurrentCompilation(exact.CompiledComposition, exact) is null)))
         {
             throw new InvalidOperationException("AB inspection requires coherent current leases for the selected IC and topology.");

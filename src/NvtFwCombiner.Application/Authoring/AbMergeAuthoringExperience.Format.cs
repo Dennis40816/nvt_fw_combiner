@@ -176,7 +176,7 @@ internal sealed partial class AbMergeAuthoringExperience
             ? StaleAbPublication(declarationRoute, definition)
             : capability is null || issues.Count != 0
             ? new(declarationRoute, definition, null, format, issues)
-            : format is not null && capability.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.MapId != format.MapId
+            : format is not null && (capability.CompiledComposition.V2Details.Provenance.Context as IPhysicalCompilationContext)?.MapId != format.MapId
             ? new(declarationRoute, definition, null, format,
                 [new CompositionIssue("AB_FORMAT_ROUTE_MISMATCH", "The compiled output differs from the admitted format.")])
             : new(declarationRoute, definition, capability, format, []);

@@ -1,0 +1,266 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Collections.Immutable;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.IcFiles;
+
+namespace NvtFwCombiner.Infrastructure.Composition;
+
+internal sealed partial class IcBuiltInFirmwareRouteCompilation
+{
+    internal BuiltInFirmwareSourceResult<CanonicalCompiledRoute> CompileMapBoundPublication(CapabilityRouteIdentity identity,
+        long? requestedCapacity, IReadOnlyList<FirmwareArtifactPayload> artifacts, IReadOnlyCollection<string>? slots,
+        string? explicitMapId, TopologySelection? topology, bool declarationOnly = false)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        ArgumentNullException.ThrowIfNull(artifacts);
+        if (_source.Catalog is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused)
+        {
+            return new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(refused.Refusal);
+        }
+        IcPublishedRoute? row = _source.FindDynamicPublication(identity);
+        if (row is null || identity.WorkflowId is not (ExperienceIds.StandardMerge or ExperienceIds.AbMerge))
+        {
+            return DynamicFailure<CanonicalCompiledRoute>(CapabilityCatalogIssueCodes.RouteUnavailable);
+        }
+        if (topology is not null && identity.WorkflowId != ExperienceIds.AbMerge)
+        {
+            return DynamicFailure<CanonicalCompiledRoute>("profile.v2.builtin.topology-not-admitted");
+        }
+        if (explicitMapId is not null && !declarationOnly)
+        {
+            BuiltInFirmwareSourceResult<CanonicalMapSelectionPrerequisite?> prerequisite = ReadDynamicMapPrerequisite(identity.IcId, identity.WorkflowId);
+            if (prerequisite is BuiltInFirmwareSourceResult<CanonicalMapSelectionPrerequisite?>.Refused prerequisiteRefused)
+            {
+                return new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(prerequisiteRefused.Refusal);
+            }
+            if (prerequisite.Require() is null)
+            {
+                return DynamicFailure<CanonicalCompiledRoute>(CapabilityCatalogIssueCodes.RouteUnavailable);
+            }
+        }
+        if (identity.WorkflowId == ExperienceIds.AbMerge && !declarationOnly)
+        {
+            return _source.ReadCompiledRoute(identity);
+        }
+        try
+        {
+            List<(IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection,
+                FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap Physical)> candidates = SelectMapBoundCandidates(
+                    identity, row, requestedCapacity, artifacts, slots, explicitMapId, topology, declarationOnly,
+                    out BuiltInFirmwareSourceRefusal? firstRefusal);
+            if (candidates.Count != 1)
+            {
+                return candidates.Count == 0 && firstRefusal is not null
+                    ? new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(firstRefusal)
+                    : DynamicFailure<CanonicalCompiledRoute>(candidates.Count == 0
+                        ? CompositionPlanningIssueCodes.StandardMergeDpLengthUnsupported : CapabilityCatalogIssueCodes.RouteAmbiguous);
+            }
+            BuiltInFirmwareSourceResult<CanonicalCompiledRoute> publication =
+                MaterializeMapBoundPublication(identity, row, candidates[0], artifacts, declarationOnly);
+            return publication;
+        }
+        catch (IcBindingException exception)
+        {
+            return DynamicFailure<CanonicalCompiledRoute>(exception.Error);
+        }
+        catch (ArgumentException)
+        {
+            return DynamicFailure<CanonicalCompiledRoute>("profile.v2.compile.map-selection-invalid");
+        }
+        catch (OverflowException)
+        {
+            return DynamicFailure<CanonicalCompiledRoute>("profile.v2.compile.map-selection-invalid");
+        }
+    }
+
+    private List<(IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection,
+        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap Physical)> SelectMapBoundCandidates(CapabilityRouteIdentity identity,
+        IcPublishedRoute row, long? requestedCapacity, IReadOnlyList<FirmwareArtifactPayload> artifacts,
+        IReadOnlyCollection<string>? slots, string? explicitMapId, TopologySelection? topology, bool declarationOnly,
+        out BuiltInFirmwareSourceRefusal? firstRefusal)
+    {
+        List<(IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection,
+            FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap Physical)> candidates = [];
+        firstRefusal = null;
+        foreach (IcCatalogSelectionDeclaration declaration in row.Publication.Selections)
+        {
+            BuiltInFirmwareSourceResult<IcRuleSelection> selected = SelectDynamicDeclaration(identity, declaration, declaration.Facts);
+            if (selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused selectionRefused)
+            {
+                firstRefusal ??= selectionRefused.Refusal;
+                continue;
+            }
+            IcRuleSelection selection = selected.Require();
+            string mapId = DeclaredLayoutMapId(identity, selection);
+            if ((declarationOnly && identity.WorkflowId == ExperienceIds.AbMerge && !IcBuiltInFirmwareSource.MatchesDeclaredCommonAbFormat(selection, mapId)) ||
+                (explicitMapId is not null && explicitMapId != mapId) ||
+                (requestedCapacity is not null && requestedCapacity != selection.Layout.Size.Length && selection.Layout.SourceEnvelope is null))
+            {
+                continue;
+            }
+            if (!IcContractProjector.MatchesMapInputSelection(selection, slots, out string? code))
+            {
+                firstRefusal ??= DynamicFailure<CanonicalCompiledRoute>(code ?? "profile.v2.plan.input-selection-invalid").Refusal;
+                continue;
+            }
+            IcMetadataViewSource[] sources = [.. row.Profiles.Where(static profile => !profile.MetadataPlan.IsDefault)
+                .SelectMany(static profile => profile.MetadataPlan).Where(entry => entry.MapId == mapId)
+                .Select(static entry => entry.Source).OfType<IcMetadataViewSource>().Distinct()];
+            if (sources.Length > 1 || (identity.WorkflowId == ExperienceIds.StandardMerge && sources.Length == 0))
+            {
+                firstRefusal ??= _source.Missing<CanonicalCompiledRoute>("Dynamic.Physical.ExactDeclaredMapSource").Refusal;
+                continue;
+            }
+            CapabilityRouteIdentity mapIdentity = new(identity.IcId, identity.WorkflowId, identity.IcCountVariant, mapId);
+            BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap> physical =
+                ReadDynamicPhysicalFacts(mapIdentity, selection, artifacts, topology, declarationOnly,
+                    exactMapSelection: explicitMapId is not null, declaredSource: sources.FirstOrDefault());
+            if (physical is BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>.Refused physicalRefused)
+            {
+                firstRefusal ??= physicalRefused.Refusal;
+                continue;
+            }
+            candidates.Add((declaration, selection, physical.Require()));
+        }
+        return candidates;
+    }
+
+    private BuiltInFirmwareSourceResult<CanonicalCompiledRoute> MaterializeMapBoundPublication(CapabilityRouteIdentity identity,
+        IcPublishedRoute row, (IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection,
+            FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap Physical) candidate, IReadOnlyList<FirmwareArtifactPayload> artifacts, bool declarationOnly)
+    {
+        (IcCatalogSelectionDeclaration declaration, IcRuleSelection selection,
+            FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap physical) = candidate;
+        IcRuleCompileRequest request = CreateMapBoundRequest(selection, artifacts, declarationOnly);
+        IcFileResult<IcCompiledRulePlan> compiled = IcRuleCompiler.Compile(_source.Catalog.Require(), selection, request);
+        if (compiled is IcFileResult<IcCompiledRulePlan>.Failure failure)
+        {
+            return DynamicFailure<CanonicalCompiledRoute>(failure.Error);
+        }
+        IcCompiledRulePlan plan = ((IcFileResult<IcCompiledRulePlan>.Success)compiled).Value;
+        IcPublishedPlanAdmission admission = IcPublishedPlanBinding.Admit(row, declaration, plan.Plan,
+            selection.Facts, _source.Catalog.Require());
+        if (admission.Binding is not { } binding)
+        {
+            return new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(new(
+                BuiltInFirmwareSourceRefusalKind.CompilationRejected, "Dynamic.CanonicalPlanBinding")
+            {
+                PlanBindingRefusal = admission.Refusal,
+            });
+        }
+        if (row.Profiles is not [IcPublishedProfile profile])
+        {
+            return _source.Missing<CanonicalCompiledRoute>("Dynamic.MapBound.ExactProfile");
+        }
+        IcCompilationIdentity sourceIdentity = _source.ProjectDynamicPublicationIdentity(identity, selection).Require();
+        IcFileResult<CompiledComposition> projected = IcContractProjector.ProjectDynamicComposition(_source.Catalog.Require(),
+            selection, plan, sourceIdentity, profile, physical.ImageMap.MapId, request.Inputs, physical.TopologySelection,
+            [.. physical.ArtifactIdentities], physical);
+        if (projected is IcFileResult<CompiledComposition>.Failure projectionFailure)
+        {
+            return DynamicFailure<CanonicalCompiledRoute>(projectionFailure.Error);
+        }
+        CompiledComposition composition = ((IcFileResult<CompiledComposition>.Success)projected).Value;
+        IcPhysicalMapCompilationContext context = (IcPhysicalMapCompilationContext)composition.V2Details.Provenance.Context;
+        CapabilityRouteIdentity mapIdentity = new(identity.IcId, identity.WorkflowId, identity.IcCountVariant, physical.ImageMap.MapId);
+        BuiltInFirmwareSourceResult<MetadataPlanDefinition> metadata = _source.CreateStaticMetadata(mapIdentity, selection,
+            profile with { MetadataPlan = [.. profile.MetadataPlan.Where(entry => entry.MapId == physical.ImageMap.MapId)] },
+            context, composition.V2Details.InputContract, binding);
+        CanonicalCapabilityPolicyRoute? policy = _source.Policy.Routes.FirstOrDefault(route => route.Identity == identity);
+        return metadata is BuiltInFirmwareSourceResult<MetadataPlanDefinition>.Refused metadataRefused
+            ? new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(metadataRefused.Refusal)
+            : policy is null ? _source.Missing<CanonicalCompiledRoute>("Dynamic.Publication.PolicyPin")
+            : new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Available(new(policy.CapabilityFingerprint,
+                composition.BindCapabilityFingerprint(policy.CapabilityFingerprint), metadata.Require()));
+    }
+
+    private static IcRuleCompileRequest CreateMapBoundRequest(IcRuleSelection selection, IReadOnlyList<FirmwareArtifactPayload> artifacts, bool declarationOnly)
+    {
+        IcViewContract contract = selection.Contract ?? throw IcBuiltInFirmwareSource.StaticMissing(selection, "InputContract.Declaration");
+        IcRuleCompileRequest declared = IcBuiltInFirmwareSource.StaticCompileRequest(selection);
+        HashSet<string> active = IcContractProjector.ProjectActiveInputSlotIds(selection, contract);
+        return declared with
+        {
+            Inputs = [.. declared.Inputs.Where(input => contract.Bindings.Any(binding =>
+                binding.SourceInput == input.SlotId && active.Contains(binding.Definition.SlotId))).Select(input =>
+            {
+                IcInputBinding binding = contract.Bindings.First(item => item.SourceInput == input.SlotId);
+                FirmwareArtifactPayload[] captures = [.. artifacts.Where(artifact =>
+                    artifact.ArtifactId == binding.Definition.SlotId || artifact.ArtifactId == input.BindingId)];
+                return captures.Length > 1 ? throw IcBuiltInFirmwareSource.StaticMissing(selection, "InputContract.DuplicateCapture")
+                    : captures is [FirmwareArtifactPayload capture] ? input with { Length = capture.LengthBytes }
+                    : declarationOnly && selection.Layout.SourceEnvelope is { } envelope && envelope.Binding.SourceSlotId == input.SlotId &&
+                        selection.Layout.Size.Length is { } capacity ? input with { Length = capacity } : input;
+            })],
+        };
+    }
+
+    internal static string DeclaredLayoutMapId(CapabilityRouteIdentity identity, IcRuleSelection selection)
+    {
+        return selection.Layout.ReadViewId is { } view && selection.Ic.ReadViews.TryGetValue(view, out IcReadView? readView)
+            ? readView.MapId : selection.Layout.SourceEnvelope?.Binding.LayoutTemplateMapId ?? identity.MapVariant;
+    }
+
+    private BuiltInFirmwareSourceResult<CanonicalMapSelectionPrerequisite?> ReadDynamicMapPrerequisite(string icId, string workflowId)
+    {
+        if (workflowId != ExperienceIds.StandardMerge)
+        {
+            return new BuiltInFirmwareSourceResult<CanonicalMapSelectionPrerequisite?>.Available(null);
+        }
+        BuiltInFirmwareSourceResult<ImmutableArray<IcProjectedMetadataFamily>> families = _source.ReadMetadataFamilies();
+        if (families is BuiltInFirmwareSourceResult<ImmutableArray<IcProjectedMetadataFamily>>.Refused refused)
+        {
+            return new BuiltInFirmwareSourceResult<CanonicalMapSelectionPrerequisite?>.Refused(refused.Refusal);
+        }
+        IcMetadataViewSource[] sources = [.. _source.Catalog.Require().PublishedRoutes
+            .Where(route => route.Publication.Axes.IcId == icId && route.Publication.Axes.WorkflowId == workflowId)
+            .SelectMany(static route => route.Profiles).Where(static profile => !profile.MetadataPlan.IsDefault)
+            .SelectMany(static profile => profile.MetadataPlan).Select(static entry => entry.Source)
+            .OfType<IcMetadataViewSource>().Distinct()];
+        FirmwareFamilyResolutionDefinition[] owners = [.. families.Require().Where(item => sources.Any(source =>
+                item.Family.FamilyId == source.FamilyId && item.Family.FamilyVersion == source.FamilyVersion &&
+                item.Declaration.SourceContentHash == source.ContentHash))
+            .Select(static item => item.Family)
+            .Where(family => family.ImageMaps.Any(map => map.Applicability.MemberIds.Contains(icId, StringComparer.Ordinal) &&
+                map.Applicability.ModeIds.Contains(workflowId, StringComparer.Ordinal)))
+            .DistinctBy(static family => (family.FamilyId, family.FamilyVersion, family.FamilyContentHash))];
+        if (owners is not [FirmwareFamilyResolutionDefinition owner])
+        {
+            return _source.Missing<CanonicalMapSelectionPrerequisite?>("Dynamic.MapSelection.ExactFamily");
+        }
+        long[] capacities = [.. owner.ImageMaps.Where(map => map.Applicability.MemberIds.Contains(icId, StringComparer.Ordinal) &&
+            map.Applicability.ModeIds.Contains(workflowId, StringComparer.Ordinal)).Select(static map => map.CapacityBytes).Distinct()];
+        return owner.CommonFirmwareVersionArtifactBindingId is not { } artifact
+            ? new BuiltInFirmwareSourceResult<CanonicalMapSelectionPrerequisite?>.Available(null)
+            : capacities is [long capacity]
+            ? new BuiltInFirmwareSourceResult<CanonicalMapSelectionPrerequisite?>.Available(new(artifact, capacity))
+            : _source.Missing<CanonicalMapSelectionPrerequisite?>("Dynamic.MapSelection.DeclaredCapacity");
+    }
+
+    private sealed partial class IcDynamicCompilationAdapter
+    {
+        public CanonicalMapSelectionPrerequisite? GetMapSelectionPrerequisite(string icId, string workflowId)
+        {
+            return SourceOwner.ReadDynamicMapPrerequisite(icId, workflowId).Require();
+        }
+
+        public MetadataPlanDefinition? GetDeclaredMapMetadataPlan(string icId, string workflowId)
+        {
+            if (GetMapSelectionPrerequisite(icId, workflowId) is not { } prerequisite)
+            {
+                return null;
+            }
+            IcPublishedRoute row = SourceOwner._source.Catalog.Require().PublishedRoutes.First(route =>
+                route.Publication.Axes.IcId == icId && route.Publication.Axes.WorkflowId == workflowId);
+            CapabilityRouteIdentity identity = new(icId, workflowId, row.Publication.Axes.IcCountVariant, row.Publication.Axes.MapVariant);
+            IcRuleSelection selected = SourceOwner.SelectDynamicDeclaration(identity, row.Publication.Selections[0],
+                row.Publication.Selections[0].Facts).Require();
+            return SourceOwner.CompileMapBoundPublication(identity, prerequisite.MapCapacity, [], null,
+                DeclaredLayoutMapId(identity, selected), null, declarationOnly: true).Require().MetadataPlan;
+        }
+    }
+}

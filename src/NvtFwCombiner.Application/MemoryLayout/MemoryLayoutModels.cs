@@ -110,30 +110,23 @@ public sealed record MemoryLayoutContentSource
 }
 
 /// <summary>Original local declaration and its checked placement; not a synthesized firmware region.</summary>
-public sealed class MemoryLayoutBankRegion
+public sealed partial class MemoryLayoutBankRegion
 {
     internal MemoryLayoutBankRegion(MemoryLayoutBankLocator bank,
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap localMap, FirmwareRegion localRegion)
     {
-        if (!localMap.ImageMap.Regions.Any(region => ReferenceEquals(region, localRegion)) || localRegion.Kind != FirmwareRegionKind.CtrlRam ||
-            localMap.ImageMap.CapacityBytes != bank.Range.Length)
-        {
-            throw new MemoryLayoutDisplayProjectionException("Bank CtrlRAM attribution requires its exact local declaration.", nameof(localRegion));
-        }
         Bank = bank;
         LocalMap = localMap;
         LocalRegion = localRegion;
-        Range = new ByteRange(checked(bank.Range.Start + localRegion.Range.Start), localRegion.Range.Length);
-        if (!bank.Range.Contains(Range))
-        {
-            throw new MemoryLayoutDisplayProjectionException("Placed CtrlRAM declaration must remain inside its bank.", nameof(bank));
-        }
+        Range = ValidatePlacement(bank, localMap.ImageMap.Geometry, localRegion);
     }
 
     /// <summary>Complete output bank, including when preserved.</summary>
     public MemoryLayoutBankLocator Bank { get; }
     /// <summary>Original trusted local map and topology shared by the accepted composite definition.</summary>
-    public FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap LocalMap { get; }
+    public FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap LocalMap => field ??
+        throw new CompilationContextRefusalException("compilation.context.family-required",
+            "An IC bank has physical geometry without a firmware family map resolution.");
     /// <summary>Exact original local CtrlRAM region, without coordinate mutation.</summary>
     public FirmwareRegion LocalRegion { get; }
     /// <summary>Checked range in the complete output address space.</summary>
@@ -480,7 +473,7 @@ public sealed record MemoryLayoutBankLocator
 }
 
 /// <summary>One disposable immutable layout projection for an authoring revision.</summary>
-public sealed class MemoryLayoutSnapshot
+public sealed partial class MemoryLayoutSnapshot
 {
     private readonly MemoryLayoutProjectedFacts _facts;
 
@@ -499,7 +492,7 @@ public sealed class MemoryLayoutSnapshot
             capability,
             authoring,
             MemoryLayoutGeometryKind.PhysicalMap,
-            map,
+            map.Geometry,
             map.MapId,
             map.AddressSpaceId,
             capacity,
@@ -542,7 +535,7 @@ public sealed class MemoryLayoutSnapshot
         ResolvedCapability capability,
         ActiveSessionSnapshot authoring,
         MemoryLayoutGeometryKind geometryKind,
-        FirmwareImageMap? map,
+        FirmwareMapGeometry? map,
         string? mapId,
         string addressSpaceId,
         long capacity,
@@ -597,16 +590,11 @@ public sealed class MemoryLayoutSnapshot
         {
             throw new ArgumentException("Only physical CtrlRAM layouts expose section context.", nameof(sectionLocators));
         }
-        SourceEnvelopeExtent? envelope = capability.CompiledComposition.V2Details.Provenance.Context switch
-        {
-            ResolvedMapV2CompilationContext resolved => resolved.SourceEnvelope,
-            RuntimeReferenceBankReplaceV2CompilationContext bankContext => bankContext.SourceEnvelope,
-            RuntimeReferenceReplaceV2CompilationContext runtime => runtime.SourceEnvelope,
-            _ => null,
-        };
+        SourceEnvelopeExtent? envelope = (capability.CompiledComposition.V2Details.Provenance.Context as
+            IPhysicalCompilationContext)?.SourceEnvelope;
         if (envelope is not null &&
             (geometryKind != MemoryLayoutGeometryKind.PhysicalMap || map is null ||
-             !StringComparer.Ordinal.Equals(envelope.LayoutTemplateMapId, map.MapId) ||
+             !StringComparer.Ordinal.Equals(envelope.LayoutTemplateMapId, mapId) ||
              envelope.LayoutTemplateCapacity != map.CapacityBytes ||
              envelope.ActualOutputLength != capacity))
         {
@@ -659,7 +647,7 @@ public sealed class MemoryLayoutSnapshot
         SectionLocators = Array.AsReadOnly(sections);
         Banks = Array.AsReadOnly(banks.ToArray());
         CanViewIndividualBanks = capability.CompiledComposition.V2Details.Ab?.IsFullySymmetric == true && Banks.Count == 2;
-        _facts = facts ?? MemoryLayoutFactProjection.Create(capability, authoring, map, addressSpaceId, capacity);
+        _facts = facts ?? MemoryLayoutFactProjection.CreatePhysical(capability, authoring, map, addressSpaceId, capacity);
     }
 
     /// <summary>Exact canonical route identity.</summary>
