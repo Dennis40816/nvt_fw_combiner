@@ -2,7 +2,7 @@
 
 Status: staged Application contract for the 1.3.0 UI. No production adapter,
 registration, loader switch or execution policy is selected by this change.
-Admission: R2; base trunk `1.3.0`, lanes `nfc-ui-ports` and `nfc-scrport`; primary agent owns the added Application contracts,
+Admission: R2; base trunk `1.3.0`, lanes `nfc-ui-ports`, `nfc-scrport` and `nfc-inxports`; primary agent owns the added Application contracts,
 UiPorts fixtures, scoped architecture guard and this document. The host owns
 compilation, contract/architecture tests and independent contract review.
 No firmware bytes, profiles, support, checks, range rules or output behavior change.
@@ -59,8 +59,9 @@ source-shadow field restoration must refuse; whole-file shadow removal already e
 ## C3: one rule row and one file lifecycle
 
 Port: existing `ISavedRuleFileService`, extended in its Steps partial with ReadSteps
-and EditSteps. The default implementation returns Unavailable until the codec can
-project/edit safely. The existing lifecycle/storage/codec remain the sole file owners.
+and EditSteps. Both interface members are abstract. The lifecycle returns Unavailable
+when its format does not implement `ISavedRuleStepCodec`. The existing lifecycle,
+storage and codec remain the sole file owners.
 New projections: `RuleRunStepKind`, `RuleRunStepComparison`, `RuleRunStepCondition`,
 `RuleRunStep`; `SavedRuleStepProjection` and `SavedRuleStepEditResult` are receipts.
 General Merge and General Replace use this same row type. `RuleRunHandle` retains
@@ -69,8 +70,8 @@ Saved Rule declaration nor an executable operation. Input/output ranges reuse ch
 `FirmwareAddressedRange` / `ByteRange`: named spaces, half-open bounds. Length and
 output address are derived. Conditions are conjunctive; canonical intervals project
 as AtLeast plus Below. The canonical evaluator alone decides conditions.
-The future Steps extension of `SavedRuleDocumentLifecycleUseCase` and
-`SavedRuleFileCodec` projects `SavedRuleStep` / `IcStep`, edits through
+The Steps extension of `SavedRuleDocumentLifecycleUseCase` uses
+`SavedRuleStepCodec` to project `SavedRuleStep` / `IcStep`, edits through
 `SavedRuleReader` / `SavedRuleWriter`, then uses the existing Edit/Save lifecycle.
 Disposition: **reuse** lifecycle, revision, diagnostics and RuleRun; **extend-owner**
 for row projection; **reject-duplicate** step grammar, writer or Merge/Replace model.
@@ -79,6 +80,13 @@ UnknownField diagnostics; changed raw bytes return ChangedOnDisk with observed r
 All other existing `SavedRuleFileStatus` refusals remain intact; no exception text parsing.
 Current v1 cannot persist enabled/notes, conditions or all canonical step kinds;
 unsupported edits return InvalidDocument plus `saved-rule.step.unsupported-edit`.
+A script row with an explicit phase cannot move to another list that disagrees with
+that phase. Reordering such a row inside `steps` does not change its run phase. A
+document with comments refuses step reads and step edits. A new row needs a retained
+built-in row as its template, and a row keeps its region. Other refusals include
+`saved-rule.step.stale-handle`, `saved-rule.step.region-reference-required`,
+`saved-rule.step.invalid-list`, `saved-rule.step.invalid-row`,
+`saved-rule.steps.invalid-session`, an invalid range or scalar, and a duplicate id.
 Opaque handles must be scoped to their opened declaration. Preserve all non-edited data.
 
 ## C4: script library and run data
@@ -107,12 +115,76 @@ single-run consent uses `RuleRunRequest.AllowedScriptHashes`, independent of sto
 script-authored messages and skip/applicability dispositions. Translate host warnings
 from enum plus audit facts; render script-authored text as data, never parse host prose.
 
+## C5: optional Standard Merge vendor footer selection
+
+Owner decisions: 2026-12-01 13:50 (UI control for the optional footer) and
+2026-11-27 14:38 (implemented calculators; one profile method table).
+Port: `IVendorFooterSession`; projection: `VendorFooterMethodChoice(byte Code,
+string Algorithm)`. This is a selection seam only, with no production adapter,
+registration, execution, output-length, layout, reporting or CLI change.
+
+`IsVendorFooterAvailable` projects the current IC/mode's explicit declaration
+of the optional step. It never infers availability from an IC name, file name,
+method table, integrity observation or UI mode label. Unknown integrity cannot
+be treated as none or as permission to enable the step.
+`VendorFooterMethods` is an owned read-only publication of the complete ordered
+`methods` sequence in `profiles/ic-files/tools/integrity-methods.yaml`.
+Codes and exact ordinal algorithm identifiers come from that table; the UI
+neither sorts, filters, renumbers nor supplies a second algorithm list.
+
+Each new session starts with `IsVendorFooterEnabled = false`; it is never saved
+across application starts. `SelectedVendorFooterMethod` defaults to the table
+entry for `checksum32`, independent of its code and position. An empty table or
+missing default leaves selection null and enablement false; never select row
+zero or synthesize a code. Only an exact published code/algorithm pair or null
+can be assigned. A matching value resolves to the published entry. Null clears
+selection and disables the option; disabling alone retains selection. A newly
+published IC/mode context resets the option to disabled and reselects its
+declared table default.
+
+`VendorFooterProblem` reuses `UiPortMessage`: `vendor-footer.unavailable` for an
+undeclared/unavailable step, `vendor-footer.method-required` for no selection,
+and `vendor-footer.unknown-method` for an out-of-table assignment. An attempted
+enable without availability or selection refuses without enabling. An invalid
+method assignment preserves the last accepted selection and enablement; it
+does not authorize execution. A subsequent accepted assignment clears the last
+assignment refusal, while any current unavailability/missing-selection reason
+remains visible. This port makes no claim about execution readiness beyond its
+selection state.
+
+`Changed` is an `EventHandler` notification: adopt all state first, notify once
+per effective change (including a changed refusal), and isolate each observer's
+exception. Equal assignments and equal context publications do not notify.
+Subscribers reread the port's coherent state on its UI-thread lifecycle.
+
+Owner search: `VendorFooterCalculator` and `VendorFooterBuilder` own pure bytes;
+`IcFileTreeLoader.BindInvocations` and the integrity method table own method
+facts. Disposition: **reuse** those owners and the existing `UiPortMessage`;
+**extend-owner** Application `UiPorts` for the transient selection seam;
+**reject-duplicate** calculators, builders, method tables, YAML readers and
+UI-owned firmware decisions. Domain helpers remain internal and are not exposed
+or called by this port. No dependency direction changes. The future adapter
+must project admitted profile declarations and methods, and separately satisfy
+the existing execution and firmware admission gates.
+
+The copyable fake is `Application.Tests/UiPorts/FakeVendorFooterSession.cs`.
+The abstract contract suite and profile-backed fixture live in
+`Bootstrap.Tests/UiPorts`, which already has access to the canonical Profiles
+reader/schema and Application contracts. Bootstrap links that same fake;
+no new project reference or friend assembly is required. The fixture reads the
+original table, never a second code/algorithm list. C1 and C5 fakes share
+`TestEventPublisher`; an architecture ratchet forbids restoring the copied
+observer-dispatch loop. The existing Presentation owner-bypass guard also
+rejects direct calculator/builder access, with positive and negative controls.
+
 ## Evidence and remaining work
 
-Each contract has one copyable fake and one abstract contract suite in
-`tests/NvtFwCombiner.Application.Tests/UiPorts`; fixture drivers arrange real sources
-and failures when an adapter runs the same suite. Fakes include empty, normal,
-each refusal and 500-row data; they are not production implementations.
+Each contract has one copyable fake; C1-C4 abstract contract suites live in
+`tests/NvtFwCombiner.Application.Tests/UiPorts`, and C5's suite lives in
+`tests/NvtFwCombiner.Bootstrap.Tests/UiPorts`; fixture drivers arrange real sources
+and failures when an adapter runs the same suite. C1-C4 fakes include empty, normal,
+each refusal and 500-row data; C5 uses the profile table plus empty and missing-default
+cases. They are not production implementations.
 The existing Presentation architecture guard is extended with forbidden owner symbols
 and negative controls; staging registration guards remain in force.
 Undecided/outside this contract: production adapter wiring, source-shadow scalar rewrite,

@@ -70,6 +70,8 @@ internal sealed partial class MainWindowViewModel
             _compositionServices.OutputNaming,
             () => Text);
         OutputDelivery.PropertyChanged += OutputDelivery_OnPropertyChanged;
+        BuildResult = new BuildResultViewModel(_fileRevealService, () => Text.BuildCompletedOpenFolderError);
+        BuildResult.PropertyChanged += BuildResult_OnPropertyChanged;
         Merge = new MergePresentationViewModel(
             _compositionServices,
             () => Text,
@@ -90,7 +92,7 @@ internal sealed partial class MainWindowViewModel
                 RunCompositionAsync,
                 PublishLastRunResult,
                 RefreshWorkflowNumberChoices,
-                () => WorkflowSession!.PublishAcceptedMergeSharedContext(),
+                () => CloseBuildNoticeThen(WorkflowSession!.PublishAcceptedMergeSharedContext),
                 () => WorkflowSession!.RefreshRetainedMergeFirmwareInspectionsIfStaleAsync(),
                 (path, cancellationToken) => WorkflowSession!.SetAbSameTpFileAsync(path, cancellationToken),
                 (enabled, cancellationToken) => WorkflowSession!.SetAbDummyDpModeAsync(enabled, cancellationToken),
@@ -98,6 +100,7 @@ internal sealed partial class MainWindowViewModel
                 () => RefreshCommandState(),
                 OutputDelivery));
         Merge.PropertyChanged += Merge_OnPropertyChanged;
+        Merge.GeneralMergeMappings.CollectionChanged += (_, _) => BuildResult.Close();
         Replace = new ReplacePresentationViewModel(
             _compositionServices,
             new ReplaceStateBindings(
@@ -115,12 +118,13 @@ internal sealed partial class MainWindowViewModel
                  RunCompositionAsync,
                  ShowDiagnosticPreviewAsync,
                  ShowActionReadiness,
-                 () => WorkflowSession!.ApplyAcceptedReplaceModeContext(),
+                 () => CloseBuildNoticeThen(WorkflowSession!.ApplyAcceptedReplaceModeContext),
                 () => WorkflowSession!.RefreshSelectedReplaceFirmwareInspectionsAsync(),
                 ResetRunResultForContextChange,
                 () => RefreshCommandState(refreshReplaceReadiness: false),
                 OutputDelivery));
         Replace.PropertyChanged += Replace_OnPropertyChanged;
+        Replace.GeneralReplaceMappings.CollectionChanged += (_, _) => BuildResult.Close();
         SelectedLanguage = language == ShellLanguage.ChineseTraditional ? "Traditional Chinese" : "English";
         Reports = new ReportPresentationViewModel(() => Text, Replace.CloseSelectionForRun);
         Reports.PropertyChanged += Reports_OnPropertyChanged;
@@ -143,11 +147,10 @@ internal sealed partial class MainWindowViewModel
                 GetDisplayedDeviceContextRefreshSummary,
                 ResetRunResultForContextChange,
                 () => RefreshCommandState(),
+                () => CloseBuildNoticeThen(() => RefreshCommandState()),
                 NotifyRunContextChanged));
         WorkflowSession.PropertyChanged += WorkflowSession_OnPropertyChanged;
         Settings.ReapplyEventBufferFormatAsync = Merge.ReapplyAbMergeConfigurationAsync;
-        BuildResult = new BuildResultViewModel(_fileRevealService, () => Text.BuildCompletedOpenFolderError);
-        BuildResult.PropertyChanged += BuildResult_OnPropertyChanged;
         RunSession = new CompositionRunPresentationViewModel(
             language,
             new CompositionRunStateBindings(
@@ -161,6 +164,7 @@ internal sealed partial class MainWindowViewModel
                 () => Reports,
                 TryShowBuildCompleted,
                 BuildResult.RetainLatestCommittedOutput,
+                BuildResult.Close,
                 () => RefreshCommandState(),
                 NotifyShellRunStateChanged,
                 () => WorkflowSession.SelectedFileChanges));

@@ -487,7 +487,9 @@ public sealed partial class BuildOutcomeTests
             admission.CompilationFingerprint, admission.ResolutionToken, admission.AuthoringRevision,
             1, DateTimeOffset.UnixEpoch, []);
         CapabilityActionReadinessSnapshot readiness = CapabilityActionReadinessResolver.Resolve(admission, [], runtime, 1);
+        ShowBuildNotice(shell);
         shell.RunSession.ShowActionReadiness(context, readiness, true);
+        Assert.False(shell.BuildResult.IsOpen);
         Assert.Equal("Build blocked", context.Owner.LastRunResult.Title);
         Assert.Same(visible, shell.RunSession.LastRunResult);
         Assert.False(shell.Reports.HasLoadedReport);

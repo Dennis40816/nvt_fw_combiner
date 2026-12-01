@@ -152,8 +152,7 @@ internal sealed partial class ReplacePresentationViewModel
             return;
         }
 
-        GeneralAuthoringAdmissionResult? admission =
-            _compositionServices.GeneralAuthoring.GetReplaceAdmission(
+        GeneralAuthoringAdmissionResult? admission = _compositionServices.GeneralAuthoring.GetReplaceAdmission(
             icId,
             inspectedCapacity.Value,
             draft!);
@@ -307,6 +306,7 @@ internal sealed partial class ReplacePresentationViewModel
         {
             return;
         }
+        _stateBindings.ResetRunResult(CaptureRunContext(GeneralReplaceMode));
         RefreshReplaceMemoryMapState();
         RefreshCommandState();
     }

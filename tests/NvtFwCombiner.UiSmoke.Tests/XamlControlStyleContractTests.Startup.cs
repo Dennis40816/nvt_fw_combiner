@@ -31,7 +31,6 @@ public sealed partial class XamlControlStyleContractTests
             "NavigationClearConfirmationModalHost",
             "MessageCenterModalHost",
             "ReportModalHost",
-            "BuildCompletedModalHost",
         ];
 
         foreach (string hostName in deferredHosts)

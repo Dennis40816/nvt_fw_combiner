@@ -625,6 +625,9 @@ checked signed addend declared either as an integer or the schema-2.14
 `region-instance-delta`, optional expected-before value, and
 reject-on-overflow. It is not an expression language.
 
+The plan model also has `exclusive-merge`
+([ADR 0089](../adr/0089-exclusive-merge-step.md)). A composition profile cannot declare it.
+
 Processor parameters are a closed union. `crc-worker-v1` references a registered calculation set and
 is fixed to `calculate`, checksum purpose, and zero write views; it may verify existing integrity but
 cannot transform bytes. `legacy-combiner-v1` references an approved tool binding and invocation

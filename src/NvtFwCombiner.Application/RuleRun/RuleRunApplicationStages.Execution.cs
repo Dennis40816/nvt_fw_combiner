@@ -43,11 +43,10 @@ internal sealed partial class RuleRunApplicationStages
                     compiled.Admission.Bound.Inputs.ToDictionary(static pair => pair.Key, static pair => pair.Value.Bytes.ToArray(), StringComparer.Ordinal);
                 execution = await CompositionEngine.ExecuteAsync(compiled.Plan, new CompositionExecutionInput(bytes), null, token).ConfigureAwait(false);
             }
-            CompositionIssue? issue = execution.Issues.Count > 0 ? execution.Issues[0] : null;
             return execution.Status == CompositionExecutionStatus.Succeeded
                 ? Ok(context, new ExecutedRunRule(compiled, execution) { Commands = commands.ToImmutableDictionary(StringComparer.Ordinal) })
-                : RuleRunStageResult<ExecutedRunRule>.Stop(context, new RuleRunResult.Failed(
-                    issue?.Code ?? "rule.execute.failed", issue?.OperationId ?? compiled.Admission.Bound.Rule.Id));
+                : RuleRunStageResult<ExecutedRunRule>.Stop(context,
+                    ProjectExecutionFailure(execution, compiled.Admission.Bound.Rule.Id));
         });
     }
 

@@ -55,7 +55,8 @@ public sealed partial class CompositionPlanTests
                 new ScalarTransform(ScalarTransformWidth.TwoBytes, ScalarTransformByteOrder.LittleEndian,
                     29, 13, ScalarTransformOverflowPolicy.Reject), overlap, "transform"),
             CompositionOperationKind.CopyRange or CompositionOperationKind.FillRange or
-                CompositionOperationKind.RunExternalProcessor => throw new ArgumentOutOfRangeException(nameof(kind)),
+                CompositionOperationKind.RunExternalProcessor or
+                CompositionOperationKind.ExclusiveMerge => throw new ArgumentOutOfRangeException(nameof(kind)),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
         CompositionOperation[] operations =

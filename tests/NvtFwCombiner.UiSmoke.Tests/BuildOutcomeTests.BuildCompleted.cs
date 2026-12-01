@@ -1,9 +1,16 @@
-using NvtFwCombiner.Application.Ports;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -69,9 +76,68 @@ public sealed partial class BuildOutcomeTests
         }
     }
 
-    /// <summary>The normal run-result projection opens the confirmation for its committed output.</summary>
+    /// <summary>A successful Build leaves the page usable and shows its notice above Build in wide and narrow layouts.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, 1280)]
+    [InlineData(false, 940)]
+    [InlineData(true, 1280)]
+    [InlineData(true, 940)]
+    public async Task SuccessfulBuildShowsInlineNoticeAboveBuildWithoutOpeningAModal(bool replace, int width)
+    {
+        using var workspace = TempWorkspace.Create("build-completed-notice");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(
+            workspace, width, 800);
+        host.Window.WindowState = WindowState.Normal;
+        MainWindowViewModel shell = host.Shell;
+        if (replace)
+        {
+            OpenReplace(shell, ExperienceIds.CtrlRamReplace);
+        }
+        host.Render();
+        Assert.DoesNotContain(host.Window.GetVisualDescendants().OfType<BuildCompletedNotice>(),
+            notice => notice.IsEffectivelyVisible);
+        CompositionRunContext context = replace
+            ? shell.Replace.CaptureRunContext(shell.Replace.SelectedReplaceMode, build: true)
+            : shell.Merge.CaptureRunContext(shell.Merge.SelectedMergeMode, build: true);
+        CompositionRunResult completed = WithCommittedOutputId(
+            CreateHistoricalReplaceInspectionResult(), workspace.PathFor("firmware.bin"));
+
+        UiRunResultViewModel? result = await shell.RunSession.RunCompositionAsync(
+            context, build: true, (_, _) => ValueTask.FromResult(completed), (_, _) => { });
+        host.Render();
+
+        Assert.NotNull(result);
+        Assert.True(result.Succeeded);
+        Assert.True(shell.BuildResult.IsOpen);
+        Assert.True(shell.IsCompositionActionRailVisible);
+        Assert.False(shell.IsLatestOutputActionVisible);
+        Assert.DoesNotContain(host.Window.GetVisualDescendants().OfType<Control>(), control =>
+            control.IsEffectivelyVisible && control.GetType().Name.EndsWith("Modal", StringComparison.Ordinal));
+        Assert.DoesNotContain(host.Window.GetVisualDescendants().OfType<ContentControl>(), control =>
+            control.IsEffectivelyVisible && control.Name?.EndsWith("ModalHost", StringComparison.Ordinal) == true);
+        BuildCompletedNotice notice = Assert.Single(host.Window.GetVisualDescendants().OfType<BuildCompletedNotice>(),
+            control => control.IsEffectivelyVisible);
+        Button build = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(), control =>
+            control.Name == (replace ? "ReplaceBuildButton" : "MergeBuildButton"));
+        Assert.True(build.IsEffectivelyVisible);
+        Rect noticeBounds = new(notice.TranslatePoint(default, host.Window)!.Value, notice.Bounds.Size);
+        Rect buildBounds = new(build.TranslatePoint(default, host.Window)!.Value, build.Bounds.Size);
+        Assert.True(noticeBounds.Width > 0 && noticeBounds.Height > 0);
+        Assert.InRange(noticeBounds.Left, 0, host.Window.ClientSize.Width);
+        Assert.InRange(noticeBounds.Top, 0, host.Window.ClientSize.Height);
+        Assert.True(noticeBounds.Right <= host.Window.ClientSize.Width);
+        Assert.True(noticeBounds.Bottom <= buildBounds.Top);
+        Assert.True(buildBounds.Bottom <= host.Window.ClientSize.Height);
+        Assert.True(noticeBounds.Left < buildBounds.Right && buildBounds.Left < noticeBounds.Right);
+
+        shell.BuildResult.CloseCommand.Execute(null);
+
+        Assert.True(shell.IsLatestOutputActionVisible);
+    }
+
+    /// <summary>The normal run-result projection shows the notice for its committed output.</summary>
     [Fact]
-    public async Task CompletedBuildProjectionOpensOutputConfirmation()
+    public async Task CompletedBuildProjectionShowsOutputNotice()
     {
         string outputPath = Path.Combine(Path.GetTempPath(), "output", "firmware.bin");
         CompositionRunResult result = CreateHistoricalReplaceInspectionResult();
@@ -193,9 +259,9 @@ public sealed partial class BuildOutcomeTests
         Assert.False(viewModel.RunSession.LastRunResult.Succeeded);
     }
 
-    /// <summary>A committed Build opens one confirmation while OK retains the latest-output shortcut.</summary>
+    /// <summary>A committed Build shows a notice while dismiss retains the latest-output shortcut.</summary>
     [Fact]
-    public void CommittedBuildShowsOutputConfirmation()
+    public void CommittedBuildShowsOutputNotice()
     {
         string outputPath = Path.Combine(Path.GetTempPath(), "output", "firmware.bin");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
@@ -238,7 +304,7 @@ public sealed partial class BuildOutcomeTests
         Assert.Equal("a.bin", viewModel.BuildResult.AdditionalOutputDisplayName);
     }
 
-    /// <summary>A failed second delivery keeps the primary artifact discoverable but never opens the all-success completion modal.</summary>
+    /// <summary>A failed second delivery keeps the primary artifact discoverable but never shows the all-success completion notice.</summary>
     [Fact]
     public void PartialDeliveryDoesNotClaimBuildCompletion()
     {
@@ -257,7 +323,7 @@ public sealed partial class BuildOutcomeTests
 
     /// <summary>Preview, blocked Build, and uncommitted success cannot claim that a BIN is ready.</summary>
     [Fact]
-    public void OutputConfirmationRequiresSuccessfulCommittedBuild()
+    public void OutputNoticeRequiresSuccessfulCommittedBuild()
     {
         string outputPath = Path.Combine(Path.GetTempPath(), "output", "firmware.bin");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
@@ -279,7 +345,7 @@ public sealed partial class BuildOutcomeTests
 
         Assert.False(viewModel.IsLatestOutputActionVisible);
         Assert.True(viewModel.TryShowBuildCompleted(CreateRunResult(succeeded: true, outputPath), build: true));
-        Assert.False(viewModel.IsCompositionActionRailVisible);
+        Assert.True(viewModel.IsCompositionActionRailVisible);
         Assert.False(viewModel.IsLatestOutputActionVisible);
         viewModel.BuildResult.Close();
 
@@ -302,7 +368,6 @@ public sealed partial class BuildOutcomeTests
     [InlineData("firmware-number-mismatch")]
     [InlineData("navigation-clear")]
     [InlineData("report")]
-    [InlineData("build-completed")]
     [InlineData("hex-insert")]
     [InlineData("hex-save")]
     public async Task EveryBlockingSurfaceSuppressesAndRestoresTheCompositionActionRail(string surface)
@@ -384,11 +449,6 @@ public sealed partial class BuildOutcomeTests
                 viewModel.Reports.LoadReportJson(ReportJsonSamples.Succeeded(runId: "rail-blocking-surface"), "report.json");
                 viewModel.Reports.ShowReportCommand.Execute(null);
                 break;
-            case "build-completed":
-                Assert.True(viewModel.TryShowBuildCompleted(
-                    CreateRunResult(succeeded: true, outputPath: "output.bin"),
-                    build: true));
-                break;
             case "hex-insert":
                 viewModel.HexEditorWorkspace.IsInsertBytesPromptOpen = true;
                 break;
@@ -425,9 +485,6 @@ public sealed partial class BuildOutcomeTests
             case "report":
                 viewModel.Reports.CloseReportCommand.Execute(null);
                 break;
-            case "build-completed":
-                viewModel.BuildResult.Close();
-                break;
             case "hex-insert":
                 viewModel.HexEditorWorkspace.CancelInsertBytesCommand.Execute(null);
                 break;
@@ -450,7 +507,6 @@ public sealed partial class BuildOutcomeTests
             "firmware-number-mismatch" => viewModel.WorkflowSession.IsFirmwareNumberMismatchModalOpen,
             "navigation-clear" => viewModel.Navigation.IsNavigationClearConfirmationOpen,
             "report" => viewModel.Reports.IsReportModalOpen,
-            "build-completed" => viewModel.BuildResult.IsOpen,
             "hex-insert" => viewModel.HexEditorWorkspace.IsInsertBytesPromptOpen,
             "hex-save" => viewModel.HexEditorWorkspace.IsSaveConfirmationOpen,
             _ => throw new ArgumentOutOfRangeException(nameof(surface), surface, "Unknown blocking surface."),
@@ -471,9 +527,9 @@ public sealed partial class BuildOutcomeTests
         Assert.False(string.IsNullOrWhiteSpace(viewModel.Reports.ReportToastText));
     }
 
-    /// <summary>A successful Build-output reveal closes the confirmation after forwarding the exact path.</summary>
+    /// <summary>A successful Build-output reveal closes the notice after forwarding the exact path.</summary>
     [Fact]
-    public void BuildCompletedRevealSuccessClosesModal()
+    public void BuildCompletedRevealSuccessClosesNotice()
     {
         const string outputPath = @"C:\output\generated.bin";
         var reveal = new RecordingFileRevealService(result: true);
@@ -487,21 +543,43 @@ public sealed partial class BuildOutcomeTests
         Assert.Equal(string.Empty, viewModel.BuildResult.OutputPath);
     }
 
-    /// <summary>A failed Build-output reveal keeps the confirmation open with its specific inline error.</summary>
-    [Fact]
-    public void BuildCompletedRevealFailureKeepsModalOpen()
+    /// <summary>A failed Build-output reveal keeps the notice open with its specific inline error.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BuildCompletedRevealFailureKeepsNoticeOpen(bool useFolderAction)
     {
         const string outputPath = @"C:\output\generated.bin";
         var reveal = new RecordingFileRevealService(result: false);
         MainWindowViewModel viewModel = CreateFileRevealViewModel(reveal);
         Assert.True(viewModel.TryShowBuildCompleted(CreateRunResult(succeeded: true, outputPath), build: true));
+        var notice = new BuildCompletedNotice { DataContext = viewModel };
+        var window = new Window { Width = 360, Height = 500, Content = notice };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(viewModel.BuildResult.HasOpenFolderError);
+            Button action = Assert.Single(notice.GetVisualDescendants().OfType<Button>(), button =>
+                ReferenceEquals(button.Command, viewModel.BuildResult.RevealOutputCommand) &&
+                button.Classes.Contains("fileRevealAction") != useFolderAction);
+            Assert.True(action.Focus(NavigationMethod.Tab));
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            Dispatcher.UIThread.RunJobs();
 
-        viewModel.BuildResult.RevealOutputCommand.Execute(null);
-
-        Assert.Equal([outputPath], reveal.Paths);
-        Assert.True(viewModel.BuildResult.IsOpen);
-        Assert.True(viewModel.BuildResult.HasOpenFolderError);
-        Assert.Equal(viewModel.Text.BuildCompletedOpenFolderError, viewModel.BuildResult.OpenFolderError);
+            Assert.Equal([outputPath], reveal.Paths);
+            Assert.True(viewModel.BuildResult.IsOpen);
+            Assert.True(viewModel.BuildResult.HasOpenFolderError);
+            Assert.Equal(viewModel.Text.BuildCompletedOpenFolderError, viewModel.BuildResult.OpenFolderError);
+            TextBlock error = Assert.Single(notice.GetVisualDescendants().OfType<TextBlock>(), control =>
+                control.Text == viewModel.Text.BuildCompletedOpenFolderError);
+            Assert.True(error.IsEffectivelyVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private MainWindowViewModel CreateFileRevealViewModel(IFileRevealService fileRevealService)
@@ -517,7 +595,7 @@ public sealed partial class BuildOutcomeTests
         return PresentationTestHost.PublishCanonicalCatalog(services, viewModel);
     }
 
-    private static CompositionRunResult CreateRunResult(
+    internal static CompositionRunResult CreateRunResult(
         bool succeeded,
         string? outputPath,
         IReadOnlyList<CompositionIssue>? issues = null)

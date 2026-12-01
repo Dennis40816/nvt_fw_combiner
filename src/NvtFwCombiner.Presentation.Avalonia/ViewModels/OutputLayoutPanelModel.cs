@@ -38,11 +38,15 @@ internal sealed record OutputLayoutRowIdentity(string? Space, long? Start, long?
 }
 
 /// <summary>A numbered display run. Members retain their original details and physical geometry.</summary>
-internal sealed record OutputLayoutPanelRow(int FirstPin, IReadOnlyList<MemoryCoverageSegmentViewModel> Members, OutputLayoutGroupKind Group)
+internal sealed record OutputLayoutPanelRow(int FirstPin, IReadOnlyList<MemoryCoverageSegmentViewModel> Members, OutputLayoutGroupKind Group,
+    string? Label = null)
 {
     public int LastPin => FirstPin + Members.Count - 1;
-    public string PinLabel => FirstPin == LastPin ? FormattableString.Invariant($"{FirstPin}") :
+    /// <summary>Position of the row in the layout. Automation ids use it.</summary>
+    public string Id => FirstPin == LastPin ? FormattableString.Invariant($"{FirstPin}") :
         FormattableString.Invariant($"{FirstPin}–{LastPin}");
+    /// <summary>Number shown on the marker. An empty host label means no marker.</summary>
+    public string PinLabel => Label ?? Id;
     internal static OutputLayoutGroupKind? GroupFor(MemoryCoverageSegmentViewModel segment)
     {
         return segment.IsSelectedForWrite ? OutputLayoutGroupKind.Write :
@@ -62,6 +66,7 @@ internal sealed record OutputLayoutPanelRow(int FirstPin, IReadOnlyList<MemoryCo
 internal sealed class OutputLayoutPanelModel
 {
     private readonly IReadOnlyDictionary<OutputLayoutRowIdentity, OutputLayoutRowOptions> _rowOptions;
+    private readonly IReadOnlyDictionary<string, int>? _mappingNumbers;
 
     internal OutputLayoutPanelModel(IEnumerable<MemoryCoverageSegmentViewModel> segments,
         string capacityLabel = "", string rangeLabel = "", string startAddress = "", string endAddress = "",
@@ -74,8 +79,10 @@ internal sealed class OutputLayoutPanelModel
         OutputLayoutBankDisplay? bank = null, IEnumerable<OutputLayoutLaneLink>? laneLinks = null,
         IEnumerable<MemoryCoverageSegmentViewModel>? rowSegments = null,
         IEnumerable<MemoryCoverageSegmentViewModel>? contextRows = null,
-        IEnumerable<string>? inputErrors = null, IEnumerable<string>? inputErrorSlotIds = null)
+        IEnumerable<string>? inputErrors = null, IEnumerable<string>? inputErrorSlotIds = null,
+        IReadOnlyDictionary<string, int>? mappingNumbers = null)
     {
+        _mappingNumbers = mappingNumbers;
         ArgumentNullException.ThrowIfNull(segments);
         ArgumentOutOfRangeException.ThrowIfNegative(warningCount);
         ArgumentOutOfRangeException.ThrowIfNegative(errorCount);
@@ -161,10 +168,40 @@ internal sealed class OutputLayoutPanelModel
             numbered[index] = numbered[index] with
             {
                 FirstPin = pin,
+                Label = MappingLabel(numbered[index].Members),
             };
             pin += numbered[index].Members.Count;
         }
         return Array.AsReadOnly(numbered);
+    }
+
+    /// <summary>True when markers carry the host's mapping numbers instead of layout positions.</summary>
+    internal bool MarksMappings => _mappingNumbers is not null;
+
+    // Existing slot colors keep each mapping consistent between the bar and the list.
+    private static readonly string[] MappingFillBrushKeys =
+    [
+        "NfcMemoryDpFillBrush", "NfcMemoryTpFillBrush", "NfcMemoryLdcFillBrush",
+        "NfcMemoryTpBackupFillBrush", "NfcMemoryCtrlRamVnFillBrush", "NfcMemoryCtrlRamNormalFillBrush",
+    ];
+
+    /// <summary>Brush of a written mapping block; null retains the segment's fill role.</summary>
+    internal string? MappingFillBrushKey(MemoryCoverageSegmentViewModel segment)
+    {
+        return segment.FillRole == MemoryCoverageFillRole.Source && segment.SourceSlotId is { } id &&
+            _mappingNumbers is not null && _mappingNumbers.TryGetValue(id, out int number)
+                ? MappingFillBrushKeys[(number - 1) % MappingFillBrushKeys.Length]
+                : null;
+    }
+
+    internal string? MappingLabel(IEnumerable<MemoryCoverageSegmentViewModel> members)
+    {
+        if (_mappingNumbers is null) { return null; }
+        int[] numbers = [.. members.Select(member => _mappingNumbers.GetValueOrDefault(member.SourceSlotId ?? string.Empty))
+            .Where(static number => number > 0).Distinct().Order()];
+        return numbers.Length > 1 && numbers[^1] - numbers[0] == numbers.Length - 1
+            ? FormattableString.Invariant($"{numbers[0]}–{numbers[^1]}")
+            : string.Join(", ", numbers);
     }
 
     /// <summary>Listed slices of one tiny-range item. A uniform item joins only slices that still touch.</summary>

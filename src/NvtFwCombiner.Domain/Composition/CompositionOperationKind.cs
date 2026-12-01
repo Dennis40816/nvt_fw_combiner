@@ -20,4 +20,7 @@ public enum CompositionOperationKind
 
     /// <summary>Reads one unsigned scalar, applies a checked addend, and writes the result to a target range.</summary>
     TransformScalar = 5,
+
+    /// <summary>Merges placed slot windows, rejecting multiple non-0xFF contributors at any address.</summary>
+    ExclusiveMerge = 6,
 }

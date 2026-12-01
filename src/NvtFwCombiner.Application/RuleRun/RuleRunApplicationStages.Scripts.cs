@@ -90,6 +90,8 @@ internal sealed partial class RuleRunApplicationStages
             {
                 UserScripts = audit,
                 StoreFailure = result.StoreFailure,
+                ExclusiveMergeOverlap = mapping?.Issues.Select(static issue => issue.ExclusiveMergeOverlap)
+                    .FirstOrDefault(static failure => failure is not null),
             });
     }
 

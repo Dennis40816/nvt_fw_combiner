@@ -107,6 +107,7 @@
                 x:DataType="vm:MainWindowViewModel"
                 DataContext="{ReflectionBinding $parent[Window].DataContext}"
                 Spacing="{DynamicResource NfcSpace8}">
+              <views:BuildCompletedNotice />
               <Button
                   Classes="semanticAction secondary"
                   HorizontalAlignment="Stretch"

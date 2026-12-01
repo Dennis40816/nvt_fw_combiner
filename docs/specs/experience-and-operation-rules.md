@@ -68,7 +68,11 @@ fill-range
 patch-scalar
 transform-scalar
 run-processor
+exclusive-merge
 ```
+
+`exclusive-merge` exists only in compiled plans. It lists slots in place of one source view. A
+composition profile cannot declare it ([ADR 0089](../adr/0089-exclusive-merge-step.md)).
 
 Mutable-space initialization, metadata extraction, and validation are typed compiler/engine stages,
 not additional byte-operation variants. Each operation declares an id, sequence, source/target

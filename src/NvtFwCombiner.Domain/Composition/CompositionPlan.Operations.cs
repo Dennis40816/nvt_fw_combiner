@@ -43,6 +43,11 @@ public sealed partial class CompositionPlan
             ValidateExternalProcessorRanges(operation, targetSpace);
         }
 
+        if (operation.Kind == CompositionOperationKind.ExclusiveMerge)
+        {
+            ValidateExclusiveMerge(operation);
+        }
+
         if (operation.Kind == CompositionOperationKind.TransformScalar)
         {
             ValidateScalarTransform(operation);
@@ -219,18 +224,19 @@ public sealed partial class CompositionPlan
 
     private bool ReadsMutableWrite(CompositionOperation reader, CompositionOperation writer)
     {
-        return (reader.Kind == CompositionOperationKind.RunExternalProcessor &&
+        return ExclusiveMergeReadsMutableWrite(reader, writer) ||
+            (reader.Kind == CompositionOperationKind.RunExternalProcessor &&
                 string.Equals(reader.TargetSpaceId, writer.TargetSpaceId, StringComparison.Ordinal) &&
-                reader.ExternalProcessorInvocation!.AllowedReadRanges.Any(range => range.Overlaps(writer.TargetRange))) ||
+                reader.ExternalProcessorInvocation!.AllowedReadRanges.Any(range => OverlapsDependencyWrite(writer, range))) ||
             (reader.Kind == CompositionOperationKind.RunExternalProcessor &&
              reader.ExternalProcessorInvocation!.StagedArtifactBindings.Any(binding =>
                  string.Equals(binding.SourceSpaceId, writer.TargetSpaceId, StringComparison.Ordinal) &&
-                 binding.SourceRange.Overlaps(writer.TargetRange))) ||
+                 OverlapsDependencyWrite(writer, binding.SourceRange))) ||
             (reader.SourceSpaceId is not null &&
              reader.SourceRange is not null &&
              string.Equals(reader.SourceSpaceId, writer.TargetSpaceId, StringComparison.Ordinal) &&
              _addressSpacesById[reader.SourceSpaceId].Mutability == AddressSpaceMutability.Mutable &&
-             reader.SourceRange.Value.Overlaps(writer.TargetRange));
+             OverlapsDependencyWrite(writer, reader.SourceRange.Value));
     }
 
 }

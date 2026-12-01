@@ -48,3 +48,11 @@ evidence remain pending.
 Choice A for embedded IC custody. The reviewed release binds the IC files,
 loader and receipt to the executable. Production switching and old-format
 deletion remain separate gates; the outer release inventory stays.
+
+[ADR 0089](0089-exclusive-merge-step.md) records the accepted exclusive merge
+operation contract of 2026-11-30. No route adopts it in this change; NT51951 is
+the only planned 1.3.0 adopter, with per-route Golden gates.
+
+[ADR 0090](0090-nt51951-separate-ldc-slot.md) proposes a separate NT51951 LDC
+slot and a scoped amendment to ADR 0031. Evidence is due by 2026-12-02;
+otherwise adoption moves to 1.3.1. ADR 0085 remains unallocated.

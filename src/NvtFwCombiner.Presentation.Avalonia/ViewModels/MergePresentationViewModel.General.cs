@@ -307,7 +307,7 @@ internal sealed partial class MergePresentationViewModel
 
     private void GeneralMergeMappingPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (_isApplyingGeneralMergePreparation ||
+        if (_isApplyingGeneralMergePreparation || ((GeneralMappingRowViewModel)sender!).IsZeroPaddingChange(e.PropertyName) ||
             e.PropertyName is not (
                 nameof(GeneralMappingRowViewModel.FilePath) or
                 nameof(GeneralMappingRowViewModel.SourceStartAddress) or

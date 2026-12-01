@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -30,6 +31,9 @@ from validate_repository import (  # noqa: E402
 
 class ProductionSourceOwnershipTests(unittest.TestCase):
     def setUp(self) -> None:
+        packages_environment = patch.dict(os.environ, {"NUGET_PACKAGES": ""})
+        packages_environment.start()
+        self.addCleanup(packages_environment.stop)
         self.temporary_directory = tempfile.TemporaryDirectory()
         self.project_directory = Path(self.temporary_directory.name) / "Product"
         self.project_directory.mkdir()

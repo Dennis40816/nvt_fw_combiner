@@ -27,7 +27,7 @@ For R1-R3 implementation:
 3. Read root and applicable nested `AGENTS.md`; update an ADR when an architectural decision changes.
 4. Implement a coherent change and run the relevant behavioral tests. Reuse an existing regression when it covers the change.
 5. At an authorized, tested checkpoint, review the exact staged files and create a Conventional Commit. Do not stage unrelated work or require a commit per paragraph/test correction.
-6. Run `python scripts/verify.py --all` once on the frozen R1-R3 integration/release candidate; root risk rules control interim local checks.
+6. Run `python scripts/verify.py --all` once on the frozen R1-R3 integration/release candidate; root risk rules control interim local checks. A [tier B pull request](docs/governance/development-execution-workflow.md#tier-b-pull-requests) uses CI as this full run.
 7. Open the pull request to the target set by branch governance, with the exact-head review and each required role's approval. Use a Conventional Commit style title.
 
 ## Current test-platform scope
@@ -65,6 +65,19 @@ unverified. Bump the pin in the same change that updates the mirror.
 ## Fixed test area
 
 Run `python -B scripts/fetch_core_packages.py` before a manual `dotnet restore`.
+
+To share one NuGet package cache across worktrees, set `NUGET_PACKAGES` to an
+absolute directory in the developer or host environment before restoring and
+verifying. For example, PowerShell can use
+`$env:NUGET_PACKAGES = Join-Path $env:LOCALAPPDATA 'NuGet/shared-packages'`.
+Unset it to keep the repository's `.packages` default; CI needs no change.
+Restore remains locked (`dotnet restore NvtFwCombiner.slnx --locked-mode`).
+The predecessor comparator deliberately removes this override from child
+processes: its contract requires a fresh `.packages` restore in each worktree.
+On older branches, NuGet still honors the variable, but verification tools
+that assume repository-local `.packages` may fail; unset it on those branches
+or apply the shared-cache tooling change before verifying. Older predecessor
+comparators also inherit the override, so unset it before running them.
 
 Create one absolute test root outside the repository once and persist it as the
 user-level `NFC_TEST_AREA_ROOT`. On Windows the canonical local root is

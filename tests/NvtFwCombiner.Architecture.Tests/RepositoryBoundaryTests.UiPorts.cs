@@ -19,9 +19,13 @@ public sealed partial class RepositoryBoundaryTests
     [InlineData("IcOverrideValidator.Validate(document, schema);")]
     [InlineData("using Reader = NvtFwCombiner.Profiles.SavedRules.SavedRuleReader;")]
     [InlineData("new SavedRuleDocumentLifecycleUseCase(storage, codec);")]
+    [InlineData("new SavedRuleStepCodec(catalog, history, hashes);")]
+    [InlineData("ISavedRuleStepCodec codec;")]
     [InlineData("IUserScriptLibrary library;")]
     [InlineData("IUserScriptApprovalRepository approvals;")]
     [InlineData("new UserScriptSequence(host, library, approvals);")]
+    [InlineData("VendorFooterCalculator.Calculate(algorithm, bytes);")]
+    [InlineData("VendorFooterBuilder.Build(bytes, code, algorithm, timestamp);")]
     public void UiDataGuardDetectsDirectOwnerAccess(string source)
     {
         Assert.Matches(UiDataOwnerBypass(), source);
@@ -32,11 +36,12 @@ public sealed partial class RepositoryBoundaryTests
     [InlineData("IIcFileStateSession state; IIcFileEditor editor;")]
     [InlineData("ISavedRuleFileService rules; IRuleRunService runner;")]
     [InlineData("IUserScriptCatalog scripts;")]
+    [InlineData("IVendorFooterSession footer; VendorFooterMethodChoice choice;")]
     public void UiDataGuardAllowsApplicationPorts(string source)
     {
         Assert.DoesNotMatch(UiDataOwnerBypass(), source);
     }
 
-    [GeneratedRegex(@"\b(?:IcTreeReloader|IcFileTreeLoader|IcOverride(?:Reader|Validator|Applier)|SavedRule(?:Reader|Writer|Binder|FileCodec|DocumentStorage|DocumentLifecycleUseCase)|ISavedRule(?:FileCodec|FileStorage|DocumentStorage)|IRuleRun(?:Source|ScriptSource)|I?UserScript(?:Library|ApprovalStore|ApprovalRepository|Host)|UserScriptSequence)\b")]
+    [GeneratedRegex(@"\b(?:IcTreeReloader|IcFileTreeLoader|IcOverride(?:Reader|Validator|Applier)|SavedRule(?:Reader|Writer|Binder|FileCodec|StepCodec|DocumentStorage|DocumentLifecycleUseCase)|ISavedRule(?:FileCodec|StepCodec|FileStorage|DocumentStorage)|IRuleRun(?:Source|ScriptSource)|I?UserScript(?:Library|ApprovalStore|ApprovalRepository|Host)|UserScriptSequence|VendorFooter(?:Calculator|Builder))\b")]
     private static partial Regex UiDataOwnerBypass();
 }

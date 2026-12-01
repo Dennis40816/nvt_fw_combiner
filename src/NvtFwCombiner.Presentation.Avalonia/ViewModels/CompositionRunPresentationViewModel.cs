@@ -144,6 +144,8 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
         }
         try
         {
+            // The notice describes the previous run; a new run makes it stale at once.
+            _stateBindings.CloseBuildNotice();
             CompositionProgress.Reset();
             _activeRunIsBuild = build;
             ActiveRunShowsNumberSelector = context.ShowsNumberSelector;
@@ -356,7 +358,7 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
 
     /// <summary>
     /// Keeps the committed output receipt and the latest-output shortcut visible when its report cannot be
-    /// delivered, without opening the Build Completed modal.
+    /// delivered, without showing the Build completion notice.
     /// </summary>
     private void PublishCommittedResultWithoutReport(
         CompositionRunContext context,
@@ -441,6 +443,7 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(readiness);
         if (IsRunInProgress || !_windowMayPublish()) { return; }
+        _stateBindings.CloseBuildNotice();
         string action = build ? "Build" : "Preview";
         CapabilityActionBlocker? blocker = build
             ? readiness.Build.PrimaryBlocker

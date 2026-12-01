@@ -64,7 +64,8 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
         GeneralAuthoringAdmissionResult? admission = null,
         IReadOnlyList<string>? requiredAddressSpaces = null,
         string summaryText = "",
-        CapabilityActionAvailability? availability = null)
+        CapabilityActionAvailability? availability = null,
+        IEnumerable<GeneralMappingRowViewModel>? mappings = null)
     {
         FirmwareSlotViewModel[] currentSlots = [.. slots];
         string rangeLabel;
@@ -130,7 +131,9 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
             inputErrors: currentSlots.Where(static slot => slot.IsSemanticStateError)
                 .Select(static slot => slot.OutputLayoutErrorText),
             inputErrorSlotIds: currentSlots.Where(static slot => slot.IsSemanticStateError)
-                .Select(static slot => slot.InspectedSlotId ?? string.Empty));
+                .Select(static slot => slot.InspectedSlotId ?? string.Empty),
+            mappingNumbers: mappings?.ToDictionary(static mapping => mapping.MappingId, static mapping => mapping.Index,
+                StringComparer.Ordinal));
         var publication = new OutputLayoutPublication(
             rangeLabel,
             Array.AsReadOnly([.. rows]),

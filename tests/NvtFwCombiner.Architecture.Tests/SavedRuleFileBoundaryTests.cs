@@ -11,7 +11,7 @@ public sealed class SavedRuleFileBoundaryTests
         RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     private static readonly Regex StorageImplementation = new(@"\bclass\s+(\w+)[^{]*:\s*ISavedRuleFileStorage\b",
         RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
-    private static readonly Regex FileSymbols = new(@"\b(?:ISavedRuleFileService|ISavedRuleFileStorage|ISavedRuleFileCodec|SavedRuleFileCodec|SavedRuleFileSession)\b",
+    private static readonly Regex FileSymbols = new(@"\b(?:ISavedRuleFileService|ISavedRuleFileStorage|ISavedRuleFileCodec|SavedRuleFileCodec|ISavedRuleStepCodec|SavedRuleStepCodec|SavedRuleFileSession)\b",
         RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     private static readonly Regex DirectIo = new(@"\b(?:File\.(?:Write\w*|Move|Replace|Copy)|FileStream|StreamWriter|AtomicFileWriteScope)\b",
         RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
@@ -68,7 +68,8 @@ public sealed class SavedRuleFileBoundaryTests
     [Fact]
     public void ApplicationFileServiceCannotWriteFiles()
     {
-        string source = ReadText("src/NvtFwCombiner.Application/Authoring/SavedRuleDocumentLifecycleUseCase.File.cs");
+        string source = ReadText("src/NvtFwCombiner.Application/Authoring/SavedRuleDocumentLifecycleUseCase.File.cs") +
+            ReadText("src/NvtFwCombiner.Application/Authoring/SavedRuleDocumentLifecycleUseCase.Steps.cs");
 
         Assert.DoesNotMatch(DirectIo, source);
     }
@@ -84,10 +85,15 @@ public sealed class SavedRuleFileBoundaryTests
     }
 
     /// <summary>The codec cannot bypass the sole storage writer.</summary>
-    [Fact]
-    public void CodecCannotWriteFiles()
+    [Theory]
+    [InlineData("SavedRuleFileCodec.cs")]
+    [InlineData("SavedRuleStepCodec.cs")]
+    [InlineData("SavedRuleStepCodec.Edit.cs")]
+    [InlineData("SavedRuleStepCodec.Scripts.cs")]
+    [InlineData("SavedRuleStepCodec.Validation.cs")]
+    public void CodecCannotWriteFiles(string file)
     {
-        string source = ReadText("src/NvtFwCombiner.Infrastructure/Files/SavedRuleFileCodec.cs");
+        string source = ReadText("src/NvtFwCombiner.Infrastructure/Files/" + file);
 
         Assert.DoesNotMatch(DirectIo, source);
     }

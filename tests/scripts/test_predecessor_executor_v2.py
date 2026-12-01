@@ -278,7 +278,9 @@ class BaselineBuilderTests(unittest.TestCase):
         call_environment = []
 
         def respond(argv, cwd):
-            call_environment.append((argv, os.environ.get("DOTNET_ROLL_FORWARD")))
+            call_environment.append((
+                argv, os.environ.get("DOTNET_ROLL_FORWARD"), os.environ.get("NUGET_PACKAGES")
+            ))
             if argv == ["dotnet", "--version"]:
                 return subprocess.CompletedProcess(argv, 0, "10.0.304" if fault == "sdk" else "10.0.303", "")
             if argv == ["dotnet", "--list-runtimes"]:
@@ -287,7 +289,8 @@ class BaselineBuilderTests(unittest.TestCase):
                 return subprocess.CompletedProcess(argv, 0, HOST_INFO.replace("x64", "arm64") if fault == "architecture" else HOST_INFO, "")
             if argv[1] == "restore":
                 # A real restore fills the package folder that the source's NuGet.config names.
-                package = cwd / ".packages" / "synthetic" / "1.0.0" / "synthetic.nupkg"
+                package_root = Path(os.environ.get("NUGET_PACKAGES") or cwd / ".packages")
+                package = package_root / "synthetic" / "1.0.0" / "synthetic.nupkg"
                 package.parent.mkdir(parents=True, exist_ok=True)
                 package.write_bytes(b"restored package")
                 if fault == "nested-package-folder":
@@ -339,13 +342,47 @@ class BaselineBuilderTests(unittest.TestCase):
         locks = [{"path": path, **identity(payload)} for path, payload in sorted(git.files.items()) if path.endswith("packages.lock.json")]
         self.assertEqual(8, len(locks))
         self.assertEqual(parity.canonical_json_sha256(locks), result.identity["lockFileSetSha256"])
-        for argv, observed in environments:
+        for argv, observed, _ in environments:
             self.assertEqual("Disable" if argv[1] in ("restore", "build") else previous, observed)
             if argv[1] == "build":
                 for argument in record["compilerHost"]["extraBuildArguments"]:
                     self.assertEqual(1, argv.count(argument))
                 self.assertNotIn("-m:1", argv)
         self.assertEqual(previous, os.environ.get("DOTNET_ROLL_FORWARD"))
+
+    def test_both_executors_restore_locally_without_inheriting_shared_packages(self):
+        shared = self.root / "shared-packages"
+        shared.mkdir()
+        sentinel = shared / "unchanged"
+        sentinel.write_bytes(b"shared cache")
+        for baseline in (False, True):
+            for fault in (None, "restore", "build"):
+                with self.subTest(baseline=baseline, fault=fault), patch.dict(
+                    os.environ, {"NUGET_PACKAGES": str(shared)}
+                ):
+                    record, git, runner, environments = self.prepare(fault)
+                    if not baseline:
+                        git.rewritten = {}
+
+                    def build():
+                        if baseline:
+                            return execution.V0916BaselineExecutorBuilder().build(
+                                git, runner, git.head, record
+                            )
+                        return execution.build_1x_executor(
+                            git, runner, git.head, runner.admission.contract
+                        )
+
+                    if fault is None:
+                        build()
+                    else:
+                        with self.assertRaises(execution.ExecutionError):
+                            build()
+                    self.assertTrue(environments)
+                    self.assertTrue(all(value is None for _, _, value in environments))
+                    self.assertEqual(str(shared), os.environ.get("NUGET_PACKAGES"))
+                    self.assertEqual([sentinel], list(shared.iterdir()))
+                    self.assertEqual(b"shared cache", sentinel.read_bytes())
 
     def test_baseline_refuses_source_sdk_lock_process_and_identity_drift(self):
         cases = ("tag", "commit", "tree", "dirty", "bin", "obj", "blob-pin", "sdk", "runtime", "architecture",

@@ -165,7 +165,11 @@
 
     <ScrollViewer Grid.Row="3" Classes="contentScrollSurface" VerticalScrollBarVisibility="Visible"
                   IsVisible="{Binding !IsMergeVisible}">
-      <Grid Margin="28,24,28,132" RowDefinitions="*" RowSpacing="0">
+      <Grid Margin="28,24,28,132" RowDefinitions="*,Auto" RowSpacing="0">
+        <!-- The floating rail grows with the Build notice; the page must still scroll above it. -->
+        <Border Grid.Row="1" Margin="0,8,0,0"
+            Height="{Binding #ReplaceBuildNotice.Bounds.Height}"
+            IsVisible="{Binding #ReplaceBuildNotice.IsVisible}" />
         <ContentControl
             x:Name="HomePageHost"
             Grid.Row="0"
@@ -329,6 +333,7 @@
         IsVisible="{Binding IsCompositionActionRailVisible}"
         Orientation="Vertical"
         Spacing="{DynamicResource NfcSpace8}">
+        <views:BuildCompletedNotice x:Name="ReplaceBuildNotice" Width="334" Margin="0,0,6,0" />
         <Grid IsVisible="{Binding IsReplaceVisible}">
           <ContentControl
               x:Name="ReplaceInspectionStatusCard"
@@ -761,17 +766,6 @@
       <ContentControl.ContentTemplate>
         <DataTemplate DataType="vm:ReportPresentationViewModel">
           <views:ReportModal />
-        </DataTemplate>
-      </ContentControl.ContentTemplate>
-    </ContentControl>
-
-    <ContentControl
-        x:Name="BuildCompletedModalHost"
-        Grid.RowSpan="5"
-        IsVisible="{Binding BuildResult.IsOpen}">
-      <ContentControl.ContentTemplate>
-        <DataTemplate DataType="vm:MainWindowViewModel">
-          <views:BuildCompletedModal />
         </DataTemplate>
       </ContentControl.ContentTemplate>
     </ContentControl>

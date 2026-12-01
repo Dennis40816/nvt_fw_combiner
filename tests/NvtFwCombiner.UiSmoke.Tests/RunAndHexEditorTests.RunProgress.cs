@@ -732,6 +732,7 @@ public sealed partial class RunAndHexEditorTests
                     () => Reports,
                     BuildResult.TryShow,
                     BuildResult.RetainLatestCommittedOutput,
+                    BuildResult.Close,
                     static () => { },
                     static () => { }));
             Owner.PropertyChanged += (_, args) =>

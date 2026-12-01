@@ -6,7 +6,7 @@ using NvtFwCombiner.Domain.Firmware;
 namespace NvtFwCombiner.Application.MemoryLayout;
 
 /// <summary>Projects write declarations through ordered copy placements without executing or compiling firmware.</summary>
-internal static class MemoryLayoutOutputWriteProjection
+internal static partial class MemoryLayoutOutputWriteProjection
 {
     internal static MemoryLayoutFactSet<MemoryLayoutOutputWrite> Create(
         CompiledComposition? composition, string addressSpaceId,
@@ -24,6 +24,15 @@ internal static class MemoryLayoutOutputWriteProjection
         for (int index = 0; index < plan.OrderedOperations.Count; index++)
         {
             CompositionOperation operation = plan.OrderedOperations[index];
+            if (operation.Kind == CompositionOperationKind.ExclusiveMerge)
+            {
+                if (!AddExclusiveMergeDeclarations(writes, plan, operation, index, addressSpaceId, banks, output))
+                {
+                    return MemoryLayoutFactSet<MemoryLayoutOutputWrite>.Unavailable(
+                        MemoryLayoutFactUnavailableReason.OutputLocationNotResolved);
+                }
+                continue;
+            }
             InputSlice[]? sources = CopySources(plan, operation, index, slotsBySpace);
             if (sources is null)
             {
@@ -68,7 +77,7 @@ internal static class MemoryLayoutOutputWriteProjection
         {
             return false;
         }
-        if (composition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext context &&
+        if (composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: { } context } &&
             context.Banks.Any(bank => MemoryLayoutProjector.IsBankSeed(operation, bank)))
         {
             return true;

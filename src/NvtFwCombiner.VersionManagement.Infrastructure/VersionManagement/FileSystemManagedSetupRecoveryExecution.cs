@@ -1398,39 +1398,6 @@ public sealed class FileSystemManagedSetupRecoveryExecution :
                 : ManagedSetupRecoveryExecutionPortOutcome.ManualInterventionRequired;
     }
 
-    private static string? ExpectedStagingInventory(
-        FileSystemRecoveryToken token,
-        string treeInventory)
-    {
-        Dictionary<string, string> original = SplitLines(token.StagingInventory)
-            .ToDictionary(ProofKey, static line => line, StringComparer.Ordinal);
-        if (!original.TryGetValue("D|", out string? containerRoot))
-        {
-            return null;
-        }
-        var expected = new List<string> { containerRoot };
-        foreach (string treeLine in SplitLines(treeInventory))
-        {
-            string key = ProofKey(treeLine);
-            string path = key.Length == 2 ? token.TransactionId :
-                string.Concat(token.TransactionId, "/", key[2..]);
-            string stagingKey = string.Concat(key[..2], path);
-            if (!original.TryGetValue(stagingKey, out string? line))
-            {
-                return null;
-            }
-            expected.Add(line);
-        }
-        expected.Sort(StringComparer.Ordinal);
-        return string.Join('\n', expected);
-    }
-
-    private static string ProofKey(string line)
-    {
-        int delimiter = line.IndexOf('|', 2);
-        return delimiter < 0 ? line : line[..delimiter];
-    }
-
     private static string ProofOrAbsentDigest(string proof)
     {
         return string.IsNullOrEmpty(proof) ? "absent" : ProofDigest(proof);
