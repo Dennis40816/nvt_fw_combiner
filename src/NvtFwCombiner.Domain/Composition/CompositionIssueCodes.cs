@@ -3,7 +3,10 @@ namespace NvtFwCombiner.Domain.Composition;
 /// <summary>Stable issue codes emitted by the shared composition engine.</summary>
 public static class CompositionIssueCodes
 {
-    /// <summary>Two or more placed slots contribute non-0xFF bytes to the same target address.</summary>
+    /// <summary>Equal non-empty exclusive merge contributors produce usable output with a warning.</summary>
+    public const string ExecutionExclusiveMergeEqualValues = "execution.exclusive-merge.equal-values";
+
+    /// <summary>Placed slots contribute different non-0xFF values to the same target address.</summary>
     public const string ExecutionExclusiveMergeOverlap = "execution.exclusive-merge.overlap";
 
     /// <summary>Required immutable input bytes are missing.</summary>

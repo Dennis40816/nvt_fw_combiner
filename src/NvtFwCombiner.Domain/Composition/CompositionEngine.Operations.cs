@@ -163,7 +163,7 @@ public static partial class CompositionEngine
 
     private static CompositionExecutionResult PrependIssues(
         CompositionExecutionResult result,
-        IReadOnlyList<CompositionIssue> issues)
+        List<CompositionIssue> issues)
     {
         return issues.Count == 0
             ? result
