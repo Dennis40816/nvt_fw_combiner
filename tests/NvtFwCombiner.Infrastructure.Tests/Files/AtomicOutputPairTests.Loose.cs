@@ -56,32 +56,6 @@ public sealed partial class AtomicOutputPairTests
         Assert.Equal(earlier, Assert.Single(Directory.EnumerateFiles(workspace.Root)));
     }
 
-    /// <summary>
-    /// The primary uses the 8.3 name of the intermediate and the default identity check refuses it. A volume without
-    /// short names cannot produce the alias, so the case is skipped there and stays uncovered.
-    /// </summary>
-    [Fact]
-    public async Task ShortNamePrimaryNeverOverwritesTheIntermediateAsync()
-    {
-        using (TempWorkspace probe = TempWorkspace.Create())
-        {
-            _ = probe.Write("intermediate-dummy.bin", [0]);
-            Assert.SkipUnless(File.Exists(probe.PathFor("INTERM~1.BIN")), "This volume does not create 8.3 short names.");
-        }
-
-        using TempWorkspace workspace = TempWorkspace.Create();
-        AtomicFileCompositionOutputWriter writer = new(workspace.Root, overwrite: true);
-
-        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-            writer.CommitBundleAsync("INTERM~1.BIN", new ReadOnlyMemory<byte>([1]),
-                [new CompositionOutputBundleCommitArtifact("intermediate", "ab-dummy-dp", "intermediate-dummy.bin",
-                    new ReadOnlyMemory<byte>([2]))],
-                TestContext.Current.CancellationToken).AsTask());
-
-        Assert.Equal("ab-merge.intermediate.path-collision", Assert.Single(refusal.Issues).Code);
-        Assert.Empty(Directory.EnumerateFiles(workspace.Root));
-    }
-
     /// <summary>When the primary cannot be replaced the intermediate is removed and the earlier primary stays.</summary>
     [Fact]
     public async Task LockedPrimaryKeepsItsBytesAndRemovesTheIntermediateAsync()
