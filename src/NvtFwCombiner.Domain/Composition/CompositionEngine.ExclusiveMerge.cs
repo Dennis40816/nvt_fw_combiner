@@ -16,6 +16,7 @@ public static partial class CompositionEngine
         byte[][] sources = [.. operation.ExclusiveMergeSlots.Select(slot =>
             mutableBuffers.TryGetValue(slot.SourceSpaceId, out byte[]? source) ? source : input[slot.SourceSpaceId])];
         ExclusiveMergeConflictCollector conflicts = new();
+        ExclusiveMergeConflictCollector equalOverlaps = new();
         List<string> contributors = [];
         IReadOnlyList<ByteRange> writeRanges = operation.DeclaredWriteRanges;
         foreach (ByteRange range in writeRanges)
@@ -27,34 +28,48 @@ public static partial class CompositionEngine
                     cancellationToken.ThrowIfCancellationRequested();
                 }
                 contributors.Clear();
-                byte value = ReadExclusiveMergeContributors(operation, sources, address, contributors);
-                conflicts.Observe(address, contributors);
-                if (contributors.Count == 1)
+                (byte value, bool differentValues) = ReadExclusiveMergeContributors(operation, sources, address, contributors);
+                conflicts.Observe(address, contributors, differentValues);
+                equalOverlaps.Observe(address, contributors, !differentValues);
+                if (contributors.Count > 0 && !differentValues)
                 {
                     candidate[checked((int)(address - operation.TargetRange.Start))] = value;
                 }
             }
         }
         cancellationToken.ThrowIfCancellationRequested();
-        ExclusiveMergeOverlapFailure? failure = conflicts.Complete(operation.TargetSpaceId);
+        ExclusiveMergeOverlapDiagnostic? failure = conflicts.Complete(operation.TargetSpaceId);
         if (failure is not null)
         {
-            return new CompositionIssue(CompositionIssueCodes.ExecutionExclusiveMergeOverlap,
-                $"Exclusive merge '{operation.OperationId}' has {failure.TotalRangeCount} conflicting ranges in target space '{failure.TargetSpaceId}'.",
-                operation.OperationId, exclusiveMergeOverlap: failure);
+            return CreateExclusiveMergeIssue(operation, failure, equalValues: false);
         }
+        ExclusiveMergeOverlapDiagnostic? warning = equalOverlaps.Complete(operation.TargetSpaceId);
+        CompositionIssue? issue = warning is null ? null : CreateExclusiveMergeIssue(operation, warning, equalValues: true);
+        cancellationToken.ThrowIfCancellationRequested();
         foreach (ByteRange range in writeRanges)
         {
             candidate.AsSpan(checked((int)(range.Start - operation.TargetRange.Start)), checked((int)range.Length))
                 .CopyTo(target.AsSpan(checked((int)range.Start), checked((int)range.Length)));
         }
-        return null;
+        return issue;
     }
 
-    private static byte ReadExclusiveMergeContributors(
+    private static CompositionIssue CreateExclusiveMergeIssue(
+        CompositionOperation operation, ExclusiveMergeOverlapDiagnostic diagnostic, bool equalValues)
+    {
+        string description = equalValues ? "equal-valued overlapping" : "different-valued conflicting";
+        return new CompositionIssue(
+            equalValues ? CompositionIssueCodes.ExecutionExclusiveMergeEqualValues : CompositionIssueCodes.ExecutionExclusiveMergeOverlap,
+            FormattableString.Invariant($"Exclusive merge '{operation.OperationId}' has {diagnostic.TotalRangeCount} {description} ranges in target space '{diagnostic.TargetSpaceId}': {diagnostic.RangeDetails}. Reported {diagnostic.Ranges.Count}/{diagnostic.TotalRangeCount} ranges."),
+            operation.OperationId, equalValues ? CompositionIssueSeverity.Warning : CompositionIssueSeverity.Error,
+            diagnostic);
+    }
+
+    private static (byte Value, bool DifferentValues) ReadExclusiveMergeContributors(
         CompositionOperation operation, byte[][] sources, long address, List<string> contributors)
     {
         byte value = 0xFF;
+        bool differentValues = false;
         for (int index = 0; index < operation.ExclusiveMergeSlots.Count; index++)
         {
             ExclusiveMergeSlot slot = operation.ExclusiveMergeSlots[index];
@@ -66,11 +81,12 @@ public static partial class CompositionEngine
             byte current = sources[index][checked((int)offset)];
             if (current != 0xFF)
             {
+                differentValues |= contributors.Count > 0 && current != value;
                 contributors.Add(slot.SlotId);
                 value = current;
             }
         }
-        return value;
+        return (value, differentValues);
     }
 
     // Per-execution state, never shared across runs. Only retained details allocate range objects.
@@ -82,15 +98,15 @@ public static partial class CompositionEngine
         private long _end;
         private long _total;
 
-        internal void Observe(long address, List<string> slots)
+        internal void Observe(long address, List<string> slots, bool applies)
         {
-            if (slots.Count >= 2 && _end == address && _pendingSlots.SequenceEqual(slots, StringComparer.Ordinal))
+            if (applies && slots.Count >= 2 && _end == address && _pendingSlots.SequenceEqual(slots, StringComparer.Ordinal))
             {
                 _end = checked(address + 1);
                 return;
             }
             Flush();
-            if (slots.Count >= 2)
+            if (applies && slots.Count >= 2)
             {
                 _start = address;
                 _end = checked(address + 1);
@@ -98,10 +114,10 @@ public static partial class CompositionEngine
             }
         }
 
-        internal ExclusiveMergeOverlapFailure? Complete(string targetSpaceId)
+        internal ExclusiveMergeOverlapDiagnostic? Complete(string targetSpaceId)
         {
             Flush();
-            return _total == 0 ? null : new ExclusiveMergeOverlapFailure(targetSpaceId, _ranges, _total);
+            return _total == 0 ? null : new ExclusiveMergeOverlapDiagnostic(targetSpaceId, _ranges, _total);
         }
 
         private void Flush()
@@ -111,7 +127,7 @@ public static partial class CompositionEngine
                 return;
             }
             _total = checked(_total + 1);
-            if (_ranges.Count < ExclusiveMergeOverlapFailure.MaximumReportedRanges)
+            if (_ranges.Count < ExclusiveMergeOverlapDiagnostic.MaximumReportedRanges)
             {
                 _ranges.Add(new ExclusiveMergeOverlapRange(ByteRange.FromStartEndExclusive(_start, _end), _pendingSlots));
             }

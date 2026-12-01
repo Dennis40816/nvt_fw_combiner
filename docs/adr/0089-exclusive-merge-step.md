@@ -25,13 +25,14 @@ write authority; its outer envelope does not grant writes in gaps.
 
 At each placed address, 0xFF means empty. With no non-empty contributor, retain
 the target byte, including the route's declared initialization fill. With one,
-write that byte. With two or more, fail even if their values are equal.
+write that byte. With two or more equal values, write the value and record a
+warning. With two or more different values, fail without writing any target byte.
 
-Scan all slots and addresses before writing any target byte. Return one typed
-failure with the target space and maximal half-open conflict ranges sorted by
-address. Each range carries the contributing slot ids in declaration order.
-Merge adjacent ranges only when their contributor sets are equal. Retain the
-first 256 ranges and the complete maximal-range count. These facts support hex
+Scan all slots and addresses before writing any target byte. Different values
+return one typed failure with the target space and maximal half-open conflict
+ranges sorted by address; otherwise equal overlaps produce one typed warning. Each range carries the contributing slot ids in declaration order.
+Merge adjacent ranges only when their contributor sets and conflict kinds are
+equal. Retain the first 256 ranges and the complete maximal-range count. These facts support hex
 viewer navigation without parsing text. Cancellation before commit writes nothing.
 
 The step follows the existing overlap validation against other operations.
@@ -40,8 +41,31 @@ CRC, relocation and external tools remain later operations, never slots.
 
 Every executable slot fact participates in the canonical plan fingerprint.
 Existing operation fingerprints retain their bytes. Application carries the
-same typed failure with a stable message code and arguments. CLI and UI rendering
-are later work. Consumers must handle the kind explicitly or refuse it.
+same typed diagnostic with a stable message code and arguments. CLI and UI reuse
+their existing issue rendering. Consumers must handle the kind explicitly or refuse it.
+
+## Amendment: equal-value conflicts, 2026-12-01
+
+Owner decision (2026-12-01 13:50, English translation): “Two or more equal non-0xFF writers still
+conflict, but the conflict is a warning and the build produces the BIN.” Only
+0xFF is empty; 0x00 remains data. Different-valued conflicts remain errors and
+the entire step commits nothing, including earlier equal-valued or single-writer
+addresses. A failed step reports only its different-valued ranges.
+
+Both kinds reuse `ExclusiveMergeOverlapDiagnostic`, the existing range collector
+and the `CompositionIssue` severity/issue-list path. Each kind retains the first
+256 maximal half-open ranges in address order and its complete range count;
+adjacent ranges require the same kind and ordered contributor set. Warnings use
+`execution.exclusive-merge.equal-values`; errors retain
+`execution.exclusive-merge.overlap`. Stable arguments name the target space,
+reported/total counts, addresses and source slots. Application preserves the
+original issue in the run result, operation summary and report JSON. CLI prints
+its address/slot message; desktop adds English and Traditional Chinese help
+through its existing message-code resources and original diagnostic display.
+
+No profile, IC file or route adopts this step in this amendment. Existing route
+outputs and all plan fingerprints remain unchanged. Compilation, analyzers,
+behavioral tests and independent review are host gates, not claimed by local edits.
 
 ## Adoption and evidence
 
