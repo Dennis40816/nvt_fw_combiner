@@ -47,7 +47,7 @@ internal static partial class ReplaceCliCommandHandler
                 await output.WriteLineAsync(
                         string.Create(
                             CultureInfo.InvariantCulture,
-                            $"  {mutation.OperationId}: {mutation.TargetSpaceId} {FormatRange(mutation.TargetRange)} changed={mutation.ChangedByteCount}"))
+                            $"  {mutation.OperationId}: {mutation.TargetSpaceId} {CliCompositionRunSupport.FormatRange(mutation.TargetRange)} changed={mutation.ChangedByteCount}"))
                     .ConfigureAwait(false);
             }
         }
@@ -64,12 +64,5 @@ internal static partial class ReplaceCliCommandHandler
                     .ConfigureAwait(false);
             }
         }
-    }
-
-    private static string FormatRange(ByteRange range)
-    {
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"0x{range.Start:X}-0x{range.EndExclusive - 1:X} (len 0x{range.Length:X})");
     }
 }
