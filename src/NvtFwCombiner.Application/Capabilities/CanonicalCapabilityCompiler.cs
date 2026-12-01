@@ -517,7 +517,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
             return;
         }
         if (explicitMapId is not null && !StringComparer.Ordinal.Equals(
-                compiled.V2Details.Provenance.ResolvedMap.ImageMap.MapId, explicitMapId))
+                (compiled.V2Details.Provenance.Context as IPhysicalCompilationContext)?.MapId, explicitMapId))
         {
             issues = [new CompositionIssue("profile.v2.compile.map-selection-invalid",
                 "The compiled classification map does not match the requested map id.")];

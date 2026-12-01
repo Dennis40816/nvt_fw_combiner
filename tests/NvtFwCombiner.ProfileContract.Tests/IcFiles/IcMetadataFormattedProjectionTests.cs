@@ -33,6 +33,35 @@ public sealed class IcMetadataFormattedProjectionTests
         Assert.Empty(projection.Structures);
     }
 
+    /// <summary>Required formatting resolves its declared structures while optional formatting defers them.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CommonVersionProjectionRetainsRequiredStructureDependencies(bool required)
+    {
+        string declaration = required ? Declaration.Replace("required: false", "required: true", StringComparison.Ordinal) : Declaration;
+        IcLocatedField field = IcMetadataTestFactory.Field(declaration);
+
+        IcMetadataProjection projection = IcFileAssertions.Success(IcMetadataProjector.ProjectField(IcMetadataTestFactory.Layout(field), field));
+
+        string[] expected = required ? ["meta", "minor", "additional"] : [];
+        Assert.Equal(expected, projection.RequiredStructureIds);
+    }
+
+    /// <summary>Three required components in one envelope request that envelope only once.</summary>
+    [Fact]
+    public void CommonVersionProjectionDoesNotDuplicateItsRequiredEnvelope()
+    {
+        string declaration = Declaration.Replace("required: false", "required: true", StringComparison.Ordinal)
+            .Replace("minor.value", "meta.minor", StringComparison.Ordinal)
+            .Replace("additional.value", "meta.additional", StringComparison.Ordinal);
+        IcLocatedField field = IcMetadataTestFactory.Field(declaration);
+
+        IcMetadataProjection projection = IcFileAssertions.Success(IcMetadataProjector.ProjectField(IcMetadataTestFactory.Layout(field), field));
+
+        Assert.Equal("meta", Assert.Single(projection.RequiredStructureIds));
+    }
+
     /// <summary>Unsupported targets, incomplete component lists and unread keys cannot admit.</summary>
     [Theory]
     [InlineData("common-firmware-version", "unowned", IcFileErrorCode.InvalidField)]
