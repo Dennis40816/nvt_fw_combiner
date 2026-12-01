@@ -34,7 +34,7 @@ internal static class IcNamingContractComparison
         return [.. differences];
     }
 
-    private static Dictionary<string, string?> ProductFacts(CompiledOutputNamingRequirement output)
+    internal static Dictionary<string, string?> ProductFacts(CompiledOutputNamingRequirement output)
     {
         Dictionary<string, string?> facts = Header(output.FileNameTemplate, output.AllowOverride,
             InvalidCharacters(output.InvalidCharacterPolicy), output.RuleId, Artifact(output.OutputArtifactType),
@@ -75,7 +75,7 @@ internal static class IcNamingContractComparison
         return facts;
     }
 
-    private static Dictionary<string, string?> DeclarationFacts(IcRuleSelection selection, IcProjectionIdentityMap identities)
+    internal static Dictionary<string, string?> DeclarationFacts(IcRuleSelection selection, IcProjectionIdentityMap identities)
     {
         IcNaming naming = selection.Naming;
         Dictionary<string, string?> facts = Header(naming.Template, !naming.Locked,

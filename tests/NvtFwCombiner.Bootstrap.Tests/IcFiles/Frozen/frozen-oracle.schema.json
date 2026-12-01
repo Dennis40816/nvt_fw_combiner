@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Frozen V2 route expectations (hashes and contracts only)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "group", "routes"],
+  "properties": {
+    "$schema": { "const": "frozen-oracle.schema.json" },
+    "schemaVersion": { "const": 1 },
+    "group": {
+      "enum": ["NT51917", "NT51919", "NT51923", "NT51925", "NT51926", "NT51927", "NT51928", "NT51929", "NT51932", "NT51950", "NT51951"]
+    },
+    "routes": { "type": "array", "items": { "$ref": "#/$defs/route" } }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["routeId", "selections", "output"],
+      "properties": {
+        "routeId": { "type": "string", "pattern": "^route-" },
+        "selections": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/selection" } },
+        "output": { "$ref": "#/$defs/output" }
+      }
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["selectionId", "planFingerprint", "operationListDigest", "memoryLayoutDigest", "naming", "reportBindings", "postbuildCommandDigest", "validationDigest", "refusals"],
+      "properties": {
+        "selectionId": { "type": "string", "minLength": 1 },
+        "planFingerprint": { "$ref": "#/$defs/sha256" },
+        "operationListDigest": { "$ref": "#/$defs/sha256" },
+        "memoryLayoutDigest": { "$ref": "#/$defs/sha256" },
+        "naming": { "type": "object" },
+        "reportBindings": { "type": "object" },
+        "postbuildCommandDigest": { "$ref": "#/$defs/sha256" },
+        "validationDigest": { "$ref": "#/$defs/sha256" },
+        "refusals": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/refusal" } }
+      }
+    },
+    "refusal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["caseId", "codes"],
+      "properties": {
+        "caseId": { "type": "string", "minLength": 1 },
+        "codes": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inputsUnavailable", "cases"],
+      "properties": {
+        "inputsUnavailable": { "type": "boolean" },
+        "cases": { "type": "array", "items": { "$ref": "#/$defs/outputCase" } }
+      },
+      "oneOf": [
+        { "properties": { "inputsUnavailable": { "const": true }, "cases": { "maxItems": 0 } } },
+        { "properties": { "inputsUnavailable": { "const": false }, "cases": { "minItems": 1 } } }
+      ]
+    },
+    "outputCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["caseId", "inputDigest", "length", "sha256"],
+      "properties": {
+        "caseId": { "type": "string", "minLength": 1 },
+        "inputDigest": { "$ref": "#/$defs/sha256" },
+        "length": { "type": "integer", "minimum": 1 },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    }
+  }
+}

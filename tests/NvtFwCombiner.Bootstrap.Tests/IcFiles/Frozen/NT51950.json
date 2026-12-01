@@ -1,0 +1,6 @@
+{
+  "$schema": "frozen-oracle.schema.json",
+  "schemaVersion": 1,
+  "group": "NT51950",
+  "routes": []
+}

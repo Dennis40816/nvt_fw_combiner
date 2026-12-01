@@ -15,11 +15,12 @@ internal sealed record IcContractProjectionComparisonResult(
 {
     internal IcNamingConsumerCase? NamingConsumer { get; init; }
     internal ImmutableArray<string> UsedAliases { get; init; } = [];
+    internal ImmutableArray<IcResolvedInput> ResolvedInputs { get; init; } = [];
 }
 
 // Compares complete public values, including concrete discriminators and every
 // sequence element. Collection implementation types do not change a contract.
-internal static class IcContractStructuralComparer
+internal static partial class IcContractStructuralComparer
 {
     internal static PlanDifference? FirstDifference(object? expected, object? actual, string path)
     {
@@ -125,6 +126,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             NamingConsumer = new IcNamingConsumerCase(existing, selection, compiled),
             UsedAliases = identities.Used,
+            ResolvedInputs = inputs,
         };
     }
 
