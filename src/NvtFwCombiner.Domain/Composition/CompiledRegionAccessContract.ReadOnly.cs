@@ -14,6 +14,13 @@ public sealed partial class CompiledRegionAccessContract
     public IReadOnlyList<CompiledReadOnlyRange> GetReadOnlyRanges(FirmwareImageMap map)
     {
         ArgumentNullException.ThrowIfNull(map);
+        return GetReadOnlyRanges(map.Geometry);
+    }
+
+    /// <summary>Projects the same access policy against exact family-independent physical geometry.</summary>
+    public IReadOnlyList<CompiledReadOnlyRange> GetReadOnlyRanges(FirmwareMapGeometry map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
         var regions = map.Regions.ToDictionary(static region => region.RegionId, StringComparer.Ordinal);
         if (Requirements.Any(requirement => requirement.GoverningRegionChain.Any(region =>
             !regions.TryGetValue(region.RegionId, out FirmwareRegion? actual) || !ReferenceEquals(region, actual))))

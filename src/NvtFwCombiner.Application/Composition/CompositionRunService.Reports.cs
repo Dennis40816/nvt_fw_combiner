@@ -92,19 +92,12 @@ public sealed partial class CompositionRunService
             inputDiagnostics: inputDiagnostics,
             abMergeFormat: request.AbMergeFormat,
             resolvedMapId: request.CompiledComposition.V2Details.Provenance.Context
-                is MapBoundV2CompilationContext mapContext
-                    ? mapContext.ResolvedMap.ImageMap.MapId
+                is IPhysicalCompilationContext mapContext
+                    ? mapContext.MapId
                     : null,
-            sourceEnvelope: request.CompiledComposition.V2Details.Provenance.Context switch
-            {
-                ResolvedMapV2CompilationContext { SourceEnvelope: { } envelope } =>
-                    new SourceEnvelopeRunSummary(envelope),
-                RuntimeReferenceBankReplaceV2CompilationContext { SourceEnvelope: { } envelope } =>
-                    new SourceEnvelopeRunSummary(envelope),
-                RuntimeReferenceReplaceV2CompilationContext { SourceEnvelope: { } envelope } =>
-                    new SourceEnvelopeRunSummary(envelope),
-                _ => null,
-            }, capability: CapabilityRunSummary.FromResolvedCapability(request.ResolvedCapability));
+            sourceEnvelope: request.CompiledComposition.V2Details.Provenance.Context is
+                IPhysicalCompilationContext { SourceEnvelope: { } envelope }
+                    ? new SourceEnvelopeRunSummary(envelope) : null, capability: CapabilityRunSummary.FromResolvedCapability(request.ResolvedCapability));
     }
 
     private static ReadOnlyCollection<InputDiagnosticSummary>? CreateInputDiagnostics(

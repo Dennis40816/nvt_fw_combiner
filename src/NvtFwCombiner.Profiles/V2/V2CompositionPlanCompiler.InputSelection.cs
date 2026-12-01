@@ -58,9 +58,7 @@ internal static partial class V2CompositionPlanCompiler
             [
                 .. group.MemberSlotIds.Where(slotId => profile.IsInputSlotApplicable(slotId, regions)),
             ];
-            string[] selected = requested is null
-                ? [.. applicable.Take(group.MinimumSelected)]
-                : [.. applicable.Where(requested.Contains)];
+            string[] selected = SelectApplicableInputSlots(applicable, group.MinimumSelected, requested);
             var notApplicableReasons = group.MemberSlotIds
                 .Except(applicable, StringComparer.Ordinal)
                 .ToDictionary(

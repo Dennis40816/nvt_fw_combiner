@@ -1,0 +1,239 @@
+schema-version: 1
+part: "integrity-locations.facts"
+fact-sets:
+  -
+    id: "nt51950-ab-merge-1024k-ab-merge-banks-header-locations"
+    integrity:
+      -
+        id: "header-crc"
+        kind: "unknown"
+        reason: "Locations declared by V2 profile nt51950-ab-merge-cascade views b-header-ilm-output, b-header-dlm-output, b-header-crc-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
+        write-locations:
+          -
+            space: "output-image"
+            start: "0x8A100"
+            end: "0x8A104"
+          -
+            space: "output-image"
+            start: "0x8A110"
+            end: "0x8A114"
+          -
+            space: "output-image"
+            start: "0x8A130"
+            end: "0x8A134"
+  -
+    id: "nt51950-ab-merge-512k-ab-merge-banks-header-locations"
+    integrity:
+      -
+        id: "header-crc"
+        kind: "unknown"
+        reason: "Locations declared by V2 profile nt51950-ab-merge views b-header-ilm-output, b-header-dlm-output, b-header-crc-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
+        write-locations:
+          -
+            space: "output-image"
+            start: "0x4A100"
+            end: "0x4A104"
+          -
+            space: "output-image"
+            start: "0x4A110"
+            end: "0x4A114"
+          -
+            space: "output-image"
+            start: "0x4A130"
+            end: "0x4A134"
+  -
+    id: "nt51950-ctrlram-fw1x-cascade-tp-work-header-locations"
+    integrity:
+      -
+        id: "header-crc"
+        kind: "unknown"
+        reason: "Locations declared by V2 profile nt51950-ctrlram-replace-fw1x-cascade views header-crc-a11c-output, header-crc-a130-output, header-dlm-crc-a134-a180-output, header-copy-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
+        write-locations:
+          -
+            space: "output-image"
+            start: "0xA11C"
+            end: "0xA120"
+          -
+            space: "output-image"
+            start: "0xA130"
+            end: "0xA134"
+          -
+            space: "output-image"
+            start: "0xA134"
+            end: "0xA180"
+          -
+            space: "output-image"
+            start: "0x2D30C"
+            end: "0x2D50C"
+  -
+    id: "nt51950-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-header-locations"
+    integrity:
+      -
+        id: "header-crc"
+        kind: "unknown"
+        reason: "Locations declared by V2 profile nt51950-ctrlram-replace-fw1x-cascade views header-crc-a11c-output, header-crc-a130-output, header-dlm-crc-a134-a180-output, header-copy-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
+        write-locations:
+          -
+            space: "output-image"
+            start: "0xA11C"
+            end: "0xA120"
+          -
+            space: "output-image"
+            start: "0xA130"
+            end: "0xA134"
+          -
+            space: "output-image"
+            start: "0xA134"
+            end: "0xA180"
+          -
+            space: "output-image"
+            start: "0x2D30C"
+            end: "0x2D50C"
+  -
+    id: "nt51950-ctrlram-fw200-single-tp-work-header-locations"
+    integrity:
+      -
+        id: "header-crc"
+        kind: "unknown"
+        reason: "Locations declared by V2 profile nt51950-ctrlram-replace-fw200-single views header-crc-a11c-output, header-crc-a130-output, header-copy-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
+        write-locations:
+          -
+            space: "output-image"
+            start: "0xA11C"
+            end: "0xA120"
+          -
+            space: "output-image"
+            start: "0xA130"
+            end: "0xA134"
+          -
+            space: "output-image"
+            start: "0x2D30C"
+            end: "0x2D50C"
+  -
+    id: "nt51950-ctrlram-fw200-single-full-flash-ctrlram-replace-header-locations"
+    integrity:
+      -
+        id: "header-crc"
+        kind: "unknown"
+        reason: "Locations declared by V2 profile nt51950-ctrlram-replace-fw200-single views header-crc-a11c-output, header-crc-a130-output, header-copy-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
+        write-locations:
+          -
+            space: "output-image"
+            start: "0xA11C"
+            end: "0xA120"
+          -
+            space: "output-image"
+            start: "0xA130"
+            end: "0xA134"
+          -
+            space: "output-image"
+            start: "0x2D30C"
+            end: "0x2D50C"
+  -
+    id: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks-header-locations"
+    integrity:
+      -
+        id: "header-crc"
+        kind: "unknown"
+        reason: "Locations declared by V2 profile nt51951-ab-merge views b-header-ilm-output, b-header-dlm-output, b-header-crc-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
+        write-locations:
+          -
+            space: "output-image"
+            start: "0x8A100"
+            end: "0x8A104"
+          -
+            space: "output-image"
+            start: "0x8A110"
+            end: "0x8A114"
+          -
+            space: "output-image"
+            start: "0x8A130"
+            end: "0x8A134"
+  -
+    id: "nt51951-ctrlram-fw1x-cascade-tp-work-header-locations"
+    integrity:
+      -
+        id: "header-crc"
+        kind: "unknown"
+        reason: "Locations declared by V2 profile nt51951-ctrlram-replace-fw1x-cascade views header-crc-a11c-output, header-crc-a130-output, header-dlm-crc-a134-a180-output, header-copy-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
+        write-locations:
+          -
+            space: "output-image"
+            start: "0xA11C"
+            end: "0xA120"
+          -
+            space: "output-image"
+            start: "0xA130"
+            end: "0xA134"
+          -
+            space: "output-image"
+            start: "0xA134"
+            end: "0xA180"
+          -
+            space: "output-image"
+            start: "0x2D30C"
+            end: "0x2D50C"
+  -
+    id: "nt51951-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-header-locations"
+    integrity:
+      -
+        id: "header-crc"
+        kind: "unknown"
+        reason: "Locations declared by V2 profile nt51951-ctrlram-replace-fw1x-cascade views header-crc-a11c-output, header-crc-a130-output, header-dlm-crc-a134-a180-output, header-copy-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
+        write-locations:
+          -
+            space: "output-image"
+            start: "0xA11C"
+            end: "0xA120"
+          -
+            space: "output-image"
+            start: "0xA130"
+            end: "0xA134"
+          -
+            space: "output-image"
+            start: "0xA134"
+            end: "0xA180"
+          -
+            space: "output-image"
+            start: "0x2D30C"
+            end: "0x2D50C"
+  -
+    id: "nt51951-ctrlram-fw200-single-tp-work-header-locations"
+    integrity:
+      -
+        id: "header-crc"
+        kind: "unknown"
+        reason: "Locations declared by V2 profile nt51951-ctrlram-replace-fw200-single views header-crc-a11c-output, header-crc-a130-output, header-copy-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
+        write-locations:
+          -
+            space: "output-image"
+            start: "0xA11C"
+            end: "0xA120"
+          -
+            space: "output-image"
+            start: "0xA130"
+            end: "0xA134"
+          -
+            space: "output-image"
+            start: "0x2D30C"
+            end: "0x2D50C"
+  -
+    id: "nt51951-ctrlram-fw200-single-full-flash-ctrlram-replace-header-locations"
+    integrity:
+      -
+        id: "header-crc"
+        kind: "unknown"
+        reason: "Locations declared by V2 profile nt51951-ctrlram-replace-fw200-single views header-crc-a11c-output, header-crc-a130-output, header-copy-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
+        write-locations:
+          -
+            space: "output-image"
+            start: "0xA11C"
+            end: "0xA120"
+          -
+            space: "output-image"
+            start: "0xA130"
+            end: "0xA134"
+          -
+            space: "output-image"
+            start: "0x2D30C"
+            end: "0x2D50C"
