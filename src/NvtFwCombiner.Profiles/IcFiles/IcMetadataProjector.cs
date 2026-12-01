@@ -54,7 +54,8 @@ internal static partial class IcMetadataProjector
 
         ValidateSelectedPrerequisites(layout, structures, errors);
 
-        // Unknown integrity is retained as a blocker, never converted to none.
+        // Unknown integrity remains a blocker. A rule-scoped preserve declaration
+        // contributes no CRC value, decoder or verification result.
         ValidateFormattedTargets(layout, structures, formatted, errors);
         errors.AddRange(layout.Integrity.Where(static integrity => integrity.Kind == "unknown")
             .Select(integrity => new IcFileError(IcFileErrorCode.MissingFact, layout.Mark,

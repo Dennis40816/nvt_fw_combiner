@@ -96,6 +96,7 @@ internal sealed class StartupTraceSession
         {
             BuiltInProfileAdmissionSource.Prebuilt => "startup-warmup.catalog-admission.prebuilt",
             BuiltInProfileAdmissionSource.Json => "startup-warmup.catalog-admission.json",
+            BuiltInProfileAdmissionSource.EmbeddedIc => "startup-warmup.catalog-admission.embedded-ic",
             _ => throw new ArgumentOutOfRangeException(nameof(admission)),
         });
         _profileAdmissionMarked = true;

@@ -14,8 +14,8 @@ public sealed partial class CompositionRunService
         var evaluations = new List<FinalOutputValidationEvaluation>();
         // NVT-END-FLAG-1113-01: FWConfig Backup checks read at the validated layout's declared NVT end flag, so a
         // marker in a captured envelope tail or anywhere else never counts; a failed declaration is unreadable.
-        FirmwareNvtEndFlagResolution endFlag = compiledComposition.V2Details.Provenance.Context is MapBoundV2CompilationContext mapBound
-            ? mapBound.ResolvedMap.NvtEndFlagResolution
+        FirmwareNvtEndFlagResolution endFlag = compiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext mapBound
+            ? mapBound.NvtEndFlagResolution
             : FirmwareNvtEndFlagResolution.Unresolved;
         foreach (CompiledValidationRequirement requirement in compiledComposition.V2Details.Provenance.ValidationRequirements.Where(
                      static requirement => requirement.Stage == CompiledValidationStage.FinalOutput))

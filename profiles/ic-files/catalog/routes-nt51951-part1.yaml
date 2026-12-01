@@ -1,0 +1,1035 @@
+schema-version: 1
+routes:
+  -
+    route-id: "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k"
+    ic: "NT51951"
+    workflow: "ab-merge"
+    ic-count-variant: "selector-free"
+    map-variant: "nt51951-ab-merge-1024k"
+    request-facts: []
+    discriminator-facts: ["fields.nt51950-partial-family-ab-event-buffer"]
+    profiles:
+      -
+        profile-id: "nt51951-ab-merge"
+        profile-version: "0.7.0"
+        promotion:
+          stage: "executable-candidate"
+          blockers:
+            -
+              blocker-id: "direct-golden-evidence"
+              kind: "golden"
+              reason: "A direct NT51951 AB input/output golden remains required before supported certification; the distinct synthetic topology vector is not product evidence."
+              evidence-refs: ["nt51951-ab-combiner-topology-regression-2026-07-15"]
+            -
+              blocker-id: "firmware-owner-review"
+              kind: "human-review"
+              reason: "Firmware owner must approve the exact NT51951 AB Combiner staging and TP-only import sequence before certified release."
+              evidence-refs: ["nt51951-ab-combiner-topology-regression-2026-07-15"]
+        evidence-refs: ["nt51951-ab-combiner-topology-regression-2026-07-15"]
+        source-envelope-scope: "profile"
+        ab:
+          fully-symmetric: false
+        metadata-plan:
+          -
+            binding-id: "tp-a-primary-firmware-config-inspection"
+            map-source:
+              family: "nt51950-ab-merge"
+              version: "0.7.4"
+              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              map: "nt51951-ab-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version-complement"
+              -
+                target-kind: "field"
+                target-id: "event-buffer-format-version"
+            evidence-refs: []
+            space-id: "tp-a-input"
+            structure-id: "tp-a-primary-firmware-config"
+            purposes: ["inspection"]
+          -
+            binding-id: "tp-b-primary-firmware-config-inspection"
+            map-source:
+              family: "nt51950-ab-merge"
+              version: "0.7.4"
+              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              map: "nt51951-ab-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version-complement"
+              -
+                target-kind: "field"
+                target-id: "event-buffer-format-version"
+            evidence-refs: []
+            space-id: "tp-b-input"
+            structure-id: "tp-b-primary-firmware-config"
+            purposes: ["inspection"]
+          -
+            binding-id: "tp-a-svn-display"
+            map-source:
+              family: "nt51950-ab-merge"
+              version: "0.7.4"
+              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              map: "nt51951-ab-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "svn-flags"
+              -
+                target-kind: "field"
+                target-id: "svn-revision"
+            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
+            space-id: "tp-a-input"
+            structure-id: "tp-a-svn"
+            purposes: ["display"]
+          -
+            binding-id: "tp-b-svn-display"
+            map-source:
+              family: "nt51950-ab-merge"
+              version: "0.7.4"
+              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              map: "nt51951-ab-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "svn-flags"
+              -
+                target-kind: "field"
+                target-id: "svn-revision"
+            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
+            space-id: "tp-b-input"
+            structure-id: "tp-b-svn"
+            purposes: ["display"]
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ab-merge@nt51951-ab-merge-1024k"
+        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        rule: "ab-merge.nt51951"
+        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        facts:
+          ic-count: 1
+          reference-base.length: 1048576
+          dp-ab-input: "present"
+          tp-a-input: "present"
+          tp-b-input: "present"
+          fields.nt51950-partial-family-ab-event-buffer: "common"
+        v2-plan-fingerprint: "3d00920d77c86c96095bf9c510d28c2ffb62624b31745f4138ed301ea931c7ed"
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ab-merge@nt51951-ab-merge-1024k@format=desay"
+        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        rule: "ab-merge.nt51951"
+        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        facts:
+          ic-count: 1
+          reference-base.length: 1048576
+          dp-ab-input: "present"
+          tp-a-input: "present"
+          tp-b-input: "present"
+          fields.nt51950-partial-family-ab-event-buffer: "desay"
+        v2-plan-fingerprint: "3d00920d77c86c96095bf9c510d28c2ffb62624b31745f4138ed301ea931c7ed"
+  -
+    route-id: "route-7-nt51951-15-ctrlram-replace-4-1-ic-39-nt51951-ctrlram-fw200-single-full-flash"
+    ic: "NT51951"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "1-ic"
+    map-variant: "nt51951-ctrlram-fw200-single-full-flash"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-ctrlram-replace-fw200-single"
+        profile-version: "0.5.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51951-fw200-single-auto-prj-695-owner-golden-20260718"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "single-selector"
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ctrlram-replace-fw200-single@nt51951-ctrlram-fw200-single-full-flash"
+        layout: "nt51951-ctrlram-fw200-single-full-flash-ctrlram-replace"
+        rule: "ctrlram-replace.nt51951"
+        plan: "ctrlram-replace-for-nt51951-ctrlram-fw200-single-tp-work"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 1
+          reference-base.length: 524288
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "48b3bc4cc32be0303ebcb080a47d6989392fda3fd8ae0a7d81f3febc960e2103"
+    dynamic-publication:
+      report-metadata-routes: []
+      memory-layout-routes:
+        -
+          route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k"
+          map-id: "nt51951-standard-merge-512k"
+  -
+    route-id: "route-7-nt51951-15-ctrlram-replace-4-1-ic-36-nt51951-ctrlram-fw200-single-tp-work"
+    ic: "NT51951"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "1-ic"
+    map-variant: "nt51951-ctrlram-fw200-single-tp-work"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-ctrlram-replace-fw200-single"
+        profile-version: "0.5.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51951-fw200-single-auto-prj-695-owner-golden-20260718"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "single-selector"
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ctrlram-replace-fw200-single@nt51951-ctrlram-fw200-single-tp-work"
+        layout: "nt51951-ctrlram-fw200-single-tp-work"
+        rule: "ctrlram-replace.nt51951"
+        plan: "ctrlram-replace-for-nt51951-ctrlram-fw200-single-tp-work"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 1
+          reference-base.length: 225280
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "81e5e9b4a39cea32287f238f2ac2506805d89adb1afb87b72cbe9e809d61c564"
+    dynamic-publication:
+      report-metadata-routes: []
+      memory-layout-routes:
+        -
+          route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k"
+          map-id: "nt51951-standard-merge-512k"
+  -
+    route-id: "route-7-nt51951-15-ctrlram-replace-4-2-ic-39-nt51951-ctrlram-fw1x-cascade-full-flash"
+    ic: "NT51951"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "2-ic"
+    map-variant: "nt51951-ctrlram-fw1x-cascade-full-flash"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-ctrlram-replace-fw1x-cascade"
+        profile-version: "0.7.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51951-fw200-cascade2-auto-prj-599-20260731"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "cascade-selector"
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ctrlram-replace-fw1x-cascade@nt51951-ctrlram-fw1x-cascade-full-flash"
+        layout: "nt51951-ctrlram-fw1x-cascade-full-flash-ctrlram-replace"
+        rule: "ctrlram-replace.nt51951"
+        plan: "ctrlram-replace-for-nt51951-ctrlram-fw1x-cascade-tp-work"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 2
+          reference-base.length: 524288
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "1955f7459c2c66f63df1d87ff1021b8a878a59bb9d08b35137a9cfd86f8bfcb4"
+    dynamic-publication:
+      report-metadata-routes: []
+      memory-layout-routes:
+        -
+          route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k"
+          map-id: "nt51951-standard-merge-512k"
+  -
+    route-id: "route-7-nt51951-15-ctrlram-replace-4-2-ic-36-nt51951-ctrlram-fw1x-cascade-tp-work"
+    ic: "NT51951"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "2-ic"
+    map-variant: "nt51951-ctrlram-fw1x-cascade-tp-work"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-ctrlram-replace-fw1x-cascade"
+        profile-version: "0.7.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51951-fw200-cascade2-auto-prj-599-20260731"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "cascade-selector"
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ctrlram-replace-fw1x-cascade@nt51951-ctrlram-fw1x-cascade-tp-work"
+        layout: "nt51951-ctrlram-fw1x-cascade-tp-work"
+        rule: "ctrlram-replace.nt51951"
+        plan: "ctrlram-replace-for-nt51951-ctrlram-fw1x-cascade-tp-work"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 2
+          reference-base.length: 225280
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "a91b014a84f94ccd4a4341b2d1e33f209f5d1bb68e2fa9f34137bac094c473d8"
+    dynamic-publication:
+      report-metadata-routes: []
+      memory-layout-routes:
+        -
+          route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k"
+          map-id: "nt51951-standard-merge-512k"
+  -
+    route-id: "route-7-nt51951-13-general-merge-14-not-applicable-7-generic"
+    ic: "NT51951"
+    workflow: "general-merge"
+    ic-count-variant: "not-applicable"
+    map-variant: "generic"
+    request-facts: ["setting.requested-output-length"]
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-general-merge-logical-candidate"
+        profile-version: "0.1.0"
+        promotion:
+          stage: "executable-candidate"
+          blockers:
+            -
+              blocker-id: "legacy-parity-review"
+              kind: "golden"
+              reason: "Direct General Merge legacy parity must be retained before this candidate can replace the default runtime route."
+              evidence-refs: ["general-merge-v2-candidate-parity"]
+            -
+              blocker-id: "support-decision"
+              kind: "human-review"
+              reason: "This logical-output candidate makes no firmware support or physical-map claim."
+              evidence-refs: ["general-merge-v2-candidate-parity"]
+        evidence-refs: ["general-merge-v2-candidate-parity"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "general-merge"
+        layout: "logical-output"
+        rule: "general-merge"
+        plan: "general-merge-for-logical-output"
+        facts:
+          ic-count: 1
+          setting.requested-output-length: "0x4"
+        v2-plan-fingerprint: "e5510ab1d21bfe907a61451e38209406ecd41b7c64b4eeaa196999d6911858ca"
+    dynamic-publication:
+      logical-family-id: "nt51950-nt51951-dp-perspective"
+  -
+    route-id: "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k"
+    ic: "NT51951"
+    workflow: "standard-merge"
+    ic-count-variant: "selector-free"
+    map-variant: "nt51951-standard-merge-1024k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-standard-merge-dp-perspective"
+        profile-version: "0.8.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["dp-perspective-51950-51951-owner-map", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
+        source-envelope-scope: "profile"
+        metadata-plan:
+          -
+            binding-id: "firmware-config-standard-merge-inspection"
+            map-source:
+              family: "nt51950-nt51951-dp-perspective"
+              version: "1.4.3"
+              content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+              map: "nt51951-standard-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version-complement"
+              -
+                target-kind: "field"
+                target-id: "sensor-count-x"
+              -
+                target-kind: "field"
+                target-id: "sensor-count-y"
+              -
+                target-kind: "field"
+                target-id: "display-resolution-x"
+              -
+                target-kind: "field"
+                target-id: "display-resolution-y"
+              -
+                target-kind: "field"
+                target-id: "maximum-operable-fingers"
+              -
+                target-kind: "field"
+                target-id: "report-irq-type"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-subversion"
+              -
+                target-kind: "field"
+                target-id: "tp-resolution-x"
+              -
+                target-kind: "field"
+                target-id: "tp-resolution-y"
+              -
+                target-kind: "field"
+                target-id: "observed-ic-count"
+              -
+                target-kind: "field"
+                target-id: "outermost-ic-master-enable"
+              -
+                target-kind: "field"
+                target-id: "common-firmware-major-version"
+              -
+                target-kind: "field"
+                target-id: "common-firmware-minor-version"
+              -
+                target-kind: "field"
+                target-id: "common-firmware-additional-version"
+              -
+                target-kind: "field"
+                target-id: "cascade-enable"
+              -
+                target-kind: "field"
+                target-id: "pid"
+            evidence-refs: []
+            space-id: "tp-input"
+            structure-id: "firmware-config-general-parameters"
+            purposes: ["map-resolution", "validation", "output-naming", "display", "version"]
+          -
+            binding-id: "nt51951-dpcmi-standard-merge-inspection"
+            map-source:
+              family: "nt51950-nt51951-dp-perspective"
+              version: "1.4.3"
+              content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+              map: "nt51951-standard-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "jira-low"
+              -
+                target-kind: "field"
+                target-id: "dp-major"
+              -
+                target-kind: "field"
+                target-id: "dp-minor"
+              -
+                target-kind: "field"
+                target-id: "jira-high"
+            evidence-refs: []
+            space-id: "dp-input"
+            structure-id: "nt51951-dpcmi-standard-merge"
+            purposes: ["validation", "output-naming", "display", "version"]
+          -
+            binding-id: "tp-svn-display"
+            map-source:
+              family: "nt51950-nt51951-dp-perspective"
+              version: "1.4.3"
+              content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+              map: "nt51951-standard-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "svn-flags"
+              -
+                target-kind: "field"
+                target-id: "svn-revision"
+            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
+            space-id: "tp-input"
+            structure-id: "tp-svn"
+            purposes: ["display"]
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k"
+        layout: "nt51951-standard-merge-1024k"
+        rule: "standard-merge"
+        plan: "standard-merge-for-nt51950-standard-merge-256k"
+        facts:
+          ic-count: 1
+          reference-base.length: 1048576
+          tp-input: "present"
+          dp-input: "present"
+        v2-plan-fingerprint: "b4979f7559e4351b28a7b40822cb9a7ed8a1abdc9e7ccddfb74a4a5f559a94c9"
+  -
+    route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k"
+    ic: "NT51951"
+    workflow: "standard-merge"
+    ic-count-variant: "selector-free"
+    map-variant: "nt51951-standard-merge-256k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-standard-merge-dp-perspective"
+        profile-version: "0.8.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["dp-perspective-51950-51951-owner-map", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
+        source-envelope-scope: "profile"
+        metadata-plan:
+          -
+            binding-id: "firmware-config-standard-merge-inspection"
+            map-source:
+              family: "nt51950-nt51951-dp-perspective"
+              version: "1.4.3"
+              content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+              map: "nt51951-standard-merge-256k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version-complement"
+              -
+                target-kind: "field"
+                target-id: "sensor-count-x"
+              -
+                target-kind: "field"
+                target-id: "sensor-count-y"
+              -
+                target-kind: "field"
+                target-id: "display-resolution-x"
+              -
+                target-kind: "field"
+                target-id: "display-resolution-y"
+              -
+                target-kind: "field"
+                target-id: "maximum-operable-fingers"
+              -
+                target-kind: "field"
+                target-id: "report-irq-type"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-subversion"
+              -
+                target-kind: "field"
+                target-id: "tp-resolution-x"
+              -
+                target-kind: "field"
+                target-id: "tp-resolution-y"
+              -
+                target-kind: "field"
+                target-id: "observed-ic-count"
+              -
+                target-kind: "field"
+                target-id: "outermost-ic-master-enable"
+              -
+                target-kind: "field"
+                target-id: "common-firmware-major-version"
+              -
+                target-kind: "field"
+                target-id: "common-firmware-minor-version"
+              -
+                target-kind: "field"
+                target-id: "common-firmware-additional-version"
+              -
+                target-kind: "field"
+                target-id: "cascade-enable"
+              -
+                target-kind: "field"
+                target-id: "pid"
+            evidence-refs: []
+            space-id: "tp-input"
+            structure-id: "firmware-config-general-parameters"
+            purposes: ["map-resolution", "validation", "output-naming", "display", "version"]
+          -
+            binding-id: "nt51951-dpcmi-standard-merge-inspection"
+            map-source:
+              family: "nt51950-nt51951-dp-perspective"
+              version: "1.4.3"
+              content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+              map: "nt51951-standard-merge-256k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "jira-low"
+              -
+                target-kind: "field"
+                target-id: "dp-major"
+              -
+                target-kind: "field"
+                target-id: "dp-minor"
+              -
+                target-kind: "field"
+                target-id: "jira-high"
+            evidence-refs: []
+            space-id: "dp-input"
+            structure-id: "nt51951-dpcmi-standard-merge"
+            purposes: ["validation", "output-naming", "display", "version"]
+          -
+            binding-id: "tp-svn-display"
+            map-source:
+              family: "nt51950-nt51951-dp-perspective"
+              version: "1.4.3"
+              content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+              map: "nt51951-standard-merge-256k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "svn-flags"
+              -
+                target-kind: "field"
+                target-id: "svn-revision"
+            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
+            space-id: "tp-input"
+            structure-id: "tp-svn"
+            purposes: ["display"]
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k"
+        layout: "nt51951-standard-merge-256k"
+        rule: "standard-merge"
+        plan: "standard-merge-for-nt51950-standard-merge-256k"
+        facts:
+          ic-count: 1
+          reference-base.length: 262144
+          tp-input: "present"
+          dp-input: "present"
+        v2-plan-fingerprint: "333eee8d0e94de6b4bd15bec64a40a3102bc38a62bdfe1eae1b57c5df4bc8d95"
+  -
+    route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k"
+    ic: "NT51951"
+    workflow: "standard-merge"
+    ic-count-variant: "selector-free"
+    map-variant: "nt51951-standard-merge-512k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-standard-merge-dp-perspective"
+        profile-version: "0.8.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["dp-perspective-51950-51951-owner-map", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
+        source-envelope-scope: "profile"
+        metadata-plan:
+          -
+            binding-id: "firmware-config-standard-merge-inspection"
+            map-source:
+              family: "nt51950-nt51951-dp-perspective"
+              version: "1.4.3"
+              content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+              map: "nt51951-standard-merge-512k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version-complement"
+              -
+                target-kind: "field"
+                target-id: "sensor-count-x"
+              -
+                target-kind: "field"
+                target-id: "sensor-count-y"
+              -
+                target-kind: "field"
+                target-id: "display-resolution-x"
+              -
+                target-kind: "field"
+                target-id: "display-resolution-y"
+              -
+                target-kind: "field"
+                target-id: "maximum-operable-fingers"
+              -
+                target-kind: "field"
+                target-id: "report-irq-type"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-subversion"
+              -
+                target-kind: "field"
+                target-id: "tp-resolution-x"
+              -
+                target-kind: "field"
+                target-id: "tp-resolution-y"
+              -
+                target-kind: "field"
+                target-id: "observed-ic-count"
+              -
+                target-kind: "field"
+                target-id: "outermost-ic-master-enable"
+              -
+                target-kind: "field"
+                target-id: "common-firmware-major-version"
+              -
+                target-kind: "field"
+                target-id: "common-firmware-minor-version"
+              -
+                target-kind: "field"
+                target-id: "common-firmware-additional-version"
+              -
+                target-kind: "field"
+                target-id: "cascade-enable"
+              -
+                target-kind: "field"
+                target-id: "pid"
+            evidence-refs: []
+            space-id: "tp-input"
+            structure-id: "firmware-config-general-parameters"
+            purposes: ["map-resolution", "validation", "output-naming", "display", "version"]
+          -
+            binding-id: "nt51951-dpcmi-standard-merge-inspection"
+            map-source:
+              family: "nt51950-nt51951-dp-perspective"
+              version: "1.4.3"
+              content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+              map: "nt51951-standard-merge-512k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "jira-low"
+              -
+                target-kind: "field"
+                target-id: "dp-major"
+              -
+                target-kind: "field"
+                target-id: "dp-minor"
+              -
+                target-kind: "field"
+                target-id: "jira-high"
+            evidence-refs: []
+            space-id: "dp-input"
+            structure-id: "nt51951-dpcmi-standard-merge"
+            purposes: ["validation", "output-naming", "display", "version"]
+          -
+            binding-id: "tp-svn-display"
+            map-source:
+              family: "nt51950-nt51951-dp-perspective"
+              version: "1.4.3"
+              content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+              map: "nt51951-standard-merge-512k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "svn-flags"
+              -
+                target-kind: "field"
+                target-id: "svn-revision"
+            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
+            space-id: "tp-input"
+            structure-id: "tp-svn"
+            purposes: ["display"]
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k"
+        layout: "nt51951-standard-merge-512k"
+        rule: "standard-merge"
+        plan: "standard-merge-for-nt51950-standard-merge-256k"
+        facts:
+          ic-count: 1
+          reference-base.length: 524288
+          tp-input: "present"
+          dp-input: "present"
+        v2-plan-fingerprint: "b389125be2df04e7c499a799ae1f5e151c7aaf3007cf7bb2e02540ed15b84c50"
+  -
+    route-id: "route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k"
+    ic: "NT51951"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "1-ic"
+    map-variant: "nt51951-ab-merge-1024k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-ab-merge"
+        profile-version: "0.7.0"
+        promotion:
+          stage: "executable-candidate"
+          blockers:
+            -
+              blocker-id: "direct-golden-evidence"
+              kind: "golden"
+              reason: "A direct NT51951 AB input/output golden remains required before supported certification; the distinct synthetic topology vector is not product evidence."
+              evidence-refs: ["nt51951-ab-combiner-topology-regression-2026-07-15"]
+            -
+              blocker-id: "firmware-owner-review"
+              kind: "human-review"
+              reason: "Firmware owner must approve the exact NT51951 AB Combiner staging and TP-only import sequence before certified release."
+              evidence-refs: ["nt51951-ab-combiner-topology-regression-2026-07-15"]
+        evidence-refs: ["nt51951-ab-combiner-topology-regression-2026-07-15"]
+        source-envelope-scope: "profile"
+        ab:
+          fully-symmetric: false
+        metadata-plan:
+          -
+            binding-id: "tp-a-primary-firmware-config-inspection"
+            map-source:
+              family: "nt51950-ab-merge"
+              version: "0.7.4"
+              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              map: "nt51951-ab-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version-complement"
+              -
+                target-kind: "field"
+                target-id: "event-buffer-format-version"
+            evidence-refs: []
+            space-id: "tp-a-input"
+            structure-id: "tp-a-primary-firmware-config"
+            purposes: ["inspection"]
+          -
+            binding-id: "tp-b-primary-firmware-config-inspection"
+            map-source:
+              family: "nt51950-ab-merge"
+              version: "0.7.4"
+              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              map: "nt51951-ab-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version-complement"
+              -
+                target-kind: "field"
+                target-id: "event-buffer-format-version"
+            evidence-refs: []
+            space-id: "tp-b-input"
+            structure-id: "tp-b-primary-firmware-config"
+            purposes: ["inspection"]
+          -
+            binding-id: "tp-a-svn-display"
+            map-source:
+              family: "nt51950-ab-merge"
+              version: "0.7.4"
+              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              map: "nt51951-ab-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "svn-flags"
+              -
+                target-kind: "field"
+                target-id: "svn-revision"
+            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
+            space-id: "tp-a-input"
+            structure-id: "tp-a-svn"
+            purposes: ["display"]
+          -
+            binding-id: "tp-b-svn-display"
+            map-source:
+              family: "nt51950-ab-merge"
+              version: "0.7.4"
+              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              map: "nt51951-ab-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "svn-flags"
+              -
+                target-kind: "field"
+                target-id: "svn-revision"
+            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
+            space-id: "tp-b-input"
+            structure-id: "tp-b-svn"
+            purposes: ["display"]
+      -
+        profile-id: "nt51951-ctrlram-replace-fw200-single"
+        profile-version: "0.5.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51951-fw200-single-auto-prj-695-owner-golden-20260718"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "single-selector"
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "ab-replace@nt51951-ab-merge-1024k@1-ic"
+        layout: "nt51951-ab-merge-1024k-ab-replace-ic-count1-banks-b-and-both"
+        rule: "ab-replace.nt51950-and-nt51951"
+        plan: "ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-b-and-both"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 1
+          reference-base.length: 1048576
+          fields.common-fw-version: "1.0.0"
+          setting.banks: "both"
+        v2-plan-fingerprint: "f900d14d721baf180909c41e74304eda5214391dff959c38c88b2d53a56558ad"
+    dynamic-publication:
+      report-metadata-routes: []
+      memory-layout-routes:
+        -
+          route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k"
+          map-id: "nt51951-standard-merge-512k"
+      composite-profile-id: "nt51951-ab-ctrlram-replace-fw200-single"
+      composite-profile-version: "1.0.0"
+  -
+    route-id: "route-7-nt51951-15-ctrlram-replace-4-2-ic-22-nt51951-ab-merge-1024k"
+    ic: "NT51951"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "2-ic"
+    map-variant: "nt51951-ab-merge-1024k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51951-ab-merge"
+        profile-version: "0.7.0"
+        promotion:
+          stage: "executable-candidate"
+          blockers:
+            -
+              blocker-id: "direct-golden-evidence"
+              kind: "golden"
+              reason: "A direct NT51951 AB input/output golden remains required before supported certification; the distinct synthetic topology vector is not product evidence."
+              evidence-refs: ["nt51951-ab-combiner-topology-regression-2026-07-15"]
+            -
+              blocker-id: "firmware-owner-review"
+              kind: "human-review"
+              reason: "Firmware owner must approve the exact NT51951 AB Combiner staging and TP-only import sequence before certified release."
+              evidence-refs: ["nt51951-ab-combiner-topology-regression-2026-07-15"]
+        evidence-refs: ["nt51951-ab-combiner-topology-regression-2026-07-15"]
+        source-envelope-scope: "profile"
+        ab:
+          fully-symmetric: false
+        metadata-plan:
+          -
+            binding-id: "tp-a-primary-firmware-config-inspection"
+            map-source:
+              family: "nt51950-ab-merge"
+              version: "0.7.4"
+              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              map: "nt51951-ab-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version-complement"
+              -
+                target-kind: "field"
+                target-id: "event-buffer-format-version"
+            evidence-refs: []
+            space-id: "tp-a-input"
+            structure-id: "tp-a-primary-firmware-config"
+            purposes: ["inspection"]
+          -
+            binding-id: "tp-b-primary-firmware-config-inspection"
+            map-source:
+              family: "nt51950-ab-merge"
+              version: "0.7.4"
+              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              map: "nt51951-ab-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version-complement"
+              -
+                target-kind: "field"
+                target-id: "event-buffer-format-version"
+            evidence-refs: []
+            space-id: "tp-b-input"
+            structure-id: "tp-b-primary-firmware-config"
+            purposes: ["inspection"]
+          -
+            binding-id: "tp-a-svn-display"
+            map-source:
+              family: "nt51950-ab-merge"
+              version: "0.7.4"
+              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              map: "nt51951-ab-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "svn-flags"
+              -
+                target-kind: "field"
+                target-id: "svn-revision"
+            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
+            space-id: "tp-a-input"
+            structure-id: "tp-a-svn"
+            purposes: ["display"]
+          -
+            binding-id: "tp-b-svn-display"
+            map-source:
+              family: "nt51950-ab-merge"
+              version: "0.7.4"
+              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              map: "nt51951-ab-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "svn-flags"
+              -
+                target-kind: "field"
+                target-id: "svn-revision"
+            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
+            space-id: "tp-b-input"
+            structure-id: "tp-b-svn"
+            purposes: ["display"]
+      -
+        profile-id: "nt51951-ctrlram-replace-fw1x-cascade"
+        profile-version: "0.7.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51951-fw200-cascade2-auto-prj-599-20260731"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "cascade-selector"
+    selections:
+      -
+        file: "ic/nt51951.yaml"
+        binding: "ab-replace@nt51951-ab-merge-1024k@2-ic"
+        layout: "nt51951-ab-merge-1024k-ab-replace-ic-count2-banks-b-and-both"
+        rule: "ab-replace.nt51950-and-nt51951"
+        plan: "ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-b-and-both"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 2
+          reference-base.length: 1048576
+          fields.common-fw-version: "1.0.0"
+          setting.banks: "both"
+        v2-plan-fingerprint: "7676def83e140ffd5c7d92b53d082128ea083180cf19a0c826e7db3ea3f04ad9"
+    dynamic-publication:
+      report-metadata-routes: []
+      memory-layout-routes:
+        -
+          route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k"
+          map-id: "nt51951-standard-merge-512k"
+      composite-profile-id: "nt51951-ab-ctrlram-replace-fw1x-cascade"
+      composite-profile-version: "1.0.0"
