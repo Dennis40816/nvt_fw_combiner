@@ -3,14 +3,14 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Profiles.IcFiles;
 
-namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+namespace NvtFwCombiner.Profiles.IcFiles;
 
-// Comparison adapter only. Each IC supplies its own admitted tree alias table.
-// Reconstructing canonical values also preserves their sorting and uniqueness checks.
+// Projects admitted identities in published contracts and operation traces.
+// Address spaces, execution order, bytes and processor authority are never translated.
 internal sealed class IcProjectionIdentityMap(ImmutableDictionary<string, string> aliases)
 {
+    // Synchronous projection scratch; each caller owns an unshared instance.
     private readonly HashSet<string> _used = new(StringComparer.Ordinal);
 
     internal ImmutableArray<string> Used => [.. _used.Order(StringComparer.Ordinal)];
@@ -33,6 +33,16 @@ internal sealed class IcProjectionIdentityMap(ImmutableDictionary<string, string
             RegionAccessContract = Map(projection.RegionAccessContract, Access),
             MemoryGeometry = Map(projection.MemoryGeometry, Memory),
         };
+    }
+
+    internal CompositionPlan TranslateRelocationTrace(CompositionPlan plan)
+    {
+        return new CompositionPlan(plan.Initializations, plan.OutputSpaceId, plan.AddressSpaces,
+            plan.OrderedOperations.Select(operation => operation.Kind == CompositionOperationKind.TransformScalar
+                ? CompositionOperation.TransformScalar(Identity(operation.OperationId), operation.Sequence,
+                    operation.SourceSpaceId!, operation.SourceRange!.Value, operation.TargetSpaceId, operation.TargetRange,
+                    operation.ScalarTransform!, operation.OverlapPolicy, operation.Reason, operation.Provenance)
+                : operation));
     }
 
     internal IcReadView ReadView(IcReadView view)
