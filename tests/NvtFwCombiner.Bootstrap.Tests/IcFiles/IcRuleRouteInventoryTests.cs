@@ -20,7 +20,7 @@ public sealed class IcRuleRouteInventoryTests
         Assert.Equal(172, document.RootElement.GetProperty("combinations").GetArrayLength());
         Assert.Equal(189, actual.Length);
         Assert.Equal(expected, actual);
-        Assert.Equal(99, IcRuleRouteComparisonFixture.LoadRoutes().Sum(static route => route.Selections.Length));
+        Assert.Equal(114, IcRuleRouteComparisonFixture.LoadRoutes().Sum(static route => route.Selections.Length));
         Assert.All(IcRuleRouteComparisonFixture.LoadRoutes(), static route => Assert.NotEmpty(route.Selections));
     }
 
