@@ -138,27 +138,8 @@ public sealed partial class CompiledComposition
         CompiledComposition layout, CompiledComposition local, ByteRange localRange,
         BankReferenceFinalizationKind finalizationKind)
     {
-        StringBuilder builder = new();
-        AppendField(builder, "format", "nfc.ic-bank-definition.v1");
-        AppendIcCompilationIdentity(builder, identity);
-        AppendDefinition("layout", layout);
-        AppendDefinition("local", local);
-        AppendRange(builder, "local.range", localRange);
-        AppendEnum(builder, "finalization", finalizationKind);
-        return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
-
-        void AppendDefinition(string prefix, CompiledComposition composition)
-        {
-            AppendField(builder, "parent", prefix);
-            AppendIcCompilationIdentity(builder, composition.V2Details.Provenance.IcIdentity);
-            AppendField(builder, prefix + ".profile", composition.V2Details.ProfileId);
-            AppendField(builder, prefix + ".version", composition.V2Details.ProfileVersion);
-            IPhysicalCompilationContext physical = composition.V2Details.Provenance.PhysicalContext;
-            AppendField(builder, prefix + ".map", physical.MapId);
-            AppendField(builder, prefix + ".space", physical.Geometry.AddressSpaceId);
-            AppendInteger(builder, prefix + ".capacity", physical.CapacityBytes);
-            AppendList(builder, prefix + ".regions", physical.Geometry.Regions, AppendIcPhysicalRegion);
-        }
+        return CalculateIcBankDefinitionFingerprint(identity, IcBankDefinitionSource.FromComposition(layout),
+            IcBankDefinitionSource.FromComposition(local), localRange, finalizationKind);
     }
 
     private static void AppendIcBankReferenceContext(StringBuilder builder, IReferenceBankCompilationContext context)
