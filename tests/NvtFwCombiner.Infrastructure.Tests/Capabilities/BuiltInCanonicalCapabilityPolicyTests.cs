@@ -135,11 +135,11 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
                 (route.Identity.IcId == "NT51925" && route.Identity.WorkflowId == "standard-merge"));
         });
         Assert.Equal(
-            26,
+            28,
             policy.Routes.Count(static route =>
                 route.Evidence.Value == CapabilityEvidenceStatus.DirectGolden));
         Assert.Equal(
-            7,
+            9,
             policy.Routes.Count(static route =>
                 route.Evidence.Value == CapabilityEvidenceStatus.ApprovedAlias));
         Assert.Equal(
@@ -147,7 +147,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
             policy.Routes.Count(static route =>
                 route.Evidence.Value == CapabilityEvidenceStatus.SyntheticOracle));
         Assert.Equal(
-            57,
+            53,
             policy.Routes.Count(static route =>
                 route.Evidence.Value == CapabilityEvidenceStatus.ContractOnly));
         string[] tpRoutesAwaitingIndependentExpectedOutput =
