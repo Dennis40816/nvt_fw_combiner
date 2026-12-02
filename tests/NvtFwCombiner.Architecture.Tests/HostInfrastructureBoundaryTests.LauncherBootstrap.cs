@@ -59,9 +59,9 @@ public sealed partial class HostInfrastructureBoundaryTests
             "ProcThreadAttributeHandleList",
             "DuplicateHandle(",
             "CreateProcessW");
-        Assert.Equal(1, CountOccurrences(app, "ProcessLaunchGate.StartContained("));
-        Assert.Equal(1, CountOccurrences(launcher, "ProcessLaunchGate.StartContained("));
-        Assert.Equal(2, CountOccurrences(bootstrap, "ProcessLaunchGate.StartContained("));
+        Assert.Equal(1, CountOccurrences(app, "ManagedProcessTransport.StartContained("));
+        Assert.Equal(1, CountOccurrences(launcher, "ManagedProcessTransport.StartContained("));
+        Assert.Equal(2, CountOccurrences(bootstrap, "ManagedProcessTransport.StartContained("));
         Assert.Equal(1, CountOccurrences(external, "ProcessLaunchGate.Start("));
         Assert.Equal(1, CountOccurrences(explorer, "ProcessLaunchGate.Start("));
 
