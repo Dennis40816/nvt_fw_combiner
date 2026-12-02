@@ -9,7 +9,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class MergeWorkflowTests
 {
-    /// <summary>Selected AB A-only output is promoted in the same atomic bundle as the primary and sources.</summary>
+    /// <summary>AB primary, A-only delivery, Dummy intermediate and sources share one atomic bundle.</summary>
     [Fact]
     public async Task AbAdditionalDeliveryAndSourcesCommitInsideOneAtomicBundle()
     {
@@ -51,7 +51,7 @@ public sealed partial class MergeWorkflowTests
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.True(Directory.Exists(bundle));
         Assert.Empty(Directory.EnumerateFiles(destination.Root, "*.bin"));
-        Assert.Equal(5, Directory.EnumerateFiles(bundle, "*.bin").Count());
+        Assert.Equal(6, Directory.EnumerateFiles(bundle, "*.bin").Count());
         using var report = JsonDocument.Parse(viewModel.Reports.LoadedReportJson);
         JsonElement[] artifacts =
         [
@@ -70,8 +70,23 @@ public sealed partial class MergeWorkflowTests
         Assert.True(File.Exists(additionalPath));
         JsonElement primary = Assert.Single(artifacts, static artifact =>
             artifact.GetProperty("Role").GetString() == "output");
+        string primaryPath = Path.Combine(bundle, primary.GetProperty("DeliveredFileName").GetString()!);
+        JsonElement intermediate = Assert.Single(artifacts, static artifact =>
+            artifact.GetProperty("Role").GetString() == "intermediate");
+        Assert.Equal("ab-dummy-dp", intermediate.GetProperty("BindingId").GetString());
+        string intermediatePath = Path.Combine(bundle, intermediate.GetProperty("DeliveredFileName").GetString()!);
+        Assert.True(File.Exists(intermediatePath));
+        Assert.False(StringComparer.OrdinalIgnoreCase.Equals(primaryPath, intermediatePath));
+        Assert.False(StringComparer.OrdinalIgnoreCase.Equals(additionalPath, intermediatePath));
+        byte[] intermediateBytes = await File.ReadAllBytesAsync(
+            intermediatePath,
+            TestContext.Current.CancellationToken);
+        Assert.Equal(intermediateBytes.LongLength, intermediate.GetProperty("Size").GetInt64());
+        Assert.Equal(
+            Convert.ToHexStringLower(SHA256.HashData(intermediateBytes)),
+            intermediate.GetProperty("Sha256").GetString());
         byte[] primaryBytes = await File.ReadAllBytesAsync(
-            Path.Combine(bundle, primary.GetProperty("DeliveredFileName").GetString()!),
+            primaryPath,
             TestContext.Current.CancellationToken);
         byte[] additionalBytes = await File.ReadAllBytesAsync(
             additionalPath,
@@ -84,6 +99,22 @@ public sealed partial class MergeWorkflowTests
         Assert.Equal(
             Convert.ToHexStringLower(SHA256.HashData(additionalBytes)),
             delivery.GetProperty("Sha256").GetString());
+
+        await viewModel.Merge.ToggleAbDummyDpCommand.ExecuteAsync(null);
+        await viewModel.Merge.ConfirmAbDummyDpCommand.ExecuteAsync(null);
+        Assert.True(viewModel.Merge.UseDummyDpForAbMerge);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        viewModel.OutputDelivery.SetBundleEnabled(true);
+        viewModel.OutputDelivery.SetAdditionalDeliveryEnabled(false);
+        viewModel.OutputDelivery.SetParentDirectory(destination.Root);
+        viewModel.OutputDelivery.SetBundleFolderName("explicit-dummy");
+        string dummyFileName = viewModel.OutputDelivery.OutputFileName;
+        await viewModel.OutputDelivery.ConfirmBundleAsync();
+        Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
+        byte[] dummyBytes = await File.ReadAllBytesAsync(
+            Path.Combine(destination.Root, "explicit-dummy", dummyFileName),
+            TestContext.Current.CancellationToken);
+        Assert.Equal(dummyBytes, intermediateBytes);
     }
 
     /// <summary>Cancelling the loose A-only picker after choosing a primary publishes nothing.</summary>

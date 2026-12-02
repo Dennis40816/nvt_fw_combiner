@@ -14,6 +14,7 @@ Later changes remain assigned by the canonical roadmap.
 ### Added
 
 - Start NFC 1.3.0 development with the `1.3.0-g.0` display identity and `1.3.0` managed identity.
+- AB Merge builds now save the existing Dummy DP intermediate automatically on routes that permit Dummy DP. Explicit Dummy builds still produce one image. The normal filename override applies to the normal image; the intermediate retains canonical Dummy naming. Conflicting destinations fail before publication, and the Report records both output hashes.
 
 ### Changed
 

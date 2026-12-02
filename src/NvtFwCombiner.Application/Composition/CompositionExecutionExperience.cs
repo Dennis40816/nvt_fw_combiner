@@ -404,6 +404,9 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 .ConfigureAwait(false);
         }
 
+        ResolvedCapability? intermediateCapability = request.Build && request.AcceptedSession.WorkflowId == ExperienceIds.AbMerge
+            ? _abMergeAuthoring.CompileIntermediateCapability(request.AcceptedSession)
+            : null;
         // The single admission point, before destination preparation: a processor-backed run's lease is
         // acquired here and Admit checks it together with the catalog, with no await in between. The
         // admitted run carries the inputs and the processor that execution then uses.
@@ -420,6 +423,10 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             bindings,
             artifacts,
             processorLease);
+        (CompositionOutputBundleCommitArtifact? intermediate, DateTimeOffset? namingInstant) = intermediateCapability is not null
+            ? await AbDummyIntermediatePreparation.PrepareAsync(admitted, intermediateCapability, abMergeTopologySelection,
+                bundleDelivery?.PreparedOutputName.Summary?.ResolvedAtUtc, _clock, cancellationToken).ConfigureAwait(false)
+            : (null, null);
         CompositionExecutionDestination destination = _destinations.Prepare(
             new CompositionExecutionDestinationRequest(
                 request.Build,
@@ -429,7 +436,8 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 bindings,
                 additionalProtectedPaths,
                 additionalDelivery,
-                bundleDelivery));
+                bundleDelivery,
+                intermediate));
         string executionOutputFileName = bundleDelivery is null || bundleDelivery.OutputFileNameIsOverride
             ? outputFileName
             : composition.V2Details.OutputNamingRequirement.FileNameTemplate;
@@ -453,7 +461,9 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 bundleDelivery,
                 progress,
                 cancellationToken,
-                abMergeFormat)
+                abMergeFormat,
+                intermediate,
+                namingInstant)
             .ConfigureAwait(false);
     }
 

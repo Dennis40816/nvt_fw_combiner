@@ -244,7 +244,7 @@ public sealed partial class MergeWorkflowTests
         {
             Assert.True(model.RunSession.LastRunResult.Succeeded, model.RunSession.LastRunResult.Detail);
             Assert.Equal(File.ReadAllBytes(primary)[..0x40000], File.ReadAllBytes(additional));
-            Assert.Equal(2, Directory.EnumerateFiles(destination.Root).Count());
+            Assert.Equal(3, Directory.EnumerateFiles(destination.Root).Count());
         }
     }
 

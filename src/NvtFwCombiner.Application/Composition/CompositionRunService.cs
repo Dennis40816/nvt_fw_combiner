@@ -65,7 +65,7 @@ public sealed partial class CompositionRunService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        (DateTimeOffset startedAtUtc, DateTimeOffset runDateLocal) = CompositionRunTime.Capture(_clock);
+        (DateTimeOffset startedAtUtc, DateTimeOffset runDateLocal) = CompositionRunTime.Capture(_clock, request.NamingInstant);
         BoundInputs boundInputs = await ReadInputsAsync(request, cancellationToken).ConfigureAwait(false);
         OutputNameResolution outputName = request.PreparedOutputName ??
             (boundInputs.Issues.Count == 0
@@ -205,7 +205,7 @@ public sealed partial class CompositionRunService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        (DateTimeOffset startedAtUtc, DateTimeOffset runDateLocal) = CompositionRunTime.Capture(_clock);
+        (DateTimeOffset startedAtUtc, DateTimeOffset runDateLocal) = CompositionRunTime.Capture(_clock, request.NamingInstant);
         var progressPublisher = new CompositionRunProgressPublisher(request, commitOutput, progress);
         progressPublisher.Report(CompositionRunPhase.Preparing);
 
@@ -239,6 +239,7 @@ public sealed partial class CompositionRunService
             // filesystem identity admission before plan execution or any staged processor work.
             outputPreflight.EnsureCanCommit(outputName.FileName, outputName.Summary);
         }
+        CompositionIntermediatePublication.RefuseEqualNames(commitOutput ? request.PreparedIntermediate : null, outputName.FileName);
         CompositionAdditionalDeliveryPlan? deliveryPlan = null;
         string? deliveryFileName = null;
         if (commitOutput && preparationIssues.Length == 0 && _deliveryWriter is not null)
@@ -317,27 +318,14 @@ public sealed partial class CompositionRunService
         {
             progressPublisher.Report(CompositionRunPhase.CommittingOutput);
             CompositionOutputCommitReceipt receipt;
-            if (bundledDeliveryPlan is not null)
+            if (bundledDeliveryPlan is not null || request.PreparedIntermediate is not null)
             {
-                ReadOnlyMemory<byte> deliveryBytes = SliceDeliveryBytes(
-                    execution.OutputBytes,
-                    bundledDeliveryPlan.SourceRange,
-                    bundledDeliveryPlan.DeliveryKind);
-                bundledDeliveryBytes = deliveryBytes;
-                ICompositionOutputBundleWriter bundleWriter = _outputWriter as ICompositionOutputBundleWriter ??
-                    throw new InvalidOperationException(
-                        "A prepared bundle additional delivery requires an atomic bundle writer.");
-                receipt = await bundleWriter.CommitBundleAsync(
-                        outputName.FileName,
-                        execution.OutputBytes,
-                        [
-                            new CompositionOutputBundleCommitArtifact(
-                                "additional-delivery",
-                                bundledDeliveryPlan.DeliveryKind,
-                                bundledDeliveryPlan.FileName,
-                                deliveryBytes),
-                        ],
-                        cancellationToken)
+                ReadOnlyMemory<byte> deliveryBytes = bundledDeliveryPlan is null
+                    ? ReadOnlyMemory<byte>.Empty
+                    : SliceDeliveryBytes(execution.OutputBytes, bundledDeliveryPlan.SourceRange, bundledDeliveryPlan.DeliveryKind);
+                bundledDeliveryBytes = bundledDeliveryPlan is null ? (ReadOnlyMemory<byte>?)null : deliveryBytes;
+                receipt = await CompositionIntermediatePublication.CommitAsync(_outputWriter, outputName.FileName,
+                        execution.OutputBytes, bundledDeliveryPlan, deliveryBytes, request.PreparedIntermediate, cancellationToken)
                     .ConfigureAwait(false);
             }
             else
@@ -499,7 +487,7 @@ public sealed partial class CompositionRunService
                 "Output writer receipt does not match the canonical committed output.");
         }
 
-        if (request.BundleDelivery is null)
+        if (request.BundleDelivery is null && request.PreparedIntermediate is null)
         {
             return receipt.Bundle is null
                 ? null
@@ -512,10 +500,11 @@ public sealed partial class CompositionRunService
                 "Bundle output writer did not return promoted-directory evidence.");
         return ValidateBundleReceipt(
             bundle,
-            request.BundleDelivery.Sources,
-            request.BundleDelivery.AdditionalDelivery,
+            request.BundleDelivery?.Sources ?? [],
+            request.BundleDelivery?.AdditionalDelivery,
             outputFileName,
-            outputBytes);
+            outputBytes,
+            request.PreparedIntermediate);
     }
 
     internal static CompositionOutputBundleDeliverySummary ValidateBundleReceipt(
@@ -523,14 +512,15 @@ public sealed partial class CompositionRunService
         IReadOnlyList<CompositionExecutionBundleSource> sources,
         CompositionAdditionalDeliveryPlan? additionalDelivery,
         string outputFileName,
-        ReadOnlyMemory<byte> outputBytes)
+        ReadOnlyMemory<byte> outputBytes,
+        CompositionOutputBundleCommitArtifact? intermediate = null)
     {
         ArgumentNullException.ThrowIfNull(bundle);
         ArgumentNullException.ThrowIfNull(sources);
         ArgumentException.ThrowIfNullOrWhiteSpace(outputFileName);
         string outputSha256 = ToSha256Hex(outputBytes.Span);
         IReadOnlyList<CompositionOutputBundleArtifactReceipt> artifacts = bundle.Artifacts;
-        int additionalArtifactCount = additionalDelivery is null ? 0 : 1;
+        int additionalArtifactCount = (additionalDelivery is null ? 0 : 1) + (intermediate is null ? 0 : 1);
         if (artifacts.Count != sources.Count + 1 + additionalArtifactCount)
         {
             throw new InvalidOperationException(
@@ -558,6 +548,13 @@ public sealed partial class CompositionRunService
                 expectedFileName: null,
                 additionalBytes.Length,
                 ToSha256Hex(additionalBytes.Span));
+            sourceOffset++;
+        }
+
+        if (intermediate is not null)
+        {
+            ValidateBundleArtifact(artifacts[sourceOffset], intermediate.Role, intermediate.BindingId,
+                intermediate.SuggestedFileName, intermediate.Bytes.Length, ToSha256Hex(intermediate.Bytes.Span));
             sourceOffset++;
         }
 

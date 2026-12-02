@@ -25,7 +25,8 @@ public sealed record CompositionExecutionDestinationRequest(
     IReadOnlyList<InputArtifactBinding> Bindings,
     IReadOnlyList<CompositionExecutionProtectedPath> AdditionalProtectedPaths,
     CompositionExecutionDeliveryTarget? AdditionalDelivery,
-    CompositionExecutionBundleDelivery? BundleDelivery = null);
+    CompositionExecutionBundleDelivery? BundleDelivery = null,
+    CompositionOutputBundleCommitArtifact? Intermediate = null);
 
 /// <summary>Platform writers admitted for one Preview or Build operation.</summary>
 public sealed record CompositionExecutionDestination(
