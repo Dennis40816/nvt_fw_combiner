@@ -45,8 +45,6 @@ internal sealed partial class MainWindowViewModel
         Replace.IsReplaceSelectionModalOpen ||
         Replace.IsCtrlRamFirmwareVersionModalOpen ||
         WorkflowSession.IsWorkflowContextModalOpen ||
-        WorkflowSession.IsFirmwareIcMismatchModalOpen ||
-        WorkflowSession.IsFirmwareNumberMismatchModalOpen ||
         Navigation.IsNavigationClearConfirmationOpen ||
         MessageCenter.IsOpen ||
         Merge.IsAbSameTpConflictPromptOpen ||

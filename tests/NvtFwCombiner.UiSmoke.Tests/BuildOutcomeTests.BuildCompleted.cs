@@ -373,8 +373,6 @@ public sealed partial class BuildOutcomeTests
     [InlineData("replace-selection")]
     [InlineData("ctrlram-version")]
     [InlineData("workflow-context")]
-    [InlineData("firmware-ic-mismatch")]
-    [InlineData("firmware-number-mismatch")]
     [InlineData("navigation-clear")]
     [InlineData("report")]
     [InlineData("hex-insert")]
@@ -445,12 +443,6 @@ public sealed partial class BuildOutcomeTests
             case "workflow-context":
                 viewModel.WorkflowSession.IsWorkflowContextModalOpen = true;
                 break;
-            case "firmware-ic-mismatch":
-                viewModel.WorkflowSession.IsFirmwareIcMismatchModalOpen = true;
-                break;
-            case "firmware-number-mismatch":
-                viewModel.WorkflowSession.IsFirmwareNumberMismatchModalOpen = true;
-                break;
             case "navigation-clear":
                 viewModel.Navigation.IsNavigationClearConfirmationOpen = true;
                 break;
@@ -482,12 +474,6 @@ public sealed partial class BuildOutcomeTests
             case "workflow-context":
                 viewModel.WorkflowSession.CancelWorkflowContextCommand.Execute(null);
                 break;
-            case "firmware-ic-mismatch":
-                viewModel.WorkflowSession.DismissFirmwareIcMismatchCommand.Execute(null);
-                break;
-            case "firmware-number-mismatch":
-                viewModel.WorkflowSession.DismissFirmwareNumberMismatchCommand.Execute(null);
-                break;
             case "navigation-clear":
                 viewModel.Navigation.CancelNavigationClearCommand.Execute(null);
                 break;
@@ -512,8 +498,6 @@ public sealed partial class BuildOutcomeTests
             "replace-selection" => viewModel.Replace.IsReplaceSelectionModalOpen,
             "ctrlram-version" => viewModel.Replace.IsCtrlRamFirmwareVersionModalOpen,
             "workflow-context" => viewModel.WorkflowSession.IsWorkflowContextModalOpen,
-            "firmware-ic-mismatch" => viewModel.WorkflowSession.IsFirmwareIcMismatchModalOpen,
-            "firmware-number-mismatch" => viewModel.WorkflowSession.IsFirmwareNumberMismatchModalOpen,
             "navigation-clear" => viewModel.Navigation.IsNavigationClearConfirmationOpen,
             "report" => viewModel.Reports.IsReportModalOpen,
             "hex-insert" => viewModel.HexEditorWorkspace.IsInsertBytesPromptOpen,

@@ -1,0 +1,41 @@
+<UserControl
+    x:Class="NvtFwCombiner.Presentation.Avalonia.Views.NoticeBar"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
+    xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
+    x:DataType="vm:NoticeBarModel"
+    behaviors:FocusOnRevealBehavior.KeepsFocus="True"
+    KeyboardNavigation.TabNavigation="Continue"
+    AutomationProperties.Name="{Binding Title}"
+    AutomationProperties.HelpText="{Binding Detail}"
+    AutomationProperties.LiveSetting="Polite">
+  <Border Classes="statusNotice warning" Padding="16">
+    <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="{DynamicResource NfcSpace8}">
+      <StackPanel Spacing="{DynamicResource NfcSpace4}">
+        <TextBlock Classes="bodyText" FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" />
+        <TextBlock Classes="mutedText" Text="{Binding Detail}" TextWrapping="Wrap" />
+      </StackPanel>
+      <Grid Grid.Row="1" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
+          ColumnSpacing="{DynamicResource NfcSpace12}" RowSpacing="{DynamicResource NfcSpace4}">
+        <TextBlock Classes="fieldLabel" Text="{Binding FileLabel}" />
+        <TextBlock Grid.Column="1" Classes="monoText bodyText" Text="{Binding FileName}" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="1" Classes="fieldLabel" Text="{Binding CurrentLabel}" />
+        <TextBlock Grid.Row="1" Grid.Column="1" Classes="monoText bodyText" FontWeight="SemiBold" Text="{Binding CurrentValue}" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="2" Classes="fieldLabel" Text="{Binding DetectedLabel}" />
+        <WrapPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
+          <TextBlock Classes="monoText bodyText" FontWeight="SemiBold" Foreground="{DynamicResource NfcWarningTextMutedBrush}" Text="{Binding DetectedValue}" TextWrapping="Wrap" />
+          <TextBlock Margin="8,0,0,0" Classes="monoText mutedText" Text="{Binding DetectedContext}" />
+        </WrapPanel>
+      </Grid>
+      <WrapPanel Grid.Row="2" HorizontalAlignment="Right" Orientation="Horizontal">
+        <Button x:Name="SafeButton" Margin="0,0,8,4" Classes="semanticAction secondary"
+            Command="{Binding DismissCommand}" Content="{Binding SafeLabel}"
+            AutomationProperties.Name="{Binding SafeLabel}" />
+        <Button x:Name="AcceptButton" Margin="0,0,0,4" Classes="semanticAction primary"
+            Command="{Binding AcceptCommand}" Content="{Binding AcceptLabel}"
+            AutomationProperties.Name="{Binding AcceptLabel}" />
+      </WrapPanel>
+    </Grid>
+  </Border>
+</UserControl>

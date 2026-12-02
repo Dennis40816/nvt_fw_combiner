@@ -130,7 +130,7 @@ public sealed partial class XamlControlStyleContractTests
             "Styles/MainWindowButtonStyles.axaml",
             "Styles/MainWindowVisualStyles.axaml",
             "Views/OutputDeliveryConfirmationModal.axaml",
-            "Views/FirmwareIcMismatchModal.axaml",
+            "Views/NoticeBar.axaml",
             "Views/ForegroundLoadingSurface.axaml",
             "Views/HexEditorInsertBytesModal.axaml",
             "Views/HexEditorSaveModal.axaml",

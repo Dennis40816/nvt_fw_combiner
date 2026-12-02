@@ -156,11 +156,15 @@
 
     <ContentControl Grid.Row="1" Content="{Binding Navigation}" ContentTemplate="{StaticResource NavigationTrailPanelTemplate}" />
 
-    <ContentControl
-        x:Name="DeviceContextHost"
-        Grid.Row="2"
-        ContentTemplate="{StaticResource DeviceContextPanelTemplate}"
-        IsVisible="{Binding IsDeviceContextVisible}" />
+    <StackPanel Grid.Row="2">
+      <ContentControl
+          x:Name="DeviceContextHost"
+          ContentTemplate="{StaticResource DeviceContextPanelTemplate}"
+          IsVisible="{Binding IsDeviceContextVisible}" />
+      <views:NoticeBar Margin="28,8,28,0"
+          IsVisible="{ReflectionBinding $parent[Window].DataContext.WorkflowSession.IsFirmwareMismatchNoticeOpen}"
+          DataContext="{Binding WorkflowSession.FirmwareMismatchNotice}" />
+    </StackPanel>
 
     <ScrollViewer Grid.Row="3" Classes="contentScrollSurface" VerticalScrollBarVisibility="Visible"
                   IsVisible="{Binding !IsMergeVisible}">
@@ -589,28 +593,6 @@
       <ContentControl.ContentTemplate>
         <DataTemplate DataType="vm:WorkflowSessionPresentationViewModel">
           <views:WorkflowContextSetupModal />
-        </DataTemplate>
-      </ContentControl.ContentTemplate>
-    </ContentControl>
-
-    <ContentControl
-        x:Name="FirmwareIcMismatchModalHost"
-        Grid.RowSpan="5"
-        IsVisible="{Binding WorkflowSession.IsFirmwareIcMismatchModalOpen}">
-      <ContentControl.ContentTemplate>
-        <DataTemplate DataType="vm:WorkflowSessionPresentationViewModel">
-          <views:FirmwareIcMismatchModal />
-        </DataTemplate>
-      </ContentControl.ContentTemplate>
-    </ContentControl>
-
-    <ContentControl
-        x:Name="FirmwareNumberMismatchModalHost"
-        Grid.RowSpan="5"
-        IsVisible="{Binding WorkflowSession.IsFirmwareNumberMismatchModalOpen}">
-      <ContentControl.ContentTemplate>
-        <DataTemplate DataType="vm:WorkflowSessionPresentationViewModel">
-          <views:FirmwareNumberMismatchModal />
         </DataTemplate>
       </ContentControl.ContentTemplate>
     </ContentControl>
