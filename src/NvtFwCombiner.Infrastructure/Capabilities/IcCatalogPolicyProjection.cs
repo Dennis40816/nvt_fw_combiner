@@ -7,7 +7,13 @@ using NvtFwCombiner.Profiles.IcFiles;
 namespace NvtFwCombiner.Infrastructure.Capabilities;
 
 internal sealed record IcPolicyBoundCatalogRoute(
-    CapabilityRouteIdentity Identity, IcCatalogRouteFacts Facts, CanonicalCapabilityPolicyRoute Policy);
+    CapabilityRouteIdentity Identity, IcCatalogRouteFacts Facts, CanonicalCapabilityPolicyRoute Policy)
+{
+    internal ImmutableArray<IcPublishedPlanBinding> PlanBindings { get; init; } = [];
+    internal bool UsesAcceptedPlanIntegrityException => Facts.Selections.Any(static selection =>
+        selection.Layout.Integrity.Any(static integrity => integrity.Kind == "unknown")) &&
+        Facts.Selections.All(selection => PlanBindings.Any(binding => binding.Matches(Identity.RouteId, selection)));
+}
 
 internal sealed record IcCatalogPolicyProjectionResult(
     CanonicalCapabilityPolicySnapshot Policy,
@@ -29,7 +35,8 @@ internal static class IcCatalogPolicyProjection
     }
 
     internal static IcCatalogPolicyProjectionResult Join(
-        IcCatalogProjection projection, CanonicalCapabilityPolicySnapshot policy)
+        IcCatalogProjection projection, CanonicalCapabilityPolicySnapshot policy,
+        IReadOnlyList<IcPublishedPlanBinding>? admittedPlans = null)
     {
         ArgumentNullException.ThrowIfNull(projection);
         ArgumentNullException.ThrowIfNull(policy);
@@ -77,14 +84,18 @@ internal static class IcCatalogPolicyProjection
                 continue;
             }
 
-            if (row.Publication.Value == CapabilityPublicationStatus.Supported &&
+            ImmutableArray<IcPublishedPlanBinding> bindings = admittedPlans is null ? [] :
+                [.. admittedPlans.Where(binding => binding.Route.Publication.Axes == facts.Axes &&
+                    facts.Selections.Any(selection => binding.Matches(identity.RouteId, selection)))];
+            bool exactPlans = facts.Selections.All(selection => bindings.Any(binding => binding.Matches(identity.RouteId, selection)));
+            if (row.Publication.Value == CapabilityPublicationStatus.Supported && !exactPlans &&
                 facts.Selections.Any(static selection => selection.Layout.Integrity.Any(static integrity => integrity.Kind == "unknown")))
             {
                 issues.Add(new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity, axes));
                 continue;
             }
 
-            routes.Add(new IcPolicyBoundCatalogRoute(identity, facts, row));
+            routes.Add(new IcPolicyBoundCatalogRoute(identity, facts, row) { PlanBindings = bindings });
         }
 
         issues.AddRange(policies.Values.Where(row => !seen.Contains(row.Identity.RouteId))
