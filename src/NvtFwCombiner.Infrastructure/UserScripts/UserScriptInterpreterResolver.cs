@@ -5,11 +5,16 @@ using NvtFwCombiner.Application.UserScripts;
 namespace NvtFwCombiner.Infrastructure.UserScripts;
 
 /// <summary>One argument-list interpreter resolution, with discovery injected for hermetic host tests.</summary>
-internal sealed class UserScriptInterpreterResolver(
+internal sealed partial class UserScriptInterpreterResolver(
     bool windows,
     Func<string, string?> findExecutable)
 {
     internal static UserScriptInterpreterResolver Production { get; } = new(OperatingSystem.IsWindows(), FindExecutable);
+
+    internal static bool IsConfiguredPathValid(string? path)
+    {
+        return path is null || Path.IsPathFullyQualified(path);
+    }
 
     internal ResolvedUserScriptInterpreter? Resolve(UserScriptLanguage language, UserScriptInterpreterSettings settings)
     {
@@ -21,7 +26,7 @@ internal sealed class UserScriptInterpreterResolver(
         };
         if (configured is not null)
         {
-            string? path = Path.IsPathFullyQualified(configured) ? findExecutable(configured) : null;
+            string? path = IsConfiguredPathValid(configured) ? findExecutable(configured) : null;
             return path is null ? null : new(path, [], language);
         }
 
