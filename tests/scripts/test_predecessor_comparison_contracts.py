@@ -436,18 +436,18 @@ class PredecessorComparisonContractTests(unittest.TestCase):
                 if gap:
                     ledger[gap]["routeIds"].append(dropped["routeId"])
                 self.assertNotEqual([], validation.coverage_failures(ledger, universe=self.universe, evidence=self.evidence))
+        # The NT51950 `1 IC` AB route has no route evidence, so its three scenarios are case bound.
+        case_route = "route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps"
         ledger = copy.deepcopy(self.ledger)
-        (dropped,) = [
-            row
-            for row in ledger["scenarios"]
-            if row["scenarioId"] == "NT51929:ab-merge:selector-free:nt51929-ab-merge-512k:nt51929-ab-t05-d06"
-        ]
-        ledger["scenarios"].remove(dropped)
+        dropped_rows = [row for row in ledger["scenarios"] if row["routeId"] == case_route]
+        self.assertEqual(3, len(dropped_rows))
+        self.assertEqual({"case"}, {row["binding"] for row in dropped_rows})
+        ledger["scenarios"] = [row for row in ledger["scenarios"] if row["routeId"] != case_route]
         with self.subTest(dropped="case", case="unlisted"):
             self.assertNotEqual([], validation.coverage_failures(ledger, universe=self.universe, evidence=self.evidence))
         # A case scenario may only turn into a pending gap, which blocks every
         # report of record until an approved, declared disposition replaces it.
-        ledger["pendingAcceptedGaps"]["routeIds"].append(dropped["routeId"])
+        ledger["pendingAcceptedGaps"]["routeIds"].append(case_route)
         with self.subTest(dropped="case", case="listed-as-pending"):
             self.assertEqual([], validation.coverage_failures(ledger, universe=self.universe, evidence=self.evidence))
             self.assertNotEqual([], validation.report_of_record_blockers(ledger))
