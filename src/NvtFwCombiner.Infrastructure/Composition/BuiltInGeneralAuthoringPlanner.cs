@@ -7,10 +7,13 @@ using NvtFwCombiner.Domain.Composition;
 namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class BuiltInGeneralAuthoringPlanner(
+    IBuiltInFirmwareSource firmwareSource,
     ICanonicalCapabilityQuery catalog,
     IStandardMergeCompilationPort compiler,
     ICompositionCapabilityExperience projection) : IGeneralAuthoringPlanner
 {
+    private readonly IBuiltInFirmwareSource _firmwareSource =
+        firmwareSource ?? throw new ArgumentNullException(nameof(firmwareSource));
     private readonly ICanonicalCapabilityQuery _catalog =
         catalog ?? throw new ArgumentNullException(nameof(catalog));
     private readonly IStandardMergeCompilationPort _compiler =
@@ -194,6 +197,7 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
         var selection = IcNumberSelection.FromToken(number);
         FirmwareConfigMetadataSnapshot? baseFirmware =
             BuiltInFirmwareInspection.ReadFirmwareConfigMetadata(
+                _firmwareSource,
                 _projection,
                 icId,
                 referenceBytes.Span);

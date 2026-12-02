@@ -151,12 +151,14 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                 bundle.ContentHash == definition.Layout.Bundle.ContentHash);
             BuiltInV2Bundle localBundle = BuiltInV2BundleRegistry.All[definitionRoute.Local.Route.BundleId];
             FirmwareImageMap layoutMap = definitionRoute.Layout.GetMapVariants(out _, out _).Single();
-            TopologySelection? layoutTopology = layoutMap.Applicability.TopologyRequirement.Kind ==
-                    TopologyRequirementKind.SingleChip
-                ? new TopologySelection(1, "single", TopologySelectionSource.Requested, "number-selector")
-                : layoutMap.Applicability.TopologyRequirement.Kind == TopologyRequirementKind.Cascade
-                    ? new TopologySelection(2, "cascade_2to8", TopologySelectionSource.Requested, "number-selector")
-                    : null;
+            TopologySelection? layoutTopology = layoutMap.Applicability.TopologyRequirement.Kind switch
+            {
+                TopologyRequirementKind.SingleChip => IcNumberSelectionTokens.NumberSelectorTopology(1),
+                TopologyRequirementKind.Cascade => IcNumberSelectionTokens.NumberSelectorTopology(2),
+                TopologyRequirementKind.None => null,
+                TopologyRequirementKind.ExactCount => null,
+                _ => null,
+            };
             V2CompositionPlanCompileResult layoutResult = layoutBundle.Compile(source.ProfileId, source.ProfileVersion,
                 source.MemberId, ExperienceIds.AbMerge, bytes.LongLength, layoutTopology,
                 [new FirmwareArtifactPayload("dp-ab-input", bytes)], selectedInputSlotIds: ["dp-ab-input"]);
@@ -189,7 +191,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                 }
                 byte[] slice = bytes.AsSpan(checked((int)range.Start), checked((int)range.Length)).ToArray();
                 inputs[CompositionSlotIds.ReplaceBase] = slice;
-                CtrlRamReplaceRunContext local = CreateCtrlRamReplaceRunContext(_projection, icId, number, slotPaths,
+                CtrlRamReplaceRunContext local = CreateCtrlRamReplaceRunContext(_firmwareSource, _projection, icId, number, slotPaths,
                     bankId == "a-bank" ? draft.AVersion : draft.BVersion, inputs, purpose);
                 if (local.ValidationIssues.Count != 0)
                 {

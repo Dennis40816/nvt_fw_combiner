@@ -76,13 +76,14 @@ public sealed class IcCatalogBaselineFixture
     /// <summary>Loads the existing canonical owner once for the comparison tests.</summary>
     public IcCatalogBaselineFixture()
     {
-        CanonicalCapabilityCatalog catalog = new(CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
+        CanonicalCapabilityCatalog catalog = new(CompositionHostServices.CreateCanonicalCapabilityCatalogSource(
+            new V2BuiltInFirmwareSource(), loadPolicy: null));
         CanonicalCapabilityCatalogSnapshot snapshot = catalog.GetCurrentSnapshot();
         CanonicalSupportMatrixSnapshot matrix = Assert.IsType<CanonicalSupportMatrixSnapshot>(
             catalog.Query().Matrix);
         CanonicalCapabilityCompilerAdapter compiler = new(catalog, new BuiltInV2DynamicCompilationAdapter());
         CanonicalCapabilityExperience experience = new(catalog, catalog);
-        BuiltInGeneralAuthoringPlanner general = new(catalog, compiler, experience);
+        BuiltInGeneralAuthoringPlanner general = new(new V2BuiltInFirmwareSource(), catalog, compiler, experience);
         TrustedProfileBundleCatalog[] bundles = [.. BuiltInV2BundleRegistry.All.Values
             .Select(static bundle => bundle.GetLoadedEvidence().Catalog)];
         TrustedCompositionProfileCatalogEntry[] profiles = [.. bundles.SelectMany(static bundle => bundle.Profiles)];
