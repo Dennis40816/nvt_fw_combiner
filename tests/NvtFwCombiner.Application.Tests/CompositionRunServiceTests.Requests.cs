@@ -28,6 +28,25 @@ public sealed partial class CompositionRunServiceTests
         }
     }
 
+    private static CompositionRunRequest CreateExclusiveMergeRequest()
+    {
+        CompositionPlan plan = new(ImageInitialization.Blank("output-image", 8, 0xFF),
+            [new AddressSpace("dp-input", 4, AddressSpaceMutability.Immutable),
+                new AddressSpace("tp-input", 4, AddressSpaceMutability.Immutable),
+                new AddressSpace("output-image", 8, AddressSpaceMutability.Mutable)],
+            [CompositionOperation.ExclusiveMerge("merge", 100, "output-image",
+                [new ExclusiveMergeSlot("dp", "dp-input", new ByteRange(0, 4), new ByteRange(0, 4)),
+                    new ExclusiveMergeSlot("tp", "tp-input", new ByteRange(0, 4), new ByteRange(0, 4))],
+                OverlapPolicy.Reject, "Merge declared synthetic slots"),
+                CompositionOperation.FillRange("after", 200, "output-image", new ByteRange(6, 1), 7,
+                    OverlapPolicy.Reject, "Continue after a warning")]);
+        CompiledComposition compiled = CreateCompiledComposition(plan,
+            new TestCompiledCompositionIdentity("synthetic-exclusive-merge", "1.0.0", "NT-SYNTHETIC",
+                "standard-merge", "standard-merge", CompositionKind.Merge),
+            "synthetic-exclusive-merge.bin", nonReferenceArtifactClass: CompiledInputArtifactClass.Auxiliary);
+        return new CompositionRunRequest("run-exclusive-merge", compiled, DefaultBindings(), "synthetic-exclusive-merge.bin");
+    }
+
     private static CompositionRunRequest CreateRequest(
         IReadOnlyList<InputArtifactBinding>? bindings = null,
         string? outputFileName = null)

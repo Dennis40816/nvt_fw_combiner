@@ -32,11 +32,7 @@ public sealed partial class IcPhysicalMapCompilationContext
             !metadataMap.Applicability.ModeIds.Contains(modeId, StringComparer.Ordinal) ||
             !metadataMap.Applicability.TopologyRequirement.Matches(topology) ||
             geometry.Regions.Count != metadataMap.Regions.Count ||
-            !geometry.Regions.Zip(metadataMap.Regions).All(static pair =>
-                pair.First.RegionId == pair.Second.RegionId && pair.First.ParentRegionId == pair.Second.ParentRegionId &&
-                pair.First.Owner == pair.Second.Owner && pair.First.Kind == pair.Second.Kind &&
-                pair.First.Range == pair.Second.Range && pair.First.WriteConstraint == pair.Second.WriteConstraint &&
-                pair.First.Alignment == pair.Second.Alignment) ||
+            !geometry.Regions.SequenceEqual(metadataMap.Regions) ||
             structure.ArtifactIdentity != artifactIdentity || artifactIdentity.LengthBytes != geometry.CapacityBytes ||
             structure.PhysicalMemberId != memberId || structure.PhysicalModeId != modeId ||
             structure.PhysicalCapacityBytes != geometry.CapacityBytes || structure.PhysicalTopology != topology ||

@@ -48,14 +48,11 @@ public static partial class CliApplication
             return UsageError;
         }
 
-        if (!CliBundleOptions.TryValidateCombination(action, options.Values, error))
+        string? profileSelector = await CliCompositionRunSupport.GetProfileSelectorAsync(
+                action, options.Values, error)
+            .ConfigureAwait(false);
+        if (profileSelector is null)
         {
-            return UsageError;
-        }
-
-        if (!options.Values.TryGetValue("--profile", out string? profileSelector))
-        {
-            await error.WriteLineAsync("error: --profile is required").ConfigureAwait(false);
             return UsageError;
         }
 

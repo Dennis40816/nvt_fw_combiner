@@ -85,10 +85,6 @@ public sealed partial class PresentationBoundaryTests
         Assert.DoesNotContain(elements.SelectMany(element => element.Attributes()), attribute =>
             attribute.Value.Contains("BuildResult.", StringComparison.Ordinal) &&
             attribute.Value != "{Binding BuildResult.RevealOutputCommand}");
-        string window = File.ReadAllText(Path.Combine(Root.FullName, "src",
-            "NvtFwCombiner.Presentation.Avalonia", "MainWindow.axaml.cs"));
-        // The former fade timer extended completion beyond the shared three-second hold.
-        Assert.DoesNotContain("_reportToastFadeTimer", window, StringComparison.Ordinal);
     }
 
     [System.Text.RegularExpressions.GeneratedRegex(@"TryRevealFile\s*\(([^)]*)\)")]

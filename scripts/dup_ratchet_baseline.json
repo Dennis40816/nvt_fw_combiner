@@ -1,0 +1,51 @@
+{
+ "config": {
+  "version": 1,
+  "kind": "cs",
+  "folder": "src",
+  "minimum_tokens": 75,
+  "metric": "duplicated tokens, every copy counted"
+ },
+ "repos": {
+  "nfc": {
+   "tokens": 5344,
+   "commit": "ca096880715d6a71df3075eb8f8745445ab2108b",
+   "files": {
+    "src/NvtFwCombiner.Application/Authoring/AuthoringInputSlotInspection.cs": 158,
+    "src/NvtFwCombiner.Application/Capabilities/CanonicalDynamicCapabilityModels.cs": 158,
+    "src/NvtFwCombiner.Application/Metadata/MetadataPlanEntry.IcContext.cs": 93,
+    "src/NvtFwCombiner.Cli/AbMergeCliCommandHandler.cs": 76,
+    "src/NvtFwCombiner.Cli/CliApplication.Result.cs": 141,
+    "src/NvtFwCombiner.Cli/CliApplication.StandardMerge.cs": 75,
+    "src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.Report.cs": 79,
+    "src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.cs": 75,
+    "src/NvtFwCombiner.Domain/Composition/IcPhysicalMapCompilationContext.Declarations.cs": 93,
+    "src/NvtFwCombiner.Infrastructure/Composition/SavedCompositionRuleV2Admission.GeneralReplace.cs": 78,
+    "src/NvtFwCombiner.Infrastructure/Composition/SavedCompositionRuleV2Admission.cs": 199,
+    "src/NvtFwCombiner.Infrastructure/Files/SavedRuleDocumentIdentityReader.cs": 121,
+    "src/NvtFwCombiner.Infrastructure/Files/UnixAtomicFileWriteScope.cs": 134,
+    "src/NvtFwCombiner.Infrastructure/Files/WindowsAtomicFileWriteScope.cs": 134,
+    "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MainWindowViewModel.Context.cs": 100,
+    "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MainWindowViewModel.MessageCenter.cs": 100,
+    "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/SettingsViewModel.EventBufferFormat.cs": 152,
+    "src/NvtFwCombiner.Presentation.Avalonia/Views/GeneralMergeSourceFields.axaml.cs": 77,
+    "src/NvtFwCombiner.Presentation.Avalonia/Views/GeneralMergeSources.axaml.cs": 77,
+    "src/NvtFwCombiner.Presentation.Avalonia/Views/OutputLayoutPanel.Issues.cs": 102,
+    "src/NvtFwCombiner.Presentation.Avalonia/Views/OutputLayoutPanelPresenter.cs": 102,
+    "src/NvtFwCombiner.Profiles/FirmwareFamilies/FirmwareFamilyResolutionNormalizer.Scalars.cs": 77,
+    "src/NvtFwCombiner.Profiles/IcFiles/IcContractProjector.Memory.cs": 77,
+    "src/NvtFwCombiner.Profiles/V2/V2BankReferenceStages.cs": 494,
+    "src/NvtFwCombiner.Profiles/V2/V2CompositionPlanCompiler.RuntimeReferenceReplace.Banks.cs": 384,
+    "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/LauncherBootstrapCoordinator.cs": 182,
+    "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionManagementExperience.Activation.cs": 266,
+    "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionManagementExperience.Install.cs": 81,
+    "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionManagementExperience.cs": 177,
+    "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/AnonymousPipeManagedApplicationProcess.cs": 220,
+    "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/AnonymousPipeManagedLauncherProcess.cs": 220,
+    "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsManagedSetupPathCustody.cs": 194,
+    "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.Promotion.cs": 452,
+    "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStableRelativeWriteTree.cs": 196
+   }
+  }
+ }
+}

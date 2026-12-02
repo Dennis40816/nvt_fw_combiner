@@ -1,3 +1,4 @@
+using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
@@ -13,6 +14,50 @@ public sealed partial class CompositionRunServiceTests
     private static readonly DateTimeOffset SecondTimestamp = new(2026, 6, 28, 12, 0, 1, TimeSpan.Zero);
     private static readonly DateTimeOffset ThirdTimestamp = new(2026, 6, 28, 12, 0, 2, TimeSpan.Zero);
     private static readonly DateTimeOffset FourthTimestamp = new(2026, 6, 28, 12, 0, 3, TimeSpan.Zero);
+
+    /// <summary>An equal conflict builds the BIN, runs later operations, and preserves the issue throughout the report.</summary>
+    [Fact]
+    public async Task EqualExclusiveMergeBuildPreservesWarningAndReportJson()
+    {
+        FakeArtifactReader reader = new(new Dictionary<string, byte[]>
+        {
+            ["dp-artifact"] = [0, 2, 3, 4],
+            ["tp-artifact"] = [0, 2, 3, 4],
+        });
+        FakeOutputWriter writer = new();
+        CompositionRunService service = new(reader,
+            new FakeClock([FirstTimestamp, SecondTimestamp, ThirdTimestamp, FourthTimestamp]), writer);
+        CompositionRunRequest request = CreateExclusiveMergeRequest();
+
+        CompositionRunResult result = await service.BuildAsync(request, TestContext.Current.CancellationToken);
+        CompositionIssue issue = Assert.Single(result.Report.Issues);
+        ExclusiveMergeOverlapDiagnostic overlap = Assert.IsType<ExclusiveMergeOverlapDiagnostic>(issue.ExclusiveMergeOverlap);
+        OperationRunSummary operation = result.Report.Operations[0];
+        IReadOnlyList<CompositionIssue> operationIssues = Assert.IsType<IReadOnlyList<CompositionIssue>>(operation.Issues, exactMatch: false);
+        using JsonDocument json = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
+
+        Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
+        Assert.True(writer.WasCalled);
+        Assert.True(result.Report.Output.Committed);
+        Assert.NotNull(result.CommittedOutputId);
+        Assert.Equal<byte>([0, 2, 3, 4, 0xFF, 0xFF, 7, 0xFF], result.OutputBytes.ToArray());
+        Assert.Equal(result.OutputBytes.ToArray(), writer.OutputBytes);
+        Assert.Equal(CompositionIssueCodes.ExecutionExclusiveMergeEqualValues, issue.Code);
+        Assert.Equal(CompositionIssueSeverity.Warning, issue.Severity);
+        Assert.Equal("output-image", overlap.TargetSpaceId);
+        Assert.Equal(new ByteRange(0, 4), Assert.Single(overlap.Ranges).Range);
+        Assert.Equal(["dp", "tp"], overlap.Ranges[0].SlotIds);
+        Assert.Equal("output-image", overlap.MessageArguments["targetSpaceId"]);
+        Assert.Equal("1", overlap.MessageArguments["totalRangeCount"]);
+        Assert.Equal("1", overlap.MessageArguments["reportedRangeCount"]);
+        Assert.Equal("[0x0, 0x4): dp, tp", overlap.MessageArguments["ranges"]);
+        Assert.Contains(overlap.MessageArguments["ranges"], issue.Message, StringComparison.Ordinal);
+        Assert.Equal(OperationRunStatus.Succeeded, operation.Status);
+        Assert.Same(issue, Assert.Single(operationIssues));
+        Assert.Null(result.Report.Operations[1].Issues);
+        Assert.Equal(JsonSerializer.Serialize(issue), JsonSerializer.Serialize(json.RootElement.GetProperty("Issues")[0]));
+        Assert.Equal(JsonSerializer.Serialize(issue), JsonSerializer.Serialize(json.RootElement.GetProperty("Operations")[0].GetProperty("Issues")[0]));
+    }
 
     /// <summary>Verifies synthetic standard merge preview returns output, hash, operations, and report metadata.</summary>
     [Fact]

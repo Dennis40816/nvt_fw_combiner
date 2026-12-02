@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
@@ -443,13 +442,8 @@ internal static partial class AbMergeCliCommandHandler
         await output.WriteLineAsync($"Status: {result.OutcomeStatus}").ConfigureAwait(false);
         await output.WriteLineAsync($"Profile: {result.ProfileId} ({icId})").ConfigureAwait(false);
         await output.WriteLineAsync("Experience: ab-merge").ConfigureAwait(false);
-        await output.WriteLineAsync($"Output: {result.OutputFileName}").ConfigureAwait(false);
-        await output.WriteLineAsync($"Size: {result.OutputSize.ToString(CultureInfo.InvariantCulture)} bytes").ConfigureAwait(false);
-        await output.WriteLineAsync($"SHA256: {result.OutputSha256}").ConfigureAwait(false);
-        if (result.CommittedOutputId is not null)
-        {
-            await output.WriteLineAsync($"Committed: {result.CommittedOutputId}").ConfigureAwait(false);
-        }
+        await CliCompositionRunSupport.PrintOutputSummaryAsync(result, output).ConfigureAwait(false);
+        await CliCompositionRunSupport.PrintCommittedOutputAsync(result, output).ConfigureAwait(false);
 
         if (result.Report.Issues.Count == 0)
         {

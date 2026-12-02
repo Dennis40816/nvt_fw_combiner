@@ -556,7 +556,11 @@
         IsHitTestVisible="False"
         ContentTemplate="{StaticResource ReportToastPanelTemplate}"
         IsVisible="{Binding Reports.HasReportToast}"
-        Opacity="{Binding Reports.ReportToastOpacity}" />
+        Opacity="{Binding Reports.ReportToastOpacity}">
+      <ContentControl.RenderTransform>
+        <TranslateTransform />
+      </ContentControl.RenderTransform>
+    </ContentControl>
 
     <ContentControl
         x:Name="OutputDeliveryConfirmationModalHost"

@@ -125,6 +125,7 @@ ordinary Git or document inspection.
   or an owner contract, complete owner search and record the semantic owner and
   disposition (`reuse`, `extend-owner`, `reject-duplicate`) in the
   [pull request admission fields](docs/governance/development-execution-workflow.md#admission).
+  Before adding a helper, grep the [concept owner index](docs/architecture/concept-owners.md).
   Extend the existing owner when its contract is insufficient. A second
   semantic path requires an approved migration seam and executable deletion
   milestone.
