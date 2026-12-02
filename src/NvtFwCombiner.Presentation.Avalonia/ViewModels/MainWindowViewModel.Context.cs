@@ -154,12 +154,7 @@ internal sealed partial class MainWindowViewModel
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(IsDeviceContextVisible)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(Merge.CanBuildMerge)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(Merge.MergeReadinessStatus)));
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasMergeBuildBlocker)));
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(MergeBuildBlockerText)));
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(MergeBuildBlockerCard)));
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasReplaceBuildBlocker)));
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReplaceBuildBlockerText)));
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReplaceBuildBlockerCard)));
+        NotifyBuildBlockerStateChanged();
     }
 
 }

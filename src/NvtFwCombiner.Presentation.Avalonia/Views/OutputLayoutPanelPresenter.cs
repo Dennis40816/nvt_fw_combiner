@@ -541,14 +541,21 @@ internal sealed partial class OutputLayoutPanelPresenter
 
     private const double MinimumMappedBlockWidth = 4;
 
-    private void ArrangeMap()
+    internal static (OutputLayoutDisplayRange[] Ranges, string[] Spaces) GetDisplayRanges(
+        OutputLayoutPanelModel model)
     {
-        if (_owner.Model is not { Notice: null } model) { return; }
         OutputLayoutDisplayRange[] ranges = [.. model.Segments.Select(model.RangeFor).OfType<OutputLayoutDisplayRange>()];
         string[] spaces = [.. model.Segments.Concat(model.RowSegments)
             .Concat(model.LaneLinks.SelectMany(static link => link.Lane.Ranges))
             .Select(model.RangeFor).OfType<OutputLayoutDisplayRange>()
             .Select(static range => range.Space).Distinct(StringComparer.Ordinal)];
+        return (ranges, spaces);
+    }
+
+    private void ArrangeMap()
+    {
+        if (_owner.Model is not { Notice: null } model) { return; }
+        (OutputLayoutDisplayRange[] ranges, string[] spaces) = GetDisplayRanges(model);
         bool hasScale = ranges.Length > 0 && spaces.Length == 1;
         Find<StackPanel>("LayoutMap").IsVisible = hasScale;
         TextBlock unavailable = Find<TextBlock>("LayoutScaleUnavailable");
