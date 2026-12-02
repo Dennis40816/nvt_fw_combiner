@@ -1,0 +1,58 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style Selector="ListBox.icEditorList">
+    <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="ListBox.icEditorList ListBoxItem">
+    <Setter Property="Padding" Value="8,6" />
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="ListBox.icEditorList ListBoxItem:selected /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}" />
+    <Setter Property="BorderThickness" Value="3,0,0,0" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcTextStrongBrush}" />
+  </Style>
+  <Style Selector="ListBox.icEditorTabs ListBoxItem:selected /template/ ContentPresenter">
+    <Setter Property="BorderThickness" Value="0,0,0,2" />
+  </Style>
+  <Style Selector="ListBox.icEditorTabs ListBoxItem">
+    <Setter Property="Padding" Value="12,8" />
+  </Style>
+  <Style Selector="ListBox#FileList ListBoxItem">
+    <Setter Property="Margin" Value="0,1" />
+  </Style>
+  <Style Selector="ListBox.icEditorRoots ListBoxItem, ListBox#FieldRows ListBoxItem">
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="ListBox#FieldRows ListBoxItem">
+    <Setter Property="MinHeight" Value="0" />
+  </Style>
+  <Style Selector="Border.icEditorValue">
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcSurfaceBrush}" />
+  </Style>
+  <Style Selector="TextBox.buildSettingInput, Border.icEditorValue ComboBox">
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
+    <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextStrongBrush}" />
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
+  </Style>
+  <Style Selector="Border.icEditorValue.changed">
+    <Setter Property="BorderThickness" Value="3,0,0,0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcWarningAccentBrush}" />
+  </Style>
+  <Style Selector="TextBox.icEditorNumber">
+    <Setter Property="FontFamily" Value="{DynamicResource NfcTechnicalFontFamily}" />
+  </Style>
+  <Style Selector="Border.icEditorValue.invalid">
+    <Setter Property="Background" Value="{DynamicResource NfcDangerSurfaceBrush}" />
+  </Style>
+  <Style Selector="Border.icEditorValue.invalid TextBox, Border.icEditorValue.invalid ComboBox">
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcDangerTextBrush}" />
+    <Setter Property="Background" Value="{DynamicResource NfcDangerSurfaceBrush}" />
+  </Style>
+</Styles>

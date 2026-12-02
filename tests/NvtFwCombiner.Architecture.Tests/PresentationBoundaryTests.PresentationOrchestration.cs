@@ -30,6 +30,7 @@ public sealed partial class PresentationBoundaryTests
                 SearchOption.TopDirectoryOnly)
             .Sum(path => File.ReadLines(path).Count(static line => !string.IsNullOrWhiteSpace(line)));
         // Owner-approved 1.1.9 Toolchain publication wiring; the policy warning remains 985.
-        Assert.InRange(mainAggregate, 1, 1024);
+        // Owner-approved IC file editor wiring (12-02): five more lines for IcFiles, its creation and the language refresh.
+        Assert.InRange(mainAggregate, 1, 1029);
     }
 }
