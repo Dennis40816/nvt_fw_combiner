@@ -102,7 +102,7 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("IsDeviceContextVisible", shell, StringComparison.Ordinal);
         Assert.Contains("NavigationTrail", shellPanels, StringComparison.Ordinal);
         Assert.Contains("GoBackCommand", shellPanels, StringComparison.Ordinal);
-        Assert.Contains("IcChoices", shellPanels, StringComparison.Ordinal);
+        Assert.Contains("IcFiles.Choices", shellPanels, StringComparison.Ordinal);
         Assert.Contains("SelectedIc", shellPanels, StringComparison.Ordinal);
         Assert.Contains("NumberSelectionChoices", shellPanels, StringComparison.Ordinal);
         Assert.Contains("SelectedNumber", shellPanels, StringComparison.Ordinal);

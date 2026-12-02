@@ -4,6 +4,7 @@ using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.HexEditor;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Application.VersionManagement;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
@@ -22,7 +23,8 @@ public sealed class PresentationHostServices
         ICanonicalCapabilityCatalogLoader canonicalCatalogLoader,
         IExternalProcessorEnvironmentLoader externalEnvironmentLoader,
         ILocalFileStore localFiles,
-        string localStateDirectory)
+        string localStateDirectory,
+        IIcFileStateSession? icFileStateSession = null)
         : this(
             composition,
             fileReveal,
@@ -37,7 +39,8 @@ public sealed class PresentationHostServices
             versionManagement: null,
             managedApplicationStartup: null,
             stableLauncherHandoff: null,
-            eventBufferFormatConfigurationSessionFactory: null)
+            eventBufferFormatConfigurationSessionFactory: null,
+            icFileStateSession: icFileStateSession)
     {
     }
 
@@ -57,7 +60,8 @@ public sealed class PresentationHostServices
         IManagedApplicationStartupCoordinator? managedApplicationStartup,
         IStableLauncherHandoff? stableLauncherHandoff,
         Func<CancellationToken, Task<IEventBufferFormatConfigurationSession>>? eventBufferFormatConfigurationSessionFactory = null,
-        Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? toolchainRuntimeConfigurationSessionFactory = null)
+        Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? toolchainRuntimeConfigurationSessionFactory = null,
+        IIcFileStateSession? icFileStateSession = null)
     {
         Composition = composition ?? throw new ArgumentNullException(nameof(composition));
         FileReveal = fileReveal ?? throw new ArgumentNullException(nameof(fileReveal));
@@ -79,9 +83,12 @@ public sealed class PresentationHostServices
         StableLauncherHandoff = stableLauncherHandoff;
         EventBufferFormatConfigurationSessionFactory = eventBufferFormatConfigurationSessionFactory;
         ToolchainRuntimeConfigurationSessionFactory = toolchainRuntimeConfigurationSessionFactory;
+        IcFileStateSession = icFileStateSession;
     }
 
     internal PresentationCompositionServices Composition { get; }
+
+    internal IIcFileStateSession? IcFileStateSession { get; }
 
     internal IFileRevealService FileReveal { get; }
 

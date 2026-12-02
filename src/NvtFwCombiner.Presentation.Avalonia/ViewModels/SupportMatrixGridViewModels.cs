@@ -23,9 +23,12 @@ internal sealed record SupportMatrixWorkflowColumnViewModel(
 
 internal sealed class SupportMatrixIcRowViewModel(
     string icId,
-    IEnumerable<SupportMatrixCellViewModel> cells)
+    IEnumerable<SupportMatrixCellViewModel> cells,
+    IcFileChoiceViewModel? fileMark = null)
 {
     public string IcId { get; } = icId;
+
+    public IcFileChoiceViewModel? FileMark { get; } = fileMark;
 
     public IReadOnlyList<SupportMatrixCellViewModel> Cells { get; } =
         new ReadOnlyCollection<SupportMatrixCellViewModel>([.. cells]);
@@ -37,12 +40,15 @@ internal sealed class SupportMatrixCellViewModel : ObservableObject
     private readonly string _developerStatusLabel;
     private readonly string _developerAccessibleLabel;
     private readonly string _userStatusLabel;
+    private readonly bool _hasSupportedCell;
+    private string? _modifiedStatusLabel;
 
     internal SupportMatrixCellViewModel(
         string icId,
         SupportMatrixWorkflowColumnViewModel workflow,
         IEnumerable<SupportMatrixRowViewModel> routes,
-        ShellTextResources text)
+        ShellTextResources text,
+        bool isUserModified = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         ArgumentNullException.ThrowIfNull(workflow);
@@ -62,6 +68,8 @@ internal sealed class SupportMatrixCellViewModel : ObservableObject
                 CapabilityWorkflowReadinessProjector.IsUnverified(route.EvidenceStatus))
             ? userText.Experimental
             : userText.Available;
+        _hasSupportedCell = authorableRoutes.Length != 0;
+        RefreshIcFileState(isUserModified, text);
         DeveloperVariantCountDisplay =
             $"×{Routes.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
         RouteCountLabel = text.FormatSupportMatrixRouteCount(Routes.Count);
@@ -81,6 +89,18 @@ internal sealed class SupportMatrixCellViewModel : ObservableObject
                     route.AccessibleLabel + " " + route.ProvenanceDetail));
     }
 
+    internal void RefreshIcFileState(bool isUserModified, ShellTextResources text)
+    {
+        _modifiedStatusLabel = IcFileSupportLabel.Substitute(isUserModified, _hasSupportedCell, text);
+        OnPropertyChanged(nameof(StatusLabel));
+        OnPropertyChanged(nameof(AccessibleLabel));
+        OnPropertyChanged(nameof(AccessibleDetail));
+        OnPropertyChanged(nameof(IsReviewedEvidence));
+        OnPropertyChanged(nameof(IsContractOnly));
+        OnPropertyChanged(nameof(IsReviewRequired));
+        OnPropertyChanged(nameof(IsBlocked));
+    }
+
     public string IcId { get; }
 
     private string DeveloperAccessibleDetail { get; }
@@ -93,7 +113,7 @@ internal sealed class SupportMatrixCellViewModel : ObservableObject
 
     public SupportMatrixCellStatus Status { get; }
 
-    public string StatusLabel => ShowDeveloperDetails ? _developerStatusLabel : _userStatusLabel;
+    public string StatusLabel => _modifiedStatusLabel ?? (ShowDeveloperDetails ? _developerStatusLabel : _userStatusLabel);
 
     public SupportMatrixCellViewModel? DeveloperDetails => ShowDeveloperDetails ? this : null;
 
@@ -127,21 +147,21 @@ internal sealed class SupportMatrixCellViewModel : ObservableObject
 
     public string DecisionHeading { get; }
 
-    public string AccessibleLabel => ShowDeveloperDetails
+    public string AccessibleLabel => ShowDeveloperDetails && _modifiedStatusLabel is null
         ? _developerAccessibleLabel
         : $"{IcId}, {WorkflowLabel}: {StatusLabel}.";
 
-    public string AccessibleDetail => ShowDeveloperDetails ? DeveloperAccessibleDetail : AccessibleLabel;
+    public string AccessibleDetail => ShowDeveloperDetails && _modifiedStatusLabel is null ? DeveloperAccessibleDetail : AccessibleLabel;
 
     public bool HasMultipleRoutes => ShowDeveloperDetails && Routes.Count > 1;
 
-    public bool IsReviewedEvidence => ShowDeveloperDetails && Status == SupportMatrixCellStatus.ReviewedEvidence;
+    public bool IsReviewedEvidence => ShowDeveloperDetails && _modifiedStatusLabel is null && Status == SupportMatrixCellStatus.ReviewedEvidence;
 
-    public bool IsContractOnly => ShowDeveloperDetails && Status == SupportMatrixCellStatus.ContractOnly;
+    public bool IsContractOnly => ShowDeveloperDetails && (_modifiedStatusLabel is not null || Status == SupportMatrixCellStatus.ContractOnly);
 
-    public bool IsReviewRequired => ShowDeveloperDetails && Status == SupportMatrixCellStatus.ReviewRequired;
+    public bool IsReviewRequired => ShowDeveloperDetails && _modifiedStatusLabel is null && Status == SupportMatrixCellStatus.ReviewRequired;
 
-    public bool IsBlocked => ShowDeveloperDetails && Status == SupportMatrixCellStatus.Blocked;
+    public bool IsBlocked => ShowDeveloperDetails && _modifiedStatusLabel is null && Status == SupportMatrixCellStatus.Blocked;
 
     public bool IsNotDeclared => ShowDeveloperDetails
         ? Status == SupportMatrixCellStatus.NotDeclared
