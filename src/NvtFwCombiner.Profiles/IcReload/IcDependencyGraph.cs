@@ -89,6 +89,14 @@ internal sealed record IcDependencyGraph(ImmutableDictionary<string, ImmutableHa
                 }
             }
         }
+        else if (path.StartsWith("catalog/", StringComparison.Ordinal))
+        {
+            foreach (YamlNode selection in Items(document, "routes").SelectMany(static route => Items(route, "selections")))
+            {
+                references.Add(("file", (YamlScalar)Required(selection, "file")));
+                references.Add(("rule", (YamlScalar)Required(selection, "rule")));
+            }
+        }
         else
         {
             string[] keys = path.StartsWith("parts/", StringComparison.Ordinal) ? ["definition", "run"]

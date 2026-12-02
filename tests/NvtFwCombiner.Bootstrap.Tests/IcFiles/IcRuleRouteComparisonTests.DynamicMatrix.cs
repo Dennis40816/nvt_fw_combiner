@@ -1,0 +1,157 @@
+// Copyright (c) 2026. All rights reserved.
+
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Infrastructure.ExternalTools;
+using NvtFwCombiner.Profiles.IcFiles;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>All canonical dynamic forms exercise complete source materialization using the existing request builders.</summary>
+public sealed partial class IcRuleRouteComparisonTests
+{
+    /// <summary>Retains every canonical selection rather than sampling one route per IC.</summary>
+    public static TheoryData<string, int> CanonicalDynamicCompositionSelections()
+    {
+        TheoryData<string, int> cases = [];
+        foreach (IcRuleInventoryRoute route in IcRuleRouteComparisonFixture.LoadRoutes().Where(static route =>
+            route.Workflow.StartsWith(ExperienceIds.CtrlRamReplace, StringComparison.Ordinal) ||
+            route.Workflow is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace))
+        {
+            for (int index = 0; index < route.Selections.Length; index++)
+            {
+                cases.Add(route.RouteId, index);
+            }
+        }
+        return cases;
+    }
+
+    /// <summary>A refusal or any non-identity difference is an explicit failing route-and-field finding.</summary>
+    [Theory]
+    [MemberData(nameof(CanonicalDynamicCompositionSelections))]
+    public void EveryCanonicalDynamicSelectionMatchesCompleteComposition(string routeId, int selectionIndex)
+    {
+        IcRuleInventoryRoute route = IcRuleRouteComparisonFixture.LoadRoutes().First(route => route.RouteId == routeId);
+        CapabilityRouteIdentity identity = products.Policy.Routes.First(route => route.Identity.RouteId == routeId).Identity;
+
+        IcRuleRouteComparisonResult result = CompareSelection(products.Catalog, identity, route,
+            route.Selections[selectionIndex], compareComposition: true);
+
+        output.WriteLine(routeId + " | " + selectionIndex + " | " + result.Detail);
+        Assert.Equal("PASS", result.Status);
+    }
+
+    private IcRuleRouteComparisonResult AppendDynamicProductComparison(IcRuleRouteComparisonResult baseline,
+        CompiledComposition expected, CapabilityRouteIdentity identity, IcRuleSelection selection, IcRuleCompileRequest request,
+        IReadOnlyList<FirmwareArtifactPayload>? capturedArtifacts = null, LegacyCombinerPostbuildCommandPlan? postbuildPlan = null)
+    {
+        IcCatalogSelectionDeclaration declaration = DynamicDeclaration(identity, selection);
+        BuiltInFirmwareSourceResult<CompiledComposition> candidate = products.DynamicSource.CompileDynamicRequest(identity,
+            declaration, request, (expected.V2Details.Provenance.Context as IPhysicalCompilationContext)?.TopologySelection,
+            capturedArtifacts: capturedArtifacts);
+        if (candidate is BuiltInFirmwareSourceResult<CompiledComposition>.Available available && postbuildPlan is not null)
+        {
+            try
+            {
+                _ = RuntimeReferenceCompilationProof.CreateLegacyPostbuild(available.Value, postbuildPlan);
+            }
+            catch (ArgumentException error)
+            {
+                return baseline with { Status = "DIFF", Detail = baseline.Detail + "; Composition.RuntimeReferenceProof=" + error.Message };
+            }
+        }
+        return AppendDynamicResult(baseline, expected, candidate);
+    }
+
+    private IcRuleRouteComparisonResult AppendDynamicBankProductComparison(IcRuleRouteComparisonResult baseline,
+        CompiledComposition expected, CapabilityRouteIdentity identity, IcRuleSelection selection, IcBankReplaceCompileRequest request)
+    {
+        BuiltInFirmwareSourceResult<CompiledComposition> candidate = products.DynamicSource.CompileBankReplace(identity,
+            DynamicDeclaration(identity, selection), request);
+        if (candidate is BuiltInFirmwareSourceResult<CompiledComposition>.Available available)
+        {
+            BankReplaceRouteBinding binding = products.FindBankDefinition(identity.RouteId) ??
+                throw new InvalidDataException("No exact bank postbuild contract.");
+            LegacyCombinerPostbuildProfile profile = BuiltInPostbuildProfileCatalog.GetProfiles(identity.IcId)
+                .First(profile => profile.ProcessorId == binding.Local.Route.Key.PostbuildProcessorId);
+            LegacyCombinerPostbuildCommandPlan plan = profile.ResolvePlan(binding.Local.Selector, request.Topology.ChipCount);
+            Dictionary<string, LegacyCombinerPostbuildCommandPlan> plans = request.Banks.ToDictionary(
+                static bank => bank.BankInstanceId, _ => plan, StringComparer.Ordinal);
+            try
+            {
+                _ = RuntimeReferenceCompilationProof.CreateBankReplace(available.Value, plans);
+            }
+            catch (ArgumentException error)
+            {
+                return baseline with { Status = "DIFF", Detail = baseline.Detail + "; Composition.BankRuntimeReferenceProof=" + error.Message };
+            }
+        }
+        return AppendDynamicResult(baseline, expected, candidate);
+    }
+
+    private IcCatalogSelectionDeclaration DynamicDeclaration(CapabilityRouteIdentity identity, IcRuleSelection selection)
+    {
+        IcPublishedRoute row = products.Catalog.PublishedRoutes.First(route => route.RouteId == identity.RouteId);
+        return row.Publication.Selections.First(declaration => declaration.BindingId == selection.Binding.Id &&
+            declaration.LayoutId == selection.Layout.Id && declaration.PlanId == selection.Plan.Id &&
+            declaration.Facts.All(pair => selection.Facts.TryGetValue(pair.Key, out IcFactValue? value) && pair.Value == value));
+    }
+
+    private static IcRuleRouteComparisonResult AppendDynamicResult(IcRuleRouteComparisonResult baseline,
+        CompiledComposition expected, BuiltInFirmwareSourceResult<CompiledComposition> candidate)
+    {
+        if (candidate is BuiltInFirmwareSourceResult<CompiledComposition>.Refused refused)
+        {
+            return baseline with { Status = "DIFF", Detail = baseline.Detail + "; Composition.Refusal=" + refused.Refusal.Fact };
+        }
+        CompiledComposition actual = candidate.Require();
+        if (actual.V2Details.Provenance.IcIdentity is null)
+        {
+            return baseline with { Status = "DIFF", Detail = baseline.Detail + "; Composition.IcSourceIdentity=missing" };
+        }
+        List<PlanDifference> differences = [.. NeutralPlanComparison.Compare(expected.Plan, actual.Plan)];
+        AddGeneralCompositionDifferences(expected, actual, differences);
+        AddPhysicalCompositionDifferences(expected, actual, differences);
+        return differences.Count == 0 ? baseline : baseline with
+        {
+            Status = "DIFF",
+            Detail = baseline.Detail + "; " + string.Join("; ", differences.Select(static difference =>
+                "Composition." + difference.Path + ": expected=" + difference.Expected + ", actual=" + difference.Actual)),
+        };
+    }
+
+    private static void AddPhysicalCompositionDifferences(CompiledComposition expected, CompiledComposition actual,
+        List<PlanDifference> differences)
+    {
+        if (expected.V2Details.Provenance.Context is not IPhysicalCompilationContext left ||
+            actual.V2Details.Provenance.Context is not IcPhysicalMapCompilationContext right)
+        {
+            return;
+        }
+        (string Field, object? Expected, object? Actual)[] fields =
+        [
+            ("Physical.MapId", left.MapId, right.MapId), ("Physical.Geometry", left.Geometry, right.Geometry),
+            ("Physical.DisplayName", left.DisplayName, right.DisplayName),
+            ("Physical.CapacityBytes", left.CapacityBytes, right.CapacityBytes),
+            ("Physical.TopologyRequirement", left.TopologyRequirement, right.TopologyRequirement),
+            ("Physical.TopologySelection", left.TopologySelection, right.TopologySelection),
+            ("Physical.SourceEnvelope", left.SourceEnvelope, right.SourceEnvelope),
+            ("Physical.BankInstances", left.BankInstances, right.BankInstances),
+            ("Physical.AllowsConditionalProcessor", left.AllowsConditionalProcessor, right.AllowsConditionalProcessor),
+            ("Physical.ProcessorWriteViewIds", left.ProcessorWriteViewIds, right.ProcessorWriteViewIds),
+            ("Physical.NvtEndFlagResolution", left.NvtEndFlagResolution, right.NvtEndFlagResolution),
+            ("Physical.ResolvedMetadataStructures", left.ResolvedMetadataStructures, right.ResolvedMetadataStructures),
+            ("Physical.CapturedArtifacts", (expected.V2Details.Provenance.Context as MapBoundV2CompilationContext)?.ResolvedMap.ArtifactIdentities,
+                right.CapturedArtifacts),
+        ];
+        foreach ((string field, object? expectedValue, object? actualValue) in fields)
+        {
+            if (IcContractStructuralComparer.FirstDifference(expectedValue, actualValue, field) is { } difference)
+            {
+                differences.Add(difference);
+            }
+        }
+    }
+}

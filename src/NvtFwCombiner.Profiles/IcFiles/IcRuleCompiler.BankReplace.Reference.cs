@@ -106,7 +106,9 @@ internal static partial class IcRuleCompiler
                 regions.Add("header-dlm-crc-7128-7144", crc);
             }
 
-            if (!selection.Layout.Regions.TryGetValue("tpa-code", out IcRegion? tp) || !regions.ContainsKey("fw-config-source"))
+            string? tpCodeRegion = selection.Layout.Banks.FirstOrDefault(static bank => bank.Id == "a-bank")?.TpCodeRegion;
+            if (tpCodeRegion is null || !selection.Layout.Regions.TryGetValue(tpCodeRegion, out IcRegion? tp) ||
+                !regions.ContainsKey("fw-config-source"))
             {
                 throw BankError(selection, IcFileErrorCode.MissingFact, "bank-local native input regions");
             }
@@ -119,8 +121,11 @@ internal static partial class IcRuleCompiler
         ByteRange[] fields = [.. rebases.Where(static item => !item.Declaration.Restore).Select(static item => item.LocalRange)];
         if (restores is not [ByteRange diffField] || fields.Length != 2 ||
             !local.Layout.Regions.TryGetValue("flash-image", out IcRegion? flash) ||
-            !local.Layout.Regions.TryGetValue("fw-config-source", out IcRegion? source) || source.Range != new ByteRange(V2BankReferenceAdmission.PartialFirmwareConfigStart, V2BankReferenceAdmission.PartialFirmwareConfigLength) ||
-            !local.Layout.Regions.TryGetValue("fw-config-backup", out IcRegion? backup) || backup.Range != new ByteRange(0x36000, V2BankReferenceAdmission.PartialFirmwareConfigLength) ||
+            !local.Layout.Regions.TryGetValue("fw-config-source", out IcRegion? source) ||
+            !local.Layout.Regions.TryGetValue("fw-config-backup", out IcRegion? backup) ||
+            source.Space != flash.Space || backup.Space != flash.Space ||
+            !V2BankReferenceAdmission.HasPartialBankFirmwareConfig(source.Range, backup.Range) ||
+            !flash.Range.Contains(source.Range) || !flash.Range.Contains(backup.Range) ||
             flash.Range.Start != 0 || flash.Range.EndExclusive > capacity)
         {
             throw BankError(selection, IcFileErrorCode.UnsupportedPlan, "partial bank-local native contract");
@@ -148,7 +153,8 @@ internal static partial class IcRuleCompiler
         IcMetadataField[] fields = [.. envelope.Resolved.Fields.Where(static field => field.Id == "chip-count")];
         if (search.Space != CompositionAddressSpaceIds.ReferenceBase || search.Range.Length != marker.Bytes.Length ||
             !marker.Bytes.AsSpan().SequenceEqual(FirmwareNvtEndFlag.MarkerBytes) ||
-            marker.Offset != FirmwareNvtEndFlag.BackupStartOffsetFromMarker || marker.Length != 0x1000 ||
+            marker.Offset != FirmwareNvtEndFlag.BackupStartOffsetFromMarker ||
+            marker.Length != checked(-FirmwareNvtEndFlag.BackupStartOffsetFromMarker + FirmwareNvtEndFlag.MarkerBytes.Length) ||
             !within.Range.Contains(search.Range) || !within.Range.Contains(result) ||
             fields is not [IcMetadataField { Kind: "scalar", At: IcLocator.Range location } field] ||
             OptionalText(field.Declaration, "decoder") != "u8le")
