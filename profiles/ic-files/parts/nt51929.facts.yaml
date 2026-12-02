@@ -203,12 +203,14 @@ fact-sets:
                 space: "dp-ab-input"
                 start: "0x401A"
                 end: "0x401D"
+                within: "a-cmi-dp-version"
             -
               id: "dp-b"
               at:
                 space: "dp-ab-input"
                 start: "0x4401A"
                 end: "0x4401D"
+                within: "b-cmi-dp-version"
         required: false
       -
         id: "type-ab-tpa-tp-flash-header"
@@ -1500,12 +1502,14 @@ fact-sets:
                 space: "reference-base"
                 start: "0x401A"
                 end: "0x401D"
+                within: "a-cmi-dp-version"
             -
               id: "dp-b"
               at:
                 space: "reference-base"
                 start: "0x4401A"
                 end: "0x4401D"
+                within: "b-cmi-dp-version"
         required: false
       -
         id: "type-ab-tpa-tp-flash-header"
@@ -1544,7 +1548,7 @@ fact-sets:
           space: "reference-base"
           start: "0x47100"
           end: "0x47200"
-          within: "tpa-code"
+          within: "tpb-code"
         required: false
         bindings:
           -
@@ -1593,7 +1597,7 @@ fact-sets:
           space: "reference-base"
           start: "0x47024"
           end: "0x47028"
-          within: "tpa-code"
+          within: "tpb-code"
         required: false
         bindings:
           -

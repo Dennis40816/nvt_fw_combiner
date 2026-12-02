@@ -26,6 +26,11 @@
       "identities": {"rule": ["/rule"]}, "requiredIdentities": ["rule"],
       "references": {"invocation": ["/**/run"]}
     },
+    "routes": {
+      "folder": "catalog", "schema": "routes.schema.json",
+      "identities": {"published-route": ["/routes/*/route-id"]}, "requiredIdentities": ["published-route"],
+      "references": {"ic": ["/routes/*/ic"], "path:ic": ["/routes/*/selections/*/file"], "rule": ["/routes/*/selections/*/rule"]}
+    },
     "tool": {
       "folder": "tools", "schema": "tool.schema.json",
       "identities": {"tool": ["/tool"], "invocation": ["/invocations/*/id"]}, "requiredIdentities": ["tool"],

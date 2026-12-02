@@ -249,7 +249,7 @@ public sealed partial class CanonicalCatalogBoundaryTests
         string source = ReadText(
             "src/NvtFwCombiner.Application/Capabilities/CanonicalCapabilityCatalogSource.cs");
         string wiring = ReadText(
-            "src/NvtFwCombiner.Bootstrap/CompositionHostServices.cs");
+            "src/NvtFwCombiner.Infrastructure/Composition/V2BuiltInFirmwareSource.cs");
         string routing = ReadText(
             "src/NvtFwCombiner.Application/Capabilities/CanonicalCapabilityCompiler.StandardMerge.Routing.cs");
         string canonicalRouting = ReadText(
