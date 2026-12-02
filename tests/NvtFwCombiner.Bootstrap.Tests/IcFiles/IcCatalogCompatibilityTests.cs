@@ -23,10 +23,10 @@ public sealed partial class IcCatalogCompatibilityTests(IcCatalogBaselineFixture
         Assert.Equal(94, projection.Routes.Length);
         Assert.False(joined.Succeeded);
         Assert.Empty(joined.Routes);
-        Assert.Equal(63, joined.Issues.Length);
+        Assert.Equal(6, joined.Issues.Length);
         IcCatalogCompatibilityComparison.AssertIssues(IcCatalogCompatibilityComparison.BaselineIssues,
             report.Pins.Select(static pin => pin.IcValue).OfType<IcCatalogIssue>());
-        Assert.Equal(99, projection.Routes.Sum(static route => route.Selections.Length));
+        Assert.Equal(107, projection.Routes.Sum(static route => route.Selections.Length));
         Assert.Equal(["NT51917", "NT51919", "NT51923", "NT51925", "NT51926", "NT51927", "NT51928", "NT51929", "NT51932", "NT51950", "NT51951"],
             fixture.Baseline.Ics.Select(static ic => ic.IcId));
         Assert.Equal(fixture.Baseline.Ics.Select(static ic => ic.IcId),

@@ -425,13 +425,26 @@ fact-sets:
         id: "tp-b-work-length"
         length: "0x37000"
   -
-    id: "shared-inputs-dp-ab-input"
+    id: "ab-input-512k"
     inputs:
       -
         id: "dp-ab-input"
         kind: "dp-ab"
         required: false
-        min-length: "0x1"
+        sizes: ["0x80000"]
+        too-short: "reject"
+        too-long: "reject"
+        count:
+          min: 0
+          max: 1
+  -
+    id: "ab-input-1024k"
+    inputs:
+      -
+        id: "dp-ab-input"
+        kind: "dp-ab"
+        required: false
+        sizes: ["0x100000"]
         too-short: "reject"
         too-long: "reject"
         count:
@@ -1699,7 +1712,7 @@ fact-sets:
           space: "reference-base"
           start: "0x62200"
           end: "0x62229"
-          within: "a-tp-code"
+          within: "b-tp-code"
         required: false
         bindings:
           -
@@ -1736,7 +1749,7 @@ fact-sets:
           space: "reference-base"
           start: "0x4A024"
           end: "0x4A028"
-          within: "a-tp-code"
+          within: "b-tp-code"
         required: false
         bindings:
           -
@@ -1788,7 +1801,7 @@ fact-sets:
           space: "reference-base"
           start: "0xA2200"
           end: "0xA2229"
-          within: "a-tp-code"
+          within: "b-tp-code"
         required: false
         bindings:
           -
@@ -1825,7 +1838,7 @@ fact-sets:
           space: "reference-base"
           start: "0x8A024"
           end: "0x8A028"
-          within: "a-tp-code"
+          within: "b-tp-code"
         required: false
         bindings:
           -
