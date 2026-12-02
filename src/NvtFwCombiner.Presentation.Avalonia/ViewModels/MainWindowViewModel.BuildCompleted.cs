@@ -8,14 +8,13 @@ internal sealed partial class MainWindowViewModel
 
     internal bool TryShowBuildCompleted(CompositionRunResult result, bool build)
     {
-        return BuildResult.TryShow(result, build);
-    }
+        if (BuildResult.RecordCompletedBuild(result, build) is not { } outputNames)
+        {
+            return false;
+        }
 
-    // A mode change makes the Build notice stale before the new mode publishes its context.
-    private void CloseBuildNoticeThen(Action applyModeContext)
-    {
-        BuildResult.Close();
-        applyModeContext();
+        Reports.SetShellToast(Text.BuildCompletedTitle, outputNames);
+        return true;
     }
 
     internal void NotifyFileRevealFailed()
@@ -33,7 +32,7 @@ internal sealed partial class MainWindowViewModel
 
     private void BuildResult_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(BuildResultViewModel.HasLatestCommittedOutput) or nameof(BuildResultViewModel.IsOpen))
+        if (e.PropertyName == nameof(BuildResultViewModel.HasLatestCommittedOutput))
         {
             NotifyCompositionActionRailVisibilityChanged();
         }

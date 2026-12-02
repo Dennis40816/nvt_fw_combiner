@@ -164,11 +164,7 @@
 
     <ScrollViewer Grid.Row="3" Classes="contentScrollSurface" VerticalScrollBarVisibility="Visible"
                   IsVisible="{Binding !IsMergeVisible}">
-      <Grid Margin="28,24,28,132" RowDefinitions="*,Auto" RowSpacing="0">
-        <!-- The floating rail grows with the Build notice; the page must still scroll above it. -->
-        <Border Grid.Row="1" Margin="0,8,0,0"
-            Height="{Binding #CompositionBuildNotice.Bounds.Height}"
-            IsVisible="{Binding #CompositionBuildNotice.IsVisible}" />
+      <Grid Margin="28,24,28,132">
         <ContentControl
             x:Name="HomePageHost"
             Grid.Row="0"
@@ -266,7 +262,6 @@
         IsVisible="{Binding IsCompositionActionRailVisible}"
         Orientation="Vertical"
         Spacing="{DynamicResource NfcSpace8}">
-        <views:BuildCompletedNotice x:Name="CompositionBuildNotice" Width="334" Margin="0,0,6,0" />
         <Grid IsVisible="{Binding IsReplaceVisible}">
           <ContentControl
               x:Name="ReplaceInspectionStatusCard"
@@ -554,8 +549,11 @@
 
     <ContentControl
         x:Name="ReportToastHost"
-        Grid.Row="1"
-        Grid.RowSpan="4"
+        Grid.Row="0"
+        Grid.RowSpan="5"
+        HorizontalAlignment="Center"
+        VerticalAlignment="Top"
+        IsHitTestVisible="False"
         ContentTemplate="{StaticResource ReportToastPanelTemplate}"
         IsVisible="{Binding Reports.HasReportToast}"
         Opacity="{Binding Reports.ReportToastOpacity}" />

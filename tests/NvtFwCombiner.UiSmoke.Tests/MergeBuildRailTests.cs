@@ -79,11 +79,11 @@ public sealed class MergeBuildRailTests
         host.Capture($"merge-restored-rail-{mode}-{width}-{(dark ? "dark" : "light")}");
     }
 
-    /// <summary>The sole notice and output shortcut share the rail, and narrow findings avoid its whole surface.</summary>
+    /// <summary>The output shortcut remains in the rail during completion, and narrow findings avoid the rail.</summary>
     [AvaloniaTheory]
     [InlineData(1280)]
     [InlineData(960)]
-    public async Task CommittedOutputUsesOneNoticeAndOneFolderShortcut(int width)
+    public async Task CommittedOutputUsesOneToastAndOneFolderShortcut(int width)
     {
         using TempWorkspace workspace = TempWorkspace.Create("merge-rail-completed");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, width, 800);
@@ -95,13 +95,11 @@ public sealed class MergeBuildRailTests
             isDeliveryComplete: true);
         Assert.True(host.Shell.TryShowBuildCompleted(completed, build: true));
         host.Render();
-        BuildCompletedNotice notice = Assert.Single(host.Window.GetVisualDescendants().OfType<BuildCompletedNotice>());
-        Assert.True(notice.IsEffectivelyVisible);
-        Button noticeFolder = Assert.Single(notice.GetVisualDescendants().OfType<Button>(),
-            button => button.Classes.Contains("secondary"));
-        Assert.Same(host.Shell.BuildResult.RevealOutputCommand, noticeFolder.Command);
-        Assert.Same(noticeFolder.Command, folder.Command);
-        Assert.False(folder.IsEffectivelyVisible);
+        Border toast = Assert.Single(host.Window.GetVisualDescendants().OfType<Border>(),
+            border => border.Classes.Contains("toastSurface"));
+        Assert.True(toast.IsEffectivelyVisible);
+        Assert.Same(host.Shell.BuildResult.RevealOutputCommand, folder.Command);
+        Assert.True(folder.IsEffectivelyVisible);
         if (width < MergeWorkspace.NarrowBelowWidth)
         {
             MergeWorkspace view = Assert.Single(host.Window.GetVisualDescendants().OfType<MergeWorkspace>());
@@ -116,9 +114,9 @@ public sealed class MergeBuildRailTests
             Assert.False(host.Bounds(toggle).Intersects(rail));
         }
 
-        host.Shell.BuildResult.CloseCommand.Execute(null);
+        host.Shell.Reports.DismissReportToastCommand.Execute(null);
         host.Render();
-        Assert.False(notice.IsEffectivelyVisible);
+        Assert.False(host.Shell.Reports.HasReportToast);
         Assert.True(folder.IsEffectivelyVisible);
         _ = Assert.Single(folder.GetVisualDescendants().OfType<global::Avalonia.Controls.Shapes.Path>());
         Button build = host.Window.BuildPart<Button>("Merge", "BuildButton");

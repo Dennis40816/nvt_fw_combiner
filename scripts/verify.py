@@ -679,6 +679,7 @@ UISMOKE_PARTITION_PART_2 = (
     "AbMemoryLayoutControlTests",
     "AbMergeLaunchTests",
     "AvaloniaApplicationResourceTests",
+    "BuildCompletionToastTests",
     "BuildOutcomeTests",
     "CtrlRamDpVersionTests",
     "CtrlRamLaunchTests",

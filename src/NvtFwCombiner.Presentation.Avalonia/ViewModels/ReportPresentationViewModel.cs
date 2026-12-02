@@ -462,18 +462,6 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         NotifyReportChanged();
     }
 
-    public void SetReportToastOpacity(double opacity)
-    {
-        double next = Math.Clamp(opacity, 0, 1);
-        if (Math.Abs(ReportToastOpacity - next) < 0.001)
-        {
-            return;
-        }
-
-        ReportToastOpacity = next;
-        OnPropertyChanged(nameof(ReportToastOpacity));
-    }
-
     internal void ShowReport()
     {
         if (!HasLoadedReport)

@@ -39,7 +39,7 @@ public sealed partial class PresentationBoundaryTests
         }
     }
 
-    /// <summary>Both folder entries delegate to BuildResult; no XAML client may recreate the latest-path reveal.</summary>
+    /// <summary>The sole folder entry delegates to BuildResult; no XAML client may recreate the latest-path reveal.</summary>
     [Fact]
     public void LatestOutputFolderHasOneCommandOwner()
     {
@@ -47,13 +47,11 @@ public sealed partial class PresentationBoundaryTests
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         XElement rail = Assert.Single(markup.Single(file => file.Path == "Views/BuildActions.axaml").Document.Descendants(),
             element => (string?)element.Attribute(x + "Name") == "LatestOutputButton");
-        XElement notice = Assert.Single(markup.Single(file => file.Path == "Views/BuildCompletedNotice.axaml").Document.Descendants(),
-            element => (string?)element.Attribute("Content") == "{Binding Text.BuildCompletedOpenFolderLabel}");
-        Assert.All([rail, notice], element =>
-        {
-            Assert.Equal("{Binding BuildResult.RevealOutputCommand}", (string?)element.Attribute("Command"));
-            Assert.Null(element.Attribute("CommandParameter"));
-        });
+        // The former notice added two more command bindings outside the rail.
+        Assert.Equal("{Binding BuildResult.RevealOutputCommand}", (string?)rail.Attribute("Command"));
+        Assert.Null(rail.Attribute("CommandParameter"));
+        _ = Assert.Single(markup.SelectMany(file => file.Document.Descendants()), element =>
+            (string?)element.Attribute("Command") == "{Binding BuildResult.RevealOutputCommand}");
         Assert.DoesNotContain(markup.SelectMany(file => file.Document.Descendants()), element =>
             ((string?)element.Attribute("CommandParameter"))?.Contains("LatestCommittedOutputPath", StringComparison.Ordinal) == true);
         string presentation = Path.Combine(Root.FullName, "src", "NvtFwCombiner.Presentation.Avalonia");
@@ -63,6 +61,34 @@ public sealed partial class PresentationBoundaryTests
             .Order(StringComparer.Ordinal)];
         string[] expected = ["BuildResultViewModel.cs:LatestCommittedOutputPath", "MainWindowViewModel.BuildCompleted.cs:filePath"];
         Assert.Equal(expected, revealCalls);
+    }
+
+    /// <summary>Ratchets the single shared toast and prevents a second surface or completion panel from returning.</summary>
+    [Fact]
+    public void CompletionHasOneToastSurfaceAndNoSeparatePanel()
+    {
+        (string Path, XDocument Document)[] markup = WorkflowMarkup();
+        XElement[] elements = [.. markup.SelectMany(file => file.Document.Descendants())];
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        // These existing single-owner invariants passed before; any extra toast definition or host fails them.
+        _ = Assert.Single(elements, element => ((string?)element.Attribute("Classes"))?
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains("toastSurface", StringComparer.Ordinal) == true);
+        _ = Assert.Single(elements, element => (string?)element.Attribute(x + "Key") == "ReportToastPanelTemplate");
+        _ = Assert.Single(elements, element =>
+            (string?)element.Attribute("ContentTemplate") == "{StaticResource ReportToastPanelTemplate}");
+        _ = Assert.Single(elements, element =>
+            (string?)element.Attribute("IsVisible") == "{Binding Reports.HasReportToast}");
+        // The old panel file, title binding and IsOpen/output bindings each violate these assertions.
+        Assert.DoesNotContain(markup, file => file.Path.Contains("BuildCompleted", StringComparison.Ordinal));
+        Assert.DoesNotContain(elements.SelectMany(element => element.Attributes()), attribute =>
+            attribute.Value.Contains("BuildCompleted", StringComparison.Ordinal));
+        Assert.DoesNotContain(elements.SelectMany(element => element.Attributes()), attribute =>
+            attribute.Value.Contains("BuildResult.", StringComparison.Ordinal) &&
+            attribute.Value != "{Binding BuildResult.RevealOutputCommand}");
+        string window = File.ReadAllText(Path.Combine(Root.FullName, "src",
+            "NvtFwCombiner.Presentation.Avalonia", "MainWindow.axaml.cs"));
+        // The former fade timer extended completion beyond the shared three-second hold.
+        Assert.DoesNotContain("_reportToastFadeTimer", window, StringComparison.Ordinal);
     }
 
     [System.Text.RegularExpressions.GeneratedRegex(@"TryRevealFile\s*\(([^)]*)\)")]

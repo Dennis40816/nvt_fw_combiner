@@ -109,7 +109,7 @@ public sealed partial class BuildOutcomeTests
         Assert.Same(before, context.Owner.LastRunResult);
         Assert.Null(context.Owner.ActiveAttemptId);
         Assert.False(shell.RunSession.IsRunInProgress);
-        Assert.False(shell.BuildResult.IsOpen);
+        Assert.False(BuildOutcomeTests.HasCompletionToast(shell));
     }
 
     /// <summary>A reopened window receives idle binding notifications when its revoked run finally settles.</summary>
@@ -201,7 +201,7 @@ public sealed partial class BuildOutcomeTests
         Assert.Contains(nameof(CompositionRunPresentationViewModel.DisplayedDeviceIc), notifications);
         Assert.Same(before, context.Owner.LastRunResult);
         Assert.Null(context.Owner.ActiveAttemptId);
-        Assert.False(shell.BuildResult.IsOpen);
+        Assert.False(BuildOutcomeTests.HasCompletionToast(shell));
     }
 
     private sealed class RunRecoveryHandoff : IStableLauncherHandoff
@@ -338,9 +338,9 @@ public sealed partial class BuildOutcomeTests
             Assert.Same(context, context.Owner.CompletedContext);
             Assert.Equal(outcome == "success", context.Owner.LastRunResult.Succeeded);
             Assert.Equal(outcome != "refusal", shell.Reports.HasLoadedReport);
-            Assert.Equal(outcome == "success", shell.BuildResult.IsOpen);
+            Assert.Equal(outcome == "success", BuildOutcomeTests.HasCompletionToast(shell));
             Assert.False(shell.RunSession.IsRunInProgress);
-            shell.BuildResult.Close();
+            shell.Reports.DismissReportToastCommand.Execute(null);
             shell.Reports.CloseReportCommand.Execute(null);
             shell.ShowMergeCommand.Execute(null);
             Assert.Same(context.Owner.LastRunResult, shell.RunSession.LastRunResult);
@@ -487,9 +487,9 @@ public sealed partial class BuildOutcomeTests
             admission.CompilationFingerprint, admission.ResolutionToken, admission.AuthoringRevision,
             1, DateTimeOffset.UnixEpoch, []);
         CapabilityActionReadinessSnapshot readiness = CapabilityActionReadinessResolver.Resolve(admission, [], runtime, 1);
-        ShowBuildNotice(shell);
+        ShowBuildToast(shell);
         shell.RunSession.ShowActionReadiness(context, readiness, true);
-        Assert.False(shell.BuildResult.IsOpen);
+        Assert.True(shell.BuildResult.HasLatestCommittedOutput);
         Assert.Equal("Build blocked", context.Owner.LastRunResult.Title);
         Assert.Same(visible, shell.RunSession.LastRunResult);
         Assert.False(shell.Reports.HasLoadedReport);

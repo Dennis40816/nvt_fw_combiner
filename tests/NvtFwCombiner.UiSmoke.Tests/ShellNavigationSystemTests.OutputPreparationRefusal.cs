@@ -73,13 +73,13 @@ public sealed partial class ShellNavigationSystemTests
         MainWindowViewModel viewModel = await CreateLoadedFormatAbViewModelAsync(workspace, host);
         Assert.True(viewModel.TryShowBuildCompleted(
             BuildOutcomeTests.CreateRunResult(succeeded: true, workspace.PathFor("merged.bin")), build: true));
-        Assert.True(viewModel.BuildResult.IsOpen);
+        Assert.True(BuildOutcomeTests.HasCompletionToast(viewModel));
         _ = workspace.Write("format.json", "invalid"u8.ToArray());
 
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
 
         Assert.Equal("Build blocked", viewModel.RunSession.LastRunResult.Title);
-        Assert.False(viewModel.BuildResult.IsOpen);
+        Assert.Equal(workspace.PathFor("merged.bin"), viewModel.BuildResult.LatestCommittedOutputPath);
     }
 
     /// <summary>A stale refusal cannot replace the current result or disturb a newer confirmation.</summary>

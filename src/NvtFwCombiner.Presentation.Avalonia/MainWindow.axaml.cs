@@ -14,8 +14,9 @@ namespace NvtFwCombiner.Presentation.Avalonia;
 /// <summary>Main desktop window for the firmware combiner UI.</summary>
 public sealed partial class MainWindow : Window, IDisposable
 {
+    internal TimeSpan ShellToastHoldDuration => _reportToastHoldTimer.Interval;
+
     private readonly DispatcherTimer _reportToastHoldTimer = new() { Interval = TimeSpan.FromSeconds(3) };
-    private readonly DispatcherTimer _reportToastFadeTimer = new() { Interval = TimeSpan.FromMilliseconds(40) };
     private readonly LatestSnapshotPersistenceCoordinator<IReadOnlyList<ReportHistorySnapshot>>
         _reportHistoryPersistence;
     private readonly LatestSnapshotPersistenceCoordinator<ShellPreferenceSnapshot>
@@ -88,7 +89,6 @@ public sealed partial class MainWindow : Window, IDisposable
         InitializeComponent();
         _startupTrace.Mark("main-window-xaml.ready");
         _reportToastHoldTimer.Tick += ReportToastHoldTimer_OnTick;
-        _reportToastFadeTimer.Tick += ReportToastFadeTimer_OnTick;
         MainWindowViewModel viewModel = CreateStartupViewModel(_hostServices, startupPreferences);
         viewModel.Settings.WindowPublication = _windowPublication;
         viewModel.Reports.WindowPublication = _windowPublication;
@@ -211,9 +211,7 @@ public sealed partial class MainWindow : Window, IDisposable
         }
 
         _reportToastHoldTimer.Stop();
-        _reportToastFadeTimer.Stop();
         _reportToastHoldTimer.Tick -= ReportToastHoldTimer_OnTick;
-        _reportToastFadeTimer.Tick -= ReportToastFadeTimer_OnTick;
         base.OnClosed(e);
         Dispose();
     }
@@ -681,15 +679,12 @@ public sealed partial class MainWindow : Window, IDisposable
 
         if (reports.HasReportToast)
         {
-            _reportToastFadeTimer.Stop();
             _reportToastHoldTimer.Stop();
-            reports.SetReportToastOpacity(1);
             _reportToastHoldTimer.Start();
         }
         else
         {
             _reportToastHoldTimer.Stop();
-            _reportToastFadeTimer.Stop();
         }
     }
 

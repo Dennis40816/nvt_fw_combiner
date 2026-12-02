@@ -51,13 +51,13 @@ internal static class ReportControlTestHost
     }
 
     internal static async Task<PresentationHostServices> CreateServicesAsync(
-        TempWorkspace workspace)
+        TempWorkspace workspace, IFileRevealService? fileReveal = null)
     {
         // The workspace root is this host's local-state directory, so its report history is workspace-owned.
         PresentationHostServices services = await Task.Run(
             () => PresentationTestHost.CreateServices("ui-smoke", static authoring => authoring, workspace.Root),
             TestContext.Current.CancellationToken);
-        return new(services.Composition, services.FileReveal, services.SupportMatrix,
+        return new(services.Composition, fileReveal ?? services.FileReveal, services.SupportMatrix,
             services.SystemInformation, services.SystemDiagnosticsExporter, services.RawBinaryEditorFileSessions,
             services.CanonicalCatalogLoader, services.ExternalEnvironmentLoader,
             new ReportStateOnlyFiles(services.LocalFiles, services.LocalStateDirectory), services.LocalStateDirectory);

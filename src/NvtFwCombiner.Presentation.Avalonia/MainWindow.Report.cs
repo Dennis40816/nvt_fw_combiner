@@ -10,7 +10,6 @@ namespace NvtFwCombiner.Presentation.Avalonia;
 public sealed partial class MainWindow
 {
     private const long MaximumStandaloneReportBytes = 10L * 1024 * 1024;
-    private const double ReportToastFadeStep = 0.12;
 
     private async void LoadReportJsonButton_OnClick(object? sender, RoutedEventArgs e)
     {
@@ -223,31 +222,9 @@ public sealed partial class MainWindow
     private void ReportToastHoldTimer_OnTick(object? sender, EventArgs e)
     {
         _reportToastHoldTimer.Stop();
-        _reportToastFadeTimer.Start();
-    }
-
-    private void ReportToastFadeTimer_OnTick(object? sender, EventArgs e)
-    {
-        if (DataContext is MainWindowViewModel viewModel &&
-            viewModel.Reports.HasReportToast)
+        if (DataContext is MainWindowViewModel viewModel)
         {
-            double nextOpacity = viewModel.Reports.ReportToastOpacity - ReportToastFadeStep;
-            if (nextOpacity <= 0)
-            {
-                _reportToastFadeTimer.Stop();
-                if (viewModel.Reports.DismissReportToastCommand.CanExecute(null))
-                {
-                    viewModel.Reports.DismissReportToastCommand.Execute(null);
-                }
-
-                return;
-            }
-
-            viewModel.Reports.SetReportToastOpacity(nextOpacity);
-        }
-        else
-        {
-            _reportToastFadeTimer.Stop();
+            viewModel.Reports.DismissReportToastCommand.Execute(null);
         }
     }
 }

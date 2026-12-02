@@ -40,7 +40,6 @@ internal sealed record CompositionRunStateBindings(
     Func<ReportPresentationViewModel> Reports,
     Func<CompositionRunResult, bool, bool> TryShowBuildCompleted,
     Action<string> RetainLatestCommittedOutput,
-    Action CloseBuildNotice,
     Action RefreshCommandState,
     Action NotifyShellRunStateChanged,
     Func<SelectedFileChangePresentation>? SelectedFileChanges = null);

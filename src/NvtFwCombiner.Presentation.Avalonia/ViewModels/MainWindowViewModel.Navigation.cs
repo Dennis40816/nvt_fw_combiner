@@ -31,7 +31,7 @@ internal sealed partial class MainWindowViewModel
         (SelectedPage is ShellPage.Merge or ShellPage.Replace) && !IsBlockingSurfaceOpen;
 
     public bool IsLatestOutputActionVisible =>
-        IsCompositionActionRailVisible && BuildResult is { HasLatestCommittedOutput: true, IsOpen: false };
+        IsCompositionActionRailVisible && BuildResult.HasLatestCommittedOutput;
 
     /// <summary>Whether a normal Settings close may return focus to its launcher.</summary>
     public bool CanRestoreSettingsFocus => !IsOtherBlockingSurfaceOpen;
