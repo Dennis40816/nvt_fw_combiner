@@ -80,7 +80,7 @@ public sealed class IcMetadataProjectionComparisonTests(ITestOutputHelper output
         int count = IcMetadataComparisonInventory.Rows().Count(row => IsMetadataEqual(Measure(
             fixture.Catalog.Ics[row.File].Layouts[row.Layout], fixture.Families[row.Family].GetStructuresForMap(row.Map))));
 
-        Assert.Equal(138, count);
+        Assert.Equal(147, count);
     }
 
     private static bool IsMetadataEqual(string[] differences)
