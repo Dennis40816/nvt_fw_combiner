@@ -312,7 +312,7 @@ public static class AuthoringInputSlotInspectionService
                 "Selection readiness must identify the compiler-owned discovery binding.",
                 nameof(selectionReadiness));
 
-        return Create(
+        return new AuthoringInputSlotStatus(
             route.Identity,
             route.ResolutionToken,
             authoringRevision,
@@ -471,7 +471,7 @@ public static class AuthoringInputSlotInspectionService
             discoveryBinding.SlotId, true, ResolvedChildReadiness.Blocked, false, reason,
             new InputSelectionNextAction(InputSelectionNextActionKind.CorrectSelection, discoveryBinding.SlotId),
             issueCode);
-        return Create(discoveryCapability.Identity, discoveryCapability.ResolutionToken, authoringRevision,
+        return new AuthoringInputSlotStatus(discoveryCapability.Identity, discoveryCapability.ResolutionToken, authoringRevision,
             discoveryCapability.CapabilityFingerprint, compilationFingerprint: null, readiness, discoveryBinding.AddressSpaceId,
             inspectionLifecycle: null, fileStamp: null, inspection: null);
     }
@@ -503,7 +503,7 @@ public static class AuthoringInputSlotInspectionService
                 InputSelectionNextActionKind.CorrectSelection,
                 slotId),
             issueCode);
-        return Create(
+        return new AuthoringInputSlotStatus(
             discoveryCapability.Identity,
             discoveryCapability.ResolutionToken,
             authoringRevision,
@@ -532,7 +532,7 @@ public static class AuthoringInputSlotInspectionService
         ArgumentException.ThrowIfNullOrWhiteSpace(selectedPathHint);
         var readiness = new InputSelectionMemberReadiness(slotId, true, ResolvedChildReadiness.Blocked,
             false, reason, new InputSelectionNextAction(InputSelectionNextActionKind.CorrectSelection, slotId), issueCode);
-        return Create(route.Identity, route.ResolutionToken, authoringRevision, route.CapabilityFingerprint,
+        return new AuthoringInputSlotStatus(route.Identity, route.ResolutionToken, authoringRevision, route.CapabilityFingerprint,
             compilationFingerprint: null, readiness, addressSpaceId, inspectionLifecycle: null, fileStamp,
             inspection: null, selectedPathHint, capturedSource: capturedSource, configurationBlocker: configurationBlocker);
     }
@@ -551,48 +551,11 @@ public static class AuthoringInputSlotInspectionService
         (string IssueCode, CompiledInputArtifactInspectionNextAction NextAction)?
             preContentIssue = null)
     {
-        return Create(
+        return new AuthoringInputSlotStatus(
             capability.Identity, capability.ResolutionToken, authoringRevision,
             capability.CapabilityFingerprint, capability.CompiledComposition.CompilationFingerprint,
             selectionReadiness, addressSpaceId, inspectionLifecycle, fileStamp, inspection,
             selectedPathHint, observation, acceptedBytes, preContentIssue);
-    }
-
-    private static AuthoringInputSlotStatus Create(
-        CapabilityRouteIdentity identity,
-        ResolutionToken resolutionToken,
-        AuthoringRevision authoringRevision,
-        string capabilityFingerprint,
-        string? compilationFingerprint,
-        InputSelectionMemberReadiness selectionReadiness,
-        string addressSpaceId,
-        AuthoringSlotLifecycle? inspectionLifecycle,
-        FileStamp? fileStamp,
-        CompiledInputArtifactInspectionResult? inspection,
-        string? selectedPathHint = null,
-        CompiledInputArtifactObservationResult? observation = null,
-        ReadOnlyMemory<byte>? acceptedBytes = null,
-        (string IssueCode, CompiledInputArtifactInspectionNextAction NextAction)?
-            preContentIssue = null,
-        SelectedFileContentInspection? capturedSource = null,
-        CapabilityActionBlocker? configurationBlocker = null)
-    {
-        return new AuthoringInputSlotStatus(
-            identity,
-            resolutionToken,
-            authoringRevision,
-            capabilityFingerprint,
-            compilationFingerprint,
-            selectionReadiness,
-            addressSpaceId,
-            inspectionLifecycle,
-            fileStamp,
-            inspection,
-            selectedPathHint,
-            observation,
-            acceptedBytes,
-            preContentIssue,
-            capturedSource, configurationBlocker);
     }
 
     private static void ValidateInspectable(

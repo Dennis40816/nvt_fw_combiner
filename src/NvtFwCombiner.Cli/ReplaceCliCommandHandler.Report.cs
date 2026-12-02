@@ -1,4 +1,3 @@
-using System.Globalization;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Cli;
@@ -24,33 +23,17 @@ internal static partial class ReplaceCliCommandHandler
         }
         else
         {
-            await output.WriteLineAsync($"Output: {result.OutputFileName}").ConfigureAwait(false);
-            await output.WriteLineAsync($"Size: {result.OutputSize.ToString(CultureInfo.InvariantCulture)} bytes").ConfigureAwait(false);
-            await output.WriteLineAsync($"SHA256: {result.OutputSha256}").ConfigureAwait(false);
+            await CliCompositionRunSupport.PrintOutputSummaryAsync(result, output).ConfigureAwait(false);
         }
 
-        if (result.CommittedOutputId is not null)
-        {
-            await output.WriteLineAsync($"Committed: {result.CommittedOutputId}").ConfigureAwait(false);
-        }
+        await CliCompositionRunSupport.PrintCommittedOutputAsync(result, output).ConfigureAwait(false);
 
         if (result.Report.DiagnosticPreview is { } diagnostic)
         {
             await output.WriteLineAsync(diagnostic.Message).ConfigureAwait(false);
         }
 
-        if (result.Report.Mutations.Count > 0)
-        {
-            await output.WriteLineAsync("Mutations:").ConfigureAwait(false);
-            foreach (MutationRunSummary mutation in result.Report.Mutations)
-            {
-                await output.WriteLineAsync(
-                        string.Create(
-                            CultureInfo.InvariantCulture,
-                            $"  {mutation.OperationId}: {mutation.TargetSpaceId} {CliCompositionRunSupport.FormatRange(mutation.TargetRange)} changed={mutation.ChangedByteCount}"))
-                    .ConfigureAwait(false);
-            }
-        }
+        await CliCompositionRunSupport.PrintMutationsAsync(result.Report.Mutations, output).ConfigureAwait(false);
 
         if (result.Report.Issues.Count > 0)
         {

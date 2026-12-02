@@ -72,11 +72,7 @@ public sealed partial class MetadataPlanEntry
             !imageMap.Applicability.TopologyRequirement.Matches(context.TopologySelection) ||
             context.MapId != imageMap.MapId || geometry.CapacityBytes != imageMap.CapacityBytes ||
             geometry.AddressSpaceId != imageMap.AddressSpaceId || geometry.Regions.Count != imageMap.Regions.Count ||
-            !geometry.Regions.Zip(imageMap.Regions).All(static pair =>
-                pair.First.RegionId == pair.Second.RegionId && pair.First.ParentRegionId == pair.Second.ParentRegionId &&
-                pair.First.Owner == pair.Second.Owner && pair.First.Kind == pair.Second.Kind &&
-                pair.First.Range == pair.Second.Range && pair.First.WriteConstraint == pair.Second.WriteConstraint &&
-                pair.First.Alignment == pair.Second.Alignment))
+            !geometry.Regions.SequenceEqual(imageMap.Regions))
         {
             throw new ArgumentException("IC metadata must retain the exact compiled physical map.", nameof(imageMap));
         }
