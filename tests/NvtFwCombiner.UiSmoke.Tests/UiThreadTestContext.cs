@@ -7,6 +7,8 @@ internal sealed class UiThreadTestContext : SynchronizationContext, IDisposable
     private readonly BlockingCollection<(SendOrPostCallback Callback, object? State)> _workItems = [];
     private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Thread _thread;
+    private readonly Lock _gate = new();
+    private bool _closed;
 
     public UiThreadTestContext()
     {
@@ -25,7 +27,7 @@ internal sealed class UiThreadTestContext : SynchronizationContext, IDisposable
     {
         ArgumentNullException.ThrowIfNull(action);
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Post(
+        bool queued = TryQueue(
             async _ =>
             {
                 try
@@ -39,18 +41,40 @@ internal sealed class UiThreadTestContext : SynchronizationContext, IDisposable
                 }
             },
             null);
+        ObjectDisposedException.ThrowIf(!queued, this);
         return completion.Task;
     }
 
     public override void Post(SendOrPostCallback callback, object? state)
     {
         ArgumentNullException.ThrowIfNull(callback);
-        _workItems.Add((callback, state));
+        // Work that a finished test left running can resume after Dispose. Like a UI thread that has shut down, this
+        // context drops it. A throw here would surface on the thread pool and fail the whole test run.
+        _ = TryQueue(callback, state);
+    }
+
+    private bool TryQueue(SendOrPostCallback callback, object? state)
+    {
+        lock (_gate)
+        {
+            if (_closed)
+            {
+                return false;
+            }
+
+            _workItems.Add((callback, state));
+            return true;
+        }
     }
 
     public void Dispose()
     {
-        _workItems.CompleteAdding();
+        lock (_gate)
+        {
+            _closed = true;
+            _workItems.CompleteAdding();
+        }
+
         if (!_thread.Join(TimeSpan.FromSeconds(5)))
         {
             throw new InvalidOperationException("The UI test thread did not stop.");
