@@ -4,5 +4,5 @@ internal sealed partial class WorkflowSessionPresentationViewModel
 {
     public bool IsFirmwareMismatchNoticeOpen => IsFirmwareIcMismatchModalOpen || IsFirmwareNumberMismatchModalOpen;
 
-    public NoticeBarModel? FirmwareMismatchNotice => FirmwareMismatchNoticeProjection.Create(this);
+    public ToastModel? FirmwareMismatchNotice => FirmwareMismatchNoticeProjection.Create(this);
 }

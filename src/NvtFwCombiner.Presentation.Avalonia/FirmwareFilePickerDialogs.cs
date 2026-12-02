@@ -1,4 +1,5 @@
 using Avalonia.Platform.Storage;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
 
@@ -112,20 +113,26 @@ internal static class FirmwareFilePickerDialogs
 
     public static Task<IStorageFile?> PickDiagnosticsSaveFileAsync(
         IStorageProvider storageProvider,
-        string suggestedFileName)
+        string suggestedFileName,
+        ShellTextResources text)
     {
         return storageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Export system activity",
+            Title = text.SelectLanguage("Export system activity", "匯出系統活動"),
             SuggestedFileName = suggestedFileName,
             FileTypeChoices =
             [
-                new FilePickerFileType("System diagnostics JSON")
+                new FilePickerFileType(text.SelectLanguage("System diagnostics JSON", "系統診斷 JSON"))
                 {
                     Patterns = ["*.json"],
                     MimeTypes = ["application/json"],
                 },
-                FilePickerFileTypes.All,
+                new FilePickerFileType(text.SelectLanguage(FilePickerFileTypes.All.Name, "所有檔案"))
+                {
+                    Patterns = FilePickerFileTypes.All.Patterns,
+                    MimeTypes = FilePickerFileTypes.All.MimeTypes,
+                    AppleUniformTypeIdentifiers = FilePickerFileTypes.All.AppleUniformTypeIdentifiers,
+                },
             ],
         });
     }

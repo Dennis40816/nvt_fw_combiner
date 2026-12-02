@@ -122,7 +122,7 @@ public sealed partial class XamlControlStyleContractTests
 
         Assert.DoesNotContain("ReportModalHost,", warmup, StringComparison.Ordinal);
         Assert.DoesNotContain("ReportToastHost,", warmup, StringComparison.Ordinal);
-        Assert.DoesNotContain("NoticeBar", warmup, StringComparison.Ordinal);
+        Assert.DoesNotContain("ToastCard", warmup, StringComparison.Ordinal);
         Assert.DoesNotContain("NavigationClearConfirmationModalHost,", warmup, StringComparison.Ordinal);
         Assert.DoesNotContain("MessageCenterModalHost,", warmup, StringComparison.Ordinal);
         Assert.DoesNotContain("File.", warmup, StringComparison.Ordinal);

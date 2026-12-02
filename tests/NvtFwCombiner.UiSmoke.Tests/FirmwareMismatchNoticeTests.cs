@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Domain.Composition;
@@ -15,7 +16,7 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Exercises shared inline notices through the production window and keyboard.</summary>
+/// <summary>Exercises the mismatch toast through the production window, pointer and keyboard.</summary>
 public sealed class FirmwareMismatchNoticeTests
 {
     /// <summary>Tab reaches both actions, leaves the notice, and Escape dismisses without accepting.</summary>
@@ -33,8 +34,8 @@ public sealed class FirmwareMismatchNoticeTests
         OpenNotice(shell.WorkflowSession, numberMismatch);
         host.Render();
 
-        // The old modal has no NoticeBar, hides the action rail and traps Tab in a cycle.
-        NoticeBar notice = Assert.Single(host.Window.GetVisualDescendants().OfType<NoticeBar>());
+        // The old modal has no toast, hides the action rail and traps Tab in a cycle.
+        ToastCard notice = ActionToast(host.Window);
         Assert.True(notice.IsEffectivelyVisible);
         Assert.True(shell.IsCompositionActionRailVisible);
         Button[] actions = [.. notice.GetVisualDescendants().OfType<Button>()];
@@ -71,8 +72,8 @@ public sealed class FirmwareMismatchNoticeTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("firmware-notice-single-shell");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
-        // This ratchet fails for the former two modal shells and for two NoticeBar instances.
-        NoticeBar retained = Assert.Single(host.Window.GetVisualDescendants().OfType<NoticeBar>());
+        // This ratchet fails for the former two modal shells and for two waiting toasts.
+        ToastCard retained = ActionToast(host.Window);
         foreach (bool numberMismatch in new[] { false, true, false, true })
         {
             Button background = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(), button =>
@@ -80,7 +81,7 @@ public sealed class FirmwareMismatchNoticeTests
             Assert.True(background.Focus(NavigationMethod.Tab));
             OpenNotice(host.Shell.WorkflowSession, numberMismatch);
             host.Render();
-            Assert.Same(retained, Assert.Single(host.Window.GetVisualDescendants().OfType<NoticeBar>()));
+            Assert.Same(retained, ActionToast(host.Window));
             Button safe = Assert.Single(retained.GetVisualDescendants().OfType<Button>(), button =>
                 ReferenceEquals(button.Command, numberMismatch
                     ? host.Shell.WorkflowSession.DismissFirmwareNumberMismatchCommand
@@ -94,7 +95,12 @@ public sealed class FirmwareMismatchNoticeTests
         OpenNotice(host.Shell.WorkflowSession, true);
         host.Shell.OpenSettingsCommand.Execute(null);
         Assert.True(host.Shell.IsSettingsModalOpen);
+        host.Render();
+        // The toast floats outside the shell host; without following its state it would stay usable under Settings.
+        Assert.False(retained.IsEffectivelyEnabled);
         host.Shell.CloseSettingsCommand.Execute(null);
+        host.Render();
+        Assert.True(retained.IsEffectivelyEnabled);
         host.Shell.WorkflowSession.DismissFirmwareNumberMismatchCommand.Execute(null);
     }
 
@@ -124,7 +130,7 @@ public sealed class FirmwareMismatchNoticeTests
         host.Render();
         await shell.WorkflowSession.RefreshSelectedReplaceFirmwareInspectionsAsync("replace-base");
         host.Render();
-        NoticeBar notice = Assert.Single(host.Window.GetVisualDescendants().OfType<NoticeBar>());
+        ToastCard notice = ActionToast(host.Window);
         Assert.True(notice.IsEffectivelyVisible);
         Button build = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(), button =>
             button.IsEffectivelyVisible && button.Classes.Contains("buildRailAction"));
@@ -142,7 +148,7 @@ public sealed class FirmwareMismatchNoticeTests
             cancel.Command!.Execute(null);
         }
         host.Render();
-        // The old surface fails the NoticeBar assertions above; these are retained safety guards.
+        // The old surface fails the toast assertions above; these are retained safety guards.
         // Removing modal blocking without retaining the session gate would fail each guard below.
         Assert.False(notice.IsEffectivelyVisible);
         Assert.True(build.IsEffectivelyVisible);
@@ -220,6 +226,88 @@ public sealed class FirmwareMismatchNoticeTests
         Assert.Equal(current, workflow.SelectedIc);
     }
 
+    /// <summary>The waiting toast moves nothing, can be clicked, outlives the passive hold and sits above that toast.</summary>
+    [AvaloniaFact]
+    public async Task WaitingToastFloatsStaysAndStacksAboveThePassiveToast()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("firmware-notice-floating");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        MainWindowViewModel shell = host.Shell;
+        host.Render();
+        Control contextRow = host.Window.FindControl<ContentControl>("DeviceContextHost")!;
+        Rect before = WindowBounds(contextRow, host.Window);
+        Control page = Assert.Single(host.Window.GetVisualDescendants().OfType<MergeWorkspace>());
+        Rect pageBefore = WindowBounds(page, host.Window);
+
+        PromptForDetectedIc(shell);
+        host.Render();
+
+        // The former inline bar pushed the page below the device context row.
+        Assert.Equal(before, WindowBounds(contextRow, host.Window));
+        Assert.Equal(pageBefore, WindowBounds(page, host.Window));
+        Assert.True(shell.TryShowBuildCompleted(BuildOutcomeTests.CreateRunResult(true, workspace.PathFor("output.bin")), true));
+        host.Render();
+        ToastCard waiting = ActionToast(host.Window);
+        await SettleAsync(host.Window, waiting);
+        ToastCard passive = Assert.Single(host.Window.GetVisualDescendants().OfType<ToastCard>(), card => card != waiting);
+        Assert.True(passive.IsEffectivelyVisible);
+        Assert.True(WindowBounds(Surface(passive), host.Window).Top >= WindowBounds(Surface(waiting), host.Window).Bottom);
+        Assert.False(host.Window.FindControl<ContentControl>("ReportToastHost")!.IsHitTestVisible);
+        Assert.Empty(passive.GetVisualDescendants().OfType<Button>());
+        host.Capture("firmware-notice-ic-stacked-light-en");
+
+        // The passive toast leaves after its hold; the waiting toast has no timer.
+        await Task.Delay(TimeSpan.FromSeconds(4), TestContext.Current.CancellationToken);
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        host.Render();
+        Assert.True(waiting.IsEffectivelyVisible);
+
+        Button safe = Assert.Single(waiting.GetVisualDescendants().OfType<Button>(), button =>
+            ReferenceEquals(button.Command, shell.WorkflowSession.DismissFirmwareIcMismatchCommand));
+        Point centre = safe.TranslatePoint(new Point(safe.Bounds.Width / 2, safe.Bounds.Height / 2), host.Window)!.Value;
+        host.Window.MouseDown(centre, MouseButton.Left);
+        host.Window.MouseUp(centre, MouseButton.Left);
+        host.Render();
+        Assert.False(shell.WorkflowSession.IsFirmwareIcMismatchModalOpen);
+        Assert.False(waiting.IsEffectivelyVisible);
+    }
+
+    /// <summary>The waiting toast sits under every blocking surface, so the keyboard must not reach it there.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NoticeThatArrivesUnderAnOpenWindowCannotBeUsedUntilItCloses(bool report)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("firmware-notice-under-window");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        MainWindowViewModel shell = host.Shell;
+        ToastCard toast = ActionToast(host.Window);
+        if (report)
+        {
+            shell.Reports.LoadReportJson(ReportJsonSamples.Succeeded(runId: "notice-under-report"), "report.json");
+            shell.Reports.ShowReportCommand.Execute(null);
+            Assert.True(shell.Reports.IsReportModalOpen);
+        }
+        else
+        {
+            shell.MessageCenter.OpenCommand.Execute(null);
+            Assert.True(shell.MessageCenter.IsOpen);
+        }
+        host.Render();
+
+        PromptForDetectedIc(shell);
+        host.Render();
+
+        Assert.True(toast.IsVisible);
+        Assert.False(toast.IsEffectivelyEnabled);
+        Assert.False(toast.IsKeyboardFocusWithin);
+
+        (report ? shell.Reports.CloseReportCommand : shell.MessageCenter.CloseCommand).Execute(null);
+        host.Render();
+        Assert.True(toast.IsEffectivelyEnabled);
+        shell.WorkflowSession.DismissFirmwareIcMismatchCommand.Execute(null);
+    }
+
     /// <summary>A reveal queued just before the surface opens must not take the keyboard either.</summary>
     [AvaloniaFact]
     public void RevealQueuedBeforeTheSurfaceOpensDoesNotTakeTheKeyboard()
@@ -273,32 +361,27 @@ public sealed class FirmwareMismatchNoticeTests
             }
             else
             {
-                host.Shell.Merge.SelectedMergeMode = ExperienceIds.StandardMerge;
-                FirmwareSlotViewModel slot = new("notice-fixture", "Reference", "Firmware review input", FirmwareSlotKind.Base)
-                {
-                    FilePath = "firmware-review.bin",
-                };
-                WorkflowInspectionContext context = Assert.IsType<WorkflowInspectionContext>(host.Shell.WorkflowSession.ActiveInspectionContext);
-                _ = host.Shell.WorkflowSession.ReconcileFirmwareIcMismatch(context, slot,
-                    new FirmwareInspectionSnapshot("NT51950", null, null, null, null, null));
+                PromptForDetectedIc(host.Shell);
             }
             host.Render();
-            NoticeBar notice = Assert.Single(host.Window.GetVisualDescendants().OfType<NoticeBar>());
+            ToastCard notice = ActionToast(host.Window);
             Assert.True(notice.IsEffectivelyVisible);
-            NoticeBarModel model = Assert.IsType<NoticeBarModel>(notice.DataContext);
-            Assert.Equal(model.Title, AutomationProperties.GetName(notice));
-            Assert.Equal(model.Detail, AutomationProperties.GetHelpText(notice));
-            foreach (string expected in new[] { model.FileName, model.CurrentValue, model.DetectedValue, model.DetectedContext }
+            await SettleAsync(host.Window, notice);
+            ToastModel model = Assert.IsType<ToastModel>(notice.DataContext);
+            ToastActions actions = Assert.IsType<ToastActions>(model.Actions);
+            Border surface = Surface(notice);
+            Assert.Equal(model.AccessibleName, AutomationProperties.GetName(surface));
+            foreach (string expected in new[] { actions.FileName, actions.CurrentValue, actions.DetectedValue, actions.DetectedContext }
                          .Where(static value => value.Length > 0))
             {
                 Assert.Contains(notice.GetVisualDescendants().OfType<TextBlock>(), text =>
                     text.IsEffectivelyVisible && text.Text == expected);
             }
-            Rect bounds = WindowBounds(notice, host.Window);
-            ContentControl contextHost = Assert.Single(host.Window.GetVisualDescendants().OfType<ContentControl>(),
-                control => control.Name == "DeviceContextHost");
-            Assert.True(bounds.Top >= WindowBounds(contextHost, host.Window).Bottom);
-            // An overlaid fixed-width modal cannot satisfy the shared inline-shell contract.
+            Rect bounds = WindowBounds(surface, host.Window);
+            // The former inline bar sat under the device context row; the toast floats at the top centre.
+            Assert.InRange(Math.Abs(bounds.Center.X - (width / 2d)), 0, 0.5);
+            Assert.InRange(bounds.Top, 0, 24);
+            Assert.InRange(bounds.Width, 0, 460);
             Assert.True(bounds.Left >= 0 && bounds.Right <= width);
             foreach (Button action in notice.GetVisualDescendants().OfType<Button>())
             {
@@ -313,6 +396,44 @@ public sealed class FirmwareMismatchNoticeTests
             host.Capture($"firmware-notice-{(numberMismatch ? "number" : "ic")}-{width}-{(dark ? "dark" : "light")}-{(chinese ? "zh" : "en")}");
             if (numberMismatch) { host.Shell.WorkflowSession.DismissFirmwareNumberMismatchCommand.Execute(null); }
         }
+    }
+
+    private static async Task SettleAsync(Window window, ToastCard card)
+    {
+        // The entrance slides for 200 ms on the real clock; bounds and pictures are read after it ends.
+        TranslateTransform slide = Assert.IsType<TranslateTransform>(card.RenderTransform);
+        for (int attempt = 0; attempt < 40; attempt++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(50), TestContext.Current.CancellationToken);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Dispatcher.UIThread.RunJobs();
+            if (attempt >= 5 && slide.Y == 0 && card.Opacity == 1) { break; }
+        }
+        Assert.Equal(0, slide.Y);
+        Assert.Equal(1, card.Opacity);
+        window.UpdateLayout();
+    }
+
+    private static void PromptForDetectedIc(MainWindowViewModel shell)
+    {
+        shell.Merge.SelectedMergeMode = ExperienceIds.StandardMerge;
+        FirmwareSlotViewModel slot = new("notice-fixture", "Reference", "Firmware review input", FirmwareSlotKind.Base)
+        {
+            FilePath = "firmware-review.bin",
+        };
+        WorkflowInspectionContext context = Assert.IsType<WorkflowInspectionContext>(shell.WorkflowSession.ActiveInspectionContext);
+        _ = shell.WorkflowSession.ReconcileFirmwareIcMismatch(context, slot,
+            new FirmwareInspectionSnapshot("NT51950", null, null, null, null, null));
+    }
+
+    private static ToastCard ActionToast(Window window)
+    {
+        return Assert.Single(window.GetVisualDescendants().OfType<ToastCard>(), card => card.Name == "ActionToast");
+    }
+
+    private static Border Surface(ToastCard card)
+    {
+        return Assert.Single(card.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("toastSurface"));
     }
 
     private static Rect WindowBounds(Control control, Window window)

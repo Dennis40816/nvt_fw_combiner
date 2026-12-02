@@ -23,13 +23,15 @@ public sealed partial class FirmwareInspectionSlotTests
         shell.WorkflowSession.SelectedIc = "NT51926";
         await shell.WorkflowSession.SetSlotFileAsync("replace-base", first, TestContext.Current.CancellationToken);
         // The old VM cannot supply a shared notice projection; its accepted-IC tests remain intact.
-        NoticeBarModel firstNotice = Assert.IsType<NoticeBarModel>(shell.WorkflowSession.FirmwareMismatchNotice);
+        ToastModel firstToast = Assert.IsType<ToastModel>(shell.WorkflowSession.FirmwareMismatchNotice);
+        ToastActions firstNotice = Assert.IsType<ToastActions>(firstToast.Actions);
         Assert.Equal("first.bin", firstNotice.FileName);
         Assert.Equal("NT51926", firstNotice.CurrentValue);
         Assert.Equal("NT51927", firstNotice.DetectedValue);
-        Assert.Equal(shell.Text.FirmwareIcMismatchDetail, firstNotice.Detail);
+        Assert.Equal(shell.Text.FirmwareIcMismatchDetail, firstToast.Detail);
         await shell.WorkflowSession.SetSlotFileAsync("replace-base", second, TestContext.Current.CancellationToken);
-        NoticeBarModel latest = Assert.IsType<NoticeBarModel>(shell.WorkflowSession.FirmwareMismatchNotice);
+        ToastActions latest = Assert.IsType<ToastActions>(
+            Assert.IsType<ToastModel>(shell.WorkflowSession.FirmwareMismatchNotice).Actions);
         Assert.Equal("second.bin", latest.FileName);
         Assert.Equal("NT51926", latest.CurrentValue);
         Assert.Equal("NT51928", latest.DetectedValue);

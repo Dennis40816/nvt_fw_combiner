@@ -150,7 +150,7 @@ public sealed partial class PresentationBoundaryTests
         // The pre-migration session has no shared display projection; detection remains in its existing owner.
         string notice = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/WorkflowSessionPresentationViewModel.Notice.cs");
-        Assert.Contains("public NoticeBarModel? FirmwareMismatchNotice", notice, StringComparison.Ordinal);
+        Assert.Contains("public ToastModel? FirmwareMismatchNotice", notice, StringComparison.Ordinal);
         Assert.Contains("FirmwareMismatchNoticeProjection.Create(this)", notice, StringComparison.Ordinal);
         Assert.DoesNotContain("FirmwareInspectionReader", session, StringComparison.Ordinal);
         Assert.Contains(

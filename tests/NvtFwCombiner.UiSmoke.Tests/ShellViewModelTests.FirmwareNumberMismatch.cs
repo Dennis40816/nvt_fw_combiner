@@ -246,7 +246,8 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal("3 IC", viewModel.WorkflowSession.FirmwareNumberMismatchDetectedNumber);
         Assert.Equal((byte)3, viewModel.WorkflowSession.FirmwareNumberMismatchDetectedChipCount);
         // The former modal exposes no shared projection; stale projection reuse fails these complete values.
-        NoticeBarModel latest = Assert.IsType<NoticeBarModel>(viewModel.WorkflowSession.FirmwareMismatchNotice);
+        ToastActions latest = Assert.IsType<ToastActions>(
+            Assert.IsType<ToastModel>(viewModel.WorkflowSession.FirmwareMismatchNotice).Actions);
         Assert.Equal("second.bin", latest.FileName);
         Assert.Equal("1 IC", latest.CurrentValue);
         Assert.Equal("3 IC", latest.DetectedValue);
@@ -254,7 +255,8 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Same(viewModel.WorkflowSession.AcceptFirmwareNumberMismatchCommand, latest.AcceptCommand);
         Assert.Same(viewModel.WorkflowSession.DismissFirmwareNumberMismatchCommand, latest.DismissCommand);
         await viewModel.WorkflowSession.SetSlotFileAsync("replace-base", firstPath, TestContext.Current.CancellationToken);
-        NoticeBarModel replacement = Assert.IsType<NoticeBarModel>(viewModel.WorkflowSession.FirmwareMismatchNotice);
+        ToastActions replacement = Assert.IsType<ToastActions>(
+            Assert.IsType<ToastModel>(viewModel.WorkflowSession.FirmwareMismatchNotice).Actions);
         Assert.Equal("first.bin", replacement.FileName);
         Assert.Equal("2 IC", replacement.DetectedValue);
         Assert.Equal("(2 IC)", replacement.DetectedContext);

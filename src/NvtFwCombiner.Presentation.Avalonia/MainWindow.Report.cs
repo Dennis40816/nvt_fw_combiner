@@ -60,11 +60,11 @@ public sealed partial class MainWindow
         {
             IReadOnlyList<IStorageFile> files = await storageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "Load run report JSON",
+                Title = viewModel.Text.SelectLanguage("Load run report", "載入執行報告"),
                 AllowMultiple = false,
                 FileTypeFilter =
                 [
-                    new FilePickerFileType("Run report JSON")
+                    new FilePickerFileType(viewModel.Text.SelectLanguage("Run report JSON", "執行報告 JSON"))
                 {
                     Patterns = ["*.json"],
                     MimeTypes = ["application/json"],
