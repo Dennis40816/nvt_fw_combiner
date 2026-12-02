@@ -27,7 +27,7 @@ internal sealed partial class MainWindowViewModel
             succeeded
                 ? build ? SystemActivityCodes.BuildCompleted : SystemActivityCodes.PreviewCompleted
                 : build ? SystemActivityCodes.BuildFailed : SystemActivityCodes.PreviewFailed,
-            SystemActivityImportance.Important,
+            succeeded ? SystemActivityImportance.Debug : SystemActivityImportance.Important,
             SystemActivityCategory.Composition,
             succeeded ? SystemActivitySeverity.Success : SystemActivitySeverity.Error,
             context.Mode,

@@ -264,7 +264,7 @@ public sealed record SystemActivityDraft(
     string? SubjectId = null,
     string? ContextId = null)
 {
-    /// <summary>Optional operator-safe diagnostic snapshot captured when the diagnostic became active.</summary>
+    /// <summary>Optional operator-safe diagnostic snapshot captured for an activation or resolution.</summary>
     public ActionableSystemDiagnostic? Diagnostic { get; internal init; }
 }
 
@@ -311,7 +311,7 @@ public sealed class SystemActivityEntry
     /// <summary>Optional privacy-safe context token.</summary>
     public string? ContextId { get; }
 
-    /// <summary>Diagnostic cause and corrective action at activation, independent of later refreshes.</summary>
+    /// <summary>Recorded diagnostic cause and corrective action, independent of later refreshes.</summary>
     public ActionableSystemDiagnostic? Diagnostic { get; }
 }
 
