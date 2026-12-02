@@ -1,0 +1,49 @@
+# Concept owners
+
+This index lists the shared concepts that agents copied most often, and where each one lives.
+Search it before you add a helper. If a concept is listed, reuse or extend its owner.
+
+Why it exists: the NFC size audit of 2026-12-02 traced eight duplicate cases to their commits.
+Three were parallel paths by design with no step that deletes the old one. Four did not reuse code from the same
+change or an earlier one. In one, the first copy was private, so new code could not call it.
+The rule to search first was written down, but nothing checked it.
+
+## How the check works
+
+`ConceptOwnerRatchetTests` (in `tests/NvtFwCombiner.Architecture.Tests`) reads
+[`concept-owner-baselines.json`](concept-owner-baselines.json). For each concept the file holds a pattern and a count of
+today's inline uses per source file.
+
+- A file may keep its count or lower it.
+- A file that is not listed may not use the pattern at all.
+- Lower a count when you remove a use. Never raise one. A higher count needs an owner decision.
+
+The test sees pasted and inline uses. It does not see a second implementation written in another way.
+
+## Concepts
+
+| Concept | Owner today | Inline uses today | What to do |
+|---|---|---|---|
+| SHA-256 of bytes | none yet | 81 in 52 files | Put one owner in `NvtFwCombiner.Domain`. Adopt it in the PR that needs a hash, and lower the counts you remove. |
+| Hex text of bytes | none yet | 85 in 55 files | Same owner as SHA-256 when the text is a digest. `Convert.ToHexStringLower` is the platform call. |
+| Full path before a guard check | `FileSystemPathGuard`, `ProtectedPathGuard` (Infrastructure); `ManagedPathSafety` (version management) | 177 in 86 files | Call a guard. Do not call `Path.GetFullPath` in new code. |
+| Region-kind string to `FirmwareRegionKind` | none yet. Two private switches. | 24 arms in 2 files | `FirmwareFamilyResolutionNormalizer.Scalars.cs` and `IcContractProjector.Memory.cs` hold identical copies. One Domain parser replaces both in a separate change. |
+
+"Inline uses" are matches of the pattern in `concept-owner-baselines.json`, measured on `1.3.0` at ca0968807.
+
+## Search before you add a helper
+
+Run the search for your concept first. Write the query and the result in the `searched:` line of the PR description.
+
+```text
+git grep -n -E "SHA256\.(HashData|Create)|HashAlgorithmName\.SHA256" -- src
+git grep -n -E "Convert\.ToHexString|ToString\(\"[xX]2\"\)" -- src
+git grep -n "Path.GetFullPath(" -- src
+git grep -n -E "\"[^\"]+\" *=> *FirmwareRegionKind\." -- src
+```
+
+## Add a concept
+
+1. Add the concept to `concept-owner-baselines.json` with a pattern, an owner text and today's per-file counts.
+2. Add its name to `ConceptOwnerRatchetTests` (both the name check and the theory data).
+3. Add a row to the table above.
