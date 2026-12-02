@@ -75,7 +75,8 @@ public sealed partial class IcRuleRouteComparisonTests
 
     private static IcRuleCompileRequest AbEnvelopeRequest(IcRuleCatalog catalog, IcRuleSelection rule, int length)
     {
-        ImmutableArray<IcResolvedInput> inputs = [.. rule.Plan.UsesInputs.Select(slot =>
+        HashSet<string> active = IcContractProjector.ProjectActiveInputSlotIds(rule, rule.Contract!);
+        ImmutableArray<IcResolvedInput> inputs = [.. rule.Plan.UsesInputs.Where(active.Contains).Select(slot =>
         {
             IcInput input = rule.Layout.Inputs[slot];
             return new IcResolvedInput(slot, slot, slot == "dp-ab-input" ? length : input.MinimumLength ?? input.Sizes.Min());

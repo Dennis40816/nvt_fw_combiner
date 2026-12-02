@@ -23,11 +23,11 @@ public sealed partial class IcRuleRouteComparisonTests
     }
 
     /// <summary>
-    /// States what still separates the projection from complete production parity. The switch must empty both sets.
+    /// Requires exact declared differences; pins do not certify complete production parity.
     /// </summary>
     [Fact]
     [Trait("Category", "IcContractParityGate")]
-    public void ProductionContractParityLacksOnlyIdentityAndGeneralMergeNaming()
+    public void ProductionContractParityHasOnlyDeclaredDifferences()
     {
         List<ContractRouteObservation> observations = ObserveContractSelections();
 
@@ -40,9 +40,7 @@ public sealed partial class IcRuleRouteComparisonTests
             string[] expected = generalMerge
                 ? ["OutputNamingRequirement.TokenRequirements[ic].SourceKind", "Provenance.Identity"] : ["Provenance.Identity"];
             Assert.Equal(expected, missing);
-            Assert.All(projection.Differences, static difference =>
-                Assert.StartsWith("OutputNamingRequirement.", difference.Path, StringComparison.Ordinal));
-            Assert.Equal(generalMerge ? 13 : 0, projection.Differences.Length);
+            AssertNamingDifferences(observation.Key, projection.Differences);
         });
         Assert.Equal(10, observations.Count(static observation =>
             observation.RouteId.Contains("-general-merge-", StringComparison.Ordinal)));
