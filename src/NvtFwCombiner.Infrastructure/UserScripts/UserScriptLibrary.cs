@@ -5,7 +5,7 @@ using NvtFwCombiner.Application.UserScripts;
 namespace NvtFwCombiner.Infrastructure.UserScripts;
 
 /// <summary>Versioned imported source storage under the explicit caller-selected NFC user folder.</summary>
-public sealed class UserScriptLibrary : IUserScriptLibrary
+public sealed partial class UserScriptLibrary : IUserScriptLibrary
 {
     private readonly UserScriptUserFolder _folder;
 
@@ -39,6 +39,7 @@ public sealed class UserScriptLibrary : IUserScriptLibrary
                 return await ReadAsync(identity, cancellationToken).ConfigureAwait(false);
             }
 
+            _ = await _folder.AdvanceRevisionAsync(cancellationToken).ConfigureAwait(false);
             await UserScriptUserFolder.WriteAsync(destination, bytes, true, cancellationToken).ConfigureAwait(false);
             return UserScriptLibraryResult.Success(identity, bytes);
         }

@@ -190,7 +190,8 @@ public sealed partial class UserScriptSequenceTests
             UserScriptStoreFailure.Unavailable, UserScriptStoreFailure.StaleRevision,
             UserScriptStoreFailure.DuplicateScript, UserScriptStoreFailure.InvalidTimeout,
             UserScriptStoreFailure.InterpreterNotFound, UserScriptStoreFailure.InterpreterLanguageMismatch,
-            UserScriptStoreFailure.InUse, UserScriptStoreFailure.InvalidGlobals], Enum.GetValues<UserScriptStoreFailure>());
+            UserScriptStoreFailure.InUse, UserScriptStoreFailure.InvalidGlobals,
+            UserScriptStoreFailure.InvalidInterpreterPath], Enum.GetValues<UserScriptStoreFailure>());
     }
 
     /// <summary>Length changes remain usable and the next step receives exactly the adopted work bytes.</summary>

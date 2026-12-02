@@ -130,7 +130,7 @@ internal sealed partial class UnixAtomicFileWriteScope : IAtomicFileWriteScope
         CancellationToken cancellationToken,
         Func<CancellationToken, ValueTask>? beforeReplace = null)
     {
-        string tempName = $".{_destinationName}.{Guid.NewGuid():N}.tmp";
+        string tempName = AtomicFileWriteScope.SiblingName(_destinationName, AtomicFileWriteScope.TemporarySuffix);
         int directoryDescriptor = _directoryHandle.DangerousGetHandle().ToInt32();
         int tempDescriptor = UnixOpenAt(
             directoryDescriptor,
