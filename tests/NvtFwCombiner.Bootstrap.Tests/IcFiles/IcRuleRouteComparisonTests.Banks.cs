@@ -70,7 +70,8 @@ public sealed partial class IcRuleRouteComparisonTests
         FirmwareImageMap selected = matches is [FirmwareImageMap map] ? map
             : throw new InvalidDataException("AB geometry does not identify exactly one trusted map.");
         TopologySelection? topology = HeadlessRouteSelection.CreateTopologySelection(selected.Applicability.TopologyRequirement, selected.MapId);
-        string[] selectedInputs = [.. rule.Plan.UsesInputs.Where(slot => includeDp || slot != "dp-ab-input")];
+        HashSet<string> active = IcContractProjector.ProjectActiveInputSlotIds(rule, rule.Contract!);
+        string[] selectedInputs = [.. rule.Plan.UsesInputs.Where(active.Contains).Where(slot => includeDp || slot != "dp-ab-input")];
         (CompiledComposition? compiled, IReadOnlyList<CompositionIssue> issues) = CompileRegisteredProduct(
             registration, sourceLength ?? selected.CapacityBytes, topology, selectedInputs,
             sourceLength is { } length ? [new FirmwareArtifactPayload("dp-ab-input", new byte[length])] : [],
@@ -101,7 +102,7 @@ public sealed partial class IcRuleRouteComparisonTests
             new IcRuleCompileRequest([.. inputs], [], processors.ToImmutable()));
         if (candidate is IcFileResult<IcCompiledRulePlan>.Failure failure)
         {
-            return Block("IC-rule AB compile", failure.Error);
+            return Block("IC-rule AB compile", failure.Error) with { V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan) };
         }
 
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)candidate).Value;
@@ -116,6 +117,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 string.Join("; ", differences.Select(static difference =>
                     $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
         {
+            V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan),
             Projection = CompareContractProjection(existing, rule, compiled, [.. inputs]),
         };
     }
