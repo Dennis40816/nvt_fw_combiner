@@ -1242,7 +1242,6 @@ def verify_structure_postchecks(log_path: Path | None = None) -> None:
     verify_confidential_reference_manifest()
     run([sys.executable, "scripts/validate_repository.py"], log_path=log_path)
     run([sys.executable, "scripts/polytail_check.py"], log_path=log_path)
-    run([sys.executable, "scripts/pr_body_check.py"], log_path=log_path)
     run(
         [sys.executable, str(CTRL_RAM_SENTINEL_CREATOR), "--dry-run"],
         log_path=log_path,

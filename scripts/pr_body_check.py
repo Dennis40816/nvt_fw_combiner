@@ -12,8 +12,8 @@ Required for a PR that changes src/**/*.cs:
 - "New copies added:" and "Copies removed:" filled in (write "none" when nothing applies).
 
 A PR that changes no src/**/*.cs file (docs, scripts, tests, workflows) is skipped.
-The workflow does not trigger on "edited", so a description fix takes effect on the next push
-or a manual re-run of the check.
+The workflow does not trigger on "edited", and a re-run reuses the old event payload. So a
+description fix takes effect after a new commit is pushed, or after the PR is closed and reopened.
 """
 
 from __future__ import annotations
@@ -101,7 +101,7 @@ def main() -> int:
         print(f"pr_body_check FAILED: this PR changes {len(touched)} src C# file(s), so its description needs:", file=sys.stderr)
         for problem in problems:
             print(f"  - {problem}", file=sys.stderr)
-        print("Edit the description, then push or re-run the check (the workflow does not run on edit).", file=sys.stderr)
+        print("Edit the description, then push a commit or close and reopen the PR (a re-run reads the old text).", file=sys.stderr)
         return 1
     print(f"pr_body_check: description fields present for {len(touched)} src C# file(s).")
     return 0
