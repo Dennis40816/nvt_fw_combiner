@@ -219,11 +219,19 @@
       "testReference": "tests/NvtFwCombiner.GoldenRegression.Tests/StandardMergeWorkbenchGoldenTests.cs#WorkbenchBuildStandardMergeAliasMatchesReferenceGoldenBytes"
     },
     {
-      "evidenceId": "nt51919-ab-merge-selector-free-nt51919-ab-merge-512k-evidence-v114-dummy",
-      "kind": "contract-only",
+      "evidenceId": "nt51919-ab-merge-selector-free-nt51919-ab-merge-512k-evidence-v130-golden",
+      "kind": "approved-alias",
       "routeId": "route-7-nt51919-8-ab-merge-13-selector-free-21-nt51919-ab-merge-512k",
       "capabilityFingerprint": "b26580794bd22159c0b708364ccd6bf61c49a758a8e9ba17d2a8bf281c7eea16",
-      "contractReference": "profiles/built-in/nt51919-nt51929-nt51932-ab-merge/profiles/nt51919-ab-merge.json"
+      "caseId": "nt51919-ab-t05-d06-alias",
+      "sourceRouteId": "route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k",
+      "sourceCapabilityFingerprint": "6c20b6e3f821d2cf3513048568a57bf9c1f411d3455ed85c585067fc261d5d94",
+      "factScopeIds": [
+        "nt51919-ab-t05-d06-alias:fact-1",
+        "nt51919-ab-t05-d06-alias:fact-2",
+        "nt51919-ab-t05-d06-alias:fact-3"
+      ],
+      "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/AbMergeGoldenRegressionTests.cs#Nt51919AndNt51932FactScopedAliasesMatchNt51929AbGolden"
     },
     {
       "evidenceId": "nt51919-ctrlram-replace-1-ic-nt51929-ctrlram-fw200-single-full-flash-evidence-v4",
@@ -560,11 +568,12 @@
       "contractReference": "profiles/built-in/nt51928-standard-merge/profiles/nt51928-standard-merge.json"
     },
     {
-      "evidenceId": "nt51929-ab-merge-selector-free-nt51929-ab-merge-512k-evidence-v114-dummy",
-      "kind": "contract-only",
+      "evidenceId": "nt51929-ab-merge-selector-free-nt51929-ab-merge-512k-evidence-v130-golden",
+      "kind": "direct-golden",
       "routeId": "route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k",
       "capabilityFingerprint": "6c20b6e3f821d2cf3513048568a57bf9c1f411d3455ed85c585067fc261d5d94",
-      "contractReference": "profiles/built-in/nt51919-nt51929-nt51932-ab-merge/profiles/nt51929-ab-merge.json"
+      "caseId": "nt51929-ab-t05-d06",
+      "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/AbMergeGoldenRegressionTests.cs#Nt51929SupportedProfileMatchesOwnerApprovedAbGolden"
     },
     {
       "evidenceId": "nt51929-ctrlram-replace-1-ic-nt51929-ctrlram-fw200-single-full-flash-evidence-v3",
@@ -597,11 +606,19 @@
       "testReference": "tests/NvtFwCombiner.GoldenRegression.Tests/StandardMergeWorkbenchGoldenTests.cs#WorkbenchBuildStandardMergeMatchesGoldenBytes"
     },
     {
-      "evidenceId": "nt51932-ab-merge-selector-free-nt51932-ab-merge-512k-evidence-v114-dummy",
-      "kind": "contract-only",
+      "evidenceId": "nt51932-ab-merge-selector-free-nt51932-ab-merge-512k-evidence-v130-golden",
+      "kind": "approved-alias",
       "routeId": "route-7-nt51932-8-ab-merge-13-selector-free-21-nt51932-ab-merge-512k",
       "capabilityFingerprint": "ce3f7597cbb3128e0044d795a36a5affb9c46e72c9780d5256b38cf9b9095d01",
-      "contractReference": "profiles/built-in/nt51919-nt51929-nt51932-ab-merge/profiles/nt51932-ab-merge.json"
+      "caseId": "nt51932-ab-t05-d06-alias",
+      "sourceRouteId": "route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k",
+      "sourceCapabilityFingerprint": "6c20b6e3f821d2cf3513048568a57bf9c1f411d3455ed85c585067fc261d5d94",
+      "factScopeIds": [
+        "nt51932-ab-t05-d06-alias:fact-1",
+        "nt51932-ab-t05-d06-alias:fact-2",
+        "nt51932-ab-t05-d06-alias:fact-3"
+      ],
+      "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/AbMergeGoldenRegressionTests.cs#Nt51919AndNt51932FactScopedAliasesMatchNt51929AbGolden"
     },
     {
       "evidenceId": "nt51932-ctrlram-replace-1-ic-nt51932-ctrlram-fw1x-single-full-flash-evidence-v3",

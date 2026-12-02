@@ -35,15 +35,16 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
             fixture.Policy.Identity.WorkflowId == ExperienceIds.AbMerge));
         Assert.Equal(54, fixtures.Count(static fixture =>
             fixture.Policy.Identity.WorkflowId == ExperienceIds.CtrlRamReplace));
-        // The v1.1.4 optional-DP definitions retain Normal Golden cases, but their
-        // expanded route evidence is ContractOnly (policy catalog 1.11.0).
-        Assert.Equal(26, fixtures.Count(static fixture =>
+        // The v1.1.4 optional-DP definitions retain Normal Golden cases. Evidence is one decision
+        // per route and has no Dummy DP dimension, so the NT51929, NT51919 and NT51932 AB routes
+        // bind their Golden cases again. NT51950 AB and NT51951 AB stay ContractOnly.
+        Assert.Equal(27, fixtures.Count(static fixture =>
             fixture.PolicyEvidenceClass == CanonicalFormalRuntimePolicyEvidenceClass.DirectGolden));
-        Assert.Equal(7, fixtures.Count(static fixture =>
+        Assert.Equal(9, fixtures.Count(static fixture =>
             fixture.PolicyEvidenceClass == CanonicalFormalRuntimePolicyEvidenceClass.ApprovedAlias));
         Assert.Equal(4, fixtures.Count(static fixture =>
             fixture.PolicyEvidenceClass == CanonicalFormalRuntimePolicyEvidenceClass.SyntheticOracle));
-        Assert.Equal(37, fixtures.Count(static fixture =>
+        Assert.Equal(34, fixtures.Count(static fixture =>
             fixture.PolicyEvidenceClass == CanonicalFormalRuntimePolicyEvidenceClass.ContractOnly));
     }
 

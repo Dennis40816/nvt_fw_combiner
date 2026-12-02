@@ -167,8 +167,8 @@ public sealed class PrebuiltProfileCatalogEquivalenceTests
     internal static void AssertPinned(JsonNode result)
     {
         Assert.True(result["loaded"]!.GetValue<bool>(), result.ToJsonString());
-        Assert.Equal("0ea03d4b5fa92506deac75f45771743dea4e57885b82b56b00dd3e51b6ca5a7c", result["publication"]!["sha256"]!.GetValue<string>());
-        Assert.Equal(524465, result["publication"]!["text"]!.GetValue<string>().Length);
+        Assert.Equal("da92589a56c6c0885529dac352b9762de32a631eca8f98e7028ccd50518fced7", result["publication"]!["sha256"]!.GetValue<string>());
+        Assert.Equal(524341, result["publication"]!["text"]!.GetValue<string>().Length);
         Assert.Equal(7, result["publication"]!["sections"]!.AsArray().Count);
     }
 }

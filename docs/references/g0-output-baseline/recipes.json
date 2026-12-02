@@ -587,21 +587,7 @@
       "routeId": "route-7-nt51919-8-ab-merge-13-selector-free-21-nt51919-ab-merge-512k",
       "capabilityFingerprint": "b26580794bd22159c0b708364ccd6bf61c49a758a8e9ba17d2a8bf281c7eea16",
       "kind": "native",
-      "caseId": "nt51919-ab-t05-d06-alias",
-      "bindings": [
-        {
-          "artifactId": "dp-ab-input",
-          "option": "--dp-ab"
-        },
-        {
-          "artifactId": "tp-a-input",
-          "option": "--tp-a"
-        },
-        {
-          "artifactId": "tp-b-input",
-          "option": "--tp-b"
-        }
-      ],
+      "source": "route-evidence",
       "inventory": {
         "reason": "Unchanged repository artifacts; native input provenance.",
         "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
@@ -2138,21 +2124,7 @@
       "routeId": "route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k",
       "capabilityFingerprint": "6c20b6e3f821d2cf3513048568a57bf9c1f411d3455ed85c585067fc261d5d94",
       "kind": "native",
-      "caseId": "nt51929-ab-t05-d06",
-      "bindings": [
-        {
-          "artifactId": "dp-ab-input",
-          "option": "--dp-ab"
-        },
-        {
-          "artifactId": "tp-a-input",
-          "option": "--tp-a"
-        },
-        {
-          "artifactId": "tp-b-input",
-          "option": "--tp-b"
-        }
-      ],
+      "source": "route-evidence",
       "inventory": {
         "reason": "Unchanged repository artifacts; native input provenance.",
         "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
@@ -2399,21 +2371,7 @@
       "routeId": "route-7-nt51932-8-ab-merge-13-selector-free-21-nt51932-ab-merge-512k",
       "capabilityFingerprint": "ce3f7597cbb3128e0044d795a36a5affb9c46e72c9780d5256b38cf9b9095d01",
       "kind": "native",
-      "caseId": "nt51932-ab-t05-d06-alias",
-      "bindings": [
-        {
-          "artifactId": "dp-ab-input",
-          "option": "--dp-ab"
-        },
-        {
-          "artifactId": "tp-a-input",
-          "option": "--tp-a"
-        },
-        {
-          "artifactId": "tp-b-input",
-          "option": "--tp-b"
-        }
-      ],
+      "source": "route-evidence",
       "inventory": {
         "reason": "Unchanged repository artifacts; native input provenance.",
         "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
