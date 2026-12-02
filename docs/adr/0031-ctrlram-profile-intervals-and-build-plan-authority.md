@@ -39,9 +39,15 @@ The runtime model must answer those questions independently.
 
 1. Only runtime postbuild profiles participate in production selection. Evidence-only profiles are
    retained for regression and investigation but never create a production version boundary.
-2. The minimum production Common FW generation is `1.0.0`.
-3. One runtime profile for an IC covers the complete `[1.0.0, infinity)` interval. Common FW is not
-   required to select that profile; a readable value below `1.0.0` is invalid, while missing or
+2. The minimum production Common FW generation is `1.0.0`, unless the IC source declares a higher
+   per-IC `minimum-common-fw-version`. The 2026-12-02 Q221 owner decision sets `2.0.0` for
+   NT51919, NT51929, NT51932, NT51950 and NT51951; all other ICs retain the global floor.
+   A minimum must equal the lowest declared interval start when the IC has distinct version intervals
+   (currently NT51925 and NT51926). A sole profile's retained `1.0.0` route bound is not another interval.
+   Enforce this floor only for version-dependent CtrlRAM Replace, TP-touching General Replace,
+   and integrity recompute. Standard Merge and AB Merge remain available.
+3. One runtime profile for an IC covers the complete `[minimum, infinity)` interval. Common FW is not
+   required to select that profile; a readable value below the IC's minimum is invalid, while missing or
    unreadable informational metadata does not by itself block the only plan.
 4. With multiple owner-provided runtime profiles, sort their effective versions. The first profile
    covers `[1.0.0, nextEffectiveVersion)`, each following profile starts at its declared effective

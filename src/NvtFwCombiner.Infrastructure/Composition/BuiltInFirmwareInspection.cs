@@ -7,7 +7,6 @@ using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
 using System.Text.RegularExpressions;
 
@@ -504,27 +503,10 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             return false;
         }
 
-        IReadOnlyList<LegacyCombinerPostbuildProfile> profiles =
-            BuiltInPostbuildProfileCatalog.GetProfiles(
-                IcIdentifier.Normalize(icId));
-        postbuildProfile = null;
-        if (profiles.Count == 0)
-        {
-            return false;
-        }
-
-        if (profiles.Count == 1)
-        {
-            postbuildProfile = profiles[0];
-            return true;
-        }
-
-        return !string.IsNullOrWhiteSpace(commonFwVersion) &&
-            BuiltInPostbuildProfileCatalog.TrySelectProfileForCommonFwVersion(
-                IcIdentifier.Normalize(icId),
-                commonFwVersion,
-                out postbuildProfile,
-                out _);
+        bool selected = BuiltInCommonFwSelector.TrySelect(icId, !string.IsNullOrWhiteSpace(commonFwVersion),
+            commonFwVersion, out BuiltInCommonFwSelection? selection, out _);
+        postbuildProfile = selection?.PostbuildProfile;
+        return selected;
     }
 
     private static string? DetectFirmwareIcHintFromHeader(ReadOnlySpan<byte> image)
