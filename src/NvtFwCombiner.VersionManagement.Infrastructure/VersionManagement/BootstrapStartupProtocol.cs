@@ -171,13 +171,7 @@ internal sealed class BootstrapStartAuthorization : IDisposable
 
     internal void DisposeLocalClientHandle()
     {
-        try
-        {
-            _pipe.DisposeLocalCopyOfClientHandle();
-        }
-        catch (Exception exception) when (exception is IOException or InvalidOperationException)
-        {
-        }
+        ManagedProcessTransport.DisposeLocalClientHandle(_pipe);
     }
 
     public void Dispose()
