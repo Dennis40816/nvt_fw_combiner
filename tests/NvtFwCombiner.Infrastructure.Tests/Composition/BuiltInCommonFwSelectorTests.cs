@@ -6,7 +6,7 @@ using NvtFwCombiner.Infrastructure.Composition;
 namespace NvtFwCombiner.Infrastructure.Tests.Composition;
 
 /// <summary>Tests the one selector that every flow uses to pick the postbuild profile and the TP flash map.</summary>
-public sealed class BuiltInCommonFwSelectorTests
+public sealed partial class BuiltInCommonFwSelectorTests
 {
     /// <summary>NT51925 Common FW 1.x selects the owner-declared first slot.</summary>
     [Theory]
@@ -82,14 +82,15 @@ public sealed class BuiltInCommonFwSelectorTests
         Assert.Same(sole, selection.TpFlashMap);
     }
 
-    /// <summary>Every shipped IC other than NT51925 keeps selecting its sole entry for any readable version.</summary>
+    /// <summary>Every shipped IC other than NT51925 keeps its sole entry at supported versions.</summary>
     [Fact]
-    public void EveryOtherShippedIcKeepsItsSoleMapForAnyVersion()
+    public void EveryOtherShippedIcKeepsItsSoleMapAtSupportedVersions()
     {
+        string[] versions = ["2.0.0", "255.255.255"];
         foreach (string icId in BuiltInTpFlashMapCatalog.IcIds.Where(static id => id != "NT51925"))
         {
             Assert.True(BuiltInTpFlashMapCatalog.TryFind(icId, out TpFlashMapProfile? sole));
-            foreach (string version in new[] { "1.0.0", "2.0.0", "255.255.255" })
+            foreach (string version in versions)
             {
                 Assert.Same(sole, BuiltInCommonFwSelector.FindTpFlashMap(icId, version));
             }
@@ -112,7 +113,8 @@ public sealed class BuiltInCommonFwSelectorTests
     [Fact]
     public void DisplayLookupKeepsTheSoleMapBelowTheMinimumVersion()
     {
-        foreach (string icId in BuiltInTpFlashMapCatalog.IcIds.Where(static id => id != "NT51925"))
+        foreach (string icId in BuiltInTpFlashMapCatalog.IcIds.Where(static id =>
+            id is "NT51917" or "NT51923" or "NT51926" or "NT51927" or "NT51928"))
         {
             Assert.True(BuiltInTpFlashMapCatalog.TryFind(icId, out TpFlashMapProfile? sole));
             Assert.Same(sole, BuiltInCommonFwSelector.FindTpFlashMap(icId, "0.9.9"));

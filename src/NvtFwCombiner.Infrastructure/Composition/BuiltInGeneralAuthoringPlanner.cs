@@ -205,7 +205,8 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
             out CompositionIssue? profileIssue);
         TpFlashMapProfile? tpFlashMap = profileResolved
             ? commonFwSelection!.TpFlashMap
-            : BuiltInCommonFwSelector.FindTpFlashMap(icId, baseFirmware?.CommonFwVersion);
+            // Geometry remains available to classify TP overlap; only the selector may admit postbuild use.
+            : BuiltInTpFlashMapCatalog.ShippedCatalog.FindForDisplay(icId, baseFirmware?.CommonFwVersion, out _);
         if (BuiltInCommonFwSelector.MustRefuseWithoutTpRegions(icId, profileResolved, tpFlashMap))
         {
             // No map means no TP regions, so a TP-touching mapping would pass unseen. Refuse before any retained

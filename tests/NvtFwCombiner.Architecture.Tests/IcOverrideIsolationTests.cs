@@ -33,16 +33,29 @@ public sealed partial class IcOverrideIsolationTests
         Assert.False(IsForbiddenConsumer("NvtFwCombiner.Profiles/IcReload/IcTreeReloader.cs", source));
     }
 
-    /// <summary>The captured built-in tree that feeds the reload seam has no production consumer.</summary>
+    /// <summary>Only the factory, IC source and typed port consume the captured tree outside its adapter.</summary>
     [Fact]
-    public void BuiltInTreeCaptureRemainsUnselectedByProduction()
+    public void BuiltInTreeCaptureHasOnlyDeclaredSourceConsumers()
     {
         string root = Path.Combine(Root.FullName, "src");
+        string[] consumers = [.. Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
+            .Where(static path => !path.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            .Where(static path => File.ReadAllText(path).Contains("BuiltInIcTree", StringComparison.Ordinal))
+            .Select(path => Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/'))
+            .Where(static path => !path.StartsWith("NvtFwCombiner.Infrastructure/IcFiles/", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal)];
 
-        Assert.DoesNotContain(Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories), path =>
-            !path.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal) &&
-            !Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/').StartsWith("NvtFwCombiner.Infrastructure/IcFiles/", StringComparison.Ordinal) &&
-            File.ReadAllText(path).Contains("BuiltInIcTree", StringComparison.Ordinal));
+        Assert.Equal(
+            ["NvtFwCombiner.Bootstrap/CompositionHostServices.FirmwareSource.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IBuiltInFirmwareSource.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Disclosure.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Dynamic.Banks.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Dynamic.Compilation.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Dynamic.Logical.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Dynamic.Routes.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Runtime.Compiler.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Static.Publication.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.cs"], consumers);
     }
 
     private static bool IsForbiddenConsumer(string path, string source)
