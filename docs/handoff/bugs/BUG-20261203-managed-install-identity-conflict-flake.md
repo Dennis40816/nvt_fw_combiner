@@ -23,8 +23,9 @@ Investigation (source at `66a9534e9`):
   the promotion rename (only for `Changed`), the custody capture of the promoted tree (every custody issue), the
   re-read of the admission record, and the final verification (any read error counts as damage) or the topology
   recheck.
-- The state did not last: the rollback removed the tree right after the failure (a failed rollback reports
-  `CleanupIncomplete`), and the retry passed.
+- The failed install could remove what it had written, by cleanup or rollback: a failure of either reports
+  `CleanupIncomplete` instead. The in-job retry is a new run in a new workspace and passed. Neither fact names the
+  failing step.
 - Ruled out: another test of the same process running at the same time. The class is in the serial
   `ReadyProbeProcessSerialGroup` collection, and no other Infrastructure result overlaps the failed test.
 - Most likely, not proven: the custody capture of the just-promoted tree. It opens each new file with `ShareRead`
@@ -34,8 +35,9 @@ Investigation (source at `66a9534e9`):
   repeated installs into a new root for 6 minutes, and 8 passes of the application process test class with this test
   class (172 tests per pass). Nothing failed.
 - The install result keeps neither the failing step nor the custody issue, so the CI evidence cannot name the path.
-Related: `BUG-20261001-stable-launcher-handoff-start-flake` is also a custody failure on a freshly written file in the
-same serial group, and its result also drops the custody issue. This record does not claim the same cause.
+Related: `BUG-20261001-stable-launcher-handoff-start-flake` has a similar most likely cause, also not proven: custody
+of a freshly copied file, in the same serial group, with a result that drops the custody issue. This record does not
+claim the same cause.
 Next step: keep the failing step and the custody issue in the install result, and print them in this test's
 assertion. Decide about a bounded retry only after an occurrence names the step. Do not retry or relax the test
 before that.
