@@ -98,12 +98,10 @@ internal static partial class IcRuleCompiler
             {
                 // An absent envelope source uses the resolved map, as in product
                 // lowering; other inputs must prove coverage from their declaration.
-                long length = selection.Layout.SourceEnvelope is { Binding.AllowsAbsentSource: true } envelope &&
+                AddressSpace space = selection.Layout.SourceEnvelope is { Binding.AllowsAbsentSource: true } envelope &&
                     envelope.Binding.SourceSlotId == input.Id
-                    ? ResolveExtent(selection.Layout.Size)
-                    : input.Sizes.IsEmpty ? input.MinimumLength ?? 0 : input.Sizes.Min();
-                AddressSpace space = IcRuleInputGeometry.CreateRuleInputAddressSpace(input, input.Id,
-                    length, mark);
+                    ? IcRuleInputGeometry.CreateRuleInputAddressSpace(input, input.Id, ResolveExtent(selection.Layout.Size), mark)
+                    : IcRuleInputGeometry.CreateDeclaredRuleInputAddressSpace(input, mark);
                 return space.Contains(range);
             }
             catch (IcBindingException)
