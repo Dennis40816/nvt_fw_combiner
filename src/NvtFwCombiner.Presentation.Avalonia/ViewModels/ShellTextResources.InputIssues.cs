@@ -89,7 +89,7 @@ internal sealed partial class ShellTextResources
                 "DP_UNIFORM_CONTENT_WARNING" => UniformInputHelp("DP"),
                 "TP_UNIFORM_CONTENT_WARNING" => UniformInputHelp("TP"),
                 "LDC_UNIFORM_CONTENT_WARNING" => UniformInputHelp("LDC"),
-                _ => null,
+                _ => ExclusiveMergeWarningText.Find(Language, code),
             },
             "error" => code switch
             {

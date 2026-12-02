@@ -6,7 +6,7 @@ public sealed class CompositionIssue(
     string message,
     string? operationId = null,
     string severity = CompositionIssueSeverity.Error,
-    ExclusiveMergeOverlapFailure? exclusiveMergeOverlap = null)
+    ExclusiveMergeOverlapDiagnostic? exclusiveMergeOverlap = null)
 {
     /// <summary>Stable machine-readable issue code.</summary>
     public string Code { get; } = RequiredValue.NotBlank(code);
@@ -21,7 +21,10 @@ public sealed class CompositionIssue(
     public string? OperationId { get; } = string.IsNullOrWhiteSpace(operationId) ? null : operationId;
 
     /// <summary>Canonical exclusive merge conflict facts, without parsing diagnostic text.</summary>
-    public ExclusiveMergeOverlapFailure? ExclusiveMergeOverlap { get; } = exclusiveMergeOverlap;
+    public ExclusiveMergeOverlapDiagnostic? ExclusiveMergeOverlap { get; } = exclusiveMergeOverlap;
+
+    /// <summary>Stable arguments for an overlap message code, absent for other issue kinds.</summary>
+    public IReadOnlyDictionary<string, string>? MessageArguments => ExclusiveMergeOverlap?.MessageArguments;
 
     private static string RequireSeverity(string severity)
     {
