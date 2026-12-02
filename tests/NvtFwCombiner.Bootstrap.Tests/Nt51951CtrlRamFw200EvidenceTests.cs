@@ -106,7 +106,7 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
     /// <summary>Requested single routing accepts display-only metadata variations.</summary>
     [Theory]
     [InlineData("single", 2, 0, 0, 1, 0xFFFF)]
-    [InlineData("single", 1, 3, 0, 1, 0x5901)]
+    [InlineData("single", 2, 3, 0, 1, 0x5901)]
     public async Task ProductionRouteAcceptsNonAuthoritativeMetadataVariationsAsync(
         string number,
         byte major,
@@ -121,9 +121,7 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
         byte[] reference = [.. evidence.Expected.Bytes];
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(reference, out FirmwareConfigMetadata metadata));
         int start = checked((int)metadata.StructureStart);
-        reference[start + FirmwareConfigLayout.CommonFwMajorVersionOffset] = major;
-        reference[start + FirmwareConfigLayout.CommonFwMinorVersionOffset] = minor;
-        reference[start + FirmwareConfigLayout.CommonFwAdditionalVersionOffset] = additional;
+        FirmwareInspectionTestSupport.SetCommonFwVersion(reference, start, major, minor, additional);
         reference[start + FirmwareConfigLayout.ChipNumberOffset] = chipCount;
         BinaryPrimitives.WriteUInt16LittleEndian(reference.AsSpan(start + FirmwareConfigLayout.ProjectIdOffset), projectId);
         File.WriteAllBytes(referencePath, reference);

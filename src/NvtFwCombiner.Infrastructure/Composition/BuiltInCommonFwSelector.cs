@@ -17,7 +17,7 @@ internal sealed record BuiltInCommonFwSelection(
 /// Every flow that needs either one asks here, so the interval rule, the diagnostics and the pending-map refusal
 /// cannot differ between flows.
 /// </summary>
-internal static class BuiltInCommonFwSelector
+internal static partial class BuiltInCommonFwSelector
 {
     /// <summary>Selects both entries or returns the issue that explains why no entry applies.</summary>
     internal static bool TrySelect(
@@ -29,6 +29,11 @@ internal static class BuiltInCommonFwSelector
     {
         selection = null;
         string normalizedIcId = IcIdentifier.Normalize(icId);
+        if (TryGetMinimumVersionIssue(normalizedIcId, hasCommonFwVersion ? commonFwVersion : null, out issue))
+        {
+            return false;
+        }
+
         if (!hasCommonFwVersion && BuiltInTpFlashMapCatalog.TryGetNotProvidedIssue(normalizedIcId, out string? notProvided))
         {
             // No slot of this IC is a map, so no version could select one. Say that before asking for a version.
@@ -86,7 +91,7 @@ internal static class BuiltInCommonFwSelector
 
     /// <summary>
     /// Finds the TP flash map for a display that must stay available while an input is incomplete. A refusal
-    /// shows no map instead of an unverified one, except that an IC with exactly one map keeps it.
+    /// shows no map instead of an unverified one when the readable version is below its IC's minimum.
     /// </summary>
     internal static TpFlashMapProfile? FindTpFlashMap(string icId, string? commonFwVersion)
     {
@@ -99,6 +104,12 @@ internal static class BuiltInCommonFwSelector
         out string? issue,
         BuiltInTpFlashMapCatalog.Catalog? catalog = null)
     {
+        if (TryGetMinimumVersionIssue(IcIdentifier.Normalize(icId), commonFwVersion, out CompositionIssue? minimumIssue))
+        {
+            issue = minimumIssue!.Message;
+            return null;
+        }
+
         return (catalog ?? BuiltInTpFlashMapCatalog.ShippedCatalog).FindForDisplay(
             IcIdentifier.Normalize(icId), commonFwVersion, out issue);
     }
