@@ -67,7 +67,7 @@ public sealed partial class IcPhysicalMapCompilationContext : V2CompilationConte
         CapturedArtifacts = SnapshotCapturedArtifacts(capturedArtifacts ?? []);
         MetadataMap = metadataMap;
         ResolvedMetadataStructures = SnapshotResolvedMetadata(mapId, geometry, identity.MemberId, modeId,
-            topologySelection, metadataMap, metadataArtifactIdentity, resolvedMetadataStructures ?? []);
+            topologySelection, metadataMap, metadataArtifactIdentity, resolvedMetadataStructures ?? [], sourceEnvelope, CapturedArtifacts);
         TopologyRequirement = topologyRequirement;
         NvtEndFlagResolution = nvtEndFlagResolution ?? FirmwareNvtEndFlagResolution.Unresolved;
         AllowsConditionalProcessor = allowsConditionalProcessor;
@@ -86,7 +86,8 @@ public sealed partial class IcPhysicalMapCompilationContext : V2CompilationConte
     /// <summary>Declared bank ranges, ordered by identifier.</summary>
     public IReadOnlyList<IcPhysicalBankContext> Banks { get; }
     /// <inheritdoc/>
-    public IReadOnlyList<IcPhysicalBankContext> BankInstances => Banks;
+    // Assembly validation retains Banks; the common physical projection follows V2.
+    public IReadOnlyList<IcPhysicalBankContext> BankInstances => [];
     /// <inheritdoc/>
     public bool AllowsConditionalProcessor { get; }
     /// <inheritdoc/>

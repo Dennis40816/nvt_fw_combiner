@@ -38,14 +38,13 @@ public sealed partial class IcMetadataConsumerInspectionTests(IcMetadataComparis
 
     /// <summary>Counts measured executable and pinned rows rather than reusing the old estimated report.</summary>
     [Fact]
-    public void InventoryHasExactly138Complete9PartialAnd14BlockedConsumerRows()
+    public void InventoryHasExactly147CompleteAnd14BlockedConsumerRows()
     {
         (string File, string Layout, string Family, string Map, int Pins)[] rows = IcMetadataComparisonInventory.Rows();
 
         Assert.Equal(161, rows.Length);
         Assert.Equal(158, rows.Select(static row => (row.File, row.Layout)).Distinct().Count());
-        Assert.Equal(138, rows.Count(static row => row.Pins is not (7 or 10 or 13 or 14 or 16)));
-        Assert.Equal(9, rows.Count(static row => row.Pins is 7 or 10));
+        Assert.Equal(147, rows.Count(static row => row.Pins is not (13 or 14 or 16)));
         Assert.Equal(14, rows.Count(static row => row.Pins is 13 or 14 or 16));
         Assert.Equal(23, rows.Count(static row => row.Pins is 7 or 10 or 13 or 14 or 16));
     }
@@ -75,8 +74,6 @@ public sealed partial class IcMetadataConsumerInspectionTests(IcMetadataComparis
         EqualSnapshots(expected, actual);
         Assert.Equal(product.GetStructuresForMap(map.MapId).Count, actual.Results.Count);
         Assert.All(actual.Results, static result => Assert.Equal(MetadataInspectionState.WaitingForArtifact, result.State));
-        output.WriteLine(pins is 7 or 10
-            ? $"PARTIAL: {map.MapId}: product-declared TP structures compare; version-info lacks at.within and a product DP metadata owner."
-            : $"COMPARED: {map.MapId}: missing-artifact consumer result; unknown integrity still blocks publication.");
+        output.WriteLine($"COMPARED: {map.MapId}: missing-artifact consumer result; unknown integrity still blocks publication.");
     }
 }
