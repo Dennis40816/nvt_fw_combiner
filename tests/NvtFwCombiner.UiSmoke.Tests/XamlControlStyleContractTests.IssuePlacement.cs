@@ -109,7 +109,7 @@ public sealed partial class XamlControlStyleContractTests
     [Fact]
     public void AllIssueCardConsumersUseTheSamePlacementContract()
     {
-        foreach (string file in new[] { "MainWindow.axaml", "Views/MergeWorkspace.axaml", "Views/FirmwareSlotCard.axaml" })
+        foreach (string file in new[] { "Views/BuildActions.axaml", "Views/FirmwareSlotCard.axaml" })
         {
             var document = System.Xml.Linq.XDocument.Parse(ReadPresentationFile(file));
             System.Xml.Linq.XElement[] cards = [.. document.Descendants().Where(e => e.Name.LocalName == "IssueDetailsCard")];

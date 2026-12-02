@@ -85,7 +85,7 @@ public sealed class CtrlRamSelectorLayoutTests
                 group.IsExpanded = true;
             }
             Render();
-            Grid pageHeader = Assert.Single(window.GetVisualDescendants().OfType<Grid>(), grid => grid.Name == "ReplacePageHeader");
+            Control pageHeader = Assert.Single(window.GetVisualDescendants().OfType<Control>(), control => control.Name == "ReplacePageHeader");
             TextBlock pageTitle = Assert.Single(pageHeader.GetVisualDescendants().OfType<TextBlock>(), text => text.Classes.Contains("pageTitle"));
             TextBlock pageSubtitle = Assert.Single(pageHeader.GetVisualDescendants().OfType<TextBlock>(), text => text.Classes.Contains("pageSubtitle"));
             ComboBox mode = Assert.Single(pageHeader.GetVisualDescendants().OfType<ComboBox>());
@@ -313,9 +313,17 @@ public sealed class CtrlRamSelectorLayoutTests
         Assert.NotEmpty(cards);
         Border inputPanel = cards[0].GetVisualAncestors().OfType<Border>().First(border => border.Classes.Contains("roomyPanel"));
         OutputLayoutPanel outputPanel = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(), static panel => panel.IsEffectivelyVisible);
-        // The Merge main area stacks the output panel below the inputs at the same width.
-        _ = Assert.IsType<StackPanel>(outputPanel.Parent);
-        AssertOutputBelowInputs(window, inputPanel, outputPanel);
+        // The Merge main area puts the output panel in a right column, and stacks it below the inputs when narrow.
+        _ = Assert.IsType<ContentControl>(outputPanel.Parent);
+        if (window.ClientSize.Width < MergeWorkspace.NarrowBelowWidth)
+        {
+            AssertOutputBelowInputs(window, inputPanel, outputPanel);
+        }
+        else
+        {
+            Assert.True(BoundsInWindow(outputPanel, window).Left >= BoundsInWindow(inputPanel, window).Right);
+            Assert.InRange(Math.Abs(BoundsInWindow(outputPanel, window).Top - BoundsInWindow(inputPanel, window).Top), 0, 0.5);
+        }
         TextBlock title = inputPanel.GetVisualDescendants().OfType<TextBlock>().First(block => block.Classes.Contains("sectionTitle") && block.IsEffectivelyVisible);
         Rect titleBounds = BoundsInWindow(title, window);
         foreach (FirmwareSlotCard card in cards)

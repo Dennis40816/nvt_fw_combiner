@@ -251,9 +251,11 @@ public sealed partial class XamlControlStyleContractTests
 
         foreach ((string path, int fields, int groups, int columns) in new[]
                  {
-                     ("MainWindow.axaml", 2, 0, 1),
-                     ("Views/MergeWorkspace.axaml", 1, 0, 1),
-                     ("Resources/MainWindowWorkflowTemplates.axaml", 8, 5, 0),
+                     ("MainWindow.axaml", 1, 0, 1),
+                     ("Views/MergeWorkspace.axaml", 0, 0, 1),
+                     ("Views/WorkflowPageHeader.axaml", 1, 0, 0),
+                     ("Views/GeneralMergeSources.axaml", 1, 0, 0),
+                     ("Resources/MainWindowWorkflowTemplates.axaml", 7, 5, 0),
                      ("Resources/MainWindowSharedTemplates.axaml", 0, 0, 0),
                  })
         {
@@ -280,7 +282,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.All(workspaceCallers, element =>
             {
                 Assert.Equal("Grid", element.Name.LocalName);
-                Assert.Equal(path == "Views/MergeWorkspace.axaml" ? "*,360" : "1.15*,430",
+                Assert.Equal("1.15*,430",
                     (string?)element.Attribute("ColumnDefinitions"));
             });
         }
@@ -372,27 +374,14 @@ public sealed partial class XamlControlStyleContractTests
             (string?)element.Attribute("IsVisible") == "{Binding IsAbCodeMergeModeSelected}");
 
         Assert.DoesNotContain(standard.Descendants(), IsMergeReadinessProjection);
-        Assert.Contains(general.Descendants(), IsMergeReadinessProjection);
+        XElement readiness = Assert.Single(general.Descendants(), IsMergeReadinessProjection);
+        Assert.Equal("{Binding !CanBuildMerge}", (string?)readiness.Parent!.Attribute("IsVisible"));
         Assert.Contains(ab.Descendants(), IsMergeReadinessProjection);
         Assert.Contains(
-            "DragDrop.AllowDrop=\"{Binding CanSelectFile}\"",
+            "DragDrop.AllowDrop=\"{Binding Display.CanSelectFile, ElementName=Root}\"",
             ReadPresentationFile("Views/FirmwareSlotCard.axaml"),
             StringComparison.Ordinal);
-        var shell = XDocument.Parse(ReadPresentationFile("Views/MergeWorkspace.axaml"));
-        XElement mergeBlocker = Assert.Single(shell.Descendants(), element =>
-            element.Name.LocalName == "Border" &&
-            (string?)element.Attribute("IsVisible") == "{Binding HasMergeBuildBlocker}");
-        Assert.Equal(
-            "{Binding MergeBuildBlockerText}",
-            mergeBlocker.Attributes().Single(attribute =>
-                attribute.Name.LocalName == "AutomationProperties.HelpText").Value);
-        Assert.Equal("{Binding MergeBuildBlockerCard}",
-            Assert.Single(mergeBlocker.Descendants(), element => element.Name.LocalName == "IssueDetailsCard")
-                .Attribute("DataContext")?.Value);
-        Assert.Equal(
-            "True",
-            mergeBlocker.Attributes().Single(attribute =>
-                attribute.Name.LocalName == "FocusToolTipBehavior.IsEnabled").Value);
+        AssertHostsSharedBlocker("MainWindow.axaml", "Merge");
     }
 
     /// <summary>Replace output avoids a repeated status row while Build owns an accessible blocker.</summary>
@@ -410,24 +399,28 @@ public sealed partial class XamlControlStyleContractTests
         Assert.DoesNotContain(replaceOutput.Descendants(), IsReplaceReadinessProjection);
         Assert.Contains(replaceMode.Descendants(), IsReplaceReadinessProjection);
 
-        var shell = XDocument.Parse(ReadPresentationFile("MainWindow.axaml"));
-        XElement replaceBlocker = Assert.Single(shell.Descendants(), element =>
-            element.Name.LocalName == "Border" &&
-            (string?)element.Attribute("IsVisible") == "{Binding HasReplaceBuildBlocker}");
-        Assert.Equal(
-            "{Binding ReplaceBuildBlockerText}",
-            replaceBlocker.Attributes().Single(attribute =>
-                attribute.Name.LocalName == "AutomationProperties.HelpText").Value);
-        Assert.Equal(
-            "{Binding ReplaceBuildBlockerText}",
-            replaceBlocker.Attributes().Single(attribute =>
-                attribute.Name.LocalName == "AutomationProperties.Name").Value);
-        Assert.Equal("{Binding ReplaceBuildBlockerCard}",
-            Assert.Single(replaceBlocker.Descendants(), element => element.Name.LocalName == "IssueDetailsCard")
-                .Attribute("DataContext")?.Value);
+        AssertHostsSharedBlocker("MainWindow.axaml", "Replace");
+    }
+
+    private static void AssertHostsSharedBlocker(string hostFile, string page)
+    {
+        XElement host = Assert.Single(XDocument.Parse(ReadPresentationFile(hostFile)).Descendants(),
+            element => element.Name.LocalName == "BuildActions" &&
+                (string?)element.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == page + "BuildActions");
+        Assert.Equal($"{{Binding Has{page}BuildBlocker}}", (string?)host.Attribute("HasBlocker"));
+        Assert.Equal($"{{Binding {page}BuildBlockerText}}", (string?)host.Attribute("BlockerText"));
+        Assert.Equal($"{{Binding {page}BuildBlockerCard}}", (string?)host.Attribute("BlockerCard"));
+
+        XElement blocker = Assert.Single(XDocument.Parse(ReadPresentationFile("Views/BuildActions.axaml")).Descendants(),
+            element => element.Name.LocalName == "Border" &&
+                (string?)element.Attribute("IsVisible") == "{Binding HasBlocker, ElementName=Root}");
+        Assert.All(["AutomationProperties.HelpText", "AutomationProperties.Name"], name => Assert.Equal(
+            "{Binding BlockerText, ElementName=Root}",
+            blocker.Attributes().Single(attribute => attribute.Name.LocalName == name).Value));
+        _ = Assert.Single(blocker.Descendants(), element => element.Name.LocalName == "IssueDetailsCard");
         Assert.Equal(
             "True",
-            replaceBlocker.Attributes().Single(attribute =>
+            blocker.Attributes().Single(attribute =>
                 attribute.Name.LocalName == "FocusToolTipBehavior.IsEnabled").Value);
     }
 

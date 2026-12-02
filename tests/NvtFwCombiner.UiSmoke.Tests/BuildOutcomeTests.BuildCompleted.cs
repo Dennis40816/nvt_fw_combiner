@@ -117,8 +117,7 @@ public sealed partial class BuildOutcomeTests
             control.IsEffectivelyVisible && control.Name?.EndsWith("ModalHost", StringComparison.Ordinal) == true);
         BuildCompletedNotice notice = Assert.Single(host.Window.GetVisualDescendants().OfType<BuildCompletedNotice>(),
             control => control.IsEffectivelyVisible);
-        Button build = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(), control =>
-            control.Name == (replace ? "ReplaceBuildButton" : "MergeBuildButton"));
+        Button build = host.Window.BuildPart<Button>(replace ? "Replace" : "Merge", "BuildButton");
         Assert.True(build.IsEffectivelyVisible);
         Rect noticeBounds = new(notice.TranslatePoint(default, host.Window)!.Value, notice.Bounds.Size);
         Rect buildBounds = new(build.TranslatePoint(default, host.Window)!.Value, build.Bounds.Size);
@@ -129,6 +128,16 @@ public sealed partial class BuildOutcomeTests
         Assert.True(noticeBounds.Bottom <= buildBounds.Top);
         Assert.True(buildBounds.Bottom <= host.Window.ClientSize.Height);
         Assert.True(noticeBounds.Left < buildBounds.Right && buildBounds.Left < noticeBounds.Right);
+        // Open folder ends where the close button ends and has the standard action size.
+        Button[] actions = [.. notice.GetVisualDescendants().OfType<Button>()];
+        Button close = Assert.Single(actions, static control => control.Classes.Contains("closeButton"));
+        Button folder = Assert.Single(actions, static control => control.Classes.Contains("secondary"));
+        Assert.Equal(close.TranslatePoint(new Point(close.Bounds.Width, 0), host.Window)!.Value.X,
+            folder.TranslatePoint(new Point(folder.Bounds.Width, 0), host.Window)!.Value.X, tolerance: 0.5);
+        Assert.Equal(36, folder.Bounds.Height);
+        Assert.True(folder.Bounds.Width >= 88);
+        Assert.Same(host.Window.BuildPart<Button>(replace ? "Replace" : "Merge", "LatestOutputButton").Command,
+            folder.Command);
 
         shell.BuildResult.CloseCommand.Execute(null);
 

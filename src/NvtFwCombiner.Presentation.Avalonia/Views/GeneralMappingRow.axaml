@@ -6,27 +6,6 @@
     x:Name="Root"
     x:DataType="vm:GeneralMappingRowViewModel">
   <UserControl.DataTemplates>
-    <DataTemplate DataType="{x:Type vm:GeneralMergeMappingViewModel}" x:DataType="vm:GeneralMergeMappingViewModel">
-      <Grid ColumnDefinitions="118,118,108" ColumnSpacing="{DynamicResource NfcSpace8}">
-        <TextBox
-            AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.SourceStartLabel}"
-            Classes="technicalCenteredInput addressInput"
-            Text="{Binding SourceStartAddress, Mode=TwoWay}"
-            PlaceholderText="{ReflectionBinding $parent[Window].DataContext.Text.SourceStartLabel}" />
-        <TextBox
-            AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.TargetStartLabel}"
-            Classes="technicalCenteredInput addressInput"
-            Grid.Column="1"
-            Text="{Binding TargetStartAddress, Mode=TwoWay}"
-            PlaceholderText="{ReflectionBinding $parent[Window].DataContext.Text.TargetStartLabel}" />
-        <TextBox
-            AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.LengthLabel}"
-            Classes="technicalCenteredInput addressInput"
-            Grid.Column="2"
-            Text="{Binding Length, Mode=TwoWay}"
-            PlaceholderText="{ReflectionBinding $parent[Window].DataContext.Text.LengthLabel}" />
-      </Grid>
-    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:GeneralReplaceMappingViewModel}" x:DataType="vm:GeneralReplaceMappingViewModel">
       <Grid ColumnDefinitions="112,128,128" ColumnSpacing="{DynamicResource NfcSpace8}">
         <ComboBox

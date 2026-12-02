@@ -4,7 +4,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
-using Avalonia.VisualTree;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -302,8 +301,7 @@ public sealed class BuildEntryInspectionTests(ShellViewModelTestHostFixture fixt
                 window.ApplyTemplate();
                 window.Measure(new Size(1280, 800));
                 window.Arrange(new Rect(0, 0, 1280, 800));
-                Button build = Assert.Single(window.GetVisualDescendants().OfType<Button>(),
-                    control => control.Name == buttonName);
+                Button build = window.BuildPart<Button>(buttonName == "MergeBuildButton" ? "Merge" : "Replace", "BuildButton");
                 build.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 if (predicate())
                 {

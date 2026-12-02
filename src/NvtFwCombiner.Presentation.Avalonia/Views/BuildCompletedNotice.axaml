@@ -54,7 +54,7 @@
       <TextBlock Classes="warningText" AutomationProperties.LiveSetting="Polite"
           IsVisible="{Binding BuildResult.HasOpenFolderError}"
           Text="{Binding BuildResult.OpenFolderError}" TextWrapping="Wrap" />
-      <Button Classes="semanticAction secondary" HorizontalAlignment="Left"
+      <Button Classes="semanticAction secondary" HorizontalAlignment="Right" MinWidth="88" MinHeight="36"
           AutomationProperties.Name="{Binding Text.BuildCompletedOpenFolderLabel}"
           Click="DismissingButton_OnClick"
           Command="{Binding BuildResult.RevealOutputCommand}"

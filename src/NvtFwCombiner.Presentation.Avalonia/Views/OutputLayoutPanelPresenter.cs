@@ -246,7 +246,11 @@ internal sealed partial class OutputLayoutPanelPresenter
         Grid.SetColumn(swatch, 1);
         header.Children.Add(swatch);
         StackPanel labels = OutputLayoutVisuals.Stack("NfcSpace2");
-        labels.Children.Add(OutputLayoutVisuals.Text(row.Members.Count == 1 ? segment.DisplayTitle : Text.SmallBlocks(row.Members.Count), "bodyEmphasisText"));
+        string title = row.Members.Count == 1 ? (_owner.Model!.MappingTitle(segment) ?? segment.DisplayTitle)
+            : (_owner.Model!.MarksMappings && row.Group == OutputLayoutGroupKind.Write)
+                ? string.Join(" / ", row.Members.Select(member => _owner.Model!.MappingTitle(member) ?? member.DisplayTitle)
+                    .Distinct(StringComparer.Ordinal)) : Text.SmallBlocks(row.Members.Count);
+        labels.Children.Add(OutputLayoutVisuals.Text(title, "bodyEmphasisText"));
         labels.Children.Add(OutputLayoutVisuals.Text(Address(_owner.Model!, row), "technicalValue"));
         Grid.SetColumn(labels, 2);
         header.Children.Add(labels);

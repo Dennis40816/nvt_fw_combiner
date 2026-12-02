@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -10,6 +11,8 @@ namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
 public sealed partial class MergeWorkspace
 {
+    private Border? _buildTarget;
+
     private MergePresentationViewModel? Merge => DataContext as MergePresentationViewModel;
 
     private void SyncIssueTooltips()
@@ -23,7 +26,16 @@ public sealed partial class MergeWorkspace
                 merge.Issues.Projection.SlotKey(slot.InspectedSlotId ?? slot.SlotId) is not null;
             ConfigureIssueTooltip(state, linked);
         }
-        Border target = this.FindControl<Border>("MergeBuildBlockerTarget")!;
+        Border? target = TopLevel.GetTopLevel(this)?.FindControl<BuildActions>("MergeBuildActions")?.Blocker;
+        if (target is null) { return; }
+        if (!ReferenceEquals(_buildTarget, target))
+        {
+            ReleaseBuildTarget();
+            _buildTarget = target;
+            target.PointerPressed += IssuePointerPressed;
+            target.KeyDown += IssueKeyDown;
+            target.GotFocus += BuildTargetGotFocus;
+        }
         bool buildLinked = merge.Issues.Projection.BlockerKey(merge.PrimaryBuildBlocker) is not null;
         ConfigureIssueTooltip(target, buildLinked);
     }
@@ -72,15 +84,30 @@ public sealed partial class MergeWorkspace
         }
     }
 
-    private static bool IsBuildTarget(object? source)
+    private bool IsBuildTarget(object? source)
     {
-        return source is Control control && (control.Name == "MergeBuildBlockerTarget" ||
-            control.GetVisualAncestors().OfType<Control>().Any(static ancestor => ancestor.Name == "MergeBuildBlockerTarget"));
+        return source is Control control && (ReferenceEquals(control, _buildTarget) ||
+            control.GetVisualAncestors().Any(ancestor => ReferenceEquals(ancestor, _buildTarget)));
+    }
+
+    private void BuildTargetGotFocus(object? sender, FocusChangedEventArgs e)
+    {
+        SyncIssueTooltips();
+    }
+
+    private void ReleaseBuildTarget()
+    {
+        if (_buildTarget is not { } target) { return; }
+        target.PointerPressed -= IssuePointerPressed;
+        target.KeyDown -= IssueKeyDown;
+        target.GotFocus -= BuildTargetGotFocus;
+        target.PointerEntered -= IssueTargetEntered;
+        _buildTarget = null;
     }
 
     private bool SelectBuildIssue(NavigationMethod method)
     {
-        if (Merge is not { } merge || !merge.Issues.Projection.SelectBlocker(merge.PrimaryBuildBlocker)) { return false; }
+        if (!IsEffectivelyVisible || Merge is not { } merge || !merge.Issues.Projection.SelectBlocker(merge.PrimaryBuildBlocker)) { return false; }
         RevealIssue(method);
         return true;
     }
@@ -88,7 +115,9 @@ public sealed partial class MergeWorkspace
     private void RevealIssue(NavigationMethod method)
     {
         OpenIssueListWhenNarrow();
+        SyncIssueLocation();
         IssueList list = this.FindControl<IssueList>("MergeIssues")!;
+        UpdateLayout();
         // Selection binding expands the same grouped row; focus makes its details reachable by keyboard.
         Button? row = list.GetVisualDescendants().OfType<Button>().FirstOrDefault(button =>
             (button.CommandParameter as string) == list.SelectedKey);
@@ -96,6 +125,14 @@ public sealed partial class MergeWorkspace
         {
             _ = row.Focus(method);
             row.BringIntoView();
+            UpdateLayout();
+            // The inner list scroll may consume the request; reveal that row in the page scroll as well.
+            if (!_isNarrow && row.TranslatePoint(default, list) is { } origin &&
+                TopLevel.GetTopLevel(this)?.FindControl<StackPanel>("CompositionBuildActionRail") is { } rail)
+            {
+                list.BringIntoView(new Rect(0, origin.Y, list.Bounds.Width,
+                    row.Bounds.Height + rail.Bounds.Height + 16));
+            }
         }
     }
 }

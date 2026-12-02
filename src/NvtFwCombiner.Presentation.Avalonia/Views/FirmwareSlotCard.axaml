@@ -6,20 +6,24 @@
              xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
              x:Name="Root" x:DataType="vm:FirmwareSlotViewModel">
   <Border Classes="fileDropZone firmwareSlot compactExperience"
-          Classes.hasFile="{Binding HasFile}" Classes.optional="{Binding IsOptional}"
+          Classes.hasFile="{Binding Display.HasFile, ElementName=Root}" Classes.optional="{Binding Display.IsOptional, ElementName=Root}"
+          Classes.sourceCard="{Binding Display.IsSource, ElementName=Root}" Classes.sourceEmpty="{Binding Display.IsEmptySource, ElementName=Root}"
           HorizontalAlignment="Stretch" Margin="0,0,0,12" Padding="0"
           CornerRadius="{DynamicResource NfcSurfaceCornerRadius}"
-          DragDrop.AllowDrop="{Binding CanSelectFile}" DragDrop.DragEnter="SlotDragOver_OnDragOver"
+          DragDrop.AllowDrop="{Binding Display.CanSelectFile, ElementName=Root}" DragDrop.DragEnter="SlotDragOver_OnDragOver"
           DragDrop.DragOver="SlotDragOver_OnDragOver" DragDrop.DragLeave="DropZone_OnDragLeave"
-          DragDrop.Drop="SlotDrop_OnDrop" Tag="{Binding SlotId}">
+          DragDrop.Drop="SlotDrop_OnDrop" Tag="{Binding Display.SelectionId, ElementName=Root}">
     <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
       <Border Grid.RowSpan="2" Grid.ColumnSpan="2" Classes="dropZoneOverlay" />
+      <Rectangle Grid.RowSpan="2" Grid.ColumnSpan="2" Margin="1" RadiusX="8" RadiusY="8"
+          IsHitTestVisible="False" IsVisible="{Binding Display.IsEmptySource, ElementName=Root}"
+          Stroke="{DynamicResource NfcBorderBrush}" StrokeThickness="1.5" StrokeDashArray="4,3" />
       <Grid x:Name="SlotLayout" Margin="16,16,16,16" MinHeight="72" ColumnDefinitions="*"
             RowDefinitions="Auto,Auto,Auto,Auto">
         <StackPanel x:Name="SlotIdentity" Grid.Column="0" VerticalAlignment="Center"
                     Spacing="{DynamicResource NfcSpace8}">
           <Grid x:Name="SlotHeaderContent" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource NfcSpace12}">
-            <Border VerticalAlignment="Center" Classes="slotTypeIcon"
+            <Border DataContext="{Binding Display.Slot, ElementName=Root}" VerticalAlignment="Center" Classes="slotTypeIcon" IsVisible="{Binding !Display.IsSource, ElementName=Root}"
                     Classes.base="{Binding SlotKind, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:FirmwareSlotKind.Base}}"
                     Classes.bin="{Binding SlotKind, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:FirmwareSlotKind.Unknown}}"
                     Classes.ctrlRam="{Binding SlotKind, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:FirmwareSlotKind.CtrlRam}}"
@@ -28,69 +32,73 @@
                     ToolTip.Tip="{Binding SlotIconTooltip}">
               <Path Data="{Binding SlotIconPathData}" />
             </Border>
+            <Border Classes="mappingIndex" IsVisible="{Binding Display.IsSource, ElementName=Root}">
+              <TextBlock Classes="mappingIndex" Text="{Binding Display.Index, ElementName=Root}" />
+            </Border>
             <WrapPanel Grid.Column="1" VerticalAlignment="Center" LineSpacing="10">
               <StackPanel Margin="0,0,10,0" VerticalAlignment="Center" Spacing="6">
                 <TextBlock x:Name="SlotTitle" Classes="firmwareSlotTitle"
-                           Text="{Binding Title}" TextWrapping="Wrap" />
+                           Text="{Binding Display.Title, ElementName=Root}" TextWrapping="Wrap" />
               </StackPanel>
               <WrapPanel VerticalAlignment="Center">
-                <Label x:Name="DetectedBaseType" Classes="compactBadge slotBadge"
-                       Content="{Binding DetectedBaseTypeLabel}" IsVisible="{Binding HasDetectedBaseType}" />
-                <Label Classes="compactBadge slotBadge firmwareSlotRequirement availableInput"
+                <Label DataContext="{Binding Display.Slot, ElementName=Root}" x:Name="DetectedBaseType" Classes="compactBadge slotBadge"
+                       Content="{Binding DetectedBaseTypeLabel}" IsVisible="{Binding Display.HasDetectedBaseType, ElementName=Root}" />
+                <Label DataContext="{Binding Display.Slot, ElementName=Root}" Classes="compactBadge slotBadge firmwareSlotRequirement availableInput"
                        Classes.optional="{Binding IsOptional}" Content="{Binding RequirementLabel}"
-                       IsVisible="{Binding IsRequirementLabelVisible}" />
+                       IsVisible="{Binding Display.IsRequirementLabelVisible, ElementName=Root}" />
                 <ToggleButton AutomationProperties.LiveSetting="Polite"
-                              AutomationProperties.Name="{Binding SemanticStateAutomationText}"
+                              AutomationProperties.Name="{Binding Display.SemanticStateAutomationText, ElementName=Root}"
                               behaviors:FocusToolTipBehavior.IsEnabled="True" Classes="slotStateAction"
-                              Classes.checking="{Binding IsSemanticStateChecking}" Classes.error="{Binding IsSemanticStateError}"
-                              Classes.notApplicable="{Binding IsSemanticStateNotApplicable}"
-                              Classes.inspected="{Binding IsSemanticStateInspected}"
-                              Classes.pendingInput="{Binding IsSemanticStatePendingInput}"
-                              Classes.verified="{Binding IsSemanticStateVerified}" Classes.warning="{Binding IsSemanticStateWarning}"
-                              Focusable="True" IsChecked="{Binding IsSemanticStateDetailExpanded}"
-                              IsVisible="{Binding HasSemanticState}" ToolTip.ShowDelay="250"
+                              Classes.checking="{Binding Display.IsSemanticStateChecking, ElementName=Root}" Classes.error="{Binding Display.IsSemanticStateError, ElementName=Root}"
+                              Classes.notApplicable="{Binding Display.IsSemanticStateNotApplicable, ElementName=Root}"
+                              Classes.inspected="{Binding Display.IsSemanticStateInspected, ElementName=Root}"
+                              Classes.pendingInput="{Binding Display.IsSemanticStatePendingInput, ElementName=Root}"
+                              Classes.verified="{Binding Display.IsSemanticStateVerified, ElementName=Root}" Classes.warning="{Binding Display.IsSemanticStateWarning, ElementName=Root}"
+                              Focusable="{Binding !Display.IsSource, ElementName=Root}"
+                              IsHitTestVisible="{Binding !Display.IsSource, ElementName=Root}" IsChecked="{Binding Display.Slot.IsSemanticStateDetailExpanded, ElementName=Root, Mode=TwoWay}"
+                              IsVisible="{Binding Display.HasSemanticState, ElementName=Root}" ToolTip.ShowDelay="250"
                               ToolTip.Placement="BottomEdgeAlignedLeft" ToolTip.VerticalOffset="0"
                               VerticalContentAlignment="Center">
                   <ToolTip.Tip>
                     <ToolTip IsHitTestVisible="False" Padding="0" MaxWidth="360" Background="Transparent" BorderThickness="0">
-                      <StackPanel IsVisible="{Binding !IsIssueListed}">
+                      <StackPanel DataContext="{Binding Display.Slot, ElementName=Root}" IsVisible="{Binding !IsIssueListed}">
                         <Border IsVisible="{Binding HasIssueCard}">
                           <views:IssueDetailsCard DataContext="{Binding IssueCard}" />
                         </Border>
                         <Border Padding="8" IsVisible="{Binding !HasIssueCard}" Background="{DynamicResource NfcSurfaceBrush}"
                                 BorderBrush="{DynamicResource NfcBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource NfcCompactCornerRadius}">
-                          <TextBlock Text="{Binding SemanticStateAutomationText}" MaxWidth="340" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Display.SemanticStateAutomationText, ElementName=Root}" MaxWidth="340" TextWrapping="Wrap" />
                         </Border>
                       </StackPanel>
                     </ToolTip>
                   </ToolTip.Tip>
                   <StackPanel Orientation="Horizontal" Spacing="6">
-                    <Path Width="16" Height="16" Classes="slotStateIcon"
-                          Data="{Binding SemanticStateIconPathData}" Stretch="Uniform" />
-                    <TextBlock VerticalAlignment="Center" Classes="firmwareSlotStatus" Text="{Binding SemanticStateLabel}" />
+                    <Path Width="16" Height="16" Classes="slotStateIcon" IsVisible="{Binding !Display.IsSource, ElementName=Root}"
+                          Data="{Binding Display.SemanticStateIconPathData, ElementName=Root}" Stretch="Uniform" />
+                    <TextBlock VerticalAlignment="Center" Classes="firmwareSlotStatus" Text="{Binding Display.SemanticStateLabel, ElementName=Root}" />
                   </StackPanel>
                 </ToggleButton>
               </WrapPanel>
             </WrapPanel>
           </Grid>
-          <Button x:Name="SlotFileName" AutomationProperties.HelpText="{Binding DisplayDetail}" AutomationProperties.Name="{Binding DisplayNameWithSelectionContext}"
+          <Button x:Name="SlotFileName" AutomationProperties.HelpText="{Binding Display.DisplayDetail, ElementName=Root}" AutomationProperties.Name="{Binding Display.DisplayNameWithSelectionContext, ElementName=Root}"
                   Classes="fileRevealAction" Command="{ReflectionBinding $parent[Window].DataContext.RevealFileCommand}"
-                  CommandParameter="{Binding FilePath}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                  IsVisible="{Binding HasFile}" ToolTip.BetweenShowDelay="-1" ToolTip.Placement="BottomEdgeAlignedLeft"
-                  ToolTip.ShowDelay="300" ToolTip.Tip="{Binding DisplayDetail}" ToolTip.VerticalOffset="8">
-            <TextBlock Text="{Binding DisplayNameWithSelectionContext}" TextWrapping="Wrap" />
+                  CommandParameter="{Binding Display.FilePath, ElementName=Root}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                  IsVisible="{Binding Display.HasFile, ElementName=Root}" ToolTip.BetweenShowDelay="-1" ToolTip.Placement="BottomEdgeAlignedLeft"
+                  ToolTip.ShowDelay="300" ToolTip.Tip="{Binding Display.DisplayDetail, ElementName=Root}" ToolTip.VerticalOffset="8">
+            <TextBlock Text="{Binding Display.DisplayNameWithSelectionContext, ElementName=Root}" TextWrapping="Wrap" />
           </Button>
-          <TextBlock x:Name="SlotSubtitle" Classes="mutedText" IsVisible="{Binding HasSubtitle}"
+          <TextBlock DataContext="{Binding Display.Slot, ElementName=Root}" x:Name="SlotSubtitle" Classes="mutedText" IsVisible="{Binding Display.HasSubtitle, ElementName=Root}"
                      Text="{Binding Subtitle}" TextWrapping="Wrap" />
-          <StackPanel>
+          <StackPanel DataContext="{Binding Display.Slot, ElementName=Root}">
             <StackPanel.IsVisible>
               <MultiBinding Converter="{x:Static converters:BoolConverters.Or}">
-                <Binding Path="IsGuidanceVisible" />
-                <Binding Path="HasInputGuidanceFacts" />
+                <Binding ElementName="Root" Path="Display.IsStandardGuidanceVisible" />
+                <Binding ElementName="Root" Path="Display.HasInputGuidanceFacts" />
               </MultiBinding>
             </StackPanel.IsVisible>
-            <TextBlock Classes="mutedText" IsVisible="{Binding !HasInputGuidanceFacts}" Text="{Binding Description}" TextWrapping="Wrap" />
-            <StackPanel IsVisible="{Binding HasInputGuidanceFacts}" Spacing="6">
+            <TextBlock Classes="mutedText" IsVisible="{Binding !Display.HasInputGuidanceFacts, ElementName=Root}" Text="{Binding Description}" TextWrapping="Wrap" />
+            <StackPanel IsVisible="{Binding Display.HasInputGuidanceFacts, ElementName=Root}" Spacing="6">
               <ItemsControl ItemsSource="{Binding InputGuidanceFacts}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
@@ -105,16 +113,16 @@
                          Text="{Binding InputGuidanceNote}" TextWrapping="Wrap" />
             </StackPanel>
           </StackPanel>
-          <TextBlock IsVisible="{Binding IsGuidanceVisible}" Classes="firmwareSlotGuidance"
-                     Text="{Binding DisplayName}" TextWrapping="Wrap" />
+          <TextBlock IsVisible="{Binding Display.IsGuidanceVisible, ElementName=Root}" Classes="firmwareSlotGuidance"
+                     Text="{Binding Display.EmptyName, ElementName=Root}" TextWrapping="Wrap" />
           <TextBlock AutomationProperties.LiveSetting="Polite" Classes="slotStateDetail"
-                     IsVisible="{Binding IsSemanticStateDetailVisible}"
-                     Text="{Binding SemanticStateText}" TextWrapping="Wrap" />
+                     IsVisible="{Binding Display.IsSemanticStateDetailVisible, ElementName=Root}"
+                     Text="{Binding Display.Slot.SemanticStateText, ElementName=Root}" TextWrapping="Wrap" />
         </StackPanel>
-        <StackPanel x:Name="SlotFactsRegion" Grid.Row="1" Grid.Column="0" Margin="0,12,0,0" VerticalAlignment="Center" IsVisible="{Binding HasFirmwareFacts}"
+        <StackPanel DataContext="{Binding Display.Slot, ElementName=Root}" x:Name="SlotFactsRegion" Grid.Row="1" Grid.Column="0" Margin="0,12,0,0" VerticalAlignment="Center" IsVisible="{Binding Display.HasFirmwareFacts, ElementName=Root}"
                     Spacing="{DynamicResource NfcSpace8}">
           <ItemsControl x:Name="PrimaryFirmwareFactsHost" HorizontalAlignment="Stretch"
-                        IsVisible="{Binding HasFirmwareFacts}" ItemsSource="{Binding PrimaryFirmwareFacts}">
+                        IsVisible="{Binding Display.HasFirmwareFacts, ElementName=Root}" ItemsSource="{Binding PrimaryFirmwareFacts}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <UniformGrid Columns="{Binding FactColumnCount, ElementName=Root}" />
@@ -126,25 +134,33 @@
           </ItemsControl>
         </StackPanel>
 
-        <StackPanel x:Name="SlotAdditionalFactsRegion" Grid.Row="3"
-                    Margin="0,8,0,0" IsVisible="{Binding HasAdditionalFirmwareFacts}">
+        <StackPanel DataContext="{Binding Display.Slot, ElementName=Root}" x:Name="SlotAdditionalFactsRegion" Grid.Row="3"
+                    Margin="0,8,0,0" IsVisible="{Binding Display.HasAdditionalFirmwareFacts, ElementName=Root}">
           <ToggleButton AutomationProperties.Name="{Binding AdditionalFirmwareFactsLabel}" Classes="quietDisclosure"
                         HorizontalAlignment="Left"
-                        IsChecked="{Binding IsAdditionalFirmwareFactsExpanded}" IsVisible="{Binding HasAdditionalFirmwareFacts}">
+                        IsChecked="{Binding IsAdditionalFirmwareFactsExpanded}" IsVisible="{Binding Display.HasAdditionalFirmwareFacts, ElementName=Root}">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <TextBlock Text="▸" IsVisible="{Binding !IsAdditionalFirmwareFactsExpanded}" />
-              <TextBlock Text="▾" IsVisible="{Binding IsAdditionalFirmwareFactsExpanded}" />
+              <TextBlock Text="▾" IsVisible="{Binding Display.IsAdditionalFirmwareFactsExpanded, ElementName=Root}" />
               <TextBlock Text="{Binding AdditionalFirmwareFactsLabel}" />
             </StackPanel>
           </ToggleButton>
         </StackPanel>
+        <ContentControl x:Name="SourceFields" Grid.Row="2" Content="{Binding Display.Source, ElementName=Root}"
+            IsVisible="{Binding Display.IsSource, ElementName=Root}" HorizontalContentAlignment="Stretch">
+          <ContentControl.ContentTemplate>
+            <DataTemplate x:DataType="vm:GeneralMergeMappingViewModel">
+              <views:GeneralMergeSourceFields Labels="{Binding $parent[views:FirmwareSlotCard].Labels}" />
+            </DataTemplate>
+          </ContentControl.ContentTemplate>
+        </ContentControl>
       </Grid>
       <Border x:Name="DetailsDivider" Grid.Row="1" Grid.ColumnSpan="2" Margin="16,0,16,0"
               Height="1" VerticalAlignment="Top" IsHitTestVisible="False"
               Background="{DynamicResource NfcBorderMutedBrush}"
-              IsVisible="{Binding IsAdditionalFirmwareFactsExpanded}" />
-      <ItemsControl x:Name="AdditionalFirmwareFactsHost" Grid.Row="1" Grid.Column="0" Margin="16,12,16,16"
-                    HorizontalAlignment="Stretch" IsVisible="{Binding IsAdditionalFirmwareFactsExpanded}"
+              IsVisible="{Binding Display.IsAdditionalFirmwareFactsExpanded, ElementName=Root}" />
+      <ItemsControl DataContext="{Binding Display.Slot, ElementName=Root}" x:Name="AdditionalFirmwareFactsHost" Grid.Row="1" Grid.Column="0" Margin="16,12,16,16"
+                    HorizontalAlignment="Stretch" IsVisible="{Binding Display.IsAdditionalFirmwareFactsExpanded, ElementName=Root}"
                     ItemsSource="{Binding AdditionalFirmwareFacts}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
@@ -155,37 +171,37 @@
           <StaticResource ResourceKey="FirmwareSlotInformationFactTemplate" />
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-      <StackPanel x:Name="SlotActions" Grid.Column="1" Classes="slotActions" Classes.hasFile="{Binding HasFile}" HorizontalAlignment="Right"
+      <StackPanel x:Name="SlotActions" Grid.Column="1" Classes="slotActions" Classes.hasFile="{Binding Display.HasFile, ElementName=Root}" HorizontalAlignment="Right"
                   Margin="8,16,16,16" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
         <Button x:Name="BrowseButton" Classes="semanticAction action browseAction"
                 Click="BrowseButton_OnClick" Content="{Binding BrowseLabel, ElementName=Root}"
-                IsEnabled="{Binding CanSelectFile}" Tag="{Binding SlotId}" VerticalAlignment="Center">
+                IsEnabled="{Binding Display.CanSelectFile, ElementName=Root}" Tag="{Binding Display.SelectionId, ElementName=Root}" VerticalAlignment="Center">
           <AutomationProperties.Name>
             <MultiBinding StringFormat="{x:Static views:FirmwareSlotCard.BrowseActionFormat}">
               <Binding ElementName="Root" Path="BrowseLabel" />
-              <Binding Path="Title" />
+              <Binding ElementName="Root" Path="Display.Title" />
             </MultiBinding>
           </AutomationProperties.Name>
           <ToolTip.Tip>
             <MultiBinding StringFormat="{x:Static views:FirmwareSlotCard.BrowseActionFormat}">
               <Binding ElementName="Root" Path="BrowseLabel" />
-              <Binding Path="Title" />
+              <Binding ElementName="Root" Path="Display.Title" />
             </MultiBinding>
           </ToolTip.Tip>
         </Button>
         <Button x:Name="ClearButton" Classes="semanticAction iconButton danger slotClearAction"
                 Command="{Binding ClearSelectionCommand, ElementName=Root}"
-                CommandParameter="{Binding SlotId}" IsEnabled="{Binding HasFile}" Tag="{Binding SlotId}">
+                CommandParameter="{Binding Display.SelectionId, ElementName=Root}" IsEnabled="{Binding Display.CanClear, ElementName=Root}" Click="ClearButton_OnClick" Tag="{Binding Display.SelectionId, ElementName=Root}">
           <AutomationProperties.Name>
             <MultiBinding StringFormat="{x:Static views:FirmwareSlotCard.ClearActionFormat}">
               <Binding ElementName="Root" Path="ClearSelectionLabel" />
-              <Binding Path="Title" />
+              <Binding ElementName="Root" Path="Display.Title" />
             </MultiBinding>
           </AutomationProperties.Name>
           <ToolTip.Tip>
             <MultiBinding StringFormat="{x:Static views:FirmwareSlotCard.ClearActionFormat}">
               <Binding ElementName="Root" Path="ClearSelectionLabel" />
-              <Binding Path="Title" />
+              <Binding ElementName="Root" Path="Display.Title" />
             </MultiBinding>
           </ToolTip.Tip>
           <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"

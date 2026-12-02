@@ -176,7 +176,8 @@ public sealed partial class PresentationBoundaryTests
         XDocument shellDocument = XDocument.Parse(shell);
         XDocument mergeWorkspace = XDocument.Parse(mergeWorkspaceMarkup);
         XElement mergeHost = Assert.Single(shellDocument.Descendants(), element =>
-            element.Name.LocalName == "MergeWorkspace");
+            element.Name.LocalName == "BuildActions" &&
+            (string?)element.Attribute("CanBuild") == "{Binding Merge.CanBuildMerge}");
         Assert.Equal("BuildMergeButton_OnClick", (string?)mergeHost.Attribute("BuildRequested"));
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         XElement[] outputPanels = [.. shellDocument.Descendants().Concat(mergeWorkspace.Descendants()).Where(
@@ -222,7 +223,8 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("GetSingleLocalFile", dropZoneDragState, StringComparison.Ordinal);
         Assert.DoesNotContain("FirstOrDefault", dropZoneDragState, StringComparison.Ordinal);
         Assert.Contains("DragActiveClass", dropZoneDragState, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(workflowTemplates, "<views:GeneralMappingRow"));
+        Assert.Equal(1, CountOccurrences(workflowTemplates, "<views:GeneralMappingRow"));
+        Assert.Contains("<views:GeneralMergeSources", workflowTemplates, StringComparison.Ordinal);
         Assert.DoesNotContain("<views:GeneralMappingRow", shell, StringComparison.Ordinal);
         Assert.DoesNotContain("BrowseGeneralMappingButton_OnClick", shell, StringComparison.Ordinal);
         Assert.DoesNotContain("GeneralMappingDrop_OnDrop", shell, StringComparison.Ordinal);
@@ -253,16 +255,16 @@ public sealed partial class PresentationBoundaryTests
         Assert.DoesNotContain("ItemsSource=\"{Binding MergeMemoryRows}\"", sharedTemplates, StringComparison.Ordinal);
         Assert.DoesNotContain("Command=\"{Binding PreviewMergeCommand}\"", shell, StringComparison.Ordinal);
         Assert.DoesNotContain("Command=\"{Binding PreviewReplaceCommand}\"", shell, StringComparison.Ordinal);
-        Assert.Contains("IsEnabled=\"{Binding Merge.CanBuildMerge}\"", mergeWorkspaceMarkup, StringComparison.Ordinal);
+        Assert.Contains("CanBuild=\"{Binding Merge.CanBuildMerge}\"", shell, StringComparison.Ordinal);
         Assert.DoesNotContain("MergeBuildActionTip", shellSurface, StringComparison.Ordinal);
         Assert.DoesNotContain("ReplaceBuildActionTip", shellSurface, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding Text.GeneralMergeMappingTitle}\"", workflowTemplates, StringComparison.Ordinal);
-        Assert.Contains("ItemsSource=\"{Binding GeneralMergeMappings}\"", workflowTemplates, StringComparison.Ordinal);
+        Assert.Contains("ItemsSource=\"{Binding GeneralMergeMappings}\"",
+            ReadText("src/NvtFwCombiner.Presentation.Avalonia/Views/GeneralMergeSources.axaml"), StringComparison.Ordinal);
         Assert.DoesNotContain("GeneralMergeMappingRow", workflowTemplates, StringComparison.Ordinal);
         Assert.DoesNotContain("GeneralReplaceMappingRow", workflowTemplates, StringComparison.Ordinal);
         Assert.DoesNotContain("GeneralMergeMappingDrop_OnDrop", shell, StringComparison.Ordinal);
         Assert.DoesNotContain("BrowseGeneralMergeMappingButton_OnClick", shell, StringComparison.Ordinal);
-        Assert.Contains("DataType=\"{x:Type vm:GeneralMergeMappingViewModel}\"", generalMappingRow, StringComparison.Ordinal);
         Assert.Contains("DataType=\"{x:Type vm:GeneralReplaceMappingViewModel}\"", generalMappingRow, StringComparison.Ordinal);
         Assert.DoesNotContain("Button.reportAction", buttonStyles, StringComparison.Ordinal);
         Assert.Contains("Border.workflowCard", visualStyles, StringComparison.Ordinal);

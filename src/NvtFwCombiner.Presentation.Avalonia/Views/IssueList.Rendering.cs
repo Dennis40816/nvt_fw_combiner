@@ -28,7 +28,14 @@ public sealed partial class IssueList
         BuildSummary(parts.Warnings, IssueListSeverity.Warning, Model?.WarningCount ?? 0);
         parts.Rows.Children.Clear();
         // The card, not the control: the host owns the control's visibility.
-        parts.Card.IsVisible = Model is { Issues.Count: > 0 };
+        parts.Card.IsVisible = Model is { Issues.Count: > 0 } || !string.IsNullOrEmpty(EmptyMessage);
+        if (Model is not { Issues.Count: > 0 } && !string.IsNullOrEmpty(EmptyMessage))
+        {
+            TextBlock message = new() { Text = EmptyMessage, TextWrapping = TextWrapping.Wrap, Margin = new(16) };
+            AutomationProperties.SetAutomationId(message, "IssueList.EmptyMessage");
+            AutomationProperties.SetLiveSetting(message, AutomationLiveSetting.Polite);
+            parts.Rows.Children.Add(message);
+        }
         if (Model is { } model)
         {
             // OrderBy is stable: host order within each severity is retained.

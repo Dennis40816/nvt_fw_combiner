@@ -213,6 +213,7 @@ public sealed partial class BuildOutcomeTests
     [AvaloniaTheory]
     [InlineData("close")]
     [InlineData("open-output")]
+    [InlineData("open-output-file")]
     [InlineData("close-with-pointer")]
     public async Task BuildNoticeAnnouncesOutputAndReturnsFocusToBuild(string action)
     {
@@ -228,16 +229,16 @@ public sealed partial class BuildOutcomeTests
         string? announced = AutomationProperties.GetName(notice);
         Assert.Contains(shell.Text.BuildCompletedTitle, announced, StringComparison.Ordinal);
         Assert.Contains("firmware.bin", announced, StringComparison.Ordinal);
-        Button build = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(),
-            control => control.Name == "MergeBuildButton");
+        Button build = host.Window.BuildPart<Button>("Merge", "BuildButton");
         build.IsEnabled = true;
-        Button dismiss = action != "open-output"
+        bool reveal = action is "open-output" or "open-output-file";
+        Button dismiss = !reveal
             ? Assert.Single(notice.GetVisualDescendants().OfType<Button>(),
                 button => ReferenceEquals(button.Command, shell.BuildResult.CloseCommand))
             : Assert.Single(notice.GetVisualDescendants().OfType<Button>(), button =>
                 ReferenceEquals(button.Command, shell.BuildResult.RevealOutputCommand) &&
-                !button.Classes.Contains("fileRevealAction"));
-        if (action == "open-output")
+                button.Classes.Contains("fileRevealAction") == (action == "open-output-file"));
+        if (reveal)
         {
             // The test host cannot open a folder; stand in for the successful reveal, which closes the notice.
             dismiss.Command = new RelayCommand(() => shell.BuildResult.CloseCommand.Execute(null));

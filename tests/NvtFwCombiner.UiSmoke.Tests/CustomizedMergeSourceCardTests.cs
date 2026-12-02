@@ -1,0 +1,224 @@
+using System.Globalization;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Shapes;
+using Avalonia.Data.Converters;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.VisualTree;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
+using NvtFwCombiner.TestSupport;
+
+namespace NvtFwCombiner.UiSmoke.Tests;
+
+/// <summary>Production source-card geometry, selection state, focus and explicit ready wording.</summary>
+public sealed class CustomizedMergeSourceCardTests
+{
+    /// <summary>Loaded and empty sources use the same card at narrow and wide widths in both languages.</summary>
+    [AvaloniaTheory]
+    [InlineData(960, false, false)]
+    [InlineData(960, true, true)]
+    [InlineData(940, false, true)]
+    [InlineData(940, true, false)]
+    [InlineData(1280, false, true)]
+    [InlineData(1280, true, false)]
+    public async Task SourceCardsKeepApprovedGeometryAndLocalizedStates(int width, bool dark, bool chinese)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("source-card-geometry");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(
+            workspace, width: width, height: 1100, dark: dark, chinese: chinese);
+        host.Window.WindowState = WindowState.Normal;
+        host.Window.Width = width;
+        await host.LoadGeneralAsync(workspace);
+        SourceCardTextResources text = new(host.Shell.Text.Language);
+        FirmwareSlotCard loaded = Assert.Single(Cards(host));
+        Assert.Equal(chinese ? "來源 1" : "Source 1", loaded.FindControl<TextBlock>("SlotTitle")!.Text);
+        Assert.Contains(loaded.GetVisualDescendants().OfType<TextBlock>(), item => item.Text == text.Loaded);
+        ToggleButton badge = Assert.Single(loaded.GetVisualDescendants().OfType<ToggleButton>(),
+            item => item.Classes.Contains("slotStateAction"));
+        Assert.True(badge.IsVisible);
+        Assert.Contains("verified", badge.Classes);
+        Assert.Contains(loaded.GetVisualDescendants().OfType<Button>(), button =>
+            button.Classes.Contains("fileRevealAction") && button.IsVisible);
+        AssertActions(loaded);
+        Assert.DoesNotContain(host.Window.GetVisualDescendants().OfType<GeneralMappingRow>(), row => row.IsEffectivelyVisible);
+        MergeWorkspace merge = Assert.Single(host.Window.GetVisualDescendants().OfType<MergeWorkspace>());
+        IssueList issues = merge.FindControl<IssueList>("MergeIssues")!;
+        Assert.True(host.Shell.Merge.CanBuildMerge);
+        Assert.Equal(text.NoSourceIssues, issues.EmptyMessage);
+        Assert.DoesNotContain(host.Window.GetVisualDescendants().OfType<TextBlock>(), item =>
+            item.IsEffectivelyVisible && item.Classes.Contains("readinessText"));
+
+        GeneralMergeSources sources = Assert.Single(host.Window.GetVisualDescendants().OfType<GeneralMergeSources>());
+        Button add = sources.FindControl<Button>("AddSourceButton")!;
+        Assert.Equal(text.AddSource, AutomationProperties.GetName(add));
+        _ = Assert.Single(add.GetVisualDescendants().OfType<Rectangle>(), shape => shape.StrokeDashArray?.Count > 0);
+        Assert.True(add.TranslatePoint(default, loaded)!.Value.Y >= loaded.Bounds.Height);
+        Press(host.Window, add);
+        await host.SettleAsync();
+        FirmwareSlotCard empty = Cards(host)[^1];
+        Assert.Equal(2, Cards(host).Length);
+        Assert.Equal(text.Source(2), empty.FindControl<TextBlock>("SlotTitle")!.Text);
+        Assert.True(empty.FindControl<Button>("BrowseButton")!.IsFocused);
+        Border frame = Frame(empty);
+        Assert.Contains("sourceEmpty", frame.Classes);
+        Assert.Equal(default, frame.BorderThickness);
+        _ = Assert.Single(empty.GetVisualDescendants().OfType<Rectangle>(), shape =>
+            shape.IsVisible && shape.StrokeDashArray?.Count > 0);
+        Assert.Contains(empty.GetVisualDescendants().OfType<TextBlock>(), item => item.IsVisible && item.Text == text.EmptyFile);
+        AssertActions(empty);
+        // A source without a file is not part of the draft, so it does not block Build.
+        Assert.True(host.Shell.Merge.CanBuildMerge);
+        Assert.Equal(text.NoSourceIssues, issues.EmptyMessage);
+        GeneralMergeMappingViewModel mapping = Assert.IsType<GeneralMergeMappingViewModel>(empty.DataContext);
+        mapping.SetFileSelectionAvailability(false, chinese ? "正在準備選取檔案。" : "Preparing file selection.");
+        mapping.ApplyAuthoringIssue(chinese ? "請選取來源檔案。" : "Choose a source file.");
+        host.Render();
+        Assert.Contains(empty.GetVisualDescendants().OfType<TextBlock>(), item =>
+            item.IsEffectivelyVisible && item.Text == mapping.FileSelectionAvailabilityMessage);
+        Assert.Contains(empty.GetVisualDescendants().OfType<TextBlock>(), item =>
+            item.IsEffectivelyVisible && item.Text == mapping.IssueMessage);
+        mapping.SetFileSelectionAvailability(true, string.Empty);
+        host.Render();
+        Button browse = empty.FindControl<Button>("BrowseButton")!;
+        Assert.True(browse.Focus());
+        Tab(host.Window);
+        Assert.True(empty.FindControl<Button>("ClearButton")!.IsFocused);
+        TextBox[] editors = [.. empty.GetVisualDescendants().OfType<TextBox>().Where(item => item.IsEffectivelyVisible)];
+        Assert.Equal(3, editors.Length);
+        foreach (TextBox editor in editors)
+        {
+            Tab(host.Window);
+            Assert.True(editor.IsFocused);
+            Assert.Equal(FontWeight.Medium, editor.FontWeight);
+            Assert.False(string.IsNullOrEmpty(AutomationProperties.GetName(editor)));
+            Assert.True(editor.Bounds.Width > 0);
+            Point at = editor.TranslatePoint(default, frame)!.Value;
+            Assert.True(at.X >= 0 && at.X + editor.Bounds.Width <= frame.Bounds.Width + 0.5);
+        }
+        Press(host.Window, empty.FindControl<Button>("ClearButton")!);
+        await host.SettleAsync();
+        _ = Assert.Single(Cards(host));
+        Assert.True(loaded.FindControl<Button>("BrowseButton")!.IsFocused);
+        Assert.Equal(text.NoSourceIssues, issues.EmptyMessage);
+        host.Capture($"source-cards-{width}-{dark}-{chinese}");
+        host.Shell.SelectedLanguage = chinese ? "English" : "Traditional Chinese";
+        host.Render();
+        Assert.Equal(chinese ? "Source 1" : "來源 1", loaded.FindControl<TextBlock>("SlotTitle")!.Text);
+        Assert.Equal(chinese ? "+ Add source" : "+ 新增來源", AutomationProperties.GetName(add));
+        Assert.Equal(chinese ? "Output start" : "輸出起始", AutomationProperties.GetName(
+            Assert.Single(loaded.GetVisualDescendants().OfType<GeneralMergeSourceFields>())
+                .GetVisualDescendants().OfType<TextBox>().ElementAt(1)));
+    }
+
+    /// <summary>A selected finding of one mapping marks that source card only.</summary>
+    [AvaloniaFact]
+    public async Task SelectedSourceFindingHighlightsOnlyItsCard()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("source-card-issue-location");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadGeneralAsync(workspace);
+        host.Shell.Merge.AddGeneralMergeMappingCommand.Execute(null);
+        GeneralMergeMappingViewModel second = host.Shell.Merge.GeneralMergeMappings[^1];
+        second.TargetStartAddress = "0x7010";
+        second.Length = "0x4";
+        await host.Shell.WorkflowSession.SetSlotFileAsync(second.MappingId,
+            workspace.Write("second.bin", [0x20, 0x21, 0x22, 0x23]), TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+        MergeIssueProjection projection = host.Shell.Merge.Issues.Projection;
+        CompositionIssueSnapshotIdentity identity = projection.Snapshot!.Identity;
+        CompositionIssue warning = new("synthetic.source-warning", "Source warning.", severity: CompositionIssueSeverity.Warning);
+        CompositionOutputNamePreview naming = new("fixture.bin", null, [warning],
+            [new(warning, new(CompositionIssueSource.OutputNaming, warning.Code, "source"), "source",
+                new CompositionIssueLocation(mappingId: second.MappingId))]);
+        projection.Publish(CompositionIssueSnapshotProjector.Project(identity,
+            new(identity, host.Shell.Merge.BuildAvailability), [], naming: new(identity, naming)), host.Shell.Text);
+        host.Render();
+        projection.SelectedKey = Assert.Single(projection.Model!.Issues).Key;
+        host.Render();
+        FirmwareSlotCard marked = Assert.Single(Cards(host), static card => card.Classes.Contains("issueSelected"));
+        Assert.Same(second, marked.DataContext);
+        projection.SelectedKey = null;
+        host.Render();
+        Assert.All(Cards(host), static card => Assert.DoesNotContain("issueSelected", card.Classes));
+    }
+
+    /// <summary>Neither a zero count nor an unfinished binding can manufacture ready wording.</summary>
+    [AvaloniaFact]
+    public void ReadyWordingRequiresExplicitBuildAvailabilityAndKnownFindings()
+    {
+        IMultiValueConverter converter = MergeWorkspace.ReadyIssueMessage;
+        ShellTextResources chinese = ShellTextResources.For(ShellLanguage.ChineseTraditional);
+        ShellTextResources english = ShellTextResources.For(ShellLanguage.English);
+        Assert.Equal(string.Empty, converter.Convert([false, null, true, chinese], typeof(string), null, CultureInfo.InvariantCulture));
+        Assert.Equal(string.Empty, converter.Convert([true, AvaloniaProperty.UnsetValue, true, english], typeof(string), null, CultureInfo.InvariantCulture));
+        Assert.Equal("沒有問題。來源範圍沒有重疊。", converter.Convert([true, null, true, chinese], typeof(string), null, CultureInfo.InvariantCulture));
+        Assert.Equal("No issues.", converter.Convert([true, null, false, english], typeof(string), null, CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Coalesced tiny writes retain each source number and filename in the layout heading.</summary>
+    [AvaloniaFact]
+    public async Task AdjacentSourcesRetainEveryNameInTheLayoutList()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("source-card-adjacent-layout");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadGeneralAsync(workspace);
+        host.Shell.Merge.AddGeneralMergeMappingCommand.Execute(null);
+        GeneralMergeMappingViewModel added = host.Shell.Merge.GeneralMergeMappings[^1];
+        added.TargetStartAddress = "0x7004";
+        added.Length = "0x4";
+        await host.Shell.WorkflowSession.SetSlotFileAsync(added.MappingId,
+            workspace.Write("second.bin", [0x20, 0x21, 0x22, 0x23]), TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+        foreach (GeneralMergeMappingViewModel mapping in host.Shell.Merge.GeneralMergeMappings)
+        {
+            string title = $"Source {mapping.Index} · {mapping.DisplayName}";
+            Assert.Contains(host.Panel.GetVisualDescendants().OfType<TextBlock>(), text =>
+                text.IsEffectivelyVisible && text.Text?.Contains(title, StringComparison.Ordinal) == true);
+        }
+    }
+
+    private static void AssertActions(FirmwareSlotCard card)
+    {
+        Border frame = Frame(card);
+        Button browse = card.FindControl<Button>("BrowseButton")!;
+        Button trash = card.FindControl<Button>("ClearButton")!;
+        Assert.Equal(new Size(88, 36), browse.Bounds.Size);
+        Assert.Equal(new Size(36, 36), trash.Bounds.Size);
+        Point left = browse.TranslatePoint(default, frame)!.Value;
+        Point right = trash.TranslatePoint(default, frame)!.Value;
+        Assert.Equal(10, right.X - left.X - browse.Bounds.Width, 3);
+        Assert.Equal(left.Y, right.Y, 3);
+        Assert.True(left.X > 0 && right.X + trash.Bounds.Width <= frame.Bounds.Width);
+    }
+
+    private static Border Frame(FirmwareSlotCard card)
+    {
+        return Assert.Single(card.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("firmwareSlot"));
+    }
+
+    private static FirmwareSlotCard[] Cards(MergeOutputLayoutTestHost host)
+    {
+        return [.. host.Window.GetVisualDescendants().OfType<FirmwareSlotCard>()
+            .Where(card => card.IsEffectivelyVisible && card.DataContext is GeneralMergeMappingViewModel)];
+    }
+
+    private static void Press(Window window, Button button)
+    {
+        Assert.True(button.Focus());
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+    }
+
+    private static void Tab(Window window)
+    {
+        window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+        window.KeyRelease(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+    }
+}

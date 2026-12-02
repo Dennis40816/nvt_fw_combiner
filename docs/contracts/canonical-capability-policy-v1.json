@@ -1940,11 +1940,11 @@
         "sourceReference": "owner-decision:2026-09-14:v1.1.6-ab-primary-observation"
       },
       "evidence": {
-        "decisionId": "nt51950-ab-merge-1-ic-nt51950-ab-merge-maps-evidence-v130-golden",
+        "decisionId": "nt51950-ab-merge-1-ic-nt51950-ab-merge-maps-evidence-v116-primary",
         "routeId": "route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps",
         "capabilityFingerprint": "d44f33ca526818fcc892955b0b9fbd474fa1ea3d8df853aa770d5b85bc3299ea",
-        "value": "direct-golden",
-        "sourceReference": "canonical-golden:nt51950-ab-boe-d82t80"
+        "value": "contract-only",
+        "sourceReference": "contract:docs/adr/0072-event-buffer-format-configuration.md:primary-ab-observation"
       }
     },
     {

@@ -5,7 +5,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>
 /// Exact amendments to the immutable NT51925 task-base pins: tool identities and the evidence re-binding of
-/// the four AB Merge routes of 2026-12-02 (NT51919, NT51929, NT51932 and NT51950 single).
+/// the three AB Merge routes of 2026-12-02 (NT51919, NT51929 and NT51932).
 /// </summary>
 internal static class Combiner114IdentityPins
 {
@@ -90,7 +90,7 @@ internal static class Combiner114IdentityPins
             ("route-7-nt51950-15-ctrlram-replace-4-2-ic-22-nt51950-ab-merge-1024k", "060ba8d76744b2f94ccb2e68bf0151b2cd79f3207e48b243533799f4aff32738"),
             ("route-7-nt51950-15-ctrlram-replace-4-2-ic-36-nt51950-ctrlram-fw1x-cascade-tp-work", "3a2038d7268d5c0a1f7f7c8b7f03c2a547772747903bc3cd09a16176336105cc"),
             ("route-7-nt51950-15-ctrlram-replace-4-2-ic-39-nt51950-ctrlram-fw1x-cascade-full-flash", "1ec29aec12e2bef79c9d0eb7e420db13e3ecdfe8a7b3a14da287d31734684368"),
-            ("route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps", "c9bb02151cbf7470e7ce4eee14c656be1e0d5ee0897cb7a5597f2cc0a7c9b68a"),
+            ("route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps", "3b70ef39176726e9fb9686b4e664860406b5717106712086f98752dcc6a9a7f9"),
             ("route-7-nt51950-8-ab-merge-9-2-plus-ic-23-nt51950-ab-cascade-maps", "25e921f0b166f47f390c14735a96f6443ec75556dc91eb0f5d94d44abe346b0d"),
             ("route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k", "20594ab65263424aadfa0beb8d9db8cac7cb3a6aadd53e5028ebd3176e1124b1"),
             ("route-7-nt51951-15-ctrlram-replace-4-1-ic-36-nt51951-ctrlram-fw200-single-tp-work", "158574edf993b1ed684fd44da65f9df229368910bf18ade3c5f1aec6d9939aea"),

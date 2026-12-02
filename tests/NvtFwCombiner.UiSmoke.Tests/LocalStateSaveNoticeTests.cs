@@ -566,8 +566,7 @@ public sealed class LocalStateSaveNoticeTests
             Border host = window.FindControl<Border>(NoticeHostName)!;
             Button retry = window.FindControl<Button>(RetryButtonName)!;
             Assert.True(host.IsEffectivelyVisible);
-            Assert.True(Assert.Single(window.GetVisualDescendants().OfType<Button>(),
-                control => control.Name == "MergeBuildButton").IsEffectivelyVisible);
+            Assert.True(window.BuildPart<Button>("Merge", "BuildButton").IsEffectivelyVisible);
             Assert.Equal(new Size(width, height), window.Bounds.Size);
 
             window.MouseMove(new Point(4, 4), RawInputModifiers.None);
@@ -999,7 +998,7 @@ public sealed class LocalStateSaveNoticeTests
         }
 
         Control[] outputActions = [.. window.GetVisualDescendants().OfType<Control>().Where(control =>
-            control.IsEffectivelyVisible && (control.Name is "CompositionBuildActionRail" or "MergeOutputActionPanel"))];
+            control.IsEffectivelyVisible && control.Name == "CompositionBuildActionRail")];
         foreach (Control action in outputActions)
         {
             Rect actionBounds = Bounds(action, window);

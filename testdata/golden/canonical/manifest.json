@@ -651,12 +651,11 @@
       "testReference": "tests/NvtFwCombiner.GoldenRegression.Tests/StandardMergeWorkbenchGoldenTests.cs#WorkbenchBuildStandardMergeMatchesGoldenBytes"
     },
     {
-      "evidenceId": "nt51950-ab-merge-1-ic-nt51950-ab-merge-maps-evidence-v130-golden",
-      "kind": "direct-golden",
+      "evidenceId": "nt51950-ab-merge-1-ic-nt51950-ab-merge-maps-evidence-v116-primary",
+      "kind": "contract-only",
       "routeId": "route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps",
       "capabilityFingerprint": "d44f33ca526818fcc892955b0b9fbd474fa1ea3d8df853aa770d5b85bc3299ea",
-      "caseId": "nt51950-ab-boe-d82t80",
-      "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/AbMergeGoldenRegressionTests.cs#Nt51950CandidateMatchesOwnerApprovedAbGoldenWithCombinerAsync"
+      "contractReference": "profiles/built-in/nt51950-ab-merge/profiles/nt51950-ab-merge.json"
     },
     {
       "evidenceId": "nt51950-ab-cascade-evidence-v110-bank",

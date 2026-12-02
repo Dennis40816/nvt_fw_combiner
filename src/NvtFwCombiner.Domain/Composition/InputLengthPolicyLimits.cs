@@ -9,6 +9,16 @@ public static class InputLengthPolicyLimits
     /// <summary>Maximum number of non-blocking expected input lengths carried by one contract.</summary>
     public const int MaximumExpectedInputLengths = 8;
 
+    internal static void ValidateExpectedOuterLengthCoverage(long[] expectedOuterLengths, long? requiredEndExclusive)
+    {
+        DomainInvariant.Reject(
+            requiredEndExclusive is { } requiredEnd &&
+            (expectedOuterLengths.Length == 0 ||
+             expectedOuterLengths.Any(length => length < requiredEnd || length > int.MaxValue)),
+            "Expected outer lengths must cover the explicit required end and fit the in-memory limit.",
+            nameof(expectedOuterLengths));
+    }
+
     internal static long[] SnapshotExpectedOuterLengths(
         IReadOnlyList<long> expectedOuterLengths,
         string parameterName)

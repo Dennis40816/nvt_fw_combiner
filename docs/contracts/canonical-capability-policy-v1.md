@@ -154,14 +154,16 @@ that Dummy evidence is not part of the matrix range, and the instruction of
 2026-12-02 to bind the real golden evidence again and keep Dummy evidence in
 its handoff document. Evidence is one decision per
 exact route and has no Dummy DP dimension, so the provisional `ContractOnly`
-state above ends for four routes. The NT51929 fixed route and the NT51950
-`1 IC` route are `DirectGolden`. The NT51919 and NT51932 routes are
-`ApprovedAlias` through the NT51929 fact scope. The NT51950 Cascade route
-and the NT51951 AB route stay `ContractOnly`: no independent expected output
-exists for the Cascade route, and the current route rejects the historical
-NT51951 synthetic input. Evidence for the NT51950 route covers the default
-format. The policy now holds 28 DirectGolden, nine ApprovedAlias, four
-SyntheticOracle and 53 ContractOnly decisions. No decision value of another
+state above ends for three routes. The NT51929 fixed route is
+`DirectGolden`. The NT51919 and NT51932 routes are `ApprovedAlias` through
+the NT51929 fact scope. The NT51950 `1 IC` route, the NT51950 Cascade route
+and the NT51951 AB route stay `ContractOnly`. The NT51950 `1 IC` route
+waits for a separate owner decision, because its Golden case is not the case
+of the output baseline recipe and the predecessor ledger holds three cases
+for it. No independent expected output exists for the Cascade route, and the
+current route rejects the historical NT51951 synthetic input. The policy now
+holds 27 DirectGolden, nine ApprovedAlias, four SyntheticOracle and 54
+ContractOnly decisions. No decision value of another
 route, no expected output byte and no publication status changes. Dummy DP
 evidence stays in `docs/ui/v1.1.x-ab-dummy-dp-handoff.md`.
 

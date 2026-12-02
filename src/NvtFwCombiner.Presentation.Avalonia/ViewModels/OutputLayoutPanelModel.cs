@@ -194,6 +194,17 @@ internal sealed class OutputLayoutPanelModel
                 : null;
     }
 
+    internal string? MappingTitle(MemoryCoverageSegmentViewModel segment)
+    {
+        if (segment.IsSelectedForWrite && segment.SourceSlotId is { } id &&
+            _mappingNumbers is not null && _mappingNumbers.TryGetValue(id, out int number))
+        {
+            SourceCardTextResources text = new(Text.Language);
+            return $"{text.Source(number)} · {segment.DisplayTitle}";
+        }
+        return null;
+    }
+
     internal string? MappingLabel(IEnumerable<MemoryCoverageSegmentViewModel> members)
     {
         if (_mappingNumbers is null) { return null; }

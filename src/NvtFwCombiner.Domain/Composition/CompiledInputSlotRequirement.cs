@@ -142,14 +142,7 @@ public sealed record CompiledSourceViewCoverageInputLengthRequirement :
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(shortInputIssueCode);
         }
-        if (requiredEndExclusive is { } requiredEnd)
-        {
-            DomainInvariant.Reject(
-                _expectedOuterLengths.Length == 0 ||
-                _expectedOuterLengths.Any(length => length < requiredEnd || length > int.MaxValue),
-                "Expected outer lengths must cover the explicit required end and fit the in-memory limit.",
-                nameof(expectedOuterLengths));
-        }
+        InputLengthPolicyLimits.ValidateExpectedOuterLengthCoverage(_expectedOuterLengths, requiredEndExclusive);
 
         ExpectedOuterLengths = Array.AsReadOnly(_expectedOuterLengths);
         UnexpectedOuterLengthIssueCode = unexpectedOuterLengthIssueCode;
