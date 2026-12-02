@@ -133,7 +133,9 @@ internal static class Program
                 statePath,
                 bootstrapIdentity),
             host.GetEventBufferFormatConfigurationAsync,
-            host.GetToolchainRuntimeConfigurationAsync);
+            host.GetToolchainRuntimeConfigurationAsync,
+            host.UserScriptCatalog,
+            host.UserScriptInterpreterSettings);
     }
 
     private static (

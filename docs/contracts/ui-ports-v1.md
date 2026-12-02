@@ -1,7 +1,8 @@
 # UI data ports v1
 
-Status: staged Application contract for the 1.3.0 UI. No production adapter,
-registration, loader switch or execution policy is selected by this change.
+Status: Application contracts for the 1.3.0 UI. C4 catalog and interpreter settings
+have production storage and Desktop registration; script execution remains dormant.
+Other staged surfaces retain their section-specific implementation boundaries.
 Admission: R2; base trunk `1.3.0`, lanes `nfc-ui-ports`, `nfc-scrport` and `nfc-inxports`; primary agent owns the added Application contracts,
 UiPorts fixtures, scoped architecture guard and this document. The host owns
 compilation, contract/architecture tests and independent contract review.
@@ -96,16 +97,26 @@ New projections: `UserScriptCatalogEntry`, `UserScriptCatalogSnapshot`,
 `UserScriptCatalogResult` (Ready, or Refused with a `UserScriptStoreFailure` and, for a removal,
 `UsedByRules`), `UserScriptGlobalsEdit`, `UserScriptGlobalEntry`, `UserScriptInterpreter`,
 `UserScriptInterpreterId`. `UserScriptStoreFailure` gains StaleRevision, DuplicateScript,
-InvalidTimeout, InterpreterNotFound, InterpreterLanguageMismatch, InUse and InvalidGlobals.
+InvalidTimeout, InterpreterNotFound, InterpreterLanguageMismatch, InUse, InvalidGlobals and
+InvalidInterpreterPath.
 `SaveGlobalsAsync` replaces the complete ordered list against `Revision`. `RemoveAsync` removes
 one exact imported version. Timeouts are whole seconds within the host bounds. Interpreters come
-from the application list and expose no path. The revision changes on library, approval and
-global mutations. Run-local skips do not change it.
-The future `UserScriptCatalogAdapter` composes `UserScriptLibrary`,
-`UserScriptApprovalStore`, declared Saved Rule references and RuleRun's last audit.
+from the application list and expose no path. `UserScriptInterpreter.Version` is nullable:
+null means that the interpreter has not been probed. The revision changes on library,
+approval and global mutations; interpreter settings saves must share this same revision.
+Run-local skips do not change it.
+`UserScriptCatalog` composes `UserScriptLibrary`, `UserScriptApprovalStore`,
+`UserScriptUserFolder` and `UserScriptInterpreterResolver` without another importer,
+lock, revision mechanism or atomic writer.
 Disposition: **reuse** identity, language, import, approvals, sequence steps and audit;
 **extend-owner** for enumeration, usage, global settings and removal; **reject-duplicate** importer or consent policy.
 Entries retain name/hash/language, exact-hash approval and explicit `UsedByRules`.
+`UserScriptCatalogSnapshot` ends with optional `bool RuleUsageComplete = false`.
+The formal adapter sets it false: an empty `UsedByRules` list does not prove that a
+version is unused. Production policy is an empty known-rule reader because NFC has
+no managed rule folder and Desktop does not open saved rules. There is no disk scan,
+recent-rule inventory or new rule-source port. `RemoveAsync` still refuses globals
+and every known rule reference. The dormant adapter leaves `LastRun` null.
 Globals retain order. Skips are exact name/hash identities, scoped to the query/run;
 stale skips remain declared but cannot skip a changed hash or rewrite the previous run.
 Import does not approve. Use typed ReadApprovalAsync/SetApprovalAsync, not the inherited
@@ -114,6 +125,60 @@ single-run consent uses `RuleRunRequest.AllowedScriptHashes`, independent of sto
 `RuleRunScriptAudit` retains all existing warning enums, regions/ranges, lengths,
 script-authored messages and skip/applicability dispositions. Translate host warnings
 from enum plus audit facts; render script-authored text as data, never parse host prose.
+
+The separate language-level settings port is `IUserScriptInterpreterSettingsRepository`;
+`IUserScriptCatalog` does not inherit it. Its exact signatures and result records are:
+
+```csharp
+ValueTask<UserScriptInterpreterSettingsResult> ReadInterpreterSettingsAsync(CancellationToken cancellationToken);
+ValueTask<UserScriptInterpreterSettingsResult> SaveInterpreterSettingsAsync(
+    UserScriptInterpreterSettingsEdit edit, CancellationToken cancellationToken);
+UserScriptInterpreterSettingsEdit(UserScriptInterpreterSettings Settings, long Revision);
+UserScriptInterpreterSettingsResult.Ready(UserScriptInterpreterSettings Settings, long Revision);
+UserScriptInterpreterSettingsResult.Refused(UserScriptStoreFailure Failure);
+```
+
+The port reuses `UserScriptInterpreterSettings(PythonPath, PowerShellPath)`. Null selects
+platform discovery; every non-null path must be fully qualified or return
+`InvalidInterpreterPath`. A stale edit returns `StaleRevision`. Settings reads and saves
+must start no process. A null interpreter on a global row continues to mean automatic;
+saving language settings must not rewrite those rows.
+
+The caller supplies `<localStateDirectory>/user-scripts/`; no storage adapter discovers
+a machine folder. Existing scripts, approvals, globals, revision and lock names remain
+unchanged. `script-interpreters.json` is a strict, source-generated, one-MiB JSON document
+with required `schemaVersion` (integer 1), `pythonPath` and `powerShellPath` fields.
+Unknown, duplicate, missing and wrongly typed fields are refused; malformed JSON is
+`Unavailable`, excessive bytes are `TooLarge`, and invalid paths are
+`InvalidInterpreterPath`. Corrupt bytes are preserved. Missing settings select null
+paths. An existing interpreter document makes a missing revision `Unavailable`, just
+like an existing approvals, globals or script document; it cannot reset the store to 0.
+
+`SaveInterpreterSettingsAsync` validates the replacement before storage access, then
+checks existing settings/revision under shared store custody before reserving a revision.
+Invalid paths, stale revisions,
+corrupt documents and a lost revision cannot change any persisted document or reserve a
+number. The existing `AdvanceRevisionAsync` reserves before atomic settings promotion:
+an I/O failure or cancellation after reservation can consume a revision number while
+leaving the settings document unchanged. Cancellation returns `Refused(Unavailable)`;
+callers reload settings and the shared revision before retrying. No second revision path
+or rollback is introduced.
+
+Catalog discovery reuses the resolver with these stored settings. With no saved path,
+discovery may list an interpreter without launching it and its version stays null.
+An unresolved saved path never falls back to platform discovery. Only a resolved saved
+path can reach the existing staged host's version-only probe, fixed environment and
+separate five-second timeout. Probe failures retain the existing whole-catalog
+`Unavailable` refusal; missing explicit global interpreter selections still retain
+`InterpreterNotFound`. Settings document reads remain independent of these probes.
+
+`UserScriptCatalog` implements both ports. `CompositionHostServices` exposes the same
+instance through `UserScriptCatalog` and `UserScriptInterpreterSettings`; Desktop passes
+both to `PresentationHostServices`. The catalog lives under the explicitly supplied local
+state directory and uses the existing staged host and process runner for version probes
+only, without a configured script execution adapter. Construction does not read or create
+the store. Persistence and wiring tests use isolated local-state directories.
+Script execution, the sequence and the rule-run route remain dormant under ADR 0086.
 
 ## C5: optional Standard Merge vendor footer selection
 

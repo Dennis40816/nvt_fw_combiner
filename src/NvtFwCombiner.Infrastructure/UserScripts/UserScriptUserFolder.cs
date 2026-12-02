@@ -7,7 +7,7 @@ using NvtFwCombiner.Infrastructure.Files;
 namespace NvtFwCombiner.Infrastructure.UserScripts;
 
 /// <summary>Shared custody, bounded reads, lock and atomic-write mechanism for user-script stores.</summary>
-internal sealed class UserScriptUserFolder
+internal sealed partial class UserScriptUserFolder
 {
     private readonly TimeProvider _timeProvider;
 
@@ -68,6 +68,7 @@ internal sealed class UserScriptUserFolder
     {
         cancellationToken.ThrowIfCancellationRequested();
         RejectLinkedAncestors(path);
+        _ = File.GetAttributes(path); // Preserve typed missing-file failures on every platform.
         RegularFileGuard.RequirePath(path);
         await using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
             4096, FileOptions.Asynchronous | FileOptions.SequentialScan);

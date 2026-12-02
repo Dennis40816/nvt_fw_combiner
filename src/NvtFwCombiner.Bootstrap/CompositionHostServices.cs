@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Configuration;
@@ -6,6 +7,7 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.HexEditor;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Infrastructure.Composition;
@@ -16,6 +18,7 @@ using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.Infrastructure.Shell;
 using NvtFwCombiner.Infrastructure.Time;
+using NvtFwCombiner.Infrastructure.UserScripts;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 
 namespace NvtFwCombiner.Bootstrap;
@@ -41,6 +44,7 @@ public sealed partial class CompositionHostServices
     private Task<IEventBufferFormatConfigurationSession>? _configuration;
     private readonly IToolchainRuntimeConfigurationSession? _toolchainConfiguration;
     private Task<IToolchainRuntimeConfigurationSession>? _toolchainConfigurationLoad;
+    private readonly UserScriptCatalog _userScripts;
 
     private CompositionHostServices(
         CanonicalCapabilityCatalog catalog,
@@ -120,6 +124,12 @@ public sealed partial class CompositionHostServices
               contentInspector);
         RawBinaryEditorFileSessions = new RawBinaryEditorFileSessionFactory();
         LocalFiles = localFiles ?? new LocalFileStore();
+        string userScriptsDirectory = Path.Combine(localStateDirectory, "user-scripts");
+        StagedExternalProcessorHost scriptProbeHost = new(new ExternalCombinerToolRegistry([]),
+            AppContext.BaseDirectory, Path.Combine(userScriptsDirectory, "staging"),
+            new SystemExternalProcessRunner(), [], null);
+        _userScripts = scriptProbeHost.CreateUserScriptCatalog(userScriptsDirectory, TimeProvider.System,
+            static (_, _) => ValueTask.FromResult(ImmutableArray<UserScriptRule>.Empty));
     }
 
     /// <summary>Gets the one directory this host graph reads and writes its per-user local-state files under.</summary>
@@ -305,6 +315,12 @@ public sealed partial class CompositionHostServices
 
     /// <summary>Gets the bounded local-file adapter.</summary>
     public ILocalFileStore LocalFiles { get; }
+
+    /// <summary>Gets the dormant script catalog over this host's local-state directory.</summary>
+    public IUserScriptCatalog UserScriptCatalog => _userScripts;
+
+    /// <summary>Gets language-level settings backed by the same catalog and revision.</summary>
+    public IUserScriptInterpreterSettingsRepository UserScriptInterpreterSettings => _userScripts;
 
     /// <summary>Creates a stateless adapter for startup work that precedes host composition.</summary>
     public static ILocalFileStore CreateLocalFileStore()

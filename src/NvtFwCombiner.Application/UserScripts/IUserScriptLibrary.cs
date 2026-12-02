@@ -35,6 +35,8 @@ public enum UserScriptStoreFailure
     InUse,
     /// <summary>The replacement list is uninitialized or contains a null entry or script.</summary>
     InvalidGlobals,
+    /// <summary>A configured interpreter path is neither null nor fully qualified.</summary>
+    InvalidInterpreterPath,
 }
 
 /// <summary>An owned source snapshot, or a typed failure without source bytes.</summary>
