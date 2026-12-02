@@ -19,7 +19,7 @@ internal sealed partial class ShellTextResources
             FormattableString.Invariant($"{count} 筆報告"));
     }
     public string DeleteHistoryTitle => SelectLanguage("Delete this report?", "刪除這筆報告？");
-    public string DeleteHistoryDetail => SelectLanguage("This removes only this history entry. Report files and output files are not deleted.", "只移除這筆歷史紀錄。報告檔與輸出檔不會刪除。");
+    public string DeleteHistoryDetail => SelectLanguage("Review this report's date, type, and IC before removing its history entry.", "請核對此報告的日期、類型與 IC，再移除歷史紀錄。");
     public string DeleteHistoryConfirmLabel => SelectLanguage("Delete", "刪除");
     public string ClearHistoryTitle => SelectLanguage("Clear all reports?", "清除全部報告？");
     public string ClearHistoryDetail => SelectLanguage("This removes all history entries. Report files and output files are not deleted.", "只移除全部歷史紀錄。報告檔與輸出檔不會刪除。");

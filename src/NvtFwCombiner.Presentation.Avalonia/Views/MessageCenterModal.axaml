@@ -75,7 +75,7 @@
         </Border>
 
         <Grid x:Name="MessageCenterContent" Grid.Column="1" Margin="44,30,50,24">
-          <Grid IsVisible="{Binding IsRunReportsSelected}" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="20">
+          <Grid IsVisible="{Binding IsRunReportsSelected}" RowDefinitions="Auto,*" RowSpacing="20">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
               <StackPanel Spacing="{DynamicResource NfcSpace4}">
                 <TextBlock Classes="pageTitle" FontSize="28" FontWeight="SemiBold" Text="{Binding Text.RunReportsLabel}" />
@@ -90,9 +90,22 @@
                 </StackPanel>
               </Button>
             </Grid>
-            <views:RunReportsTable x:Name="RunReportsList" Grid.Row="1" DataContext="{Binding Reports}" ToolTip.Tip="{ReflectionBinding Text.RunReportsSelectHint}" />
-            <TextBlock Grid.Row="2" Classes="captionText" FontSize="{DynamicResource NfcFontSize14}"
-                Text="{Binding Reports.RunReportSummary}" ToolTip.Tip="{Binding Reports.ReportHistoryStorageSummary}" />
+            <ScrollViewer Grid.Row="1" Classes="contentScrollSurface" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Spacing="20">
+                <StackPanel Spacing="{DynamicResource NfcSpace8}" IsVisible="{Binding Reports.HasReportLoadFailure}">
+                  <TextBlock Classes="bodyStrongText" Text="{Binding Text.ReportLoadFailedToast}" TextWrapping="Wrap"
+                      AutomationProperties.LiveSetting="Polite" />
+                  <Expander x:Name="ReportLoadFailureDetails" Classes="inlineDisclosure" Header="{Binding Text.DetailLabel}">
+                    <ScrollViewer MaxHeight="160" Classes="contentScrollSurface" HorizontalScrollBarVisibility="Disabled">
+                      <TextBlock Classes="technicalDetail" Text="{Binding Reports.ReportLoadFailureReason}" TextWrapping="Wrap" />
+                    </ScrollViewer>
+                  </Expander>
+                </StackPanel>
+                <views:RunReportsTable x:Name="RunReportsList" DataContext="{Binding Reports}" ToolTip.Tip="{ReflectionBinding Text.RunReportsSelectHint}" />
+                <TextBlock Classes="captionText" FontSize="{DynamicResource NfcFontSize14}"
+                    Text="{Binding Reports.RunReportSummary}" ToolTip.Tip="{Binding Reports.ReportHistoryStorageSummary}" />
+              </StackPanel>
+            </ScrollViewer>
           </Grid>
 
           <Grid
@@ -166,7 +179,7 @@
             <Grid Grid.Row="4" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
               <Grid ColumnDefinitions="Auto,*">
                 <TextBlock Grid.Column="1" Classes="infoText" Classes.exportFailureStatus="{Binding HasExportFailure}"
-                    AutomationProperties.LiveSetting="Polite" Text="{Binding ExportStatus}"
+                    AutomationProperties.LiveSetting="Polite" Text="{Binding ExportStatus}" IsVisible="{Binding IsExportStatusVisible}"
                     TextAlignment="Right" HorizontalAlignment="Right" VerticalAlignment="Center" />
               </Grid>
               <Button Grid.Column="1" Classes="semanticAction secondary" AutomationProperties.Name="{Binding Text.RefreshDiagnosticsLabel}"
