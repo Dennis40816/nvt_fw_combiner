@@ -440,19 +440,6 @@ fact-sets:
         id: "ab-combiner-work-length"
         length: "0x100000"
   -
-    id: "shared-inputs-dp-ab-input"
-    inputs:
-      -
-        id: "dp-ab-input"
-        kind: "dp-ab"
-        required: false
-        min-length: "0x1"
-        too-short: "reject"
-        too-long: "reject"
-        count:
-          min: 0
-          max: 1
-  -
     id: "shared-regions-and-fields-tp-svn"
     regions:
       -
@@ -1302,7 +1289,7 @@ fact-sets:
           space: "reference-base"
           start: "0xA2200"
           end: "0xA2229"
-          within: "a-tp-code"
+          within: "b-tp-code"
         required: false
         bindings:
           -
@@ -1374,7 +1361,7 @@ fact-sets:
           space: "reference-base"
           start: "0x8A024"
           end: "0x8A028"
-          within: "a-tp-code"
+          within: "b-tp-code"
         required: false
         bindings:
           -

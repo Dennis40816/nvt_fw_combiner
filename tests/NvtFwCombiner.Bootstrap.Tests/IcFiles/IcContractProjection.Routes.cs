@@ -17,7 +17,7 @@ public sealed partial class IcRuleRouteComparisonTests
         List<ContractRouteObservation> observations = ObserveContractSelections();
 
         Assert.Equal(94, observations.Select(static observation => observation.RouteId).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(99, observations.Count);
+        Assert.Equal(107, observations.Count);
         Assert.Contains(observations, static observation => observation.Projection is not null);
         Assert.All(observations, AssertContractObservation);
     }
