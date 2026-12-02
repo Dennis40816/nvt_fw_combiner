@@ -63,7 +63,8 @@ public sealed class PresentationHostServices
         Func<CancellationToken, Task<IEventBufferFormatConfigurationSession>>? eventBufferFormatConfigurationSessionFactory = null,
         Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? toolchainRuntimeConfigurationSessionFactory = null,
         IIcFileStateSession? icFileStateSession = null,
-        IUserScriptCatalog? userScriptCatalog = null)
+        IUserScriptCatalog? userScriptCatalog = null,
+        IUserScriptInterpreterSettingsRepository? userScriptInterpreterSettings = null)
     {
         Composition = composition ?? throw new ArgumentNullException(nameof(composition));
         FileReveal = fileReveal ?? throw new ArgumentNullException(nameof(fileReveal));
@@ -87,6 +88,7 @@ public sealed class PresentationHostServices
         ToolchainRuntimeConfigurationSessionFactory = toolchainRuntimeConfigurationSessionFactory;
         IcFileStateSession = icFileStateSession;
         UserScriptCatalog = userScriptCatalog;
+        UserScriptInterpreterSettings = userScriptInterpreterSettings;
     }
 
     internal PresentationCompositionServices Composition { get; }
@@ -123,4 +125,5 @@ public sealed class PresentationHostServices
     internal Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? ToolchainRuntimeConfigurationSessionFactory { get; }
 
     internal IUserScriptCatalog? UserScriptCatalog { get; }
+    internal IUserScriptInterpreterSettingsRepository? UserScriptInterpreterSettings { get; }
 }

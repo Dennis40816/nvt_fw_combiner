@@ -51,6 +51,7 @@ internal sealed class ScriptTextResources(ShellLanguage language)
             UserScriptStoreFailure.InterpreterLanguageMismatch => Pick("The interpreter language does not match.", "解譯器語言不符。"),
             UserScriptStoreFailure.InUse => Pick("The script is in use.", "指令碼使用中。"),
             UserScriptStoreFailure.InvalidGlobals => Pick("The global script list could not be saved.", "無法儲存全域指令碼清單。"),
+            UserScriptStoreFailure.InvalidInterpreterPath => Pick("The interpreter path is not valid.", "解譯器路徑無效。"),
             _ => failure.ToString(),
         };
     }

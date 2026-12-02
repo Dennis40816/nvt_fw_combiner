@@ -63,7 +63,7 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
             RequireExactDirectory(directoryHandle, directoryPath);
             anchorHandle = CreateAnchor(
                 directoryHandle,
-                $".{Path.GetFileName(fullPath)}.{Guid.NewGuid():N}.lease");
+                AtomicFileWriteScope.SiblingName(Path.GetFileName(fullPath), AtomicFileWriteScope.LeaseSuffix));
             RequireExactDirectory(directoryHandle, directoryPath);
             return new WindowsAtomicFileWriteScope(
                 fullPath,
@@ -127,7 +127,7 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
         RequireExactDirectory(_directoryHandle, directory);
         string tempPath = Path.Combine(
             directory,
-            $".{Path.GetFileName(_destinationPath)}.{Guid.NewGuid():N}.tmp");
+            AtomicFileWriteScope.SiblingName(Path.GetFileName(_destinationPath), AtomicFileWriteScope.TemporarySuffix));
         try
         {
             await using (var stream = new FileStream(
