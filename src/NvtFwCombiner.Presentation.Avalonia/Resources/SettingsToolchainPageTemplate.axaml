@@ -90,7 +90,7 @@
           <TextBlock Classes="supportingText" Text="{Binding Text.ToolchainDiscardDetail}" TextWrapping="Wrap" />
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource NfcSpace8}">
             <Button Classes="semanticAction secondary" Command="{Binding Settings.CancelToolchainCloseCommand}" Content="{Binding Text.EventBufferFormatKeepEditingLabel}" />
-            <Button Classes="semanticAction primary" Command="{Binding Settings.ConfirmToolchainCloseCommand}" Content="{Binding Text.EventBufferFormatDiscardChangesLabel}" />
+            <Button Classes="semanticAction secondary" Command="{Binding Settings.ConfirmToolchainCloseCommand}" Content="{Binding Text.EventBufferFormatDiscardChangesLabel}" />
           </StackPanel>
         </StackPanel>
       </Border>

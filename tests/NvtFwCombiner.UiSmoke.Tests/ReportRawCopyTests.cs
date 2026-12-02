@@ -23,17 +23,21 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 public sealed class ReportRawCopyTests
 {
     /// <summary>The existing command block uses current exact text; empty text does not erase the clipboard.</summary>
-    [AvaloniaFact]
-    public async Task ExistingCommandCopyRetainsTextChangesAndEmptyNoOp()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExistingCommandCopyRetainsTextChangesAndEmptyNoOp(bool dark)
     {
         using var workspace = TempWorkspace.Create("raw-command-copy");
         using MainWindow window = await CreateReportWindowAsync(workspace);
         var block = new ReportCodeBlockView { Text = "python checksum.py  --input staged.bin\r\n" };
         window.Content = block;
+        window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
         try
         {
             Dispatcher.UIThread.RunJobs();
             Button copy = Assert.Single(block.GetVisualDescendants().OfType<Button>());
+            await CtrlRamCascadeMemoryLayoutTests.CaptureAsync(window, $"button-roles-command-copy-{(dark ? "dark" : "light")}");
             IClipboard clipboard = window.Clipboard!;
             Assert.Equal("Copy command evidence", AutomationProperties.GetName(copy));
             copy.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
@@ -75,6 +79,7 @@ public sealed class ReportRawCopyTests
             OpenRaw(window, shell);
             TextBox raw = RawText(window);
             Button copy = RawCopy(window);
+            await CtrlRamCascadeMemoryLayoutTests.CaptureAsync(window, $"button-roles-raw-copy-{width}-{(dark ? "dark" : "light")}");
             Assert.True(raw.IsReadOnly);
             Assert.Equal(json, raw.Text);
             string label = chinese ? "複製完整 JSON" : "Copy full JSON";
