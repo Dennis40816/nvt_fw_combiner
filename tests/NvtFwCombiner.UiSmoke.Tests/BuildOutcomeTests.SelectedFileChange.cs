@@ -350,7 +350,7 @@ public sealed partial class BuildOutcomeTests
         Assert.Equal("Build blocked", shell.RunSession.LastRunResult.Title);
         Assert.Equal("No output", shell.RunSession.LastRunResult.Output);
         Assert.False(File.Exists(output));
-        Assert.False(shell.BuildResult.IsOpen);
+        Assert.False(BuildOutcomeTests.HasCompletionToast(shell));
         Assert.False(shell.Reports.IsReportModalOpen);
     }
 }
