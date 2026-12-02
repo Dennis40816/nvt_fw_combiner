@@ -33,8 +33,9 @@ public sealed partial class MergeIssueHostTests
         Assert.Same(projection.Model, list.Model);
         AssertSessionIdentity(host);
         Assert.True(projection.Model!.WarningCount > 0);
+        Assert.Empty(list.EmptyMessage);
         Assert.Equal(0L, projection.Model!.ErrorCount);
-        Button build = Named<Button>(host, "MergeBuildButton");
+        Button build = host.Window.BuildPart<Button>("Merge", "BuildButton");
         Assert.True(build.IsEnabled);
         FirmwareSlotViewModel slot = host.Shell.Merge.MergeSlots.First(static slot => slot.IsInputInspectionWarning);
         ToggleButton badge = Assert.Single(host.Window.GetVisualDescendants().OfType<ToggleButton>(), button =>
@@ -84,11 +85,13 @@ public sealed partial class MergeIssueHostTests
     }
 
     /// <summary>An input error disables the real Build; its badge and slot state resolve to one occurrence.</summary>
-    [AvaloniaFact]
-    public async Task StandardInputErrorAndBuildBadgeSelectSameOccurrence()
+    [AvaloniaTheory]
+    [InlineData(1280)]
+    [InlineData(960)]
+    public async Task StandardInputErrorAndBuildBadgeSelectSameOccurrence(int width)
     {
         using var workspace = TempWorkspace.Create("merge-issue-error");
-        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1280, 800);
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, width, 800);
         await host.LoadStandardAsync();
         CompositionIssueSnapshotIdentity previous = host.Shell.Merge.Issues.Projection.Snapshot!.Identity;
         await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeTp,
@@ -100,7 +103,7 @@ public sealed partial class MergeIssueHostTests
         Assert.All(projection.Snapshot.Occurrences, occurrence => Assert.Equal(projection.Snapshot.Identity,
             occurrence.OccurrenceId.SnapshotIdentity));
         Assert.True(projection.Model!.ErrorCount > 0);
-        Assert.False(Named<Button>(host, "MergeBuildButton").IsEnabled);
+        Assert.False(host.Window.BuildPart<Button>("Merge", "BuildButton").IsEnabled);
         FirmwareSlotViewModel slot = host.Shell.Merge.MergeTpSlot;
         ToggleButton state = Assert.Single(host.Window.GetVisualDescendants().OfType<ToggleButton>(), button =>
             button.Classes.Contains("slotStateAction") && ReferenceEquals(button.DataContext, slot));
@@ -108,7 +111,7 @@ public sealed partial class MergeIssueHostTests
         host.Render();
         string? slotKey = projection.SelectedKey;
         Assert.NotNull(slotKey);
-        Border blocker = Named<Border>(host, "MergeBuildBlockerTarget");
+        Border blocker = host.Window.BuildPart<Border>("Merge", "BuildBlockerTarget");
         Assert.True(blocker.IsEffectivelyVisible);
         Assert.True(slot.IsIssueListed);
         Assert.False(slot.IsSemanticStateDetailVisible);
@@ -119,6 +122,10 @@ public sealed partial class MergeIssueHostTests
                 text.IsEffectivelyVisible && text.Text == slot.SemanticStateText);
         Assert.Empty(host.Panel.FindControl<StackPanel>("LayoutInputErrors")!.Children);
         Assert.False(ToolTip.GetServiceEnabled(blocker));
+        MergeWorkspace view = Assert.Single(host.Window.GetVisualDescendants().OfType<MergeWorkspace>());
+        ScrollViewer main = view.FindControl<ScrollViewer>("MergeMainScroll")!;
+        main.Offset = default;
+        host.Render();
         Assert.True(blocker.Focus(NavigationMethod.Tab));
         host.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
         host.Window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
@@ -127,7 +134,13 @@ public sealed partial class MergeIssueHostTests
         Assert.Equal(slotKey, Named<IssueList>(host, "MergeIssues").SelectedKey);
         IssueListItem error = Assert.Single(projection.Model!.Issues, item => item.Key == slotKey);
         Assert.Equal([slot.Title], error.LocationChips);
-        Assert.Contains(":focus-visible", SelectedRow(Named<IssueList>(host, "MergeIssues")).Classes);
+        Button selectedRow = SelectedRow(Named<IssueList>(host, "MergeIssues"));
+        Assert.Contains(":focus-visible", selectedRow.Classes);
+        Rect rowBounds = host.Bounds(selectedRow);
+        Control viewport = width < MergeWorkspace.NarrowBelowWidth
+            ? Named<IssueList>(host, "MergeIssues") : main;
+        Rect visible = host.Bounds(viewport);
+        Assert.True(rowBounds.Top >= visible.Top - 0.5 && rowBounds.Bottom <= visible.Bottom + 0.5);
         // A blocked draft only has the naming template, which is not a file name.
         Assert.Contains('{', host.Shell.Merge.MergeOutputFileName);
         Assert.DoesNotContain(host.Window.GetVisualDescendants().OfType<TextBlock>(),
@@ -154,7 +167,7 @@ public sealed partial class MergeIssueHostTests
             text.IsEffectivelyVisible && text.Text == host.Model.Notice.Reason);
         IssueList list = Named<IssueList>(host, "MergeIssues");
         Assert.False(list.FindControl<Border>("IssueListCard")!.IsEffectivelyVisible);
-        Assert.True(ToolTip.GetServiceEnabled(Named<Border>(host, "MergeBuildBlockerTarget")));
+        Assert.True(ToolTip.GetServiceEnabled(host.Window.BuildPart<Border>("Merge", "BuildBlockerTarget")));
     }
 
     /// <summary>A finished General run replaces the page draft, and Build must still open its confirmation.</summary>

@@ -127,23 +127,23 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("Styles/SettingsVersionStyles.axaml", application, StringComparison.Ordinal);
         Assert.Contains("<Label", slotCard, StringComparison.Ordinal);
         Assert.Contains("Classes=\"compactBadge slotBadge firmwareSlotRequirement availableInput\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding IsGuidanceVisible}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("IsVisible=\"{Binding Display.IsGuidanceVisible, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("ToolTip.Placement=\"BottomEdgeAlignedLeft\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("ToolTip.VerticalOffset=\"8\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("ToolTip.BetweenShowDelay=\"-1\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("ToolTip.Tip=\"{Binding DisplayDetail}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("ToolTip.Tip=\"{Binding Display.DisplayDetail, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("Classes=\"fileRevealAction\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("Command=\"{ReflectionBinding $parent[Window].DataContext.RevealFileCommand}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding DisplayNameWithSelectionContext}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("Text=\"{Binding Display.DisplayNameWithSelectionContext, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
         XElement filename = Assert.Single(XDocument.Parse(slotCard).Descendants(),
             element => element.Name.LocalName == "TextBlock" &&
-                (string?)element.Attribute("Text") == "{Binding DisplayNameWithSelectionContext}");
+                (string?)element.Attribute("Text") == "{Binding Display.DisplayNameWithSelectionContext, ElementName=Root}");
         Assert.Equal("Wrap", (string?)filename.Attribute("TextWrapping"));
         Assert.Null(filename.Attribute("TextTrimming"));
-        Assert.Equal("{Binding DisplayDetail}", (string?)filename.Parent!.Attributes()
+        Assert.Equal("{Binding Display.DisplayDetail, ElementName=Root}", (string?)filename.Parent!.Attributes()
             .Single(attribute => attribute.Name.LocalName == "ToolTip.Tip").Value);
-        Assert.Contains("IsVisible=\"{Binding HasFile}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("CommandParameter=\"{Binding FilePath}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("IsVisible=\"{Binding Display.HasFile, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("CommandParameter=\"{Binding Display.FilePath, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
     }
 
     /// <summary>The full-path hover card stays offset from the filename and leaves its routed click intact.</summary>
@@ -152,7 +152,7 @@ public sealed partial class XamlControlStyleContractTests
     {
         const string selectedPath = @"C:\firmware\selected source.bin";
         Assert.Contains(
-            "ToolTip.Tip=\"{Binding DisplayDetail}\"",
+            "ToolTip.Tip=\"{Binding Display.DisplayDetail, ElementName=Root}\"",
             ReadPresentationFile("Views/FirmwareSlotCard.axaml"),
             StringComparison.Ordinal);
         Assert.Contains(
@@ -169,7 +169,7 @@ public sealed partial class XamlControlStyleContractTests
                 }),
             (
                 new GeneralMappingRow(),
-                new GeneralMergeMappingViewModel("source-1", 1)
+                new GeneralReplaceMappingViewModel("source-1", 1, ShellTextResources.For(ShellLanguage.English))
                 {
                     FilePath = selectedPath,
                 }),

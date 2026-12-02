@@ -15,8 +15,7 @@ internal sealed partial class MergePresentationViewModel : ObservableObject
         Func<ShellTextResources> textProvider,
         MergeStateBindings stateBindings)
     {
-        _compositionServices = compositionServices ??
-            throw new ArgumentNullException(nameof(compositionServices));
+        _compositionServices = compositionServices ?? throw new ArgumentNullException(nameof(compositionServices));
         _textProvider = textProvider ?? throw new ArgumentNullException(nameof(textProvider));
         _stateBindings = stateBindings ?? throw new ArgumentNullException(nameof(stateBindings));
         Issues = new MergeIssuePresentationViewModel(this, () => _generalMergeDraft);

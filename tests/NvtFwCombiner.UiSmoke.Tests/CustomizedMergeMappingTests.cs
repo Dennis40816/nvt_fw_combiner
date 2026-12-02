@@ -32,7 +32,7 @@ public sealed class CustomizedMergeMappingTests
         await AddSourceAsync(host, workspace, "third.bin", "0x8000");
         GeneralMergeMappingViewModel[] mappings = [.. host.Shell.Merge.GeneralMergeMappings];
         Assert.Equal(3, Rows(host).Length);
-        foreach (GeneralMappingRow card in Rows(host))
+        foreach (FirmwareSlotCard card in Rows(host))
         {
             GeneralMergeMappingViewModel mapping = Assert.IsType<GeneralMergeMappingViewModel>(card.DataContext);
             TextBlock index = Assert.Single(card.GetVisualDescendants().OfType<TextBlock>(),
@@ -48,6 +48,8 @@ public sealed class CustomizedMergeMappingTests
                 item => item.MappingId == Assert.Single(row.Members).SourceSlotId);
             Assert.Equal(mapping.Index.ToString(CultureInfo.InvariantCulture), row.PinLabel);
             Button disclosure = host.RowFor(row.Members[0]);
+            string title = new SourceCardTextResources(host.Shell.Text.Language).Source(mapping.Index) + " · " + mapping.DisplayName;
+            Assert.Contains(disclosure.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == title);
             Assert.Contains(disclosure.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == row.PinLabel);
             Assert.StartsWith(row.PinLabel + ". ", AutomationProperties.GetName(disclosure), StringComparison.Ordinal);
         }
@@ -127,7 +129,7 @@ public sealed class CustomizedMergeMappingTests
         await host.LoadGeneralAsync(workspace);
         host.Shell.Merge.GeneralMergeOutputLength = outputLength;
         await host.SettleAsync();
-        GeneralMappingRow card = Assert.Single(Rows(host));
+        FirmwareSlotCard card = Assert.Single(Rows(host));
         TextBox[] editors = Editors(card);
         Assert.Equal(3, editors.Length);
         Assert.All(editors, editor =>
@@ -244,13 +246,13 @@ public sealed class CustomizedMergeMappingTests
         await host.SettleAsync();
     }
 
-    private static GeneralMappingRow[] Rows(MergeOutputLayoutTestHost host)
+    private static FirmwareSlotCard[] Rows(MergeOutputLayoutTestHost host)
     {
-        return [.. host.Window.GetVisualDescendants().OfType<GeneralMappingRow>()
+        return [.. host.Window.GetVisualDescendants().OfType<FirmwareSlotCard>()
             .Where(static row => row.IsEffectivelyVisible && row.DataContext is GeneralMergeMappingViewModel)];
     }
 
-    private static TextBox[] Editors(GeneralMappingRow row)
+    private static TextBox[] Editors(FirmwareSlotCard row)
     {
         return [.. row.GetVisualDescendants().OfType<TextBox>()
             .Where(static editor => editor.IsEffectivelyVisible && editor.Classes.Contains("addressInput"))];

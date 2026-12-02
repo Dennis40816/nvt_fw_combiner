@@ -9,11 +9,11 @@ public sealed partial class XamlControlStyleContractTests
         string slotCard = ReadPresentationFile("Views/FirmwareSlotCard.axaml");
 
         Assert.Contains(
-            "IsVisible=\"{Binding HasSemanticState}\"",
+            "IsVisible=\"{Binding Display.HasSemanticState, ElementName=Root}\"",
             slotCard,
             StringComparison.Ordinal);
         Assert.Contains(
-            "Text=\"{Binding SemanticStateLabel}\"",
+            "Text=\"{Binding Display.SemanticStateLabel, ElementName=Root}\"",
             slotCard,
             StringComparison.Ordinal);
         Assert.Contains(
@@ -21,7 +21,7 @@ public sealed partial class XamlControlStyleContractTests
             slotCard,
             StringComparison.Ordinal);
         Assert.Contains(
-            "AutomationProperties.Name=\"{Binding SemanticStateAutomationText}\"",
+            "AutomationProperties.Name=\"{Binding Display.SemanticStateAutomationText, ElementName=Root}\"",
             slotCard,
             StringComparison.Ordinal);
         Assert.Contains(

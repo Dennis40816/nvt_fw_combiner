@@ -16,7 +16,9 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal("Standard", WorkflowModeDisplayConverters.GetDisplayName(ExperienceIds.StandardMerge));
         Assert.Equal("Customized", WorkflowModeDisplayConverters.GetDisplayName(ExperienceIds.GeneralMerge));
         string merge = ReadPresentationFile("Views/MergeWorkspace.axaml");
-        Assert.Equal(2, (shell + merge).Split("WorkflowModeDisplayConverters.DisplayName", StringSplitOptions.None).Length - 1);
+        Assert.DoesNotContain("WorkflowModeDisplayConverters.DisplayName", shell + merge, StringComparison.Ordinal);
+        string header = ReadPresentationFile("Views/WorkflowPageHeader.axaml");
+        Assert.Equal(1, header.Split("WorkflowModeDisplayConverters.DisplayName", StringSplitOptions.None).Length - 1);
     }
 
     /// <summary>FWConfig Number mismatch uses the shared modal surface with explicit accessible actions.</summary>
@@ -53,6 +55,7 @@ public sealed partial class XamlControlStyleContractTests
     {
         string shell = ReadPresentationFile("MainWindow.axaml");
         string replaceSelection = ReadPresentationFile("Views/ReplaceSelectionModal.axaml");
+        string actions = ReadPresentationFile("Views/BuildActions.axaml");
         string styles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
         string railAction = ExtractStyle(styles, "Button.railAction");
         string railPresenter = ExtractStyle(
@@ -149,36 +152,31 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("BorderBrush\" Value=\"{DynamicResource NfcAccentStrongBrush}\"", primaryRailFocus, StringComparison.Ordinal);
         _ = ExtractStyle(styles, "Button.railAction:pointerover /template/ ContentPresenter#PART_ContentPresenter");
         _ = ExtractStyle(styles, "Button.railAction:pressed /template/ ContentPresenter#PART_ContentPresenter");
-        Assert.Equal(1, shell.Split("Classes=\"railAction primaryRailAction buildRailAction\"", StringSplitOptions.None).Length - 1);
-        // Replace retains its Build, output shortcut and inspection disclosure.
-        Assert.Equal(3, shell.Split("Classes.reducedMotion=\"{Binding IsReducedMotionEnabled}\"", StringSplitOptions.None).Length - 1);
-        Assert.DoesNotContain("BuildActionTip", shell, StringComparison.Ordinal);
+        Assert.Equal(1, actions.Split("Classes=\"railAction primaryRailAction buildRailAction\"", StringSplitOptions.None).Length - 1);
+        // Build and the output shortcut are shared; each page keeps its inspection disclosure.
+        Assert.Equal(2, actions.Split("Classes.reducedMotion=\"{Binding IsReducedMotionEnabled}\"", StringSplitOptions.None).Length - 1);
+        Assert.Equal(2, shell.Split("Classes.reducedMotion=\"{Binding IsReducedMotionEnabled}\"", StringSplitOptions.None).Length - 1);
+        Assert.DoesNotContain("BuildActionTip", shell + actions, StringComparison.Ordinal);
         Assert.DoesNotContain("BuildActionTip", replaceSelection, StringComparison.Ordinal);
-        Assert.DoesNotContain("ToolTip.Tip=\"{Binding Text.BuildActionLabel}\"", shell, StringComparison.Ordinal);
+        Assert.DoesNotContain("ToolTip.Tip=\"{Binding Text.BuildActionLabel}\"", shell + actions, StringComparison.Ordinal);
         Assert.DoesNotContain("RenderTransform", railAction + railPresenter + primaryAction + actionLabel, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.Name=\"{Binding Text.LatestOutputActionLabel}\"", shell, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.HelpText=\"{Binding Text.LatestOutputOpenFolderLabel}\"", shell, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding Text.LatestOutputActionLabel}\"", shell, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.Name=\"{Binding Text.LatestOutputActionLabel}\"", actions, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.HelpText=\"{Binding Text.LatestOutputOpenFolderLabel}\"", actions, StringComparison.Ordinal);
+        Assert.Contains("Text=\"{Binding Text.LatestOutputActionLabel}\"", actions, StringComparison.Ordinal);
         Assert.Contains("Pick(\"View file\", \"檢視檔案\")", ReadPresentationFile("ViewModels/ShellTextResources.Localized.cs"), StringComparison.Ordinal);
     }
 
-    /// <summary>Replace keeps its floating rail while Merge forwards Build from the shared workspace.</summary>
+    /// <summary>Every Merge mode and Replace host the one shared floating Build actions.</summary>
     [Fact]
-    public void ReplaceKeepsRailAndMergeUsesWorkspaceBuildEntry()
+    public void MergeAndReplaceShareTheFloatingBuildActions()
     {
-        var shell = XDocument.Parse(ReadPresentationFile("MainWindow.axaml"));
+        XDocument shell = XDocument.Parse(ReadPresentationFile("MainWindow.axaml"));
+        XDocument workspace = XDocument.Parse(ReadPresentationFile("Views/MergeWorkspace.axaml"));
+        XDocument actions = XDocument.Parse(ReadPresentationFile("Views/BuildActions.axaml"));
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         XElement rail = Assert.Single(
             shell.Descendants(),
             element => (string?)element.Attribute(x + "Name") == "CompositionBuildActionRail");
-        string[] handlers =
-        [
-            .. rail
-                .Descendants()
-                .Select(element => (string?)element.Attribute("Click"))
-                .Where(handler => handler?.StartsWith("Build", StringComparison.Ordinal) == true)
-                .Cast<string>(),
-        ];
 
         Assert.Equal("3", (string?)rail.Attribute("Grid.Row"));
         Assert.Null(rail.Attribute("Grid.RowSpan"));
@@ -190,48 +188,41 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal("Vertical", (string?)rail.Attribute("Orientation"));
         Assert.Equal("{DynamicResource NfcSpace8}", (string?)rail.Attribute("Spacing"));
         Assert.Equal("{Binding IsCompositionActionRailVisible}", (string?)rail.Attribute("IsHitTestVisible"));
-        Assert.Equal(
-            ["BuildReplaceButton_OnClick"],
-            handlers);
-        Assert.Equal(
-            1,
-            shell.Descendants().Count(element =>
-                ((string?)element.Attribute("Click"))?.StartsWith("Build", StringComparison.Ordinal) == true));
+
+        XElement replaceActions = Assert.Single(rail.Descendants(), element => (string?)element.Attribute(x + "Name") == "ReplaceBuildActions");
+        Assert.Equal("BuildReplaceButton_OnClick", (string?)replaceActions.Attribute("BuildRequested"));
+        Assert.Equal("{Binding Replace.CanBuildReplace}", (string?)replaceActions.Attribute("CanBuild"));
+        XElement mergeActions = Assert.Single(rail.Descendants(), element => (string?)element.Attribute(x + "Name") == "MergeBuildActions");
+        Assert.Equal("BuildMergeButton_OnClick", (string?)mergeActions.Attribute("BuildRequested"));
+        Assert.Equal("{Binding Merge.CanBuildMerge}", (string?)mergeActions.Attribute("CanBuild"));
         XElement merge = Assert.Single(shell.Descendants(), element => element.Name.LocalName == "MergeWorkspace");
-        Assert.Equal("BuildMergeButton_OnClick", (string?)merge.Attribute("BuildRequested"));
-        var workspace = XDocument.Parse(ReadPresentationFile("Views/MergeWorkspace.axaml"));
-        XElement mergeBuild = Assert.Single(workspace.Descendants(), element =>
+        Assert.Null(merge.Attribute("BuildRequested"));
+        Assert.DoesNotContain(workspace.Descendants(), element => element.Name.LocalName is "Button" &&
             (string?)element.Attribute(x + "Name") == "MergeBuildButton");
-        Assert.Equal("semanticAction primary", (string?)mergeBuild.Attribute("Classes"));
-        Assert.Equal("{Binding Merge.CanBuildMerge}", (string?)mergeBuild.Attribute("IsEnabled"));
-        Assert.Equal("BuildButton_OnClick", (string?)mergeBuild.Attribute("Click"));
-        Assert.NotNull(mergeBuild.Attribute("AutomationProperties.HelpText"));
-        Assert.Null(mergeBuild.Attribute("ToolTip.Tip"));
-        _ = Assert.Single(rail.Descendants(), element =>
-            (string?)element.Attribute("Click") == "BuildReplaceButton_OnClick");
+        // No page keeps its own copy of the actions.
+        Assert.DoesNotContain(
+            shell.Descendants().Concat(workspace.Descendants()),
+            element => ((string?)element.Attribute("Classes"))?.Contains("buildRailAction", StringComparison.Ordinal) == true
+                || ((string?)element.Attribute("Classes"))?.Contains("outputRailAction", StringComparison.Ordinal) == true);
 
         XElement folder = Assert.Single(
-            rail.Descendants(),
-            element => (string?)element.Attribute("Command") == "{Binding RevealFileCommand}");
+            actions.Descendants(),
+            element => (string?)element.Attribute("Command") == "{Binding BuildResult.RevealOutputCommand}");
         Assert.Equal("railAction outputRailAction", (string?)folder.Attribute("Classes"));
         Assert.NotNull(folder.Attribute("AutomationProperties.Name"));
         Assert.NotNull(folder.Attribute("AutomationProperties.HelpText"));
         Assert.Null(folder.Attribute("ToolTip.Tip"));
         _ = AssertRailContentUsesFixedIconSlot(folder);
 
-        XElement[] buildButtons =
-        [
-            .. rail.Descendants().Where(element =>
-                ((string?)element.Attribute("Click"))?.StartsWith("Build", StringComparison.Ordinal) == true),
-        ];
-        Assert.All(buildButtons, button =>
-        {
-            Assert.Equal("railAction primaryRailAction buildRailAction", (string?)button.Attribute("Classes"));
-            Assert.NotNull(button.Attribute("AutomationProperties.HelpText"));
-            Assert.Null(button.Attribute("ToolTip.Tip"));
-            XElement icon = AssertRailContentUsesFixedIconSlot(button);
-            Assert.Equal("M4 8.5H11V5L16 10L11 15V11.5H4Z", (string?)icon.Attribute("Data"));
-        });
+        XElement build = Assert.Single(
+            actions.Descendants(),
+            element => (string?)element.Attribute("Click") == "BuildButton_OnClick");
+        Assert.Equal("railAction primaryRailAction buildRailAction", (string?)build.Attribute("Classes"));
+        Assert.Equal("{Binding CanBuild, ElementName=Root}", (string?)build.Attribute("IsEnabled"));
+        Assert.NotNull(build.Attribute("AutomationProperties.HelpText"));
+        Assert.Null(build.Attribute("ToolTip.Tip"));
+        XElement icon = AssertRailContentUsesFixedIconSlot(build);
+        Assert.Equal("M4 8.5H11V5L16 10L11 15V11.5H4Z", (string?)icon.Attribute("Data"));
     }
 
     private static XElement AssertRailContentUsesFixedIconSlot(XElement button)

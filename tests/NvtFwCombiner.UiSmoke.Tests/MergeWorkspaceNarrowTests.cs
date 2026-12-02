@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -7,6 +8,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
@@ -16,7 +18,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Covers the bottom bar that replaces the right column in a narrow window.</summary>
 public sealed class MergeWorkspaceNarrowTests
 {
-    /// <summary>The bar keeps the count, the file name and Build in view, and the list opens above it.</summary>
+    /// <summary>The count and findings stay clear of the floating rail; the layout footer scrolls below inputs.</summary>
     [AvaloniaTheory]
     [InlineData(940, 640, false)]
     [InlineData(960, 640, false)]
@@ -32,22 +34,30 @@ public sealed class MergeWorkspaceNarrowTests
         MergeWorkspace view = Assert.Single(host.Window.GetVisualDescendants().OfType<MergeWorkspace>());
         IssueList issues = view.FindControl<IssueList>("MergeIssues")!;
         issues.Model = Findings();
+        // With findings the host publishes no ready message; the opaque input must not leave a stale one open.
+        issues.EmptyMessage = string.Empty;
         host.Render();
 
         MergeIssueToggleButton toggle = view.FindControl<MergeIssueToggleButton>("MergeIssueToggle")!;
         TextBlock fileName = view.FindControl<TextBlock>("MergeOutputFileName")!;
-        Button build = view.FindControl<Button>("MergeBuildButton")!;
+        Button build = host.Window.BuildPart<Button>("Merge", "BuildButton");
         ScrollViewer main = view.FindControl<ScrollViewer>("MergeMainScroll")!;
         Rect viewport = new(default, host.Window.ClientSize);
         Assert.True(toggle.IsVisible);
         Assert.True(toggle.IsEnabled);
         Assert.False(issues.IsVisible);
         AssertContained(viewport, Bounds(toggle, host.Window));
-        AssertContained(viewport, Bounds(fileName, host.Window));
         AssertContained(viewport, Bounds(build, host.Window));
-        Assert.True(Bounds(toggle, host.Window).Right <= Bounds(fileName, host.Window).Left);
-        Assert.True(Bounds(fileName, host.Window).Right <= Bounds(build, host.Window).Left);
-        Assert.True(Bounds(main, host.Window).Bottom <= Bounds(build, host.Window).Top);
+        Control rail = host.Window.FindControl<StackPanel>("CompositionBuildActionRail")!;
+        Assert.False(Bounds(toggle, host.Window).Intersects(Bounds(rail, host.Window)));
+        Assert.True(Bounds(toggle, host.Window).Right < Bounds(build, host.Window).Left);
+        Assert.True(Bounds(view.FindControl<ContentControl>("MergeInputs")!, host.Window).Bottom <
+            Bounds(host.Panel, host.Window).Top);
+        _ = Assert.Single(view.GetVisualDescendants().OfType<OutputLayoutPanel>());
+        main.Offset = new Vector(0, main.Extent.Height);
+        host.Render();
+        AssertContained(viewport, Bounds(fileName, host.Window));
+        Assert.True(Bounds(fileName, host.Window).Bottom <= Bounds(host.Panel, host.Window).Bottom);
         Assert.InRange(main.Bounds.Width - view.Bounds.Width, -0.5, 0.5);
         host.Capture($"merge-workspace-narrow-closed-{width}-{(dark ? "dark" : "light")}");
 
@@ -56,7 +66,9 @@ public sealed class MergeWorkspaceNarrowTests
         Assert.True(issues.IsVisible);
         AssertContained(viewport, Bounds(issues, host.Window));
         Assert.True(issues.Bounds.Height <= (view.Bounds.Height * 0.4) + 0.5);
-        Assert.True(Bounds(issues, host.Window).Bottom <= Bounds(build, host.Window).Top);
+        Assert.False(Bounds(issues, host.Window).Intersects(Bounds(rail, host.Window)));
+        Assert.False(Bounds(toggle, host.Window).Intersects(Bounds(rail, host.Window)));
+        Assert.True(Bounds(issues, host.Window).Right < Bounds(build, host.Window).Left);
         Assert.True(Bounds(main, host.Window).Bottom <= Bounds(issues, host.Window).Top);
         host.Capture($"merge-workspace-narrow-open-{width}-{(dark ? "dark" : "light")}");
 
@@ -77,29 +89,102 @@ public sealed class MergeWorkspaceNarrowTests
         MergeWorkspace view = Assert.Single(host.Window.GetVisualDescendants().OfType<MergeWorkspace>());
         IssueList issues = view.FindControl<IssueList>("MergeIssues")!;
         MergeIssueToggleButton toggle = view.FindControl<MergeIssueToggleButton>("MergeIssueToggle")!;
-        Grid column = view.FindControl<Grid>("MergeIssueColumn")!;
-        issues.Model = Findings();
-        issues.SelectedKey = "past-end";
+        StackPanel column = view.FindControl<StackPanel>("MergeWideColumn")!;
+        OutputLayoutPanel panel = host.Panel;
+        OutputLayoutPanelModel model = host.Model;
+        // Publish through the projection: moving the list between hosts re-reads its bindings.
+        PublishWarning(host);
+        host.Render();
+        string key = issues.Model!.Issues[0].Key;
+        issues.SelectedKey = key;
         host.Render();
         double wideListLimit = issues.MaxHeight;
         Assert.True(double.IsFinite(wideListLimit));
         Assert.False(toggle.IsVisible);
         Assert.True(issues.IsVisible);
-        Assert.InRange(Math.Abs(column.Bounds.Width - 360), 0, 0.5);
+        Assert.InRange(Math.Abs(column.Bounds.Width - 430), 0, 0.5);
 
         host.Window.Width = 999;
         host.Render();
         Assert.True(toggle.IsVisible);
         Assert.False(issues.IsVisible);
-        Assert.Equal("past-end", issues.SelectedKey);
+        Assert.Equal(key, issues.SelectedKey);
+        Assert.Same(panel, host.Panel);
+        Assert.Same(model, host.Model);
+        Assert.Same(panel, view.FindControl<ContentControl>("MergeNarrowOutputHost")!.Content);
+        Assert.Null(view.FindControl<ContentControl>("MergeWideOutputHost")!.Content);
+        _ = Assert.Single(view.GetVisualDescendants().OfType<OutputLayoutPanel>());
 
         host.Window.Width = 1000;
         host.Render();
         Assert.False(toggle.IsVisible);
         Assert.True(issues.IsVisible);
-        Assert.Equal("past-end", issues.SelectedKey);
+        Assert.Equal(key, issues.SelectedKey);
         Assert.Equal(wideListLimit, issues.MaxHeight);
-        Assert.InRange(Math.Abs(column.Bounds.Width - 360), 0, 0.5);
+        Assert.Same(panel, host.Panel);
+        Assert.Same(model, host.Model);
+        Assert.Same(panel, view.FindControl<ContentControl>("MergeWideOutputHost")!.Content);
+        Assert.Null(view.FindControl<ContentControl>("MergeNarrowOutputHost")!.Content);
+        _ = Assert.Single(view.GetVisualDescendants().OfType<OutputLayoutPanel>());
+        await host.LoadGeneralAsync(workspace);
+        Assert.Same(panel, host.Panel);
+        Assert.Same(host.Shell.Merge.OutputLayout.Current.Panel, panel.Model);
+        Assert.NotSame(model, panel.Model);
+        Assert.InRange(Math.Abs(column.Bounds.Width - 430), 0, 0.5);
+    }
+
+    /// <summary>Moving the output panel between the two hosts keeps the groups the user opened.</summary>
+    [AvaloniaFact]
+    public async Task ResizeAcrossTheThresholdKeepsTheOpenedGroups()
+    {
+        using var workspace = TempWorkspace.Create("merge-workspace-resize-groups");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1000, 800);
+        host.Window.WindowState = WindowState.Normal;
+        await host.LoadStandardAsync();
+        Button Group()
+        {
+            return host.Panel.GetVisualDescendants().OfType<Button>().First(button =>
+                AutomationProperties.GetAutomationId(button)?.StartsWith("OutputLayout.Group.", StringComparison.Ordinal) == true);
+        }
+
+        Button opened = Group();
+        string id = AutomationProperties.GetAutomationId(opened)!;
+        bool wasOpen = OutputLayoutPanelTestHost.Body(opened).IsVisible;
+        opened.Command!.Execute(null);
+        host.Render();
+        Assert.NotEqual(wasOpen, OutputLayoutPanelTestHost.Body(opened).IsVisible);
+        bool toggled = OutputLayoutPanelTestHost.Body(opened).IsVisible;
+
+        host.Window.Width = 999;
+        host.Render();
+        host.Window.Width = 1000;
+        host.Render();
+
+        Button reopened = Group();
+        Assert.Equal(id, AutomationProperties.GetAutomationId(reopened));
+        Assert.Equal(toggled, OutputLayoutPanelTestHost.Body(reopened).IsVisible);
+    }
+
+    /// <summary>A keyboard-focused group keeps its focus ring when the window crosses the threshold.</summary>
+    [AvaloniaFact]
+    public async Task ResizeAcrossTheThresholdKeepsKeyboardFocusOnTheGroup()
+    {
+        using var workspace = TempWorkspace.Create("merge-workspace-resize-focus");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1000, 800);
+        host.Window.WindowState = WindowState.Normal;
+        await host.LoadStandardAsync();
+        Button group = host.Panel.GetVisualDescendants().OfType<Button>().First(button =>
+            AutomationProperties.GetAutomationId(button)?.StartsWith("OutputLayout.Group.", StringComparison.Ordinal) == true);
+        Assert.True(group.Focus(NavigationMethod.Tab));
+        host.Render();
+        Assert.Same(group, host.Window.FocusManager.GetFocusedElement());
+        Assert.Contains(":focus-visible", group.Classes);
+
+        host.Window.Width = 999;
+        host.Render();
+
+        Assert.Same(group, host.Window.FocusManager.GetFocusedElement());
+        Assert.Contains(":focus-visible", group.Classes);
     }
 
     /// <summary>A slot marker opens the list on its row; Escape closes the details, then the list.</summary>
@@ -150,16 +235,35 @@ public sealed class MergeWorkspaceNarrowTests
         await host.LoadStandardAsync();
         MergeWorkspace view = Assert.Single(host.Window.GetVisualDescendants().OfType<MergeWorkspace>());
         MergeIssueToggleButton toggle = view.FindControl<MergeIssueToggleButton>("MergeIssueToggle")!;
-        Button build = view.FindControl<Button>("MergeBuildButton")!;
+        Button build = host.Window.BuildPart<Button>("Merge", "BuildButton");
         host.Render();
 
         Assert.False(toggle.IsVisible);
-        Assert.False(view.FindControl<IssueList>("MergeIssues")!.IsVisible);
+        // Without findings the list holds only the host's ready message, and it stays in the bar.
+        IssueList emptyList = view.FindControl<IssueList>("MergeIssues")!;
+        Assert.False(string.IsNullOrEmpty(emptyList.EmptyMessage));
+        Assert.True(emptyList.IsVisible);
         TextBlock fileName = view.FindControl<TextBlock>("MergeOutputFileName")!;
-        Assert.InRange(fileName.Bounds.X, -0.5, 0.5);
+        Assert.Contains(host.Panel, fileName.GetVisualAncestors());
+        ScrollViewer main = view.FindControl<ScrollViewer>("MergeMainScroll")!;
+        main.Offset = new Vector(0, main.Extent.Height);
+        host.Render();
+        AssertContained(new Rect(default, host.Window.ClientSize), Bounds(fileName, host.Window));
         Assert.True(build.IsEnabled);
         Assert.True(build.Focus(NavigationMethod.Tab));
         host.Capture("merge-workspace-narrow-empty");
+    }
+
+    private static void PublishWarning(MergeOutputLayoutTestHost host)
+    {
+        MergeIssueProjection projection = host.Shell.Merge.Issues.Projection;
+        CompositionIssueSnapshotIdentity identity = projection.Snapshot!.Identity;
+        CompositionIssue warning = new("synthetic.resize-warning", "Resize warning.", severity: CompositionIssueSeverity.Warning);
+        CompositionOutputNamePreview naming = new("fixture.bin", null, [warning],
+            [new(warning, new(CompositionIssueSource.OutputNaming, warning.Code, "resize"), "resize",
+                new CompositionIssueLocation("output-image", outputRange: new ByteRange(0x100, 1)))]);
+        projection.Publish(CompositionIssueSnapshotProjector.Project(identity,
+            new(identity, host.Shell.Merge.BuildAvailability), [], naming: new(identity, naming)), host.Shell.Text);
     }
 
     private static IssueListModel Findings()

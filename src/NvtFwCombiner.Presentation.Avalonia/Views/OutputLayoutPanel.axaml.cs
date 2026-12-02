@@ -17,6 +17,17 @@ public sealed partial class OutputLayoutPanel : UserControl
     public static readonly StyledProperty<bool> ReducedMotionProperty =
         AvaloniaProperty.Register<OutputLayoutPanel, bool>(nameof(ReducedMotion));
 
+    /// <summary>Defines optional page-owned content at the bottom of the layout card.</summary>
+    public static readonly StyledProperty<Control?> FooterProperty =
+        AvaloniaProperty.Register<OutputLayoutPanel, Control?>(nameof(Footer));
+
+    /// <summary>Gets or sets the page-owned footer without changing the layout model.</summary>
+    public Control? Footer
+    {
+        get => GetValue(FooterProperty);
+        set => SetValue(FooterProperty, value);
+    }
+
     private readonly OutputLayoutPanelPresenter _presenter;
 
     /// <summary>Creates a panel without subscribing to a page, session or service.</summary>

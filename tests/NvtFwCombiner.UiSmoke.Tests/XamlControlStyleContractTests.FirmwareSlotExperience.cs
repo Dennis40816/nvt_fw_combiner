@@ -33,22 +33,22 @@ public sealed partial class XamlControlStyleContractTests
             "xmlns:behaviors=\"using:NvtFwCombiner.Presentation.Avalonia.Behaviors\"",
             slotCard,
             StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding IsRequirementLabelVisible}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("IsVisible=\"{Binding Display.IsRequirementLabelVisible, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("Classes=\"slotStateAction\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding HasSemanticState}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("IsChecked=\"{Binding IsSemanticStateDetailExpanded}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("Focusable=\"True\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("IsVisible=\"{Binding Display.HasSemanticState, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("IsChecked=\"{Binding Display.Slot.IsSemanticStateDetailExpanded, ElementName=Root, Mode=TwoWay}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("Focusable=\"{Binding !Display.IsSource, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("behaviors:FocusToolTipBehavior.IsEnabled=\"True\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("<views:IssueDetailsCard DataContext=\"{Binding IssueCard}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains(
-            "AutomationProperties.Name=\"{Binding SemanticStateAutomationText}\"",
+            "AutomationProperties.Name=\"{Binding Display.SemanticStateAutomationText, ElementName=Root}\"",
             slotCard,
             StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding SemanticStateLabel}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding SemanticStateText}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("Classes.pendingInput=\"{Binding IsSemanticStatePendingInput}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("IsEnabled=\"{Binding CanSelectFile}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("DragDrop.AllowDrop=\"{Binding CanSelectFile}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("Text=\"{Binding Display.SemanticStateLabel, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("Text=\"{Binding Display.Slot.SemanticStateText, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("Classes.pendingInput=\"{Binding Display.IsSemanticStatePendingInput, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("IsEnabled=\"{Binding Display.CanSelectFile, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("DragDrop.AllowDrop=\"{Binding Display.CanSelectFile, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
         string buttonStyles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
         string browse = ExtractStyle(buttonStyles, "Button.browseAction");
         string browsePresenter = ExtractStyle(

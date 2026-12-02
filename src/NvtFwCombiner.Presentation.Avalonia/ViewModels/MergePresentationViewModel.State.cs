@@ -79,15 +79,14 @@ internal sealed partial class MergePresentationViewModel
         return state;
     }
 
-    private CapabilityWorkflowReadiness? SelectedMergeWorkflowReadiness =>
+    public CapabilityWorkflowReadiness? SelectedMergeWorkflowReadiness =>
         HasSelectedIc && !string.IsNullOrWhiteSpace(SelectedMergeMode)
             ? _compositionServices.Capabilities.GetWorkflowReadiness(SelectedIc, SelectedMergeMode,
                 (GetAuthoringSession(SelectedMergeMode) ?? _standardMergeSession).CurrentSnapshot?.SelectedRouteId)
             : null;
 
-    /// <summary>Whether the selected Merge route has no independent Golden evidence.</summary>
+    public WorkflowEvidenceBadge ModeEvidence => WorkflowEvidenceBadge.From(SelectedMergeWorkflowReadiness, Text);
     public bool IsSelectedMergeUnverified => VerificationText.IsUnverified(SelectedMergeWorkflowReadiness);
-
     public string OutputVerificationNotice => VerificationText.OutputNotice(Text, SelectedMergeWorkflowReadiness);
 
     internal ActiveSessionSnapshot? CurrentIssueSession =>
@@ -412,6 +411,7 @@ internal sealed partial class MergePresentationViewModel
         OnPropertyChanged(nameof(IsAbCodeMergeModeSelected));
         OnPropertyChanged(nameof(IsSelectedMergeUnverified));
         OnPropertyChanged(nameof(OutputVerificationNotice));
+        OnPropertyChanged(nameof(ModeEvidence));
         OnPropertyChanged(nameof(StandardMergeSupportSummary));
         OnPropertyChanged(nameof(MergePreview));
         OnPropertyChanged(nameof(StandardMergeOutputFileName));

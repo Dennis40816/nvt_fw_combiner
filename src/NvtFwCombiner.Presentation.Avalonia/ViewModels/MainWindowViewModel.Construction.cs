@@ -70,7 +70,7 @@ internal sealed partial class MainWindowViewModel
             _compositionServices.OutputNaming, () => Text,
             id => Merge!.Issues.LocationName(id));
         OutputDelivery.PropertyChanged += OutputDelivery_OnPropertyChanged;
-        BuildResult = new BuildResultViewModel(_fileRevealService, () => Text.BuildCompletedOpenFolderError);
+        BuildResult = new BuildResultViewModel(_fileRevealService, () => Text.BuildCompletedOpenFolderError, NotifyFileRevealFailed);
         BuildResult.PropertyChanged += BuildResult_OnPropertyChanged;
         Merge = new MergePresentationViewModel(
             _compositionServices,

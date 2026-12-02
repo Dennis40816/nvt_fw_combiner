@@ -4,60 +4,39 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class XamlControlStyleContractTests
 {
-    /// <summary>Mode bindings retain the wide-header position and the approved compact Replace second row.</summary>
+    /// <summary>Both workflow pages supply the same responsive header while retaining two-way mode bindings.</summary>
     [Fact]
-    public void WorkflowModeSelectorsStayAtV0915HeaderRightPosition()
+    public void WorkflowModeSelectorsShareTheApprovedHeaderArrangement()
     {
-        var shell = XDocument.Parse(ReadPresentationFile("MainWindow.axaml"));
-        XElement replaceHeader = Assert.Single(shell.Descendants(), element =>
-            HasXamlName(element, "ReplacePageHeader"));
-        var workspace = XDocument.Parse(ReadPresentationFile("Views/MergeWorkspace.axaml"));
-        XElement mergeHeader = Assert.Single(workspace.Descendants(), element =>
-            HasXamlName(element, "MergePageHeader"));
-
-        Assert.Equal("*,Auto", (string?)replaceHeader.Attribute("ColumnDefinitions"));
-        Assert.Equal("*,Auto", (string?)mergeHeader.Attribute("ColumnDefinitions"));
-        Assert.Equal("Auto,Auto", (string?)replaceHeader.Attribute("RowDefinitions"));
-        Assert.Null(mergeHeader.Attribute("RowDefinitions"));
-
-        XElement replaceMode = Assert.Single(replaceHeader.Descendants(), element =>
-            element.Name.LocalName == "ComboBox" &&
-            ((string?)element.Attribute("SelectedItem"))?.Contains(
-                "SelectedReplaceMode",
-                StringComparison.Ordinal) == true);
-        XElement mergeMode = Assert.Single(mergeHeader.Descendants(), element =>
-            element.Name.LocalName == "ComboBox" &&
-            ((string?)element.Attribute("SelectedItem"))?.Contains(
-                "SelectedMergeMode",
-                StringComparison.Ordinal) == true);
-
-        Assert.Equal(
-            "{Binding SelectedReplaceMode, Mode=TwoWay}",
-            (string?)replaceMode.Attribute("SelectedItem"));
-        Assert.Equal(
-            "{Binding SelectedMergeMode, Mode=TwoWay}",
-            (string?)mergeMode.Attribute("SelectedItem"));
-
-        // CtrlRamSelectorLayoutTests also measures the real 980/1440 layouts and resize anchors.
-        XElement replaceActions = Assert.Single(replaceMode.Ancestors(), element => element.Parent == replaceHeader);
-        Assert.Equal("replaceHeaderActions", (string?)replaceActions.Attribute("Classes"));
-        Assert.Equal("Center", (string?)replaceActions.Attribute("VerticalAlignment"));
-        XElement wideStyle = Assert.Single(shell.Descendants(), element =>
-            element.Name.LocalName == "Style" && (string?)element.Attribute("Selector") == "Grid.replaceHeaderActions" &&
-            element.Parent?.Name.LocalName != "ContainerQuery");
-        Assert.Equal("1", (string?)Assert.Single(wideStyle.Elements(), element =>
-            (string?)element.Attribute("Property") == "Grid.Column").Attribute("Value"));
-        XElement compact = Assert.Single(shell.Descendants(), element => element.Name.LocalName == "ContainerQuery" &&
-            (string?)element.Attribute("Name") == "ReplaceContent");
+        XDocument shell = XDocument.Parse(ReadPresentationFile("MainWindow.axaml"));
+        XDocument workspace = XDocument.Parse(ReadPresentationFile("Views/MergeWorkspace.axaml"));
+        XDocument shared = XDocument.Parse(ReadPresentationFile("Views/WorkflowPageHeader.axaml"));
+        XElement replace = Assert.Single(shell.Descendants(), element => HasXamlName(element, "ReplacePageHeader"));
+        XElement merge = Assert.Single(workspace.Descendants(), element => HasXamlName(element, "MergePageHeader"));
+        Assert.Equal("WorkflowPageHeader", replace.Name.LocalName);
+        Assert.Equal(replace.Name, merge.Name);
+        Assert.Equal("{Binding SelectedReplaceMode, Mode=TwoWay}", (string?)replace.Attribute("SelectedMode"));
+        Assert.Equal("{Binding SelectedMergeMode, Mode=TwoWay}", (string?)merge.Attribute("SelectedMode"));
+        Assert.Equal("{Binding Text.MergeModeTooltip}", (string?)merge.Attribute("ModeTooltip"));
+        Assert.All([merge, replace], element =>
+            Assert.Equal("{Binding ModeEvidence}", (string?)element.Attribute("Evidence")));
+        XElement layout = Assert.Single(shared.Descendants(), element => HasXamlName(element, "HeaderLayout"));
+        Assert.Equal("*,Auto", (string?)layout.Attribute("ColumnDefinitions"));
+        Assert.Equal("Auto,Auto", (string?)layout.Attribute("RowDefinitions"));
+        XElement actions = Assert.Single(shared.Descendants(), element => HasXamlName(element, "HeaderActions"));
+        Assert.Equal("Center", (string?)actions.Attribute("VerticalAlignment"));
+        XElement mode = Assert.Single(shared.Descendants(), element => element.Name.LocalName == "ComboBox");
+        Assert.Equal("158", (string?)mode.Attribute("Width"));
+        Assert.Equal("{Binding SelectedMode, ElementName=Root, Mode=TwoWay}", (string?)mode.Attribute("SelectedItem"));
+        XElement compact = Assert.Single(shared.Descendants(), element => element.Name.LocalName == "ContainerQuery");
         Assert.Equal("max-width:700", (string?)compact.Attribute("Query"));
         XElement compactActions = Assert.Single(compact.Elements(), element =>
-            (string?)element.Attribute("Selector") == "Grid.replaceHeaderActions");
+            (string?)element.Attribute("Selector") == "Grid.workflowHeaderActions");
         foreach ((string property, string value) in new[] { ("Grid.Column", "0"), ("Grid.Row", "1"), ("Grid.ColumnSpan", "2"), ("HorizontalAlignment", "Left") })
         {
             Assert.Equal(value, (string?)Assert.Single(compactActions.Elements(), element =>
                 (string?)element.Attribute("Property") == property).Attribute("Value"));
         }
-        AssertModeContainerOccupiesHeaderRightColumn(mergeMode, mergeHeader);
     }
 
     /// <summary>Shell headers stay readable at compact width and vertically aligned while startup is running.</summary>
@@ -89,15 +68,4 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal("Right", (string?)percentage.Attribute("TextAlignment"));
     }
 
-    private static void AssertModeContainerOccupiesHeaderRightColumn(
-        XElement modeSelector,
-        XElement header)
-    {
-        XElement modeContainer = Assert.Single(modeSelector.Ancestors(), element =>
-            element.Parent == header);
-        Assert.Equal("Grid", modeContainer.Name.LocalName);
-        Assert.Equal("1", (string?)modeContainer.Attribute("Grid.Column"));
-        Assert.Null(modeContainer.Attribute("Grid.Row"));
-        Assert.Equal("Center", (string?)modeContainer.Attribute("VerticalAlignment"));
-    }
 }

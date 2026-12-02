@@ -105,7 +105,7 @@ public sealed partial class FirmwareSlotCard : UserControl
 
     private void SlotDragOver_OnDragOver(object? sender, DragEventArgs e)
     {
-        if (sender is Control { DataContext: FirmwareSlotViewModel { CanSelectFile: false } })
+        if (!Display.CanSelectFile)
         {
             DropZoneDragState.SetActive(sender, isActive: false);
             e.DragEffects = DragDropEffects.None;
@@ -125,11 +125,7 @@ public sealed partial class FirmwareSlotCard : UserControl
     {
         DropZoneDragState.SetActive(sender, isActive: false);
 
-        if (sender is not Control
-            {
-                Tag: string slotId,
-                DataContext: FirmwareSlotViewModel { CanSelectFile: true },
-            } ||
+        if (!Display.CanSelectFile || SelectionId is not { } slotId ||
             ShellViewModel is not MainWindowViewModel viewModel)
         {
             return;
@@ -150,24 +146,15 @@ public sealed partial class FirmwareSlotCard : UserControl
 
     private async void BrowseButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (sender is not Control
-            {
-                Tag: string slotId,
-                DataContext: FirmwareSlotViewModel { CanSelectFile: true } slot,
-            } ||
-            ShellViewModel is not MainWindowViewModel viewModel)
-        {
-            return;
-        }
-
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is null)
+        if (!Display.CanSelectFile || SelectionId is not { } slotId ||
+            ShellViewModel is not MainWindowViewModel viewModel ||
+            TopLevel.GetTopLevel(this) is not { } topLevel)
         {
             return;
         }
 
         WorkflowPickerSelectionLease? selection =
-            viewModel.WorkflowSession.BeginFirmwarePickerSelection(slotId, slot);
+            viewModel.WorkflowSession.BeginFirmwarePickerSelection(slotId, DataContext!);
         if (selection is null)
         {
             return;
@@ -175,7 +162,7 @@ public sealed partial class FirmwareSlotCard : UserControl
 
         string? path = await PickFirmwareFileAsync(
             topLevel.StorageProvider,
-            FormatBrowseActionLabel(BrowseLabel, slot.Title));
+            FormatBrowseActionLabel(BrowseLabel, Display.Title));
         if (!string.IsNullOrWhiteSpace(path))
         {
             await viewModel.WorkflowSession.SetSlotFileFromPickerAsync(selection, path);

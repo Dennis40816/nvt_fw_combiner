@@ -35,7 +35,8 @@ public sealed class SpaciousPanelTests
         Assert.DoesNotContain("<views:SpaciousPanel>", outputTemplates, StringComparison.Ordinal);
         // The Merge page owns one panel in its workspace and the Replace page one in the main window.
         Assert.All(["MainWindow.axaml", "Views/MergeWorkspace.axaml"], file => Assert.Equal(1,
-            ReadPresentationFile(file).Split("<views:OutputLayoutPanel", StringSplitOptions.None).Length - 1));
+            ReadPresentationFile(file).Split("<views:OutputLayoutPanel", StringSplitOptions.None).Skip(1)
+                .Count(static part => part.Length > 0 && part[0] != '.')));
         XElement slotGroups = Assert.Single(XDocument.Parse(workflowTemplates).Descendants(),
             element => element.Name.LocalName == "ItemsControl" &&
                 ((string?)element.Attribute("Classes"))?.Split(' ').Contains("spaciousList", StringComparer.Ordinal) == true);

@@ -37,7 +37,7 @@ public sealed class MergeModeLayoutTests
             shell.WorkflowSession.SelectedIc = "NT51950";
             shell.Merge.SelectedMergeMode = ExperienceIds.AbMerge;
             Render();
-            Grid header = Assert.Single(window.GetVisualDescendants().OfType<Grid>(), x => x.Name == "MergePageHeader");
+            Control header = Assert.Single(window.GetVisualDescendants().OfType<Control>(), x => x.Name == "MergePageHeader");
             ComboBox mode = Assert.Single(header.GetVisualDescendants().OfType<ComboBox>());
             ScrollViewer scroll = header.GetVisualAncestors().OfType<ScrollViewer>().First();
             Assert.True(scroll.Extent.Height <= scroll.Viewport.Height);

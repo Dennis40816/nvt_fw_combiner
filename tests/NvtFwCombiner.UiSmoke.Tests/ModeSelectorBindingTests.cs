@@ -178,6 +178,7 @@ public sealed class ModeSelectorBindingTests
             nameof(MergePresentationViewModel.Inspection),
             nameof(MergePresentationViewModel.IsAbCodeMergeModeSelected),
             nameof(MergePresentationViewModel.MergeOutputFileName),
+            nameof(MergePresentationViewModel.ModeEvidence),
             nameof(MergePresentationViewModel.StandardMergeSupportSummary));
         AssertHiddenReplaceContextWasNotPublished(replaceChanges);
         Assert.NotNull(viewModel.Replace.OutputLayout.Current.Panel);
@@ -222,6 +223,7 @@ public sealed class ModeSelectorBindingTests
             nameof(ReplacePresentationViewModel.IsGeneralReplaceModeSelected),
             nameof(ReplacePresentationViewModel.ReplaceOutputFileName),
             nameof(ReplacePresentationViewModel.SelectedReplaceWorkflowReadiness),
+            nameof(ReplacePresentationViewModel.ModeEvidence),
             nameof(ReplacePresentationViewModel.SelectedReplaceModeEvidenceLabel));
         AssertHiddenMergeContextWasNotPublished(mergeChanges);
         Assert.DoesNotContain(nameof(WorkflowSessionPresentationViewModel.IcChoices), workflowChanges);

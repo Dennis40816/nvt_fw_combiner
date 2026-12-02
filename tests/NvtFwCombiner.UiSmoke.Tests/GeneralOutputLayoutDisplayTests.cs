@@ -77,8 +77,9 @@ public sealed class GeneralOutputLayoutDisplayTests
             static row => row.Group == OutputLayoutGroupKind.Write).Members[0];
         Assert.Equal("source.bin", written.DisplayTitle);
         Button row = host.RowFor(written);
-        _ = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(),
-            static text => text.Text == "source.bin");
+        // The list heading names the source number before the file.
+        string heading = $"{new SourceCardTextResources(host.Shell.Text.Language).Source(1)} · source.bin";
+        _ = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == heading);
         Assert.DoesNotContain(row.GetVisualDescendants().OfType<TextBlock>(),
             static text => text.Text == "general-merge-map-1-input");
         Assert.Contains("source.bin", Avalonia.Automation.AutomationProperties.GetName(row), StringComparison.Ordinal);
