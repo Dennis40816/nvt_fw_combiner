@@ -99,7 +99,7 @@
       <Button
           Grid.Column="3"
           AutomationProperties.Name="{Binding SelectBinTooltip, ElementName=Root}"
-          Classes="semanticAction action browseAction"
+          Classes="semanticAction secondary browseAction"
           Click="BrowseButton_OnClick"
           Content="{Binding BrowseLabel, ElementName=Root}"
           IsEnabled="{Binding CanSelectFile}"

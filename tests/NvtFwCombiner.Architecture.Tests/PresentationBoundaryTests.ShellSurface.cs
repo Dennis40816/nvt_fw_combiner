@@ -109,7 +109,7 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("ToggleButton", shell, StringComparison.Ordinal);
         Assert.Contains("Classes=\"nav\"", shell, StringComparison.Ordinal);
         Assert.Contains("Classes=\"command\"", shellSurface, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"semanticAction iconButton\"", shellSurface, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"semanticAction secondary iconButton\"", shellSurface, StringComparison.Ordinal);
         Assert.Contains("Classes=\"breadcrumb\"", shellPanels, StringComparison.Ordinal);
         Assert.Contains("Classes=\"semanticAction primary\"", shellSurface, StringComparison.Ordinal);
         Assert.Contains("Classes=\"semanticAction action\"", shellSurface, StringComparison.Ordinal);

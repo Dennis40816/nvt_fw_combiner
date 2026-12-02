@@ -59,7 +59,8 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("Property=\"HorizontalContentAlignment\" Value=\"Center\"", browse, StringComparison.Ordinal);
         Assert.Contains("Property=\"VerticalContentAlignment\" Value=\"Center\"", browse, StringComparison.Ordinal);
         Assert.Contains("VerticalAlignment=\"Center\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"semanticAction action browseAction\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"semanticAction secondary browseAction\"", slotCard, StringComparison.Ordinal);
+        Assert.DoesNotContain("Property=\"Background\"", browse, StringComparison.Ordinal);
         Assert.Contains("CornerRadius=\"{DynamicResource NfcCompactCornerRadius}\"", buttonStyles, StringComparison.Ordinal);
         Assert.Contains(
             "CornerRadius\" Value=\"{DynamicResource NfcPillCornerRadius}",
