@@ -1,0 +1,108 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Collections.Immutable;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.IcFiles;
+using NvtFwCombiner.Profiles.V2;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>Checks closed publication through the actual IC source and compiler owners.</summary>
+public sealed partial class IcRuleRouteComparisonTests
+{
+    /// <summary>No-LDC Standard publication keeps only DP/TP slots and the unchanged executable plan.</summary>
+    [Theory]
+    [InlineData(LdcStandard512Layout, 0x80000)]
+    [InlineData(LdcStandard1024Layout, 0x100000)]
+    public void ClosedLdcStandardPublicationAcceptsTheOriginalInputs(string layout, int length)
+    {
+        CapabilityRouteIdentity identity = new("NT51951", ExperienceIds.StandardMerge, "selector-free", layout);
+        IcBuiltInFirmwareRouteCompilation compiler = new(products.DynamicSource);
+
+        CanonicalCompiledRoute published = compiler.CompileMapBoundPublication(identity, length, [],
+            ["dp-input", "tp-input"], layout, null, declarationOnly: true).Require();
+        (IcRuleSelection rule, IcRuleCompileRequest request) = LdcCase(layout, false);
+        CompiledComposition original = CompileSelectedStandard(identity, rule);
+        CompiledInputContract contract = published.Composition.V2Details.InputContract;
+
+        Assert.Equal(["dp-input", "tp-input"], contract.Slots.Select(static slot => slot.SlotId).Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(contract.SpaceBindings, static binding => binding.SlotId == "ldc-input");
+        CompiledInputSelectionGroup group = Assert.Single(contract.SelectionGroups);
+        Assert.Equal("ldc-selection", group.GroupId);
+        Assert.Equal(0, group.MinimumSelected);
+        Assert.Empty(group.SelectedSlotIds);
+        Assert.Empty(NeutralPlanComparison.Compare(original.Plan, published.Composition.Plan));
+        Assert.Empty(CompareNeutralExecution(TransportPlan(original.Plan), TransportPlan(published.Composition.Plan)));
+        Assert.DoesNotContain(request.Inputs, static input => input.SlotId == "ldc-input");
+    }
+
+    /// <summary>The bank layout's second group is optional and never becomes a replacement input.</summary>
+    [Theory]
+    [InlineData("1-ic")]
+    [InlineData("2-ic")]
+    public void ClosedLdcBankPublicationAcceptsTheOriginalInputs(string count)
+    {
+        (CapabilityRouteIdentity identity, IcRuleSelection rule) = BankProofSelection("NT51951", count);
+        (V2RuntimeReferenceBankReplacePlan existing, IcBankReplaceCompileRequest request,
+            ImmutableArray<PlanDifference> _) = PrepareCanonicalBankComparison(products.Catalog, identity, rule, 0, false,
+                out string blocker) ?? throw new InvalidDataException(blocker);
+
+        CompiledComposition published = products.DynamicSource.CompileBankReplace(identity,
+            DynamicDeclaration(identity, rule), request).Require();
+        CompiledComposition original = products.AssembleBankProduct(existing);
+        IPhysicalCompilationContext physical = Assert.IsType<IPhysicalCompilationContext>(
+            published.V2Details.Provenance.Context, exactMatch: false);
+        CompiledInputContract layoutInputs = physical.BankReference!.LayoutComposition.V2Details.InputContract;
+
+        Assert.Equal(["dp-selection", "ldc-selection"], layoutInputs.SelectionGroups.Select(static group => group.GroupId));
+        CompiledInputSelectionGroup ldc = layoutInputs.SelectionGroups[1];
+        Assert.Equal(0, ldc.MinimumSelected);
+        Assert.Empty(ldc.SelectedSlotIds);
+        Assert.DoesNotContain(layoutInputs.Slots, static slot => slot.SlotId == "ldc-input");
+        Assert.Empty(published.V2Details.InputContract.SelectionGroups);
+        Assert.Null(IcContractStructuralComparer.FirstDifference(original.V2Details.InputContract,
+            published.V2Details.InputContract, "InputContract"));
+        Assert.DoesNotContain(published.V2Details.InputContract.Slots, static slot => slot.SlotId == "ldc-input");
+        Assert.DoesNotContain(request.BaseRequest.Inputs, static input => input.SlotId == "ldc-input");
+        Assert.Empty(NeutralPlanComparison.Compare(original.Plan, published.Plan));
+        Assert.Empty(CompareNeutralExecution(TransportPlan(original.Plan), TransportPlan(published.Plan)));
+    }
+
+    /// <summary>An approved layout group count cannot hide another field change in the existing group.</summary>
+    [Theory]
+    [InlineData("1-ic")]
+    [InlineData("2-ic")]
+    public void LdcBankCountAllowanceDoesNotHideAnotherLayoutContractDifference(string count)
+    {
+        (CapabilityRouteIdentity identity, IcRuleSelection rule) = BankProofSelection("NT51951", count);
+        (V2RuntimeReferenceBankReplacePlan existing, IcBankReplaceCompileRequest request,
+            ImmutableArray<PlanDifference> _) = PrepareCanonicalBankComparison(products.Catalog, identity, rule, 0, false,
+                out string blocker) ?? throw new InvalidDataException(blocker);
+        CompiledComposition published = products.DynamicSource.CompileBankReplace(identity,
+            DynamicDeclaration(identity, rule), request).Require();
+        IPhysicalCompilationContext context = Assert.IsType<IPhysicalCompilationContext>(
+            published.V2Details.Provenance.Context, exactMatch: false);
+        CompiledComposition layout = context.BankReference!.LayoutComposition;
+        V2CompiledCompositionDetails details = layout.V2Details;
+        CompiledInputSelectionGroup dp = details.InputContract.SelectionGroups[0];
+        CompiledInputSelectionGroup changedDp = new(new InputSelectionGroupDefinition(dp.GroupId, dp.MemberSlotIds, 0, 1),
+            dp.ApplicableMemberSlotIds, [], 0, dp.NotApplicableReasons);
+        CompiledInputContract changedInputs = new(details.InputContract.Slots, details.InputContract.SpaceBindings,
+            [changedDp, details.InputContract.SelectionGroups[1]]);
+        CompiledComposition changed = CompiledComposition.CreateV2(layout.Plan, new V2CompiledCompositionDetails(
+            details.ProfileId, details.ProfileVersion, details.ExperienceId, details.CompositionKind, details.Provenance,
+            changedInputs, details.RegionAccessContract, details.OutputNamingRequirement, details.IcNumberInputMode,
+            details.AdditionalDeliveries, details.Ab));
+        List<PlanDifference> differences = [];
+
+        AddGeneralCompositionDifferences(existing.AbLayout, changed, differences);
+
+        Assert.Contains(differences, static difference => difference.Path == "InputContract.SelectionGroups.Count" &&
+            difference.Expected == "1" && difference.Actual == "2");
+        Assert.Contains(differences, static difference => difference.Path == "InputContract.SelectionGroups[0].MaximumSelected" &&
+            difference.Expected == "1" && difference.Actual == "0");
+        Assert.False(MatchesExpectedDifferences(identity.RouteId,
+            [.. differences.Select(static difference => difference with { Path = "Physical.BankReference.LayoutComposition." + difference.Path })]));
+    }
+}
