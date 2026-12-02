@@ -60,6 +60,7 @@ internal sealed partial class MainWindowViewModel
 
     partial void OnSelectedLanguageChanged(string value)
     {
+        IcFileEditor?.ChangeLanguage(string.Equals(value, "Traditional Chinese", StringComparison.Ordinal));
         if (!_isInitializing)
         {
             ApplyTextResources(ShellTextResources.LanguageFromPreference(value));
