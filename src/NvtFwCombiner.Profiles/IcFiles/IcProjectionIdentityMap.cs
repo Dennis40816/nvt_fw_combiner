@@ -3,14 +3,14 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Profiles.IcFiles;
 
-namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+namespace NvtFwCombiner.Profiles.IcFiles;
 
-// Comparison adapter only. Each IC supplies its own admitted tree alias table.
-// Reconstructing canonical values also preserves their sorting and uniqueness checks.
+// Each IC supplies its admitted alias table. Only published contracts are
+// translated; the executable plan retains its declared IC identities.
 internal sealed class IcProjectionIdentityMap(ImmutableDictionary<string, string> aliases)
 {
+    // Synchronous projection scratch; each caller owns an unshared instance.
     private readonly HashSet<string> _used = new(StringComparer.Ordinal);
 
     internal ImmutableArray<string> Used => [.. _used.Order(StringComparer.Ordinal)];

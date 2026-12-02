@@ -249,6 +249,128 @@
         ],
         "additionalProperties": false
       }
+    },
+    "metadata-families": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "source-path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source-content-hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "metadata-provider": {
+            "type": "boolean"
+          },
+          "disclosure-provider": {
+            "type": "boolean"
+          },
+          "configuration-provider": {
+            "type": "boolean"
+          },
+          "document-json": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "source-path",
+          "source-content-hash",
+          "metadata-provider",
+          "disclosure-provider",
+          "configuration-provider",
+          "document-json"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "disclosure": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ic": {
+            "type": "string",
+            "minLength": 1
+          },
+          "number-choice-profiles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "dp-perspective": {
+            "type": "boolean"
+          },
+          "profile-summaries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "workflow": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "profile-id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "route-id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "selection-id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "summary-kind": {
+                  "enum": [
+                    "compiled",
+                    "declaration"
+                  ]
+                }
+              },
+              "required": [
+                "workflow",
+                "profile-id",
+                "route-id",
+                "selection-id",
+                "summary-kind"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "ic"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "disclosure-postbuild": {
+      "type": "object",
+      "properties": {
+        "source-content-hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "document-json": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "source-content-hash",
+        "document-json"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -750,6 +872,62 @@
             "reason"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "const": "preserve"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "processor-stages": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "read-locations": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/endpoint"
+              }
+            },
+            "write-locations": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/endpoint"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "reason",
+            "sources",
+            "processor-stages",
+            "write-locations"
+          ],
+          "additionalProperties": false,
+          "description": "Rule/layout/plan preservation only: no CRC calculation by the rule; named inputs or declared recalculation stages supply bytes. Not a verified CRC value."
         }
       ]
     },
@@ -782,12 +960,14 @@
         },
         "banks": {
           "type": "array",
+          "if": { "minItems": 1 },
+          "then": { "minItems": 2, "maxItems": 2 },
           "items": {
             "type": "object",
             "properties": {
               "id": {
                 "type": "string",
-                "minLength": 1
+                "enum": ["a-bank", "b-bank"]
               },
               "start": {
                 "type": "string",
@@ -796,11 +976,17 @@
               "region-instance": {
                 "type": "string",
                 "minLength": 1
+              },
+              "tp-code-region": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The declared TP code region in this bank's physical address space; its half-open range owns TP A or TP B placement."
               }
             },
             "required": [
               "id",
-              "start"
+              "start",
+              "tp-code-region"
             ],
             "additionalProperties": false
           }
@@ -1504,6 +1690,28 @@
               "naming-ref": {
                 "type": "string",
                 "minLength": 1
+              },
+              "integrity": {
+                "type": "array",
+                "items": {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/integrityFact"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "preserve"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    }
+                  ]
+                },
+                "minItems": 1
               }
             },
             "required": [

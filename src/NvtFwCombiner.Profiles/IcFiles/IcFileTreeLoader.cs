@@ -38,7 +38,7 @@ internal static partial class IcFileTreeLoader
                 ics.Add(path, facts);
             }
 
-            return new IcFileResult<IcRuleCatalog>.Success(new IcRuleCatalog(ics.ToImmutable(), rules, invocations));
+            return new IcFileResult<IcRuleCatalog>.Success(IcPublishedRouteAdmission.Bind(new IcRuleCatalog(ics.ToImmutable(), rules, invocations), documents));
         }
         catch (IcBindingException error)
         {
@@ -60,6 +60,7 @@ internal static partial class IcFileTreeLoader
             ["parts"] = "part",
             ["definitions"] = "definition",
             ["tools"] = "tool",
+            ["catalog"] = "routes",
         };
         foreach ((string path, string content) in text.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
         {
@@ -152,6 +153,9 @@ internal static partial class IcFileTreeLoader
             {
                 Sizes = [.. Items(document, "sizes").Select(Hex)],
                 ReadViews = ReadViews(document),
+                MetadataFamilies = IcMetadataEnvelopeAdmission.Read(document),
+                Disclosure = IcDisclosureAdmission.Read(document),
+                DisclosurePostbuild = IcDisclosureAdmission.ReadPostbuild(document),
                 IdentityAliases = ReadIdentityAliases(document, documents),
             };
     }
@@ -229,7 +233,7 @@ internal static partial class IcFileTreeLoader
         ImmutableDictionary<string, YamlNode> checks = Index(Items(node, "checks"));
         ImmutableArray<string> order = Strings(node, "check-order");
         bool hasOrder = Optional(node, "check-order") is not null;
-        return hasOrder && (order.Length != checks.Count || order.Distinct(StringComparer.Ordinal).Count() != order.Length || order.Any(id => !checks.ContainsKey(id)))
+        IcLayout layout = hasOrder && (order.Length != checks.Count || order.Distinct(StringComparer.Ordinal).Count() != order.Length || order.Any(id => !checks.ContainsKey(id)))
             ? throw Error(node, IcFileErrorCode.DanglingReference, "check-order")
             : new IcLayout(Text(node, "id"), size, regions,
                 Items(node, "inputs").Select(IcRuleBinder.Input).ToImmutableDictionary(static input => input.Id, StringComparer.Ordinal),
@@ -237,7 +241,11 @@ internal static partial class IcFileTreeLoader
                 [.. Items(node, "integrity").Select(IcRuleBinder.Integrity)],
                 [.. Items(node, "fields").Select(field => IcMetadataBinding.Locate(field, definitions))],
                 [.. (hasOrder ? [.. order.Select(id => checks[id])] : Items(node, "checks")).Select(Check)],
-                [.. Items(node, "banks").Select(bank => new IcBank(Text(bank, "id"), Hex(Required(bank, "start"))) { RegionInstance = OptionalText(bank, "region-instance") })],
+                [.. Items(node, "banks").Select(bank => new IcBank(Text(bank, "id"), Hex(Required(bank, "start")))
+                {
+                    RegionInstance = OptionalText(bank, "region-instance"),
+                    TpCodeRegion = Text(bank, "tp-code-region"),
+                })],
                 [.. Items(node, "bank-processing").Select(bank => new IcBankProcessing(Text(bank, "bank"), Text(bank, "rule"),
                     [.. Items(bank, "address-rebases").Select(rebase => new IcAddressRebase(
                         IcRuleBinder.Endpoint(Required(rebase, "stored-at")), Hex(Required(rebase, "image-base")),
@@ -250,6 +258,8 @@ internal static partial class IcFileTreeLoader
                 SourceEnvelope = IcSourceContracts.Envelope(node),
                 SourceChecks = IcSourceContracts.Checks(node),
             };
+        CheckAbLayout(node, layout);
+        return layout;
     }
 
     private static IcCheck Check(YamlNode node)
