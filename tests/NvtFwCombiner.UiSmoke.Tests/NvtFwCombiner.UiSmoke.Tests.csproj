@@ -18,6 +18,10 @@
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeUserScriptCatalog.cs" Link="UiPorts\FakeUserScriptCatalog.cs" />
+    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\UiPortSamples.cs" Link="UiPorts\UiPortSamples.cs" />
+  </ItemGroup>
   <Target Name="CopyCatalogProbeHost" AfterTargets="Build">
     <MSBuild Projects="..\..\src\NvtFwCombiner.Desktop\NvtFwCombiner.Desktop.csproj" Targets="GetTargetPath"
              Properties="Configuration=$(Configuration);TargetFramework=$(TargetFramework)">

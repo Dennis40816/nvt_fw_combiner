@@ -668,6 +668,7 @@ UISMOKE_PARTITION_PART_1 = (
     "ReportReviewHistoryTests",
     "RepositoryPathsTests",
     "RunAndHexEditorTests",
+    "ScriptSettingsTests",
     "ShellScreenInventoryTests",
     "SpaciousPanelTests",
     "ToolchainSettingsTests",

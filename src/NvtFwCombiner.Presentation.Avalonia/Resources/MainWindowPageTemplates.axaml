@@ -464,6 +464,20 @@
                 Content="{Binding Text.ToolchainTitle}" />
           </StackPanel>
           <RadioButton
+              AutomationProperties.Name="{Binding Settings.Scripts.Text.Navigation}"
+              Classes="semanticAction command settingsNavItem"
+              Classes.selected="{Binding Settings.IsScriptsSelected}"
+              Command="{Binding Settings.SelectSectionCommand}"
+              CommandParameter="{x:Static vm:SettingsSection.Scripts}"
+              GroupName="SettingsSections"
+              IsVisible="{Binding Settings.HasScripts}"
+              IsChecked="{Binding Settings.IsScriptsSelected, Mode=OneWay}">
+            <Grid ColumnDefinitions="32,*,32" ColumnSpacing="{DynamicResource NfcSpace8}">
+              <Path Width="24" Height="24" Data="M8 6L2 12L8 18 M16 6L22 12L16 18" Stretch="Uniform" />
+              <TextBlock Grid.Column="1" HorizontalAlignment="Left" TextAlignment="Left" Text="{Binding Settings.Scripts.Text.Navigation}" />
+            </Grid>
+          </RadioButton>
+          <RadioButton
               AutomationProperties.Name="{Binding Settings.VersionNavigationLabel}"
               Classes="semanticAction command settingsNavItem"
               Classes.selected="{Binding Settings.IsVersionSelected}"
@@ -590,6 +604,15 @@
             </StackPanel>
           </Border>
         </StackPanel>
+
+        <ContentControl Content="{Binding Settings.Scripts}" IsVisible="{Binding Settings.IsScriptsSelected}"
+            HorizontalContentAlignment="Stretch">
+          <ContentControl.DataTemplates>
+            <DataTemplate DataType="vm:ScriptSettingsViewModel">
+              <views:ScriptSettingsPage />
+            </DataTemplate>
+          </ContentControl.DataTemplates>
+        </ContentControl>
 
         <ContentControl
             Content="{Binding}"

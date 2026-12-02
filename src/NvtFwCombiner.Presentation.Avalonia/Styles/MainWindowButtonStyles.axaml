@@ -168,7 +168,7 @@
   <Style Selector="Button.closeButton /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="CornerRadius" Value="{DynamicResource NfcPillCornerRadius}" />
   </Style>
-  <Style Selector="Button.closeButton Path">
+  <Style Selector="Button.closeButton Path, Button.inlineEdit.closeIcon Path">
     <Setter Property="Stroke" Value="{DynamicResource NfcTextBrush}" />
     <Setter Property="StrokeThickness" Value="1.8" />
     <Setter Property="StrokeLineCap" Value="Round" />
@@ -177,14 +177,14 @@
     <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="Transparent" />
   </Style>
-  <Style Selector="Button.closeButton:pointerover Path">
+  <Style Selector="Button.closeButton:pointerover Path, Button.inlineEdit.closeIcon:pointerover Path">
     <Setter Property="Stroke" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
   <Style Selector="Button.closeButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource NfcSecondaryActionPressedBrush}" />
     <Setter Property="BorderBrush" Value="Transparent" />
   </Style>
-  <Style Selector="Button.closeButton:pressed Path">
+  <Style Selector="Button.closeButton:pressed Path, Button.inlineEdit.closeIcon:pressed Path">
     <Setter Property="Stroke" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
   <Style Selector="Button.inlineEdit">
@@ -237,6 +237,18 @@
   </Style>
   <Style Selector="Button.sourceEditButton:pointerover Path">
     <Setter Property="Stroke" Value="{DynamicResource NfcAccentStrongBrush}" />
+  </Style>
+  <!-- The script document action needs the shared text-button interaction at the approved 34px height. -->
+  <Style Selector="Button.textAction">
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="Height" Value="34" />
+    <Setter Property="Padding" Value="10,5" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
+  </Style>
+  <Style Selector="Button.textAction:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextDisabledBrush}" />
   </Style>
   <Style Selector="Button.versionReleaseNotesAction">
     <Setter Property="MinHeight" Value="40" />

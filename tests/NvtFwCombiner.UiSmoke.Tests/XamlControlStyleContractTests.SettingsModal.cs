@@ -232,8 +232,14 @@ public sealed partial class XamlControlStyleContractTests
             element => element.Name.LocalName == "StackPanel");
         System.Xml.Linq.XElement[] entries = [.. items.Elements().Where(element => element.Name.LocalName == "RadioButton")];
 
-        Assert.Equal(5, entries.Length);
-        Assert.Equal(6, items.Elements().Count());
+        // Scripts adds one optional radio entry between Config and Version; the old rail has five.
+        Assert.Equal(6, entries.Length);
+        Assert.Equal(7, items.Elements().Count());
+        Assert.Equal("{x:Static vm:SettingsSection.Scripts}", (string?)entries[3].Attribute("CommandParameter"));
+        Assert.Equal("{Binding Settings.HasScripts}", (string?)entries[3].Attribute("IsVisible"));
+        Assert.Equal("{Binding Settings.IsScriptsSelected, Mode=OneWay}", (string?)entries[3].Attribute("IsChecked"));
+        Assert.Equal("{Binding Settings.Scripts.Text.Navigation}", (string?)entries[3].Attribute("AutomationProperties.Name"));
+        Assert.Equal("{x:Static vm:SettingsSection.Version}", (string?)entries[4].Attribute("CommandParameter"));
         System.Xml.Linq.XElement subsection = Assert.Single(items.Elements(), element => element.Name.LocalName == "StackPanel");
         Assert.Equal("{Binding Settings.IsConfigSelected}", (string?)subsection.Attribute("IsVisible"));
         System.Xml.Linq.XElement[] configEntries = [.. subsection.Elements().Where(element => element.Name.LocalName == "Button")];

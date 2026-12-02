@@ -4,6 +4,7 @@ using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.HexEditor;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Application.VersionManagement;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
@@ -57,7 +58,8 @@ public sealed class PresentationHostServices
         IManagedApplicationStartupCoordinator? managedApplicationStartup,
         IStableLauncherHandoff? stableLauncherHandoff,
         Func<CancellationToken, Task<IEventBufferFormatConfigurationSession>>? eventBufferFormatConfigurationSessionFactory = null,
-        Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? toolchainRuntimeConfigurationSessionFactory = null)
+        Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? toolchainRuntimeConfigurationSessionFactory = null,
+        IUserScriptCatalog? userScripts = null)
     {
         Composition = composition ?? throw new ArgumentNullException(nameof(composition));
         FileReveal = fileReveal ?? throw new ArgumentNullException(nameof(fileReveal));
@@ -79,7 +81,10 @@ public sealed class PresentationHostServices
         StableLauncherHandoff = stableLauncherHandoff;
         EventBufferFormatConfigurationSessionFactory = eventBufferFormatConfigurationSessionFactory;
         ToolchainRuntimeConfigurationSessionFactory = toolchainRuntimeConfigurationSessionFactory;
+        UserScripts = userScripts;
     }
+
+    internal IUserScriptCatalog? UserScripts { get; }
 
     internal PresentationCompositionServices Composition { get; }
 

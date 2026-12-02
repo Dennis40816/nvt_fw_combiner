@@ -1,0 +1,128 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
+    xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
+    x:Class="NvtFwCombiner.Presentation.Avalonia.Views.ScriptSettingsPage"
+    x:DataType="vm:ScriptSettingsViewModel">
+  <StackPanel Spacing="{DynamicResource NfcSpace12}">
+    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource NfcSpace8}">
+      <TextBlock Classes="sectionTitle" VerticalAlignment="Center" Text="{Binding Text.Globals}" />
+      <Path Grid.Column="1" x:Name="ScriptExplanationHint" Width="16" Height="16" VerticalAlignment="Center"
+          Data="{DynamicResource SettingsInformationIconGeometry}" Fill="Transparent"
+          Stroke="{DynamicResource NfcTextMutedBrush}" StrokeThickness="1.5" StrokeLineCap="Round" Stretch="Uniform"
+          Focusable="True" behaviors:FocusToolTipBehavior.IsEnabled="True"
+          ToolTip.Tip="{Binding Text.Explanation}" AutomationProperties.Name="{Binding Text.Explanation}" />
+      <Button Grid.Column="3" Classes="semanticAction primary" x:Name="AddScriptAction" Content="{Binding Text.Add}"
+          AutomationProperties.Name="{Binding Text.Add}" IsEnabled="{Binding CanAdd}" Click="Add_OnClick" />
+    </Grid>
+    <Border Classes="statusNotice" Classes.error="{Binding HasError}" Classes.info="{Binding !HasError}"
+        IsVisible="{Binding HasNotice}" Padding="12">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
+        <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center"
+            AutomationProperties.Name="{Binding Notice}" AutomationProperties.LiveSetting="Polite" />
+        <Button Grid.Column="1" Classes="semanticAction secondary" Content="{Binding CommonText.RetryLabel}"
+            AutomationProperties.Name="{Binding CommonText.RetryLabel}" IsVisible="{Binding NeedsReload}"
+            IsEnabled="{Binding !IsBusy}" Command="{Binding LoadCommand}" />
+      </Grid>
+    </Border>
+    <Border Classes="panelSurface" Padding="0" ClipToBounds="True">
+      <Grid RowDefinitions="32,Auto,Auto">
+        <Grid x:Name="ScriptTableHeader" ColumnDefinitions="34,18,*,160,90,34" ColumnSpacing="10" Margin="12,0">
+          <TextBlock Grid.Column="2" Classes="supportingText" FontSize="{DynamicResource NfcFontSize11}" VerticalAlignment="Center" Text="{Binding Text.Script}" />
+          <TextBlock Grid.Column="3" Classes="supportingText" FontSize="{DynamicResource NfcFontSize11}" VerticalAlignment="Center" Text="{Binding Text.Permission}" />
+          <TextBlock Grid.Column="4" Classes="supportingText" FontSize="{DynamicResource NfcFontSize11}" VerticalAlignment="Center" Text="{Binding Text.Timeout}" />
+        </Grid>
+        <ListBox x:Name="ScriptRows" Grid.Row="1" MaxHeight="406" MinHeight="0" ItemsSource="{Binding Rows}"
+            IsEnabled="{Binding CanEdit}" Background="Transparent" BorderThickness="0" Padding="0"
+            ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+            AutomationProperties.Name="{Binding Text.Globals}">
+          <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem">
+              <Setter Property="Padding" Value="0" />
+              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+              <Setter Property="MinHeight" Value="58" />
+            </Style>
+          </ListBox.Styles>
+          <ListBox.ItemTemplate>
+            <DataTemplate DataType="vm:ScriptGlobalRowViewModel">
+              <Border Height="58" BorderThickness="0,2,0,0" BorderBrush="{DynamicResource NfcBorderMutedBrush}" Padding="12,0">
+                <Grid ColumnDefinitions="34,18,*,160,90,34" ColumnSpacing="10">
+                  <Button Name="ScriptDragHandle" Classes="semanticAction inlineEdit" AutomationProperties.Name="{Binding DragName}"
+                      ToolTip.Tip="{Binding Text.Drag}" KeyDown="Handle_OnKeyDown"
+                      PointerCaptureLost="Handle_OnPointerCaptureLost">
+                    <Canvas Width="17" Height="16" IsHitTestVisible="False">
+                      <Ellipse Canvas.Left="4.6" Canvas.Top="1.6" Width="2.8" Height="2.8" Fill="{Binding $parent[Button].Foreground}" />
+                      <Ellipse Canvas.Left="9.6" Canvas.Top="1.6" Width="2.8" Height="2.8" Fill="{Binding $parent[Button].Foreground}" />
+                      <Ellipse Canvas.Left="4.6" Canvas.Top="6.6" Width="2.8" Height="2.8" Fill="{Binding $parent[Button].Foreground}" />
+                      <Ellipse Canvas.Left="9.6" Canvas.Top="6.6" Width="2.8" Height="2.8" Fill="{Binding $parent[Button].Foreground}" />
+                      <Ellipse Canvas.Left="4.6" Canvas.Top="11.6" Width="2.8" Height="2.8" Fill="{Binding $parent[Button].Foreground}" />
+                      <Ellipse Canvas.Left="9.6" Canvas.Top="11.6" Width="2.8" Height="2.8" Fill="{Binding $parent[Button].Foreground}" />
+                    </Canvas>
+                  </Button>
+                  <TextBlock Grid.Column="1" VerticalAlignment="Center" Classes="supportingText" Text="{Binding Order}" />
+                  <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                    <TextBlock Classes="strongText" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                    <TextBlock Classes="technicalMeta" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Detail}" />
+                  </StackPanel>
+                  <Label Grid.Column="3" Classes="compactBadge neutralBadge reportBadge" Classes.review="{Binding NeedsApproval}"
+                      HorizontalAlignment="Left" VerticalAlignment="Center" FontSize="{DynamicResource NfcFontSize11}"
+                      Content="{Binding Badge}" AutomationProperties.Name="{Binding Badge}" />
+                  <TextBox Grid.Column="4" Classes="buildSettingInput editable" VerticalAlignment="Center"
+                      VerticalContentAlignment="Center"
+                      Text="{Binding TimeoutText, Mode=TwoWay}" FontFamily="{DynamicResource NfcTechnicalFontFamily}"
+                      AutomationProperties.Name="{Binding TimeoutName}"
+                      LostFocus="Timeout_OnLostFocus" KeyDown="Timeout_OnKeyDown">
+                    <TextBox.InnerRightContent>
+                      <TextBlock Classes="supportingText" Text="s" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    </TextBox.InnerRightContent>
+                  </TextBox>
+                  <Button Grid.Column="5" Classes="semanticAction inlineEdit closeIcon" AutomationProperties.Name="{Binding RemoveName}"
+                      ToolTip.Tip="{Binding Text.Remove}" Click="Remove_OnClick">
+                    <Path Width="16" Height="16" Data="{StaticResource NfcCloseIconGeometry}" Stretch="Uniform" />
+                  </Button>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Grid.Row="2" Margin="12" Classes="supportingText" Text="{Binding Text.Loading}"
+            IsVisible="{Binding IsLoading}" AutomationProperties.LiveSetting="Polite" />
+        <TextBlock Grid.Row="2" Margin="12" Classes="supportingText" Text="{Binding Text.Empty}" IsVisible="{Binding IsEmpty}" />
+      </Grid>
+    </Border>
+    <Button x:Name="ScriptContractAction" Classes="semanticAction command textAction" HorizontalAlignment="Left"
+        Content="{Binding Text.Contract}" IsEnabled="False" AutomationProperties.Name="{Binding Text.Contract}"
+        AutomationProperties.HelpText="{Binding Text.ContractUnavailable}" ToolTip.Tip="{Binding Text.ContractUnavailable}" />
+    <TextBlock Classes="sectionTitle" Text="{Binding Text.Interpreters}" />
+    <Border Classes="panelSurface" Padding="0">
+      <StackPanel>
+        <Grid ColumnDefinitions="100,*,100" ColumnSpacing="{DynamicResource NfcSpace12}" MinHeight="38" Margin="14,8">
+          <TextBlock Text="Python" VerticalAlignment="Center" />
+          <TextBox Grid.Column="1" x:Name="PythonInterpreter" Classes="buildSettingInput" VerticalAlignment="Center"
+              Text="{Binding PythonInterpreter}" IsReadOnly="True" IsEnabled="False"
+              FontFamily="{DynamicResource NfcTechnicalFontFamily}" AutomationProperties.Name="Python"
+              AutomationProperties.HelpText="{Binding Text.InterpreterSettingsUnavailable}" ToolTip.Tip="{Binding PythonInterpreter}" />
+          <Button Grid.Column="2" x:Name="PythonBrowseAction" Classes="semanticAction secondary" IsEnabled="False"
+              Content="{Binding CommonText.BrowseLabel}" AutomationProperties.Name="{Binding CommonText.BrowseLabel}"
+              AutomationProperties.HelpText="{Binding Text.InterpreterSettingsUnavailable}" ToolTip.Tip="{Binding Text.InterpreterSettingsUnavailable}" />
+        </Grid>
+        <Border BorderThickness="0,2,0,0" BorderBrush="{DynamicResource NfcBorderMutedBrush}" Padding="14,8">
+          <Grid ColumnDefinitions="100,*,100" ColumnSpacing="{DynamicResource NfcSpace12}" MinHeight="38">
+            <TextBlock Text="PowerShell" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Grid.ColumnSpan="2" x:Name="PowerShellInterpreter" Classes="technicalMeta"
+                Text="{Binding PowerShellInterpreter}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                ToolTip.Tip="{Binding PowerShellInterpreter}" AutomationProperties.Name="PowerShell" />
+          </Grid>
+        </Border>
+      </StackPanel>
+    </Border>
+    <TextBlock Classes="supportingText" Text="{Binding Text.InterpreterSettingsUnavailable}" TextWrapping="Wrap" />
+    <Border Classes="statusNotice warning" Padding="12" IsVisible="{Binding HasMissingInterpreter}">
+      <TextBlock Text="{Binding Text.MissingInterpreter}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+    <Border Classes="statusNotice info" Padding="12">
+      <TextBlock Text="{Binding Text.ExecutionDisabled}" TextWrapping="Wrap" />
+    </Border>
+  </StackPanel>
+</UserControl>

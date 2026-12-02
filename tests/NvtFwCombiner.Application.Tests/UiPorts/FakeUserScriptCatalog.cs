@@ -4,9 +4,9 @@ using System.Collections.Immutable;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.UserScripts;
+using ExternalProcessInvocation = NvtFwCombiner.Application.Composition.ExternalProcessInvocation;
 
 namespace NvtFwCombiner.Application.Tests.UiPorts;
 
