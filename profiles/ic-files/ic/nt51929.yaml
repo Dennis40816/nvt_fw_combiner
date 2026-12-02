@@ -2,6 +2,9 @@
 schema-version: 1
 ic: ["NT51929", "NT51919", "NT51932"]
 sizes: ["0x40000", "0x80000"]
+topology:
+  kind: "numeric"
+  min-count: 1
 layouts:
   -
     id: "nt51919-ab-merge-512k-ab-merge-ic-count1"
@@ -10,14 +13,17 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        tp-code-region: "tpa-code"
       -
         id: "b-bank"
         start: "0x40000"
+        tp-code-region: "tpb-code"
     regions: []
     fields: []
     inputs: []
     checks: []
     check-order: []
+    mutable-space-order: ["tp-b-work", "output-image"]
     integrity: []
     extents: []
     include:
@@ -48,14 +54,17 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        tp-code-region: "tpa-code"
       -
         id: "b-bank"
         start: "0x40000"
+        tp-code-region: "tpb-code"
     regions: []
     fields: []
     inputs: []
     checks: []
     check-order: []
+    mutable-space-order: ["tp-b-work", "output-image"]
     integrity: []
     extents: []
     include:
@@ -86,14 +95,17 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        tp-code-region: "tpa-code"
       -
         id: "b-bank"
         start: "0x40000"
+        tp-code-region: "tpb-code"
     regions: []
     fields: []
     inputs: []
     checks: []
     check-order: []
+    mutable-space-order: ["tp-b-work", "output-image"]
     integrity: []
     extents: []
     include:
@@ -930,9 +942,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        tp-code-region: "tpa-code"
       -
         id: "b-bank"
         start: "0x40000"
+        tp-code-region: "tpb-code"
     regions: []
     fields: []
     inputs: []
@@ -995,9 +1009,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        tp-code-region: "tpa-code"
       -
         id: "b-bank"
         start: "0x40000"
+        tp-code-region: "tpb-code"
     regions: []
     fields: []
     inputs: []
@@ -1060,9 +1076,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        tp-code-region: "tpa-code"
       -
         id: "b-bank"
         start: "0x40000"
+        tp-code-region: "tpb-code"
     regions: []
     fields: []
     inputs: []
@@ -1125,9 +1143,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        tp-code-region: "tpa-code"
       -
         id: "b-bank"
         start: "0x40000"
+        tp-code-region: "tpb-code"
     regions: []
     fields: []
     inputs: []
@@ -1190,9 +1210,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        tp-code-region: "tpa-code"
       -
         id: "b-bank"
         start: "0x40000"
+        tp-code-region: "tpb-code"
     regions: []
     fields: []
     inputs: []
@@ -1255,9 +1277,11 @@ layouts:
       -
         id: "a-bank"
         start: "0x0"
+        tp-code-region: "tpa-code"
       -
         id: "b-bank"
         start: "0x40000"
+        tp-code-region: "tpb-code"
     regions: []
     fields: []
     inputs: []
@@ -4696,6 +4720,18 @@ rules:
         layout: "nt51919-ab-merge-512k-ab-merge-ic-count1"
         plan: "ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1"
         naming-ref: "nt51919-ab-merge-alias"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51919-ab-merge-alias: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["dp-ab-input", "tp-a-input", "tp-b-input"]
+            processor-stages: []
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
     contract: "nt51919-ab-merge-alias"
   -
     id: "nt51929-ab-merge@nt51929-ab-merge-512k"
@@ -4716,6 +4752,18 @@ rules:
         layout: "nt51929-ab-merge-512k-ab-merge-ic-count1"
         plan: "ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1"
         naming-ref: "nt51919-ab-merge-alias"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51929-ab-merge: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["dp-ab-input", "tp-a-input", "tp-b-input"]
+            processor-stages: []
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
   -
     id: "nt51932-ab-merge@nt51932-ab-merge-512k"
     ic-refs: ["NT51932"]
@@ -4735,6 +4783,18 @@ rules:
         layout: "nt51932-ab-merge-512k-ab-merge-ic-count1"
         plan: "ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1"
         naming-ref: "nt51919-ab-merge-alias"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51932-ab-merge: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["dp-ab-input", "tp-a-input", "tp-b-input"]
+            processor-stages: []
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
   -
     id: "nt51919-ctrlram-replace-fw1x-cascade@nt51929-ctrlram-fw1x-cascade-full-flash"
     ic-refs: ["NT51919"]
@@ -4881,6 +4941,18 @@ rules:
         layout: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count2"
         plan: "ctrlram-replace-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count2"
         naming-ref: "nt51919-ctrlram-replace-fw1x-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51919-fw1x-cascade-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
       -
         layout: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count3"
         plan: "ctrlram-replace-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count3"
@@ -4932,6 +5004,18 @@ rules:
         layout: "nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51919"
         plan: "ctrlram-replace-for-nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51919"
         naming-ref: "nt51919-ctrlram-replace-fw1x-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51919-fw200-single-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
     contract: "nt51919-ctrlram-replace-fw200-single"
   -
     id: "nt51929-ctrlram-replace-fw1x-cascade@nt51929-ctrlram-fw1x-cascade-full-flash"
@@ -5079,6 +5163,18 @@ rules:
         layout: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count2"
         plan: "ctrlram-replace-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count2"
         naming-ref: "nt51929-ctrlram-replace-fw1x-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51929-fw1x-cascade-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
       -
         layout: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count3"
         plan: "ctrlram-replace-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count3"
@@ -5130,6 +5226,18 @@ rules:
         layout: "nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51929"
         plan: "ctrlram-replace-for-nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51929"
         naming-ref: "nt51929-ctrlram-replace-fw1x-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51929-fw200-single-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
     contract: "nt51919-ctrlram-replace-fw200-single"
   -
     id: "nt51919-standard-merge-gen-flash-alias@nt51919-standard-merge-256k"
@@ -5150,6 +5258,18 @@ rules:
         layout: "nt51919-standard-merge-256k"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["tp-input"]
+            processor-stages: []
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
     contract: "nt51919-standard-merge-gen-flash-alias"
   -
     id: "nt51929-standard-merge-gen-flash@nt51929-standard-merge-256k"
@@ -5170,6 +5290,18 @@ rules:
         layout: "nt51929-standard-merge-256k"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["tp-input"]
+            processor-stages: []
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
     contract: "nt51929-standard-merge-gen-flash"
   -
     id: "nt51932-standard-merge-gen-flash@nt51932-standard-merge-256k"
@@ -5190,6 +5322,18 @@ rules:
         layout: "nt51932-standard-merge-256k"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["tp-input"]
+            processor-stages: []
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
     contract: "nt51932-standard-merge-gen-flash"
   -
     id: "nt51932-ctrlram-replace-fw1x-single@nt51932-ctrlram-fw1x-single-full-flash"
@@ -5218,6 +5362,18 @@ rules:
         layout: "nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace"
         naming-ref: "nt51932-ctrlram-replace-fw1x-single"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51932-fw1x-single-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
     contract: "nt51932-ctrlram-replace-fw1x-single"
   -
     id: "nt51932-ctrlram-replace-fw200-cascade@nt51932-ctrlram-fw200-cascade-full-flash"
@@ -5365,6 +5521,18 @@ rules:
         layout: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2"
         plan: "ctrlram-replace-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2"
         naming-ref: "nt51932-ctrlram-replace-fw1x-single"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51932-fw200-cascade-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
       -
         layout: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count3"
         plan: "ctrlram-replace-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count3"
@@ -6492,3 +6660,91 @@ physical-maps:
         access: "whole"
         align: 1
         origin: "map"
+metadata-families:
+  -
+    source-path: "nt51919-nt51929-nt51932-shared-facts/families/nt51929-nt51932.json"
+    source-content-hash: "0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a"
+    metadata-provider: true
+    disclosure-provider: true
+    configuration-provider: false
+    document-json: "{\"schemaVersion\":\"1.1\",\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"members\":[{\"memberId\":\"NT51919\",\"displayName\":\"NT51919\"},{\"memberId\":\"NT51929\",\"displayName\":\"NT51929\"},{\"memberId\":\"NT51932\",\"displayName\":\"NT51932\"}],\"capabilities\":[],\"regionSets\":[{\"regionSetId\":\"nt51929-nt51932-standard-merge-flash\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":262144},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"dp-code\",\"parentRegionId\":\"flash-image\",\"owner\":\"dp\",\"kind\":\"code\",\"range\":{\"start\":0,\"length\":24576},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"initial-code-before-cmd1-page0-anchor\",\"parentRegionId\":\"dp-code\",\"owner\":\"dp\",\"kind\":\"code\",\"range\":{\"start\":0,\"length\":16388},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"initial-code-cmd1-page0-anchor\",\"parentRegionId\":\"dp-code\",\"owner\":\"dp\",\"kind\":\"command\",\"range\":{\"start\":16388,\"length\":25},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"initial-code-after-cmd1-page0-anchor\",\"parentRegionId\":\"dp-code\",\"owner\":\"dp\",\"kind\":\"code\",\"range\":{\"start\":16413,\"length\":8163},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"unmapped-gap\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":24576,\"length\":4096},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"tp-code\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"code\",\"range\":{\"start\":28672,\"length\":233472},\"writeConstraint\":\"whole-region\",\"alignment\":1}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\"]}],\"metadataSets\":[{\"metadataSetId\":\"nt51929-initial-code-metadata\",\"structures\":[{\"structureId\":\"dpcmi\",\"artifactBindingId\":\"dp-replacement\",\"length\":3,\"locator\":{\"kind\":\"region-relative\",\"regionId\":\"initial-code-cmd1-page0-anchor\",\"offset\":22,\"allowedResultRegionId\":\"initial-code-cmd1-page0-anchor\"},\"fields\":[{\"fieldId\":\"jira-low\",\"offset\":0,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dp-major\",\"offset\":1,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dp-minor\",\"offset\":2,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\",\"bitSlice\":{\"leastSignificantBit\":4,\"bitCount\":4}},{\"fieldId\":\"jira-high\",\"offset\":2,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\",\"bitSlice\":{\"leastSignificantBit\":0,\"bitCount\":4}}],\"assertions\":[]}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"owner-handoff-nt51929-dpcmi-2026-07-10\"]},{\"metadataSetId\":\"tp-svn-metadata\",\"structures\":[{\"structureId\":\"tp-svn\",\"artifactBindingId\":\"tp-input\",\"length\":4,\"locator\":{\"kind\":\"region-relative\",\"regionId\":\"tp-code\",\"offset\":36,\"allowedResultRegionId\":\"tp-code\"},\"fields\":[{\"fieldId\":\"svn-flags\",\"offset\":0,\"widthBytes\":1,\"encoding\":\"bytes\"},{\"fieldId\":\"svn-revision\",\"offset\":1,\"widthBytes\":3,\"encoding\":\"bytes\"}],\"assertions\":[]}],\"evidenceRefs\":[\"owner-decision-2026-09-25-tp-svn-location-encoding\",\"owner-decision-2026-09-25-tp-svn-flags\",\"ic-flashmap-mmap-autobuild-svn\"]}],\"imageMaps\":[{\"mapId\":\"nt51919-nt51929-nt51932-perfect-map-256k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51919\",\"NT51929\",\"NT51932\"],\"modeIds\":[\"standard-merge\",\"dp-replace\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":262144},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51929-nt51932-standard-merge-flash\"],\"metadataSetIds\":[\"nt51929-initial-code-metadata\",\"tp-svn-metadata\"],\"evidenceRefs\":[\"standard-merge-alias-51919-to-51929\",\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\",\"dp-replace-owner-decision-2026-07-20\",\"owner-handoff-nt51929-dpcmi-2026-07-10\"]}],\"factAliases\":[],\"familyRelationships\":[{\"relationshipId\":\"nt51919-nt51929-nt51932-perfect-like-family\",\"relationshipKind\":\"perfect-like-family\",\"memberIds\":[\"NT51919\",\"NT51929\",\"NT51932\"],\"reason\":\"The firmware owner confirmed NT51919, NT51929, and NT51932 share one complete modeled firmware definition while requested-member evidence and publication remain separate.\",\"evidenceRefs\":[\"standard-merge-alias-51919-to-51929\",\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\",\"owner-handoff-nt51929-dpcmi-2026-07-10\"]}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\",\"standard-merge-alias-51919-to-51929\",\"dp-replace-owner-decision-2026-07-20\",\"owner-handoff-nt51929-dpcmi-2026-07-10\",\"owner-decision-2026-09-25-tp-svn-location-encoding\",\"owner-decision-2026-09-25-tp-svn-flags\",\"ic-flashmap-mmap-autobuild-svn\"],\"fullImageMetadataViews\":[{\"viewId\":\"nt51919-nt51929-nt51932-perfect-map-256k-full-image-metadata\",\"mapId\":\"nt51919-nt51929-nt51932-perfect-map-256k\",\"memberIds\":[\"NT51919\",\"NT51929\",\"NT51932\"],\"metadataBindings\":[{\"bindingId\":\"dpcmi-inspection\",\"structureId\":\"dpcmi\",\"targetReferences\":[{\"targetKind\":\"field\",\"targetId\":\"jira-low\"},{\"targetKind\":\"field\",\"targetId\":\"dp-major\"},{\"targetKind\":\"field\",\"targetId\":\"dp-minor\"},{\"targetKind\":\"field\",\"targetId\":\"jira-high\"}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"owner-handoff-nt51929-dpcmi-2026-07-10\"]}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\",\"standard-merge-alias-51919-to-51929\",\"dp-replace-owner-decision-2026-07-20\",\"owner-handoff-nt51929-dpcmi-2026-07-10\"]}]}"
+  -
+    source-path: "nt51929-standard-merge/families/nt51929-nt51932.json"
+    source-content-hash: "19fca2abf928a5d2ab576cc699ca5a186ba68c8a358cfc2d61c584091c2a2e0c"
+    metadata-provider: true
+    disclosure-provider: false
+    configuration-provider: false
+    document-json: "{\"schemaVersion\":\"1.1\",\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.2.2\",\"members\":[{\"memberId\":\"NT51919\",\"displayName\":\"NT51919\"},{\"memberId\":\"NT51929\",\"displayName\":\"NT51929\"},{\"memberId\":\"NT51932\",\"displayName\":\"NT51932\"}],\"capabilities\":[],\"regionSets\":[{\"regionSetId\":\"nt51929-nt51932-standard-merge-flash\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":262144},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"dp-code\",\"parentRegionId\":\"flash-image\",\"owner\":\"dp\",\"kind\":\"code\",\"range\":{\"start\":0,\"length\":24576},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"initial-code-before-cmd1-page0-anchor\",\"parentRegionId\":\"dp-code\",\"owner\":\"dp\",\"kind\":\"code\",\"range\":{\"start\":0,\"length\":16388},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"initial-code-cmd1-page0-anchor\",\"parentRegionId\":\"dp-code\",\"owner\":\"dp\",\"kind\":\"command\",\"range\":{\"start\":16388,\"length\":25},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"initial-code-after-cmd1-page0-anchor\",\"parentRegionId\":\"dp-code\",\"owner\":\"dp\",\"kind\":\"code\",\"range\":{\"start\":16413,\"length\":8163},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"unmapped-gap\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":24576,\"length\":4096},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"tp-code\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"code\",\"range\":{\"start\":28672,\"length\":233472},\"writeConstraint\":\"whole-region\",\"alignment\":1}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\"]}],\"metadataSets\":[{\"metadataSetId\":\"nt51929-nt51932-type-ab-tp-flash-header\",\"structures\":[{\"structureId\":\"type-ab-tp-flash-header\",\"artifactBindingId\":\"tp-input\",\"length\":256,\"locator\":{\"kind\":\"region-relative\",\"regionId\":\"tp-code\",\"offset\":256,\"allowedResultRegionId\":\"tp-code\"},\"fields\":[{\"fieldId\":\"header-crc\",\"offset\":0,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"ilm-destination-address-in-sram\",\"offset\":4,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"ilm-size\",\"offset\":8,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"ilm-crc-0\",\"offset\":12,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-destination-address-in-sram\",\"offset\":16,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-size\",\"offset\":20,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-crc-0\",\"offset\":24,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-diff-destination-address-in-sram\",\"offset\":28,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-diff-size\",\"offset\":32,\"widthBytes\":2,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"build-read-command\",\"offset\":36,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"build-divider-count\",\"offset\":37,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"spi-option\",\"offset\":38,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-crc-1\",\"offset\":40,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-crc-2\",\"offset\":44,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-crc-3\",\"offset\":48,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-crc-4\",\"offset\":52,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-crc-5\",\"offset\":56,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-crc-6\",\"offset\":60,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-crc-7\",\"offset\":64,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"ilm-start-address-in-bin\",\"offset\":100,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-start-address-in-bin\",\"offset\":104,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-diff-start-address-in-bin\",\"offset\":108,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"}],\"assertions\":[],\"relations\":[],\"structureKind\":\"tp-flash-header\",\"tpFlashHeader\":{\"spans\":[{\"spanId\":\"complete-header\",\"range\":{\"start\":0,\"length\":256}},{\"spanId\":\"descriptor-table\",\"range\":{\"start\":0,\"length\":68}},{\"spanId\":\"bank-relative-start-addresses\",\"range\":{\"start\":100,\"length\":12}}],\"fieldSemantics\":[{\"fieldId\":\"header-crc\",\"spanId\":\"descriptor-table\",\"subject\":\"header\",\"role\":\"integrity-value\"},{\"fieldId\":\"ilm-destination-address-in-sram\",\"spanId\":\"descriptor-table\",\"subject\":\"ilm\",\"role\":\"destination-address\",\"storedAddress\":{\"addressSpaceId\":\"sram\",\"basis\":\"absolute\"}},{\"fieldId\":\"ilm-size\",\"spanId\":\"descriptor-table\",\"subject\":\"ilm\",\"role\":\"size\"},{\"fieldId\":\"ilm-crc-0\",\"spanId\":\"descriptor-table\",\"subject\":\"ilm\",\"role\":\"integrity-value\"},{\"fieldId\":\"dlm-destination-address-in-sram\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"destination-address\",\"storedAddress\":{\"addressSpaceId\":\"sram\",\"basis\":\"absolute\"}},{\"fieldId\":\"dlm-size\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"size\"},{\"fieldId\":\"dlm-crc-0\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"integrity-value\",\"logicalIndex\":0},{\"fieldId\":\"dlm-diff-destination-address-in-sram\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm-difference\",\"role\":\"destination-address\",\"storedAddress\":{\"addressSpaceId\":\"sram\",\"basis\":\"absolute\"}},{\"fieldId\":\"dlm-diff-size\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm-difference\",\"role\":\"size\"},{\"fieldId\":\"build-read-command\",\"spanId\":\"descriptor-table\",\"subject\":\"header\",\"role\":\"option\"},{\"fieldId\":\"build-divider-count\",\"spanId\":\"descriptor-table\",\"subject\":\"header\",\"role\":\"option\"},{\"fieldId\":\"spi-option\",\"spanId\":\"descriptor-table\",\"subject\":\"header\",\"role\":\"option\"},{\"fieldId\":\"dlm-crc-1\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"integrity-value\",\"logicalIndex\":1},{\"fieldId\":\"dlm-crc-2\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"integrity-value\",\"logicalIndex\":2},{\"fieldId\":\"dlm-crc-3\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"integrity-value\",\"logicalIndex\":3},{\"fieldId\":\"dlm-crc-4\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"integrity-value\",\"logicalIndex\":4},{\"fieldId\":\"dlm-crc-5\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"integrity-value\",\"logicalIndex\":5},{\"fieldId\":\"dlm-crc-6\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"integrity-value\",\"logicalIndex\":6},{\"fieldId\":\"dlm-crc-7\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"integrity-value\",\"logicalIndex\":7},{\"fieldId\":\"ilm-start-address-in-bin\",\"spanId\":\"bank-relative-start-addresses\",\"subject\":\"ilm\",\"role\":\"tp-bin-start-address\",\"storedAddress\":{\"addressSpaceId\":\"tp-bin\",\"basis\":\"tp-bin-offset\"}},{\"fieldId\":\"dlm-start-address-in-bin\",\"spanId\":\"bank-relative-start-addresses\",\"subject\":\"dlm\",\"role\":\"tp-bin-start-address\",\"storedAddress\":{\"addressSpaceId\":\"tp-bin\",\"basis\":\"tp-bin-offset\"}},{\"fieldId\":\"dlm-diff-start-address-in-bin\",\"spanId\":\"bank-relative-start-addresses\",\"subject\":\"dlm-difference\",\"role\":\"tp-bin-start-address\",\"storedAddress\":{\"addressSpaceId\":\"tp-bin\",\"basis\":\"tp-bin-offset\"}}],\"fieldSeries\":[{\"seriesId\":\"dlm-crc-series\",\"members\":[{\"index\":0,\"fieldId\":\"dlm-crc-0\"},{\"index\":1,\"fieldId\":\"dlm-crc-1\"},{\"index\":2,\"fieldId\":\"dlm-crc-2\"},{\"index\":3,\"fieldId\":\"dlm-crc-3\"},{\"index\":4,\"fieldId\":\"dlm-crc-4\"},{\"index\":5,\"fieldId\":\"dlm-crc-5\"},{\"index\":6,\"fieldId\":\"dlm-crc-6\"},{\"index\":7,\"fieldId\":\"dlm-crc-7\"}],\"applicability\":[{\"icCount\":1,\"activeIndices\":[0]},{\"icCount\":2,\"activeIndices\":[0,1]},{\"icCount\":3,\"activeIndices\":[0,1,2]},{\"icCount\":4,\"activeIndices\":[0,1,2,3]},{\"icCount\":5,\"activeIndices\":[0,1,2,3,4]},{\"icCount\":6,\"activeIndices\":[0,1,2,3,4,5]},{\"icCount\":7,\"activeIndices\":[0,1,2,3,4,5,6]},{\"icCount\":8,\"activeIndices\":[0,1,2,3,4,5,6,7]}]}],\"fieldGroups\":[{\"groupId\":\"header-integrity-values\",\"fieldIds\":[\"header-crc\",\"ilm-crc-0\"],\"seriesIds\":[\"dlm-crc-series\"]},{\"groupId\":\"tp-bank-relative-start-addresses\",\"fieldIds\":[\"ilm-start-address-in-bin\",\"dlm-start-address-in-bin\",\"dlm-diff-start-address-in-bin\"],\"seriesIds\":[]}]}}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\",\"tddi-flash-header-workbook-932-owner-classification-2026-07-24\"]},{\"metadataSetId\":\"firmware-config-general-parameters-metadata\",\"structures\":[{\"structureId\":\"firmware-config-general-parameters\",\"artifactBindingId\":\"tp-input\",\"definitionReference\":{\"familyId\":\"nt51917-nt51927-nt51928-canonical-container\",\"familyVersion\":\"1.4.1\",\"familyContentHash\":\"cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2\",\"structureId\":\"firmware-config-general-parameters\"},\"locator\":{\"kind\":\"marker-relative\",\"searchRange\":{\"addressSpaceId\":\"flash\",\"start\":28672,\"length\":233472},\"markerHex\":\"004e5654\",\"selection\":{\"kind\":\"unique\"},\"resultOffset\":-4092,\"allowedResultRegionId\":\"tp-code\"}}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\",\"standard-merge-alias-51919-to-51929\"]},{\"metadataSetId\":\"dpcmi-metadata\",\"structures\":[{\"structureId\":\"dpcmi\",\"artifactBindingId\":\"dp-input\",\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"familyContentHash\":\"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\"structureId\":\"dpcmi\"},\"locator\":{\"kind\":\"region-relative\",\"regionId\":\"initial-code-cmd1-page0-anchor\",\"offset\":22,\"allowedResultRegionId\":\"initial-code-cmd1-page0-anchor\"}}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\",\"standard-merge-alias-51919-to-51929\",\"owner-handoff-nt51929-cmd1-page0-dpcmi-2026-09-03\"]},{\"metadataSetId\":\"tp-svn-metadata\",\"structures\":[{\"structureId\":\"tp-svn\",\"artifactBindingId\":\"tp-input\",\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"familyContentHash\":\"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\"structureId\":\"tp-svn\"},\"locator\":{\"kind\":\"region-relative\",\"regionId\":\"tp-code\",\"offset\":36,\"allowedResultRegionId\":\"tp-code\"}}],\"evidenceRefs\":[\"owner-decision-2026-09-25-tp-svn-location-encoding\",\"ic-flashmap-mmap-autobuild-svn\"]}],\"imageMaps\":[{\"mapId\":\"nt51919-standard-merge-256k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51919\"],\"modeIds\":[\"standard-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":262144},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51919-standard-merge-flash\"],\"metadataSetIds\":[\"firmware-config-general-parameters-metadata\",\"dpcmi-metadata\",\"tp-svn-metadata\"],\"evidenceRefs\":[\"standard-merge-alias-51919-to-51929\"]},{\"mapId\":\"nt51929-standard-merge-256k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51929\"],\"modeIds\":[\"standard-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":262144},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51929-nt51932-standard-merge-flash\"],\"metadataSetIds\":[\"nt51929-nt51932-type-ab-tp-flash-header\",\"firmware-config-general-parameters-metadata\",\"dpcmi-metadata\",\"tp-svn-metadata\"],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\"]},{\"mapId\":\"nt51932-standard-merge-256k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51932\"],\"modeIds\":[\"standard-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":262144},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51929-nt51932-standard-merge-flash\"],\"metadataSetIds\":[\"nt51929-nt51932-type-ab-tp-flash-header\",\"firmware-config-general-parameters-metadata\",\"dpcmi-metadata\",\"tp-svn-metadata\"],\"evidenceRefs\":[\"gen-flash-bin-v2-51932-golden\"]}],\"factAliases\":[{\"aliasId\":\"nt51919-standard-merge-region-set-alias\",\"factKind\":\"region-set\",\"targetMemberId\":\"NT51919\",\"targetMapId\":\"nt51919-standard-merge-256k\",\"targetRegionSetId\":\"nt51919-standard-merge-flash\",\"sourceMemberId\":\"NT51929\",\"sourceMapId\":\"nt51929-standard-merge-256k\",\"sourceRegionSetId\":\"nt51929-nt51932-standard-merge-flash\",\"applicability\":{\"modeIds\":[\"standard-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":262144},\"reason\":\"Owner-confirmed NT51919 Standard Merge alias of NT51929 retains target map identity and source physical-region evidence.\",\"evidenceRefs\":[\"standard-merge-alias-51919-to-51929\"]}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\",\"standard-merge-alias-51919-to-51929\",\"owner-handoff-nt51929-cmd1-page0-dpcmi-2026-09-03\",\"tddi-flash-header-workbook-932-owner-classification-2026-07-24\",\"owner-decision-2026-09-25-tp-svn-location-encoding\",\"ic-flashmap-mmap-autobuild-svn\"]}"
+  -
+    source-path: "nt51929-ctrlram-replace-candidate/families/nt51929-ctrlram-replace.json"
+    source-content-hash: "99b4feec715194858c58b5b638b3397ea7c7d3b6ff420997c68f2b10ff0234ad"
+    metadata-provider: false
+    disclosure-provider: false
+    configuration-provider: false
+    document-json: "{\"schemaVersion\":\"1.1\",\"familyId\":\"nt51929-ctrlram-replace\",\"familyVersion\":\"0.5.1\",\"members\":[{\"memberId\":\"NT51919\",\"displayName\":\"NT51919\"},{\"memberId\":\"NT51929\",\"displayName\":\"NT51929\"}],\"capabilities\":[],\"regionSets\":[{\"regionSetId\":\"nt51929-ctrlram-fw200-full-flash\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":262144},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-prefix-0000\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":0,\"length\":28928},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"header-crc-7100\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"header\",\"range\":{\"start\":28928,\"length\":4},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-7104\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":28932,\"length\":20},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"header-crc-7118\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"header\",\"range\":{\"start\":28952,\"length\":4},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-711c-to-fwconfig\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":28956,\"length\":98532},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"fw-config-source\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"firmware-config\",\"range\":{\"start\":127488,\"length\":124},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"gap-fwconfig-to-nf\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":127612,\"length\":2436},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"nf-ctrlram\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"ctrlram\",\"range\":{\"start\":130048,\"length\":8080},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"normal-ctrlram\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"ctrlram\",\"range\":{\"start\":138128,\"length\":18944},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"vn-ctrlram\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"ctrlram\",\"range\":{\"start\":157072,\"length\":6496},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"header-copy\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"header\",\"range\":{\"start\":163568,\"length\":512},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-280f0-to-fwconfig-backup\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":164080,\"length\":24336},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"fw-config-backup\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"firmware-config\",\"range\":{\"start\":188416,\"length\":4096},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-tail-after-fwconfig-backup\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":192512,\"length\":69632},\"writeConstraint\":\"forbidden\",\"alignment\":1}],\"evidenceRefs\":[\"nt51929-fw200-single-auto-prj-594-owner-golden-20260717\"]},{\"regionSetId\":\"nt51929-ctrlram-fw1x-cascade-full-flash\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":262144},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-prefix-0000\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":0,\"length\":28928},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"header-crc-7100\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"header\",\"range\":{\"start\":28928,\"length\":4},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-7104\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":28932,\"length\":20},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"header-crc-7118\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"header\",\"range\":{\"start\":28952,\"length\":4},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-711c-to-7128\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":28956,\"length\":12},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"header-dlm-crc-7128-7144\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"header\",\"range\":{\"start\":28968,\"length\":28},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-7144-to-fwconfig\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":28996,\"length\":98492},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"fw-config-source\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"firmware-config\",\"range\":{\"start\":127488,\"length\":124},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"gap-fwconfig-to-nf\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":127612,\"length\":2436},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"nf-ctrlram\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"ctrlram\",\"range\":{\"start\":130048,\"length\":8080},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"normal-ctrlram\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"ctrlram\",\"range\":{\"start\":138128,\"length\":18944},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"vn-ctrlram\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"ctrlram\",\"range\":{\"start\":157072,\"length\":6496},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"header-copy\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"header\",\"range\":{\"start\":163568,\"length\":512},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-280f0-to-diff\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":164080,\"length\":20496},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"diff-ctrlram\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"ctrlram\",\"range\":{\"start\":184576,\"length\":35840},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"dynamic-diffdlm-layout-authority-tail\",\"parentRegionId\":\"flash-image\",\"owner\":\"shared\",\"kind\":\"data\",\"range\":{\"start\":220416,\"length\":4864},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-tail-37000\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":225280,\"length\":36864},\"writeConstraint\":\"forbidden\",\"alignment\":1}],\"evidenceRefs\":[\"nt51929-fw200-single-auto-prj-594-owner-golden-20260717\",\"ctrlram-replace-perfect-family-51919-to-51929\"]}],\"metadataSets\":[{\"metadataSetId\":\"nt51929-fwconfig-locator\",\"structures\":[{\"structureId\":\"nt51929-fwconfig-envelope\",\"artifactBindingId\":\"reference-base\",\"length\":4096,\"locator\":{\"kind\":\"marker-relative\",\"searchRange\":{\"addressSpaceId\":\"flash\",\"start\":0,\"length\":262144},\"markerHex\":\"004e5654\",\"selection\":{\"kind\":\"unique\"},\"resultOffset\":-4092,\"allowedResultRegionId\":\"flash-image\"},\"fields\":[{\"fieldId\":\"chip-count\",\"offset\":23,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"common-fw-major\",\"offset\":26,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"common-fw-minor\",\"offset\":27,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"common-fw-additional\",\"offset\":28,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"project-id\",\"offset\":34,\"widthBytes\":2,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"}],\"assertions\":[{\"offset\":4092,\"expectedHex\":\"004e5654\"}]}],\"evidenceRefs\":[\"nt51929-fw200-single-auto-prj-594-owner-golden-20260717\"]},{\"metadataSetId\":\"tp-svn-header-copy-metadata\",\"structures\":[{\"structureId\":\"tp-svn-header-copy\",\"artifactBindingId\":\"reference-base\",\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"familyContentHash\":\"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\"structureId\":\"tp-svn\"},\"locator\":{\"kind\":\"region-relative\",\"regionId\":\"header-copy\",\"offset\":36,\"allowedResultRegionId\":\"header-copy\"}}],\"evidenceRefs\":[\"owner-decision-2026-09-26-tp-svn-header-copy\",\"owner-decision-2026-09-25-tp-svn-location-encoding\"]}],\"imageMaps\":[{\"mapId\":\"nt51929-ctrlram-fw200-single-full-flash\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51919\",\"NT51929\"],\"modeIds\":[\"ctrlram-replace\"],\"topologyRequirement\":{\"kind\":\"single\"},\"capacityBytes\":262144},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51929-ctrlram-fw200-full-flash\"],\"metadataSetIds\":[\"nt51929-fwconfig-locator\",\"tp-svn-header-copy-metadata\"],\"evidenceRefs\":[\"nt51929-fw200-single-auto-prj-594-owner-golden-20260717\",\"ctrlram-replace-perfect-family-51919-to-51929\"]},{\"mapId\":\"nt51929-ctrlram-fw1x-cascade-full-flash\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51919\",\"NT51929\"],\"modeIds\":[\"ctrlram-replace\"],\"topologyRequirement\":{\"kind\":\"cascade\",\"minimumChipCount\":2,\"maximumChipCount\":8},\"capacityBytes\":262144},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51929-ctrlram-fw1x-cascade-full-flash\"],\"metadataSetIds\":[\"nt51929-fwconfig-locator\",\"tp-svn-header-copy-metadata\"],\"evidenceRefs\":[\"nt51929-fw200-single-auto-prj-594-owner-golden-20260717\",\"ctrlram-replace-perfect-family-51919-to-51929\"]}],\"factAliases\":[],\"evidenceRefs\":[\"nt51929-fw200-single-auto-prj-594-owner-golden-20260717\",\"ctrlram-replace-perfect-family-51919-to-51929\",\"owner-decision-2026-09-26-tp-svn-header-copy\",\"owner-decision-2026-09-25-tp-svn-location-encoding\"]}"
+  -
+    source-path: "nt51932-ctrlram-replace-candidate/families/nt51932-ctrlram-replace.json"
+    source-content-hash: "9a0f4d86859c6f38a680f527828d534ee52949dc6fa0e1752d6e698c5c5e5771"
+    metadata-provider: false
+    disclosure-provider: false
+    configuration-provider: false
+    document-json: "{\"schemaVersion\":\"1.1\",\"familyId\":\"nt51932-ctrlram-replace\",\"familyVersion\":\"0.4.1\",\"members\":[{\"memberId\":\"NT51932\",\"displayName\":\"NT51932\"}],\"capabilities\":[],\"regionSets\":[{\"regionSetId\":\"nt51932-ctrlram-fw1x-single-full-flash\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":262144},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-prefix-0000\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":0,\"length\":28928},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"header-crc-7100\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"header\",\"range\":{\"start\":28928,\"length\":4},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-7104\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":28932,\"length\":20},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"header-crc-7118\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"header\",\"range\":{\"start\":28952,\"length\":4},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-711c-to-fwconfig\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":28956,\"length\":98532},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"fw-config-source\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"firmware-config\",\"range\":{\"start\":127488,\"length\":124},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"gap-fwconfig-to-nf\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":127612,\"length\":2436},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"nf-ctrlram\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"ctrlram\",\"range\":{\"start\":130048,\"length\":8080},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"normal-ctrlram\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"ctrlram\",\"range\":{\"start\":138128,\"length\":18944},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"vn-ctrlram\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"ctrlram\",\"range\":{\"start\":157072,\"length\":6496},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"header-copy\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"header\",\"range\":{\"start\":163568,\"length\":512},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-280f0-to-fwconfig-backup\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":164080,\"length\":24336},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"fw-config-backup\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"firmware-config\",\"range\":{\"start\":188416,\"length\":4096},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-tail-after-fwconfig-backup\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":192512,\"length\":69632},\"writeConstraint\":\"forbidden\",\"alignment\":1}],\"evidenceRefs\":[\"nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718\"]},{\"regionSetId\":\"nt51932-ctrlram-fw200-full-flash\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":262144},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-prefix-0000\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":0,\"length\":28928},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"header-crc-7100\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"header\",\"range\":{\"start\":28928,\"length\":4},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-7104\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":28932,\"length\":20},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"header-crc-7118\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"header\",\"range\":{\"start\":28952,\"length\":4},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-711c-to-7128\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":28956,\"length\":12},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"header-dlm-crc-7128-7144\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"header\",\"range\":{\"start\":28968,\"length\":28},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-7144-to-fwconfig\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":28996,\"length\":98492},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"fw-config-source\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"firmware-config\",\"range\":{\"start\":127488,\"length\":124},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"gap-fwconfig-to-nf\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":127612,\"length\":2436},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"nf-ctrlram\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"ctrlram\",\"range\":{\"start\":130048,\"length\":8080},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"normal-ctrlram\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"ctrlram\",\"range\":{\"start\":138128,\"length\":18944},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"vn-ctrlram\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"ctrlram\",\"range\":{\"start\":157072,\"length\":6496},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"header-copy\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"header\",\"range\":{\"start\":163568,\"length\":512},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-280f0\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":164080,\"length\":20496},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"diff-ctrlram\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"ctrlram\",\"range\":{\"start\":184576,\"length\":35840},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"dynamic-diffdlm-layout-authority-tail\",\"parentRegionId\":\"flash-image\",\"owner\":\"shared\",\"kind\":\"data\",\"range\":{\"start\":220416,\"length\":4864},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-37000\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":225280,\"length\":32768},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"gap-tail-3f000\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":258048,\"length\":4096},\"writeConstraint\":\"forbidden\",\"alignment\":1}],\"evidenceRefs\":[\"nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718\"]}],\"metadataSets\":[{\"metadataSetId\":\"nt51932-fwconfig-backup-locator\",\"structures\":[{\"structureId\":\"nt51932-fwconfig-backup-envelope\",\"artifactBindingId\":\"reference-base\",\"length\":4096,\"locator\":{\"kind\":\"marker-relative\",\"searchRange\":{\"addressSpaceId\":\"flash\",\"start\":0,\"length\":262144},\"markerHex\":\"004e5654\",\"selection\":{\"kind\":\"unique\"},\"resultOffset\":-4092,\"allowedResultRegionId\":\"flash-image\"},\"fields\":[{\"fieldId\":\"chip-count\",\"offset\":23,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"common-fw-major\",\"offset\":26,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"common-fw-minor\",\"offset\":27,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"common-fw-additional\",\"offset\":28,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"project-id\",\"offset\":34,\"widthBytes\":2,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"}],\"assertions\":[{\"offset\":4092,\"expectedHex\":\"004e5654\"}]}],\"evidenceRefs\":[\"nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718\"]},{\"metadataSetId\":\"tp-svn-header-copy-metadata\",\"structures\":[{\"structureId\":\"tp-svn-header-copy\",\"artifactBindingId\":\"reference-base\",\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"familyContentHash\":\"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\"structureId\":\"tp-svn\"},\"locator\":{\"kind\":\"region-relative\",\"regionId\":\"header-copy\",\"offset\":36,\"allowedResultRegionId\":\"header-copy\"}}],\"evidenceRefs\":[\"owner-decision-2026-09-26-tp-svn-header-copy\",\"owner-decision-2026-09-25-tp-svn-location-encoding\"]}],\"imageMaps\":[{\"mapId\":\"nt51932-ctrlram-fw1x-single-full-flash\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51932\"],\"modeIds\":[\"ctrlram-replace\"],\"topologyRequirement\":{\"kind\":\"single\"},\"capacityBytes\":262144},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51932-ctrlram-fw1x-single-full-flash\"],\"metadataSetIds\":[\"nt51932-fwconfig-backup-locator\",\"tp-svn-header-copy-metadata\"],\"evidenceRefs\":[\"nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718\"]},{\"mapId\":\"nt51932-ctrlram-fw200-cascade-full-flash\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51932\"],\"modeIds\":[\"ctrlram-replace\"],\"topologyRequirement\":{\"kind\":\"cascade\",\"minimumChipCount\":2,\"maximumChipCount\":8},\"capacityBytes\":262144},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51932-ctrlram-fw200-full-flash\"],\"metadataSetIds\":[\"nt51932-fwconfig-backup-locator\",\"tp-svn-header-copy-metadata\"],\"evidenceRefs\":[\"nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718\"]}],\"factAliases\":[],\"evidenceRefs\":[\"nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718\",\"owner-decision-2026-09-26-tp-svn-header-copy\",\"owner-decision-2026-09-25-tp-svn-location-encoding\"]}"
+  -
+    source-path: "nt51919-nt51929-nt51932-ab-merge/families/nt51919-nt51929-nt51932-ab-merge.json"
+    source-content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+    metadata-provider: false
+    disclosure-provider: false
+    configuration-provider: false
+    document-json: "{\"schemaVersion\":\"1.2\",\"familyId\":\"nt51919-nt51929-nt51932-ab-merge\",\"familyVersion\":\"0.3.1\",\"members\":[{\"memberId\":\"NT51919\",\"displayName\":\"NT51919\"},{\"memberId\":\"NT51929\",\"displayName\":\"NT51929\"},{\"memberId\":\"NT51932\",\"displayName\":\"NT51932\"}],\"capabilities\":[],\"regionSets\":[{\"regionSetId\":\"nt51929-nt51932-ab-merge-flash\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"ab-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":524288},\"writeConstraint\":\"explicit-range\",\"alignment\":1}],\"regionTemplates\":[{\"templateId\":\"ab-bank\",\"capacityBytes\":262144,\"regions\":[{\"regionId\":\"bank\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":262144},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"dp-before-cmi\",\"parentRegionId\":\"bank\",\"owner\":\"dp\",\"kind\":\"code\",\"range\":{\"start\":0,\"length\":16410},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"cmi-dp-version\",\"parentRegionId\":\"bank\",\"owner\":\"dp\",\"kind\":\"command\",\"range\":{\"start\":16410,\"length\":3},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"dp-after-cmi\",\"parentRegionId\":\"bank\",\"owner\":\"dp\",\"kind\":\"code\",\"range\":{\"start\":16413,\"length\":12259},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"tp-code\",\"parentRegionId\":\"bank\",\"owner\":\"tp\",\"kind\":\"code\",\"range\":{\"start\":28672,\"length\":233472},\"writeConstraint\":\"whole-region\",\"alignment\":1}]}],\"regionInstances\":[{\"instanceId\":\"a-bank\",\"templateId\":\"ab-bank\",\"baseOffset\":0,\"parentRegionId\":\"ab-image\",\"resolvedRegionIds\":[{\"templateRegionId\":\"bank\",\"resolvedRegionId\":\"a-bank\"},{\"templateRegionId\":\"dp-before-cmi\",\"resolvedRegionId\":\"dp-a-before-cmi\"},{\"templateRegionId\":\"cmi-dp-version\",\"resolvedRegionId\":\"a-cmi-dp-version\"},{\"templateRegionId\":\"dp-after-cmi\",\"resolvedRegionId\":\"dp-a-after-cmi\"},{\"templateRegionId\":\"tp-code\",\"resolvedRegionId\":\"tpa-code\"}]},{\"instanceId\":\"b-bank\",\"templateId\":\"ab-bank\",\"baseOffset\":262144,\"parentRegionId\":\"ab-image\",\"resolvedRegionIds\":[{\"templateRegionId\":\"bank\",\"resolvedRegionId\":\"b-bank\"},{\"templateRegionId\":\"dp-before-cmi\",\"resolvedRegionId\":\"dp-b-before-cmi\"},{\"templateRegionId\":\"cmi-dp-version\",\"resolvedRegionId\":\"b-cmi-dp-version\"},{\"templateRegionId\":\"dp-after-cmi\",\"resolvedRegionId\":\"dp-b-after-cmi\"},{\"templateRegionId\":\"tp-code\",\"resolvedRegionId\":\"tpb-code\"}]}],\"evidenceRefs\":[\"uploaded-ab-combiner-51929\",\"uploaded-ab-combiner-51932\"]}],\"metadataSets\":[{\"metadataSetId\":\"nt51929-nt51932-type-ab-tp-flash-headers\",\"structures\":[{\"structureId\":\"type-ab-tpa-tp-flash-header\",\"artifactBindingId\":\"tp-a-input\",\"locator\":{\"kind\":\"absolute-range\",\"range\":{\"addressSpaceId\":\"flash\",\"start\":28928,\"length\":256},\"allowedResultRegionId\":\"tpa-code\"},\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.2.2\",\"familyContentHash\":\"19fca2abf928a5d2ab576cc699ca5a186ba68c8a358cfc2d61c584091c2a2e0c\",\"structureId\":\"type-ab-tp-flash-header\"}},{\"structureId\":\"type-ab-tpb-tp-flash-header\",\"artifactBindingId\":\"tp-b-input\",\"locator\":{\"kind\":\"absolute-range\",\"range\":{\"addressSpaceId\":\"flash\",\"start\":28928,\"length\":256},\"allowedResultRegionId\":\"tpa-code\"},\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.2.2\",\"familyContentHash\":\"19fca2abf928a5d2ab576cc699ca5a186ba68c8a358cfc2d61c584091c2a2e0c\",\"structureId\":\"type-ab-tp-flash-header\"}}],\"evidenceRefs\":[\"uploaded-ab-combiner-51929\",\"uploaded-ab-combiner-51932\",\"tddi-flash-header-workbook-932-owner-classification-2026-07-24\"]},{\"metadataSetId\":\"ab-tp-svn\",\"structures\":[{\"structureId\":\"tp-a-svn\",\"artifactBindingId\":\"tp-a-input\",\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"familyContentHash\":\"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\"structureId\":\"tp-svn\"},\"locator\":{\"kind\":\"absolute-range\",\"range\":{\"addressSpaceId\":\"flash\",\"start\":28708,\"length\":4},\"allowedResultRegionId\":\"tpa-code\"}},{\"structureId\":\"tp-b-svn\",\"artifactBindingId\":\"tp-b-input\",\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"familyContentHash\":\"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\"structureId\":\"tp-svn\"},\"locator\":{\"kind\":\"absolute-range\",\"range\":{\"addressSpaceId\":\"flash\",\"start\":28708,\"length\":4},\"allowedResultRegionId\":\"tpa-code\"}}],\"evidenceRefs\":[\"owner-decision-2026-09-25-tp-svn-location-encoding\",\"owner-decision-2026-09-25-tp-svn-ab-banks\",\"ic-flashmap-mmap-autobuild-svn\"]}],\"imageMaps\":[{\"mapId\":\"nt51919-ab-merge-512k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51919\"],\"modeIds\":[\"ab-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":524288},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51919-ab-merge-flash\"],\"metadataSetIds\":[\"nt51929-nt51932-type-ab-tp-flash-headers\",\"ab-tp-svn\"],\"evidenceRefs\":[\"ab-merge-alias-51919-to-51929\"]},{\"mapId\":\"nt51929-ab-merge-512k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51929\"],\"modeIds\":[\"ab-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":524288},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51929-nt51932-ab-merge-flash\"],\"metadataSetIds\":[\"nt51929-nt51932-type-ab-tp-flash-headers\",\"ab-tp-svn\"],\"evidenceRefs\":[\"uploaded-ab-combiner-51929\"]},{\"mapId\":\"nt51932-ab-merge-512k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51932\"],\"modeIds\":[\"ab-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":524288},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51929-nt51932-ab-merge-flash\"],\"metadataSetIds\":[\"nt51929-nt51932-type-ab-tp-flash-headers\",\"ab-tp-svn\"],\"evidenceRefs\":[\"uploaded-ab-combiner-51932\"]}],\"factAliases\":[{\"aliasId\":\"nt51919-ab-merge-region-set-alias\",\"factKind\":\"region-set\",\"targetMemberId\":\"NT51919\",\"targetMapId\":\"nt51919-ab-merge-512k\",\"targetRegionSetId\":\"nt51919-ab-merge-flash\",\"sourceMemberId\":\"NT51929\",\"sourceMapId\":\"nt51929-ab-merge-512k\",\"sourceRegionSetId\":\"nt51929-nt51932-ab-merge-flash\",\"applicability\":{\"modeIds\":[\"ab-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":524288},\"reason\":\"Owner-confirmed NT51919 AB Merge alias of NT51929 retains the target map identity and source physical-region evidence.\",\"evidenceRefs\":[\"ab-merge-alias-51919-to-51929\"]}],\"evidenceRefs\":[\"uploaded-ab-combiner-51929\",\"uploaded-ab-combiner-51932\",\"ab-merge-alias-51919-to-51929\",\"tddi-flash-header-workbook-932-owner-classification-2026-07-24\",\"owner-decision-2026-09-25-tp-svn-location-encoding\",\"owner-decision-2026-09-25-tp-svn-ab-banks\",\"ic-flashmap-mmap-autobuild-svn\"]}"
+disclosure:
+  -
+    ic: "NT51929"
+    number-choice-profiles: ["nfc.nt51929.ctrlram-postbuild-v1"]
+    dp-perspective: false
+    profile-summaries:
+      -
+        workflow: "standard-merge"
+        profile-id: "nt51929-standard-merge-gen-flash"
+        route-id: "route-7-nt51929-14-standard-merge-13-selector-free-27-nt51929-standard-merge-256k"
+        selection-id: "nt51929-standard-merge-gen-flash@nt51929-standard-merge-256k"
+        summary-kind: "compiled"
+      -
+        workflow: "ab-merge"
+        profile-id: "nt51929-ab-merge"
+        route-id: "route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k"
+        selection-id: "nt51929-ab-merge@nt51929-ab-merge-512k"
+        summary-kind: "compiled"
+  -
+    ic: "NT51919"
+    number-choice-profiles: ["nfc.nt51919.ctrlram-postbuild-v1"]
+    dp-perspective: false
+    profile-summaries:
+      -
+        workflow: "standard-merge"
+        profile-id: "nt51919-standard-merge-gen-flash-alias"
+        route-id: "route-7-nt51919-14-standard-merge-13-selector-free-27-nt51919-standard-merge-256k"
+        selection-id: "nt51919-standard-merge-gen-flash-alias@nt51919-standard-merge-256k"
+        summary-kind: "compiled"
+      -
+        workflow: "ab-merge"
+        profile-id: "nt51919-ab-merge-alias"
+        route-id: "route-7-nt51919-8-ab-merge-13-selector-free-21-nt51919-ab-merge-512k"
+        selection-id: "nt51919-ab-merge-alias@nt51919-ab-merge-512k"
+        summary-kind: "compiled"
+  -
+    ic: "NT51932"
+    number-choice-profiles: ["nfc.nt51932.ctrlram-postbuild-v1"]
+    dp-perspective: false
+    profile-summaries:
+      -
+        workflow: "standard-merge"
+        profile-id: "nt51932-standard-merge-gen-flash"
+        route-id: "route-7-nt51932-14-standard-merge-13-selector-free-27-nt51932-standard-merge-256k"
+        selection-id: "nt51932-standard-merge-gen-flash@nt51932-standard-merge-256k"
+        summary-kind: "compiled"
+      -
+        workflow: "ab-merge"
+        profile-id: "nt51932-ab-merge"
+        route-id: "route-7-nt51932-8-ab-merge-13-selector-free-21-nt51932-ab-merge-512k"
+        selection-id: "nt51932-ab-merge@nt51932-ab-merge-512k"
+        summary-kind: "compiled"
