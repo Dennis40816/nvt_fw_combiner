@@ -119,10 +119,10 @@ internal sealed partial class ShellTextResources
             SystemDiagnosticCodes.CapabilityCatalogUnavailable => SelectLanguage(
                 "Build is blocked: the capability catalog is unavailable. Open Message Center > System activity and select Refresh.",
                 "Build 已阻擋：功能目錄無法使用。請開啟「訊息中心 > 系統活動」並按「重新整理」。"),
-            SystemDiagnosticCodes.PrebuiltCatalogUnused => SelectLanguage("The prebuilt profile catalog is not in use; profiles are loaded from JSON. Repair or reinstall the package, then restart the app.", "未使用預建 Profile 目錄；目前從 JSON 載入。請修復或重新安裝套件，再重新啟動應用程式。"),
-            SystemDiagnosticCodes.CapabilityCatalogLastKnownGood => SelectLanguage("Catalog reload failed. The last known good catalog is still in use. Check the catalog source, then select Refresh.", "目錄重新載入失敗。目前仍使用最後已知正常的目錄。請檢查目錄來源，再按「重新整理」。"),
-            SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable => SelectLanguage("External tools are unavailable. Check the tool manifests, then select Refresh.", "外部工具無法使用。請檢查工具 manifest，再按「重新整理」。"),
-            SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood => SelectLanguage("External tool refresh failed. The last known good tools are still in use. Check the tool manifests, then select Refresh.", "外部工具重新整理失敗。目前仍使用最後已知正常的工具。請檢查工具 manifest，再按「重新整理」。"),
+            SystemDiagnosticCodes.PrebuiltCatalogUnused => SelectLanguage("The prebuilt catalog is unused. Repair or reinstall the package, then restart the app.", "未使用預建目錄。請修復或重新安裝套件，再重新啟動應用程式。"),
+            SystemDiagnosticCodes.CapabilityCatalogLastKnownGood => SelectLanguage("Catalog refresh failed. Check its source and select Refresh while the previous catalog remains active.", "目錄重新整理失敗。請檢查來源再按「重新整理」，目前仍使用先前可用的目錄。"),
+            SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable => SelectLanguage("External tools are unavailable. Check their configuration files, then select Refresh.", "外部工具無法使用。請檢查工具設定檔，再按「重新整理」。"),
+            SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood => SelectLanguage("Tool refresh failed. Check tool configuration files and select Refresh while the previous tools remain active.", "工具重新整理失敗。請檢查工具設定檔再按「重新整理」，目前仍使用先前可用的工具。"),
             _ => diagnostic.Message,
         };
     }
