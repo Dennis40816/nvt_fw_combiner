@@ -457,19 +457,19 @@ public sealed class LocalStateSaveNoticeTests
             Assert.Equal(34, retry.Bounds.Width, tolerance: 1);
             Assert.Equal(34, retry.Bounds.Height, tolerance: 1);
             ContentPresenter retryPresenter = Assert.Single(retry.GetVisualDescendants().OfType<ContentPresenter>());
-            Assert.True(retryPresenter.CornerRadius.TopLeft >= 17);
+            Assert.Equal(new CornerRadius(6), retryPresenter.CornerRadius);
             Assert.Empty(retry.GetVisualDescendants().OfType<TextBlock>());
             ShapePath refresh = Assert.Single(retry.GetVisualDescendants().OfType<ShapePath>());
             Assert.Equal(
                 Assert.IsType<ISolidColorBrush>(retry.Foreground, exactMatch: false).Color,
                 Assert.IsType<ISolidColorBrush>(refresh.Stroke, exactMatch: false).Color);
             AssertApprovedRefreshGlyph(refresh);
-            // Sample inside the round button's ring (the 16 px icon area) and inside the 18 px warning icon.
+            // Sample the 16 px glyph area and the 18 px warning icon.
             Assert.True(CountInkPixels(window, retry, inset: 9) >= 20, "The Retry icon did not render.");
             Assert.True(CountInkPixels(window, icon, inset: 1) >= 20, "The warning icon did not render.");
             Save(chinese ? "zh" : "en", dark ? "dark" : "light", "single");
 
-            // The reference's hover state is the shared secondary hover: accent surface and border, an accent
+            // The inline role keeps an accent hover surface, a transparent border, an accent
             // refresh icon and the bilingual tooltip beside the button (owner decision 42), clear of the button so
             // the hover state persists while the tooltip is open; leaving restores the resting icon.
             window.MouseMove(new Point(4, 4), RawInputModifiers.None);
@@ -478,7 +478,7 @@ public sealed class LocalStateSaveNoticeTests
             Render(window);
             Assert.True(retry.IsPointerOver);
             AssertBrush(retry, retryPresenter.Background, "NfcAccentSurfaceBrush");
-            AssertBrush(retry, retryPresenter.BorderBrush, "NfcAccentBorderBrush");
+            Assert.Equal(Colors.Transparent, Assert.IsType<ISolidColorBrush>(retryPresenter.BorderBrush, exactMatch: false).Color);
             AssertBrush(retry, refresh.Stroke, "NfcAccentStrongBrush");
             Assert.Equal(chinese ? "重試" : "Retry", ToolTip.GetTip(retry));
             ToolTip tip = AssertRetryTooltipBesideButton(window, retry, host);

@@ -91,7 +91,7 @@
                   Classes="technicalValue"
                   IsVisible="{Binding HasDocument}"
                   Text="{Binding WorkingLengthLabel}" />
-              <Button Classes="semanticAction primary" Click="OpenHexEditorSourceButton_OnClick" Content="{Binding Text.BrowseLabel}" />
+              <Button Classes="semanticAction secondary" Click="OpenHexEditorSourceButton_OnClick" Content="{Binding Text.BrowseLabel}" />
             </StackPanel>
           </Grid>
         </Grid>
@@ -114,7 +114,7 @@
                 KeyDown="GoToAddressTextBox_OnKeyDown"
                 LostFocus="HexTextInput_OnLostFocus" />
             <Button
-                Classes="semanticAction iconButton hexGoToAddress"
+                Classes="semanticAction inlineEdit iconButton hexGoToAddress"
                 Width="34"
                 Height="34"
                 Padding="0"
@@ -169,7 +169,7 @@
                 Padding="0"
                 HorizontalContentAlignment="Center"
                 VerticalContentAlignment="Center"
-                Classes="semanticAction iconButton hexAsciiSearch"
+                Classes="semanticAction inlineEdit iconButton hexAsciiSearch"
                 AutomationProperties.Name="{Binding Text.HexEditorAsciiSearchLabel}"
                 Command="{Binding FindAsciiCommand}"
                 ToolTip.Tip="{Binding Text.HexEditorAsciiSearchLabel}">
@@ -272,7 +272,7 @@
                     Grid.Column="1"
                     Width="32"
                     Height="32"
-                    Classes="semanticAction iconButton hexInspectorAction"
+                    Classes="semanticAction inlineEdit iconButton hexInspectorAction"
                     AutomationProperties.Name="{Binding Text.HexEditorUndoLabel}"
                     Command="{Binding UndoCommand}"
                     ToolTip.Tip="{Binding Text.HexEditorUndoTooltip}">
@@ -286,7 +286,7 @@
                     Grid.Column="2"
                     Width="32"
                     Height="32"
-                    Classes="semanticAction iconButton hexInspectorAction"
+                    Classes="semanticAction inlineEdit iconButton hexInspectorAction"
                     AutomationProperties.Name="{Binding Text.HexEditorRedoLabel}"
                     Command="{Binding RedoCommand}"
                     ToolTip.Tip="{Binding Text.HexEditorRedoTooltip}">
@@ -300,7 +300,7 @@
                     Grid.Column="3"
                     Width="32"
                     Height="32"
-                    Classes="semanticAction iconButton hexInspectorAction"
+                    Classes="semanticAction inlineEdit iconButton hexInspectorAction"
                     AutomationProperties.Name="{Binding Text.HexEditorSaveAsLabel}"
                     Command="{Binding RequestSaveCommand}"
                     ToolTip.Tip="{Binding Text.HexEditorSaveAsTooltip}">

@@ -194,6 +194,9 @@ public sealed partial class XamlControlStyleContractTests
             RenderSettingsVersion(window);
             Assert.True(viewModel.IsSettingsModalOpen);
             Assert.True(viewModel.Settings.IsEventBufferFormatCloseConfirmationOpen);
+            _ = Assert.Single(editor.GetVisualDescendants().OfType<Button>(),
+                button => button.IsEffectivelyVisible && button.Classes.Contains("primary"));
+
             Button keepEditing = Action(viewModel.Settings.CancelEventBufferFormatCloseCommand);
             Button discardClose = Action(viewModel.Settings.ConfirmEventBufferFormatCloseCommand);
             Assert.Same(keepEditing, window.FocusManager?.GetFocusedElement());

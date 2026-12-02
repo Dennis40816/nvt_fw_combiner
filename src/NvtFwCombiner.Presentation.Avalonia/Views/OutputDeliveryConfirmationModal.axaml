@@ -390,7 +390,7 @@
           <StackPanel Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
             <Button x:Name="CancelButton" Classes="semanticAction secondary" Command="{Binding CancelCommand}"
                     Content="{Binding Text.OutputDeliveryCancelLabel}" />
-            <Button x:Name="ConfirmButton" Classes="semanticAction primary action" Click="ConfirmButton_OnClick"
+            <Button x:Name="ConfirmButton" Classes="semanticAction primary" MinWidth="72" Padding="13,8" Click="ConfirmButton_OnClick"
                     Content="{Binding Text.OutputDeliveryConfirmLabel}" IsEnabled="{Binding CanConfirm}" />
           </StackPanel>
         </Grid>

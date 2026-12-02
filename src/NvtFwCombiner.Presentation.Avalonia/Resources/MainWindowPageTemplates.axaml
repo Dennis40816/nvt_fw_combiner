@@ -198,7 +198,7 @@
             MinWidth="88"
             VerticalAlignment="Center"
             AutomationProperties.Name="{Binding PrimaryActionLabel}"
-            Classes="semanticAction versionTableAction"
+            Classes="semanticAction secondary"
             Command="{ReflectionBinding $parent[Window].DataContext.Settings.RequestVersionPrimaryActionCommand}"
             CommandParameter="{Binding}"
             Content="{Binding PrimaryActionLabel}"
