@@ -62,7 +62,7 @@ internal sealed partial class MainWindowViewModel
             hostServices.VersionManagement,
             hostServices.EventBufferFormatConfigurationSessionFactory,
             hostServices.ToolchainRuntimeConfigurationSessionFactory,
-            hostServices.UserScripts)
+            hostServices.UserScriptCatalog)
         {
             ToolchainAppliedAsync = ReloadRuntimeEnvironmentAndRefreshReadinessAsync,
         };
@@ -213,5 +213,8 @@ internal sealed partial class MainWindowViewModel
         RevealFileCommand = new RelayCommand<string>(RevealFile);
         PropertyChanged += MainWindowViewModel_OnPropertyChanged;
         _isInitializing = false;
+        IcFiles = new IcFileStatePresentationViewModel(this, hostServices.IcFileStateSession);
+        Settings.SupportMatrix.RefreshIcFiles(IcFiles);
+        OutputDelivery.IcFiles = IcFiles;
     }
 }

@@ -302,8 +302,8 @@
     <Setter Property="BorderThickness" Value="2" />
     <Setter Property="CornerRadius" Value="{DynamicResource NfcSurfaceCornerRadius}" />
   </Style>
-  <!-- The toast slides in from above and fades in each time the host becomes visible, so the user notices it. -->
-  <Style Selector="ContentControl#ReportToastHost[IsVisible=True]">
+  <!-- Each toast slides in from above and fades in every time it becomes visible, so the user notices it. -->
+  <Style Selector="ContentControl#ReportToastHost[IsVisible=True], views|ToastCard#ActionToast[IsVisible=True]">
     <Style.Animations>
       <Animation Duration="0:0:0.2" Easing="CubicEaseOut">
         <KeyFrame Cue="0%">
@@ -381,6 +381,11 @@
     <Setter Property="Padding" Value="0,0,0,9" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcDividerBrush}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="TextBlock.settingsGroupLabel">
+    <Setter Property="Margin" Value="16,0,0,0" />
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextSecondaryBrush}" />
   </Style>
   <Style Selector="Border.settingsNavigationSurface">
     <Setter Property="Padding" Value="14,28" />

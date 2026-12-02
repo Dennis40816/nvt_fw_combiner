@@ -51,11 +51,14 @@ public sealed partial class SupportMatrixInteractionTests
             ToggleDeveloperDetails(window, developerToggle);
             Assert.True(shell.Settings.SupportMatrix.ShowDeveloperDetails);
             RadioButton[] navigationItems = [.. surface.GetVisualDescendants().OfType<RadioButton>().Where(b => b.Classes.Contains("settingsNavItem"))];
-            // Config is the fifth approved Settings navigation entry.
-            Assert.Equal(5, navigationItems.Length);
-            foreach (RadioButton item in navigationItems)
+            // The catalog-less host has six declared parents but only five visible destinations.
+            Assert.Equal(6, navigationItems.Length);
+            Assert.Equal([SettingsSection.Overview, SettingsSection.Preferences, SettingsSection.EventBufferFormat,
+                SettingsSection.Version, SettingsSection.SupportMatrix],
+                navigationItems.Where(item => item.IsEffectivelyVisible).Select(item => Assert.IsType<SettingsSection>(item.CommandParameter)));
+            foreach (RadioButton item in navigationItems.Where(item => item.IsEffectivelyVisible))
             {
-                Grid content = Assert.IsType<Grid>(item.Content);
+                Grid content = Assert.Single(item.GetVisualDescendants().OfType<Grid>(), grid => grid.ColumnDefinitions.Count == 3);
                 TextBlock label = Assert.Single(content.Children.OfType<TextBlock>());
                 Assert.Equal(global::Avalonia.Layout.HorizontalAlignment.Left, label.HorizontalAlignment);
                 Assert.InRange(Math.Abs(Bounds(label, window).Left - Bounds(content, window).Left - 40), 0, 0.5);

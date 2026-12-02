@@ -4,6 +4,7 @@ using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.HexEditor;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Application.VersionManagement;
 
@@ -23,7 +24,8 @@ public sealed class PresentationHostServices
         ICanonicalCapabilityCatalogLoader canonicalCatalogLoader,
         IExternalProcessorEnvironmentLoader externalEnvironmentLoader,
         ILocalFileStore localFiles,
-        string localStateDirectory)
+        string localStateDirectory,
+        IIcFileStateSession? icFileStateSession = null)
         : this(
             composition,
             fileReveal,
@@ -38,7 +40,8 @@ public sealed class PresentationHostServices
             versionManagement: null,
             managedApplicationStartup: null,
             stableLauncherHandoff: null,
-            eventBufferFormatConfigurationSessionFactory: null)
+            eventBufferFormatConfigurationSessionFactory: null,
+            icFileStateSession: icFileStateSession)
     {
     }
 
@@ -59,7 +62,8 @@ public sealed class PresentationHostServices
         IStableLauncherHandoff? stableLauncherHandoff,
         Func<CancellationToken, Task<IEventBufferFormatConfigurationSession>>? eventBufferFormatConfigurationSessionFactory = null,
         Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? toolchainRuntimeConfigurationSessionFactory = null,
-        IUserScriptCatalog? userScripts = null)
+        IIcFileStateSession? icFileStateSession = null,
+        IUserScriptCatalog? userScriptCatalog = null)
     {
         Composition = composition ?? throw new ArgumentNullException(nameof(composition));
         FileReveal = fileReveal ?? throw new ArgumentNullException(nameof(fileReveal));
@@ -81,12 +85,13 @@ public sealed class PresentationHostServices
         StableLauncherHandoff = stableLauncherHandoff;
         EventBufferFormatConfigurationSessionFactory = eventBufferFormatConfigurationSessionFactory;
         ToolchainRuntimeConfigurationSessionFactory = toolchainRuntimeConfigurationSessionFactory;
-        UserScripts = userScripts;
+        IcFileStateSession = icFileStateSession;
+        UserScriptCatalog = userScriptCatalog;
     }
 
-    internal IUserScriptCatalog? UserScripts { get; }
-
     internal PresentationCompositionServices Composition { get; }
+
+    internal IIcFileStateSession? IcFileStateSession { get; }
 
     internal IFileRevealService FileReveal { get; }
 
@@ -116,4 +121,6 @@ public sealed class PresentationHostServices
     /// <summary>Creates the host-scoped configuration session only when its Settings surface is opened.</summary>
     internal Func<CancellationToken, Task<IEventBufferFormatConfigurationSession>>? EventBufferFormatConfigurationSessionFactory { get; }
     internal Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? ToolchainRuntimeConfigurationSessionFactory { get; }
+
+    internal IUserScriptCatalog? UserScriptCatalog { get; }
 }

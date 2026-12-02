@@ -9,6 +9,8 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     private AcceptedFirmwareMismatchSelection? _acceptedFirmwareMismatchSelection;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFirmwareMismatchNoticeOpen))]
+    [NotifyPropertyChangedFor(nameof(FirmwareMismatchNotice))]
     public partial bool IsFirmwareIcMismatchModalOpen { get; set; }
 
     public string FirmwareIcMismatchFileName { get; private set; } = string.Empty;
@@ -63,21 +65,13 @@ internal sealed partial class WorkflowSessionPresentationViewModel
 
     private void AcceptFirmwareIcMismatch()
     {
-        IsFirmwareIcMismatchModalOpen = false;
-        if (!string.IsNullOrWhiteSpace(FirmwareIcMismatchDetectedIc) &&
-            _firmwareIcMismatchSelection is { } selection)
+        AcceptedFirmwareMismatchSelection? selection = _firmwareIcMismatchSelection;
+        DismissFirmwareIcMismatch();
+        if (!string.IsNullOrWhiteSpace(FirmwareIcMismatchDetectedIc) && selection is { } accepted)
         {
-            SelectDetectedFirmwareIc(selection, FirmwareIcMismatchDetectedIc);
+            _acceptedFirmwareMismatchSelection = accepted;
+            SelectedIc = FirmwareIcMismatchDetectedIc;
         }
-        _firmwareIcMismatchSelection = null;
-    }
-
-    private void SelectDetectedFirmwareIc(
-        AcceptedFirmwareMismatchSelection selection,
-        string detectedIc)
-    {
-        _acceptedFirmwareMismatchSelection = selection;
-        SelectedIc = detectedIc;
     }
 
     private void DismissFirmwareIcMismatch()
@@ -88,12 +82,8 @@ internal sealed partial class WorkflowSessionPresentationViewModel
 
     internal void InvalidateFirmwareIcMismatch()
     {
-        if (IsFirmwareIcMismatchModalOpen)
-        {
-            IsFirmwareIcMismatchModalOpen = false;
-        }
+        DismissFirmwareIcMismatch();
 
-        _firmwareIcMismatchSelection = null;
         _acceptedFirmwareMismatchSelection = null;
     }
 

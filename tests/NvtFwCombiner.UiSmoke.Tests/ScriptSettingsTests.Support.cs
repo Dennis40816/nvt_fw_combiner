@@ -22,7 +22,7 @@ public sealed partial class ScriptSettingsTests
             services.CanonicalCatalogLoader, services.ExternalEnvironmentLoader, services.LocalFiles,
             services.LocalStateDirectory, services.VersionManagement, services.ManagedApplicationStartup,
             services.StableLauncherHandoff, services.EventBufferFormatConfigurationSessionFactory,
-            services.ToolchainRuntimeConfigurationSessionFactory, userScripts: catalog);
+            services.ToolchainRuntimeConfigurationSessionFactory, userScriptCatalog: catalog);
         MainWindow? window = null;
         try
         {
@@ -41,6 +41,9 @@ public sealed partial class ScriptSettingsTests
             host.Shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
             host.Shell.SelectedTheme = dark ? "Dark" : "Light";
             host.Shell.OpenSettingsCommand.Execute(null);
+            // Opening Settings reloads saved preferences; capture the explicitly requested theme.
+            host.Shell.SelectedTheme = dark ? "Dark" : "Light";
+            window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
             host.Render();
             window = null;
             return host;

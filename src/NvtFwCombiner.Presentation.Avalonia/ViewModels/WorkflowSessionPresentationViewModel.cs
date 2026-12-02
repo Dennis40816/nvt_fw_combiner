@@ -51,7 +51,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel : ObservableO
         AcceptFirmwareIcMismatchCommand = new RelayCommand(AcceptFirmwareIcMismatch);
         DismissFirmwareIcMismatchCommand = new RelayCommand(DismissFirmwareIcMismatch);
         AcceptFirmwareNumberMismatchCommand = new RelayCommand(AcceptFirmwareNumberMismatch);
-        DismissFirmwareNumberMismatchCommand = new RelayCommand(DismissFirmwareNumberMismatch);
+        DismissFirmwareNumberMismatchCommand = new RelayCommand(InvalidateFirmwareNumberMismatch);
         SelectedFileChanges = new SelectedFileChangePresentation(this, InspectionSlots, textProvider, showToast);
         ClearSlotFileCommand = new AsyncRelayCommand<string>(ClearSlotFileFromCommandAsync);
     }
@@ -101,6 +101,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel : ObservableO
         RelocalizeFirmwareFacts();
         RelocalizeInputInspection();
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(Text)));
+        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(FirmwareMismatchNotice)));
         PresentationObserver.Invoke(PublishFullWorkflowContext);
     }
 

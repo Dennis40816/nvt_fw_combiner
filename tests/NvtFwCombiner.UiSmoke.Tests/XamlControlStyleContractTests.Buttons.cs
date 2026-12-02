@@ -250,8 +250,8 @@ public sealed partial class XamlControlStyleContractTests
 
         Assert.NotNull(navigationItem.Theme);
         Assert.Null(navigationItem.FocusAdorner);
-        Assert.Equal(64, navigationItem.MinHeight);
-        Assert.Equal(new Thickness(16, 12), navigationItem.Padding);
+        Assert.Equal(40, navigationItem.MinHeight);
+        Assert.Equal(new Thickness(16, 6), navigationItem.Padding);
         Assert.Equal(HorizontalAlignment.Stretch, navigationItem.HorizontalAlignment);
         Assert.Equal(HorizontalAlignment.Stretch, navigationItem.HorizontalContentAlignment);
         ISelectionItemProvider selectionItem = Assert.IsType<ISelectionItemProvider>(

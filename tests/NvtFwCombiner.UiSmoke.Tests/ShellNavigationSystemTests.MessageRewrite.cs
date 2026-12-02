@@ -1,8 +1,13 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -24,17 +29,93 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal(SystemActivitySeverity.Success, row.Severity);
     }
 
-    /// <summary>Active warning text is visible in System activity and follows the current snapshot.</summary>
-    [Theory]
-    [InlineData(false, ExternalProcessorEnvironmentState.LastKnownGood)]
-    [InlineData(true, ExternalProcessorEnvironmentState.LastKnownGood)]
-    [InlineData(false, ExternalProcessorEnvironmentState.Unavailable)]
-    [InlineData(true, ExternalProcessorEnvironmentState.Unavailable)]
-    public void ActiveWarningsAppearInDefaultActivityUntilResolved(
-        bool chinese, ExternalProcessorEnvironmentState environmentState)
+    /// <summary>Actual run completion producers keep success in Debug and failures in the default list.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task RunCompletionDisclosurePreservesOutcomesAndRetranslatesHistory(bool chinese, bool dark)
     {
-        var catalog = new SequencedCatalog(
-            Result(CanonicalSupportMatrixCatalogState.LastKnownGood, Matrix("retained")),
+        using TempWorkspace workspace = TempWorkspace.Create("message-center-completion");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(
+            workspace, 1440, 900, dark, chinese);
+        MainWindowViewModel shell = host.Shell;
+        foreach ((bool build, bool succeeded) in new[] { (false, true), (true, true), (false, false), (true, false) })
+        {
+            CompositionRunContext context = shell.Merge.CaptureRunContext(shell.Merge.SelectedMergeMode, build: build);
+            ValueTask<CompositionRunResult> Run(CompositionRunProgressFeed progress, CancellationToken cancellationToken)
+            {
+                return ValueTask.FromResult(BuildOutcomeTests.CreateRunResult(succeeded, outputPath: null));
+            }
+            await shell.RunCompositionAsync(context, build, Run, static (_, _) => { });
+            // This already passes: changing disclosure must not reclassify the actual operation outcome.
+            Assert.Equal(succeeded, context.Owner.LastRunResult.Succeeded);
+        }
+        shell.Reports.CloseReportCommand.Execute(null);
+        MessageCenterViewModel center = shell.MessageCenter;
+        center.ShowSystemInformationCommand.Execute(null);
+        center.OpenCommand.Execute(null);
+        string[] completedTitles = chinese
+            ? ["應用程式已啟動。", "Preview 已完成。", "Build 已完成。"]
+            : ["The application started.", "Preview completed.", "Build completed."];
+        foreach (string title in completedTitles)
+        {
+            // Together with the exact Debug titles below, this rejects the old Important classification.
+            Assert.DoesNotContain(center.ActivityItems, row => row.Title == title);
+        }
+        string[] failureTitles = chinese
+            ? ["Preview 需要確認。請開啟「執行報告」查看詳細內容。", "Build 失敗。請開啟「執行報告」查看詳細內容。"]
+            : ["Preview needs attention. Open Run reports for details.", "Build failed. Open Run reports for details."];
+        foreach (string title in failureTitles)
+        {
+            // These visibility and Error-severity guards already pass before the change.
+            Assert.Equal(SystemActivitySeverity.Error, Assert.Single(center.ActivityItems, row => row.Title == title).Severity);
+        }
+        host.Render();
+        string capture = $"message-center-completion-{(dark ? "dark" : "light")}-{(chinese ? "zh" : "en")}";
+        host.Capture(capture + "-default");
+        center.ToggleDebugActivityCommand.Execute(null);
+        foreach (string title in completedTitles)
+        {
+            // Old success/startup titles lack the approved sentence text.
+            MessageCenterActivityItem row = Assert.Single(center.ActivityItems, row => row.Title == title);
+            Assert.Equal(title == completedTitles[0] ? SystemActivitySeverity.Information : SystemActivitySeverity.Success, row.Severity);
+        }
+        host.Render();
+        host.Capture(capture + "-debug");
+        shell.SelectedLanguage = chinese ? "English" : "Traditional Chinese";
+        host.Render();
+        string[] translatedTitles = chinese
+            ? ["The application started.", "Preview completed.", "Build completed."]
+            : ["應用程式已啟動。", "Preview 已完成。", "Build 已完成。"];
+        foreach (string title in translatedTitles)
+        {
+            // The same saved entries must acquire the other language's approved sentences.
+            _ = Assert.Single(center.ActivityItems, row => row.Title == title);
+        }
+    }
+
+    /// <summary>Active warning text is visible in System activity and follows the current snapshot.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, ExternalProcessorEnvironmentState.LastKnownGood, false, false)]
+    [InlineData(true, ExternalProcessorEnvironmentState.LastKnownGood, false, false)]
+    [InlineData(false, ExternalProcessorEnvironmentState.Unavailable, false, false)]
+    [InlineData(true, ExternalProcessorEnvironmentState.Unavailable, false, false)]
+    [InlineData(false, ExternalProcessorEnvironmentState.LastKnownGood, true, false)]
+    [InlineData(true, ExternalProcessorEnvironmentState.LastKnownGood, true, false)]
+    [InlineData(false, ExternalProcessorEnvironmentState.Unavailable, true, false)]
+    [InlineData(true, ExternalProcessorEnvironmentState.Unavailable, true, false)]
+    [InlineData(false, ExternalProcessorEnvironmentState.Unavailable, false, true)]
+    [InlineData(true, ExternalProcessorEnvironmentState.Unavailable, false, true)]
+    [InlineData(false, ExternalProcessorEnvironmentState.Unavailable, true, true)]
+    [InlineData(true, ExternalProcessorEnvironmentState.Unavailable, true, true)]
+    public async Task ActiveWarningsAppearInDefaultActivityUntilResolved(
+        bool chinese, ExternalProcessorEnvironmentState environmentState, bool dark, bool blockedCatalog)
+    {
+        SequencedCatalog catalog = new(
+            Result(blockedCatalog ? CanonicalSupportMatrixCatalogState.ColdStartBlocked
+                : CanonicalSupportMatrixCatalogState.LastKnownGood, blockedCatalog ? null : Matrix("retained")),
             Result(CanonicalSupportMatrixCatalogState.Current, Matrix("current")));
         var environment = new MessageRewriteEnvironment(environmentState);
         var admission = new MessageRewriteAdmission();
@@ -45,33 +126,82 @@ public sealed partial class ShellNavigationSystemTests
         var center = new MessageCenterViewModel(() => text, diagnostics, environment,
             new CapturingDiagnosticsExporter(), new ReportPresentationViewModel(() => text, static () => { }),
             static _ => { });
-        string catalogMessage = chinese
-            ? "目錄重新載入失敗。目前仍使用最後已知正常的目錄。請檢查目錄來源，再按「重新整理」。"
-            : "Catalog reload failed. The last known good catalog is still in use. Check the catalog source, then select Refresh.";
+        string catalogMessage = blockedCatalog
+            ? chinese
+                ? "Build 已阻擋：功能目錄無法使用。請開啟「訊息中心 > 系統活動」並按「重新整理」。"
+                : "Build is blocked: the capability catalog is unavailable. Open Message Center > System activity and select Refresh."
+            : chinese
+                ? "目錄重新整理失敗。請檢查來源再按「重新整理」，目前仍使用先前可用的目錄。"
+                : "Catalog refresh failed. Check its source and select Refresh while the previous catalog remains active.";
         string toolMessage = environmentState == ExternalProcessorEnvironmentState.LastKnownGood
             ? chinese
-                ? "外部工具重新整理失敗。目前仍使用最後已知正常的工具。請檢查工具 manifest，再按「重新整理」。"
-                : "External tool refresh failed. The last known good tools are still in use. Check the tool manifests, then select Refresh."
+                ? "工具重新整理失敗。請檢查工具設定檔再按「重新整理」，目前仍使用先前可用的工具。"
+                : "Tool refresh failed. Check tool configuration files and select Refresh while the previous tools remain active."
             : chinese
-                ? "外部工具無法使用。請檢查工具 manifest，再按「重新整理」。"
-                : "External tools are unavailable. Check the tool manifests, then select Refresh.";
+                ? "外部工具無法使用。請檢查工具設定檔，再按「重新整理」。"
+                : "External tools are unavailable. Check their configuration files, then select Refresh.";
         string prebuiltMessage = chinese
-            ? "未使用預建 Profile 目錄；目前從 JSON 載入。請修復或重新安裝套件，再重新啟動應用程式。"
-            : "The prebuilt profile catalog is not in use; profiles are loaded from JSON. Repair or reinstall the package, then restart the app.";
+            ? "未使用預建目錄。請修復或重新安裝套件，再重新啟動應用程式。"
+            : "The prebuilt catalog is unused. Repair or reinstall the package, then restart the app.";
         string[] expected = [catalogMessage, toolMessage, prebuiltMessage];
         SystemInformationSnapshot snapshot = diagnostics.Current;
+        SystemActivityEntry[] activations = [.. diagnostics.Activity.Where(
+            entry => entry.Code == SystemActivityCodes.DiagnosticActivated)];
 
         center.OpenCommand.Execute(null);
+        using TempWorkspace workspace = TempWorkspace.Create("message-center-copy");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(
+            workspace, 1440, 900, dark, chinese);
+        host.Shell.MessageCenter.OpenCommand.Execute(null);
+        host.Render();
+        MessageCenterModal modal = Assert.Single(host.Window.GetVisualDescendants().OfType<MessageCenterModal>());
+        modal.DataContext = center;
+        host.Render();
+        string capture = $"message-center-{(blockedCatalog ? "blocked" : "retained")}-{environmentState}-{(dark ? "dark" : "light")}-{(chinese ? "zh" : "en")}";
 
         Assert.True(center.IsSystemInformationSelected);
         Assert.False(center.IsDebugActivityExpanded);
+        // Previously startup and activation history added duplicate rows beside the current warnings.
+        Assert.Equal(expected.Length, center.ActivityItems.Count);
+        Assert.All(activations, entry => Assert.DoesNotContain(center.ActivityItems,
+            row => row.Title == text.GetSystemActivityTitle(entry)));
+        // These badge, severity and Build decisions already pass and must not follow display filtering.
+        Assert.Equal(expected.Length, center.ActiveBadgeCount);
+        Assert.Equal(blockedCatalog, snapshot.IsBuildBlocked);
+        Assert.Equal(blockedCatalog, center.IsGlobalBuildBlocked);
+        Assert.Equal(blockedCatalog ? SystemDiagnosticSeverity.Blocking : SystemDiagnosticSeverity.Warning,
+            snapshot.ActiveDiagnostics.Single(diagnostic => diagnostic.Code == (blockedCatalog
+                ? SystemDiagnosticCodes.CapabilityCatalogUnavailable : SystemDiagnosticCodes.CapabilityCatalogLastKnownGood)).Severity);
+        Assert.Equal(activations, diagnostics.CreateBundle().Activities.Where(
+            entry => entry.Code == SystemActivityCodes.DiagnosticActivated));
         foreach (string message in expected)
         {
+            // The previous long copy cannot satisfy the exact row or rendered-title checks.
             MessageCenterActivityItem row = Assert.Single(center.ActivityItems, item => item.Title == message);
+            Assert.Contains(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == message);
             Assert.Equal(SystemActivitySeverity.Warning, row.Severity);
             Assert.Equal(chinese ? "警告" : "Warning", row.Status);
             Assert.Contains(message, row.AccessibleText, StringComparison.Ordinal);
         }
+        // Button-label guards already pass before the rewrite and pin the actions named in the new copy.
+        Assert.Equal(chinese ? "重新整理" : "Refresh",
+            Assert.Single(modal.GetVisualDescendants().OfType<Button>(), button => button.Command == center.RefreshCommand).Content);
+        Assert.Equal(chinese ? "顯示 Debug 活動" : "Show Debug activity",
+            Assert.Single(modal.GetVisualDescendants().OfType<Button>(), button => button.Command == center.ToggleDebugActivityCommand).Content);
+        host.Capture(capture + "-warnings");
+        center.ToggleDebugActivityCommand.Execute(null);
+        foreach (SystemActivityEntry activation in activations)
+        {
+            MessageCenterActivityItem history = Assert.Single(center.ActivityItems,
+                row => row.Title == text.GetSystemActivityTitle(activation));
+            // Old details contain only identifiers; the original cause and action were missing.
+            ActionableSystemDiagnostic diagnostic = Assert.IsType<ActionableSystemDiagnostic>(activation.Diagnostic);
+            Assert.Contains(diagnostic.Message, history.Detail, StringComparison.Ordinal);
+            Assert.Contains(diagnostic.Action, history.Detail, StringComparison.Ordinal);
+        }
+        host.Render();
+        host.Capture(capture + "-active-debug");
+        center.ToggleDebugActivityCommand.Execute(null);
         center.ShowWarningActivityCommand.Execute(null);
         Assert.All(center.ActivityItems, row => Assert.True(row.IsWarning));
         foreach (string message in expected)
@@ -80,6 +210,12 @@ public sealed partial class ShellNavigationSystemTests
         }
         center.ShowErrorActivityCommand.Execute(null);
         Assert.DoesNotContain(center.ActivityItems, row => expected.Contains(row.Title, StringComparer.Ordinal));
+        host.Render();
+        // The old text only names the filter, which cannot reveal events that are visible in Debug only.
+        string emptyActivity = chinese ? "沒有符合此篩選條件的事件。請切換篩選條件，或顯示 Debug 活動。"
+            : "No events match this filter. Change the filter or show Debug activity.";
+        Assert.Contains(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == emptyActivity);
+        host.Capture(capture + "-activity-empty");
         Assert.Same(snapshot, diagnostics.Current);
 
         environment.Current = environment.Current with { State = ExternalProcessorEnvironmentState.Current };
@@ -88,6 +224,55 @@ public sealed partial class ShellNavigationSystemTests
         center.ShowImportantActivityCommand.Execute(null);
         Assert.DoesNotContain(center.ActivityItems, row => expected.Contains(row.Title, StringComparer.Ordinal));
         Assert.Equal(0, center.ActiveBadgeCount);
+        // Old startup classification leaves an extra row; old activation/resolution titles are generic.
+        Assert.Equal(activations.Length * 2, center.ActivityItems.Count);
+        foreach (SystemActivityEntry activation in activations)
+        {
+            _ = Assert.Single(center.ActivityItems, row => row.Title == text.GetSystemActivityTitle(activation));
+            SystemActivityEntry resolved = Assert.Single(diagnostics.Activity,
+                entry => entry.Code == SystemActivityCodes.DiagnosticResolved && entry.SubjectId == activation.SubjectId);
+            Assert.Equal(activation.Diagnostic, resolved.Diagnostic);
+            _ = Assert.Single(center.ActivityItems, row => row.Title == text.GetSystemActivityTitle(resolved));
+        }
+        // Recovery must keep its existing Build decision and retain the original history in exports.
+        Assert.False(center.IsGlobalBuildBlocked);
+        Assert.Equal(activations, diagnostics.CreateBundle().Activities.Where(
+            entry => entry.Code == SystemActivityCodes.DiagnosticActivated));
+        host.Render();
+        host.Capture(capture + "-resolved");
+        center.ToggleDebugActivityCommand.Execute(null);
+        host.Render();
+        host.Capture(capture + "-resolved-debug");
+        foreach (ShellLanguage language in new[]
+                 { chinese ? ShellLanguage.English : ShellLanguage.ChineseTraditional,
+                   chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English })
+        {
+            text = ShellTextResources.For(language);
+            center.ApplyLanguageChanged();
+            host.Render();
+            foreach (SystemActivityEntry entry in diagnostics.Activity.Where(entry => entry.Diagnostic is not null))
+            {
+                // Rebuilding old rows must translate the saved issue, with its original detail still rendered.
+                MessageCenterActivityItem history = Assert.Single(center.ActivityItems,
+                    row => row.Title == text.GetSystemActivityTitle(entry));
+                Assert.Contains(entry.Diagnostic!.Message, history.Detail, StringComparison.Ordinal);
+                Assert.Contains(modal.GetVisualDescendants().OfType<TextBlock>(),
+                    block => block.IsEffectivelyVisible && block.Text == history.Title);
+            }
+        }
+        center.ToggleDebugActivityCommand.Execute(null);
+        center.OpenRunReportsCommand.Execute(null);
+        host.Render();
+        // The old report empty state has no loading guidance. The report history panel shares this text and has
+        // no Load report button, so the text must not tell the user to press one.
+        string emptyReports = chinese ? "尚無報告。載入已儲存的報告後會顯示在這裡。"
+            : "No reports yet. Load a saved report to see it here.";
+        Assert.Contains(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == emptyReports);
+        // The Message Center keeps its Load report button beside that text in both languages.
+        Button load = Assert.Single(modal.GetVisualDescendants().OfType<Button>(), button => button.Name == "LoadRunReportButton");
+        Assert.Contains(load.GetVisualDescendants().OfType<TextBlock>(), block =>
+            block.IsEffectivelyVisible && block.Text == (chinese ? "載入報告" : "Load report"));
+        host.Capture(capture + "-reports-empty");
     }
 
     /// <summary>The badge counts active diagnostics, regardless of activity filters and disclosure.</summary>
@@ -203,6 +388,7 @@ public sealed partial class ShellNavigationSystemTests
         foreach (ShellLanguage language in new[] { ShellLanguage.English, ShellLanguage.ChineseTraditional })
         {
             ShellTextResources text = ShellTextResources.For(language);
+            // Preservation checks: these already pass before the rewrite and must keep both original values.
             Assert.Equal("Upstream message", text.GetSystemDiagnosticMessage(diagnostic));
             Assert.Equal("Upstream action", ShellTextResources.GetSystemDiagnosticAction(diagnostic));
         }

@@ -21,14 +21,14 @@ internal sealed class ScriptTextResources(ShellLanguage language)
     public string Asks => Pick("⚠ Asks on next run", "⚠ 下次執行時詢問");
     public string Drag => Pick("Drag to reorder (Alt+Up, Alt+Down)", "拖曳以調整順序（Alt+Up、Alt+Down）");
     public string Remove => Pick("Remove from global scripts", "從全域指令碼清單移除");
-    public string Contract => Pick("Script contract", "指令碼契約");
-    public string ContractUnavailable => Pick("The script contract document cannot be opened here.", "此處無法開啟指令碼契約文件。");
+    public string Interpreter => Pick("Interpreter", "解譯器");
+    public string Version => Pick("Version", "版本");
     public string Interpreters => Pick("Interpreters", "解譯器");
-    public string InterpreterSettingsUnavailable => Pick("Interpreter settings are not available.", "解譯器設定尚無法使用。");
+    public string InterpreterSettingsUnavailable => Pick("Interpreter settings are not enabled yet.", "解譯器設定尚未啟用。");
     public string Unavailable => Pick("Unavailable", "無法使用");
     public string Loading => Pick("Loading scripts…", "正在載入指令碼…");
     public string Empty => Pick("No global scripts.", "尚無全域指令碼。");
-    public string ExecutionDisabled => Pick("Script execution is not enabled.", "指令碼執行尚未啟用。");
+    public string ExecutionDisabled => Pick("Scripts do not run yet.", "指令碼目前不會執行。");
     public string StaleReloaded => Pick("The script list changed. Reloaded the latest list.", "指令碼清單已變更。已重新載入最新清單。");
     public string MissingInterpreter => Pick("An interpreter required by a global script is unavailable.", "全域指令碼所需的解譯器無法使用。");
 

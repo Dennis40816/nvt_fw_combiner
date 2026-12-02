@@ -23,13 +23,19 @@ internal sealed partial class ScriptSettingsViewModel(
     public bool CanAdd => CanEdit && CanPickFile;
     public bool IsEmpty => _snapshot is not null && Rows.Count == 0 && !IsLoading;
     public bool HasError => _failure is not null;
-    public bool HasNotice => HasError || _staleReloaded;
-    public string Notice => _failure is { } failure ? Text.Failure(failure) : _staleReloaded ? Text.StaleReloaded : string.Empty;
-    public string PythonInterpreter => InterpreterSummary(UserScriptLanguage.Python);
-    public string PowerShellInterpreter => InterpreterSummary(UserScriptLanguage.PowerShell);
-    public bool HasMissingInterpreter => _snapshot is { } snapshot && Rows.Any(row =>
+    private bool HasMissingInterpreter => _snapshot is { } snapshot && Rows.Any(row =>
         !snapshot.Interpreters.Any(interpreter => interpreter.Language == row.CatalogEntry.Language &&
             (row.Entry.Interpreter is null || row.Entry.Interpreter == interpreter.Id)));
+    public bool ShowsMissingInterpreter => !HasError && !_staleReloaded && HasMissingInterpreter;
+    public bool ShowsInformation => !HasError && !ShowsMissingInterpreter;
+    public bool HasNoInterpreters => _snapshot is { Interpreters.Length: 0 };
+    public string Notice => _failure is { } failure ? Text.Failure(failure)
+        : _staleReloaded ? Text.StaleReloaded
+        : HasMissingInterpreter ? Text.MissingInterpreter : Text.ExecutionDisabled;
+    public IReadOnlyList<ScriptInterpreterRowViewModel> Interpreters => _snapshot is { } snapshot
+        ? [.. snapshot.Interpreters.Select(item => new ScriptInterpreterRowViewModel(
+            item.Name, string.IsNullOrWhiteSpace(item.Version) ? "—" : item.Version))]
+        : [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanAdd))]
@@ -57,19 +63,12 @@ internal sealed partial class ScriptSettingsViewModel(
         OnPropertyChanged(nameof(CommonText));
         OnPropertyChanged(nameof(Text));
         OnPropertyChanged(nameof(Notice));
-        OnPropertyChanged(nameof(PythonInterpreter));
-        OnPropertyChanged(nameof(PowerShellInterpreter));
+        OnPropertyChanged(nameof(ShowsMissingInterpreter));
+        OnPropertyChanged(nameof(ShowsInformation));
         foreach (ScriptGlobalRowViewModel row in Rows)
         {
             row.RefreshText();
         }
-    }
-
-    private string InterpreterSummary(UserScriptLanguage language)
-    {
-        IEnumerable<UserScriptInterpreter> interpreters = _snapshot?.Interpreters.Where(item => item.Language == language) ?? [];
-        string summary = string.Join(" · ", interpreters.Select(item => $"{item.Name} {item.Version}".TrimEnd()));
-        return summary.Length == 0 ? Text.Unavailable : summary;
     }
 
     [RelayCommand]
@@ -120,7 +119,8 @@ internal sealed partial class ScriptSettingsViewModel(
         OnPropertyChanged(nameof(CanEdit));
         OnPropertyChanged(nameof(CanAdd));
         OnPropertyChanged(nameof(IsEmpty));
-        OnPropertyChanged(nameof(HasMissingInterpreter));
+        OnPropertyChanged(nameof(Interpreters));
+        OnPropertyChanged(nameof(HasNoInterpreters));
         RefreshText();
     }
 
@@ -225,7 +225,8 @@ internal sealed partial class ScriptSettingsViewModel(
     {
         OnPropertyChanged(nameof(Notice));
         OnPropertyChanged(nameof(HasError));
-        OnPropertyChanged(nameof(HasNotice));
+        OnPropertyChanged(nameof(ShowsMissingInterpreter));
+        OnPropertyChanged(nameof(ShowsInformation));
     }
 
     public void ReportUnavailable()

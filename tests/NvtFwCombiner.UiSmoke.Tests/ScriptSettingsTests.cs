@@ -82,7 +82,7 @@ public sealed partial class ScriptSettingsTests
         Assert.Equal((await SnapshotAsync(catalog)).Globals, vm.Rows.Select(item => item.Entry));
         Assert.Equal(TimeSpan.FromSeconds(120), vm.Rows[0].Entry.Timeout);
         Assert.Equal(1, vm.Revision);
-        Assert.False(vm.HasNotice);
+        Assert.Equal(vm.Text.ExecutionDisabled, vm.Notice);
         Assert.True(vm.CanEdit);
     }
 
@@ -121,7 +121,7 @@ public sealed partial class ScriptSettingsTests
         await vm.CommitTimeoutAsync(row);
         Assert.Equal(2, catalog.Saves.Count);
         Assert.Equal(TimeSpan.FromSeconds(123), vm.Rows[0].Entry.Timeout);
-        Assert.False(vm.HasNotice);
+        Assert.Equal(vm.Text.ExecutionDisabled, vm.Notice);
         Assert.True(vm.CanEdit);
     }
 

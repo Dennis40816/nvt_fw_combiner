@@ -49,11 +49,11 @@ internal static class SystemActivityText
         ArgumentNullException.ThrowIfNull(activity);
         return activity.Code switch
         {
-            SystemActivityCodes.ApplicationStarted => Pick(text, "Application started", "應用程式已啟動"),
+            SystemActivityCodes.ApplicationStarted => Pick(text, "The application started.", "應用程式已啟動。"),
             SystemActivityCodes.StartupReady => Pick(text, "Application ready", "應用程式已就緒"),
-            SystemActivityCodes.DiagnosticActivated when activity.Diagnostic is not null => Pick(text,
-                "A system issue was found. Select Refresh to check it again.",
-                "發現系統問題。請按「重新整理」再次檢查。"),
+            SystemActivityCodes.DiagnosticActivated or SystemActivityCodes.DiagnosticResolved
+                when activity.Diagnostic is { } diagnostic => GetDiagnosticHistoryTitle(
+                    text, diagnostic, activity.Code == SystemActivityCodes.DiagnosticResolved),
             SystemActivityCodes.DiagnosticActivated => Pick(text, "System issue found", "發現系統問題"),
             SystemActivityCodes.DiagnosticResolved => Pick(text, "System issue resolved", "系統問題已解除"),
             SystemActivityCodes.SystemRefreshed => Pick(text, "System information refreshed", "系統資訊已重新整理"),
@@ -65,8 +65,8 @@ internal static class SystemActivityText
             SystemActivityCodes.InputSelected => Pick(text, "Input file selected", "已選擇輸入檔案"),
             SystemActivityCodes.PreviewStarted => Pick(text, "Preview started", "預覽已開始"),
             SystemActivityCodes.BuildStarted => Pick(text, "Build started", "Build 已開始"),
-            SystemActivityCodes.PreviewCompleted => Pick(text, "Preview completed", "預覽已完成"),
-            SystemActivityCodes.BuildCompleted => Pick(text, "Build completed", "Build 已完成"),
+            SystemActivityCodes.PreviewCompleted => Pick(text, "Preview completed.", "Preview 已完成。"),
+            SystemActivityCodes.BuildCompleted => Pick(text, "Build completed.", "Build 已完成。"),
             SystemActivityCodes.PreviewFailed => Pick(text, "Preview needs attention. Open Run reports for details.", "Preview 需要確認。請開啟「執行報告」查看詳細內容。"),
             SystemActivityCodes.BuildFailed => Pick(text, "Build failed. Open Run reports for details.", "Build 失敗。請開啟「執行報告」查看詳細內容。"),
             SystemActivityCodes.DiagnosticsRefreshRequested => Pick(text, "Refresh requested", "已要求重新整理"),
@@ -91,9 +91,40 @@ internal static class SystemActivityText
                 $"啟動時間：{duration} 毫秒");
         }
 
-        string tokens = string.Join(" · ", new[] { activity.SubjectId, activity.ContextId }
-            .Where(static value => !string.IsNullOrWhiteSpace(value)));
+        string tokens = string.Join(" · ", new[]
+        {
+            activity.SubjectId, activity.ContextId, activity.Diagnostic?.Message, activity.Diagnostic?.Action,
+        }.Where(static value => !string.IsNullOrWhiteSpace(value)));
         return tokens;
+    }
+
+    private static string GetDiagnosticHistoryTitle(
+        ShellTextResources text,
+        ActionableSystemDiagnostic diagnostic,
+        bool resolved)
+    {
+        string? summary = diagnostic.Code switch
+        {
+            SystemDiagnosticCodes.CapabilityCatalogUnavailable => resolved
+                ? Pick(text, "The catalog loading issue is no longer active.", "目錄載入問題已解除。")
+                : Pick(text, "The catalog was unavailable and blocked Build.", "當時目錄無法使用而阻擋 Build。"),
+            SystemDiagnosticCodes.CapabilityCatalogLastKnownGood => resolved
+                ? Pick(text, "The catalog refresh warning is no longer active.", "目錄重新整理警告已解除。")
+                : Pick(text, "Catalog refresh failed.", "當時目錄重新整理失敗。"),
+            SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable => resolved
+                ? Pick(text, "The external tool availability warning is no longer active.", "外部工具可用性警告已解除。")
+                : Pick(text, "External tools were unavailable.", "當時外部工具無法使用。"),
+            SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood => resolved
+                ? Pick(text, "The external tool refresh warning is no longer active.", "外部工具重新整理警告已解除。")
+                : Pick(text, "External tool refresh failed.", "當時外部工具重新整理失敗。"),
+            SystemDiagnosticCodes.PrebuiltCatalogUnused => resolved
+                ? Pick(text, "The prebuilt catalog warning is no longer active.", "預建目錄警告已解除。")
+                : Pick(text, "The prebuilt catalog was unused.", "當時未使用預建目錄。"),
+            _ => null,
+        };
+        return summary is null
+            ? $"{diagnostic.Message} {diagnostic.Action}".TrimEnd()
+            : summary + Pick(text, " Select Refresh to check the current status.", "請按「重新整理」確認目前狀態。");
     }
 
     private static string Pick(

@@ -141,7 +141,7 @@ public sealed partial class ScriptSettingsTests
         Assert.Equal(0, catalog.LibraryRemovals);
     }
 
-    /// <summary>Loading is visible before a receipt; missing interpreters stay unavailable without inventing defaults.</summary>
+    /// <summary>Loading is visible before a receipt; an empty interpreter receipt never invents language defaults.</summary>
     [AvaloniaFact]
     public async Task LoadingAndMissingInterpretersAreVisibleWithoutFabricatedPaths()
     {
@@ -168,11 +168,24 @@ public sealed partial class ScriptSettingsTests
         }
         host.Render();
         Assert.False(vm.IsLoading);
-        Assert.True(vm.HasMissingInterpreter);
-        Assert.Equal(vm.Text.Unavailable, Page(host).FindControl<TextBox>("PythonInterpreter")!.Text);
-        Assert.Equal(vm.Text.Unavailable, Page(host).FindControl<TextBlock>("PowerShellInterpreter")!.Text);
-        Assert.Contains(Page(host).GetVisualDescendants().OfType<TextBlock>(),
-            text => text.IsEffectivelyVisible && text.Text == vm.Text.MissingInterpreter);
+        // A language-based fallback would invent Python/PowerShell rows when the port returned none.
+        Assert.Empty(vm.Interpreters);
+        // Rows that need an absent interpreter replace the resting notice with the warning.
+        Assert.True(vm.ShowsMissingInterpreter);
+        Assert.Equal(vm.Text.MissingInterpreter, vm.Notice);
+        Assert.Contains(Page(host).GetVisualDescendants().OfType<Border>(),
+            border => border.Classes.Contains("statusNotice") && border.Classes.Contains("warning"));
+        host.Shell.Settings.SelectSectionCommand.Execute(SettingsSection.Interpreters);
+        await vm.LoadCommand.ExecutionTask!;
+        host.Render();
+        ScriptInterpretersPage page = Assert.Single(host.Window.GetVisualDescendants().OfType<ScriptInterpretersPage>(),
+            control => control.IsEffectivelyVisible);
+        Assert.Empty(page.GetVisualDescendants().OfType<TextBox>());
+        Assert.Contains(page.GetVisualDescendants().OfType<TextBlock>(),
+            text => text.Text == vm.Text.InterpreterSettingsUnavailable);
+        // An empty table with only its header would not say that no interpreter is there.
+        Assert.Contains(page.GetVisualDescendants().OfType<TextBlock>(),
+            text => text.IsEffectivelyVisible && text.Text == vm.Text.Unavailable);
         Assert.All(vm.Rows, row => Assert.Null(row.Entry.Interpreter));
         Assert.Empty(catalog.Saves);
     }

@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
@@ -15,7 +14,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class ScriptSettingsTests
 {
-    /// <summary>Captures the approved width plus both existing Settings widths, in both themes and languages.</summary>
+    /// <summary>Captures before layout assertions so the same capture path can produce base comparison pictures.</summary>
     [AvaloniaTheory]
     [InlineData(980, 640, false, false)]
     [InlineData(980, 640, false, true)]
@@ -32,18 +31,13 @@ public sealed partial class ScriptSettingsTests
     public async Task SettingsScriptsCaptureUsesCatalogDataAndApprovedRoles(int width, int height, bool dark, bool chinese)
     {
         using TempWorkspace workspace = TempWorkspace.Create("script-settings-capture");
-        System.Collections.Immutable.ImmutableArray<UserScriptInterpreter> interpreters =
-        [
-            new(new UserScriptInterpreterId("python-main"), UserScriptLanguage.Python, "Python", "3.14"),
-            new(new UserScriptInterpreterId("powershell-main"), UserScriptLanguage.PowerShell, "pwsh", "7.6"),
-        ];
-        RecordingCatalog catalog = new() { Interpreters = interpreters };
+        RecordingCatalog catalog = new();
         await using MergeOutputLayoutTestHost host = await HostAsync(workspace, catalog, width, height, dark, chinese);
         ScriptSettingsViewModel vm = await SelectScriptsAsync(host);
+        CaptureSettings(host, $"settings-scripts-{width}x{height}-{(chinese ? "zh-TW" : "en")}-{(dark ? "dark" : "light")}", dark);
+
         ScriptSettingsPage page = Page(host);
         UserScriptCatalogSnapshot snapshot = await SnapshotAsync(catalog);
-
-        // Without optional navigation, the Script page cannot be selected or localized.
         RadioButton selected = Assert.Single(host.Window.GetVisualDescendants().OfType<RadioButton>(),
             button => button.IsEffectivelyVisible && button.Classes.Contains("selected"));
         Assert.Equal(SettingsSection.Scripts, selected.CommandParameter);
@@ -51,34 +45,19 @@ public sealed partial class ScriptSettingsTests
         Assert.Equal(snapshot.Globals, vm.Rows.Select(row => row.Entry));
         Assert.Equal([1, 2], vm.Rows.Select(row => row.Order));
         Assert.Equal([vm.Text.Asks, vm.Text.Allowed], vm.Rows.Select(row => row.Badge));
-        Assert.Contains(page.GetVisualDescendants().OfType<TextBlock>(),
-            text => text.IsEffectivelyVisible && text.Text == vm.Text.ExecutionDisabled);
 
-        // The WIP's two combo boxes and fixed/detected version claims cannot pass these actual-port checks.
-        TextBox python = page.FindControl<TextBox>("PythonInterpreter")!;
-        TextBlock powershell = page.FindControl<TextBlock>("PowerShellInterpreter")!;
-        Button browse = page.FindControl<Button>("PythonBrowseAction")!;
-        Button contract = page.FindControl<Button>("ScriptContractAction")!;
-        Assert.Equal("Python 3.14", python.Text);
-        Assert.Equal("pwsh 7.6", powershell.Text);
-        Assert.True(python.IsReadOnly);
-        Assert.False(python.IsEffectivelyEnabled);
-        Assert.False(browse.IsEffectivelyEnabled);
-        Assert.False(contract.IsEffectivelyEnabled);
-        Assert.Equal(vm.CommonText.BrowseLabel, browse.Content);
-        Assert.Equal(vm.Text.ContractUnavailable, AutomationProperties.GetHelpText(contract));
+        // The base combines interpreters, disabled actions and two notices on the global page.
+        Assert.Null(page.FindControl<Button>("ScriptContractAction"));
+        Assert.Null(page.FindControl<TextBox>("PythonInterpreter"));
+        Assert.Null(page.FindControl<Button>("PythonBrowseAction"));
         Assert.Empty(page.GetVisualDescendants().OfType<ComboBox>());
+        Border notice = Assert.Single(page.GetVisualDescendants().OfType<Border>(),
+            control => control.IsEffectivelyVisible && control.Classes.Contains("statusNotice"));
+        Assert.Contains(notice.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == vm.Text.ExecutionDisabled);
+        Assert.Equal(chinese ? "指令碼目前不會執行。" : "Scripts do not run yet.", vm.Notice);
         Assert.Empty(catalog.Saves);
 
-        // The prior 40px text action and character drag glyph violate the approved 34px/six-dot geometry.
-        Assert.Equal(dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light, host.Window.ActualThemeVariant);
         Assert.Equal(32, page.FindControl<Grid>("ScriptTableHeader")!.Bounds.Height);
-        Assert.Equal(34, contract.Bounds.Height);
-        Assert.Contains("textAction", contract.Classes);
-        // A style that sets the link colour must not repaint the disabled link as clickable.
-        Assert.True(contract.TryFindResource("NfcTextDisabledBrush", contract.ActualThemeVariant, out object? disabledText));
-        Assert.Equal(disabledText, Assert.Single(contract.GetVisualDescendants().OfType<ContentPresenter>(),
-            presenter => presenter.Name == "PART_ContentPresenter").Foreground);
         Button add = page.FindControl<Button>("AddScriptAction")!;
         Assert.Contains("primary", add.Classes);
         Assert.Equal(vm.CanAdd, add.IsEffectivelyEnabled);
@@ -89,7 +68,6 @@ public sealed partial class ScriptSettingsTests
             Assert.Equal(6, handle.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>().Count());
             Assert.Equal(row.DragName, AutomationProperties.GetName(handle));
             Assert.Equal(34, handle.Bounds.Height);
-            // A geometry without a stroke leaves the remove button blank.
             Button remove = Assert.Single(page.GetVisualDescendants().OfType<Button>(),
                 button => AutomationProperties.GetName(button) == row.RemoveName);
             Assert.NotNull(Assert.IsType<Avalonia.Controls.Shapes.Path>(remove.Content).Stroke);
@@ -100,8 +78,9 @@ public sealed partial class ScriptSettingsTests
         Assert.StartsWith("⚠", vm.Rows[0].Badge, StringComparison.Ordinal);
         Assert.All(page.FindControl<ListBox>("ScriptRows")!.GetVisualDescendants().OfType<ListBoxItem>(),
             item => Assert.InRange(item.Bounds.Height, 57.5, 58.5));
+        AssertScriptColumnsAligned(host, page, vm);
+        AssertSettingsGroups(host, chinese);
 
-        // Fixed-width interpreter selectors or overflowing columns fail at the existing compact Settings width.
         foreach (Control control in page.GetVisualDescendants().OfType<Control>()
             .Where(control => control.IsEffectivelyVisible && control is TextBox or Button))
         {
@@ -110,17 +89,109 @@ public sealed partial class ScriptSettingsTests
             Assert.True(origin.X + control.Bounds.Width <= page.Bounds.Width + 0.5);
             Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(control)));
         }
-        // Outer modal geometry is covered by SettingsModal tests; this page must fill its actual viewport.
         ScrollViewer viewport = page.GetVisualAncestors().OfType<ScrollViewer>().First();
         Assert.Equal("SettingsContentViewport", viewport.Name);
         Point pageOrigin = Assert.IsType<Point>(page.TranslatePoint(default, viewport));
         Assert.InRange(pageOrigin.X, -0.5, 0.5);
         Assert.InRange(page.Bounds.Width, viewport.Viewport.Width - 0.5, viewport.Viewport.Width + 0.5);
-
-        // A rendered frame is required even when the optional output directory is unset.
+        // The base page has no maximum content width, so this fails at the widest capture.
+        StackPanel root = Assert.IsType<StackPanel>(page.Content);
+        Assert.Equal(880, root.MaxWidth);
+        Assert.InRange(root.Bounds.Width, 1, 880);
+        Assert.InRange(Assert.IsType<Point>(root.TranslatePoint(default, page)).X, -0.5, 0.5);
         using Avalonia.Media.Imaging.Bitmap? frame = host.Window.GetLastRenderedFrame();
         Assert.NotNull(frame);
         Assert.Equal(new PixelSize(width, height), frame.PixelSize);
-        host.Capture($"settings-scripts-{width}x{height}-{(chinese ? "zh-TW" : "en")}-{(dark ? "dark" : "light")}");
+    }
+
+    /// <summary>Interpreters are a separate read-only page whose metadata comes only from the catalog.</summary>
+    [AvaloniaTheory]
+    [InlineData(1440, 900)]
+    [InlineData(980, 640)]
+    public async Task SettingsInterpretersCaptureUsesOnlyCatalogMetadata(int width, int height)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("script-interpreters-capture");
+        RecordingCatalog catalog = new();
+        await using MergeOutputLayoutTestHost host = await HostAsync(workspace, catalog, width, height);
+        ScriptSettingsViewModel vm = await SelectScriptsAsync(host);
+        // The base has no child destination; capture its combined page for the before picture.
+        bool hasInterpreters = Enum.TryParse("Interpreters", out SettingsSection destination);
+        if (hasInterpreters)
+        {
+            host.Shell.Settings.SelectSectionCommand.Execute(destination);
+            await vm.LoadCommand.ExecutionTask!;
+        }
+        CaptureSettings(host, $"settings-interpreters-{width}x{height}-en-light", false);
+
+        // The base lacks both the separate destination and a control-free metadata page.
+        Assert.True(hasInterpreters);
+        ScriptInterpretersPage page = Assert.Single(host.Window.GetVisualDescendants().OfType<ScriptInterpretersPage>(),
+            control => control.IsEffectivelyVisible);
+        Assert.DoesNotContain(page.GetVisualDescendants().OfType<Control>(), control => !control.IsEffectivelyEnabled);
+        Assert.Empty(page.GetVisualDescendants().OfType<TextBox>());
+        Assert.Empty(page.GetVisualDescendants().OfType<Button>());
+        Assert.Empty(page.GetVisualDescendants().OfType<ComboBox>());
+        Assert.Equal("Interpreter settings are not enabled yet.", vm.Text.InterpreterSettingsUnavailable);
+        _ = Assert.Single(page.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("statusNotice"));
+        UserScriptCatalogSnapshot snapshot = await SnapshotAsync(catalog);
+        Assert.Equal(snapshot.Interpreters.Select(item => (item.Name, item.Version)),
+            vm.Interpreters.Select(row => (row.Name, row.Version)));
+        Assert.Equal(vm.Interpreters.Select(row => row.Name),
+            page.GetVisualDescendants().OfType<TextBlock>().Where(text => text.Classes.Contains("strongText")).Select(text => text.Text));
+        Assert.Equal(880, Assert.IsType<StackPanel>(page.Content).MaxWidth);
+        Assert.Equal(vm.Interpreters.Select(row => row.Version),
+            page.GetVisualDescendants().OfType<TextBlock>().Where(text => text.Classes.Contains("monoText")).Select(text => text.Text));
+        AssertSettingsGroups(host, false);
+        Assert.Empty(catalog.Saves);
+    }
+
+    /// <summary>Group labels ship today even when the optional catalog is not wired.</summary>
+    [AvaloniaTheory]
+    [InlineData(1440, 900, false)]
+    [InlineData(1440, 900, true)]
+    [InlineData(980, 640, false)]
+    [InlineData(980, 640, true)]
+    public async Task SettingsGeneralWithoutCatalogCaptureShowsGroupedRail(int width, int height, bool darkChinese)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("settings-groups-capture");
+        await using MergeOutputLayoutTestHost host = await HostAsync(workspace, width: width, height: height,
+            dark: darkChinese, chinese: darkChinese);
+        host.Shell.Settings.SelectSectionCommand.Execute(SettingsSection.Overview);
+        CaptureSettings(host, $"settings-general-no-catalog-{width}x{height}-{(darkChinese ? "zh-TW-dark" : "en-light")}", darkChinese);
+
+        // The base rail has no group labels and still constructs an invisible optional destination.
+        AssertSettingsGroups(host, darkChinese);
+        Assert.Null(host.Shell.Settings.Scripts);
+        Assert.DoesNotContain(host.Window.GetVisualDescendants().OfType<RadioButton>(),
+            item => item.IsEffectivelyVisible && Equals(item.CommandParameter, SettingsSection.Scripts));
+        Assert.DoesNotContain(host.Window.GetVisualDescendants().OfType<Button>(),
+            item => item.IsEffectivelyVisible && item.Classes.Contains("settingsChildItem"));
+        Assert.True(host.Shell.Settings.IsOverviewSelected);
+    }
+
+    /// <summary>The shared Config entry ships today, so its open state is captured without a catalog.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SettingsConfigWithoutCatalogCaptureShowsFlatSelectedChild(bool darkChinese)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("settings-config-capture");
+        await using MergeOutputLayoutTestHost host = await HostAsync(workspace, dark: darkChinese, chinese: darkChinese);
+        host.Shell.Settings.SelectSectionCommand.Execute(SettingsSection.EventBufferFormat);
+        CaptureSettings(host, $"settings-config-no-catalog-1440x900-{(darkChinese ? "zh-TW-dark" : "en-light")}", darkChinese);
+
+        // The base has no shared child role, so it cannot show a flat selected row with only a left bar.
+        Button selected = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(), item =>
+            item.IsEffectivelyVisible && item.Classes.Contains("settingsChildItem") && item.Classes.Contains("selected"));
+        Assert.Equal(new Thickness(2, 0, 0, 0), selected.BorderThickness);
+    }
+
+    private static void CaptureSettings(MergeOutputLayoutTestHost host, string name, bool dark)
+    {
+        host.Shell.SelectedTheme = dark ? "Dark" : "Light";
+        host.Window.RequestedThemeVariant = dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light;
+        host.Render();
+        host.Capture(name);
+        Assert.Equal(dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light, host.Window.ActualThemeVariant);
     }
 }

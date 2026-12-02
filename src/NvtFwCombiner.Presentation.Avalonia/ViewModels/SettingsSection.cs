@@ -9,6 +9,7 @@ internal enum SettingsSection
     EventBufferFormat,
     Toolchain,
     Scripts,
+    Interpreters,
     Version,
     SupportMatrix,
 }

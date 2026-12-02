@@ -230,6 +230,7 @@ public sealed partial class MainWindow : Window, IDisposable
         ClosePhase = WindowClosePhase.Closed;
         _windowPublication.Revoke();
         _localStateSave.Detach();
+        (DataContext as MainWindowViewModel)?.IcFiles.Detach();
         _startupLoadCancellation.Cancel();
         _preloadSession.StopAcceptingAndRevoke();
         RetireSession(_startupLoadCancellation);
@@ -745,8 +746,8 @@ public sealed partial class MainWindow : Window, IDisposable
             viewModel.OutputDelivery);
         LoadContent(ReplaceSelectionModalHost, viewModel.Replace.IsReplaceSelectionModalOpen, viewModel.Replace);
         LoadContent(WorkflowContextSetupModalHost, viewModel.WorkflowSession.IsWorkflowContextModalOpen, viewModel.WorkflowSession);
-        LoadContent(FirmwareIcMismatchModalHost, viewModel.WorkflowSession.IsFirmwareIcMismatchModalOpen, viewModel.WorkflowSession);
-        LoadContent(FirmwareNumberMismatchModalHost, viewModel.WorkflowSession.IsFirmwareNumberMismatchModalOpen, viewModel.WorkflowSession);
+        // Firmware mismatch notices use inline bindings rather than deferred modal loading.
+        // Hiding a notice does not change the workflow session's Build authority.
         LoadContent(NavigationClearConfirmationModalHost, viewModel.Navigation.IsNavigationClearConfirmationOpen, viewModel.Navigation);
         LoadContent(AbSameTpConflictModalHost, viewModel.Merge.IsAbSameTpConflictPromptOpen, viewModel.Merge);
         LoadContent(AbDummyDpConfirmationModalHost, viewModel.Merge.IsAbDummyDpPromptOpen, viewModel.Merge);

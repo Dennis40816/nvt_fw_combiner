@@ -8,6 +8,10 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ShellTextResources
 {
+    public string SettingsAppGroupLabel => Language == ShellLanguage.ChineseTraditional ? "程式" : "App";
+    public string SettingsBuildGroupLabel => Language == ShellLanguage.ChineseTraditional ? "建置" : "Build";
+    public string SettingsAboutGroupLabel => Language == ShellLanguage.ChineseTraditional ? "關於" : "About";
+
     public string SettingsOverviewNavigationLabel { get; private init; } = string.Empty;
 
     public string SettingsPreferencesNavigationLabel { get; private init; } = string.Empty;
@@ -153,8 +157,6 @@ internal sealed partial class ShellTextResources
     public string SupportMatrixEvidenceLabel { get; private init; } = string.Empty;
 
     public string SupportMatrixBlockerLabel { get; private init; } = string.Empty;
-
-    public string SupportMatrixCatalogVersionLabel { get; private init; } = string.Empty;
 
     public string SupportMatrixCatalogLabel { get; private init; } = string.Empty;
 

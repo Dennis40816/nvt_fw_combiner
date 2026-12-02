@@ -118,15 +118,15 @@ internal sealed partial class SettingsViewModel : ObservableObject
     public ScriptSettingsViewModel? Scripts { get; }
     public bool HasScripts => Scripts is not null;
     public bool IsScriptsSelected => SelectedSection == SettingsSection.Scripts;
+    public bool IsInterpretersSelected => SelectedSection == SettingsSection.Interpreters;
+    public bool IsScriptSectionSelected => HasScripts && (IsScriptsSelected || IsInterpretersSelected);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOverviewSelected))]
     [NotifyPropertyChangedFor(nameof(IsPreferencesSelected))]
     [NotifyPropertyChangedFor(nameof(IsVersionSelected))]
-    [NotifyPropertyChangedFor(nameof(IsEventBufferFormatSelected))]
-    [NotifyPropertyChangedFor(nameof(IsToolchainSelected))]
-    [NotifyPropertyChangedFor(nameof(IsConfigSelected))]
-    [NotifyPropertyChangedFor(nameof(IsScriptsSelected))]
+    [NotifyPropertyChangedFor(nameof(IsEventBufferFormatSelected), nameof(IsToolchainSelected), nameof(IsConfigSelected))]
+    [NotifyPropertyChangedFor(nameof(IsScriptsSelected), nameof(IsInterpretersSelected), nameof(IsScriptSectionSelected))]
     [NotifyPropertyChangedFor(nameof(IsSupportMatrixOpen))]
     public partial SettingsSection SelectedSection { get; private set; }
 
@@ -251,7 +251,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
             BeginToolchainLoad();
         }
 
-        if (section == SettingsSection.Scripts && Scripts is { } scripts)
+        if ((section is SettingsSection.Scripts or SettingsSection.Interpreters) && Scripts is { } scripts)
         {
             _ = scripts.LoadCommand.ExecuteAsync(null);
         }
