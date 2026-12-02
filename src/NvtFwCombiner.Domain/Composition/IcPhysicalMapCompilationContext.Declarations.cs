@@ -19,13 +19,14 @@ public sealed partial class IcPhysicalMapCompilationContext
     private static System.Collections.ObjectModel.ReadOnlyCollection<FirmwareResolvedMetadataStructure> SnapshotResolvedMetadata(string mapId,
         FirmwareMapGeometry geometry, string memberId, string modeId, TopologySelection? topology,
         FirmwareImageMap? metadataMap, FirmwareArtifactIdentity? artifactIdentity,
-        IEnumerable<FirmwareResolvedMetadataStructure> structures)
+        IEnumerable<FirmwareResolvedMetadataStructure> structures, SourceEnvelopeExtent? sourceEnvelope,
+        IReadOnlyList<FirmwareArtifactIdentity> capturedArtifacts)
     {
         FirmwareResolvedMetadataStructure[] snapshot = ImmutableReferenceSnapshot.CreateUnique(structures,
             static structure => structure.StructureDefinition.StructureId,
             "Resolved metadata structures must be non-null and unique.",
             "Resolved metadata structures must be non-null and unique.", StringComparer.Ordinal);
-        if (snapshot.Any(structure => structure.MapId != mapId || metadataMap is null || artifactIdentity is null ||
+        if (snapshot.Any(structure => structure.MapId != mapId || metadataMap is null ||
             metadataMap.MapId != mapId || metadataMap.CapacityBytes != geometry.CapacityBytes ||
             metadataMap.AddressSpaceId != geometry.AddressSpaceId ||
             !metadataMap.Applicability.MemberIds.Contains(memberId, StringComparer.Ordinal) ||
@@ -37,7 +38,7 @@ public sealed partial class IcPhysicalMapCompilationContext
                 pair.First.Owner == pair.Second.Owner && pair.First.Kind == pair.Second.Kind &&
                 pair.First.Range == pair.Second.Range && pair.First.WriteConstraint == pair.Second.WriteConstraint &&
                 pair.First.Alignment == pair.Second.Alignment) ||
-            structure.ArtifactIdentity != artifactIdentity || artifactIdentity.LengthBytes != geometry.CapacityBytes ||
+            !HasExactArtifact(structure.ArtifactIdentity) ||
             structure.PhysicalMemberId != memberId || structure.PhysicalModeId != modeId ||
             structure.PhysicalCapacityBytes != geometry.CapacityBytes || structure.PhysicalTopology != topology ||
             !metadataMap.MetadataSetBindings.Any(binding => binding.Value.Structures.Any(candidate =>
@@ -50,6 +51,13 @@ public sealed partial class IcPhysicalMapCompilationContext
         Array.Sort(snapshot, static (left, right) => StringComparer.Ordinal.Compare(
             left.StructureDefinition.StructureId, right.StructureDefinition.StructureId));
         return Array.AsReadOnly(snapshot);
+
+        bool HasExactArtifact(FirmwareArtifactIdentity actual)
+        {
+            FirmwareArtifactIdentity? expected = artifactIdentity ?? capturedArtifacts.FirstOrDefault(artifact => artifact.ArtifactId == actual.ArtifactId);
+            long expectedLength = sourceEnvelope?.ActualOutputLength ?? geometry.CapacityBytes;
+            return expected is not null && actual == expected && actual.LengthBytes == expectedLength;
+        }
     }
 
     /// <inheritdoc/>
@@ -82,7 +90,7 @@ public sealed partial class IcPhysicalMapCompilationContext
     private static void ValidateDeclarations(FirmwareMapGeometry geometry, TopologyRequirement? topologyRequirement,
         TopologySelection? topologySelection, FirmwareNvtEndFlagResolution? nvtEndFlagResolution, string? displayName)
     {
-        if (nvtEndFlagResolution?.UsesLegacyCompatibilityRead == true ||
+        if (nvtEndFlagResolution is { Succeeded: false } ||
             (topologyRequirement is not null && !topologyRequirement.Matches(topologySelection)) ||
             (nvtEndFlagResolution?.EndFlag is { } endFlag &&
                 (endFlag.Position.AddressSpaceId != geometry.AddressSpaceId ||
