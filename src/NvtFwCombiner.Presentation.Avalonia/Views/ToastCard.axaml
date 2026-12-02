@@ -1,0 +1,55 @@
+<UserControl
+    x:Class="NvtFwCombiner.Presentation.Avalonia.Views.ToastCard"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
+    x:DataType="vm:ToastModel"
+    KeyboardNavigation.TabNavigation="Continue">
+  <Border
+      Classes="toastSurface"
+      AutomationProperties.LiveSetting="Polite"
+      AutomationProperties.Name="{Binding AccessibleName}"
+      MaxWidth="460"
+      Margin="0,12,0,0"
+      Padding="12,10"
+      HorizontalAlignment="Center"
+      VerticalAlignment="Top">
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
+      <TextBlock VerticalAlignment="Center" FontSize="16" Foreground="{DynamicResource NfcAccentBrush}" Text="▤" />
+      <StackPanel Grid.Column="1" Spacing="1">
+        <TextBlock Classes="bodyStrongText" Text="{Binding Title}" TextWrapping="Wrap" />
+        <TextBlock Classes="detailText" Text="{Binding Detail}" TextWrapping="Wrap" />
+      </StackPanel>
+      <!-- A template, so that a passive toast builds no buttons at all. -->
+      <ContentControl Grid.Row="1" Grid.Column="1" HorizontalContentAlignment="Stretch"
+          Content="{Binding Actions}" IsVisible="{Binding Actions, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <ContentControl.ContentTemplate>
+          <DataTemplate x:DataType="vm:ToastActions">
+            <StackPanel Margin="0,8,0,0" Spacing="{DynamicResource NfcSpace8}">
+              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
+                  ColumnSpacing="{DynamicResource NfcSpace12}" RowSpacing="{DynamicResource NfcSpace4}">
+                <TextBlock Classes="fieldLabel" Text="{Binding FileLabel}" />
+                <TextBlock Grid.Column="1" Classes="monoText bodyText" Text="{Binding FileName}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="1" Classes="fieldLabel" Text="{Binding CurrentLabel}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Classes="monoText bodyText" FontWeight="SemiBold" Text="{Binding CurrentValue}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="2" Classes="fieldLabel" Text="{Binding DetectedLabel}" />
+                <WrapPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
+                  <TextBlock Classes="monoText bodyText" FontWeight="SemiBold" Foreground="{DynamicResource NfcWarningTextMutedBrush}" Text="{Binding DetectedValue}" TextWrapping="Wrap" />
+                  <TextBlock Margin="8,0,0,0" Classes="monoText mutedText" Text="{Binding DetectedContext}" />
+                </WrapPanel>
+              </Grid>
+              <WrapPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                <Button x:Name="SafeButton" Margin="0,0,8,0" Classes="semanticAction secondary"
+                    Command="{Binding DismissCommand}" Content="{Binding SafeLabel}"
+                    AutomationProperties.Name="{Binding SafeLabel}" />
+                <Button x:Name="AcceptButton" Classes="semanticAction primary"
+                    Command="{Binding AcceptCommand}" Content="{Binding AcceptLabel}"
+                    AutomationProperties.Name="{Binding AcceptLabel}" />
+              </WrapPanel>
+            </StackPanel>
+          </DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
+    </Grid>
+  </Border>
+</UserControl>

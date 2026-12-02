@@ -39,14 +39,15 @@ internal sealed partial class MainWindowViewModel
     private bool IsBlockingSurfaceOpen =>
         IsSettingsModalOpen || IsOtherBlockingSurfaceOpen;
 
+    /// <summary>Whether no blocking surface covers the shell, so a floating action may be used.</summary>
+    public bool IsFreeOfBlockingSurface => !IsBlockingSurfaceOpen;
+
     private bool IsOtherBlockingSurfaceOpen => Reports.IsReportModalOpen || IsNonReportBlockingSurfaceOpen;
 
     private bool IsNonReportBlockingSurfaceOpen => OutputDelivery.IsOpen ||
         Replace.IsReplaceSelectionModalOpen ||
         Replace.IsCtrlRamFirmwareVersionModalOpen ||
         WorkflowSession.IsWorkflowContextModalOpen ||
-        WorkflowSession.IsFirmwareIcMismatchModalOpen ||
-        WorkflowSession.IsFirmwareNumberMismatchModalOpen ||
         Navigation.IsNavigationClearConfirmationOpen ||
         MessageCenter.IsOpen ||
         Merge.IsAbSameTpConflictPromptOpen ||
@@ -70,6 +71,7 @@ internal sealed partial class MainWindowViewModel
         }
 
         Reports.IsOtherModalOpen = IsSettingsModalOpen || IsNonReportBlockingSurfaceOpen;
+        OnPropertyChanged(nameof(IsFreeOfBlockingSurface));
         OnPropertyChanged(nameof(IsCompositionActionRailVisible));
         OnPropertyChanged(nameof(IsLatestOutputActionVisible));
     }

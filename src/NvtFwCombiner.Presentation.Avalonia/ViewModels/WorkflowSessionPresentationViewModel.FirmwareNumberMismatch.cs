@@ -10,6 +10,8 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     private string? _firmwareNumberMismatchPath;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFirmwareMismatchNoticeOpen))]
+    [NotifyPropertyChangedFor(nameof(FirmwareMismatchNotice))]
     public partial bool IsFirmwareNumberMismatchModalOpen { get; set; }
 
     public string FirmwareNumberMismatchFileName { get; private set; } = string.Empty;
@@ -58,6 +60,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         OnPropertyChanged(nameof(FirmwareNumberMismatchDetectedNumber));
         OnPropertyChanged(nameof(FirmwareNumberMismatchDetectedChipCount));
         IsFirmwareNumberMismatchModalOpen = true;
+        OnPropertyChanged(nameof(FirmwareMismatchNotice));
     }
 
     private void AcceptFirmwareNumberMismatch()
@@ -87,17 +90,10 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                 detectedChipCount));
     }
 
-    private void DismissFirmwareNumberMismatch()
-    {
-        InvalidateFirmwareNumberMismatch();
-    }
-
     internal void InvalidateFirmwareNumberMismatch()
     {
-        if (IsFirmwareNumberMismatchModalOpen)
-        {
-            IsFirmwareNumberMismatchModalOpen = false;
-        }
+        DismissFirmwareIcMismatch();
+        IsFirmwareNumberMismatchModalOpen = false;
 
         _firmwareNumberMismatchToken = null;
         _firmwareNumberMismatchSlotId = null;
@@ -106,7 +102,6 @@ internal sealed partial class WorkflowSessionPresentationViewModel
 
     private string GetNumberDisplayLabel(string numberToken)
     {
-        return NumberSelectionChoices.FirstOrDefault(choice =>
-            string.Equals(choice.Token, numberToken, StringComparison.Ordinal))?.DisplayLabel ?? numberToken;
+        return NumberSelectionChoices.FirstOrDefault(choice => choice.Token == numberToken)?.DisplayLabel ?? numberToken;
     }
 }

@@ -398,13 +398,13 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("ReportReviewViewModel", reportViewModel, StringComparison.Ordinal);
         Assert.Contains("CanOpenReport", reportViewModel, StringComparison.Ordinal);
         Assert.Contains("ReportToastText", reportViewModel, StringComparison.Ordinal);
-        Assert.Contains("ShellToastAccessibleLabel", reportViewModel, StringComparison.Ordinal);
+        Assert.Contains("public ToastModel ReportToast", reportViewModel, StringComparison.Ordinal);
         Assert.Contains(
             "AutomationProperties.LiveSetting=\"Polite\"",
             shellPanels,
             StringComparison.Ordinal);
         Assert.Contains(
-            "AutomationProperties.Name=\"{Binding ShellToastAccessibleLabel}\"",
+            "<views:ToastCard DataContext=\"{Binding ReportToast}\" />",
             shellPanels,
             StringComparison.Ordinal);
         Assert.Contains("UiCompositionRunner.GetNumberSelectionChoices", workflowContext, StringComparison.Ordinal);

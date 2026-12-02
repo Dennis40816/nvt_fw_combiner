@@ -2,6 +2,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
+    xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels">
 
 <DataTemplate x:Key="NavigationTrailPanelTemplate" DataType="vm:ShellNavigationViewModel">
@@ -235,24 +236,7 @@
 </DataTemplate>
 
 <DataTemplate x:Key="ReportToastPanelTemplate" DataType="vm:ReportPresentationViewModel">
-  <Border
-      Classes="toastSurface"
-      AutomationProperties.LiveSetting="Polite"
-      AutomationProperties.Name="{Binding ShellToastAccessibleLabel}"
-      MaxWidth="460"
-      Margin="0,12,0,0"
-      Padding="12,10"
-      HorizontalAlignment="Center"
-      VerticalAlignment="Top"
-      >
-    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-      <TextBlock VerticalAlignment="Center" FontSize="16" Foreground="{DynamicResource NfcAccentBrush}" Text="▤" />
-      <StackPanel Grid.Column="1" Spacing="1">
-        <TextBlock Classes="bodyStrongText" Text="{Binding ShellToastTitle}" />
-        <TextBlock Classes="detailText" Text="{Binding ReportToastText}" TextWrapping="Wrap" />
-      </StackPanel>
-    </Grid>
-  </Border>
+  <views:ToastCard DataContext="{Binding ReportToast}" />
 </DataTemplate>
 
 </ResourceDictionary>
