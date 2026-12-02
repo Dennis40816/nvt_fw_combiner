@@ -3,7 +3,7 @@ using NvtFwCombiner.Application.Capabilities;
 namespace NvtFwCombiner.Application.Metadata;
 
 /// <summary>Trusted profile or family-view source retained by one metadata plan.</summary>
-public sealed record MetadataPlanSourceIdentity
+public sealed partial record MetadataPlanSourceIdentity
 {
     /// <summary>Creates one exact profile and bundle identity.</summary>
     public MetadataPlanSourceIdentity(
@@ -135,13 +135,10 @@ public sealed class MetadataPlanDefinition
         {
             MetadataPlanEntry first = _entries[0];
             if (_entries.Any(entry =>
-                    !ReferenceEquals(
-                        entry.FamilyDefinition,
-                        first.FamilyDefinition) ||
+                    !entry.HasSameSource(first) ||
                     !ReferenceEquals(entry.ImageMap, first.ImageMap) ||
                     entry.MemberId != first.MemberId ||
-                    !ReferenceEquals(entry.FullImageContext, fullImageContext) ||
-                    (fullImageContext is null && !ReferenceEquals(entry.ResolvedMap, first.ResolvedMap))))
+                    !ReferenceEquals(entry.FullImageContext, fullImageContext)))
             {
                 throw new ArgumentException(
                     "One metadata plan cannot mix family or map resolutions.",
@@ -149,6 +146,15 @@ public sealed class MetadataPlanDefinition
             }
         }
 
+        if (_entries.Any(entry => entry.IcContext is not null &&
+            (sourceIdentity?.IcIdentity != entry.IcContext.IcIdentity)))
+        {
+            throw new ArgumentException("IC metadata entries require their exact admitted source identity.", nameof(sourceIdentity));
+        }
+        if (sourceIdentity?.IcIdentity is not null && _entries.Any(static entry => entry.IcContext is null))
+        {
+            throw new ArgumentException("IC metadata sources cannot retain family-backed entries.", nameof(entries));
+        }
         if (fullImageContext is not null &&
             (_entries.Length != fullImageContext.View.MetadataBindings.Count ||
              _entries.Any(entry => !ReferenceEquals(entry.FullImageContext, fullImageContext))))

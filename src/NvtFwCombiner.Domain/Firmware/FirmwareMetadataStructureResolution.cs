@@ -124,9 +124,14 @@ public sealed class FirmwareResolvedMetadataStructure
         FirmwareMetadataStructure structureDefinition,
         TopologySelection? topology,
         FirmwareMetadataLocatorOutcome locatorOutcome,
-        FirmwareDecodedMetadataStructure decodedStructure)
+        FirmwareDecodedMetadataStructure decodedStructure,
+        FirmwareMapResolutionInputs? physicalInputs = null)
     {
         FirmwareFamilyResolutionDefinition.RequireMetadataResolutionConstructionToken(constructionToken);
+        PhysicalMemberId = physicalInputs?.MemberId;
+        PhysicalModeId = physicalInputs?.ModeId;
+        PhysicalCapacityBytes = physicalInputs?.CapacityBytes;
+        PhysicalTopology = topology;
         MapId = RequiredValue.NotBlank(mapId);
         ArtifactIdentity = RequiredValue.NotNull(artifactIdentity);
         StructureDefinition = RequiredValue.NotNull(structureDefinition);
@@ -150,6 +155,11 @@ public sealed class FirmwareResolvedMetadataStructure
         ];
         Fields = Array.AsReadOnly(fieldsSnapshot);
     }
+
+    internal string? PhysicalMemberId { get; }
+    internal string? PhysicalModeId { get; }
+    internal long? PhysicalCapacityBytes { get; }
+    internal TopologySelection? PhysicalTopology { get; }
 
     /// <summary>Candidate image map that scoped this metadata structure.</summary>
     public string MapId { get; }

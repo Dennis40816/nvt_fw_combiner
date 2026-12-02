@@ -24,7 +24,8 @@ internal static partial class IcMetadataProjector
         Dictionary<string, (string SourceId, FirmwareMetadataStructureDefinition Definition)> definitions = new(StringComparer.Ordinal);
         foreach (IcLocatedField field in layout.Fields)
         {
-            if (layout.MetadataMembership is { } membership && !membership.Contains(field.Id, StringComparer.Ordinal))
+            bool selected = layout.MetadataMembership is not { } membership || membership.Contains(field.Id, StringComparer.Ordinal);
+            if (!selected && (field.Resolved.Kind != "projection" || !field.Required))
             {
                 continue;
             }
@@ -43,6 +44,13 @@ internal static partial class IcMetadataProjector
             }
 
             IcMetadataProjection value = ((IcFileResult<IcMetadataProjection>.Success)result).Value;
+            // Map membership selects structures. Required formatting still owns
+            // resolution prerequisites when all of its structures are selected.
+            if (!selected && !value.RequiredStructureIds.All(id =>
+                layout.MetadataMembership.GetValueOrDefault().Contains(id, StringComparer.Ordinal)))
+            {
+                continue;
+            }
             AddStructures(field, value.Structures, structures, definitions, errors);
 
             bindings.AddRange(value.Bindings);
@@ -54,7 +62,8 @@ internal static partial class IcMetadataProjector
 
         ValidateSelectedPrerequisites(layout, structures, errors);
 
-        // Unknown integrity is retained as a blocker, never converted to none.
+        // Unknown integrity remains a blocker. A rule-scoped preserve declaration
+        // contributes no CRC value, decoder or verification result.
         ValidateFormattedTargets(layout, structures, formatted, errors);
         errors.AddRange(layout.Integrity.Where(static integrity => integrity.Kind == "unknown")
             .Select(integrity => new IcFileError(IcFileErrorCode.MissingFact, layout.Mark,
@@ -90,7 +99,7 @@ internal static partial class IcMetadataProjector
 
             if (kind == "projection")
             {
-                return ProjectFormatted(source, id);
+                return ProjectFormatted(source, id, required);
             }
 
             if (kind != "structure")

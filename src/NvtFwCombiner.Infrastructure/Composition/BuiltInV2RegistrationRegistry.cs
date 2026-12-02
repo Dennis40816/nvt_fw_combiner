@@ -575,7 +575,7 @@ internal sealed class BuiltInV2Registration
 
         V2CompositionPlanCompileResult compilation = _summaryCompilation.Value;
         return compilation.CompiledComposition is { } composition
-            ? CapabilityProfileSummary.FromCompiled(composition)
+            ? CanonicalCapabilityDisclosureInventory.CreateProfileSummary(composition, ProfileId, IcId, CompositionKind)
             : new CapabilityProfileSummary(
                 ProfileId,
                 IcId,

@@ -50,8 +50,6 @@ internal static partial class IcMetadataComparisonInventory
         return
         [
             "Error[integrity.header-crc]: MissingFact:integrity.header-crc",
-            "Error[tp-b-primary-firmware-config]: RegionOutsideParent:at.within",
-            "Error[tp-b-svn]: RegionOutsideParent:at.within",
             "Error[version-info]: MissingField:at.within",
             "Structures[tp-a-fwconfig-backup].ArtifactBindingId: tp-a-input != reference-base",
             "Structures[tp-a-primary-firmware-config].ArtifactBindingId: tp-a-input != reference-base",
@@ -59,8 +57,14 @@ internal static partial class IcMetadataComparisonInventory
             "Structures[tp-b-fwconfig-backup].ArtifactBindingId: tp-b-input != reference-base",
             "Structures[tp-b-fwconfig-backup].Locator.SearchRange.Range.EndExclusive: 225280 != 487424",
             "Structures[tp-b-fwconfig-backup].Locator.SearchRange.Range.Start: 225276 != 487420",
-            "Structures[tp-b-primary-firmware-config]: <present> != <absent>",
-            "Structures[tp-b-svn]: <present> != <absent>",
+            "Structures[tp-b-primary-firmware-config].ArtifactBindingId: tp-b-input != reference-base",
+            "Structures[tp-b-primary-firmware-config].Locator.AllowedResultRegionId: a-tp-code != b-tp-code",
+            "Structures[tp-b-primary-firmware-config].Locator.Range.Range.EndExclusive: 139817 != 401961",
+            "Structures[tp-b-primary-firmware-config].Locator.Range.Range.Start: 139776 != 401920",
+            "Structures[tp-b-svn].ArtifactBindingId: tp-b-input != reference-base",
+            "Structures[tp-b-svn].Locator.AllowedResultRegionId: a-tp-code != b-tp-code",
+            "Structures[tp-b-svn].Locator.Range.Range.EndExclusive: 41000 != 303144",
+            "Structures[tp-b-svn].Locator.Range.Range.Start: 40996 != 303140",
         ];
     }
 
@@ -69,8 +73,6 @@ internal static partial class IcMetadataComparisonInventory
         return
         [
             "Error[integrity.header-crc]: MissingFact:integrity.header-crc",
-            "Error[tp-b-primary-firmware-config]: RegionOutsideParent:at.within",
-            "Error[tp-b-svn]: RegionOutsideParent:at.within",
             "Error[version-info]: MissingField:at.within",
             "Structures[tp-a-fwconfig-backup].ArtifactBindingId: tp-a-input != reference-base",
             "Structures[tp-a-primary-firmware-config].ArtifactBindingId: tp-a-input != reference-base",
@@ -78,8 +80,14 @@ internal static partial class IcMetadataComparisonInventory
             "Structures[tp-b-fwconfig-backup].ArtifactBindingId: tp-b-input != reference-base",
             "Structures[tp-b-fwconfig-backup].Locator.SearchRange.Range.EndExclusive: 225280 != 749568",
             "Structures[tp-b-fwconfig-backup].Locator.SearchRange.Range.Start: 225276 != 749564",
-            "Structures[tp-b-primary-firmware-config]: <present> != <absent>",
-            "Structures[tp-b-svn]: <present> != <absent>",
+            "Structures[tp-b-primary-firmware-config].ArtifactBindingId: tp-b-input != reference-base",
+            "Structures[tp-b-primary-firmware-config].Locator.AllowedResultRegionId: a-tp-code != b-tp-code",
+            "Structures[tp-b-primary-firmware-config].Locator.Range.Range.EndExclusive: 139817 != 664105",
+            "Structures[tp-b-primary-firmware-config].Locator.Range.Range.Start: 139776 != 664064",
+            "Structures[tp-b-svn].ArtifactBindingId: tp-b-input != reference-base",
+            "Structures[tp-b-svn].Locator.AllowedResultRegionId: a-tp-code != b-tp-code",
+            "Structures[tp-b-svn].Locator.Range.Range.EndExclusive: 41000 != 565288",
+            "Structures[tp-b-svn].Locator.Range.Range.Start: 40996 != 565284",
         ];
     }
 

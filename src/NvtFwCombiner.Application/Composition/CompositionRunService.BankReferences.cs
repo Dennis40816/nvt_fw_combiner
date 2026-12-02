@@ -7,7 +7,7 @@ public sealed partial class CompositionRunService
 {
     internal static bool IsPrivateBankReference(CompiledComposition compilation, string addressSpaceId)
     {
-        return compilation.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext context &&
+        return compilation.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: { } context } &&
             context.Banks.Any(bank => bank.Reference.ArtifactId == addressSpaceId);
     }
 
@@ -36,7 +36,7 @@ public sealed partial class CompositionRunService
         // The final bank slice therefore has the same validation view after B-address restoration.
         ReadOnlySpan<byte> localOutput = output.Slice(checked((int)bank.OutputRange.Start), checked((int)bank.OutputRange.Length));
         // NVT-END-FLAG-1113-01: the bank-local layout declares the end flag in local coordinates.
-        FirmwareNvtEndFlagResolution endFlag = bank.LocalComposition.V2Details.Provenance.ResolvedMap.NvtEndFlagResolution;
+        FirmwareNvtEndFlagResolution endFlag = bank.LocalComposition.V2Details.Provenance.PhysicalContext.NvtEndFlagResolution;
         CompositionIssue? issue = requirement.Local switch
         {
             CompiledFirmwareConfigBackupVersionValidation version => ValidateFirmwareConfigBackupVersion(localOutput, endFlag, version),
