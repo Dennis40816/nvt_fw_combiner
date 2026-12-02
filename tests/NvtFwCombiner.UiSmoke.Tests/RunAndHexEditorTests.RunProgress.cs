@@ -290,7 +290,7 @@ public sealed partial class RunAndHexEditorTests
         Assert.Contains(sha256, result.Detail, StringComparison.Ordinal);
         Assert.EndsWith(reportFailure, result.Detail, StringComparison.Ordinal);
         Assert.False(result.Succeeded);
-        Assert.False(viewModel.BuildResult.IsOpen);
+        Assert.False(BuildOutcomeTests.HasCompletionToast(viewModel));
         Assert.False(viewModel.RunSession.IsRunInProgress);
         Assert.Equal(outputPath, viewModel.RunSession.CompositionProgress.CommittedOutputId);
         Assert.Equal(
@@ -323,8 +323,7 @@ public sealed partial class RunAndHexEditorTests
         await viewModel.Merge.BuildMergeAsync(outputPath);
 
         Assert.Equal("Build output committed; report unavailable", viewModel.RunSession.LastRunResult.Title);
-        Assert.False(viewModel.BuildResult.IsOpen);
-        Assert.Equal(string.Empty, viewModel.BuildResult.OutputPath);
+        Assert.False(BuildOutcomeTests.HasCompletionToast(viewModel));
         Assert.Equal(outputPath, viewModel.BuildResult.LatestCommittedOutputPath);
         Assert.True(viewModel.BuildResult.HasLatestCommittedOutput);
         Assert.True(viewModel.IsLatestOutputActionVisible);
@@ -355,7 +354,7 @@ public sealed partial class RunAndHexEditorTests
             result.Detail);
         Assert.Equal(outputPath, result.Output);
         Assert.False(result.Succeeded);
-        Assert.False(harness.BuildResult.IsOpen);
+        Assert.False(harness.Reports.HasReportToast && harness.Reports.ShellToastTitle == "Build complete");
         Assert.Equal(outputPath, harness.BuildResult.LatestCommittedOutputPath);
         Assert.Equal(0, harness.ErrorReportLoads);
         Assert.False(harness.RunSession.IsRunInProgress);
@@ -566,7 +565,7 @@ public sealed partial class RunAndHexEditorTests
         Assert.Equal("Synthetic report publication failure.", failed.Detail);
         Assert.Equal("No output", failed.Output);
         Assert.Equal(1, ioHarness.ErrorReportLoads);
-        Assert.False(ioHarness.BuildResult.IsOpen);
+        Assert.False(ioHarness.Reports.HasReportToast && ioHarness.Reports.ShellToastTitle == "Build complete");
         Assert.False(ioHarness.BuildResult.HasLatestCommittedOutput);
 
         var jsonHarness = new ReportPublicationFailureHarness(new JsonException("Synthetic report publication failure."));
@@ -577,7 +576,7 @@ public sealed partial class RunAndHexEditorTests
         Assert.True(jsonHarness.PublicationFailed);
         Assert.Equal("Build blocked", jsonHarness.Owner.LastRunResult.Title);
         Assert.Equal(0, jsonHarness.ErrorReportLoads);
-        Assert.False(jsonHarness.BuildResult.IsOpen);
+        Assert.False(jsonHarness.Reports.HasReportToast && jsonHarness.Reports.ShellToastTitle == "Build complete");
         Assert.False(jsonHarness.RunSession.IsRunInProgress);
     }
 
@@ -602,7 +601,7 @@ public sealed partial class RunAndHexEditorTests
         Assert.Equal("No output", result.Output);
         Assert.False(result.Succeeded);
         Assert.Equal(("Build", "Synthetic pre-commit failure."), Assert.Single(errorReports));
-        Assert.False(viewModel.BuildResult.IsOpen);
+        Assert.False(BuildOutcomeTests.HasCompletionToast(viewModel));
         Assert.False(viewModel.BuildResult.HasLatestCommittedOutput);
         Assert.NotEqual(
             CompositionRunDeliveryState.ReportUnavailable,
@@ -628,7 +627,7 @@ public sealed partial class RunAndHexEditorTests
         Assert.Equal("Synthetic pre-commit failure.", exception.Message);
         Assert.Same(initial, context.Owner.LastRunResult);
         Assert.Equal(0, errorReports);
-        Assert.False(viewModel.BuildResult.IsOpen);
+        Assert.False(BuildOutcomeTests.HasCompletionToast(viewModel));
         Assert.False(viewModel.RunSession.IsRunInProgress);
     }
 
@@ -718,7 +717,7 @@ public sealed partial class RunAndHexEditorTests
         {
             _failure = failure;
             Reports = new ReportPresentationViewModel(GetReportText, static () => { });
-            BuildResult = new BuildResultViewModel(new UnusedFileRevealService(), static () => "Open folder failed.",
+            BuildResult = new BuildResultViewModel(new UnusedFileRevealService(),
                 () => Reports.SetShellToast(_text.FileRevealFailedTitle, _text.FileRevealFailedDetail));
             RunSession = new CompositionRunPresentationViewModel(
                 ShellLanguage.English,
@@ -731,9 +730,9 @@ public sealed partial class RunAndHexEditorTests
                     static () => string.Empty,
                     static () => true,
                     () => Reports,
-                    BuildResult.TryShow,
+                    // A failed report publication must never reach completion notification.
+                    static (_, _) => throw new InvalidOperationException("Unexpected completion publication."),
                     BuildResult.RetainLatestCommittedOutput,
-                    BuildResult.Close,
                     static () => { },
                     static () => { }));
             Owner.PropertyChanged += (_, args) =>

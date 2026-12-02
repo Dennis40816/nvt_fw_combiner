@@ -321,7 +321,7 @@ public sealed partial class CtrlRamWorkflowTests
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.True(File.Exists(outputPath));
-        Assert.True(viewModel.BuildResult.IsOpen);
+        Assert.True(BuildOutcomeTests.HasCompletionToast(viewModel));
         FirmwareConfigMetadataSnapshot? outputMetadata =
             BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(TestProjection, "NT51926", outputPath);
         Assert.NotNull(outputMetadata);

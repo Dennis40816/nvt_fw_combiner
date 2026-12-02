@@ -39,15 +39,9 @@ internal sealed partial class ShellTextResources
     public string SaveReportLabel { get; private init; } = string.Empty;
 
     public string BuildCompletedTitle { get; private init; } = string.Empty;
-    public string BuildCompletedOutputLabel { get; private init; } = string.Empty;
-    public string BuildCompletedOpenFolderLabel { get; private init; } = string.Empty;
     public string LatestOutputOpenFolderLabel { get; private init; } = string.Empty;
 
     public string LatestOutputActionLabel { get; private init; } = string.Empty;
-
-    public string BuildCompletedOpenFolderError { get; private init; } = string.Empty;
-
-    public string BuildCompletedAdditionalOutputLabel { get; private init; } = string.Empty;
 
     public string FileRevealFailedTitle { get; private init; } = string.Empty;
 

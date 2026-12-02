@@ -574,7 +574,7 @@ public sealed partial class MergeWorkflowTests
         Assert.Equal("Committed output", viewModel.Reports.LoadedReport.OutputCommitmentLabel);
         Assert.True(viewModel.Reports.HasReportToast);
         Assert.Equal(1, viewModel.Reports.ReportToastOpacity);
-        Assert.Equal("Build report ready in Run reports", viewModel.Reports.ReportToastText);
+        Assert.Equal(Path.GetFileName(outputPath), viewModel.Reports.ReportToastText);
     }
 
     /// <summary>Verifies General Merge UI runs explicit mapping rows through Preview and Build.</summary>

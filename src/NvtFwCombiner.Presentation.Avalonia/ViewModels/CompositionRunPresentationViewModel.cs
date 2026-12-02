@@ -144,8 +144,6 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
         }
         try
         {
-            // The notice describes the previous run; a new run makes it stale at once.
-            _stateBindings.CloseBuildNotice();
             CompositionProgress.Reset();
             _activeRunIsBuild = build;
             ActiveRunShowsNumberSelector = context.ShowsNumberSelector;
@@ -443,7 +441,6 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(readiness);
         if (IsRunInProgress || !_windowMayPublish()) { return; }
-        _stateBindings.CloseBuildNotice();
         string action = build ? "Build" : "Preview";
         CapabilityActionBlocker? blocker = build
             ? readiness.Build.PrimaryBlocker
@@ -530,7 +527,7 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
                 show: build && (!deliveryComplete || string.IsNullOrWhiteSpace(result.CommittedOutputId)));
         }
 
-        // A report-publication failure reaches the committed-output fallback before any success modal opens.
+        // A report-publication failure reaches the committed-output fallback before any completion toast is shown.
         _ = _stateBindings.TryShowBuildCompleted(result, build);
     }
 

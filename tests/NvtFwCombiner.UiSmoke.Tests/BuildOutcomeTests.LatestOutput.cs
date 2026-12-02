@@ -12,9 +12,11 @@ public sealed partial class BuildOutcomeTests
 {
     /// <summary>The rail command retains the last committed path after dismissal and reports failures in the shell.</summary>
     [AvaloniaTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void LatestOutputRevealAfterNoticeClosedUsesRetainedPathAndShellToast(bool success)
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void LatestOutputRevealUsesRetainedPathAndFailureToast(bool success, bool dismissToast)
     {
         string outputPath = Path.Combine(Path.GetTempPath(), "output", "latest.bin");
         RecordingFileRevealService reveal = new(result: success);
@@ -22,8 +24,10 @@ public sealed partial class BuildOutcomeTests
         shell.ShowMergeCommand.Execute(null);
         Assert.False(shell.BuildResult.RevealOutputCommand.CanExecute(null));
         Assert.True(shell.TryShowBuildCompleted(CreateRunResult(succeeded: true, outputPath), build: true));
-        shell.BuildResult.CloseCommand.Execute(null);
-        Assert.Empty(shell.BuildResult.OutputPath);
+        if (dismissToast)
+        {
+            shell.Reports.DismissReportToastCommand.Execute(null);
+        }
         Assert.True(shell.BuildResult.RevealOutputCommand.CanExecute(null));
 
         BuildActions actions = new() { DataContext = shell };
@@ -41,9 +45,10 @@ public sealed partial class BuildOutcomeTests
             Dispatcher.UIThread.RunJobs();
 
             Assert.Equal([outputPath], reveal.Paths);
-            Assert.False(shell.BuildResult.IsOpen);
-            Assert.False(shell.BuildResult.HasOpenFolderError);
-            Assert.Equal(!success, shell.Reports.HasReportToast);
+            // Formerly the live completion notice hid the rail and routed failure to its inline error.
+            // Exact-path forwarding after dismissal already worked; these cases preserve that behavior too.
+            Assert.Equal(success && !dismissToast, BuildOutcomeTests.HasCompletionToast(shell));
+            Assert.Equal(!success || !dismissToast, shell.Reports.HasReportToast);
             if (!success)
             {
                 Assert.Equal(shell.Text.FileRevealFailedTitle, shell.Reports.ShellToastTitle);
