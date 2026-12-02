@@ -150,30 +150,31 @@ public sealed class LocalStateSaveNoticeTests
                 "Run reports: synthetic disk full"), notice.Detail);
             Assert.Equal("Run reports: synthetic disk full", notice.DetailToolTip);
 
-            // A language change while the notice is shown relocalizes it through the window's Text relay.
-            shell.SelectedLanguage = "Traditional Chinese";
-            await WaitUntilAsync(() => notice.Title == "最近的工作未儲存");
-            ShellTextResources text = shell.Text;
-            Assert.Equal("無法儲存：磁碟空間不足。目前的工作不受影響。 診斷資訊：執行報告: synthetic disk full",
-                notice.Detail);
-            Assert.Equal("執行報告: synthetic disk full", notice.DetailToolTip);
-            Assert.Equal(notice.AccessibleStatus, AutomationProperties.GetName(host));
-            Assert.Equal("重試", AutomationProperties.GetName(window.FindControl<Button>(RetryButtonName)!));
-
             files.Fail(files.PreferencesPath, static () => new IOException("synthetic in use", unchecked((int)0x80070020)));
             shell.IsReducedMotionEnabled = !shell.IsReducedMotionEnabled;
-            await WaitUntilAsync(() => notice.DetailToolTip.Contains(text.LocalStatePreferencesLabel, StringComparison.Ordinal));
-            Assert.Equal(Detail(text, text.LocalStateSaveFileInUseReason, notice.DetailToolTip), notice.Detail);
+            await WaitUntilAsync(() => notice.DetailToolTip.Contains(english.LocalStatePreferencesLabel, StringComparison.Ordinal));
+            Assert.Equal(Detail(english, english.LocalStateSaveFileInUseReason, notice.DetailToolTip), notice.Detail);
             Assert.Equal(
-                $"執行報告: synthetic disk full{Environment.NewLine}偏好設定: synthetic in use",
+                $"Run reports: synthetic disk full{Environment.NewLine}{english.LocalStatePreferencesLabel}: synthetic in use",
                 notice.DetailToolTip);
 
             files.Fail(files.HistoryPath, null);
             shell.Reports.LoadReportJson(ReportJsonSamples.Succeeded(runId: "second"), "second.json");
-            await WaitUntilAsync(() => !notice.DetailToolTip.Contains(text.LocalStateReportHistoryLabel, StringComparison.Ordinal));
+            await WaitUntilAsync(() => !notice.DetailToolTip.Contains(english.LocalStateReportHistoryLabel, StringComparison.Ordinal));
             Assert.True(notice.IsVisible);
+            Assert.Equal($"{english.LocalStatePreferencesLabel}: synthetic in use", notice.DetailToolTip);
+            Assert.Equal(Detail(english, english.LocalStateSaveFileInUseReason, notice.DetailToolTip), notice.Detail);
+
+            // A language change while the notice is shown relocalizes it through the window's Text relay. It comes
+            // after the history has saved: the change also saves the history again, and while that save still
+            // failed it could finish after the preference failure and become the latest reason.
+            shell.SelectedLanguage = "Traditional Chinese";
+            await WaitUntilAsync(() => notice.Title == "最近的工作未儲存");
+            Assert.Equal("無法儲存：檔案正被其他程式使用。目前的工作不受影響。 診斷資訊：偏好設定: synthetic in use",
+                notice.Detail);
             Assert.Equal("偏好設定: synthetic in use", notice.DetailToolTip);
-            Assert.Equal(Detail(text, text.LocalStateSaveFileInUseReason, notice.DetailToolTip), notice.Detail);
+            Assert.Equal(notice.AccessibleStatus, AutomationProperties.GetName(host));
+            Assert.Equal("重試", AutomationProperties.GetName(window.FindControl<Button>(RetryButtonName)!));
 
             files.Fail(files.PreferencesPath, null);
             shell.IsReducedMotionEnabled = !shell.IsReducedMotionEnabled;
