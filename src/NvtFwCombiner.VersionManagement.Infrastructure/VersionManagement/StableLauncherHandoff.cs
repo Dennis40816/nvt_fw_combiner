@@ -109,7 +109,7 @@ public sealed class StableLauncherHandoff :
             bool protocolRejected = false;
             using CancellationTokenRegistration revocation = cancellationToken.Register(
                 () => Interlocked.CompareExchange(ref admission, 2, 0));
-            process = ProcessLaunchGate.StartContained(CreateBootstrapStartInfo(
+            process = ManagedProcessTransport.StartContained(CreateBootstrapStartInfo(
                 lease.ExecutablePath,
                 _managedRoot,
                 admissionPipeHandle: null,
@@ -147,7 +147,7 @@ public sealed class StableLauncherHandoff :
                 ? StableLauncherStartOutcome.ProcessCreationFailed
                 : StableLauncherStartOutcome.HandoffFailed);
         }
-        using (process)
+        try
         {
             try
             {
@@ -160,6 +160,10 @@ public sealed class StableLauncherHandoff :
             {
                 return new(StableLauncherStartOutcome.HandoffFailed);
             }
+        }
+        finally
+        {
+            ManagedProcessTransport.DisposeProcess(process, ignoreExpectedErrors: false);
         }
     }
 
@@ -310,7 +314,7 @@ public sealed class StableLauncherHandoff :
             {
                 try
                 {
-                    Process? process = ProcessLaunchGate.StartContained(
+                    Process? process = ManagedProcessTransport.StartContained(
                         startInfo,
                         [
                             ProcessInheritedHandle.Parse(
@@ -331,7 +335,7 @@ public sealed class StableLauncherHandoff :
                 }
                 finally
                 {
-                    DisposeLocalClientHandle(admissionPipe);
+                    ManagedProcessTransport.DisposeLocalClientHandle(admissionPipe);
                     startGate.DisposeLocalClientHandle();
                     lease.Dispose();
                 }
@@ -425,17 +429,6 @@ public sealed class StableLauncherHandoff :
     private static ImmutableBootstrapStartResult StartFailure(ImmutableBootstrapStartIssue issue)
     {
         return new(null, issue);
-    }
-
-    private static void DisposeLocalClientHandle(AnonymousPipeServerStream pipe)
-    {
-        try
-        {
-            pipe.DisposeLocalCopyOfClientHandle();
-        }
-        catch (Exception exception) when (exception is IOException or InvalidOperationException)
-        {
-        }
     }
 
     internal sealed class ImmutableBootstrapProcessLaunch : IImmutableBootstrapLaunch
@@ -804,7 +797,7 @@ public sealed class StableLauncherHandoff :
             }
             _admissionPipe.Dispose();
             _startGate.Dispose();
-            _process?.Dispose();
+            ManagedProcessTransport.DisposeProcess(_process, ignoreExpectedErrors: false);
             _lifetime.Dispose();
         }
 

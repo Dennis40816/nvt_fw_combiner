@@ -172,7 +172,7 @@ internal sealed class AnonymousPipeManagedLauncherProcess : IManagedLauncherProc
             }
             try
             {
-                process = ProcessLaunchGate.StartContained(
+                process = ManagedProcessTransport.StartContained(
                     startInfo,
                     [
                         ProcessInheritedHandle.Parse(
@@ -196,7 +196,7 @@ internal sealed class AnonymousPipeManagedLauncherProcess : IManagedLauncherProc
             }
             finally
             {
-                DisposeLocalClientHandle(pipe);
+                ManagedProcessTransport.DisposeLocalClientHandle(pipe);
             }
             if (process is not null)
             {
@@ -271,7 +271,7 @@ internal sealed class AnonymousPipeManagedLauncherProcess : IManagedLauncherProc
         }
         finally
         {
-            DisposeProcess(process);
+            ManagedProcessTransport.DisposeProcess(process, ignoreExpectedErrors: true);
             lifetime?.Dispose();
         }
     }
@@ -307,25 +307,4 @@ internal sealed class AnonymousPipeManagedLauncherProcess : IManagedLauncherProc
             : new(LauncherProcessStartOutcome.TerminationUnconfirmed, null);
     }
 
-    private static void DisposeLocalClientHandle(AnonymousPipeServerStream pipe)
-    {
-        try
-        {
-            pipe.DisposeLocalCopyOfClientHandle();
-        }
-        catch (Exception exception) when (exception is IOException or InvalidOperationException)
-        {
-        }
-    }
-
-    private static void DisposeProcess(Process? process)
-    {
-        try
-        {
-            process?.Dispose();
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or Win32Exception)
-        {
-        }
-    }
 }
