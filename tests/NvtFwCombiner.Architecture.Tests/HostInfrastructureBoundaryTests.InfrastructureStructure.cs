@@ -1,7 +1,37 @@
+using System.Text.RegularExpressions;
+
 namespace NvtFwCombiner.Architecture.Tests;
 
+/// <summary>Checks shared infrastructure ownership and transport boundaries.</summary>
 public sealed partial class HostInfrastructureBoundaryTests
 {
+    /// <summary>Full-byte local-file snapshots cannot regrow inline allocation and exact-read projections.</summary>
+    [Fact]
+    public void LocalFileSnapshotProjectionHasOneOwner()
+    {
+        string sourceRoot = Path.Combine(Root.FullName, "src");
+        string[] allowedOwners = ["NvtFwCombiner.Application/Ports/ILocalFileStore.cs"];
+        string[] inlineOwners = [.. Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories)
+            .Where(path => InlineSnapshotProjectionRegex().IsMatch(File.ReadAllText(path)))
+            .Select(path => Path.GetRelativePath(sourceRoot, path).Replace('\\', '/'))
+            .Order(StringComparer.Ordinal)];
+
+        Assert.All(inlineOwners, path => Assert.Contains(path, allowedOwners));
+    }
+
+    [GeneratedRegex(
+        """
+        \basync\s*\(\s*(?<stream>\w+)\s*,\s*(?<token>\w+)\s*\)\s*=>\s*\{
+        (?:(?!=>|\breturn\b).)*?
+        \bbyte\s*\[\s*\]\s+(?<bytes>\w+)\s*=\s*new\s+byte\s*\[
+        \s*checked\s*\(\s*\(\s*int\s*\)\s*\k<stream>\s*\.\s*Length\s*\)\s*\]\s*;
+        \s*await\s+\k<stream>\s*\.\s*ReadExactlyAsync\s*\(
+        \s*\k<bytes>\s*,\s*\k<token>\s*\)\s*\.\s*ConfigureAwait\s*\(\s*false\s*\)\s*;
+        \s*return\s+\k<bytes>\s*;
+        """,
+        RegexOptions.Singleline | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant)]
+    private static partial Regex InlineSnapshotProjectionRegex();
+
     /// <summary>Locks the one private bundle snapshot fast path without weakening general caller isolation.</summary>
     [Fact]
     public void ProfileBundleJsonParsingKeepsExplicitBufferOwnership()

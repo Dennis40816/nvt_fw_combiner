@@ -10,6 +10,16 @@ public interface ILocalFileStore
         Func<Stream, CancellationToken, ValueTask<T>> project,
         CancellationToken cancellationToken);
 
+    /// <summary>Projects the complete admitted stream to bytes inside a bounded stable ReadAsync call.</summary>
+    /// <remarks>The caller retains any additional length guards; ReadAsync owns admission and change detection.</remarks>
+    static async ValueTask<byte[]> ReadSnapshotBytesAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        byte[] bytes = new byte[checked((int)stream.Length)];
+        await stream.ReadExactlyAsync(bytes, cancellationToken).ConfigureAwait(false);
+        return bytes;
+    }
+
     /// <summary>Reads one stable bounded path as UTF text; progress is monotonic with a stable admitted total.</summary>
     ValueTask<string> ReadTextAsync(
         string path,

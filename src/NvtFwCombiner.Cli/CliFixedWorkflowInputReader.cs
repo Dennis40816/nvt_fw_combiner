@@ -77,12 +77,7 @@ internal static class CliFixedWorkflowInputReader
         return localFiles.ReadAsync(
             path,
             maximumBytes,
-            static async (stream, token) =>
-            {
-                byte[] bytes = new byte[checked((int)stream.Length)];
-                await stream.ReadExactlyAsync(bytes, token).ConfigureAwait(false);
-                return bytes;
-            },
+            ILocalFileStore.ReadSnapshotBytesAsync,
             cancellationToken);
     }
 }

@@ -69,12 +69,8 @@ internal sealed class ExternalRuntimeDeployment(
 
     private async ValueTask<byte[]> ReadAsync(string path, CancellationToken cancellationToken)
     {
-        return await files.ReadAsync(path, MaximumFileBytes, static async (stream, token) =>
-        {
-            byte[] bytes = new byte[checked((int)stream.Length)];
-            await stream.ReadExactlyAsync(bytes, token).ConfigureAwait(false);
-            return bytes;
-        }, cancellationToken).ConfigureAwait(false);
+        return await files.ReadAsync(path, MaximumFileBytes,
+            ILocalFileStore.ReadSnapshotBytesAsync, cancellationToken).ConfigureAwait(false);
     }
 
     private static bool HashMatches(byte[] bytes, string expected)

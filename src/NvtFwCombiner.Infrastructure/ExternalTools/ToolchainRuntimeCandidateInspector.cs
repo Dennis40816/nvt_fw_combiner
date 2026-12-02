@@ -41,12 +41,8 @@ internal sealed class ToolchainRuntimeCandidateInspector(
         try
         {
             string fullPath = Path.GetFullPath(path);
-            byte[] runtime = await files.ReadAsync(fullPath, MaximumRuntimeBytes, static async (stream, token) =>
-            {
-                byte[] bytes = new byte[checked((int)stream.Length)];
-                await stream.ReadExactlyAsync(bytes, token).ConfigureAwait(false);
-                return bytes;
-            }, cancellationToken).ConfigureAwait(false);
+            byte[] runtime = await files.ReadAsync(fullPath, MaximumRuntimeBytes,
+                ILocalFileStore.ReadSnapshotBytesAsync, cancellationToken).ConfigureAwait(false);
             string sha256 = Convert.ToHexStringLower(SHA256.HashData(runtime));
             RuntimeCandidateImageFacts? facts = RuntimeCandidateImageInspector.Inspect(ImmutableArray.Create(runtime)).Facts;
             if (facts is null) { return Rejected("runtime.image.malformed", "The selected runtime is not a valid PE image."); }
@@ -55,12 +51,8 @@ internal sealed class ToolchainRuntimeCandidateInspector(
             if (tools.Count == 0) { return Rejected("runtime.tool.missing", "The approved Combiner tool is unavailable."); }
             foreach (ResolvedRuntimeTool tool in tools)
             {
-                byte[] executable = await files.ReadAsync(tool.Path, MaximumRuntimeBytes, static async (stream, token) =>
-                {
-                    byte[] bytes = new byte[checked((int)stream.Length)];
-                    await stream.ReadExactlyAsync(bytes, token).ConfigureAwait(false);
-                    return bytes;
-                }, cancellationToken).ConfigureAwait(false);
+                byte[] executable = await files.ReadAsync(tool.Path, MaximumRuntimeBytes,
+                    ILocalFileStore.ReadSnapshotBytesAsync, cancellationToken).ConfigureAwait(false);
                 string? issue = CheckToolSnapshot(executable, tool.Sha256, runtime);
                 if (issue is not null) { return Rejected(issue, "The runtime does not satisfy the approved tool imports."); }
             }
