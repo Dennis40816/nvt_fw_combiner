@@ -17,17 +17,17 @@ public sealed partial class IcRuleRouteComparisonTests
         List<ContractRouteObservation> observations = ObserveContractSelections();
 
         Assert.Equal(94, observations.Select(static observation => observation.RouteId).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(99, observations.Count);
+        Assert.Equal(107, observations.Count);
         Assert.Contains(observations, static observation => observation.Projection is not null);
         Assert.All(observations, AssertContractObservation);
     }
 
     /// <summary>
-    /// States what still separates the projection from complete production parity. The switch must empty both sets.
+    /// Requires exact declared differences; pins do not certify complete production parity.
     /// </summary>
     [Fact]
     [Trait("Category", "IcContractParityGate")]
-    public void ProductionContractParityLacksOnlyIdentityAndGeneralMergeNaming()
+    public void ProductionContractParityHasOnlyDeclaredDifferences()
     {
         List<ContractRouteObservation> observations = ObserveContractSelections();
 
@@ -40,9 +40,7 @@ public sealed partial class IcRuleRouteComparisonTests
             string[] expected = generalMerge
                 ? ["OutputNamingRequirement.TokenRequirements[ic].SourceKind", "Provenance.Identity"] : ["Provenance.Identity"];
             Assert.Equal(expected, missing);
-            Assert.All(projection.Differences, static difference =>
-                Assert.StartsWith("OutputNamingRequirement.", difference.Path, StringComparison.Ordinal));
-            Assert.Equal(generalMerge ? 13 : 0, projection.Differences.Length);
+            AssertNamingDifferences(observation.Key, projection.Differences);
         });
         Assert.Equal(10, observations.Count(static observation =>
             observation.RouteId.Contains("-general-merge-", StringComparison.Ordinal)));
@@ -69,8 +67,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 {
                     result = new IcRuleRouteComparisonResult("BLOCKED", false, error.GetType().Name + ": " + error.Message);
                 }
-                ContractRouteObservation observation = new(route.RouteId, selection.Binding, selection.Layout,
-                    selection.Plan, result.Detail, result.Projection);
+                ContractRouteObservation observation = new(route, selection, result.Detail, result.Projection);
                 observations.Add(observation);
                 string disposition = result.Projection is null ? "BLOCKED" :
                     result.Projection.Blockers.IsEmpty && result.Projection.Differences.IsEmpty ? "EQUAL" : "PINNED-OR-DIFFERENT";
@@ -120,8 +117,9 @@ public sealed partial class IcRuleRouteComparisonTests
     }
 
     private sealed record ContractRouteObservation(
-        string RouteId, string Binding, string Layout, string Plan, string Detail, IcContractProjectionComparisonResult? Projection)
+        IcRuleInventoryRoute Route, IcRuleInventorySelection Selection, string Detail, IcContractProjectionComparisonResult? Projection)
     {
-        internal string Key => string.Join("|", RouteId, Binding, Layout, Plan);
+        internal string RouteId => Route.RouteId;
+        internal string Key => IcRuleRouteComparisonFixture.SelectionKey(Route, Selection);
     }
 }
