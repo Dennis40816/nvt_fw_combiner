@@ -324,6 +324,64 @@ internal static class CliCompositionRunSupport
             OperationCanceledException;
     }
 
+    internal static async Task<string?> GetProfileSelectorAsync(
+        string action,
+        IReadOnlyDictionary<string, string> values,
+        TextWriter error)
+    {
+        if (!CliBundleOptions.TryValidateCombination(action, values, error))
+        {
+            return null;
+        }
+
+        if (values.TryGetValue("--profile", out string? profileSelector))
+        {
+            return profileSelector;
+        }
+
+        await error.WriteLineAsync("error: --profile is required").ConfigureAwait(false);
+        return null;
+    }
+
+    internal static async Task PrintOutputSummaryAsync(
+        CompositionRunResult result,
+        TextWriter output)
+    {
+        await output.WriteLineAsync($"Output: {result.OutputFileName}").ConfigureAwait(false);
+        await output.WriteLineAsync($"Size: {result.OutputSize.ToString(CultureInfo.InvariantCulture)} bytes").ConfigureAwait(false);
+        await output.WriteLineAsync($"SHA256: {result.OutputSha256}").ConfigureAwait(false);
+    }
+
+    internal static async Task PrintCommittedOutputAsync(
+        CompositionRunResult result,
+        TextWriter output)
+    {
+        if (result.CommittedOutputId is not null)
+        {
+            await output.WriteLineAsync($"Committed: {result.CommittedOutputId}").ConfigureAwait(false);
+        }
+    }
+
+    internal static async Task PrintMutationsAsync(
+        IReadOnlyList<MutationRunSummary> mutations,
+        TextWriter output)
+    {
+        if (mutations.Count == 0)
+        {
+            return;
+        }
+
+        await output.WriteLineAsync("Mutations:").ConfigureAwait(false);
+        foreach (MutationRunSummary mutation in mutations)
+        {
+            await output.WriteLineAsync(
+                    string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"  {mutation.OperationId}: {mutation.TargetSpaceId} {FormatRange(mutation.TargetRange)} changed={mutation.ChangedByteCount}"))
+                .ConfigureAwait(false);
+        }
+    }
+
     internal static async Task PrintIssuesAsync(
         TextWriter error,
         IReadOnlyList<CompositionIssue> issues)
