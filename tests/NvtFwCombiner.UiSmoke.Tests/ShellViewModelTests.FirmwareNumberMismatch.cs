@@ -245,6 +245,22 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal("second.bin", viewModel.WorkflowSession.FirmwareNumberMismatchFileName);
         Assert.Equal("3 IC", viewModel.WorkflowSession.FirmwareNumberMismatchDetectedNumber);
         Assert.Equal((byte)3, viewModel.WorkflowSession.FirmwareNumberMismatchDetectedChipCount);
+        // The former modal exposes no shared projection; stale projection reuse fails these complete values.
+        ToastActions latest = Assert.IsType<ToastActions>(
+            Assert.IsType<ToastModel>(viewModel.WorkflowSession.FirmwareMismatchNotice).Actions);
+        Assert.Equal("second.bin", latest.FileName);
+        Assert.Equal("1 IC", latest.CurrentValue);
+        Assert.Equal("3 IC", latest.DetectedValue);
+        Assert.Equal("(3 IC)", latest.DetectedContext);
+        Assert.Same(viewModel.WorkflowSession.AcceptFirmwareNumberMismatchCommand, latest.AcceptCommand);
+        Assert.Same(viewModel.WorkflowSession.DismissFirmwareNumberMismatchCommand, latest.DismissCommand);
+        await viewModel.WorkflowSession.SetSlotFileAsync("replace-base", firstPath, TestContext.Current.CancellationToken);
+        ToastActions replacement = Assert.IsType<ToastActions>(
+            Assert.IsType<ToastModel>(viewModel.WorkflowSession.FirmwareMismatchNotice).Actions);
+        Assert.Equal("first.bin", replacement.FileName);
+        Assert.Equal("2 IC", replacement.DetectedValue);
+        Assert.Equal("(2 IC)", replacement.DetectedContext);
+        await viewModel.WorkflowSession.SetSlotFileAsync("replace-base", secondPath, TestContext.Current.CancellationToken);
         viewModel.WorkflowSession.AcceptFirmwareNumberMismatchCommand.Execute(null);
         Assert.Equal("3", viewModel.WorkflowSession.SelectedNumber);
     }
@@ -318,6 +334,10 @@ public sealed partial class CtrlRamWorkflowTests
         viewModel.SetSlotFile(nf.SlotId, CanonicalCtrlRamTestData.ReplacementPathFor(fixtureCase, nf.SlotId));
 
         viewModel.WorkflowSession.DismissFirmwareNumberMismatchCommand.Execute(null);
+        // Retained fail-closed guards: hiding a notice must not grant session Build authority.
+        Assert.Null(viewModel.WorkflowSession.FirmwareMismatchNotice);
+        Assert.False(viewModel.Replace.CanBuildReplace);
+        Assert.False(viewModel.Replace.BuildReplaceCommand.CanExecute(null));
         string outputPath = workspace.PathFor("must-not-exist.bin");
         await viewModel.Replace.BuildReplaceAsync(outputPath);
 

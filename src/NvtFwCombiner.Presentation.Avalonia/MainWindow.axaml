@@ -547,20 +547,34 @@
     </StackPanel>
     </Grid>
 
-    <ContentControl
-        x:Name="ReportToastHost"
-        Grid.Row="0"
-        Grid.RowSpan="5"
-        HorizontalAlignment="Center"
-        VerticalAlignment="Top"
-        IsHitTestVisible="False"
-        ContentTemplate="{StaticResource ReportToastPanelTemplate}"
-        IsVisible="{Binding Reports.HasReportToast}"
-        Opacity="{Binding Reports.ReportToastOpacity}">
-      <ContentControl.RenderTransform>
-        <TranslateTransform />
-      </ContentControl.RenderTransform>
-    </ContentControl>
+    <!-- One top-centre stack for both toasts, so a toast that waits for the user and a passive one never cover each other. -->
+    <StackPanel Grid.RowSpan="5" HorizontalAlignment="Center" VerticalAlignment="Top">
+      <!-- Outside ShellInteractionHost, so it must stay inert while that host is disabled or any blocking surface covers it. -->
+      <Panel IsEnabled="{Binding IsFreeOfBlockingSurface}">
+        <views:ToastCard
+            x:Name="ActionToast"
+            behaviors:FocusOnRevealBehavior.KeepsFocus="True"
+            IsEnabled="{Binding #ShellInteractionHost.IsEnabled}"
+            IsHitTestVisible="{Binding #ShellInteractionHost.IsHitTestVisible}"
+            IsVisible="{ReflectionBinding $parent[Window].DataContext.WorkflowSession.IsFirmwareMismatchNoticeOpen}"
+            DataContext="{Binding WorkflowSession.FirmwareMismatchNotice}">
+          <views:ToastCard.RenderTransform>
+            <TranslateTransform />
+          </views:ToastCard.RenderTransform>
+        </views:ToastCard>
+      </Panel>
+      <ContentControl
+          x:Name="ReportToastHost"
+          HorizontalAlignment="Center"
+          IsHitTestVisible="False"
+          ContentTemplate="{StaticResource ReportToastPanelTemplate}"
+          IsVisible="{Binding Reports.HasReportToast}"
+          Opacity="{Binding Reports.ReportToastOpacity}">
+        <ContentControl.RenderTransform>
+          <TranslateTransform />
+        </ContentControl.RenderTransform>
+      </ContentControl>
+    </StackPanel>
 
     <ContentControl
         x:Name="OutputDeliveryConfirmationModalHost"
@@ -591,28 +605,6 @@
       <ContentControl.ContentTemplate>
         <DataTemplate DataType="vm:WorkflowSessionPresentationViewModel">
           <views:WorkflowContextSetupModal />
-        </DataTemplate>
-      </ContentControl.ContentTemplate>
-    </ContentControl>
-
-    <ContentControl
-        x:Name="FirmwareIcMismatchModalHost"
-        Grid.RowSpan="5"
-        IsVisible="{Binding WorkflowSession.IsFirmwareIcMismatchModalOpen}">
-      <ContentControl.ContentTemplate>
-        <DataTemplate DataType="vm:WorkflowSessionPresentationViewModel">
-          <views:FirmwareIcMismatchModal />
-        </DataTemplate>
-      </ContentControl.ContentTemplate>
-    </ContentControl>
-
-    <ContentControl
-        x:Name="FirmwareNumberMismatchModalHost"
-        Grid.RowSpan="5"
-        IsVisible="{Binding WorkflowSession.IsFirmwareNumberMismatchModalOpen}">
-      <ContentControl.ContentTemplate>
-        <DataTemplate DataType="vm:WorkflowSessionPresentationViewModel">
-          <views:FirmwareNumberMismatchModal />
         </DataTemplate>
       </ContentControl.ContentTemplate>
     </ContentControl>

@@ -685,6 +685,7 @@ UISMOKE_PARTITION_PART_2 = (
     "CtrlRamLaunchTests",
     "FirmwareDropProcessSmokeTests",
     "FirmwareInspectionSlotTests",
+    "FirmwareMismatchNoticeTests",
     "HomeWorkflowCardVerticalAlignmentDiagnosticTests",
     "LocalStateIsolationTests",
     "LocalStateSaveNoticeTests",

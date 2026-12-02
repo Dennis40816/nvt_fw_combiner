@@ -164,7 +164,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
 
     public string ShellToastTitle { get; private set; } = string.Empty;
 
-    public string ShellToastAccessibleLabel => $"{ShellToastTitle}. {ReportToastText}";
+    public ToastModel ReportToast => new(ShellToastTitle, ReportToastText);
 
     public string ReportSaveFileName => HasLoadedReport
         ? $"{SanitizeFileName(LoadedReport.Title)}.json"
@@ -551,7 +551,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
     {
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ShellToastTitle)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReportToastText)));
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ShellToastAccessibleLabel)));
+        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReportToast)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasReportToast)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReportToastOpacity)));
     }

@@ -21,32 +21,42 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal(1, header.Split("WorkflowModeDisplayConverters.DisplayName", StringSplitOptions.None).Length - 1);
     }
 
-    /// <summary>FWConfig Number mismatch uses the shared modal surface with explicit accessible actions.</summary>
+    /// <summary>Both mismatch kinds use the one shell toast with explicit actions.</summary>
     [Fact]
-    public void FirmwareNumberMismatchUsesAccessibleConfirmationSurface()
+    public void FirmwareMismatchUsesSharedAccessibleNoticeSurface()
     {
-        var modal = XDocument.Parse(ReadPresentationFile("Views/FirmwareNumberMismatchModal.axaml"));
-        XElement surface = Assert.Single(modal.Descendants(), element =>
-            string.Equals((string?)element.Attribute("Classes"), "modalSurface", StringComparison.Ordinal));
-        Assert.Equal("22", (string?)surface.Attribute("Padding"));
-        Assert.NotNull(surface.Attribute("AutomationProperties.Name"));
-
-        XElement cancel = Assert.Single(modal.Descendants(), element =>
-            string.Equals(
-                (string?)element.Attribute("Command"),
-                "{Binding DismissFirmwareNumberMismatchCommand}",
-                StringComparison.Ordinal));
-        XElement accept = Assert.Single(modal.Descendants(), element =>
-            string.Equals(
-                (string?)element.Attribute("Command"),
-                "{Binding AcceptFirmwareNumberMismatchCommand}",
-                StringComparison.Ordinal));
+        XDocument notice = XDocument.Parse(ReadPresentationFile("Views/ToastCard.axaml"));
+        // The former inline bar used its own notice surface, which pushed the page down.
+        XElement surface = Assert.Single(notice.Descendants(), element =>
+            (string?)element.Attribute("Classes") == "toastSurface");
+        Assert.Equal("460", (string?)surface.Attribute("MaxWidth"));
+        Assert.Equal("{Binding AccessibleName}", (string?)surface.Attribute("AutomationProperties.Name"));
+        Assert.Equal("Polite", (string?)surface.Attribute("AutomationProperties.LiveSetting"));
+        Assert.Equal("Continue", (string?)notice.Root!.Attribute("KeyboardNavigation.TabNavigation"));
+        XElement cancel = Assert.Single(notice.Descendants(), element =>
+            (string?)element.Attribute("Command") == "{Binding DismissCommand}");
+        XElement accept = Assert.Single(notice.Descendants(), element =>
+            (string?)element.Attribute("Command") == "{Binding AcceptCommand}");
         Assert.Equal("semanticAction secondary", (string?)cancel.Attribute("Classes"));
         Assert.Equal("semanticAction primary", (string?)accept.Attribute("Classes"));
         Assert.NotNull(cancel.Attribute("AutomationProperties.Name"));
         Assert.NotNull(accept.Attribute("AutomationProperties.Name"));
         Assert.Null(cancel.Attribute("ToolTip.Tip"));
         Assert.Null(accept.Attribute("ToolTip.Tip"));
+    }
+
+    /// <summary>Neither workflow may introduce a second waiting toast or revive a modal host.</summary>
+    [Fact]
+    public void FirmwareMismatchHasExactlyOneSharedToast()
+    {
+        string[] surfaces = ["MainWindow.axaml", "Views/MergeWorkspace.axaml", "Resources/MainWindowWorkflowTemplates.axaml"];
+        // The old host has zero shared shells; a per-kind or per-workflow copy makes this exceed one.
+        Assert.Equal(1, surfaces.Sum(path => XDocument.Parse(ReadPresentationFile(path))
+            .Descendants().Count(element => element.Name.LocalName == "ToastCard")));
+        string shell = ReadPresentationFile("MainWindow.axaml");
+        string lazyLoading = ReadPresentationFile("MainWindow.axaml.cs");
+        Assert.DoesNotContain("FirmwareIcMismatchModal", shell + lazyLoading, StringComparison.Ordinal);
+        Assert.DoesNotContain("FirmwareNumberMismatchModal", shell + lazyLoading, StringComparison.Ordinal);
     }
 
     /// <summary>Keeps the vertical action rail compact, left-expanding, accessible, and free of hover popups.</summary>
