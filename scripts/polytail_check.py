@@ -58,6 +58,11 @@ def main() -> int:
             if "refcode" in text and path.suffix.lower() == ".cs":
                 errors.append(f"C# source must not reference refcode: {rel.as_posix()}")
 
+    # Duplicated C# under src/ may only go down. The baseline is scripts/dup_ratchet_baseline.json.
+    ratchet = [sys.executable, str(ROOT / "scripts" / "dup_ratchet.py"), "--repo", "nfc", "--root", str(ROOT)]
+    if subprocess.run(ratchet, cwd=ROOT).returncode != 0:
+        errors.append("duplicate-code ratchet failed: see scripts/dup_ratchet.py output above")
+
     if errors:
         for error in sorted(set(errors)):
             print(f"POLYTAIL: {error}", file=sys.stderr)
