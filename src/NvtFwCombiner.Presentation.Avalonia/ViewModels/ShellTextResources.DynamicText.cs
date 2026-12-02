@@ -650,7 +650,7 @@ internal sealed partial class ShellTextResources
 
     public string FormatReportLoadedToast(string sourceName)
     {
-        return SelectLanguage($"Report loaded: {sourceName}", $"Report loaded：{sourceName}");
+        return SelectLanguage($"Report loaded: {sourceName}", $"已載入報告：{sourceName}");
     }
 
     public string FormatReportIssueToast(string sourceName)

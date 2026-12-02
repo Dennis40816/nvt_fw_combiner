@@ -16,8 +16,10 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 public sealed partial class ShellNavigationSystemTests
 {
     /// <summary>A diagnostics picker from a closed and reopened Message Center cannot export.</summary>
-    [AvaloniaFact]
-    public async Task DiagnosticsPickerRejectsClosedAndReopenedContext()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DiagnosticsPickerRejectsClosedAndReopenedContext(bool chinese)
     {
         StubCatalog catalog = new();
         SystemInformationService diagnostics = new(
@@ -31,11 +33,20 @@ public sealed partial class ShellNavigationSystemTests
             systemInformationService: diagnostics,
             systemDiagnosticsExporter: exporter);
         MessageCenterViewModel viewModel = shell.MessageCenter;
+        shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
         viewModel.OpenCommand.Execute(null);
         var picker = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var modal = new MessageCenterModal { DataContext = viewModel };
 
-        Task exporting = modal.ExportWithPickerAsync(() => picker.Task);
+        string? pickerLabel = null;
+        Task exporting = modal.ExportWithPickerAsync(text =>
+        {
+            pickerLabel = text.ExportActivityLabel;
+            return picker.Task;
+        });
+        // The old callback receives no language resources. Assert outside it: the export path catches
+        // every exception from the picker.
+        Assert.Equal(chinese ? "匯出" : "Export", pickerLabel);
         viewModel.CloseCommand.Execute(null);
         viewModel.OpenCommand.Execute(null);
         picker.SetResult("stale-diagnostics.json");
@@ -44,7 +55,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Null(exporter.Bundle);
         Assert.Equal(string.Empty, viewModel.ExportStatus);
 
-        await modal.ExportWithPickerAsync(() => Task.FromResult<string?>("current-diagnostics.json"));
+        await modal.ExportWithPickerAsync(_ => Task.FromResult<string?>("current-diagnostics.json"));
         Assert.NotNull(exporter.Bundle);
         Assert.Equal(viewModel.Text.DiagnosticsExportedLabel, viewModel.ExportStatus);
     }
@@ -58,10 +69,10 @@ public sealed partial class ShellNavigationSystemTests
         viewModel.OpenCommand.Execute(null);
         var modal = new MessageCenterModal { DataContext = viewModel };
 
-        await modal.ExportWithPickerAsync(() => Task.FromException<string?>(new IOException("picker failed")));
+        await modal.ExportWithPickerAsync(_ => Task.FromException<string?>(new IOException("picker failed")));
 
         Assert.Equal(viewModel.Text.DiagnosticsExportFailedLabel, viewModel.ExportStatus);
-        await modal.ExportWithPickerAsync(() => Task.FromResult<string?>(null));
+        await modal.ExportWithPickerAsync(_ => Task.FromResult<string?>(null));
         Assert.Equal(viewModel.Text.DiagnosticsExportFailedLabel, viewModel.ExportStatus);
     }
 

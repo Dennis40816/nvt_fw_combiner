@@ -14,9 +14,10 @@ public sealed partial class ShellNavigationSystemTests
             "JSON admission is in use.", "Repair the package and restart.");
         ShellTextResources english = ShellTextResources.For(ShellLanguage.English);
         ShellTextResources chinese = ShellTextResources.For(ShellLanguage.ChineseTraditional);
-        Assert.Equal("The prebuilt profile catalog is not in use; profiles are loaded from JSON. Repair or reinstall the package, then restart the app.", english.GetSystemDiagnosticMessage(diagnostic));
+        // Both exact messages fail against the old JSON-heavy copy; the existing action checks still pass.
+        Assert.Equal("The prebuilt catalog is unused. Repair or reinstall the package, then restart the app.", english.GetSystemDiagnosticMessage(diagnostic));
         Assert.Empty(ShellTextResources.GetSystemDiagnosticAction(diagnostic));
-        Assert.Equal("未使用預建 Profile 目錄；目前從 JSON 載入。請修復或重新安裝套件，再重新啟動應用程式。", chinese.GetSystemDiagnosticMessage(diagnostic));
+        Assert.Equal("未使用預建目錄。請修復或重新安裝套件，再重新啟動應用程式。", chinese.GetSystemDiagnosticMessage(diagnostic));
         Assert.Empty(ShellTextResources.GetSystemDiagnosticAction(diagnostic));
     }
 
