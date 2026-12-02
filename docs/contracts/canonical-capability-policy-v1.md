@@ -24,8 +24,8 @@ Replace uses the existing runtime-reference candidate admission. Authoring
 and execution require valid inputs and runtime dependencies. This grants no
 support upgrade, Golden certification or release approval. The 94-route
 publication counts remain 63 Supported, 20 Candidate, ten Internal and one
-TestOnly; evidence remains 26 DirectGolden, seven ApprovedAlias, four
-SyntheticOracle and 57 ContractOnly. No other IC's route or trust identity
+TestOnly; evidence is 28 DirectGolden, nine ApprovedAlias, four
+SyntheticOracle and 53 ContractOnly. No other IC's route or trust identity
 changes. No other NT51925 workflow is registered.
 
 ### Version-conditioned Standard map set

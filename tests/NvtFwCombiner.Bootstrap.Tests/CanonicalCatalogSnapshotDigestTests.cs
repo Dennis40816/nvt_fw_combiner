@@ -41,18 +41,22 @@ public sealed class CanonicalCatalogSnapshotDigestTests
     // catalog and dynamic-routes. Every section length is unchanged.
     // Combiner 1.14.0 (x64) changes the executable pin: catalog and dynamic-routes
     // re-pin. Every section length is unchanged.
+    // Evidence restore (AB real-golden routes): the policy source hash and the evidence
+    // decisions of four AB Merge routes re-pin catalog and dynamic-routes. The dynamic-routes
+    // length 277595 -> 277426 only follows the shorter evidence source references. Static
+    // routes, full-image plans, disclosure, selector and certification are unchanged.
     // A change here is a published catalog change and needs its own review.
     private const string PinnedSha256 =
-        "0ea03d4b5fa92506deac75f45771743dea4e57885b82b56b00dd3e51b6ca5a7c";
-    private const int PinnedLength = 524_465;
+        "9a8b44f184150fb97c4e6ea9e48cabf3b999edb1760763f9079b9db7e1b95218";
+    private const int PinnedLength = 524_296;
     private const int SequentialReloads = 5;
     private const int ConcurrentLoads = 4;
 
     private static readonly (string Name, int Length, string Sha256)[] PinnedSections =
     [
-        ("catalog", 341, "10835e765cb3083c6c4b1326f615796b4588ce74edabb6104183bd49b781c832"),
+        ("catalog", 341, "b5013848baa7a38972bb2bc6b53af19002cea133a649c4f75d99b6d1da36dc5f"),
         ("static-routes", 108_496, "bd79eb2c64579f10aa1c7cbccd519d66151cbcdf0e5ab6f25f72e8727e4daf01"),
-        ("dynamic-routes", 277_595, "2692196333ecbe967a437462f400a2ad79cfe1ae5a13e910489330fbd3cebd04"),
+        ("dynamic-routes", 277_426, "604c928da7adb7a19b198da3f81a5cf65f759fed2c013efbc475989f08600324"),
         ("full-image-plans", 106_364, "3052ae411884f7c44713a18286360b2d4f1d410bf0c4bc97ab2c3f3c9dea2df9"),
         ("disclosure", 20_003, "d950b9463bd0fe11e96a8b2ca4a650448ff9aad0bdaa16beb1a5502c978d35be"),
         ("selector", 11_642, "5bdbc27ac9ba3b60337a34e6f204ac02ae7fbda9c82e5642ba8b6353168b0e14"),
