@@ -11,11 +11,13 @@ public sealed record UserScriptCatalogEntry(UserScriptIdentity Script, UserScrip
 
 /// <summary>
 /// Immutable library and per-run global selection. SkippedGlobals uses exact identities, not names.
-/// LastRun is absent before a run and retains existing typed warnings and skip/applicability audit.
+/// LastRun can retain typed run audit; the dormant production settings adapter leaves it null.
+/// An empty UsedByRules list does not establish that a version is unused when RuleUsageComplete is false.
 /// </summary>
 public sealed record UserScriptCatalogSnapshot(ImmutableArray<UserScriptCatalogEntry> Entries,
     ImmutableArray<UserScriptGlobalEntry> Globals, ImmutableHashSet<UserScriptIdentity> SkippedGlobals,
-    RuleRunScriptAudit? LastRun, long Revision = 0, ImmutableArray<UserScriptInterpreter> Interpreters = default)
+    RuleRunScriptAudit? LastRun, long Revision = 0, ImmutableArray<UserScriptInterpreter> Interpreters = default,
+    bool RuleUsageComplete = false)
 {
     /// <summary>Known application interpreters only; no executable paths are exposed.</summary>
     public ImmutableArray<UserScriptInterpreter> Interpreters { get; init; } = Interpreters.IsDefault ? [] : Interpreters;
