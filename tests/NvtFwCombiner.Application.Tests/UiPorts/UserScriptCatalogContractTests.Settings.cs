@@ -5,7 +5,7 @@ using NvtFwCombiner.Application.UserScripts;
 
 namespace NvtFwCombiner.Application.Tests.UiPorts;
 
-/// <summary>Reusable settings-write and exact-version removal contract; adapters supply only Create.</summary>
+/// <summary>Reusable settings-write and exact-version removal contract over adapter-specific fixtures.</summary>
 public abstract partial class UserScriptCatalogContractTests
 {
     /// <summary>Boundary violations use values, without measuring elapsed time.</summary>
@@ -360,8 +360,12 @@ public abstract partial class UserScriptCatalogContractTests
         AssertCatalogUnchanged(before, await ReadAsync(catalog));
     }
 
-    private static void AssertCatalogUnchanged(UserScriptCatalogSnapshot before, UserScriptCatalogSnapshot after)
+    /// <summary>Compares every catalog fact after an operation that must leave its state unchanged.</summary>
+    protected static void AssertCatalogUnchanged(UserScriptCatalogSnapshot before, UserScriptCatalogSnapshot after)
     {
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(after);
+
         Assert.Equal(before.Revision, after.Revision);
         Assert.Equal<UserScriptGlobalEntry>(before.Globals, after.Globals);
         Assert.Equal(before.Entries.Select(item => (item.Script, item.Language, item.Approved)),

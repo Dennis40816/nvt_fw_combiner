@@ -7,9 +7,9 @@ namespace NvtFwCombiner.Application.UserScripts;
 /// <summary>Opaque application interpreter identity; it is never an executable path.</summary>
 public sealed record UserScriptInterpreterId(string Value);
 
-/// <summary>A known interpreter declared by the application, limited to Python or PowerShell.</summary>
+/// <summary>A known Python or PowerShell interpreter; null version means it has not been probed.</summary>
 public sealed record UserScriptInterpreter(UserScriptInterpreterId Id, UserScriptLanguage Language,
-    string Name, string Version);
+    string Name, string? Version);
 
 /// <summary>
 /// One ordered global setting. Null timeout uses the host default; null interpreter selects
@@ -22,6 +22,6 @@ public sealed record UserScriptGlobalEntry(UserScriptIdentity Script, TimeSpan? 
 /// <summary>
 /// Complete replacement list in execution order and the revision it was read from.
 /// A default Entries array is invalid; an empty array intentionally removes all globals.
-/// Revision changes on library, approval or global mutations; run-local skips do not change it.
+/// Revision changes on library, approval, global or interpreter settings mutations; run-local skips do not change it.
 /// </summary>
 public sealed record UserScriptGlobalsEdit(ImmutableArray<UserScriptGlobalEntry> Entries, long Revision);

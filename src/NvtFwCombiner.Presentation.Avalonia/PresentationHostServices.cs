@@ -64,6 +64,7 @@ public sealed class PresentationHostServices
         Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? toolchainRuntimeConfigurationSessionFactory = null,
         IIcFileStateSession? icFileStateSession = null,
         IUserScriptCatalog? userScriptCatalog = null,
+        IUserScriptInterpreterSettingsRepository? userScriptInterpreterSettings = null,
         IIcFileEditor? icFileEditor = null)
     {
         Composition = composition ?? throw new ArgumentNullException(nameof(composition));
@@ -88,6 +89,7 @@ public sealed class PresentationHostServices
         ToolchainRuntimeConfigurationSessionFactory = toolchainRuntimeConfigurationSessionFactory;
         IcFileStateSession = icFileStateSession;
         UserScriptCatalog = userScriptCatalog;
+        UserScriptInterpreterSettings = userScriptInterpreterSettings;
         IcFileEditor = icFileEditor;
     }
 
@@ -125,6 +127,7 @@ public sealed class PresentationHostServices
     internal Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? ToolchainRuntimeConfigurationSessionFactory { get; }
 
     internal IUserScriptCatalog? UserScriptCatalog { get; }
+    internal IUserScriptInterpreterSettingsRepository? UserScriptInterpreterSettings { get; }
 
     internal IIcFileEditor? IcFileEditor { get; }
 }
