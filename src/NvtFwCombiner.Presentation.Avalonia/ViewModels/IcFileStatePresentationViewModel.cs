@@ -46,7 +46,7 @@ internal sealed class IcFileStatePresentationViewModel : ObservableObject
     public string SelectedAccessibleName => SelectedChoice?.AccessibleName ?? _shell.WorkflowSession.SelectedIc;
 
     public double MatrixLabelWidth =>
-        _snapshot?.Files.Any(static file => file.IsUserModified) == true ? 180 : 100;
+        _snapshot?.Files.Any(static file => file.IsUserModified) == true ? 240 : 100;
 
     internal IcFileChoiceViewModel For(string icId)
     {

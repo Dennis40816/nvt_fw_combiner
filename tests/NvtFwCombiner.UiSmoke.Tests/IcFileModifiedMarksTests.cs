@@ -124,6 +124,7 @@ public sealed partial class IcFileModifiedMarksTests
         Border header = Assert.Single(host.Window.GetVisualDescendants().OfType<Border>(),
             control => control.Classes.Contains("supportMatrixIcHeader") && ReferenceEquals(control.DataContext, row));
         AssertVisibleBadge(header, badge);
+        AssertBadgeLeavesNamesAligned(host, header);
         Assert.True(header.Focus(NavigationMethod.Tab));
         Assert.Equal($"NT51932, {badge}", AutomationProperties.GetName(header));
         // The default adorner would cover the badge, so the header draws its own ring.

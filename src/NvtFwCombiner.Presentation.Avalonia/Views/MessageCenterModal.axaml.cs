@@ -82,17 +82,18 @@ public sealed partial class MessageCenterModal : UserControl
             return;
         }
 
-        await ExportWithPickerAsync(async () =>
+        await ExportWithPickerAsync(async text =>
         {
             using IStorageFile? file = await FirmwareFilePickerDialogs.PickDiagnosticsSaveFileAsync(
                 storageProvider,
-                "nvt-fw-combiner-diagnostics.json");
+                "nvt-fw-combiner-diagnostics.json",
+                text);
             return file is null ? null : file.TryGetLocalPath() ??
                 throw new IOException("Diagnostics export requires a local destination.");
         });
     }
 
-    internal async Task ExportWithPickerAsync(Func<Task<string?>> pickPathAsync)
+    internal async Task ExportWithPickerAsync(Func<ShellTextResources, Task<string?>> pickPathAsync)
     {
         ArgumentNullException.ThrowIfNull(pickPathAsync);
         if (DataContext is not MessageCenterViewModel viewModel || !viewModel.IsOpen)
@@ -104,7 +105,7 @@ public sealed partial class MessageCenterModal : UserControl
         string? path;
         try
         {
-            path = await pickPathAsync();
+            path = await pickPathAsync(viewModel.Text);
         }
         catch (OperationCanceledException)
         {

@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
@@ -69,6 +70,40 @@ public sealed partial class IcFileModifiedMarksTests
         Assert.True(badge.Bounds.Width > 0);
         Assert.True(badge.Bounds.Height > 0);
         Assert.InRange(badge.Bounds.Right, 0, surface.Bounds.Width);
+    }
+
+    /// <summary>Every IC name stays on one centre line; the badge sits beside it, uncut and level with it.</summary>
+    private static void AssertBadgeLeavesNamesAligned(MergeOutputLayoutTestHost host, Border modified)
+    {
+        Border[] headers = [.. host.Window.GetVisualDescendants().OfType<Border>()
+            .Where(static border => border.Classes.Contains("supportMatrixIcHeader") && border.DataContext is SupportMatrixIcRowViewModel)];
+        Assert.True(headers.Length > 1);
+        double[] centres = [.. headers.Select(header => InWindow(Name(header), host.Window).Center.X - InWindow(header, host.Window).Left)];
+        Assert.All(centres, centre => Assert.InRange(Math.Abs(centre - (modified.Bounds.Width / 2)), 0, 1));
+
+        Label badge = Assert.Single(modified.GetVisualDescendants().OfType<Label>(),
+            static label => label.Classes.Contains("icFileModifiedBadge"));
+        Rect name = InWindow(Name(modified), host.Window);
+        Rect mark = InWindow(badge, host.Window);
+        Assert.True(mark.Left >= name.Right);
+        Assert.True(mark.Right <= InWindow(modified, host.Window).Right);
+        Assert.InRange(Math.Abs(mark.Center.Y - name.Center.Y), 0, 1);
+        // A badge squeezed by its column also reports a squeezed desired size, so measure it again without a limit.
+        double shown = badge.Bounds.Width;
+        badge.Measure(Size.Infinity);
+        double natural = badge.DesiredSize.Width - badge.Margin.Left;
+        Assert.True(shown >= natural - 0.5, $"The badge shows {shown} of its {natural} wide text.");
+
+        static TextBlock Name(Border header)
+        {
+            string id = Assert.IsType<SupportMatrixIcRowViewModel>(header.DataContext).IcId;
+            return Assert.Single(header.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == id);
+        }
+
+        static Rect InWindow(Visual visual, Window window)
+        {
+            return new Rect(visual.TranslatePoint(default, window)!.Value, visual.Bounds.Size);
+        }
     }
 
     private static string Theme(bool darkChinese)
