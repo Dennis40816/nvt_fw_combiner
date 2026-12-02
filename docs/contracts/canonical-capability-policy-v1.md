@@ -24,9 +24,9 @@ Replace uses the existing runtime-reference candidate admission. Authoring
 and execution require valid inputs and runtime dependencies. This grants no
 support upgrade, Golden certification or release approval. The 94-route
 publication counts remain 63 Supported, 20 Candidate, ten Internal and one
-TestOnly; evidence remains 26 DirectGolden, seven ApprovedAlias, four
-SyntheticOracle and 57 ContractOnly. No other IC's route or trust identity
-changes. No other NT51925 workflow is registered.
+TestOnly; evidence was 26 DirectGolden, seven ApprovedAlias, four
+SyntheticOracle and 57 ContractOnly at that change. No other IC's route or
+trust identity changes. No other NT51925 workflow is registered.
 
 ### Version-conditioned Standard map set
 
@@ -147,6 +147,23 @@ certify Dummy. Independent map-based complete-output verification and ordinary
 Golden regression are still required before final acceptance. Evidence labels
 must be reviewed against their actual scope, never raised automatically from
 a passing compilation test.
+
+Update 2026-12-02 (AB evidence re-binding). Decision source: the owner's
+question of 2026-12-02 about AB routes shown as unverified, the owner's answer
+that Dummy evidence is not part of the matrix range, and the instruction of
+2026-12-02 to bind the real golden evidence again and keep Dummy evidence in
+its handoff document. Evidence is one decision per
+exact route and has no Dummy DP dimension, so the provisional `ContractOnly`
+state above ends for four routes. The NT51929 fixed route and the NT51950
+`1 IC` route are `DirectGolden`. The NT51919 and NT51932 routes are
+`ApprovedAlias` through the NT51929 fact scope. The NT51950 Cascade route
+and the NT51951 AB route stay `ContractOnly`: no independent expected output
+exists for the Cascade route, and the current route rejects the historical
+NT51951 synthetic input. Evidence for the NT51950 route covers the default
+format. The policy now holds 28 DirectGolden, nine ApprovedAlias, four
+SyntheticOracle and 53 ContractOnly decisions. No decision value of another
+route, no expected output byte and no publication status changes. Dummy DP
+evidence stays in `docs/ui/v1.1.x-ab-dummy-dp-handoff.md`.
 
 Each route contains three independent decisions:
 

@@ -3,7 +3,10 @@ using System.Collections.Frozen;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>Exact tool-identity amendments to the immutable NT51925 task-base pins.</summary>
+/// <summary>
+/// Exact amendments to the immutable NT51925 task-base pins: tool identities and the evidence re-binding of
+/// the four AB Merge routes of 2026-12-02 (NT51919, NT51929, NT51932 and NT51950 single).
+/// </summary>
 internal static class Combiner114IdentityPins
 {
     internal static FrozenDictionary<string, string> BundleRows { get; } = CreateBundleRows();
@@ -45,6 +48,7 @@ internal static class Combiner114IdentityPins
             ("route-7-nt51919-15-ctrlram-replace-4-1-ic-39-nt51929-ctrlram-fw200-single-full-flash", "f073653115a1c13741cd61abec43df7f5f87ff72eea14112426471ec6128ccfa"),
             ("route-7-nt51919-15-ctrlram-replace-6-2-8-ic-21-nt51919-ab-merge-512k", "b72542498e182cc0e0047d2eaa0987cf0f34f8ea68be1e34f92b82e3e2b5fc01"),
             ("route-7-nt51919-15-ctrlram-replace-6-2-8-ic-39-nt51929-ctrlram-fw1x-cascade-full-flash", "fc89ea27ef2f4b260863799d4af4c89ae0d3e1dc8708efbaa391b6b289a7b0f9"),
+            ("route-7-nt51919-8-ab-merge-13-selector-free-21-nt51919-ab-merge-512k", "fbdc18ffeba0efb65a34ea8ff71beb0a7cff2c573ecbae2ff95bf79b1db678f9"),
             ("route-7-nt51923-15-ctrlram-replace-4-1-ic-39-nt51923-ctrlram-fw141-single-full-flash", "51a5083987247f7287f63a5b1325abcf9d6bc0661109f8f0f3179a4014d83147"),
             ("route-7-nt51923-15-ctrlram-replace-4-1-ic-41-nt51923-ctrlram-fw141-single-tp-work-240k", "b6532b695c277322331b4b4bd45a5bf3dd3fe044034ac7e55abbf68e413635e6"),
             ("route-7-nt51923-15-ctrlram-replace-9-2-plus-ic-41-nt51923-ctrlram-fw141-cascade3-full-flash", "44a19e54162b3c6034112239ca5e67b6f1534c61aa5e319ff21974befe6828b3"),
@@ -74,17 +78,19 @@ internal static class Combiner114IdentityPins
             ("route-7-nt51929-15-ctrlram-replace-4-1-ic-39-nt51929-ctrlram-fw200-single-full-flash", "9d2ee6dbba181591f77d5f6260c944079c75c09481da36938ebf07fb59983501"),
             ("route-7-nt51929-15-ctrlram-replace-6-2-8-ic-21-nt51929-ab-merge-512k", "fc0c096ce39ad7e8110d46e269721614972b89e3e969fbbeab975cf8ca9d2550"),
             ("route-7-nt51929-15-ctrlram-replace-6-2-8-ic-39-nt51929-ctrlram-fw1x-cascade-full-flash", "b0365cf15bb3db198d8f3ac9b5288ac5e5129278b498b2185a6eb5d802aca9c3"),
+            ("route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k", "99e44133f7fda942608b36139ab133cc957987611bc33adc68956755bba48a63"),
             ("route-7-nt51932-15-ctrlram-replace-4-1-ic-21-nt51932-ab-merge-512k", "e121890aa7d14d0a2dddf1cd42a6058a6fc0a8812d45dca3b518007caa86bc8e"),
             ("route-7-nt51932-15-ctrlram-replace-4-1-ic-38-nt51932-ctrlram-fw1x-single-full-flash", "3fe644a4eb0e35e66b59d6175200cbec67f4a091761f6186c512006ab14e27b2"),
             ("route-7-nt51932-15-ctrlram-replace-6-2-8-ic-21-nt51932-ab-merge-512k", "0dd9749c8be55ea5ae7a2a4f3e07bb13465671dec32047c62e05753b7d1a1579"),
             ("route-7-nt51932-15-ctrlram-replace-6-2-8-ic-40-nt51932-ctrlram-fw200-cascade-full-flash", "85d843f2f67e69ca12d2ba7513bce6806ad4428060165666098530abbeb9a487"),
+            ("route-7-nt51932-8-ab-merge-13-selector-free-21-nt51932-ab-merge-512k", "6fee85b9a0f4b52eee8ca1611c549eb2ae589b92149d39a30bddec51a526054b"),
             ("route-7-nt51950-15-ctrlram-replace-4-1-ic-21-nt51950-ab-merge-512k", "a97f56cf59c303897e474f8c81896821bee2a18a9609962fbd41df890ac4710d"),
             ("route-7-nt51950-15-ctrlram-replace-4-1-ic-36-nt51950-ctrlram-fw200-single-tp-work", "42e94cdafc5d106836e941e3e10e3c59ab609fbd11fccba28197f4f637636b83"),
             ("route-7-nt51950-15-ctrlram-replace-4-1-ic-39-nt51950-ctrlram-fw200-single-full-flash", "3684b87622c4859513087a4889650e91246fcfbab0db689087ef0ace0cace7c6"),
             ("route-7-nt51950-15-ctrlram-replace-4-2-ic-22-nt51950-ab-merge-1024k", "060ba8d76744b2f94ccb2e68bf0151b2cd79f3207e48b243533799f4aff32738"),
             ("route-7-nt51950-15-ctrlram-replace-4-2-ic-36-nt51950-ctrlram-fw1x-cascade-tp-work", "3a2038d7268d5c0a1f7f7c8b7f03c2a547772747903bc3cd09a16176336105cc"),
             ("route-7-nt51950-15-ctrlram-replace-4-2-ic-39-nt51950-ctrlram-fw1x-cascade-full-flash", "1ec29aec12e2bef79c9d0eb7e420db13e3ecdfe8a7b3a14da287d31734684368"),
-            ("route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps", "3b70ef39176726e9fb9686b4e664860406b5717106712086f98752dcc6a9a7f9"),
+            ("route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps", "c9bb02151cbf7470e7ce4eee14c656be1e0d5ee0897cb7a5597f2cc0a7c9b68a"),
             ("route-7-nt51950-8-ab-merge-9-2-plus-ic-23-nt51950-ab-cascade-maps", "25e921f0b166f47f390c14735a96f6443ec75556dc91eb0f5d94d44abe346b0d"),
             ("route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k", "20594ab65263424aadfa0beb8d9db8cac7cb3a6aadd53e5028ebd3176e1124b1"),
             ("route-7-nt51951-15-ctrlram-replace-4-1-ic-36-nt51951-ctrlram-fw200-single-tp-work", "158574edf993b1ed684fd44da65f9df229368910bf18ade3c5f1aec6d9939aea"),
