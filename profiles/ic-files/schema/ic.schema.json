@@ -18,6 +18,14 @@
       "minItems": 1,
       "uniqueItems": true
     },
+    "region-containment": {
+      "enum": [
+        "strict",
+        "loose"
+      ],
+      "default": "strict",
+      "description": "Fixed metadata component ranges require a declared parent region unless loose. Loose components still require a declared input space and must fit its known length."
+    },
     "sizes": {
       "type": "array",
       "items": {
@@ -46,6 +54,22 @@
       "required": [
         "kind",
         "min-count"
+      ],
+      "additionalProperties": false
+    },
+    "version-info": {
+      "type": "object",
+      "properties": {
+        "dp": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/versionSource"
+          }
+        }
+      },
+      "required": [
+        "dp"
       ],
       "additionalProperties": false
     },
@@ -249,6 +273,128 @@
         ],
         "additionalProperties": false
       }
+    },
+    "metadata-families": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "source-path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source-content-hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "metadata-provider": {
+            "type": "boolean"
+          },
+          "disclosure-provider": {
+            "type": "boolean"
+          },
+          "configuration-provider": {
+            "type": "boolean"
+          },
+          "document-json": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "source-path",
+          "source-content-hash",
+          "metadata-provider",
+          "disclosure-provider",
+          "configuration-provider",
+          "document-json"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "disclosure": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ic": {
+            "type": "string",
+            "minLength": 1
+          },
+          "number-choice-profiles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "dp-perspective": {
+            "type": "boolean"
+          },
+          "profile-summaries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "workflow": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "profile-id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "route-id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "selection-id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "summary-kind": {
+                  "enum": [
+                    "compiled",
+                    "declaration"
+                  ]
+                }
+              },
+              "required": [
+                "workflow",
+                "profile-id",
+                "route-id",
+                "selection-id",
+                "summary-kind"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "ic"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "disclosure-postbuild": {
+      "type": "object",
+      "properties": {
+        "source-content-hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "document-json": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "source-content-hash",
+        "document-json"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -750,6 +896,62 @@
             "reason"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "const": "preserve"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "processor-stages": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "read-locations": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/endpoint"
+              }
+            },
+            "write-locations": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/endpoint"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "reason",
+            "sources",
+            "processor-stages",
+            "write-locations"
+          ],
+          "additionalProperties": false,
+          "description": "Rule/layout/plan preservation only: no CRC calculation by the rule; named inputs or declared recalculation stages supply bytes. Not a verified CRC value."
         }
       ]
     },
@@ -782,12 +984,22 @@
         },
         "banks": {
           "type": "array",
+          "if": {
+            "minItems": 1
+          },
+          "then": {
+            "minItems": 2,
+            "maxItems": 2
+          },
           "items": {
             "type": "object",
             "properties": {
               "id": {
                 "type": "string",
-                "minLength": 1
+                "enum": [
+                  "a-bank",
+                  "b-bank"
+                ]
               },
               "start": {
                 "type": "string",
@@ -796,11 +1008,17 @@
               "region-instance": {
                 "type": "string",
                 "minLength": 1
+              },
+              "tp-code-region": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The declared TP code region in this bank's physical address space; its half-open range owns TP A or TP B placement."
               }
             },
             "required": [
               "id",
-              "start"
+              "start",
+              "tp-code-region"
             ],
             "additionalProperties": false
           }
@@ -835,6 +1053,16 @@
             "type": "string",
             "minLength": 1
           },
+          "uniqueItems": true
+        },
+        "mutable-space-order": {
+          "type": "array",
+          "description": "Complete publication order of the active plan's mutable address spaces; immutable inputs retain binding order.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
           "uniqueItems": true
         },
         "integrity": {
@@ -901,6 +1129,16 @@
             "minLength": 1
           },
           "uniqueItems": true
+        },
+        "additional-deliveries": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "ab-a-flashcode"
+            ]
+          },
+          "uniqueItems": true,
+          "description": "Expected AB delivery kinds. An empty array declares no additional delivery; omission retains the required A-bank geometry check."
         },
         "source-envelope": {
           "type": "object",
@@ -1102,15 +1340,60 @@
         "definition-id": {
           "type": "string",
           "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "space": {
+          "type": "string",
+          "minLength": 1
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
-        "id",
-        "definition",
-        "at",
-        "required"
+        "id"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "definition",
+            "at",
+            "required"
+          ],
+          "not": {
+            "required": [
+              "version"
+            ]
+          }
+        },
+        {
+          "required": [
+            "version",
+            "space"
+          ],
+          "allOf": [
+            {
+              "not": {
+                "required": [
+                  "definition"
+                ]
+              }
+            },
+            {
+              "not": {
+                "required": [
+                  "at"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     },
     "locator": {
       "oneOf": [
@@ -1257,7 +1540,14 @@
                     "$ref": "#/$defs/endpoint"
                   },
                   "result": {
-                    "$ref": "#/$defs/endpoint"
+                    "oneOf": [
+                      {
+                        "$ref": "#/$defs/endpoint"
+                      },
+                      {
+                        "$ref": "#/$defs/versionReference"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -1423,15 +1713,51 @@
             "whole-region"
           ],
           "description": "Canonical physical write constraint, independent of authoring access."
+        },
+        "range-from": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
         "id",
-        "space",
-        "start",
-        "end"
+        "space"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "start",
+            "end"
+          ],
+          "not": {
+            "required": [
+              "range-from"
+            ]
+          }
+        },
+        {
+          "required": [
+            "range-from"
+          ],
+          "allOf": [
+            {
+              "not": {
+                "required": [
+                  "start"
+                ]
+              }
+            },
+            {
+              "not": {
+                "required": [
+                  "end"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     },
     "regionEndpoint": {
       "type": "object",
@@ -1504,6 +1830,28 @@
               "naming-ref": {
                 "type": "string",
                 "minLength": 1
+              },
+              "integrity": {
+                "type": "array",
+                "items": {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/integrityFact"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "preserve"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    }
+                  ]
+                },
+                "minItems": 1
               }
             },
             "required": [
@@ -1633,6 +1981,98 @@
           "minItems": 1
         }
       ]
+    },
+    "versionPosition": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^0x[0-9A-Fa-f]+$"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "region": {
+              "type": "string",
+              "minLength": 1
+            },
+            "offset": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            }
+          },
+          "required": [
+            "region",
+            "offset"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "versionBanks": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "$ref": "#/$defs/versionPosition"
+        },
+        "b": {
+          "$ref": "#/$defs/versionPosition"
+        },
+        "single": {
+          "$ref": "#/$defs/versionPosition"
+        }
+      },
+      "minProperties": 1,
+      "additionalProperties": false
+    },
+    "versionSource": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/versionBanks"
+            },
+            {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "$ref": "#/$defs/versionBanks"
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "format",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "versionReference": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "space": {
+          "type": "string",
+          "minLength": 1
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "version",
+        "space"
+      ],
+      "additionalProperties": false
     }
   }
 }
