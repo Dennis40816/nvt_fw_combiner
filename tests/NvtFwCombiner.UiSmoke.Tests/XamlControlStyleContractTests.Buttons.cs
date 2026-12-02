@@ -195,7 +195,7 @@ public sealed partial class XamlControlStyleContractTests
                     element.Name.LocalName == "RadioButton" &&
                     ((string?)element.Attribute("Classes"))?.Split(' ').Contains("settingsNavItem") == true),
         ];
-        Assert.Equal(5, settingsNavigationItems.Length);
+        Assert.Equal(6, settingsNavigationItems.Length);
         Assert.All(settingsNavigationItems, static item =>
         {
             Assert.Null(item.Attribute("Theme"));
@@ -250,8 +250,8 @@ public sealed partial class XamlControlStyleContractTests
 
         Assert.NotNull(navigationItem.Theme);
         Assert.Null(navigationItem.FocusAdorner);
-        Assert.Equal(64, navigationItem.MinHeight);
-        Assert.Equal(new Thickness(16, 12), navigationItem.Padding);
+        Assert.Equal(40, navigationItem.MinHeight);
+        Assert.Equal(new Thickness(16, 6), navigationItem.Padding);
         Assert.Equal(HorizontalAlignment.Stretch, navigationItem.HorizontalAlignment);
         Assert.Equal(HorizontalAlignment.Stretch, navigationItem.HorizontalContentAlignment);
         ISelectionItemProvider selectionItem = Assert.IsType<ISelectionItemProvider>(

@@ -4,27 +4,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Configuration;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Application.VersionManagement;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
-
-internal enum SettingsSection
-{
-    Overview,
-    Preferences,
-    EventBufferFormat,
-    Toolchain,
-    Version,
-    SupportMatrix,
-}
-
-internal sealed partial class SettingChoiceViewModel(string value, string label) : ObservableObject
-{
-    public string Value { get; } = value;
-
-    [ObservableProperty]
-    public partial string Label { get; internal set; } = label;
-}
 
 internal sealed partial class SettingsViewModel : ObservableObject
 {
@@ -100,7 +83,8 @@ internal sealed partial class SettingsViewModel : ObservableObject
         Func<ShellTextResources> textProvider,
         IVersionManagementExperience? versionManagement = null,
         Func<CancellationToken, Task<IEventBufferFormatConfigurationSession>>? eventBufferFormatConfigurationSessionFactory = null,
-        Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? toolchainRuntimeConfigurationSessionFactory = null)
+        Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? toolchainRuntimeConfigurationSessionFactory = null,
+        IUserScriptCatalog? userScripts = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(appVersion);
         _appVersion = appVersion;
@@ -109,6 +93,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
         _eventBufferFormatConfigurationSessionFactory = eventBufferFormatConfigurationSessionFactory;
         _toolchainSessionFactory = toolchainRuntimeConfigurationSessionFactory;
         SupportMatrix = new SupportMatrixPresentationViewModel(supportMatrixQuery);
+        Scripts = userScripts is null ? null : new ScriptSettingsViewModel(userScripts, textProvider);
     }
 
     public ObservableCollection<SettingSummaryViewModel> OverviewRows { get; } = [];
@@ -130,14 +115,18 @@ internal sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>Focused immutable Support Matrix disclosure.</summary>
     public SupportMatrixPresentationViewModel SupportMatrix { get; }
+    public ScriptSettingsViewModel? Scripts { get; }
+    public bool HasScripts => Scripts is not null;
+    public bool IsScriptsSelected => SelectedSection == SettingsSection.Scripts;
+    public bool IsInterpretersSelected => SelectedSection == SettingsSection.Interpreters;
+    public bool IsScriptSectionSelected => HasScripts && (IsScriptsSelected || IsInterpretersSelected);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOverviewSelected))]
     [NotifyPropertyChangedFor(nameof(IsPreferencesSelected))]
     [NotifyPropertyChangedFor(nameof(IsVersionSelected))]
-    [NotifyPropertyChangedFor(nameof(IsEventBufferFormatSelected))]
-    [NotifyPropertyChangedFor(nameof(IsToolchainSelected))]
-    [NotifyPropertyChangedFor(nameof(IsConfigSelected))]
+    [NotifyPropertyChangedFor(nameof(IsEventBufferFormatSelected), nameof(IsToolchainSelected), nameof(IsConfigSelected))]
+    [NotifyPropertyChangedFor(nameof(IsScriptsSelected), nameof(IsInterpretersSelected), nameof(IsScriptSectionSelected))]
     [NotifyPropertyChangedFor(nameof(IsSupportMatrixOpen))]
     public partial SettingsSection SelectedSection { get; private set; }
 
@@ -160,6 +149,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
         RefreshVersionLabels();
         RefreshEventBufferFormatLabels();
         RefreshToolchainLabels();
+        Scripts?.RefreshText();
         SupportMatrix.Refresh(text);
         bool chinese = text.Language == ShellLanguage.ChineseTraditional;
         CapabilityCatalogSummary? summary = SupportMatrix.AuthoringSummary;
@@ -261,6 +251,10 @@ internal sealed partial class SettingsViewModel : ObservableObject
             BeginToolchainLoad();
         }
 
+        if ((section is SettingsSection.Scripts or SettingsSection.Interpreters) && Scripts is { } scripts)
+        {
+            _ = scripts.LoadCommand.ExecuteAsync(null);
+        }
         SelectedSection = section;
     }
 }

@@ -20,6 +20,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeIcFileStateSession.cs" Link="UiPorts\FakeIcFileStateSession.cs" />
+    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeUserScriptCatalog.cs" Link="UiPorts\FakeUserScriptCatalog.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\UiPortSamples.cs" Link="UiPorts\UiPortSamples.cs" />
   </ItemGroup>
   <Target Name="CopyCatalogProbeHost" AfterTargets="Build">

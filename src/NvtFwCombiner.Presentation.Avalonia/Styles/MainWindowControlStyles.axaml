@@ -382,6 +382,11 @@
     <Setter Property="BorderBrush" Value="{DynamicResource NfcDividerBrush}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
   </Style>
+  <Style Selector="TextBlock.settingsGroupLabel">
+    <Setter Property="Margin" Value="16,0,0,0" />
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextSecondaryBrush}" />
+  </Style>
   <Style Selector="Border.settingsNavigationSurface">
     <Setter Property="Padding" Value="14,28" />
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />

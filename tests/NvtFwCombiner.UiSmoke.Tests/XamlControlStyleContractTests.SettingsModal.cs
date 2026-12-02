@@ -185,7 +185,8 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Equal(new Thickness(2), sourceEditor.BorderThickness);
             Assert.Equal(new CornerRadius(6), sourceEditor.CornerRadius);
             Assert.Equal(new Thickness(2), Assert.IsType<Border>(versionTable).BorderThickness);
-            Assert.Equal(64, selectedNavigation.Bounds.Height);
+            // The approved settings layout (version 1) replaces the 64-high rows of that reference.
+            Assert.Equal(40, selectedNavigation.Bounds.Height);
             Assert.Equal(14, selectedNavigation.FontSize);
             Assert.Equal(150, installUpdate.Bounds.Width);
             Assert.Equal(40, installUpdate.Bounds.Height);
@@ -232,37 +233,68 @@ public sealed partial class XamlControlStyleContractTests
             element => element.Name.LocalName == "StackPanel");
         System.Xml.Linq.XElement[] entries = [.. items.Elements().Where(element => element.Name.LocalName == "RadioButton")];
 
-        Assert.Equal(5, entries.Length);
-        Assert.Equal(6, items.Elements().Count());
-        System.Xml.Linq.XElement subsection = Assert.Single(items.Elements(), element => element.Name.LocalName == "StackPanel");
-        Assert.Equal("{Binding Settings.IsConfigSelected}", (string?)subsection.Attribute("IsVisible"));
-        System.Xml.Linq.XElement[] configEntries = [.. subsection.Elements().Where(element => element.Name.LocalName == "Button")];
+        // The base has no group labels or Scripts child panel; the full sequence locks both group boundaries.
+        Assert.Equal(6, entries.Length);
+        Assert.Equal(["TextBlock", "RadioButton", "RadioButton", "TextBlock", "RadioButton", "StackPanel",
+            "RadioButton", "StackPanel", "TextBlock", "RadioButton", "RadioButton"],
+            items.Elements().Select(element => element.Name.LocalName));
+        Assert.Equal(["{x:Static vm:SettingsSection.Overview}", "{x:Static vm:SettingsSection.Preferences}",
+            "{x:Static vm:SettingsSection.EventBufferFormat}", "{x:Static vm:SettingsSection.Scripts}",
+            "{x:Static vm:SettingsSection.Version}", "{x:Static vm:SettingsSection.SupportMatrix}"],
+            entries.Select(element => (string?)element.Attribute("CommandParameter")));
+        Assert.Equal("{Binding Settings.HasScripts}", (string?)entries[3].Attribute("IsVisible"));
+        Assert.Equal("{Binding Settings.IsScriptSectionSelected, Mode=OneWay}", (string?)entries[3].Attribute("IsChecked"));
+        Assert.Equal("{Binding Settings.Scripts.Text.Navigation}", (string?)entries[3].Attribute("AutomationProperties.Name"));
+        System.Xml.Linq.XElement[] groups = [.. items.Elements().Where(element => element.Name.LocalName == "TextBlock")];
+        Assert.Equal(["{Binding Text.SettingsAppGroupLabel}", "{Binding Text.SettingsBuildGroupLabel}", "{Binding Text.SettingsAboutGroupLabel}"],
+            groups.Select(element => (string?)element.Attribute("Text")));
+        Assert.All(groups, group =>
+        {
+            Assert.Equal("settingsGroupLabel", (string?)group.Attribute("Classes"));
+            Assert.Equal("False", (string?)group.Attribute("Focusable"));
+            Assert.Equal("False", (string?)group.Attribute("KeyboardNavigation.IsTabStop"));
+        });
+        System.Xml.Linq.XElement[] subsections = [.. items.Elements().Where(element => element.Name.LocalName == "StackPanel")];
+        Assert.Equal(["{Binding Settings.IsConfigSelected}", "{Binding Settings.IsScriptSectionSelected}"],
+            subsections.Select(element => (string?)element.Attribute("IsVisible")));
+        System.Xml.Linq.XElement[] configEntries = [.. subsections[0].Elements().Where(element => element.Name.LocalName == "Button")];
         Assert.Equal(2, configEntries.Length);
         Assert.Equal(["{Binding Text.EventBufferFormatTitle}", "{Binding Text.ToolchainTitle}"],
             configEntries.Select(element => (string?)element.Attribute("Content")));
         Assert.Equal(["{x:Static vm:SettingsSection.EventBufferFormat}", "{x:Static vm:SettingsSection.Toolchain}"],
             configEntries.Select(element => (string?)element.Attribute("CommandParameter")));
-        Assert.All(configEntries, entry =>
+        System.Xml.Linq.XElement[] scriptEntries = [.. subsections[1].Elements()];
+        Assert.Equal(["{Binding Settings.Scripts.Text.Globals}", "{Binding Settings.Scripts.Text.Interpreters}"],
+            scriptEntries.Select(element => (string?)element.Attribute("Content")));
+        Assert.Equal(["{x:Static vm:SettingsSection.Scripts}", "{x:Static vm:SettingsSection.Interpreters}"],
+            scriptEntries.Select(element => (string?)element.Attribute("CommandParameter")));
+        Assert.All(configEntries.Concat(scriptEntries), entry =>
         {
             Assert.Equal("{Binding Settings.SelectSectionCommand}", (string?)entry.Attribute("Command"));
-            Assert.Equal("semanticAction command", (string?)entry.Attribute("Classes"));
-            Assert.Equal("46,10,12,10", (string?)entry.Attribute("Padding"));
-            Assert.Equal("Left", (string?)entry.Attribute("HorizontalContentAlignment"));
+            Assert.Equal("semanticAction command settingsChildItem", (string?)entry.Attribute("Classes"));
+            Assert.NotNull(entry.Attribute("Classes.selected"));
+            Assert.Equal((string?)entry.Attribute("Content"), (string?)entry.Attribute("AutomationProperties.Name"));
         });
-        Assert.Equal("{x:Static vm:SettingsSection.EventBufferFormat}", (string?)entries[2].Attribute("CommandParameter"));
-        Assert.All(entries, entry =>
+        // Both parents must use one owner. Copying the old inline Config grid into Scripts fails this identity check.
+        System.Xml.Linq.XElement shared = Assert.Single(document.Descendants(),
+            element => element.Attributes().Any(attribute => attribute.Name.LocalName == "Key" && attribute.Value == "SettingsParentItemTemplate"));
+        Assert.All([entries[2], entries[3]], parent =>
+        {
+            Assert.Equal("{StaticResource SettingsParentItemTemplate}", (string?)parent.Attribute("ContentTemplate"));
+            Assert.Contains("settingsParentItem", (string?)parent.Attribute("Classes"));
+            Assert.Empty(parent.Elements());
+        });
+        foreach (System.Xml.Linq.XElement entry in entries)
         {
             System.Xml.Linq.XElement contentGrid = Assert.Single(
-                entry.Elements(),
+                (entry.Attribute("ContentTemplate") is null ? entry : shared).Elements(),
                 element => element.Name.LocalName == "Grid");
             Assert.Equal("32,*,32", (string?)contentGrid.Attribute("ColumnDefinitions"));
-            System.Xml.Linq.XElement label = Assert.Single(
-                contentGrid.Elements(),
-                element => element.Name.LocalName == "TextBlock");
+            System.Xml.Linq.XElement label = Assert.Single(contentGrid.Elements(), element => element.Name.LocalName == "TextBlock");
             Assert.Equal("1", (string?)label.Attribute("Grid.Column"));
             Assert.Equal("Left", (string?)label.Attribute("HorizontalAlignment"));
             Assert.Equal("Left", (string?)label.Attribute("TextAlignment"));
-        });
+        }
         System.Xml.Linq.XElement generalIcon = Assert.Single(
             entries[0].Descendants(),
             element => element.Name.LocalName == "Path");
@@ -290,7 +322,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("BorderThickness\" Value=\"2", ExtractStyle(versionStyles, "Border.versionSourceEditor"), StringComparison.Ordinal);
         Assert.Contains("NfcCompactCornerRadius", ExtractStyle(versionStyles, "Border.versionSourceEditor"), StringComparison.Ordinal);
         Assert.Contains("MinHeight\" Value=\"64", ExtractStyle(versionStyles, "Border.versionUpdateBanner"), StringComparison.Ordinal);
-        Assert.Contains("Height\" Value=\"64", ExtractStyle(buttonStyles, "Button.settingsNavItem"), StringComparison.Ordinal);
+        Assert.Contains("Height\" Value=\"40", ExtractStyle(buttonStyles, "Button.settingsNavItem"), StringComparison.Ordinal);
         Assert.Contains("NfcFontSize14", ExtractStyle(buttonStyles, "Button.settingsNavItem"), StringComparison.Ordinal);
         Assert.Contains("NfcCompactCornerRadius", ExtractStyle(buttonStyles, "Button.settingsNavItem /template/ ContentPresenter#PART_ContentPresenter"), StringComparison.Ordinal);
         Assert.Contains("MinWidth\" Value=\"150", ExtractStyle(buttonStyles, "Button.versionInstallAction"), StringComparison.Ordinal);
