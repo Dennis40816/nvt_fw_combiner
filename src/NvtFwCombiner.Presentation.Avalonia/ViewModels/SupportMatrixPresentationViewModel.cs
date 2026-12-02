@@ -21,6 +21,21 @@ internal sealed class SupportMatrixPresentationViewModel(
     private readonly ICanonicalSupportMatrixQuery _query =
         query ?? throw new ArgumentNullException(nameof(query));
     private DisclosureStatusViewModel? _developerStatusNotice;
+    private IcFileStatePresentationViewModel? _icFiles;
+
+    internal void RefreshIcFiles(IcFileStatePresentationViewModel icFiles)
+    {
+        if (!ReferenceEquals(_icFiles, icFiles))
+        {
+            _icFiles = icFiles;
+            RebuildGrid(Text);
+            return;
+        }
+        foreach (SupportMatrixCellViewModel cell in IcRows.SelectMany(static row => row.Cells))
+        {
+            cell.RefreshIcFileState(icFiles.For(cell.IcId).IsUserModified, Text);
+        }
+    }
 
     public ShellTextResources Text { get; private set; } = ShellTextResources.For(ShellLanguage.English);
 
@@ -191,10 +206,12 @@ internal sealed class SupportMatrixPresentationViewModel(
                             StringComparer.Ordinal.Equals(
                                 row.WorkflowId,
                                 workflow.WorkflowId)),
-                        text)
+                        text,
+                        _icFiles?.For(icId).IsUserModified == true)
                     {
                         ShowDeveloperDetails = ShowDeveloperDetails,
-                    }))),
+                    }),
+                    _icFiles?.For(icId))),
         ];
         ReplaceItems(IcRows, icRows);
     }
