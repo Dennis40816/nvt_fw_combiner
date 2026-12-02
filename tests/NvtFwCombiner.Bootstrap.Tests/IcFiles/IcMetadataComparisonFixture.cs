@@ -14,7 +14,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 // Reuse IcRuleRouteComparisonFixture's source loader; extend only the xUnit
 // lifetime of its immutable snapshots, without a second loader or normalizer.
 /// <summary>Shares one immutable source snapshot across the layout comparison cases.</summary>
-public sealed class IcMetadataComparisonFixture
+public sealed partial class IcMetadataComparisonFixture
 {
     /// <summary>Loads each catalog and product family once without executing firmware.</summary>
     public IcMetadataComparisonFixture()
