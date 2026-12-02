@@ -5,7 +5,7 @@ using NvtFwCombiner.Application.UserScripts;
 namespace NvtFwCombiner.Infrastructure.UserScripts;
 
 /// <summary>One argument-list interpreter resolution, with discovery injected for hermetic host tests.</summary>
-internal sealed class UserScriptInterpreterResolver(
+internal sealed partial class UserScriptInterpreterResolver(
     bool windows,
     Func<string, string?> findExecutable)
 {
