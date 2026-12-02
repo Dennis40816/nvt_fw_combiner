@@ -45,7 +45,8 @@ internal static partial class IcCompilationContractTestFixture
     }
 
     internal static CompiledComposition Recontextualize(CompiledComposition source, V2CompilationContext context,
-        CompositionPlan? plan = null, CompiledProfilePromotion? promotion = null)
+        CompositionPlan? plan = null, CompiledProfilePromotion? promotion = null,
+        CompiledRegionAccessContract? regionAccessContract = null)
     {
         V2CompiledCompositionDetails details = source.V2Details;
         V2CompilationProvenance provenance = new(context.IcIdentity!, context,
@@ -53,7 +54,7 @@ internal static partial class IcCompilationContractTestFixture
             details.Provenance.ValidationRequirements, []);
         return CompiledComposition.CreateV2(plan ?? source.Plan, new V2CompiledCompositionDetails(
             details.ProfileId, details.ProfileVersion, context.ModeId, details.CompositionKind,
-            provenance, details.InputContract, details.RegionAccessContract, details.OutputNamingRequirement,
+            provenance, details.InputContract, regionAccessContract ?? details.RegionAccessContract, details.OutputNamingRequirement,
             details.IcNumberInputMode, details.AdditionalDeliveries, details.Ab));
     }
 
