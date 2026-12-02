@@ -351,12 +351,14 @@ public sealed class OutputConfirmationTests
             TextBlock mode = modal.FindControl<TextBlock>("OutputModeValue")!;
             TextBlock flashMap = Assert.IsType<TextBlock>(modal.FindControl<TextBlock>("OutputFlashMapValue"));
             Assert.Equal("Common", flashMap.Text);
-            Assert.Equal(target.Bounds.X, flashMap.Bounds.X);
+            // The target shares its cell with the modified badge, so measure it in the summary grid.
+            double targetX = target.TranslatePoint(default, modal.FindControl<Grid>("OutputConfirmationSummary")!)!.Value.X;
+            Assert.Equal(targetX, flashMap.Bounds.X);
             Assert.True(flashMap.Bounds.Y >= mode.Bounds.Bottom);
             TextBlock size = modal.FindControl<TextBlock>("FlashOutputSizeValue")!;
             Assert.True(size.Bounds.Y >= flashMap.Bounds.Bottom);
-            Assert.Equal(target.Bounds.X, mode.Bounds.X);
-            Assert.Equal(target.Bounds.X, size.Bounds.X);
+            Assert.Equal(targetX, mode.Bounds.X);
+            Assert.Equal(targetX, size.Bounds.X);
             Assert.Equal(vm.FlashOutputSize, size.Text);
             Border surface = modal.FindControl<Border>("BuildSettingsSurface")!;
             Assert.InRange(surface.Bounds.Width, 759, 761);

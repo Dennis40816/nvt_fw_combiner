@@ -42,67 +42,77 @@
     <Grid ColumnDefinitions="*,Auto">
       <Grid
           Grid.Column="0"
-          ColumnDefinitions="154,132,*"
+          ColumnDefinitions="Auto,132,*"
           RowDefinitions="Auto,Auto"
           ColumnSpacing="{DynamicResource NfcSpace12}"
           RowSpacing="3"
           VerticalAlignment="Center">
 
         <TextBlock Grid.Row="0" Grid.Column="0" Classes="tableHeader" Text="{Binding Text.IcLabel}" />
-        <ComboBox
-            Grid.Row="1"
-            Grid.Column="0"
-            Classes="technicalSelect"
-            Width="154"
-            AutomationProperties.HelpText="{Binding WorkflowSession.SelectedIcDetailAutomationText}"
-            behaviors:FocusToolTipBehavior.IsEnabled="True"
-            IsVisible="{Binding WorkflowSession.IsDeviceContextSelectionVisible}"
-            ItemsSource="{Binding WorkflowSession.IcChoices}"
-            SelectedItem="{Binding WorkflowSession.SelectedIc, Mode=TwoWay}"
-            ToolTip.Placement="BottomEdgeAlignedLeft"
-            ToolTip.ShowDelay="250">
-          <ToolTip.Tip>
-            <ToolTip IsHitTestVisible="False">
-              <Border Classes="icDetailCard" MaxWidth="360">
-                <StackPanel Spacing="{DynamicResource NfcSpace8}">
-                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource NfcSpace8}">
-                    <Border Classes="icDetailHeroIcon">
+        <Grid Grid.Row="1" Grid.Column="0" ColumnDefinitions="154,Auto"
+              IsVisible="{Binding WorkflowSession.IsDeviceContextSelectionVisible}">
+          <ComboBox
+              Classes="technicalSelect icFilePicker"
+              x:Name="WorkflowIcPicker"
+              Width="154"
+              AutomationProperties.Name="{Binding IcFiles.SelectedAccessibleName}"
+              AutomationProperties.HelpText="{Binding WorkflowSession.SelectedIcDetailAutomationText}"
+              behaviors:FocusToolTipBehavior.IsEnabled="True"
+              ItemsSource="{Binding IcFiles.Choices}"
+              SelectedItem="{Binding IcFiles.SelectedChoice, Mode=TwoWay}"
+              ToolTip.Placement="BottomEdgeAlignedLeft"
+              ToolTip.ShowDelay="250">
+            <ToolTip.Tip>
+              <ToolTip IsHitTestVisible="False">
+                <Border Classes="icDetailCard" MaxWidth="360">
+                  <StackPanel Spacing="{DynamicResource NfcSpace8}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource NfcSpace8}">
+                      <Border Classes="icDetailHeroIcon">
+                        <Path
+                            Classes="icDetailHeroGlyph"
+                            Data="M4 4H12V12H4Z M6 1V4 M10 1V4 M6 12V15 M10 12V15 M1 6H4 M1 10H4 M12 6H15 M12 10H15" />
+                      </Border>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource NfcSpace2}">
+                        <TextBlock Classes="captionText" Text="{Binding Text.IcDetailTitle}" />
+                        <TextBlock Classes="technicalValue" Text="{Binding WorkflowSession.SelectedIc}" />
+                      </StackPanel>
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource NfcBorderMutedBrush}" />
+                    <Grid ColumnDefinitions="18,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace8}" RowSpacing="{DynamicResource NfcSpace8}">
                       <Path
-                          Classes="icDetailHeroGlyph"
-                          Data="M4 4H12V12H4Z M6 1V4 M10 1V4 M6 12V15 M10 12V15 M1 6H4 M1 10H4 M12 6H15 M12 10H15" />
-                    </Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource NfcSpace2}">
-                      <TextBlock Classes="captionText" Text="{Binding Text.IcDetailTitle}" />
-                      <TextBlock Classes="technicalValue" Text="{Binding WorkflowSession.SelectedIc}" />
-                    </StackPanel>
-                  </Grid>
-                  <Border Height="1" Background="{DynamicResource NfcBorderMutedBrush}" />
-                  <Grid ColumnDefinitions="18,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace8}" RowSpacing="{DynamicResource NfcSpace8}">
-                    <Path
-                        Classes="icDetailRowIcon"
-                        Data="M3 3V13 M3 5H8 M8 5V3 M8 5H13 M13 5V8 M3 11H8 M8 11V9 M8 11H13 M13 11V14" />
-                    <TextBlock Grid.Column="1" Classes="bodyText" Text="{Binding WorkflowSession.SelectedIcDetailFamily}" TextWrapping="Wrap" />
-                    <Path
-                        Grid.Row="1"
-                        Classes="icDetailRowIcon"
-                        Data="M3 3V13L13 8Z" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="bodyText" Text="{Binding WorkflowSession.SelectedIcDetailRuntime}" TextWrapping="Wrap" />
-                    <Path
-                        Grid.Row="2"
-                        Classes="icDetailRowIcon"
-                        Data="M8 2L13 4V8C13 11 11 13 8 14C5 13 3 11 3 8V4Z M5.5 8L7 9.5L10.5 6" />
-                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="bodyText" Text="{Binding WorkflowSession.SelectedIcDetailEvidence}" TextWrapping="Wrap" />
-                  </Grid>
+                          Classes="icDetailRowIcon"
+                          Data="M3 3V13 M3 5H8 M8 5V3 M8 5H13 M13 5V8 M3 11H8 M8 11V9 M8 11H13 M13 11V14" />
+                      <TextBlock Grid.Column="1" Classes="bodyText" Text="{Binding WorkflowSession.SelectedIcDetailFamily}" TextWrapping="Wrap" />
+                      <Path
+                          Grid.Row="1"
+                          Classes="icDetailRowIcon"
+                          Data="M3 3V13L13 8Z" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="bodyText" Text="{Binding WorkflowSession.SelectedIcDetailRuntime}" TextWrapping="Wrap" />
+                      <Path
+                          Grid.Row="2"
+                          Classes="icDetailRowIcon"
+                          Data="M8 2L13 4V8C13 11 11 13 8 14C5 13 3 11 3 8V4Z M5.5 8L7 9.5L10.5 6" />
+                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="bodyText" Text="{Binding WorkflowSession.SelectedIcDetailEvidence}" TextWrapping="Wrap" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
+              </ToolTip>
+            </ToolTip.Tip>
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:IcFileChoiceViewModel">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}"
+                            AutomationProperties.Name="{Binding AccessibleName}">
+                  <TextBlock FontFamily="{DynamicResource NfcTechnicalFontFamily}" FontSize="{DynamicResource NfcFontSize13}" Text="{Binding IcId}" />
+                  <Label Classes="compactBadge icFileModifiedBadge icFilePickerBadge" Content="{Binding ModifiedLabel}"
+                         AutomationProperties.Name="{Binding ModifiedLabel}" />
                 </StackPanel>
-              </Border>
-            </ToolTip>
-          </ToolTip.Tip>
-          <ComboBox.ItemTemplate>
-            <DataTemplate>
-              <TextBlock FontFamily="{DynamicResource NfcTechnicalFontFamily}" FontSize="{DynamicResource NfcFontSize13}" Text="{Binding}" />
-            </DataTemplate>
-          </ComboBox.ItemTemplate>
-        </ComboBox>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <Label Grid.Column="1" Margin="8,0,0,0" Classes="compactBadge icFileModifiedBadge"
+                 Content="{Binding IcFiles.Text.Modified}" IsVisible="{Binding IcFiles.IsSelectedModified}"
+                 AutomationProperties.Name="{Binding IcFiles.Text.Modified}" />
+        </Grid>
         <TextBox
             Grid.Row="1"
             Grid.Column="0"

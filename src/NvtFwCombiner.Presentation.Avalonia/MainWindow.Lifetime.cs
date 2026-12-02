@@ -3,8 +3,6 @@ using Avalonia.Threading;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
 
-internal enum WindowClosePhase { Open, Draining, Sealing, HandingOff, Recovering, Closing, Closed }
-
 public sealed partial class MainWindow
 {
     private readonly WindowPublicationLease _windowPublication = new();
