@@ -644,7 +644,7 @@ def test_repository_ic_files_pass_both_engines_without_writes(
     before = snapshot(IC_FILES)
     result = run_checker(IC_FILES, *arguments)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "60 documents / 5 document types" in result.stdout
+    assert "74 documents / 6 document types" in result.stdout
     assert "170 rule/layout pairs" in result.stdout
     assert "94 canonical routeId values once; 38 exact expected IDs" in result.stdout
     assert "PASS built-in processor stages: 82 bindings; 100 rule/layout pairs" in result.stdout
@@ -700,8 +700,17 @@ def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
     clone = tmp_path / "clone"
     for name in (
         "check_ic_files.py",
+        "ic_files_integrity.py",
+        "ic_files_integrity_copies.py",
+        "ic_files_route_declarations.py",
+        "ic_files_dynamic_declarations.py",
+        "ic_files_static_trace.py",
+        "ic_files_metadata_envelopes.py",
+        "ic_files_disclosure.py",
         "ic_files_profile_checks.py",
+        "ic_files_version_info.py",
         "ic_files.py",
+        "ic_override_fmt.py",
         "ic_files_refs.json",
         "ic_files_structure_refs.json",
         "ic_files_routes.json",
@@ -718,6 +727,8 @@ def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
         "docs/contracts/canonical-capability-policy-v1.json",
         "docs/references/g0-output-baseline/recipes.json",
         "profiles/built-in/ctrlram-postbuild-v2/catalog.json",
+        # The checker reads the V2 bank identity literals from this owner.
+        "src/NvtFwCombiner.Domain/Composition/RuntimeReferenceBankReplaceV2CompilationContext.cs",
         *refs["generalMergeProfiles"].values(),
         *(path.relative_to(REPOSITORY).as_posix()
           for path in (REPOSITORY / "profiles/built-in").rglob("*.json")),

@@ -17,7 +17,7 @@ public sealed partial class IcRuleRouteComparisonTests
         List<ContractRouteObservation> observations = ObserveContractSelections();
 
         Assert.Equal(94, observations.Select(static observation => observation.RouteId).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(99, observations.Count);
+        Assert.Equal(107, observations.Count);
         Assert.Contains(observations, static observation => observation.Projection is not null);
         Assert.All(observations, AssertContractObservation);
     }
@@ -69,8 +69,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 {
                     result = new IcRuleRouteComparisonResult("BLOCKED", false, error.GetType().Name + ": " + error.Message);
                 }
-                ContractRouteObservation observation = new(route.RouteId, selection.Binding, selection.Layout,
-                    selection.Plan, result.Detail, result.Projection);
+                ContractRouteObservation observation = new(route, selection, result.Detail, result.Projection);
                 observations.Add(observation);
                 string disposition = result.Projection is null ? "BLOCKED" :
                     result.Projection.Blockers.IsEmpty && result.Projection.Differences.IsEmpty ? "EQUAL" : "PINNED-OR-DIFFERENT";
@@ -120,8 +119,9 @@ public sealed partial class IcRuleRouteComparisonTests
     }
 
     private sealed record ContractRouteObservation(
-        string RouteId, string Binding, string Layout, string Plan, string Detail, IcContractProjectionComparisonResult? Projection)
+        IcRuleInventoryRoute Route, IcRuleInventorySelection Selection, string Detail, IcContractProjectionComparisonResult? Projection)
     {
-        internal string Key => string.Join("|", RouteId, Binding, Layout, Plan);
+        internal string RouteId => Route.RouteId;
+        internal string Key => IcRuleRouteComparisonFixture.SelectionKey(Route, Selection);
     }
 }
