@@ -1,0 +1,393 @@
+schema-version: 1
+routes:
+  -
+    route-id: "route-7-nt51923-15-ctrlram-replace-4-1-ic-39-nt51923-ctrlram-fw141-single-full-flash"
+    ic: "NT51923"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "1-ic"
+    map-variant: "nt51923-ctrlram-fw141-single-full-flash"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51923-ctrlram-replace-fw141-single"
+        profile-version: "0.4.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51923-fw141-single-auto-prj-662-owner-golden-20260717"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "single-selector"
+    selections:
+      -
+        file: "ic/nt51923.yaml"
+        binding: "nt51923-ctrlram-replace-fw141-single@nt51923-ctrlram-fw141-single-full-flash"
+        layout: "nt51923-ctrlram-fw141-single-full-flash-ctrlram-replace"
+        rule: "ctrlram-replace.nt51923"
+        plan: "ctrlram-replace-for-nt51923-ctrlram-fw141-single-tp-work-240k"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 1
+          reference-base.length: 262144
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "507aeeb7500e2a61eed10f1669ee9e35c1ae39154bc201270045d7340fd40e36"
+    dynamic-publication:
+      report-metadata-routes:
+        -
+          route-id: "route-7-nt51923-14-standard-merge-13-selector-free-27-nt51923-standard-merge-256k"
+          map-id: "nt51923-standard-merge-256k"
+      memory-layout-routes: []
+  -
+    route-id: "route-7-nt51923-15-ctrlram-replace-4-1-ic-41-nt51923-ctrlram-fw141-single-tp-work-240k"
+    ic: "NT51923"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "1-ic"
+    map-variant: "nt51923-ctrlram-fw141-single-tp-work-240k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51923-ctrlram-replace-fw141-single"
+        profile-version: "0.4.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51923-fw141-single-auto-prj-662-owner-golden-20260717"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "single-selector"
+    selections:
+      -
+        file: "ic/nt51923.yaml"
+        binding: "nt51923-ctrlram-replace-fw141-single@nt51923-ctrlram-fw141-single-tp-work-240k"
+        layout: "nt51923-ctrlram-fw141-single-tp-work-240k"
+        rule: "ctrlram-replace.nt51923"
+        plan: "ctrlram-replace-for-nt51923-ctrlram-fw141-single-tp-work-240k"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 1
+          reference-base.length: 245760
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "947b58d3aa122ab2e4af29a456bc79753af4f2d04daf195373b583b1a901a77d"
+    dynamic-publication:
+      report-metadata-routes:
+        -
+          route-id: "route-7-nt51923-14-standard-merge-13-selector-free-27-nt51923-standard-merge-256k"
+          map-id: "nt51923-standard-merge-256k"
+      memory-layout-routes: []
+  -
+    route-id: "route-7-nt51923-15-ctrlram-replace-9-2-plus-ic-41-nt51923-ctrlram-fw141-cascade3-full-flash"
+    ic: "NT51923"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "2-plus-ic"
+    map-variant: "nt51923-ctrlram-fw141-cascade3-full-flash"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51923-ctrlram-replace-fw141-cascade3"
+        profile-version: "0.4.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51923-fw141-cascade3-auto-prj-734-owner-golden-20260717"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "cascade-selector"
+    selections:
+      -
+        file: "ic/nt51923.yaml"
+        binding: "nt51923-ctrlram-replace-fw141-cascade3@nt51923-ctrlram-fw141-cascade3-full-flash"
+        layout: "nt51923-ctrlram-fw141-cascade3-full-flash-ctrlram-replace"
+        rule: "ctrlram-replace.nt51923"
+        plan: "ctrlram-replace-for-nt51923-ctrlram-fw141-cascade3-tp-work-240k"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 2
+          reference-base.length: 262144
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "28fcdef597523d18cf8b6dffdb53585b18718360a53cf12e582d9fa91b92d2e5"
+    dynamic-publication:
+      report-metadata-routes:
+        -
+          route-id: "route-7-nt51923-14-standard-merge-13-selector-free-27-nt51923-standard-merge-256k"
+          map-id: "nt51923-standard-merge-256k"
+      memory-layout-routes: []
+  -
+    route-id: "route-7-nt51923-15-ctrlram-replace-9-2-plus-ic-43-nt51923-ctrlram-fw141-cascade3-tp-work-240k"
+    ic: "NT51923"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "2-plus-ic"
+    map-variant: "nt51923-ctrlram-fw141-cascade3-tp-work-240k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51923-ctrlram-replace-fw141-cascade3"
+        profile-version: "0.4.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51923-fw141-cascade3-auto-prj-734-owner-golden-20260717"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "cascade-selector"
+    selections:
+      -
+        file: "ic/nt51923.yaml"
+        binding: "nt51923-ctrlram-replace-fw141-cascade3@nt51923-ctrlram-fw141-cascade3-tp-work-240k"
+        layout: "nt51923-ctrlram-fw141-cascade3-tp-work-240k"
+        rule: "ctrlram-replace.nt51923"
+        plan: "ctrlram-replace-for-nt51923-ctrlram-fw141-cascade3-tp-work-240k"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 2
+          reference-base.length: 245760
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "9223f2d7d69f241dc8a64249c8eb67c6996f3906b2d10504769db5058b719d8a"
+    dynamic-publication:
+      report-metadata-routes:
+        -
+          route-id: "route-7-nt51923-14-standard-merge-13-selector-free-27-nt51923-standard-merge-256k"
+          map-id: "nt51923-standard-merge-256k"
+      memory-layout-routes: []
+  -
+    route-id: "route-7-nt51923-13-general-merge-14-not-applicable-7-generic"
+    ic: "NT51923"
+    workflow: "general-merge"
+    ic-count-variant: "not-applicable"
+    map-variant: "generic"
+    request-facts: ["setting.requested-output-length"]
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51923-general-merge-logical-candidate"
+        profile-version: "0.1.0"
+        promotion:
+          stage: "executable-candidate"
+          blockers:
+            -
+              blocker-id: "legacy-parity-review"
+              kind: "golden"
+              reason: "Direct General Merge legacy parity must be retained before this candidate can replace the default runtime route."
+              evidence-refs: ["general-merge-v2-candidate-parity"]
+            -
+              blocker-id: "support-decision"
+              kind: "human-review"
+              reason: "This logical-output candidate makes no firmware support or physical-map claim."
+              evidence-refs: ["general-merge-v2-candidate-parity"]
+        evidence-refs: ["general-merge-v2-candidate-parity"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+    selections:
+      -
+        file: "ic/nt51923.yaml"
+        binding: "general-merge"
+        layout: "logical-output"
+        rule: "general-merge"
+        plan: "general-merge-for-logical-output"
+        facts:
+          ic-count: 1
+          setting.requested-output-length: "0x4"
+        v2-plan-fingerprint: "e5510ab1d21bfe907a61451e38209406ecd41b7c64b4eeaa196999d6911858ca"
+    dynamic-publication:
+      logical-family-id: "nt51923-nt51926"
+  -
+    route-id: "route-7-nt51923-14-standard-merge-13-selector-free-27-nt51923-standard-merge-256k"
+    ic: "NT51923"
+    workflow: "standard-merge"
+    ic-count-variant: "selector-free"
+    map-variant: "nt51923-standard-merge-256k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51923-standard-merge-gen-flash"
+        profile-version: "0.6.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["gen-flash-bin-v2-51923-golden"]
+        source-envelope-scope: "none"
+        metadata-plan:
+          -
+            binding-id: "firmware-config-general-parameters-inspection"
+            map-source:
+              family: "nt51923-nt51926"
+              version: "1.2.1"
+              content-hash: "50e9918cea0d414af4aeb15e06bc441f7a060342a5a9493521a2f24b0676a738"
+              map: "nt51923-standard-merge-256k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version-complement"
+              -
+                target-kind: "field"
+                target-id: "sensor-count-x"
+              -
+                target-kind: "field"
+                target-id: "sensor-count-y"
+              -
+                target-kind: "field"
+                target-id: "display-resolution-x"
+              -
+                target-kind: "field"
+                target-id: "display-resolution-y"
+              -
+                target-kind: "field"
+                target-id: "maximum-operable-fingers"
+              -
+                target-kind: "field"
+                target-id: "report-irq-type"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-subversion"
+              -
+                target-kind: "field"
+                target-id: "tp-resolution-x"
+              -
+                target-kind: "field"
+                target-id: "tp-resolution-y"
+              -
+                target-kind: "field"
+                target-id: "observed-ic-count"
+              -
+                target-kind: "field"
+                target-id: "outermost-ic-master-enable"
+              -
+                target-kind: "field"
+                target-id: "common-firmware-major-version"
+              -
+                target-kind: "field"
+                target-id: "common-firmware-minor-version"
+              -
+                target-kind: "field"
+                target-id: "common-firmware-additional-version"
+              -
+                target-kind: "field"
+                target-id: "cascade-enable"
+              -
+                target-kind: "field"
+                target-id: "pid"
+            evidence-refs: []
+            space-id: "tp-input"
+            structure-id: "firmware-config-general-parameters"
+            purposes: ["validation", "output-naming", "display", "version"]
+          -
+            binding-id: "dpcmi-inspection"
+            map-source:
+              family: "nt51923-nt51926"
+              version: "1.2.1"
+              content-hash: "50e9918cea0d414af4aeb15e06bc441f7a060342a5a9493521a2f24b0676a738"
+              map: "nt51923-standard-merge-256k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "jira-low"
+              -
+                target-kind: "field"
+                target-id: "dp-major"
+              -
+                target-kind: "field"
+                target-id: "dp-minor"
+              -
+                target-kind: "field"
+                target-id: "jira-high"
+            evidence-refs: []
+            space-id: "dp-input"
+            structure-id: "dpcmi"
+            purposes: ["validation", "output-naming", "display", "version"]
+          -
+            binding-id: "nt51923-normal-tp-flash-header-read-model"
+            map-source:
+              family: "nt51923-nt51926"
+              version: "1.2.1"
+              content-hash: "50e9918cea0d414af4aeb15e06bc441f7a060342a5a9493521a2f24b0676a738"
+              map: "nt51923-standard-merge-256k"
+            target-references:
+              -
+                target-kind: "span"
+                target-id: "complete-header"
+              -
+                target-kind: "group"
+                target-id: "header-integrity-values"
+              -
+                target-kind: "group"
+                target-id: "tp-bin-start-addresses"
+            evidence-refs: ["gen-flash-bin-v2-51923-golden", "tddi-flash-header-workbook-920-923"]
+            space-id: "tp-input"
+            structure-id: "nt51923-normal-tp-flash-header"
+            purposes: ["inspection", "formatting", "memory-projection", "report-classification"]
+          -
+            binding-id: "nt51923-normal-tp-flash-header-copy-reference"
+            map-source:
+              family: "nt51923-nt51926"
+              version: "1.2.1"
+              content-hash: "50e9918cea0d414af4aeb15e06bc441f7a060342a5a9493521a2f24b0676a738"
+              map: "nt51923-standard-merge-256k"
+            target-references:
+              -
+                target-kind: "span"
+                target-id: "complete-header"
+            evidence-refs: ["gen-flash-bin-v2-51923-golden", "tddi-flash-header-workbook-920-923"]
+            space-id: "tp-input"
+            structure-id: "nt51923-normal-tp-flash-header"
+            purposes: ["copy"]
+          -
+            binding-id: "tp-svn-display"
+            map-source:
+              family: "nt51923-nt51926"
+              version: "1.2.1"
+              content-hash: "50e9918cea0d414af4aeb15e06bc441f7a060342a5a9493521a2f24b0676a738"
+              map: "nt51923-standard-merge-256k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "svn-flags"
+              -
+                target-kind: "field"
+                target-id: "svn-revision"
+            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
+            space-id: "tp-input"
+            structure-id: "tp-svn"
+            purposes: ["display"]
+        static-trace:
+          operations:
+            -
+              operation-id: "copy-tp"
+              sequence: 100
+              reason: "Copy the reviewed NT51923 TP range."
+            -
+              operation-id: "copy-dp"
+              sequence: 200
+              reason: "Copy the reviewed NT51923 DP range."
+          validations:
+            -
+              rule-id: "dp-content-plausibility"
+              issue-code: "DP_UNIFORM_CONTENT_WARNING"
+              view-id: "dp-source"
+            -
+              rule-id: "tp-content-plausibility"
+              issue-code: "TP_UNIFORM_CONTENT_WARNING"
+              view-id: "tp-source"
+    selections:
+      -
+        file: "ic/nt51923.yaml"
+        binding: "nt51923-standard-merge-gen-flash@nt51923-standard-merge-256k"
+        layout: "nt51923-standard-merge-256k"
+        rule: "standard-merge"
+        plan: "standard-merge-for-nt51919-standard-merge-256k"
+        facts:
+          ic-count: 1
+          reference-base.length: 262144
+          tp-input: "present"
+          dp-input: "present"
+        v2-plan-fingerprint: "830cd2bad7aa8e63c140788c16e78395cf702a4a220c4e682aa846db6dcc9d13"
