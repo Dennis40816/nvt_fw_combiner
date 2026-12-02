@@ -12,7 +12,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Measures complete metadata values against the independent product normalizer.</summary>
-public sealed class IcMetadataProjectionComparisonTests(ITestOutputHelper output, IcMetadataComparisonFixture fixture)
+public sealed partial class IcMetadataProjectionComparisonTests(ITestOutputHelper output, IcMetadataComparisonFixture fixture)
     : IClassFixture<IcMetadataComparisonFixture>
 {
     /// <summary>Discovers one explicit row per layout and product-family/map pair.</summary>
@@ -36,7 +36,7 @@ public sealed class IcMetadataProjectionComparisonTests(ITestOutputHelper output
         IcLayout layout = catalog.Ics[file].Layouts[layoutId];
         FirmwareFamilyResolutionDefinition family = fixture.Families[familyPath];
 
-        string[] measured = Measure(layout, family.GetStructuresForMap(mapId));
+        string[] measured = MeasureLayout(file, layout, family, mapId, pins);
 
         output.WriteLine($"{file}/{layoutId} | {(IsMetadataEqual(measured) ? "EQUAL" : "INCOMPLETE")} | {familyPath}/{mapId}");
         output.WriteLine(string.Join(Environment.NewLine, measured));
@@ -77,10 +77,10 @@ public sealed class IcMetadataProjectionComparisonTests(ITestOutputHelper output
     [Fact]
     public void MetadataEqualRowsRetainOnlyTheUnknownIntegrityBlocker()
     {
-        int count = IcMetadataComparisonInventory.Rows().Count(row => IsMetadataEqual(Measure(
-            fixture.Catalog.Ics[row.File].Layouts[row.Layout], fixture.Families[row.Family].GetStructuresForMap(row.Map))));
+        int count = IcMetadataComparisonInventory.Rows().Count(row => IsMetadataEqual(MeasureLayout(row.File,
+            fixture.Catalog.Ics[row.File].Layouts[row.Layout], fixture.Families[row.Family], row.Map, row.Pins)));
 
-        Assert.Equal(138, count);
+        Assert.Equal(155, count);
     }
 
     private static bool IsMetadataEqual(string[] differences)
@@ -98,9 +98,10 @@ public sealed class IcMetadataProjectionComparisonTests(ITestOutputHelper output
         return FirmwareFamilyResolutionNormalizer.Normalize(document, new string('e', 64), BuiltInCanonicalMetadataDefinitionResolver.Instance);
     }
 
-    private static string[] Measure(IcLayout layout, IEnumerable<FirmwareMetadataStructure> expected)
+    private static string[] Measure(IcLayout layout, IEnumerable<FirmwareMetadataStructure> expected,
+        IcMetadataProjection? selectedProjection = null)
     {
-        IcMetadataProjection projection = IcMetadataProjector.Project(layout);
+        IcMetadataProjection projection = selectedProjection ?? IcMetadataProjector.Project(layout);
         Dictionary<string, FirmwareMetadataStructure> left = expected.ToDictionary(static structure => structure.StructureId, StringComparer.Ordinal);
         Dictionary<string, FirmwareMetadataStructure> right = projection.Structures.ToDictionary(static structure => structure.StructureId, StringComparer.Ordinal);
         List<string> differences = [];
