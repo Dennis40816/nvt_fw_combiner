@@ -114,8 +114,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     public IReadOnlyList<MessageCenterActivityItem> ActivityItems =>
     [
         .. Current.ActiveDiagnostics
-            .Where(diagnostic => diagnostic.Severity == SystemDiagnosticSeverity.Warning &&
-                SelectedActivityFilter != SystemActivityFilter.Errors)
+            .Where(_ => SelectedActivityFilter != SystemActivityFilter.Errors)
             .Select(diagnostic => new MessageCenterActivityItem(
                 Current.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
                 Text.GetSystemDiagnosticMessage(diagnostic),
@@ -125,7 +124,10 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
                 SystemActivitySeverity.Warning)),
         .. _systemInformation.Activity
             .Where(activity => IsDebugActivityExpanded ||
-                activity.Importance == SystemActivityImportance.Important)
+                (activity.Importance == SystemActivityImportance.Important &&
+                (activity.Code != SystemActivityCodes.DiagnosticActivated ||
+                    !Current.ActiveDiagnostics.Any(diagnostic =>
+                        StringComparer.Ordinal.Equals(diagnostic.Code, activity.SubjectId)))))
             .Where(activity => SelectedActivityFilter switch
             {
                 SystemActivityFilter.Important => true,

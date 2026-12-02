@@ -58,6 +58,11 @@ public sealed partial class XamlControlStyleContractTests
                 Assert.True(surfaceOrigin.Y + surface.Bounds.Height <= 640);
                 Assert.True(activity.Bounds.Width > 560);
                 Assert.True(timeline.Bounds.Height > 220);
+                // The previous startup title lacks its sentence punctuation (and English article).
+                string startupTitle = language == ShellLanguage.ChineseTraditional
+                    ? "應用程式已啟動。" : "The application started.";
+                Assert.Contains(activity.GetVisualDescendants().OfType<TextBlock>(),
+                    block => block.IsEffectivelyVisible && block.Text == startupTitle);
                 Assert.All(
                     activity.GetVisualDescendants().OfType<Button>().Where(static button => button.IsVisible),
                     button => AssertControlFits(button, activity));

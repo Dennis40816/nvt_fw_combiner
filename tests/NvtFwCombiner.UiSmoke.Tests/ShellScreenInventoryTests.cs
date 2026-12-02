@@ -157,7 +157,8 @@ public sealed class ShellScreenInventoryTests
             Assert.False(center.IsDebugActivityExpanded);
             Assert.True(center.IsImportantActivitySelected);
             int importantCount = center.ActivityItems.Count;
-            Assert.True(importantCount > 0);
+            // Startup used to populate the default list; it now belongs to Debug activity.
+            Assert.Empty(center.ActivityItems);
             Capture(window, "activity-important", dark, chinese);
             Activate(center.ShowWarningActivityCommand);
             Activate(center.ShowWarningActivityCommand);

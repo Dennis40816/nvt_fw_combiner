@@ -69,7 +69,7 @@ public sealed class SystemInformationService : ISystemInformationService
         _current = Capture(generation: 1);
         RecordActivityCore(new SystemActivityDraft(
             SystemActivityCodes.ApplicationStarted,
-            SystemActivityImportance.Important,
+            SystemActivityImportance.Debug,
             SystemActivityCategory.Session,
             SystemActivitySeverity.Information,
             _applicationVersion));
@@ -250,13 +250,13 @@ public sealed class SystemInformationService : ISystemInformationService
         SystemInformationSnapshot? previous,
         SystemInformationSnapshot current)
     {
-        HashSet<string> before = previous?.ActiveDiagnostics
+        IReadOnlyList<ActionableSystemDiagnostic> previousDiagnostics = previous?.ActiveDiagnostics ?? [];
+        HashSet<string> before = previousDiagnostics
             .Select(static diagnostic => diagnostic.Code)
-            .ToHashSet(StringComparer.Ordinal) ?? [];
+            .ToHashSet(StringComparer.Ordinal);
         HashSet<string> after = current.ActiveDiagnostics
             .Select(static diagnostic => diagnostic.Code)
             .ToHashSet(StringComparer.Ordinal);
-        string[] resolved = [.. before.Except(after, StringComparer.Ordinal)];
         foreach (ActionableSystemDiagnostic diagnostic in current.ActiveDiagnostics
                      .Where(diagnostic => !before.Contains(diagnostic.Code))
                      .OrderBy(static diagnostic => diagnostic.Code, StringComparer.Ordinal))
@@ -272,14 +272,19 @@ public sealed class SystemInformationService : ISystemInformationService
             });
         }
 
-        foreach (string code in resolved.Order(StringComparer.Ordinal))
+        foreach (ActionableSystemDiagnostic diagnostic in previousDiagnostics
+                     .Where(diagnostic => !after.Contains(diagnostic.Code))
+                     .OrderBy(static diagnostic => diagnostic.Code, StringComparer.Ordinal))
         {
             RecordActivityCore(new SystemActivityDraft(
                 SystemActivityCodes.DiagnosticResolved,
                 SystemActivityImportance.Important,
                 SystemActivityCategory.Diagnostics,
                 SystemActivitySeverity.Success,
-                code));
+                diagnostic.Code)
+            {
+                Diagnostic = diagnostic,
+            });
         }
     }
 
