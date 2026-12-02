@@ -44,9 +44,9 @@ public sealed partial class IcRuleRouteComparisonTests
         ["route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|nt51951-ab-merge@nt51951-ab-merge-1024k|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"] = "bank",
         ["route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|nt51951-ab-merge@nt51951-ab-merge-1024k@format=desay|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"] = "bank",
         ["route-7-nt51951-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output"] = "nt51951-general-merge.bin",
-        ["route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k|nt51951-standard-merge-1024k|standard-merge-for-nt51950-standard-merge-256k"] = "standard",
+        ["route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k|nt51951-standard-merge-1024k|standard-merge-for-nt51951-with-ldc"] = "standard",
         ["route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k|nt51951-standard-merge-256k|standard-merge-for-nt51950-standard-merge-256k"] = "standard",
-        ["route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k|nt51951-standard-merge-512k|standard-merge-for-nt51950-standard-merge-256k"] = "standard",
+        ["route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k|nt51951-standard-merge-512k|standard-merge-for-nt51951-with-ldc"] = "standard",
     };
 
     private static string[] NamingProjectionPins(string key, string[] original)
@@ -67,7 +67,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
     private static void AssertNamingDifferences(string key, ImmutableArray<PlanDifference> actual)
     {
-        PlanDifference[] expected = ExpectedNamingDifferences(key);
+        PlanDifference[] expected = [.. ExpectedNamingDifferences(key), .. ExpectedLdcDifferences(key)];
         // Exact paths AND expected/actual values: no extra difference can hide
         // behind the date decision or the unchanged General template.
         Assert.Equal(expected.OrderBy(static difference => difference.Path, StringComparer.Ordinal),
