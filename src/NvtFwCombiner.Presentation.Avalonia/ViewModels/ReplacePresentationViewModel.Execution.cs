@@ -249,7 +249,7 @@ internal sealed partial class ReplacePresentationViewModel
         ActiveSessionSnapshot? generalSession = replaceMode == GeneralReplaceMode
             ? context.AcceptedSession ??
                 throw new InvalidOperationException(
-                    "General Replace requires one accepted authoring session.")
+                    "Customized Replace requires one accepted authoring session.")
             : null;
         var generalDraft =
             generalSession?.DraftState as GeneralMappingDraftState;

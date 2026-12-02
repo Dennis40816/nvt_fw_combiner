@@ -21,7 +21,10 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal("94 routes", viewModel.Settings.SupportMatrix.RouteCountLabel);
         Assert.Equal("Current", viewModel.Settings.SupportMatrix.CatalogStateLabel);
         Assert.False(viewModel.Settings.SupportMatrix.HasStatusNotice);
-        Assert.Equal(5, viewModel.Settings.SupportMatrix.WorkflowColumns.Count);
+        // Customized entries are closed, so their two workflows have no column.
+        Assert.Equal(
+            [ExperienceIds.StandardMerge, ExperienceIds.AbMerge, ExperienceIds.CtrlRamReplace],
+            viewModel.Settings.SupportMatrix.WorkflowColumns.Select(static column => column.WorkflowId));
         Assert.DoesNotContain(
             viewModel.Settings.SupportMatrix.WorkflowColumns,
             static column => column.WorkflowId == ExperienceIds.DpReplace);
@@ -75,7 +78,7 @@ public sealed partial class ShellNavigationSystemTests
             Row(
                 "NT51929",
                 CapabilityAuthoringAvailability.Available,
-                "general-replace",
+                "ab-merge",
                 CapabilityEvidenceStatus.ContractOnly),
             Row(
                 "NT51929",
@@ -95,15 +98,15 @@ public sealed partial class ShellNavigationSystemTests
             Row(
                 "NT51951",
                 CapabilityAuthoringAvailability.Available,
-                "general-merge",
+                "ab-merge",
                 CapabilityEvidenceStatus.DirectGolden,
-                mapVariant: "nt51951-general-merge-a"),
+                mapVariant: "nt51951-ab-merge-a"),
             Row(
                 "NT51951",
                 CapabilityAuthoringAvailability.Available,
-                "general-merge",
+                "ab-merge",
                 CapabilityEvidenceStatus.Missing,
-                mapVariant: "nt51951-general-merge-b")));
+                mapVariant: "nt51951-ab-merge-b")));
         var settings = new SettingsViewModel(
             "0.10.2",
             query,
@@ -115,13 +118,12 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal(
             [
                 SupportMatrixCellStatus.ReviewedEvidence,
+                SupportMatrixCellStatus.ContractOnly,
                 SupportMatrixCellStatus.Blocked,
-                SupportMatrixCellStatus.ContractOnly,
-                SupportMatrixCellStatus.ContractOnly,
             ],
             nt51929.Cells.Select(static cell => cell.Status));
         SupportMatrixIcRowViewModel nt51951 = settings.SupportMatrix.IcRows[2];
-        Assert.Equal(SupportMatrixCellStatus.ReviewRequired, nt51951.Cells[2].Status);
+        Assert.Equal(SupportMatrixCellStatus.ReviewRequired, nt51951.Cells[1].Status);
         SupportMatrixIcRowViewModel nt51950 = settings.SupportMatrix.IcRows[1];
         Assert.Equal(SupportMatrixCellStatus.ReviewedEvidence, nt51950.Cells[0].Status);
         Assert.All(
@@ -133,7 +135,7 @@ public sealed partial class ShellNavigationSystemTests
 
         settings.Refresh(ShellTextResources.For(ShellLanguage.ChineseTraditional));
 
-        Assert.Equal("—", settings.SupportMatrix.IcRows[0].Cells[1].StatusLabel);
+        Assert.Equal("—", settings.SupportMatrix.IcRows[0].Cells[2].StatusLabel);
     }
 
     /// <summary>The matrix displays Available and Unavailable as independent typed policy facts.</summary>

@@ -151,9 +151,9 @@ internal sealed partial class MergePresentationViewModel
         string number = context.Number;
         ActiveSessionSnapshot acceptedSession =
             context.AcceptedSession ??
-            throw new InvalidOperationException("General Merge requires one active authoring session.");
+            throw new InvalidOperationException("Customized Merge requires one active authoring session.");
         GeneralMergeDraftState draft = acceptedSession.DraftState as GeneralMergeDraftState ??
-            throw new InvalidOperationException("General Merge requires one admitted typed draft.");
+            throw new InvalidOperationException("Customized Merge requires one admitted typed draft.");
         IReadOnlyDictionary<string, string> slotPaths = CreateGeneralMergeSlotPaths();
         string outputFileName = GeneralMergeAuthoringUseCase.GetDefaultOutputFileName(icId);
         return RunCompositionAsync(

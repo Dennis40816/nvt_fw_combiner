@@ -56,3 +56,7 @@ the only planned 1.3.0 adopter, with per-route Golden gates.
 [ADR 0090](0090-nt51951-separate-ldc-slot.md) proposes a separate NT51951 LDC
 slot and a scoped amendment to ADR 0031. Evidence is due by 2026-12-02;
 otherwise adoption moves to 1.3.1. ADR 0085 remains unallocated.
+
+[ADR 0091](0091-saved-rule-earlier-published-parents.md) proposes the closed
+earlier-published-parent exception for Saved Rule v2, limited to unchanged
+profile bytes, family bytes and map. Owner approval accompanies the 1.14.0 x64 PR.

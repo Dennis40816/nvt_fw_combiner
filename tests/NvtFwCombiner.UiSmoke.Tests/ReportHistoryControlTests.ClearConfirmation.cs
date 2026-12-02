@@ -160,7 +160,7 @@ public sealed partial class ReportHistoryControlTests
             Button clear = warningEntry
                 ? Assert.Single(window.GetVisualDescendants().OfType<Button>(), button =>
                     button.IsEffectivelyVisible && ReferenceEquals(button.Command, shell.Reports.ClearReportHistoryCommand) &&
-                    Equals(button.Content, shell.Text.ClearHistoryLabel))
+                    Equals(button.Content, shell.Text.ClearHistoryLabel) && ToolTip.GetTip(button) is null)
                 : ClearHistoryButton(window, shell.Reports);
             Activate(window, clear, "mouse");
             AssertClearAllConfirmation(window, shell.Reports, chinese);
@@ -329,8 +329,8 @@ public sealed partial class ReportHistoryControlTests
         ReportHistoryDeleteConfirmationModal modal = Assert.Single(window.GetVisualDescendants().OfType<ReportHistoryDeleteConfirmationModal>(),
             control => control.IsEffectivelyVisible);
         string title = chinese ? "清除全部報告？" : "Clear all reports?";
-        string detail = chinese ? "只移除全部歷史紀錄，不會刪除報告檔或輸出檔案。"
-            : "This removes all history entries. Report files and output files will not be deleted.";
+        string detail = chinese ? "只移除全部歷史紀錄。報告檔與輸出檔不會刪除。"
+            : "This removes all history entries. Report files and output files are not deleted.";
         Assert.Equal(title, AutomationProperties.GetName(modal));
         Assert.Contains(modal.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == title);
         Assert.Contains(modal.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == detail);

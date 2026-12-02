@@ -33,15 +33,18 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
         nameof(RetryLabel), nameof(IsRetryAvailable),
     ];
     private readonly Func<ShellTextResources> _text;
+    private readonly MessageCenterViewModel? _messageCenter;
     private readonly Dictionary<LocalStateSaveTarget, Func<bool>> _retries = [];
     private readonly Dictionary<LocalStateSaveTarget, Exception> _failures = [];
     private LocalStateSaveTarget _latestFailure;
     private bool _isDetached;
 
-    internal LocalStateSaveNoticeViewModel(Func<ShellTextResources> text)
+    internal LocalStateSaveNoticeViewModel(Func<ShellTextResources> text, MessageCenterViewModel? messageCenter = null)
     {
         ArgumentNullException.ThrowIfNull(text);
         _text = text;
+        _messageCenter = messageCenter;
+        _messageCenter?.PropertyChanged += MessageCenterChanged;
         RetryCommand = new RelayCommand(Retry, () => IsRetryAvailable && !_isDetached);
     }
 
@@ -71,20 +74,23 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
                 CultureInfo.CurrentCulture,
                 text.LocalStateSaveFailedDetailFormat,
                 DescribeReason(text, failure));
-            return $"{detail} {string.Format(CultureInfo.CurrentCulture, text.LocalStateSaveDiagnosticFormat, DetailToolTip)}";
+            return _messageCenter?.IsDebugActivityExpanded == true
+                ? $"{detail} {string.Format(CultureInfo.CurrentCulture, text.LocalStateSaveDiagnosticFormat, FailureDetails(debug: true))}"
+                : detail;
         }
     }
 
-    /// <summary>Names each unsaved state with the diagnostic its save reported.</summary>
+    /// <summary>
+    /// Names each unsaved state with its reason, or with the diagnostic its save reported while debug activity is shown.
+    /// </summary>
     public string DetailToolTip
     {
         get
         {
-            ShellTextResources text = _text();
-            return string.Join(
-                Environment.NewLine,
-                _failures.OrderBy(static pair => pair.Key).Select(pair =>
-                    $"{TargetLabel(text, pair.Key)}: {Diagnostic(pair.Value)}"));
+            string detail = FailureDetails(_messageCenter?.IsDebugActivityExpanded == true);
+            return _failures.Values.Any(IsRedirected)
+                ? $"{detail}{Environment.NewLine}{_text().LocalStateSaveRedirectedHelp}"
+                : detail;
         }
     }
 
@@ -150,6 +156,7 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
         }
 
         _isDetached = true;
+        _messageCenter?.PropertyChanged -= MessageCenterChanged;
         _retries.Clear();
         PresentationObserver.Invoke(RetryCommand.NotifyCanExecuteChanged);
     }
@@ -166,6 +173,13 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
             IOException { HResult: ErrorSharingViolation or ErrorLockViolation } => text.LocalStateSaveFileInUseReason,
             _ => text.LocalStateSaveUnexpectedReason,
         };
+    }
+
+    private string FailureDetails(bool debug)
+    {
+        ShellTextResources text = _text();
+        return string.Join(Environment.NewLine, _failures.OrderBy(static pair => pair.Key).Select(pair =>
+            $"{TargetLabel(text, pair.Key)}: {(debug ? Diagnostic(pair.Value) : DescribeReason(text, pair.Value))}"));
     }
 
     private static bool IsRedirected(Exception failure)
@@ -200,6 +214,14 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
                 // The outcome returns through ObserveSave; the notice stays until a save succeeds.
                 _ = retry();
             }
+        }
+    }
+
+    private void MessageCenterChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(MessageCenterViewModel.IsDebugActivityExpanded))
+        {
+            Publish();
         }
     }
 

@@ -313,6 +313,28 @@ public sealed partial class XamlControlStyleContractTests
             Assert.IsType<ISolidColorBrush>(ordinaryPresenter.BorderBrush, exactMatch: false).Color);
     }
 
+    /// <summary>File names on reveal buttons keep their underscores instead of losing them as access keys.</summary>
+    [AvaloniaFact]
+    public void FileRevealActionShowsUnderscoresInFileNames()
+    {
+        var reveal = new Button { Content = "dp_table.bin" };
+        reveal.Classes.Add("fileRevealAction");
+        var host = new Window { Content = reveal };
+        host.Styles.Add(new StyleInclude(ProductionButtonStylesUri)
+        {
+            Source = ProductionButtonStylesUri,
+        });
+        host.Measure(new Size(188, 100));
+        host.Arrange(new Rect(0, 0, 188, 100));
+
+        ContentPresenter presenter = Assert.Single(
+            reveal.GetVisualDescendants().OfType<ContentPresenter>(),
+            static candidate => candidate.Name == "PART_ContentPresenter");
+        // An AccessText child would hide the underscore, so the child must be a plain TextBlock.
+        TextBlock name = Assert.IsType<TextBlock>(presenter.Child);
+        Assert.Equal("dp_table.bin", name.Text);
+    }
+
     /// <summary>Report-history rows use the shared command theme rather than the Fluent fallback template.</summary>
     [Fact]
     public void ReportHistoryEntryUsesOwnedSemanticCommandStyle()

@@ -94,6 +94,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasActivityItems))]
     [NotifyPropertyChangedFor(nameof(HasNoActivityItems))]
     [NotifyPropertyChangedFor(nameof(DebugActivityActionLabel))]
+    [NotifyPropertyChangedFor(nameof(SessionActivitySummary))]
     public partial bool IsDebugActivityExpanded { get; private set; }
 
     public bool IsImportantActivitySelected => SelectedActivityFilter == SystemActivityFilter.Important;
@@ -106,10 +107,22 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         ? Text.HideDebugActivityLabel
         : Text.ShowDebugActivityLabel;
 
-    public string SessionActivitySummary => Text.FormatSessionActivitySummary(_systemInformation.Activity.Count);
+    public string SessionActivitySummary => IsDebugActivityExpanded
+        ? Text.FormatSessionActivitySummary(_systemInformation.Activity.Count)
+        : string.Empty;
 
     public IReadOnlyList<MessageCenterActivityItem> ActivityItems =>
     [
+        .. Current.ActiveDiagnostics
+            .Where(diagnostic => diagnostic.Severity == SystemDiagnosticSeverity.Warning &&
+                SelectedActivityFilter != SystemActivityFilter.Errors)
+            .Select(diagnostic => new MessageCenterActivityItem(
+                Current.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+                Text.GetSystemDiagnosticMessage(diagnostic),
+                ShellTextResources.GetSystemDiagnosticAction(diagnostic),
+                IsDebugActivityExpanded ? Text.GetSystemDiagnosticCategory(diagnostic.Category) : string.Empty,
+                Text.GetSystemActivityStatus(SystemActivitySeverity.Warning),
+                SystemActivitySeverity.Warning)),
         .. _systemInformation.Activity
             .Where(activity => IsDebugActivityExpanded ||
                 activity.Importance == SystemActivityImportance.Important)
@@ -123,9 +136,9 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
             .OrderByDescending(static activity => activity.Sequence)
             .Select(activity => new MessageCenterActivityItem(
                 activity.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
-                Text.GetSystemActivityTitle(activity),
-                Text.GetSystemActivityDetail(activity),
-                Text.GetSystemActivityCategory(activity.Category),
+                Text.GetSystemActivityTitle(activity, IsDebugActivityExpanded),
+                IsDebugActivityExpanded ? Text.GetSystemActivityDetail(activity) : string.Empty,
+                IsDebugActivityExpanded ? Text.GetSystemActivityCategory(activity.Category) : string.Empty,
                 Text.GetSystemActivityStatus(activity.Severity),
                 activity.Severity)),
     ];
@@ -148,7 +161,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
             Text.GetSystemDiagnosticCategory(diagnostic.Category),
             diagnostic.Severity,
             Text.GetSystemDiagnosticMessage(diagnostic),
-            Text.GetSystemDiagnosticAction(diagnostic))),
+            ShellTextResources.GetSystemDiagnosticAction(diagnostic))),
     ];
 
     public ActionableSystemDiagnostic? GlobalBuildBlocker => Current.ActiveDiagnostics
@@ -158,9 +171,11 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     public bool IsGlobalBuildBlocked => IsRefreshInProgress || GlobalBuildBlocker is not null;
 
     public string GlobalBuildBlockerText => IsRefreshInProgress
-        ? Text.RefreshingDiagnosticsLabel
+        ? Text.Language == ShellLanguage.ChineseTraditional
+            ? "診斷重新整理期間暫停 Build。"
+            : "Build is paused while diagnostics refresh."
         : GlobalBuildBlocker is { } blocker
-            ? $"{Text.GetSystemDiagnosticMessage(blocker)} {Text.GetSystemDiagnosticAction(blocker)}".TrimEnd()
+            ? $"{Text.GetSystemDiagnosticMessage(blocker)} {ShellTextResources.GetSystemDiagnosticAction(blocker)}".TrimEnd()
             : string.Empty;
 
     /// <summary>Compact canonical catalog state and identity.</summary>
@@ -384,11 +399,6 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         ExportContextGeneration = checked(ExportContextGeneration + 1);
         HasExportFailure = false;
         ExportStatus = string.Empty;
-        _systemInformation.RecordActivity(new SystemActivityDraft(
-            SystemActivityCodes.MessageCenterOpened,
-            SystemActivityImportance.Debug,
-            SystemActivityCategory.Navigation,
-            SystemActivitySeverity.Information));
         NotifyActivityChanged();
         IsOpen = true;
     }

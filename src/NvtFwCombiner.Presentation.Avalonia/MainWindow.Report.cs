@@ -98,7 +98,7 @@ public sealed partial class MainWindow
         {
             if (IsContextCurrent())
             {
-                viewModel.Reports.SetShellToast(viewModel.Text.LoadRunReportLabel, exception.Message);
+                viewModel.Reports.SetShellToast(viewModel.Text.ReportToastTitle, viewModel.Text.FormatReportLoadFailedToast(exception.Message));
             }
         }
         finally

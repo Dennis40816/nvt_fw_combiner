@@ -19,19 +19,44 @@ or access envelope from v1 content.
 ## Exact parent binding
 
 Every rule binds the exact parent bundle, profile, and firmware-family ids, versions, and SHA-256
-values plus the canonical map id. A changed bundle, profile, family document, or selected map
-invalidates the rule until it is reviewed and republished. A separate `mapContentHash` is forbidden
+values plus the canonical map id. A changed parent invalidates the rule until it is reviewed and
+republished, except for an explicitly certified earlier publication described below. A separate `mapContentHash` is forbidden
 because a map is not an independently hashed artifact. The rule cannot broaden parent region
 access, map write constraints, input policy, processor authority, or output naming.
 
 `parentBinding` is an exact identity/reference, not an embedded copy of the
 trusted profile, family, map, or bundle. Moving or importing a rule alone never
 imports trust. The separately installed Trusted Catalog must resolve every
-declared id, version, and content hash to the exact parent snapshot; a missing
-or changed parent makes the rule incompatible and review-required rather than
+declared identity to the current parent or a certified earlier published identity; a missing
+or undeclared changed parent makes the rule incompatible and review-required rather than
 falling back to a similar profile. Portable distribution therefore transfers
 the versioned trusted bundle through its own verification path and the saved
 rule through its own rule path.
+
+The trusted registration owning the current parent may declare a closed, ordered
+list of earlier published parent identities. Each entry records the publishing
+product version and the complete bundle/profile/family/map identity above.
+Every entry must preserve the current profile id, version and SHA-256, family
+id, version and SHA-256, and map id. Only bundle identity may differ. A violation
+is a typed failure the first time the exact parent of that registration is needed,
+and on every later use. It is never silently ignored, and it does not affect another
+registration. One matcher serves schema admission, draft loading, trusted
+publication resolution and execution trust. No similar-profile, cross-IC,
+version-range or hash-prefix fallback exists. All undeclared identities retain
+the existing incompatibility issue code and message.
+
+The only declared earlier identity is the NT51926 General Replace parent
+published by product 1.2.1, verified against commit `0cb57b907`.
+General Merge declares none and retains its existing exact-current behavior.
+The rule keeps its recorded parent and canonical content hash; matching never
+rewrites the document or changes any hash definition. Reports retain that
+recorded parent. The Application run report additionally captures the complete
+current identity as `GeneralAdmission.ExecutingParent` only when it differs.
+This is an additive Application projection; the frozen canonical report schema
+does not change, and absent historical evidence is never inferred.
+This exception does not broaden General Replace region, processor, POSTBUILD,
+promotion or execution authority. See [ADR 0091](../adr/0091-saved-rule-earlier-published-parents.md)
+(Proposed; owner approval accompanies the 1.14.0 x64 pull request).
 
 ## Editable file and immutable publication lifecycle
 

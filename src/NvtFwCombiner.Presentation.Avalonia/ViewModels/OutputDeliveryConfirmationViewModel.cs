@@ -25,6 +25,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 {
     private readonly ICompositionOutputNaming _outputNaming;
     private readonly Func<ShellTextResources> _text;
+    private readonly Func<string, string?>? _issueLocationName;
     private OutputDeliveryRequest? _request;
     private OutputDeliveryRequest? _preparedSuccessorOf;
     private long _preparedSuccessorGeneration;
@@ -34,10 +35,12 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     internal OutputDeliveryConfirmationViewModel(
         ICompositionOutputNaming outputNaming,
-        Func<ShellTextResources> text)
+        Func<ShellTextResources> text,
+        Func<string, string?>? issueLocationName = null)
     {
         _outputNaming = outputNaming ?? throw new ArgumentNullException(nameof(outputNaming));
         _text = text ?? throw new ArgumentNullException(nameof(text));
+        _issueLocationName = issueLocationName;
         CancelCommand = new RelayCommand(Cancel);
     }
 

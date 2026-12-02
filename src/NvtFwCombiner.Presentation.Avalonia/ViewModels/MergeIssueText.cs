@@ -12,9 +12,7 @@ internal static class MergeIssueText
         ShellTextResources text, Func<string, string?>? locationName)
     {
         CompositionIssueOccurrence first = members[0];
-        string[] chips = [.. members.SelectMany(static occurrence => occurrence.Locations)
-            .Select(location => Location(location, text, locationName))
-            .Where(static chip => chip.Length > 0).Distinct(StringComparer.Ordinal)];
+        string[] chips = LocationChips(members, text, locationName);
         string[] details = [.. members.Select(occurrence => string.Join(Environment.NewLine,
             // The chips already name a single occurrence; a group repeats each place to tell members apart.
             new[] { members.Length > 1 ? string.Join(" · ", occurrence.Locations
@@ -30,6 +28,14 @@ internal static class MergeIssueText
         };
         return new(key, severity, Sentence(first, text, members.Length > 1), chips, members.Length,
             [first.OccurrenceId.Cause.Code, .. details]);
+    }
+
+    internal static string[] LocationChips(IEnumerable<CompositionIssueOccurrence> members,
+        ShellTextResources text, Func<string, string?>? locationName)
+    {
+        return [.. members.SelectMany(static occurrence => occurrence.Locations)
+            .Select(location => Location(location, text, locationName))
+            .Where(static chip => chip.Length > 0).Distinct(StringComparer.Ordinal)];
     }
 
     private static string Sentence(CompositionIssueOccurrence occurrence, ShellTextResources text, bool grouped)

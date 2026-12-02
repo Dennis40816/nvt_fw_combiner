@@ -26,7 +26,7 @@ public sealed partial class GeneralWorkflowTests
         Assert.Contains("explicit profile-approved", viewModel.Replace.SelectedReplaceModeDescription, StringComparison.Ordinal);
         Assert.False(viewModel.Replace.PreviewReplaceCommand.CanExecute(null));
         Assert.Equal(
-            "General Replace is not ready; check the base BIN, mappings, and Build status.",
+            "Customized Replace is not ready; check the base BIN, mappings, and Build status.",
             viewModel.Replace.ReplaceReadinessStatus);
         GeneralReplaceMappingViewModel initial = Assert.Single(viewModel.Replace.GeneralReplaceMappings);
         Assert.False(initial.CanSelectFile);

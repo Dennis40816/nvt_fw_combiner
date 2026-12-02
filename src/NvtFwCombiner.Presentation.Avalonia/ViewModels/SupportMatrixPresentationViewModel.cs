@@ -161,19 +161,18 @@ internal sealed class SupportMatrixPresentationViewModel(
 
     private void RebuildGrid(ShellTextResources text)
     {
-        string[] workflowIds =
-        [
-            .. Rows.Select(static row => row.WorkflowId)
+        // Columns follow the ordinary workflow entries; Rows keep every published route.
+        IReadOnlyList<string> workflowIds = WorkflowModeDisplayConverters.GetVisibleChoices(
+            Rows.Select(static row => row.WorkflowId)
                 .Distinct(StringComparer.Ordinal)
                 .OrderBy(WorkflowOrder)
-                .ThenBy(static workflowId => workflowId, StringComparer.Ordinal),
-        ];
+                .ThenBy(static workflowId => workflowId, StringComparer.Ordinal));
         SupportMatrixWorkflowColumnViewModel[] workflows =
         [
-            .. workflowIds.Select(static workflowId =>
+            .. workflowIds.Select(workflowId =>
                 new SupportMatrixWorkflowColumnViewModel(
                     workflowId,
-                    ShellTextResources.SupportMatrixWorkflowValue(workflowId))),
+                    ShellTextResources.SupportMatrixWorkflowValue(workflowId, text.Language))),
         ];
         ReplaceItems(WorkflowColumns, workflows);
 

@@ -9,6 +9,7 @@ internal sealed class ReportHistoryEntryViewModel
 {
     private readonly ReportHistorySnapshot snapshot;
     private readonly int? _issueCount;
+    private readonly ShellLanguage _language;
     private readonly bool? _blocking;
     private readonly bool? _warnings;
 
@@ -20,7 +21,8 @@ internal sealed class ReportHistoryEntryViewModel
     internal ReportHistoryEntryViewModel(
         int sequence,
         ReportHistorySnapshot snapshot,
-        long? reportJsonUtf8ByteCount)
+        long? reportJsonUtf8ByteCount,
+        ShellLanguage language = ShellLanguage.English)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sequence);
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -31,6 +33,7 @@ internal sealed class ReportHistoryEntryViewModel
         }
 
         this.snapshot = snapshot;
+        _language = language;
         (_issueCount, _blocking, _warnings) = (snapshot.Metadata.IssueCount, snapshot.Metadata.HasBlockingIssues, snapshot.Metadata.HasWarnings);
         if (_issueCount is null)
         {
@@ -76,7 +79,7 @@ internal sealed class ReportHistoryEntryViewModel
     public string RunType => ShellTextResources.SupportMatrixWorkflowValue(
         !string.IsNullOrWhiteSpace(snapshot.Metadata.ExperienceId) ? snapshot.Metadata.ExperienceId :
         !string.IsNullOrWhiteSpace(snapshot.Metadata.ModeId) ? snapshot.Metadata.ModeId :
-        !string.IsNullOrWhiteSpace(snapshot.Metadata.CompositionKind) ? snapshot.Metadata.CompositionKind : "—");
+        !string.IsNullOrWhiteSpace(snapshot.Metadata.CompositionKind) ? snapshot.Metadata.CompositionKind : "—", _language);
 
     public string Issues => _issueCount?.ToString(CultureInfo.InvariantCulture) ?? "—";
 

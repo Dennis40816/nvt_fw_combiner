@@ -3,7 +3,7 @@
   "bundleId": "nt51925-ctrlram-replace-candidate",
   "bundleVersion": "1.2.2-nt51925.1",
   "hashAlgorithm": "sha256-rfc8785-entry-array-v1",
-  "contentHash": "b9104e27e002a8f93d69b0f3c9f67bfc6a5bb00605f59343e9bb46cd21a00ea9",
+  "contentHash": "bf7827f0d3e56aea12ac52d1ed819c9e566ebf81d402ab20771e6d775ba10c13",
   "trustAnchorBindingId": "built-in-profile-bundle-v2",
   "entries": [
     {
@@ -32,28 +32,28 @@
       "kind": "composition-profile",
       "path": "profiles/nt51925-ctrlram-replace-fw141-runtime-single.json",
       "schemaId": "https://example.invalid/nfc/schemas/composition-profile-v2.schema.json",
-      "contentHash": "41ec7e3bc7dd22334f6f384d8bcc3f9a90a2df4912022d9b5e53dbc587eec0c5"
+      "contentHash": "357461226c887c9130b0ba51e605c9c5a489418a6e88014a6f8881968e508214"
     },
     {
       "entryId": "nt51925-ctrlram-replace-fw141-runtime-cascade-profile",
       "kind": "composition-profile",
       "path": "profiles/nt51925-ctrlram-replace-fw141-runtime-cascade.json",
       "schemaId": "https://example.invalid/nfc/schemas/composition-profile-v2.schema.json",
-      "contentHash": "11ae680988d3709b5dc8e107b3c602d1ba7cf3ab4c414ab3d91c114c1eba004f"
+      "contentHash": "4ea7c2d26715384e92b137202c780d25522ecde6fe129ae4610dc5c9a2a30bae"
     },
     {
       "entryId": "nt51925-ctrlram-replace-fw200-runtime-single-profile",
       "kind": "composition-profile",
       "path": "profiles/nt51925-ctrlram-replace-fw200-runtime-single.json",
       "schemaId": "https://example.invalid/nfc/schemas/composition-profile-v2.schema.json",
-      "contentHash": "be40bfbd2997e3833a8edec00f302a5b66fe31e0abdb21af4a99ac960c7c96e2"
+      "contentHash": "14d5b952683acca607d9840c19bd06168ab189811f6cd5c5fb1a7019f0cd1774"
     },
     {
       "entryId": "nt51925-ctrlram-replace-fw200-runtime-cascade-profile",
       "kind": "composition-profile",
       "path": "profiles/nt51925-ctrlram-replace-fw200-runtime-cascade.json",
       "schemaId": "https://example.invalid/nfc/schemas/composition-profile-v2.schema.json",
-      "contentHash": "6c8421ecbd6ec66f9ce9357516d569f0651429774049277780fd49174ffc4688"
+      "contentHash": "bc1e8ee9334faee7eb9aabf1767d71fa10d6c37c3b079470de3eaf3acca00946"
     }
   ]
 }

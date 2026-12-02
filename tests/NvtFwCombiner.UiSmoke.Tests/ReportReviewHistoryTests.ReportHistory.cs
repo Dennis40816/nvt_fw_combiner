@@ -25,7 +25,7 @@ public sealed partial class ReportReviewHistoryTests
 
         Assert.True(viewModel.Reports.HasReportHistory);
         Assert.Equal(2, viewModel.Reports.ReportHistoryCount);
-        Assert.Equal("2 reports in history", viewModel.Reports.ReportHistorySummary);
+        Assert.Equal("2 report(s)", viewModel.Reports.RunReportSummary);
         Assert.Equal("nt51927-ctrlram-replace (NT51927)", viewModel.Reports.ReportHistoryEntries[0].Title);
         Assert.Equal("1 command", viewModel.Reports.ReportHistoryEntries[0].CommandSummary);
         Assert.Equal("nt51927-standard-merge-gen-flash (NT51927)", viewModel.Reports.ReportHistoryEntries[1].Title);
@@ -53,7 +53,7 @@ public sealed partial class ReportReviewHistoryTests
 
         Assert.True(viewModel.Reports.HasReportHistory);
         Assert.Equal(1, viewModel.Reports.ReportHistoryCount);
-        Assert.Equal("1 report in history", viewModel.Reports.ReportHistorySummary);
+        Assert.Equal("1 report(s)", viewModel.Reports.RunReportSummary);
         Assert.Equal("nt51927-standard-merge-gen-flash (NT51927)", Assert.Single(viewModel.Reports.ReportHistoryEntries).Title);
 
         viewModel.Reports.ClearReportHistoryCommand.Execute(null);
@@ -69,7 +69,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.False(viewModel.Reports.HasReportHistory);
         Assert.True(viewModel.Reports.IsReportHistoryEmpty);
         Assert.Equal(0, viewModel.Reports.ReportHistoryCount);
-        Assert.Equal("No reports in history", viewModel.Reports.ReportHistorySummary);
+        Assert.Equal("0 report(s)", viewModel.Reports.RunReportSummary);
         Assert.False(viewModel.Reports.CanOpenReportHistory);
         Assert.False(viewModel.Reports.ShowReportHistoryCommand.CanExecute(null));
         Assert.False(viewModel.Reports.ClearReportHistoryCommand.CanExecute(null));
@@ -132,6 +132,39 @@ public sealed partial class ReportReviewHistoryTests
         });
     }
 
+    private static readonly bool[] ChineseThenEnglish = [true, false];
+
+    /// <summary>History types follow language changes even when the current error report has no JSON.</summary>
+    [Fact]
+    public async Task HistoryTypesRelocalizeWithoutCurrentReportJson()
+    {
+        using var uiThread = new UiThreadTestContext();
+        await uiThread.InvokeAsync(async () =>
+        {
+            MainWindowViewModel shell = PresentationTestHost.CreateViewModel();
+            System.Text.Json.Nodes.JsonNode root = System.Text.Json.Nodes.JsonNode.Parse(ReportJsonSamples.Succeeded())!;
+            root["ExperienceId"] = "general-merge";
+            root["ModeId"] = "general-merge";
+            shell.Reports.LoadReportJson(root.ToJsonString(), "customized.json");
+            shell.Reports.LoadReportError("unreadable.json", "load failure");
+            ReportHistorySnapshot[] original = [.. shell.Reports.ExportReportHistory()];
+            long bytes = shell.Reports.ReportHistoryTotalBytes;
+            Assert.Empty(shell.Reports.LoadedReportJson);
+
+            foreach (bool chinese in ChineseThenEnglish)
+            {
+                shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
+                await Assert.IsType<Task>(shell.Reports.RelocalizationTask, exactMatch: false);
+                ReportHistoryEntryViewModel entry = Assert.Single(shell.Reports.RunReportEntries,
+                    item => item.SourceName == "customized.json");
+                Assert.Equal(chinese ? "自訂合併" : "Customized Merge", entry.RunType);
+                Assert.Equal(original, shell.Reports.ExportReportHistory());
+                Assert.Equal(bytes, shell.Reports.ReportHistoryTotalBytes);
+                Assert.Empty(shell.Reports.LoadedReportJson);
+            }
+        });
+    }
+
     /// <summary>A blocked build is recorded as having no artifact, not as a zero-byte output file.</summary>
     [Fact]
     public void ReportHistoryDistinguishesMissingOutputFromZeroByteArtifact()
@@ -159,7 +192,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.True(viewModel.Reports.IsReportHistoryViewOpen);
         Assert.True(viewModel.Reports.HasReportHistoryStorageWarning);
         Assert.Contains("MB", viewModel.Reports.ReportHistoryStorageSummary, StringComparison.Ordinal);
-        Assert.Contains("Clear history", viewModel.Reports.ReportHistoryStorageWarning, StringComparison.Ordinal);
+        Assert.Contains("Clear all", viewModel.Reports.ReportHistoryStorageWarning, StringComparison.Ordinal);
 
         viewModel.Reports.ClearReportHistoryCommand.Execute(null);
 
@@ -574,7 +607,7 @@ public sealed partial class ReportReviewHistoryTests
         LoadHistory(viewModel, [invalid]);
 
         Assert.Equal(1, viewModel.Reports.ReportHistoryCount);
-        Assert.Equal("Invalid JSON", viewModel.Reports.LoadedReport.Status);
+        Assert.Equal("Invalid report file", viewModel.Reports.LoadedReport.Status);
         Assert.True(viewModel.Reports.LoadedReport.HasPrimaryIssue);
         Assert.Equal("[]", viewModel.Reports.LoadedReportJson);
     }

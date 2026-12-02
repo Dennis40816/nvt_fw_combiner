@@ -141,7 +141,11 @@ public sealed class JsonVersionManagerStateStore :
         {
             throw new InvalidOperationException("Version-manager state exceeds its bounded size.");
         }
-        await WriteAtomicallyAsync(_path, bytes, cancellationToken).ConfigureAwait(false);
+        await DurableJsonStateFileWriter.WriteAsync(
+            _path,
+            bytes,
+            "Version-manager state has no parent directory.",
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static VersionManagerState? Project(VersionManagerStateDocument document)
@@ -359,55 +363,6 @@ public sealed class JsonVersionManagerStateStore :
     {
         return value is { Length: 64 } &&
                value.All(static character => character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
-    }
-
-    private static async ValueTask WriteAtomicallyAsync(
-        string destination,
-        ReadOnlyMemory<byte> bytes,
-        CancellationToken cancellationToken)
-    {
-        string? directory = Path.GetDirectoryName(destination);
-        if (string.IsNullOrWhiteSpace(directory))
-        {
-            throw new InvalidOperationException("Version-manager state has no parent directory.");
-        }
-        _ = Directory.CreateDirectory(directory);
-        string temporary = Path.Combine(
-            directory,
-            $".{Path.GetFileName(destination)}.{Guid.NewGuid():N}.tmp");
-        try
-        {
-            await using (var stream = new FileStream(
-                temporary,
-                FileMode.CreateNew,
-                FileAccess.Write,
-                FileShare.None,
-                bufferSize: 64 * 1024,
-                FileOptions.Asynchronous | FileOptions.WriteThrough))
-            {
-                await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-                stream.Flush(flushToDisk: true);
-            }
-            cancellationToken.ThrowIfCancellationRequested();
-            File.Move(temporary, destination, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(temporary))
-            {
-                try
-                {
-                    File.Delete(temporary);
-                }
-                catch (IOException)
-                {
-                }
-                catch (UnauthorizedAccessException)
-                {
-                }
-            }
-        }
     }
 
     private static VersionManagerStateLoadResult Failure(VersionManagerStateLoadIssue issue)

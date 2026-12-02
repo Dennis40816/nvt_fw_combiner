@@ -77,6 +77,17 @@ internal sealed class MergeIssueProjection : ObservableObject
         OnPropertyChanged(nameof(SelectedOutputRanges));
     }
 
+    internal static IReadOnlyList<OutputConfirmationWarningRow> FormatWarningRows(
+        CompositionIssueSnapshot snapshot, ShellTextResources text, Func<string, string?>? locationName)
+    {
+        MergeIssueProjection projection = new();
+        projection.Publish(snapshot, text, locationName);
+        // Keep the list's group sentence, but show each occurrence so rows and the badge count agree.
+        return [.. (projection.Model?.Issues ?? []).Where(static item => item.Severity == IssueListSeverity.Warning)
+            .SelectMany(item => projection._rows[item.Key].Select(occurrence => new OutputConfirmationWarningRow(
+                string.Join(" · ", MergeIssueText.LocationChips([occurrence], text, locationName)), item.Sentence)))];
+    }
+
     /// <summary>An error stays on its own surface until the list carries an error for that input.</summary>
     internal static bool ContainsInputDetail(CompositionIssueSnapshot? snapshot, string slotId, bool requireError)
     {

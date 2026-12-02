@@ -116,7 +116,7 @@ public sealed partial class MergeIssueHostTests
         Assert.True(confirmation.IsOpen);
         Assert.True(confirmation.UsesIssueSnapshot);
         Assert.Same(host.Shell.Merge.Issues.Projection.Snapshot, confirmation.IssueSnapshot);
-        Assert.Empty(confirmation.WarningRows);
+        AssertConfirmationWarningRows(host);
         Assert.Equal(host.Shell.Merge.Issues.Projection.Model!.WarningCount, confirmation.WarningCount);
         Assert.Equal(host.Shell.Merge.Issues.Projection.Snapshot!.WarningOccurrenceCount, confirmation.WarningCount);
         Assert.Equal(host.Shell.Text.FormatOutputWarningsTitle(confirmation.WarningCount), confirmation.BuildWarningsTitle);
@@ -125,6 +125,19 @@ public sealed partial class MergeIssueHostTests
             text.IsEffectivelyVisible && text.Text == confirmation.BuildWarningsTitle);
         Assert.DoesNotContain(modal.FindControl<Border>("BuildWarningsPanel")!.GetVisualDescendants().OfType<TextBlock>(),
             text => confirmation.InputRows.Any(input => input.HasWarning && input.Warning == text.Text));
+        string[] previousDetails = [.. confirmation.WarningRows.Select(static row => row.Detail)];
+        List<string?> notifications = [];
+        confirmation.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
+        host.Shell.SelectedLanguage = chinese ? "English" : "Traditional Chinese";
+        host.Render();
+        Assert.Contains(nameof(OutputDeliveryConfirmationViewModel.WarningRows), notifications);
+        Assert.Contains(nameof(OutputDeliveryConfirmationViewModel.WarningCount), notifications);
+        Assert.Contains(nameof(OutputDeliveryConfirmationViewModel.BuildWarningsTitle), notifications);
+        Assert.False(previousDetails.SequenceEqual(confirmation.WarningRows.Select(static row => row.Detail)));
+        AssertConfirmationWarningRows(host);
+        Assert.Equal(host.Shell.Text.FormatOutputWarningsTitle(confirmation.WarningCount), confirmation.BuildWarningsTitle);
+        Assert.Contains(modal.GetVisualDescendants().OfType<TextBlock>(), text =>
+            text.IsEffectivelyVisible && text.Text == confirmation.BuildWarningsTitle);
         confirmation.CancelCommand.Execute(null);
     }
 
@@ -160,6 +173,39 @@ public sealed partial class MergeIssueHostTests
         host.Render();
         Assert.Contains(noticePanel.GetVisualDescendants().OfType<TextBlock>(), text =>
             text.IsEffectivelyVisible && text.Text == notice.Reason);
+    }
+
+    private static void AssertConfirmationWarningRows(MergeOutputLayoutTestHost host)
+    {
+        OutputDeliveryConfirmationViewModel confirmation = host.Shell.OutputDelivery;
+        IReadOnlyList<OutputConfirmationWarningRow> rows = confirmation.WarningRows;
+        Assert.NotEmpty(rows);
+        Assert.Equal(confirmation.WarningCount, rows.Count);
+        IssueListItem[] warnings = [.. host.Shell.Merge.Issues.Projection.Model!.Issues
+            .Where(static item => item.Severity == IssueListSeverity.Warning)];
+        Assert.Equal(warnings.SelectMany(static item => Enumerable.Repeat(item.Sentence, item.OccurrenceCount)),
+            rows.Select(static row => row.Detail));
+        Assert.All(rows, row => Assert.Contains(warnings, item => item.Sentence == row.Detail &&
+            item.LocationChips.Any(chip => row.Role.Contains(chip, StringComparison.Ordinal))));
+        OutputDeliveryConfirmationModal modal = Assert.Single(host.Window.GetVisualDescendants().OfType<OutputDeliveryConfirmationModal>());
+        Border panel = modal.FindControl<Border>("BuildWarningsPanel")!;
+        Assert.True(panel.IsEffectivelyVisible);
+        TextBlock[] details = [.. panel.GetVisualDescendants().OfType<TextBlock>().Where(static block =>
+            block.DataContext is OutputConfirmationWarningRow row && block.Text == row.Detail)];
+        Assert.Equal(rows.Select(static row => row.Detail), details.Select(static block => block.Text));
+        Assert.All(details, block =>
+        {
+            Assert.True(block.IsEffectivelyVisible);
+            Assert.Equal(Avalonia.Media.TextWrapping.Wrap, block.TextWrapping);
+        });
+        TextBlock[] roles = [.. panel.GetVisualDescendants().OfType<TextBlock>().Where(static block =>
+            block.DataContext is OutputConfirmationWarningRow row && block.Text == row.Role)];
+        Assert.Equal(rows.Select(static row => row.Role), roles.Select(static block => block.Text));
+        Assert.All(roles, block =>
+        {
+            Assert.True(block.IsEffectivelyVisible);
+            Assert.Equal(Avalonia.Media.FontWeight.Medium, block.FontWeight);
+        });
     }
 
     private static void AssertPublishedMarkers(MergeOutputLayoutTestHost host, OutputLayoutDisplayRange[] expected)

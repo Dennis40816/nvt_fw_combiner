@@ -547,7 +547,7 @@ public sealed partial class FirmwareInspectionSlotTests
             viewModel.Replace.ReplaceSlots,
             slot => string.Equals(slot.FilePath, replacementPath, StringComparison.Ordinal));
         Assert.Contains("NT51929_replacement.bin", viewModel.Reports.ReportToastText, StringComparison.Ordinal);
-        Assert.Equal("The previous BIN selection was not kept for this IC; select a compatible BIN." + Environment.NewLine + "NT51929_replacement.bin", viewModel.Reports.ReportToastText);
+        Assert.Equal("The previous BIN was not kept for this IC. Select a compatible BIN." + Environment.NewLine + "NT51929_replacement.bin", viewModel.Reports.ReportToastText);
     }
 
     /// <summary>A normal IC refresh never rereads populated CtrlRAM replacement slots whose projections are unused.</summary>

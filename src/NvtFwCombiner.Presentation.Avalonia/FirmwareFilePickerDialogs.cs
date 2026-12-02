@@ -116,7 +116,7 @@ internal static class FirmwareFilePickerDialogs
     {
         return storageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Export system diagnostics",
+            Title = "Export system activity",
             SuggestedFileName = suggestedFileName,
             FileTypeChoices =
             [
