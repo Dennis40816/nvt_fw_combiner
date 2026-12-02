@@ -61,7 +61,8 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
                 GeneralAuthoringAdmissionUseCase.CreateTrustedParentPolicy(
                     registration.ExactParent.Admission.ParentBinding.ProfileId,
                     mappingDraft,
-                    registration.ExactParent.Admission.ParentBinding));
+                    registration.ExactParent.Admission.ParentBinding)
+                    .WithParentTrust(registration.ExactParent.Admission.ParentTrust));
     }
 
     public GeneralMergeOutputInitializer GetGeneralMergeDefaultOutputInitializer(
@@ -154,7 +155,8 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
                 GeneralAuthoringAdmissionUseCase.CreateTrustedParentPolicy(
                     registration.ExactParent.Admission.ParentBinding.ProfileId,
                     draft,
-                    registration.ExactParent.Admission.ParentBinding),
+                    registration.ExactParent.Admission.ParentBinding)
+                    .WithParentTrust(registration.ExactParent.Admission.ParentTrust),
                 observedFileLengths,
                 draft.SavedRuleResourcePolicy);
         if (!admission.IsAdmitted)

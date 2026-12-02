@@ -27,6 +27,21 @@ Canonical schema: [`composition-report-v1.schema.json`](composition-report-v1.sc
 
 ## Application Run Report Semantic Extension
 
+### Saved Rule executing parent (1.14.0 x64)
+
+`GeneralAdmission.SavedRule.Parent` retains the exact parent declared by the
+resolved rule, together with its unchanged canonical rule identity. When a
+certified earlier parent is admitted, optional `GeneralAdmission.ExecutingParent`
+records the complete current bundle/profile/family/map identity supplied by the
+same admission policy used to compile the run. It never replaces the rule's
+recorded parent or resolves newer policy during serialization.
+
+`ExecutingParent` is omitted for exact-current rules and runs without a Saved
+Rule. Absence in a historical report means not recorded. This additive
+Application projection reuses the existing parent identity contract and legacy
+report resolver; it changes neither the frozen canonical
+`composition-report-v1.schema.json`, read completeness, nor any hash definition.
+
 ### Execution-captured capability verification (1.2.2)
 
 The Application run report optionally includes `Capability`, containing

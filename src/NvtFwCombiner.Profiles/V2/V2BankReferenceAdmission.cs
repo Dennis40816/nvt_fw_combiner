@@ -33,7 +33,7 @@ internal static class V2BankReferenceAdmission
         IEnumerable<ByteRange> writes, IEnumerable<(string ArtifactId, ByteRange SourceRange)> artifacts,
         long delta, long imageCapacity)
     {
-        RequireBankShape(toolBindingId == "legacy-combiner-1.13.0" &&
+        RequireBankShape(toolBindingId == "legacy-combiner-1.14.0" &&
             processorId == (delta == 0x40000 ? "nfc-nt51950-ab-merge-combiner-v1" :
                 "nfc-nt51951-ab-merge-combiner-v1") &&
             targetRange == new ByteRange(0, imageCapacity) &&

@@ -16,6 +16,7 @@ sys.path.insert(0, str(SCRIPTS))
 from external_tool_policy import (  # noqa: E402
     APPROVED_EXTERNAL_TOOL_PACKAGE_PATHS,
     APPROVED_EXTERNAL_TOOL_REPOSITORY_PATHS,
+    RETAINED_LEGACY_COMBINER_REPOSITORY_PATHS,
     validate_external_tool_catalog,
     validate_repository_external_tool_manifests,
 )
@@ -125,6 +126,54 @@ class ExternalToolCatalogTests(unittest.TestCase):
     def test_accepts_pinned_repository_package_and_runtime_inventory(self) -> None:
         self.assertEqual([], self.validate())
 
+    def test_retains_previous_combiner_without_registering_or_packaging_it(self) -> None:
+        self.assertTrue(
+            RETAINED_LEGACY_COMBINER_REPOSITORY_PATHS
+            <= APPROVED_EXTERNAL_TOOL_REPOSITORY_PATHS
+        )
+        self.assertFalse(
+            RETAINED_LEGACY_COMBINER_REPOSITORY_PATHS
+            & APPROVED_EXTERNAL_TOOL_PACKAGE_PATHS
+        )
+        legacy_tools = [
+            tool for tool in self.catalog()["tools"]
+            if tool["logicalId"] == "legacy-combiner"
+        ]
+        self.assertEqual(1, len(legacy_tools))
+        self.assertEqual("1.14.0", legacy_tools[0]["version"])
+        self.assertEqual([], self.validate())
+
+    def test_rejects_retained_combiner_release_promotion(self) -> None:
+        catalog = self.catalog()
+        catalog["releasePackagePaths"].extend(
+            str(path) for path in sorted(RETAINED_LEGACY_COMBINER_REPOSITORY_PATHS)
+        )
+        self.write_catalog(catalog)
+        errors: list[str] = []
+
+        validate_external_tool_catalog(
+            self.root,
+            APPROVED_EXTERNAL_TOOL_REPOSITORY_PATHS,
+            APPROVED_EXTERNAL_TOOL_PACKAGE_PATHS
+            | RETAINED_LEGACY_COMBINER_REPOSITORY_PATHS,
+            errors,
+        )
+
+        self.assertTrue(any(
+            "retained Legacy Combiner 1.13.0 is repository-only" in error
+            for error in errors
+        ))
+
+    def test_rejects_retained_combiner_payload_drift(self) -> None:
+        relative = "external-tools/legacy-combiner/1.13.0/Combiner.exe"
+        (self.root / relative).write_bytes(b"substituted retained payload")
+
+        errors = self.validate()
+
+        self.assertTrue(any(
+            f"catalog SHA-256 mismatch for {relative}" in error for error in errors
+        ))
+
     def test_rejects_catalog_pinned_repository_file_drift(self) -> None:
         (self.root / "external-tools/README.md").write_text(
             "changed external-tool policy", encoding="utf-8"
@@ -194,7 +243,7 @@ class ExternalToolCatalogTests(unittest.TestCase):
 
     def test_rejects_coordinated_legacy_combiner_hash_drift(self) -> None:
         manifest_relative = (
-            "external-tools/legacy-combiner/1.13.0/manifest.json"
+            "external-tools/legacy-combiner/1.14.0/manifest.json"
         )
         manifest_path = self.root / manifest_relative
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -215,6 +264,67 @@ class ExternalToolCatalogTests(unittest.TestCase):
         self.assertTrue(
             any("manifest SHA-256 does not match actual payload" in error for error in errors)
         )
+
+    def test_rejects_superseded_x86_combiner_hash(self) -> None:
+        old_hash = "c180a3c8716910fa7a0e43c5b87d4a9c6f44ebf8d4cd54e1d0a1e0345a4ecbd5"
+        manifest_relative = "external-tools/legacy-combiner/1.14.0/manifest.json"
+        manifest_path = self.root / manifest_relative
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["sha256"] = old_hash
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        catalog = self.catalog()
+        next(tool for tool in catalog["tools"] if tool["logicalId"] == "legacy-combiner")[
+            "executableSha256"
+        ] = old_hash
+        executable = next(entry for entry in catalog["repositoryFiles"] if entry["path"] ==
+                          "external-tools/legacy-combiner/1.14.0/Combiner.exe")
+        executable.update(size=34816, sha256=old_hash)
+        self.update_catalog_repository_pin(catalog, manifest_relative)
+        self.write_catalog(catalog)
+
+        errors = self.validate()
+
+        self.assertTrue(any("legacy Combiner manifest sha256 mismatch" in error for error in errors))
+        self.assertTrue(any("legacy-combiner executableSha256 mismatch" in error for error in errors))
+
+    def test_rejects_x86_pe_even_when_catalog_file_pins_are_updated(self) -> None:
+        executable_relative = "external-tools/legacy-combiner/1.14.0/Combiner.exe"
+        executable_path = self.root / executable_relative
+        payload = bytearray(executable_path.read_bytes())
+        pe_offset = int.from_bytes(payload[0x3C:0x40], "little")
+        payload[pe_offset + 4:pe_offset + 6] = (0x014C).to_bytes(2, "little")
+        executable_path.write_bytes(payload)
+        catalog = self.catalog()
+        self.update_catalog_repository_pin(catalog, executable_relative)
+        self.write_catalog(catalog)
+
+        errors = self.validate()
+
+        self.assertIn("legacy Combiner must be an x64 PE32+ image (machine 0x8664)", errors)
+
+    def test_rejects_mismatched_pe_machine_and_optional_header_magic(self) -> None:
+        executable_relative = "external-tools/legacy-combiner/1.14.0/Combiner.exe"
+        executable_path = self.root / executable_relative
+        for machine, magic in ((0x8664, 0x010B), (0x014C, 0x020B)):
+            with self.subTest(machine=hex(machine), magic=hex(magic)):
+                pe_offset = 0x80
+                payload = bytearray(pe_offset + 26)
+                payload[:2] = b"MZ"
+                payload[0x3C:0x40] = pe_offset.to_bytes(4, "little")
+                payload[pe_offset:pe_offset + 4] = b"PE\0\0"
+                payload[pe_offset + 4:pe_offset + 6] = machine.to_bytes(2, "little")
+                payload[pe_offset + 24:pe_offset + 26] = magic.to_bytes(2, "little")
+                executable_path.write_bytes(payload)
+                catalog = self.catalog()
+                self.update_catalog_repository_pin(catalog, executable_relative)
+                self.write_catalog(catalog)
+
+                errors = self.validate()
+
+                self.assertIn(
+                    "legacy Combiner must be an x64 PE32+ image (machine 0x8664)",
+                    errors,
+                )
 
     def test_rejects_crc_worker_source_protocol_drift(self) -> None:
         protocol_path = (
