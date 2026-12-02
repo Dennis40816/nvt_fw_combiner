@@ -11,8 +11,8 @@ What changed and why.
 ## Owner search
 
 - Existing semantic owner, callers and typed contract:
-- Search evidence:
-- Disposition: `reuse` / `extend-owner` / `reject-duplicate`
+- searched: <query> → <result>
+- Disposition: <reuse | extend-owner | reject-duplicate>
 - Affected authority and paths:
 
 ## Duplication

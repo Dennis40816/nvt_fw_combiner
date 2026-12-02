@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -33,6 +34,9 @@ STALE_TOKENS = {
 
 def main() -> int:
     errors: list[str] = []
+    # A pull request that changes src C# must fill the owner-search and duplication fields of its description.
+    if subprocess.run([sys.executable, str(ROOT / "scripts" / "pr_body_check.py")], cwd=ROOT).returncode != 0:
+        errors.append("pull request description check failed: see scripts/pr_body_check.py output above")
     for root in SCAN_ROOTS:
         for path in root.rglob("*"):
             if not path.is_file() or path.suffix.lower() not in SOURCE_SUFFIXES:
