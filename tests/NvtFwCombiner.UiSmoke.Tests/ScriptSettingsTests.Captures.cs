@@ -134,7 +134,7 @@ public sealed partial class ScriptSettingsTests
         Assert.Equal("Interpreter settings are not enabled yet.", vm.Text.InterpreterSettingsUnavailable);
         _ = Assert.Single(page.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("statusNotice"));
         UserScriptCatalogSnapshot snapshot = await SnapshotAsync(catalog);
-        Assert.Equal(snapshot.Interpreters.Select(item => (item.Name, item.Version)),
+        Assert.Equal(snapshot.Interpreters.Select(item => (item.Name, Version: item.Version!)),
             vm.Interpreters.Select(row => (row.Name, row.Version)));
         Assert.Equal(vm.Interpreters.Select(row => row.Name),
             page.GetVisualDescendants().OfType<TextBlock>().Where(text => text.Classes.Contains("strongText")).Select(text => text.Text));
