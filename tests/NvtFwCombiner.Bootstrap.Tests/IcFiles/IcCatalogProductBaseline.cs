@@ -76,7 +76,8 @@ public sealed class IcCatalogBaselineFixture
     /// <summary>Loads the existing canonical owner once for the comparison tests.</summary>
     public IcCatalogBaselineFixture()
     {
-        CanonicalCapabilityCatalog catalog = new(CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
+        CanonicalCapabilityCatalog catalog = new(CompositionHostServices.CreateCanonicalCapabilityCatalogSource(
+            new V2BuiltInFirmwareSource(), loadPolicy: null));
         CanonicalCapabilityCatalogSnapshot snapshot = catalog.GetCurrentSnapshot();
         CanonicalSupportMatrixSnapshot matrix = Assert.IsType<CanonicalSupportMatrixSnapshot>(
             catalog.Query().Matrix);
