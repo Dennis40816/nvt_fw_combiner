@@ -477,6 +477,7 @@ class AuthorityPolicyTests(unittest.TestCase):
             "scripts/sync_derived.py",
             "scripts/validate_repository.py",
             "scripts/polytail_check.py",
+            "scripts/pr_body_check.py",
             "scripts/create_ctrlram_universal_sentinel.py",
             "eng/ic-tree/build_receipt.py",
         })
