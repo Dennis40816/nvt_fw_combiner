@@ -43,3 +43,8 @@ the owner direction of 2026-10-14 01:20, PR4b opens the nine routes for
 unverified candidate authoring through the owner's R3 approval; every output
 name keeps `_UNVERIFIED`. Support promotion and independent firmware/Golden
 evidence remain pending.
+
+The proposed IC file identity, generated hashing, source versioning, custom
+reload, overrides, and new Saved Rule format are recorded in
+[ADR 0085](0085-ic-file-identity-hashing-and-versioning.md).
+It is a design for NFC 1.3.0 g.1 and g.2, not implementation authority.
