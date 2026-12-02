@@ -258,11 +258,11 @@
         "sourceReference": "owner-decision:2026-09-07:v1.1.4-ab-dummy-dp"
       },
       "evidence": {
-        "decisionId": "nt51919-ab-merge-selector-free-nt51919-ab-merge-512k-evidence-v114-dummy",
+        "decisionId": "nt51919-ab-merge-selector-free-nt51919-ab-merge-512k-evidence-v130-golden",
         "routeId": "route-7-nt51919-8-ab-merge-13-selector-free-21-nt51919-ab-merge-512k",
         "capabilityFingerprint": "b26580794bd22159c0b708364ccd6bf61c49a758a8e9ba17d2a8bf281c7eea16",
-        "value": "contract-only",
-        "sourceReference": "contract:docs/ui/v1.1.x-ab-dummy-dp-handoff.md:dynamic-selection-pending-full-evidence"
+        "value": "approved-alias",
+        "sourceReference": "canonical-golden-alias:nt51919-ab-t05-d06-alias"
       }
     },
     {
@@ -1621,11 +1621,11 @@
         "sourceReference": "owner-decision:2026-09-07:v1.1.4-ab-dummy-dp"
       },
       "evidence": {
-        "decisionId": "nt51929-ab-merge-selector-free-nt51929-ab-merge-512k-evidence-v114-dummy",
+        "decisionId": "nt51929-ab-merge-selector-free-nt51929-ab-merge-512k-evidence-v130-golden",
         "routeId": "route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k",
         "capabilityFingerprint": "6c20b6e3f821d2cf3513048568a57bf9c1f411d3455ed85c585067fc261d5d94",
-        "value": "contract-only",
-        "sourceReference": "contract:docs/ui/v1.1.x-ab-dummy-dp-handoff.md:dynamic-selection-pending-full-evidence"
+        "value": "direct-golden",
+        "sourceReference": "canonical-golden:nt51929-ab-t05-d06"
       }
     },
     {
@@ -1795,11 +1795,11 @@
         "sourceReference": "owner-decision:2026-09-07:v1.1.4-ab-dummy-dp"
       },
       "evidence": {
-        "decisionId": "nt51932-ab-merge-selector-free-nt51932-ab-merge-512k-evidence-v114-dummy",
+        "decisionId": "nt51932-ab-merge-selector-free-nt51932-ab-merge-512k-evidence-v130-golden",
         "routeId": "route-7-nt51932-8-ab-merge-13-selector-free-21-nt51932-ab-merge-512k",
         "capabilityFingerprint": "ce3f7597cbb3128e0044d795a36a5affb9c46e72c9780d5256b38cf9b9095d01",
-        "value": "contract-only",
-        "sourceReference": "contract:docs/ui/v1.1.x-ab-dummy-dp-handoff.md:dynamic-selection-pending-full-evidence"
+        "value": "approved-alias",
+        "sourceReference": "canonical-golden-alias:nt51932-ab-t05-d06-alias"
       }
     },
     {
