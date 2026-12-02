@@ -1,0 +1,81 @@
+# Copyright (c) 2026 MSP/FW3. All rights reserved.
+"""Keep the approved LDC allowance inside the existing preservation proof."""
+from __future__ import annotations
+
+import copy
+
+import pytest
+
+from test_ic_files_integrity import (
+    route_baseline as route_baseline,
+    route_checker as route_checker,
+    selected,
+)
+
+ROUTE = 'route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k'
+
+
+@pytest.fixture(params=[0, 1], ids=['common', 'desay'])
+def ldc_route(route_checker, route_baseline, request):
+    tree = copy.deepcopy(route_baseline)
+    file, binding, link = list(selected(tree, ROUTE))[request.param]
+    plan = next(p for p in tree.rules[binding['rule']]['plans'] if p['id'] == link['plan'])
+    # Every negative starts from an accepted declaration, not the old count failure.
+    route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
+    return tree, file, binding, link, plan
+
+
+def test_ldc_allowance_preserves_header_provenance_and_unknown_base(route_checker, ldc_route):
+    tree, file, binding, link, _ = ldc_route
+    result = route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
+    header = next(i for i in result['integrity'] if i['id'] == 'header-crc')
+    assert header['kind'] == 'preserve'
+    assert header['sources'] == ['dp-ab-input', 'tp-a-input', 'tp-b-input']
+    assert header['processor-stages'] == ['nt51951-ab-combiner']
+    raw = next(i for i in tree.layout(file, link['layout'])['integrity'] if i['id'] == 'header-crc')
+    assert raw['kind'] == 'unknown'
+
+
+def test_ldc_allowance_refuses_changed_original_header_step(route_checker, ldc_route):
+    tree, file, binding, link, plan = ldc_route
+    step = next(s for s in plan['steps'] if s['id'] == 'import-postbuild-b-crc')
+    step['from']['space'] = 'output-image'
+    with pytest.raises(ValueError, match='AB copy/transform boundaries or source differ'):
+        route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
+
+
+def test_ldc_allowance_refuses_copy_after_bank_transport(route_checker, ldc_route):
+    tree, file, binding, link, plan = ldc_route
+    step = next(s for s in plan['steps'] if s['id'] == 'copy-ldc')
+    plan['steps'].remove(step)
+    transport = next(s for s in plan['steps'] if s['id'] == 'copy-b-bank-to-combiner-work')
+    plan['steps'].insert(plan['steps'].index(transport) + 1, step)
+    with pytest.raises(ValueError, match='AB LDC copy declaration or order differs'):
+        route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
+
+
+def test_ldc_allowance_refuses_removed_condition(route_checker, ldc_route):
+    tree, file, binding, link, plan = ldc_route
+    next(s for s in plan['steps'] if s['id'] == 'copy-ldc-b').pop('when')
+    with pytest.raises(ValueError, match='AB LDC copy declaration or order differs'):
+        route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
+
+
+def test_ldc_allowance_refuses_thirteen_steps(route_checker, ldc_route):
+    tree, file, binding, link, plan = ldc_route
+    extra = copy.deepcopy(next(s for s in plan['steps'] if s['id'] == 'copy-ldc-b'))
+    extra['id'] = 'extra-ldc-copy'
+    plan['steps'].append(extra)
+    with pytest.raises(ValueError, match='AB operation count differs from built-in plan'):
+        route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
+
+
+def test_ldc_allowance_refuses_same_copies_on_another_route(route_checker, ldc_route):
+    tree, _, _, _, ldc_plan = ldc_route
+    file, binding, link = next(selected(
+        tree, 'route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps'))
+    route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
+    plan = next(p for p in tree.rules[binding['rule']]['plans'] if p['id'] == link['plan'])
+    plan['steps'][4:4] = copy.deepcopy(ldc_plan['steps'][4:6])
+    with pytest.raises(ValueError, match='AB operation count differs from built-in plan'):
+        route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
