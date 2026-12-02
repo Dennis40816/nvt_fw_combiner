@@ -82,7 +82,7 @@ public sealed class WorkflowPageHeaderTests
         }
     }
 
-    /// <summary>Canonical Standard and AB evidence and Customized review update the same visible badge.</summary>
+    /// <summary>Canonical Standard and AB evidence and Customized review update the same visible badge. NT51929 AB Merge carries its owner Golden again.</summary>
     [AvaloniaFact]
     public async Task SwitchingMergeModeUpdatesEvidenceAndRelocalizesIt()
     {
@@ -93,7 +93,7 @@ public sealed class WorkflowPageHeaderTests
         AssertBadge(host, "success", "Golden verified");
         host.Shell.Merge.SelectedMergeMode = ExperienceIds.AbMerge;
         host.Render();
-        AssertBadge(host, "review", "Unverified");
+        AssertBadge(host, "success", "Golden verified");
         host.Shell.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
         host.Render();
         AssertBadge(host, "review", "Unverified");
