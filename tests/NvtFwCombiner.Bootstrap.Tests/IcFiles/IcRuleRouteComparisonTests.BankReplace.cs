@@ -62,7 +62,7 @@ public sealed partial class IcRuleRouteComparisonTests
     }
 
     private IcRuleRouteComparisonResult CompareBankReplace(
-        IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleSelection rule, int extraLength = 0, bool differentSources = false)
+        IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleSelection rule, int extraLength = 0, bool differentSources = false, bool compareComposition = false)
     {
         BankReplaceRouteBinding? route = products.FindBankDefinition(identity.RouteId);
         if (route is null)
@@ -114,7 +114,7 @@ public sealed partial class IcRuleRouteComparisonTests
         IcFileResult<IcCompiledRulePlan> result = IcRuleCompiler.Compile(catalog, rule, request);
         if (result is IcFileResult<IcCompiledRulePlan>.Failure failure)
         {
-            return Block("IC-rule captured AB Replace compile", failure.Error);
+            return Block("IC-rule captured AB Replace compile", failure.Error) with { V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan) };
         }
 
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)result).Value;
@@ -129,13 +129,17 @@ public sealed partial class IcRuleRouteComparisonTests
                 existing.Banks[0].LocalComposition.V2Details.OutputNamingRequirement.AllowOverride,
                 compiled.Naming.Template, !compiled.Naming.Locked),
         ];
-        return new IcRuleRouteComparisonResult(differences.IsEmpty ? "PASS" : "DIFF", true,
+        IcRuleRouteComparisonResult comparisonResult = new(differences.IsEmpty ? "PASS" : "DIFF", true,
             differences.IsEmpty ? "captured synthetic AB reference; operation/address-space, naming and declared processor commands equal; external processors not executed"
                 : string.Join("; ", differences.Select(static difference =>
                     $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
         {
+            V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan),
             Projection = CompareContractProjection(V2CompositionPlanCompiler.CompileAbRuntimeReferenceReplace(existing), rule, compiled, request.BaseRequest.Inputs),
         };
+        return compareComposition
+            ? AppendDynamicBankProductComparison(comparisonResult, products.AssembleBankProduct(existing), identity, rule, request)
+            : comparisonResult;
     }
 
     private (V2RuntimeReferenceBankReplacePlan Existing, IcBankReplaceCompileRequest Request,
