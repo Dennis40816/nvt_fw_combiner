@@ -73,7 +73,7 @@ internal static partial class IcRuleCompiler
                 return Failure(selection, IcFileErrorCode.InvalidCompilation, overlapIssues[0].Message);
             }
             CompositionPlan plan = new(state.Initializations, CompositionAddressSpaceIds.OutputImage,
-                state.Spaces.Values, state.Operations);
+                state.OrderedSpaces(), state.Operations);
             return new IcFileResult<IcCompiledRulePlan>.Success(new IcCompiledRulePlan(plan, selection.Naming)
             {
                 Validations = [.. state.Validations],
@@ -229,8 +229,8 @@ internal static partial class IcRuleCompiler
             };
             (ScalarTransformWidth width, ScalarTransformByteOrder order) = step.Kind is IcStepKind.Patch or IcStepKind.Transform
                 ? Encoding(step.Encoding!) : (ScalarTransformWidth.OneByte, ScalarTransformByteOrder.LittleEndian);
-            ResolvedStep resolved = new(step.Id ?? $"step-{Operations.Count.ToString(CultureInfo.InvariantCulture)}", Operations.Count,
-                kind, target.Space, target.Range, step.Overlap!.Value, selection.Plan.Id, step.Mark)
+            ResolvedStep resolved = new(step.Id ?? $"step-{Operations.Count.ToString(CultureInfo.InvariantCulture)}", step.Sequence ?? Operations.Count,
+                kind, target.Space, target.Range, step.Overlap!.Value, step.Reason ?? selection.Plan.Id, step.Mark)
             {
                 SourceSpaceId = source?.Space,
                 SourceRange = source?.Range,

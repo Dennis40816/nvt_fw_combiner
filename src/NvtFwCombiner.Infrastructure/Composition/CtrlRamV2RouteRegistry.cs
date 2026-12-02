@@ -18,6 +18,22 @@ internal static class CtrlRamV2RouteRegistry
 
     internal static IReadOnlyList<CtrlRamV2Route> All => Routes;
 
+    internal static FirmwareNvtEndFlagResolution ResolveBaseNvtEndFlag(string icId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(icId);
+        string ic = IcIdentifier.Normalize(icId);
+        return FirmwareNvtEndFlagResolution.Common(All
+            .Where(route => StringComparer.Ordinal.Equals(route.Key.IcId, ic))
+            .SelectMany(route =>
+            {
+                BuiltInV2Bundle bundle = BuiltInV2BundleRegistry.All[route.BundleId];
+                FirmwareFamilyResolutionDefinition family = bundle.GetFirmwareFamily(route.ProfileId, route.ProfileVersion);
+                return bundle.GetMapVariants(route.ProfileId, route.ProfileVersion, ic,
+                        ExperienceIds.CtrlRamReplace, out _)
+                    .Select(map => family.ResolveNvtEndFlag(map.MapId));
+            }));
+    }
+
     internal static bool TryResolve(
         LegacyCombinerPostbuildCommandPlan plan,
         [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out CtrlRamV2Route? route)

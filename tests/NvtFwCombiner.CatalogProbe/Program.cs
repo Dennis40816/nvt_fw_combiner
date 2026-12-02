@@ -29,6 +29,7 @@ try
             ["matches"] = matches,
         };
     }
+    else if (mode == "ic-base-inspection") { result = IcSourceInspectionEvidence.Capture(); }
     else { result = CatalogEvidence.Capture(mode); }
     Console.WriteLine(result.ToJsonString());
     return 0;
