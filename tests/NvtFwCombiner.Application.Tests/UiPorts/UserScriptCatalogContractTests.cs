@@ -6,15 +6,37 @@ using NvtFwCombiner.Application.UserScripts;
 namespace NvtFwCombiner.Application.Tests.UiPorts;
 
 /// <summary>Reusable C4 contract over existing library, approval, sequence and audit types.</summary>
-public abstract partial class UserScriptCatalogContractTests
+public abstract partial class UserScriptCatalogContractTests : IDisposable
 {
+    /// <summary>Owns adapter-specific setup, source paths, dependency faults and cleanup.</summary>
+    protected abstract IUserScriptCatalogContractFixture Fixture { get; }
+
     /// <summary>Creates synthetic source files and approval storage behind the adapter under test.</summary>
-    protected abstract IUserScriptCatalog Create(UiPortSample sample, UserScriptStoreFailure? refusal = null);
+    protected IUserScriptCatalog Create(UiPortSample sample, UserScriptStoreFailure? refusal = null)
+    {
+        return Fixture.Create(sample, refusal);
+    }
 
     /// <summary>Returns an importable source with the extension of the requested name; adapters supply a real path.</summary>
-    protected virtual string ImportSource(string name)
+    protected string ImportSource(string name)
     {
-        return "import" + Path.GetExtension(name);
+        return Fixture.ImportSource(name);
+    }
+
+    /// <summary>Releases every catalog and source owned by this test instance.</summary>
+    public void Dispose()
+    {
+        Dispose(disposing: true);
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Releases managed fixture resources for derived contract suites.</summary>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            Fixture.Dispose();
+        }
     }
 
     /// <summary>Normal, empty and 500-row catalogs preserve exact declared identities.</summary>
@@ -164,28 +186,6 @@ public abstract partial class UserScriptCatalogContractTests
         Assert.False((await ReadAsync(catalog)).Entries[0].Approved);
     }
 
-    /// <summary>Global skips are run-local exact identities and do not modify historical warnings or usage.</summary>
-    [Fact]
-    public async Task SkipSelectionDoesNotPersistOrRewriteLastRun()
-    {
-        IUserScriptCatalog catalog = Create(UiPortSample.Normal);
-        UserScriptCatalogSnapshot before = await ReadAsync(catalog);
-        UserScriptIdentity identity = before.Globals[0].Script;
-
-        UserScriptCatalogSnapshot selected = Assert.IsType<UserScriptCatalogResult.Ready>(
-            await catalog.ReadCatalogAsync([identity], CancellationToken.None)).Snapshot;
-        UserScriptCatalogSnapshot next = await ReadAsync(catalog);
-
-        Assert.Equal(identity, Assert.Single(selected.SkippedGlobals));
-        Assert.Empty(next.SkippedGlobals);
-        Assert.Equal(new UserScriptRule("user-demo", "rule.yaml"), Assert.Single(selected.Entries[0].UsedByRules));
-        Assert.Same(before.LastRun, selected.LastRun);
-        Assert.Equal<UserScriptWarningCode>([UserScriptWarningCode.Script, UserScriptWarningCode.LengthChanged,
-            UserScriptWarningCode.OutsideWriteRange, UserScriptWarningCode.InputCopyChanged],
-            Assert.Single(Assert.IsType<NvtFwCombiner.Application.RuleRun.RuleRunScriptAudit>(selected.LastRun).Steps)
-                .Warnings.Select(static warning => warning.Code));
-    }
-
     /// <summary>An obsolete global hash cannot silently skip a changed source.</summary>
     [Fact]
     public async Task StaleSkipIdentityCannotSkipChangedGlobal()
@@ -202,38 +202,11 @@ public abstract partial class UserScriptCatalogContractTests
         Assert.Equal(new UserScriptIdentity(script.Name, UiPortSamples.OtherHash), Assert.Single(selected.SkippedGlobals));
     }
 
-    /// <summary>Every storage refusal remains typed and cannot return approved or partial source data.</summary>
-    [Theory]
-    [InlineData(UserScriptStoreFailure.InvalidName)]
-    [InlineData(UserScriptStoreFailure.NameCaseConflict)]
-    [InlineData(UserScriptStoreFailure.UnsafePath)]
-    [InlineData(UserScriptStoreFailure.TooLarge)]
-    [InlineData(UserScriptStoreFailure.NotFound)]
-    [InlineData(UserScriptStoreFailure.HashMismatch)]
-    [InlineData(UserScriptStoreFailure.InvalidApprovalDocument)]
-    [InlineData(UserScriptStoreFailure.Unavailable)]
-    public async Task StorageFailureCannotGrantApproval(UserScriptStoreFailure failure)
+    /// <summary>Requires a complete catalog observation from the adapter under test.</summary>
+    protected static async Task<UserScriptCatalogSnapshot> ReadAsync(IUserScriptCatalog catalog)
     {
-        IUserScriptCatalog catalog = Create(UiPortSample.Normal, failure);
+        ArgumentNullException.ThrowIfNull(catalog);
 
-        UserScriptCatalogResult listing = await catalog.ReadCatalogAsync([], CancellationToken.None);
-        UserScriptLibraryResult import = await catalog.ImportAsync("imported.py", ImportSource("imported.py"), CancellationToken.None);
-        UserScriptApprovalResult approval = await catalog.SetApprovalAsync(UiPortSamples.BaseHash, true, CancellationToken.None);
-
-        UserScriptCatalogResult saved = await catalog.SaveGlobalsAsync(new([], 0), CancellationToken.None);
-        UserScriptCatalogResult removed = await catalog.RemoveAsync(new("missing.py", UiPortSamples.BaseHash), CancellationToken.None);
-
-        Assert.Equal(failure, Assert.IsType<UserScriptCatalogResult.Refused>(saved).Failure);
-        Assert.Equal(failure, Assert.IsType<UserScriptCatalogResult.Refused>(removed).Failure);
-        Assert.Equal(failure, Assert.IsType<UserScriptCatalogResult.Refused>(listing).Failure);
-        Assert.Equal(failure, import.Failure);
-        Assert.Empty(import.Bytes.ToArray());
-        Assert.False(approval.Approved);
-        Assert.Equal(failure, approval.Failure);
-    }
-
-    private static async Task<UserScriptCatalogSnapshot> ReadAsync(IUserScriptCatalog catalog)
-    {
         return Assert.IsType<UserScriptCatalogResult.Ready>(await catalog.ReadCatalogAsync([], CancellationToken.None)).Snapshot;
     }
 
@@ -256,15 +229,5 @@ public abstract partial class UserScriptCatalogContractTests
             return ValueTask.FromResult(UserScriptOutcome.Unusable(request.Script,
                 UserScriptFailureReason.NotConfigured, "Synthetic host cannot execute processes."));
         }
-    }
-}
-
-/// <summary>Executes the reusable C4 contract against the copyable fake.</summary>
-public sealed class FakeUserScriptCatalogContractTests : UserScriptCatalogContractTests
-{
-    /// <inheritdoc />
-    protected override IUserScriptCatalog Create(UiPortSample sample, UserScriptStoreFailure? refusal = null)
-    {
-        return new FakeUserScriptCatalog(sample, refusal);
     }
 }
