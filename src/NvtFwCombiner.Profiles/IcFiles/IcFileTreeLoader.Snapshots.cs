@@ -75,11 +75,15 @@ internal static partial class IcFileTreeLoader
 
         return ics.Count == 0
             ? throw new IcBindingException(new IcFileError(IcFileErrorCode.EmptyDocument, new SourceMark(1, 1), "ic"))
-            : new IcRuleCatalog(ics.ToImmutable(), rules, invocations);
+            : IcPublishedRouteAdmission.Bind(new IcRuleCatalog(ics.ToImmutable(), rules, invocations), documents);
     }
 
     private static ImmutableArray<IdDeclaration> RootDeclarations(string path, YamlMapping document)
     {
+        if (path.StartsWith("catalog/", StringComparison.Ordinal))
+        {
+            return [];
+        }
         string kind = path.Split('/')[0] switch
         {
             "rules" => "rule",
