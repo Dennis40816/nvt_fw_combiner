@@ -1,6 +1,6 @@
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-internal static class FirmwareInspectionTestSupport
+internal static partial class FirmwareInspectionTestSupport
 {
     internal static FirmwareInspectionSnapshot InspectFirmware(
         string icId,

@@ -38,13 +38,12 @@ fact-sets:
       -
         id: "a-cmi-dp-version"
         space: "flash"
-        start: "0x401A"
-        end: "0x401D"
         kind: "command"
         owner: "dp"
         parent: "ab-image"
         access: "explicit"
         origin: "map"
+        range-from: "dp.initial-code.a"
       -
         id: "dp-a-after-cmi"
         space: "flash"
@@ -88,13 +87,12 @@ fact-sets:
       -
         id: "b-cmi-dp-version"
         space: "flash"
-        start: "0x4401A"
-        end: "0x4401D"
         kind: "command"
         owner: "dp"
         parent: "ab-image"
         access: "explicit"
         origin: "map"
+        range-from: "dp.initial-code.b"
       -
         id: "dp-b-after-cmi"
         space: "flash"
@@ -193,23 +191,9 @@ fact-sets:
     fields:
       -
         id: "version-info"
-        definition: "field-version-info-dp-tp"
-        at:
-          kind: "group"
-          locations:
-            -
-              id: "dp-a"
-              at:
-                space: "dp-ab-input"
-                start: "0x401A"
-                end: "0x401D"
-            -
-              id: "dp-b"
-              at:
-                space: "dp-ab-input"
-                start: "0x4401A"
-                end: "0x4401D"
         required: false
+        version: "dp.initial-code"
+        space: "dp-ab-input"
       -
         id: "type-ab-tpa-tp-flash-header"
         definition: "type-ab-tp-flash-header"
@@ -1189,12 +1173,6 @@ fact-sets:
             uses: ["validation", "output-naming", "display", "version"]
       -
         id: "dpcmi"
-        definition: "dpcmi"
-        at:
-          space: "dp-input"
-          region: "initial-code-cmd1-page0-anchor"
-          offset: "0x16"
-          length: "0x3"
         required: false
         bindings:
           -
@@ -1210,6 +1188,9 @@ fact-sets:
               -
                 field: "jira-high"
             uses: ["validation", "output-naming", "display", "version"]
+        version: "dp.initial-code.a"
+        space: "dp-input"
+        region: "initial-code-cmd1-page0-anchor"
       -
         id: "tp-svn"
         definition: "tp-svn"
@@ -1490,23 +1471,9 @@ fact-sets:
     fields:
       -
         id: "version-info"
-        definition: "field-version-info-dp-tp"
-        at:
-          kind: "group"
-          locations:
-            -
-              id: "dp-a"
-              at:
-                space: "reference-base"
-                start: "0x401A"
-                end: "0x401D"
-            -
-              id: "dp-b"
-              at:
-                space: "reference-base"
-                start: "0x4401A"
-                end: "0x4401D"
         required: false
+        version: "dp.initial-code"
+        space: "reference-base"
       -
         id: "type-ab-tpa-tp-flash-header"
         definition: "type-ab-tp-flash-header"
@@ -1544,7 +1511,7 @@ fact-sets:
           space: "reference-base"
           start: "0x47100"
           end: "0x47200"
-          within: "tpa-code"
+          within: "tpb-code"
         required: false
         bindings:
           -
@@ -1593,7 +1560,7 @@ fact-sets:
           space: "reference-base"
           start: "0x47024"
           end: "0x47028"
-          within: "tpa-code"
+          within: "tpb-code"
         required: false
         bindings:
           -

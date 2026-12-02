@@ -38,7 +38,7 @@ internal static partial class IcFileTreeLoader
                 ics.Add(path, facts);
             }
 
-            return new IcFileResult<IcRuleCatalog>.Success(new IcRuleCatalog(ics.ToImmutable(), rules, invocations));
+            return new IcFileResult<IcRuleCatalog>.Success(IcPublishedRouteAdmission.Bind(new IcRuleCatalog(ics.ToImmutable(), rules, invocations), documents));
         }
         catch (IcBindingException error)
         {
@@ -60,6 +60,7 @@ internal static partial class IcFileTreeLoader
             ["parts"] = "part",
             ["definitions"] = "definition",
             ["tools"] = "tool",
+            ["catalog"] = "routes",
         };
         foreach ((string path, string content) in text.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
         {
@@ -83,7 +84,7 @@ internal static partial class IcFileTreeLoader
             }
 
             YamlMapping document = Map(WithSource(Value(parsed), path));
-            using JsonDocument schema = JsonDocument.Parse(schemaText);
+            using JsonDocument schema = ReadSourceSchema(schemaText, text);
             IcSchemaValidator.Validate(document, schema.RootElement);
             documents.Add(path, document);
         }
@@ -138,25 +139,29 @@ internal static partial class IcFileTreeLoader
 
     private static IcFacts BindIc(string path, YamlMapping document, ImmutableDictionary<string, YamlMapping> documents)
     {
-        ImmutableDictionary<string, YamlMapping> definitions = documents.Where(static pair => pair.Key.StartsWith("definitions/", StringComparison.Ordinal))
-            .ToImmutableDictionary(pair => Text(pair.Value, "definition"), static pair => pair.Value, StringComparer.Ordinal);
+        CheckVersionDeclarations(document, documents);
+        ImmutableDictionary<string, YamlMapping> definitions = ReadDefinitions(documents);
         IcTopology? topology = Optional(document, "topology") is { } node
             ? new IcTopology(Text(node, "kind"), Integer(Required(node, "min-count")),
                 Optional(node, "max-count") is { } max ? Integer(max) : null) : null;
         return topology is { MaximumCount: { } maximum } && topology.MinimumCount > maximum
             ? throw Error(Required(document, "topology"), IcFileErrorCode.InvalidField, "topology")
             : new IcFacts(path, Strings(document, "ic"), topology,
-                Items(document, "layouts").Select(layout => BindViewLayout(ExpandLayout(layout, documents), definitions, document))
+                Items(document, "layouts").Select(layout => BindViewLayout(ExpandLayout(layout, documents, document), definitions, document, documents))
                     .ToImmutableDictionary(static layout => layout.Id, StringComparer.Ordinal),
                 Items(document, "rules").Select(IcRuleBinder.Binding).ToImmutableDictionary(static binding => binding.Id, StringComparer.Ordinal))
             {
                 Sizes = [.. Items(document, "sizes").Select(Hex)],
                 ReadViews = ReadViews(document),
+                MetadataFamilies = IcMetadataEnvelopeAdmission.Read(document),
+                Disclosure = IcDisclosureAdmission.Read(document),
+                DisclosurePostbuild = IcDisclosureAdmission.ReadPostbuild(document),
                 IdentityAliases = ReadIdentityAliases(document, documents),
+                MinimumCommonFwVersions = ReadMinimumCommonFwVersions(document),
             };
     }
 
-    private static YamlMapping ExpandLayout(YamlNode node, ImmutableDictionary<string, YamlMapping> documents)
+    private static YamlMapping ExpandLayout(YamlNode node, ImmutableDictionary<string, YamlMapping> documents, YamlNode document)
     {
         Dictionary<string, ImmutableArray<YamlNode>.Builder> groups = new(StringComparer.Ordinal);
         string[] names = ["regions", "fields", "inputs", "integrity", "checks", "extents"];
@@ -202,7 +207,7 @@ internal static partial class IcFileTreeLoader
             entries.Add(new YamlEntry(new YamlScalar(YamlScalarKind.String, group, node.Mark), new YamlSequence(values.ToImmutable(), node.Mark)));
         }
 
-        return new YamlMapping(entries.ToImmutable(), node.Mark);
+        return ExpandVersionInfo(new YamlMapping(entries.ToImmutable(), node.Mark), document, documents);
     }
 
     private static IcLayout BindLayout(YamlNode node, ImmutableDictionary<string, YamlMapping> definitions)
@@ -229,7 +234,7 @@ internal static partial class IcFileTreeLoader
         ImmutableDictionary<string, YamlNode> checks = Index(Items(node, "checks"));
         ImmutableArray<string> order = Strings(node, "check-order");
         bool hasOrder = Optional(node, "check-order") is not null;
-        return hasOrder && (order.Length != checks.Count || order.Distinct(StringComparer.Ordinal).Count() != order.Length || order.Any(id => !checks.ContainsKey(id)))
+        IcLayout layout = hasOrder && (order.Length != checks.Count || order.Distinct(StringComparer.Ordinal).Count() != order.Length || order.Any(id => !checks.ContainsKey(id)))
             ? throw Error(node, IcFileErrorCode.DanglingReference, "check-order")
             : new IcLayout(Text(node, "id"), size, regions,
                 Items(node, "inputs").Select(IcRuleBinder.Input).ToImmutableDictionary(static input => input.Id, StringComparer.Ordinal),
@@ -237,7 +242,11 @@ internal static partial class IcFileTreeLoader
                 [.. Items(node, "integrity").Select(IcRuleBinder.Integrity)],
                 [.. Items(node, "fields").Select(field => IcMetadataBinding.Locate(field, definitions))],
                 [.. (hasOrder ? [.. order.Select(id => checks[id])] : Items(node, "checks")).Select(Check)],
-                [.. Items(node, "banks").Select(bank => new IcBank(Text(bank, "id"), Hex(Required(bank, "start"))) { RegionInstance = OptionalText(bank, "region-instance") })],
+                [.. Items(node, "banks").Select(bank => new IcBank(Text(bank, "id"), Hex(Required(bank, "start")))
+                {
+                    RegionInstance = OptionalText(bank, "region-instance"),
+                    TpCodeRegion = Text(bank, "tp-code-region"),
+                })],
                 [.. Items(node, "bank-processing").Select(bank => new IcBankProcessing(Text(bank, "bank"), Text(bank, "rule"),
                     [.. Items(bank, "address-rebases").Select(rebase => new IcAddressRebase(
                         IcRuleBinder.Endpoint(Required(rebase, "stored-at")), Hex(Required(rebase, "image-base")),
@@ -247,9 +256,13 @@ internal static partial class IcFileTreeLoader
             {
                 MetadataMembership = ReadMetadataMembership(node),
                 ReadViewId = OptionalText(node, "read-view"),
+                AdditionalDeliveryKinds = IcContractProjector.ReadAdditionalDeliveryKinds(node),
                 SourceEnvelope = IcSourceContracts.Envelope(node),
                 SourceChecks = IcSourceContracts.Checks(node),
+                MutableSpaceOrder = Strings(node, "mutable-space-order"),
             };
+        CheckAbLayout(node, layout);
+        return layout;
     }
 
     private static IcCheck Check(YamlNode node)
