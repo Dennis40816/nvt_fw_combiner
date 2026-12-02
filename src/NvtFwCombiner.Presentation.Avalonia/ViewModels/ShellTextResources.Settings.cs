@@ -321,16 +321,16 @@ internal sealed partial class ShellTextResources
         };
     }
 
-    public static string SupportMatrixWorkflowValue(string workflowId)
+    public static string SupportMatrixWorkflowValue(string workflowId, ShellLanguage language = ShellLanguage.English)
     {
         return workflowId switch
         {
             ExperienceIds.StandardMerge => "Standard Merge",
             ExperienceIds.AbMerge => "AB Merge",
-            ExperienceIds.GeneralMerge => "General Merge",
+            ExperienceIds.GeneralMerge => language == ShellLanguage.ChineseTraditional ? "自訂合併" : "Customized Merge",
             ExperienceIds.DpReplace => "DP Replace",
             ExperienceIds.CtrlRamReplace => "CtrlRAM Replace",
-            ExperienceIds.GeneralReplace => "General Replace",
+            ExperienceIds.GeneralReplace => language == ShellLanguage.ChineseTraditional ? "自訂取代" : "Customized Replace",
             _ => workflowId,
         };
     }

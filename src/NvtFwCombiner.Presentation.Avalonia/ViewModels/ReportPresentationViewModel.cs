@@ -234,7 +234,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
                 return new(ReportPublicationOutcome.Superseded);
             }
 
-            SetShellToast(Text.ReportToastTitle, exception.Message);
+            SetShellToast(Text.ReportToastTitle, Text.FormatReportLoadFailedToast(exception.Message));
             return new(ReportPublicationOutcome.Failed, exception.Message);
         }
 
@@ -579,7 +579,6 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         OnPropertyChanged(nameof(Text));
         OnPropertyChanged(nameof(ReportActionLabel));
         OnPropertyChanged(nameof(ReportActionStatus));
-        OnPropertyChanged(nameof(ReportHistorySummary));
         OnPropertyChanged(nameof(RunReportSummary));
         OnPropertyChanged(nameof(ReportHistoryStorageSummary));
         OnPropertyChanged(nameof(ReportHistoryStorageWarning));

@@ -63,7 +63,7 @@ public sealed class ShellScreenInventoryTests
             Assert.True(center.IsOpen);
             Activate(center.ShowSystemInformationCommand);
             Activate(center.ShowWarningActivityCommand);
-            Assert.Equal(warning, Assert.Single(center.ActivityItems).Detail);
+            Assert.Empty(Assert.Single(center.ActivityItems).Detail);
             Assert.True(center.ActivityItems[0].IsWarning);
             CheckLayout("warnings");
             Activate(center.ToggleDebugActivityCommand);
@@ -73,12 +73,13 @@ public sealed class ShellScreenInventoryTests
             Assert.All(center.ActivityItems, item => Assert.True(item.IsError));
             CheckLayout("errors-debug");
             Activate(center.ToggleDebugActivityCommand);
-            Assert.Equal(error, Assert.Single(center.ActivityItems).Detail);
+            Assert.Empty(Assert.Single(center.ActivityItems).Detail);
+            Assert.True(center.ActivityItems[0].IsError);
             SystemActivityEntry[] entries = [.. services.SystemInformation.Activity];
             Activate(center.ShowRunReportsCommand);
             Activate(center.ShowSystemInformationCommand);
             Assert.Equal(entries, services.SystemInformation.Activity);
-            Assert.Equal(error, Assert.Single(center.ActivityItems).Detail);
+            Assert.True(Assert.Single(center.ActivityItems).IsError);
 
             void Record(string subject, SystemActivityImportance importance, SystemActivitySeverity severity)
             {

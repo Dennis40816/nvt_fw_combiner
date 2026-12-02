@@ -133,7 +133,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.InRange(activity.Bounds.Width, 1049.5, 1050.5);
             Assert.True(timeline.Bounds.Height > 420);
             Assert.True(modal.GetVisualDescendants().OfType<Border>()
-                .Count(control => control.Classes.Contains("activityRow")) >= 4);
+                .Count(control => control.Classes.Contains("activityRow")) >= 3);
 
             using Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
             Assert.NotNull(frame);

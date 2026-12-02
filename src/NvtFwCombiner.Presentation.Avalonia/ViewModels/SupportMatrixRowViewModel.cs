@@ -12,7 +12,7 @@ internal sealed class SupportMatrixRowViewModel
         IcId = row.Identity.IcId;
         WorkflowId = row.Identity.WorkflowId;
         WorkflowLabel = ShellTextResources.SupportMatrixWorkflowValue(
-            row.Identity.WorkflowId);
+            row.Identity.WorkflowId, text.Language);
         IcCountLabel = ShellTextResources.SupportMatrixIcCountValue(
             row.Identity.IcCountVariant);
         MapVariant = row.Identity.MapVariant;

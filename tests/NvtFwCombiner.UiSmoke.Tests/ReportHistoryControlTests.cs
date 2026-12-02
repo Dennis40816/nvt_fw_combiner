@@ -21,8 +21,10 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 public sealed partial class ReportHistoryControlTests
 {
     /// <summary>The history card renders recorded DP lengths, and its screenshot preserves the actual page.</summary>
-    [AvaloniaFact]
-    public async Task DpWarningHistoryShowsRecordedLengths()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DpWarningHistoryShowsRecordedLengths(bool chinese)
     {
         using TempWorkspace workspace = TempWorkspace.Create("dp-warning-history");
         PresentationHostServices services = await CreateServicesAsync(workspace);
@@ -36,6 +38,7 @@ public sealed partial class ReportHistoryControlTests
         try
         {
             await AwaitHistoryReadyAsync(window);
+            shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
             JsonNode root = JsonNode.Parse(ReportJsonSamples.CtrlRamWarning(
                 issueCode: "DP_NONSTANDARD_SIZE_WARNING", message: "DP length advisory."))!;
             root["SourceEnvelope"] = new JsonObject
@@ -55,6 +58,8 @@ public sealed partial class ReportHistoryControlTests
             shell.Reports.ShowReportHistoryCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
             ReportHistoryEntryViewModel entry = Assert.Single(shell.Reports.ReportHistoryEntries);
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), block =>
+                block.IsEffectivelyVisible && block.Text == (chinese ? "1 筆報告" : "1 report(s)"));
             Assert.Equal("1", entry.Issues);
             string? directory = Environment.GetEnvironmentVariable("NFC_VISUAL_OUTPUT_DIR");
             if (!string.IsNullOrWhiteSpace(directory))
@@ -63,7 +68,7 @@ public sealed partial class ReportHistoryControlTests
                 AvaloniaHeadlessPlatform.ForceRenderTimerTick();
                 using Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
                 Assert.NotNull(frame);
-                frame.SavePng(Path.Combine(directory, "dp-warning-report-history-after-light-en.png"));
+                frame.SavePng(Path.Combine(directory, $"dp-warning-report-history-after-light-{(chinese ? "zh" : "en")}.png"));
             }
             await shell.Reports.OpenReportHistoryEntryAsyncCommand.ExecuteAsync(entry);
             Dispatcher.UIThread.RunJobs();
@@ -73,7 +78,7 @@ public sealed partial class ReportHistoryControlTests
                 AvaloniaHeadlessPlatform.ForceRenderTimerTick();
                 using Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
                 Assert.NotNull(frame);
-                frame.SavePng(Path.Combine(directory, "dp-warning-report-review-after-light-en.png"));
+                frame.SavePng(Path.Combine(directory, $"dp-warning-report-review-after-light-{(chinese ? "zh" : "en")}.png"));
             }
         }
         finally

@@ -14,10 +14,10 @@ public sealed partial class ShellNavigationSystemTests
             "JSON admission is in use.", "Repair the package and restart.");
         ShellTextResources english = ShellTextResources.For(ShellLanguage.English);
         ShellTextResources chinese = ShellTextResources.For(ShellLanguage.ChineseTraditional);
-        Assert.Equal(diagnostic.Message, english.GetSystemDiagnosticMessage(diagnostic));
-        Assert.Equal(diagnostic.Action, english.GetSystemDiagnosticAction(diagnostic));
-        Assert.Equal("未使用預建 Profile 目錄；目前使用 JSON admission。", chinese.GetSystemDiagnosticMessage(diagnostic));
-        Assert.Equal("請修復或重新安裝套件，然後重新啟動應用程式。", chinese.GetSystemDiagnosticAction(diagnostic));
+        Assert.Equal("The prebuilt profile catalog is not in use; profiles are loaded from JSON. Repair or reinstall the package, then restart the app.", english.GetSystemDiagnosticMessage(diagnostic));
+        Assert.Empty(ShellTextResources.GetSystemDiagnosticAction(diagnostic));
+        Assert.Equal("未使用預建 Profile 目錄；目前從 JSON 載入。請修復或重新安裝套件，再重新啟動應用程式。", chinese.GetSystemDiagnosticMessage(diagnostic));
+        Assert.Empty(ShellTextResources.GetSystemDiagnosticAction(diagnostic));
     }
 
     /// <summary>Important events are the default; Debug explicitly reveals user operations.</summary>
@@ -48,7 +48,7 @@ public sealed partial class ShellNavigationSystemTests
             "Merge"));
         diagnostics.RecordActivity(new SystemActivityDraft(
             SystemActivityCodes.StartupReady,
-            SystemActivityImportance.Important,
+            SystemActivityImportance.Debug,
             SystemActivityCategory.Session,
             SystemActivitySeverity.Success,
             "1250",
@@ -56,12 +56,18 @@ public sealed partial class ShellNavigationSystemTests
         viewModel.NotifyActivityChanged();
 
         Assert.DoesNotContain(viewModel.ActivityItems, item => item.Title == "Page changed");
-        MessageCenterActivityItem startup = Assert.Single(
-            viewModel.ActivityItems,
-            item => item.Title == "Application ready");
-        Assert.Equal("Managed entry to ready · 1,250 ms", startup.Detail);
+        Assert.DoesNotContain(viewModel.ActivityItems, item => item.Title == "Application ready");
+        Assert.All(viewModel.ActivityItems, item =>
+        {
+            Assert.Empty(item.Category);
+            Assert.Empty(item.Detail);
+        });
+        Assert.Empty(viewModel.SessionActivitySummary);
 
         viewModel.ToggleDebugActivityCommand.Execute(null);
+        MessageCenterActivityItem startup = Assert.Single(viewModel.ActivityItems,
+            item => item.Title == "Application ready");
+        Assert.Equal("Startup time: 1,250 ms", startup.Detail);
 
         Assert.Contains(viewModel.ActivityItems, item => item.Title == "Page changed");
         Assert.Contains("events", viewModel.SessionActivitySummary, StringComparison.Ordinal);
@@ -69,6 +75,6 @@ public sealed partial class ShellNavigationSystemTests
         text = ShellTextResources.For(ShellLanguage.ChineseTraditional);
         viewModel.ApplyLanguageChanged();
         startup = Assert.Single(viewModel.ActivityItems, item => item.Title == "應用程式已就緒");
-        Assert.Equal("Managed 進入點至就緒 · 1,250 毫秒", startup.Detail);
+        Assert.Equal("啟動時間：1,250 毫秒", startup.Detail);
     }
 }

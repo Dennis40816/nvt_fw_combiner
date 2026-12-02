@@ -51,12 +51,12 @@ internal sealed partial class ReportReviewViewModel
             : warningCount == 0
             ? T(
                 language,
-                string.Create(CultureInfo.InvariantCulture, $"{blockingIssueCount} issue(s)"),
-                string.Create(CultureInfo.InvariantCulture, $"{blockingIssueCount} 個問題"))
+                string.Create(CultureInfo.InvariantCulture, $"{blockingIssueCount} blocking issue(s)"),
+                string.Create(CultureInfo.InvariantCulture, $"{blockingIssueCount} 個阻擋問題"))
             : T(
                 language,
-                string.Create(CultureInfo.InvariantCulture, $"{blockingIssueCount} issue(s), {warningCount} warning(s)"),
-                string.Create(CultureInfo.InvariantCulture, $"{blockingIssueCount} 個問題，{warningCount} 個警告"));
+                string.Create(CultureInfo.InvariantCulture, $"{blockingIssueCount} blocking issue(s), {warningCount} warning(s)"),
+                string.Create(CultureInfo.InvariantCulture, $"{blockingIssueCount} 個阻擋問題，{warningCount} 個警告"));
     }
 
     private static string FormatWarningMeta(int warningCount, ShellLanguage language)

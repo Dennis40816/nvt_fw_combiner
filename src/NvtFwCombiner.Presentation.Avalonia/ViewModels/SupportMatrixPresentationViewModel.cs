@@ -169,10 +169,10 @@ internal sealed class SupportMatrixPresentationViewModel(
                 .ThenBy(static workflowId => workflowId, StringComparer.Ordinal));
         SupportMatrixWorkflowColumnViewModel[] workflows =
         [
-            .. workflowIds.Select(static workflowId =>
+            .. workflowIds.Select(workflowId =>
                 new SupportMatrixWorkflowColumnViewModel(
                     workflowId,
-                    ShellTextResources.SupportMatrixWorkflowValue(workflowId))),
+                    ShellTextResources.SupportMatrixWorkflowValue(workflowId, text.Language))),
         ];
         ReplaceItems(WorkflowColumns, workflows);
 

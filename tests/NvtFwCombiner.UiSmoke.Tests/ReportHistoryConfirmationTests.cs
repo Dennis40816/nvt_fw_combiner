@@ -14,10 +14,10 @@ public sealed class ReportHistoryConfirmationTests
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         Assert.Equal(chinese ? "刪除這筆報告？" : "Delete this report?", text.DeleteHistoryTitle);
         Assert.Equal(chinese ? "清除全部報告？" : "Clear all reports?", text.ClearHistoryTitle);
-        Assert.Equal(chinese ? "只移除這筆歷史紀錄，不會刪除報告檔或輸出檔案。"
-            : "This removes only this history entry. Report files and output files will not be deleted.", text.DeleteHistoryDetail);
-        Assert.Equal(chinese ? "只移除全部歷史紀錄，不會刪除報告檔或輸出檔案。"
-            : "This removes all history entries. Report files and output files will not be deleted.", text.ClearHistoryDetail);
+        Assert.Equal(chinese ? "只移除這筆歷史紀錄。報告檔與輸出檔不會刪除。"
+            : "This removes only this history entry. Report files and output files are not deleted.", text.DeleteHistoryDetail);
+        Assert.Equal(chinese ? "只移除全部歷史紀錄。報告檔與輸出檔不會刪除。"
+            : "This removes all history entries. Report files and output files are not deleted.", text.ClearHistoryDetail);
     }
 
     /// <summary>Clear all cannot replace an already pending single-entry deletion.</summary>
