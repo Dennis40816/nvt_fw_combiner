@@ -131,7 +131,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.True(viewModel.Reports.HasLoadedReport);
         Assert.True(viewModel.Reports.CanOpenReport);
         Assert.Equal(string.Empty, viewModel.Reports.LoadedReportJson);
-        Assert.Equal("Load failed", viewModel.Reports.ReportActionStatus);
+        Assert.Equal("Report loading failed. Retry.", viewModel.Reports.ReportActionStatus);
         Assert.True(viewModel.Reports.HasReportHistory);
         ReportHistoryEntryViewModel historyEntry = Assert.Single(viewModel.Reports.ReportHistoryEntries);
         Assert.Equal("Report could not be loaded", historyEntry.Title);
@@ -139,7 +139,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.True(viewModel.Reports.HasReportToast);
         Assert.Equal("An error report was created. Open it in Run reports." + Environment.NewLine + "Startup report", viewModel.Reports.ReportToastText);
         Assert.True(viewModel.Reports.LoadedReport.HasPrimaryIssue);
-        Assert.Equal("Report load failed", viewModel.Reports.LoadedReport.OutcomeTitle);
+        Assert.Equal("Report loading failed. Retry.", viewModel.Reports.LoadedReport.OutcomeTitle);
         Assert.Equal("Start with this issue", viewModel.Reports.LoadedReport.NextStepTitle);
         Assert.Equal("Load error", viewModel.Reports.LoadedReport.PrimaryIssue.Title);
         Assert.Contains("missing preview-report.json", viewModel.Reports.LoadedReport.PrimaryIssue.Detail, StringComparison.Ordinal);

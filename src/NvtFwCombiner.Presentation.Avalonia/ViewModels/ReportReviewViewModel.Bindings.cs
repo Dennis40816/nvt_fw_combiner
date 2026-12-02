@@ -24,6 +24,8 @@ internal sealed partial class ReportReviewViewModel
 
     public string Subtitle { get; }
 
+    internal string RawStatus { get; }
+
     public string Status { get; }
 
     public string Output { get; }

@@ -90,7 +90,18 @@
                 </StackPanel>
               </Button>
             </Grid>
-            <views:RunReportsTable x:Name="RunReportsList" Grid.Row="1" DataContext="{Binding Reports}" ToolTip.Tip="{ReflectionBinding Text.RunReportsSelectHint}" />
+            <StackPanel Grid.Row="1" Spacing="20">
+              <StackPanel Spacing="{DynamicResource NfcSpace8}" IsVisible="{Binding Reports.HasReportLoadFailure}">
+                <TextBlock Classes="bodyStrongText" Text="{Binding Text.ReportLoadFailedToast}" TextWrapping="Wrap"
+                    AutomationProperties.LiveSetting="Polite" />
+                <Expander x:Name="ReportLoadFailureDetails" Classes="inlineDisclosure" Header="{Binding Text.DetailLabel}">
+                  <ScrollViewer MaxHeight="160" Classes="contentScrollSurface" HorizontalScrollBarVisibility="Disabled">
+                    <TextBlock Classes="technicalDetail" Text="{Binding Reports.ReportLoadFailureReason}" TextWrapping="Wrap" />
+                  </ScrollViewer>
+                </Expander>
+              </StackPanel>
+              <views:RunReportsTable x:Name="RunReportsList" DataContext="{Binding Reports}" ToolTip.Tip="{ReflectionBinding Text.RunReportsSelectHint}" />
+            </StackPanel>
             <TextBlock Grid.Row="2" Classes="captionText" FontSize="{DynamicResource NfcFontSize14}"
                 Text="{Binding Reports.RunReportSummary}" ToolTip.Tip="{Binding Reports.ReportHistoryStorageSummary}" />
           </Grid>
@@ -166,7 +177,7 @@
             <Grid Grid.Row="4" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
               <Grid ColumnDefinitions="Auto,*">
                 <TextBlock Grid.Column="1" Classes="infoText" Classes.exportFailureStatus="{Binding HasExportFailure}"
-                    AutomationProperties.LiveSetting="Polite" Text="{Binding ExportStatus}"
+                    AutomationProperties.LiveSetting="Polite" Text="{Binding ExportStatus}" IsVisible="{Binding IsExportStatusVisible}"
                     TextAlignment="Right" HorizontalAlignment="Right" VerticalAlignment="Center" />
               </Grid>
               <Button Grid.Column="1" Classes="semanticAction secondary" AutomationProperties.Name="{Binding Text.RefreshDiagnosticsLabel}"

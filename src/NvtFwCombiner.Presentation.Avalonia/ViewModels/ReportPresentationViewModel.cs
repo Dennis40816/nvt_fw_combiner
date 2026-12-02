@@ -164,6 +164,10 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
 
     public string ShellToastTitle { get; private set; } = string.Empty;
 
+    public string? ReportLoadFailureReason { get; private set; }
+
+    public bool HasReportLoadFailure => ReportLoadFailureReason is not null;
+
     public string ShellToastAccessibleLabel => $"{ShellToastTitle}. {ReportToastText}";
 
     public string ReportSaveFileName => HasLoadedReport
@@ -234,7 +238,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
                 return new(ReportPublicationOutcome.Superseded);
             }
 
-            SetShellToast(Text.ReportToastTitle, Text.FormatReportLoadFailedToast(exception.Message));
+            NotifyReportLoadFailed(exception.Message);
             return new(ReportPublicationOutcome.Failed, exception.Message);
         }
 
@@ -382,6 +386,12 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
     public void NotifyReportSaved(string destinationName, bool bestEffortProviderWrite = false)
     {
         SetReportToast(Text.FormatReportSavedToast(destinationName, bestEffortProviderWrite));
+    }
+
+    /// <summary>Keeps the original load failure in report-list details without replacing the current report.</summary>
+    internal void NotifyReportLoadFailed(string reason)
+    {
+        SetShellToast(Text.ReportToastTitle, Text.ReportLoadFailedToast, reason);
     }
 
     /// <summary>Reports a failed save without replacing the loaded report or its history.</summary>
@@ -538,8 +548,9 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         SetShellToast(Text.ReportToastTitle, text);
     }
 
-    internal void SetShellToast(string title, string text)
+    internal void SetShellToast(string title, string text, string? reportLoadFailureReason = null)
     {
+        ReportLoadFailureReason = reportLoadFailureReason;
         ShellToastTitle = title;
         ReportToastText = text;
         HasReportToast = true;
@@ -549,6 +560,8 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
 
     private void NotifyShellToastChanged()
     {
+        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReportLoadFailureReason)));
+        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasReportLoadFailure)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ShellToastTitle)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReportToastText)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ShellToastAccessibleLabel)));
@@ -583,6 +596,11 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         OnPropertyChanged(nameof(ReportHistoryStorageSummary));
         OnPropertyChanged(nameof(ReportHistoryStorageWarning));
         NotifyHistoryDeletionTextChanged();
+        if (HasReportLoadFailure)
+        {
+            ReportToastText = Text.ReportLoadFailedToast;
+            NotifyShellToastChanged();
+        }
         RequestReportRelocalization();
     }
 

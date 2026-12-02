@@ -50,7 +50,7 @@ internal sealed class ReportHistoryEntryViewModel
         Sequence = sequence;
         SequenceLabel = $"#{sequence}";
         Title = snapshot.Metadata.Title;
-        Status = snapshot.Metadata.Status;
+        Status = ShellTextResources.For(language).GetReportActionStatus(hasLoadedReport: true, snapshot.Metadata.Status);
         Context = snapshot.Metadata.Context;
         Output = snapshot.Metadata.Output;
         OutputHash = snapshot.Metadata.OutputHash;

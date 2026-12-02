@@ -2,6 +2,9 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Headless.XUnit;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
@@ -96,8 +99,20 @@ public sealed partial class RunReportsListTests
             if (scenario is "invalid" or "oversized" or "picker-failed")
             {
                 Assert.Equal("Report", shell.Reports.ShellToastTitle);
-                Assert.StartsWith(chinese ? "無法載入報告：" : "Report could not be loaded: ",
-                    shell.Reports.ReportToastText, StringComparison.Ordinal);
+                // Previously the primary text embedded the exception instead of the localized retry action.
+                Assert.Equal(chinese ? "無法載入報告。請按「載入報告」嘗試其他檔案。"
+                    : "The report could not load. Select Load report to try another file.", shell.Reports.ReportToastText);
+                Expander details = window.GetVisualDescendants().OfType<Expander>().Single(control => control.Name == "ReportLoadFailureDetails");
+                details.IsExpanded = true;
+                Render();
+                // Previously there was no details area retaining the failure reason.
+                TextBlock reason = Assert.Single(details.GetVisualDescendants().OfType<TextBlock>(), block =>
+                    block.IsEffectivelyVisible && block.Classes.Contains("technicalDetail"));
+                Assert.False(string.IsNullOrWhiteSpace(reason.Text));
+                if (scenario == "picker-failed")
+                {
+                    Assert.Equal("picker unavailable", reason.Text);
+                }
             }
             if (scenario == "success")
             {
@@ -196,6 +211,122 @@ public sealed partial class RunReportsListTests
             : "No reports yet. Load a saved report to see it here.";
         Assert.Contains(host.Window.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == emptyHistory);
         host.Capture($"report-history-empty-{(dark ? "dark" : "light")}-{(chinese ? "zh" : "en")}");
+    }
+
+    /// <summary>Load failure guidance and expandable original reasons remain readable after language changes and toast dismissal.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task LoadFailureKeepsOriginalReasonInDetails(bool chinese, bool dark)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("report-load-failure-details");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 980, 640, dark, chinese);
+        string existingReport = ReportJsonSamples.Succeeded();
+        host.Shell.Reports.LoadReportJson(existingReport, "retained.json");
+        IReadOnlyList<ReportHistorySnapshot> history = host.Shell.Reports.ExportReportHistory();
+        host.Shell.MessageCenter.OpenRunReportsCommand.Execute(null);
+        host.Render();
+        Button load = host.Window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "LoadRunReportButton");
+        IStorageProvider picker = DispatchProxy.Create<IStorageProvider, ReportStorageProxy>();
+        const string originalReason = "The selected report is locked by another process.";
+        ((ReportStorageProxy)picker).Call = (_, _) => throw new IOException(originalReason);
+        await host.Window.LoadReportJsonAsync(load, picker);
+        host.Render();
+        host.Capture($"report-load-failed-{(dark ? "dark" : "light")}-{(chinese ? "zh" : "en")}");
+        Expander? details = host.Window.GetVisualDescendants().OfType<Expander>()
+            .FirstOrDefault(control => control.Name == "ReportLoadFailureDetails");
+        // The base has no disclosure. Keep its before capture independent of the assertions below.
+        if (details is not null)
+        {
+            ToggleButton header = details.GetVisualDescendants().OfType<ToggleButton>().Single();
+            _ = header.Focus(NavigationMethod.Tab);
+            host.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            host.Window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        }
+        host.Render();
+        host.Capture($"report-load-failed-details-{(dark ? "dark" : "light")}-{(chinese ? "zh" : "en")}");
+
+        // Previously no focusable disclosure exposed the original reason separately from the toast.
+        Assert.NotNull(details);
+        Assert.True(details.IsExpanded);
+        // Preservation: failed import retains the current report and all prior history.
+        Assert.Equal(existingReport, host.Shell.Reports.LoadedReportJson);
+        Assert.Equal(history, host.Shell.Reports.ExportReportHistory());
+        host.Shell.Reports.DismissReportToastCommand.Execute(null);
+        for (int language = 0; language < 3; language++)
+        {
+            bool translatedChinese = language == 1 ? !chinese : chinese;
+            host.Shell.SelectedLanguage = translatedChinese ? "Traditional Chinese" : "English";
+            await (host.Shell.Reports.RelocalizationTask ?? Task.CompletedTask);
+            host.Render();
+            string expected = translatedChinese ? "無法載入報告。請按「載入報告」嘗試其他檔案。"
+                : "The report could not load. Select Load report to try another file.";
+            // Previously the toast contained raw exception text and did not retranslate.
+            Assert.Equal(expected, host.Shell.Reports.ReportToastText);
+            Assert.Contains(host.Window.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == expected);
+            // Previously dismissing the toast removed the only readable copy of the reason.
+            Assert.Contains(details.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == originalReason);
+            Assert.Equal(host.Shell.Text.DetailLabel, details.Header);
+            // Preservation: the guidance names the actual localized action.
+            Assert.Contains(load.GetVisualDescendants().OfType<TextBlock>(), block => block.Text ==
+                (translatedChinese ? "載入報告" : "Load report"));
+        }
+        host.Shell.Reports.LoadReportJson(ReportJsonSamples.Succeeded(), "retry.json");
+        host.Render();
+        // Preservation: a successful retry replaces the failure and leaves no stale reason on screen.
+        Assert.False(details.IsEffectivelyVisible);
+    }
+
+    /// <summary>An error record keeps its existing outcome while its result and report title retranslate.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task ErrorRecordResultRetranslatesWithoutChangingOutcome(bool chinese, bool dark)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("report-error-result");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1440, 900, dark, chinese);
+        ReportPresentationViewModel reports = host.Shell.Reports;
+        reports.LoadReportError("unreadable.json", "The report source is unavailable.");
+        host.Shell.MessageCenter.OpenRunReportsCommand.Execute(null);
+        host.Render();
+        host.Capture($"report-load-error-result-{(dark ? "dark" : "light")}-{(chinese ? "zh" : "en")}");
+        bool blocking = reports.LoadedReport.HasPrimaryIssue;
+        bool warning = reports.LoadedReport.HasWarnings;
+        bool unknown = reports.LoadedReport.IsOutcomeUnknown;
+        ReportLineViewModel issue = reports.LoadedReport.PrimaryIssue;
+        for (int language = 0; language < 3; language++)
+        {
+            bool translatedChinese = language == 1 ? !chinese : chinese;
+            host.Shell.SelectedLanguage = translatedChinese ? "Traditional Chinese" : "English";
+            await (reports.RelocalizationTask ?? Task.CompletedTask);
+            host.Render();
+            string expected = translatedChinese ? "報告載入失敗。請重試。" : "Report loading failed. Retry.";
+            // Previously the action/history status was always Load failed and empty-JSON errors never retranslated.
+            Assert.Equal(expected, reports.ReportActionStatus);
+            Assert.Equal(expected, reports.LoadedReport.Status);
+            Assert.Equal(expected, Assert.Single(reports.ReportHistoryEntries).Status);
+            Assert.Equal(expected, reports.LoadedReport.OutcomeTitle);
+            Assert.Contains(host.Window.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == expected);
+            // Previously the Chinese report title was also fixed English; English is a preservation check.
+            Assert.Equal(translatedChinese ? "無法載入報告" : "Report could not be loaded", reports.LoadedReport.Title);
+            // Preservation: localization cannot change the original error judgment, reason or raw payload.
+            Assert.Equal(blocking, reports.LoadedReport.HasPrimaryIssue);
+            Assert.Equal(warning, reports.LoadedReport.HasWarnings);
+            Assert.Equal(unknown, reports.LoadedReport.IsOutcomeUnknown);
+            Assert.Equal(issue.Title, reports.LoadedReport.PrimaryIssue.Title);
+            Assert.Equal(issue.Detail, reports.LoadedReport.PrimaryIssue.Detail);
+            Assert.Equal(string.Empty, reports.LoadedReportJson);
+        }
+        reports.LoadReportJson(ReportJsonSamples.Succeeded(), "later.json");
+        host.Shell.SelectedLanguage = chinese ? "English" : "Traditional Chinese";
+        await (reports.RelocalizationTask ?? Task.CompletedTask);
+        // Previously an older error was skipped by JSON relocalization and kept its old-language status.
+        Assert.Equal(chinese ? "Report loading failed. Retry." : "報告載入失敗。請重試。",
+            reports.ReportHistoryEntries.Single(entry => entry.SourceName == "unreadable.json").Status);
     }
 
     /// <summary>A pending picker cannot import into a replaced or dismissed report context.</summary>
