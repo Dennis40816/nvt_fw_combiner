@@ -96,10 +96,11 @@ public sealed partial class ScriptSettingsTests
 
     /// <summary>Unknown versions are dashes; names and available versions remain exactly as supplied.</summary>
     [AvaloniaTheory]
+    [InlineData(null, "—")]
     [InlineData("", "—")]
     [InlineData(" ", "—")]
     [InlineData("custom-version", "custom-version")]
-    public async Task InterpreterMetadataNeverInventsNamesOrVersions(string version, string expected)
+    public async Task InterpreterMetadataNeverInventsNamesOrVersions(string? version, string expected)
     {
         RecordingCatalog catalog = new()
         {
