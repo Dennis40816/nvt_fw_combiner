@@ -67,8 +67,12 @@ public sealed partial class XamlControlStyleContractTests
             Assert.NotNull(inputKey);
             Assert.Equal(viewModel.Merge.Issues.Projection.SlotKey(viewModel.Merge.MergeTpSlot.InspectedSlotId!), inputKey);
             await SaveReferenceFrameAsync(window, "error", null);
-            Border target = Assert.Single(window.GetVisualDescendants().OfType<Border>(), control => control.Name == "MergeBuildBlockerTarget");
-            Button build = Assert.Single(window.GetVisualDescendants().OfType<Button>(), control => control.Name == "MergeBuildButton");
+            Border target = window.BuildPart<Border>("Merge", "BuildBlockerTarget");
+            Button build = window.BuildPart<Button>("Merge", "BuildButton");
+            ToolTip buildTooltip = Assert.IsType<ToolTip>(ToolTip.GetTip(target));
+            IssueDetailsCard buildCard = Assert.IsType<IssueDetailsCard>(buildTooltip.Content);
+            // The shell projects a fresh card on each read; the complete displayed value is the contract.
+            Assert.Equal(viewModel.MergeBuildBlockerCard, Assert.IsType<IssueCardViewModel>(buildCard.DataContext));
             Assert.False(build.IsEnabled);
             Assert.True(target.IsEffectivelyVisible);
             Assert.Equal(build.Bounds.Size, target.Bounds.Size);

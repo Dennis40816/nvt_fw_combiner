@@ -6,7 +6,6 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
@@ -469,9 +468,10 @@ public sealed class FirmwareBrowseProcessSmokeTests
             return prepared;
         }, TestContext.Current.CancellationToken);
         GeneralMergeMappingViewModel mapping = viewModel.Merge.GeneralMergeMappings[^1];
-        var row = new GeneralMappingRow
+        FirmwareSlotCard row = new()
         {
             DataContext = mapping,
+            BrowseLabel = viewModel.Text.BrowseLabel,
             PickFirmwareFileAsync = async (_, _) =>
             {
                 _ = pickerStarted.TrySetResult();
@@ -492,7 +492,7 @@ public sealed class FirmwareBrowseProcessSmokeTests
         {
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            RaiseMappingBrowse(row);
+            RaiseBrowse(row);
             await pickerStarted.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             viewModel.WorkflowSession.RemoveGeneralMappingRow(mapping);
             Task acceptedPreparation = viewModel.Merge.Inspection.ActiveTask;
@@ -830,12 +830,6 @@ public sealed class FirmwareBrowseProcessSmokeTests
         browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
 
-    private static void RaiseMappingBrowse(GeneralMappingRow row)
-    {
-        Button browse = Assert.Single(
-            row.GetVisualDescendants().OfType<Button>(),
-            static button => button.Classes.Contains("browseAction"));
-        browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-    }
+
 
 }

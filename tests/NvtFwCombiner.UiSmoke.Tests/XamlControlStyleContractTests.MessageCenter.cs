@@ -10,6 +10,7 @@ public sealed partial class XamlControlStyleContractTests
     {
         string shellText = ReadPresentationFile("MainWindow.axaml");
         string workspace = ReadPresentationFile("Views/MergeWorkspace.axaml");
+        string actions = ReadPresentationFile("Views/BuildActions.axaml");
         var shell = XDocument.Parse(shellText);
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
 
@@ -20,17 +21,19 @@ public sealed partial class XamlControlStyleContractTests
             "Command=\"{Binding MessageCenter.OpenSystemInformationCommand}\"",
             shellText,
             StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(
-            shellText + workspace,
+        Assert.Equal(1, CountOccurrences(
+            shellText + workspace + actions,
             "behaviors:FocusToolTipBehavior.IsEnabled=\"True\""));
-        Assert.Equal(2, CountOccurrences(shellText + workspace, "Classes=\"buildBlockerBadge\""));
+        Assert.Equal(1, CountOccurrences(shellText + workspace + actions, "Classes=\"buildBlockerBadge\""));
         Assert.Contains(
             "AutomationProperties.Name=\"{Binding MessageCenter.MessageCenterAccessibleName}\"",
             shellText,
             StringComparison.Ordinal);
-        Assert.Contains("<views:IssueDetailsCard DataContext=\"{Binding MergeBuildBlockerCard}\"", workspace, StringComparison.Ordinal);
-        Assert.Contains("<views:IssueDetailsCard DataContext=\"{Binding ReplaceBuildBlockerCard}\"", shellText, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.Name=\"{Binding MergeBuildBlockerText}\"", workspace, StringComparison.Ordinal);
+        Assert.Contains("BlockerCard=\"{Binding MergeBuildBlockerCard}\"", shellText, StringComparison.Ordinal);
+        Assert.Contains("BlockerCard=\"{Binding ReplaceBuildBlockerCard}\"", shellText, StringComparison.Ordinal);
+        Assert.Contains("<views:IssueDetailsCard x:Name=\"BlockerDetails\"", actions, StringComparison.Ordinal);
+        Assert.Contains("BlockerText=\"{Binding MergeBuildBlockerText}\"", shellText, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.Name=\"{Binding BlockerText, ElementName=Root}\"", actions, StringComparison.Ordinal);
         Assert.DoesNotContain("IsChecked=\"{Binding MessageCenter", shellText, StringComparison.Ordinal);
 
         string modal = ReadPresentationFile("Views/MessageCenterModal.axaml");

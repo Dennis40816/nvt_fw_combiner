@@ -32,7 +32,8 @@ public sealed partial class BuildCompletedNotice : UserControl
             TopLevel.GetTopLevel(this) is { } topLevel)
         {
             _ = topLevel.GetVisualDescendants().OfType<Button>()
-                .FirstOrDefault(static button => button.Name is "MergeBuildButton" or "ReplaceBuildButton" &&
+                .FirstOrDefault(static button => button.Name == "BuildButton" &&
+                    button.GetVisualAncestors().OfType<BuildActions>().Any() &&
                     button.IsEffectivelyVisible)
                 ?.Focus(method);
         }

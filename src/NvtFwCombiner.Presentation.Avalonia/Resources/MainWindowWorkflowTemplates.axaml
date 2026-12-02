@@ -191,76 +191,39 @@
       </StackPanel>
     </Border>
 
-    <Border
-        Classes="panelSurface roomyPanel"
-        IsVisible="{Binding IsGeneralMergeModeSelected}">
-      <StackPanel Spacing="{DynamicResource NfcSpace16}">
-        <Grid ColumnDefinitions="*,180,120" ColumnSpacing="{DynamicResource NfcWorkflowGroupSpacing}">
+    <StackPanel IsVisible="{Binding IsGeneralMergeModeSelected}" Spacing="{DynamicResource NfcSpace16}">
+      <Border Classes="panelSurface roomyPanel">
+        <StackPanel Spacing="{DynamicResource NfcSpace16}">
           <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
             <TextBlock Classes="sectionTitle" Text="{Binding Text.GeneralMergeMappingTitle}" />
             <TextBlock Classes="mutedText" Text="{Binding Text.GeneralMergeMappingDetail}" TextWrapping="Wrap" />
           </StackPanel>
-          <StackPanel Grid.Column="1" Spacing="{DynamicResource NfcSpace4}">
-            <TextBlock Classes="fieldLabel" Text="{Binding Text.OutputLengthLabel}" />
-            <TextBox
-                Classes="technicalCenteredInput addressInput mergeHexInput"
-                AutomationProperties.Name="{Binding Text.OutputLengthLabel}"
-                Text="{Binding GeneralMergeOutputLength, Mode=TwoWay}"
-                PlaceholderText="{Binding Text.OutputLengthPlaceholder}" />
-          </StackPanel>
-          <StackPanel Grid.Column="2" Spacing="{DynamicResource NfcSpace4}">
-            <TextBlock Classes="fieldLabel" Text="{Binding Text.OutputFillByteLabel}" />
-            <TextBox
-                Classes="technicalCenteredInput addressInput mergeHexInput"
-                AutomationProperties.Name="{Binding Text.OutputFillByteLabel}"
-                Text="{Binding GeneralMergeOutputFillByte, Mode=TwoWay}"
-                PlaceholderText="{Binding Text.OutputFillBytePlaceholder}" />
-          </StackPanel>
-        </Grid>
-
-        <StackPanel Spacing="10">
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
-            <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
-              <TextBlock Classes="sectionTitle" Text="{Binding Text.ExplicitMappingsTitle}" />
-              <TextBlock Classes="mutedText" Text="{Binding Text.GeneralMergeMappingsDetail}" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource NfcWorkflowGroupSpacing}">
+            <StackPanel Grid.Column="0" Spacing="{DynamicResource NfcSpace4}">
+              <TextBlock Classes="fieldLabel" Text="{Binding Text.OutputLengthLabel}" />
+              <TextBox
+                  Classes="technicalCenteredInput addressInput mergeHexInput"
+                  AutomationProperties.Name="{Binding Text.OutputLengthLabel}"
+                  Text="{Binding GeneralMergeOutputLength, Mode=TwoWay}"
+                  PlaceholderText="{Binding Text.OutputLengthPlaceholder}" />
             </StackPanel>
-            <Button
-                Grid.Column="1"
-                Classes="semanticAction action"
-                VerticalAlignment="Bottom"
-                Command="{Binding AddGeneralMergeMappingCommand}"
-                Content="{Binding Text.AddMappingLabel}" />
+            <StackPanel Grid.Column="1" Spacing="{DynamicResource NfcSpace4}">
+              <TextBlock Classes="fieldLabel" Text="{Binding Text.OutputFillByteLabel}" />
+              <TextBox
+                  Classes="technicalCenteredInput addressInput mergeHexInput"
+                  AutomationProperties.Name="{Binding Text.OutputFillByteLabel}"
+                  Text="{Binding GeneralMergeOutputFillByte, Mode=TwoWay}"
+                  PlaceholderText="{Binding Text.OutputFillBytePlaceholder}" />
+            </StackPanel>
           </Grid>
-
-          <Grid Margin="7,0,7,0" ColumnDefinitions="34,118,118,108,*,82,40" ColumnSpacing="{DynamicResource NfcSpace8}">
-            <TextBlock Grid.Column="0" Classes="tableHeader" HorizontalAlignment="Center" TextAlignment="Center" Text="#" />
-            <TextBlock Grid.Column="1" Classes="tableHeader" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding Text.SourceStartLabel}" />
-            <TextBlock Grid.Column="2" Classes="tableHeader" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding Text.TargetStartLabel}" />
-            <TextBlock Grid.Column="3" Classes="tableHeader" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding Text.LengthLabel}" />
-            <TextBlock Grid.Column="4" Classes="tableHeader" Margin="10,0,0,0" HorizontalAlignment="Left" Text="{Binding Text.SourceBinLabel}" />
-          </Grid>
-          <ItemsControl Classes="mergeMappings" ItemContainerTheme="{StaticResource StretchContentPresenterTheme}"
-              ItemsSource="{Binding GeneralMergeMappings}"
-              behaviors:HexTextInputBehavior.AddressWidthSource="{Binding GeneralMergeOutputLength}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:GeneralMergeMappingViewModel">
-                <views:GeneralMappingRow
-                    BrowseLabel="{ReflectionBinding $parent[Window].DataContext.Text.BrowseLabel}"
-                    RemoveMappingTooltip="{ReflectionBinding $parent[Window].DataContext.Text.RemoveMappingTooltip}"
-                    SelectBinTooltip="{ReflectionBinding $parent[Window].DataContext.Text.SelectSourceBinTooltip}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
         </StackPanel>
-
-        <Border Classes="subtleSurface" Padding="10,8">
-          <TextBlock Classes="readinessText"
-                     AutomationProperties.LiveSetting="Polite"
-                     Text="{Binding MergeReadinessStatus}"
-                     TextWrapping="Wrap" />
-        </Border>
-      </StackPanel>
-    </Border>
+      </Border>
+      <views:GeneralMergeSources Labels="{Binding Text}" />
+      <Border Classes="subtleSurface" Padding="10,8" IsVisible="{Binding !CanBuildMerge}">
+        <TextBlock Classes="readinessText" AutomationProperties.LiveSetting="Polite"
+            Text="{Binding MergeReadinessStatus}" TextWrapping="Wrap" />
+      </Border>
+    </StackPanel>
 
     <Border
         Classes="panelSurface roomyPanel"

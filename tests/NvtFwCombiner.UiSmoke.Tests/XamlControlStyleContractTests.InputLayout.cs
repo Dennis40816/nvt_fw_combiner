@@ -76,12 +76,12 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal("Center", (string?)browse.Attribute("VerticalAlignment"));
         Assert.Equal([browse, clear], actions.Elements());
         Assert.Null(clear.Attribute("IsVisible"));
-        Assert.Equal("{Binding HasFile}", (string?)clear.Attribute("IsEnabled"));
+        Assert.Equal("{Binding Display.CanClear, ElementName=Root}", (string?)clear.Attribute("IsEnabled"));
         Assert.Equal(
             "{Binding ClearSelectionCommand, ElementName=Root}",
             (string?)clear.Attribute("Command"));
-        Assert.Equal("{Binding SlotId}", (string?)clear.Attribute("CommandParameter"));
-        Assert.Null(clear.Attribute("Click"));
+        Assert.Equal("{Binding Display.SelectionId, ElementName=Root}", (string?)clear.Attribute("CommandParameter"));
+        Assert.Equal("ClearButton_OnClick", (string?)clear.Attribute("Click"));
         Assert.Contains("slotClearAction", (string?)clear.Attribute("Classes"), StringComparison.Ordinal);
         Assert.Contains("danger", (string?)clear.Attribute("Classes"), StringComparison.Ordinal);
         Assert.Contains(primaryFacts.Descendants(), element =>
@@ -106,7 +106,7 @@ public sealed partial class XamlControlStyleContractTests
                 (string?)element.Attribute("Path") == "BrowseLabel");
             Assert.Contains(binding.Descendants(), element =>
                 element.Name.LocalName == "Binding" &&
-                (string?)element.Attribute("Path") == "Title");
+                (string?)element.Attribute("Path") == "Display.Title");
         });
         XElement[] clearLabels = [.. clear.Descendants().Where(element =>
             element.Name.LocalName == "MultiBinding")];
@@ -122,14 +122,14 @@ public sealed partial class XamlControlStyleContractTests
                 (string?)element.Attribute("Path") == "ClearSelectionLabel");
             Assert.Contains(binding.Descendants(), element =>
                 element.Name.LocalName == "Binding" &&
-                (string?)element.Attribute("Path") == "Title");
+                (string?)element.Attribute("Path") == "Display.Title");
         });
         Assert.Null(primaryFacts.Attribute("MaxWidth"));
         Assert.Null(additionalFacts.Attribute("MaxWidth"));
         Assert.DoesNotContain("\"Select BIN file\"", codeBehind, StringComparison.Ordinal);
         Assert.DoesNotContain("slot.Description", codeBehind, StringComparison.Ordinal);
         Assert.Contains(
-            "FormatBrowseActionLabel(BrowseLabel, slot.Title)",
+            "FormatBrowseActionLabel(BrowseLabel, Display.Title)",
             codeBehind,
             StringComparison.Ordinal);
         Assert.Contains(

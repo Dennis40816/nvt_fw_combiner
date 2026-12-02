@@ -161,7 +161,8 @@ public sealed class CapabilityDisclosureTests
             Assert.Equal(VerificationText.OutputSentence(shell.Text), merge.Text);
             shell.ShowReplaceCommand.Execute(null);
             shell.WorkflowSession.SelectedIc = "NT51928";
-            TextBlock replace = Assert.IsType<TextBlock>(window.FindControl<Control>("ReplaceOutputVerificationNotice"));
+            window.UpdateLayout();
+            TextBlock replace = window.BuildPart<TextBlock>("Replace", "OutputVerificationNotice");
             Assert.True(replace.IsVisible);
             Assert.Equal(VerificationText.OutputSentence(shell.Text), replace.Text);
             shell.ShowMergeCommand.Execute(null);

@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
+    xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
+    x:Class="NvtFwCombiner.Presentation.Avalonia.Views.GeneralMergeSourceFields"
+    x:Name="Root" x:DataType="vm:GeneralMergeMappingViewModel">
+  <StackPanel Spacing="{DynamicResource NfcSpace8}" Margin="0,12,0,0">
+    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource NfcSpace8}">
+      <StackPanel Spacing="{DynamicResource NfcSpace4}">
+        <TextBlock Classes="fieldLabel" Text="{Binding Labels.SourceStartLabel, ElementName=Root}" />
+        <TextBox Classes="technicalCenteredInput addressInput" TabIndex="3"
+            AutomationProperties.Name="{Binding Labels.SourceStartLabel, ElementName=Root}"
+            Text="{Binding SourceStartAddress, Mode=TwoWay}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Spacing="{DynamicResource NfcSpace4}">
+        <TextBlock Classes="fieldLabel" Text="{Binding Text.OutputStart, ElementName=Root}" />
+        <TextBox Classes="technicalCenteredInput addressInput" TabIndex="4"
+            AutomationProperties.Name="{Binding Text.OutputStart, ElementName=Root}"
+            Text="{Binding TargetStartAddress, Mode=TwoWay}" />
+      </StackPanel>
+      <StackPanel Grid.Column="2" Spacing="{DynamicResource NfcSpace4}">
+        <TextBlock Classes="fieldLabel" Text="{Binding Labels.LengthLabel, ElementName=Root}" />
+        <TextBox Classes="technicalCenteredInput addressInput" TabIndex="5"
+            AutomationProperties.Name="{Binding Labels.LengthLabel, ElementName=Root}"
+            Text="{Binding Length, Mode=TwoWay}" />
+      </StackPanel>
+    </Grid>
+    <Border Classes="firmwareSlotFact pendingInput" IsVisible="{Binding IsFileSelectionPending}" Padding="8,6">
+      <TextBlock Text="{Binding FileSelectionAvailabilityMessage}" TextWrapping="Wrap" />
+    </Border>
+    <Border Classes="firmwareSlotFact error" IsVisible="{Binding HasIssue}" Padding="8,6"
+        AutomationProperties.LiveSetting="Assertive">
+      <TextBlock Text="{Binding IssueMessage}" TextWrapping="Wrap" />
+    </Border>
+  </StackPanel>
+</UserControl>

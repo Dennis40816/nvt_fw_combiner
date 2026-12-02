@@ -46,7 +46,7 @@ public sealed class MergeOutputLayoutRenderTests
         StackPanel map = panel.FindControl<StackPanel>("LayoutMap")!;
         StackPanel notice = panel.FindControl<StackPanel>("LayoutNotice")!;
         Assert.InRange(host.Bounds(panel).Right, 1, width);
-        StackPanel layout = Assert.IsType<StackPanel>(panel.Parent);
+        ContentControl layout = Assert.IsType<ContentControl>(panel.Parent);
         ScrollViewer main = Assert.Single(panel.GetVisualAncestors().OfType<ScrollViewer>(),
             viewer => viewer.Name == "MergeMainScroll");
         Assert.InRange(Math.Abs(panel.Bounds.Width - layout.Bounds.Width), 0, 0.5);
@@ -57,18 +57,19 @@ public sealed class MergeOutputLayoutRenderTests
             control => control.Name == "MergeIssueColumn");
         if (width < MergeWorkspace.NarrowBelowWidth)
         {
-            // The right column is the bottom bar here: same width as the main area, below it.
-            Assert.InRange(Math.Abs(column.Bounds.Width - main.Bounds.Width), 0, 0.5);
+            // Findings occupy a bottom bar beside the floating rail.
+            Assert.True(column.Bounds.Width < main.Bounds.Width);
             Assert.True(host.Bounds(main).Bottom <= host.Bounds(column).Top);
         }
         else
         {
-            Assert.InRange(Math.Abs(column.Bounds.Width - 360), 0, 0.5);
-            Assert.True(host.Bounds(main).Right <= host.Bounds(column).Left);
+            Assert.InRange(Math.Abs(column.Bounds.Width - 430), 0, 0.5);
+            Assert.True(host.Bounds(panel).Bottom <= host.Bounds(column).Top);
+            Control inputs = host.Window.GetVisualDescendants().OfType<Control>().Single(control => control.Name == "MergeInputs");
+            Assert.InRange(Math.Abs(host.Bounds(inputs).Top - host.Bounds(panel).Top), 0, 0.5);
         }
         Assert.InRange(host.Bounds(column).Right, 1, width);
-        Button build = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(),
-            control => control.Name == "MergeBuildButton");
+        Button build = host.Window.BuildPart<Button>("Merge", "BuildButton");
         Assert.InRange(host.Bounds(build).Bottom, 1, host.Window.ClientSize.Height);
         Assert.InRange(host.Bounds(build).Right, 1, width);
         Assert.True(host.Bounds(title).Bottom <= host.Bounds(notice.IsVisible ? notice : map).Top);

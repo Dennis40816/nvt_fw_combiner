@@ -31,11 +31,11 @@ public sealed class BuildCompletedNoticeTabTests
                     0x40000, new ByteRange(0, 0x40000), "a-hash")]
                 : [],
             isDeliveryComplete: true);
-        var notice = new BuildCompletedNotice { DataContext = viewModel };
-        var before = new Button { Content = "Page before" };
-        var after = new Button { Content = "Page after" };
-        var host = new StackPanel { Children = { before, notice, after } };
-        var window = new Window { Width = 800, Height = 700, Content = host };
+        BuildCompletedNotice notice = new BuildCompletedNotice { DataContext = viewModel };
+        Button before = new Button { Content = "Page before" };
+        Button after = new Button { Content = "Page after" };
+        StackPanel host = new StackPanel { Children = { before, notice, after } };
+        Window window = new Window { Width = 800, Height = 700, Content = host };
         window.Show();
         try
         {
@@ -54,14 +54,16 @@ public sealed class BuildCompletedNoticeTabTests
                 ReferenceEquals(button.Command, viewModel.BuildResult.RevealOutputCommand));
             Button additional = Assert.Single(buttons, button =>
                 ReferenceEquals(button.Command, viewModel.RevealFileCommand));
-            Button folder = Assert.Single(buttons, button => button != output &&
+            Button folder = Assert.Single(buttons, button => button.Classes.Contains("secondary") &&
                 ReferenceEquals(button.Command, viewModel.BuildResult.RevealOutputCommand));
+            Assert.Same(output.Command, folder.Command);
+            Assert.Equal(viewModel.Text.BuildCompletedOpenFolderLabel, AutomationProperties.GetName(folder));
+            Assert.Equal(viewModel.Text.BuildCompletedOpenFolderLabel, folder.Content);
+            Assert.Contains("secondary", folder.Classes);
             Button close = Assert.Single(buttons, button =>
                 ReferenceEquals(button.Command, viewModel.BuildResult.CloseCommand));
             Assert.Equal("output.bin", output.Content);
             Assert.Equal(outputPath, output.Tag);
-            Assert.Equal(viewModel.Text.BuildCompletedOpenFolderLabel, folder.Content);
-            Assert.Contains("secondary", folder.Classes);
             Assert.Contains("closeButton", close.Classes);
             Assert.Equal(viewModel.Text.CloseLabel, AutomationProperties.GetName(close));
             Assert.Equal(hasAdditionalOutput, additional.IsEffectivelyVisible);

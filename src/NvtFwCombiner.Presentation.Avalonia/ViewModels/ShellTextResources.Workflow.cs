@@ -135,8 +135,6 @@ internal sealed partial class ShellTextResources
 
     public string SelectReplacementBinTooltip { get; private init; } = string.Empty;
 
-    public string SelectSourceBinTooltip { get; private init; } = string.Empty;
-
     public string RemoveRangeTooltip { get; private init; } = string.Empty;
 
     public string RemoveMappingTooltip { get; private init; } = string.Empty;

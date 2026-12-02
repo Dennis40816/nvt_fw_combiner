@@ -8,18 +8,22 @@ internal sealed class BuildResultViewModel : ObservableObject
 {
     private readonly IFileRevealService _fileRevealService;
     private readonly Func<string> _openFolderErrorText;
+    private readonly Action _notifyFileRevealFailed;
     private CompositionDeliveryArtifact? _additionalOutput;
 
     internal BuildResultViewModel(
         IFileRevealService fileRevealService,
-        Func<string> openFolderErrorText)
+        Func<string> openFolderErrorText,
+        Action notifyFileRevealFailed)
     {
         ArgumentNullException.ThrowIfNull(fileRevealService);
         ArgumentNullException.ThrowIfNull(openFolderErrorText);
+        ArgumentNullException.ThrowIfNull(notifyFileRevealFailed);
         _fileRevealService = fileRevealService;
         _openFolderErrorText = openFolderErrorText;
+        _notifyFileRevealFailed = notifyFileRevealFailed;
         CloseCommand = new RelayCommand(Close);
-        RevealOutputCommand = new RelayCommand(RevealOutput);
+        RevealOutputCommand = new RelayCommand(RevealOutput, () => HasLatestCommittedOutput);
     }
 
     public bool IsOpen { get; private set; }
@@ -94,9 +98,15 @@ internal sealed class BuildResultViewModel : ObservableObject
 
     private void RevealOutput()
     {
-        if (_fileRevealService.TryRevealFile(OutputPath))
+        if (_fileRevealService.TryRevealFile(LatestCommittedOutputPath))
         {
             Close();
+            return;
+        }
+
+        if (!IsOpen)
+        {
+            _notifyFileRevealFailed();
             return;
         }
 
@@ -117,5 +127,6 @@ internal sealed class BuildResultViewModel : ObservableObject
         OnPropertyChanged(nameof(HasAdditionalOutput));
         OnPropertyChanged(nameof(AdditionalOutputPath));
         OnPropertyChanged(nameof(AdditionalOutputDisplayName));
+        RevealOutputCommand.NotifyCanExecuteChanged();
     }
 }

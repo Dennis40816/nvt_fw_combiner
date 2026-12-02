@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="using:NvtFwCombiner.Presentation.Avalonia"
+    xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
+    xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
+    x:Class="NvtFwCombiner.Presentation.Avalonia.Views.WorkflowPageHeader"
+    x:DataType="views:WorkflowPageHeader" x:Name="Root">
+  <Border Container.Name="WorkflowHeader" Container.Sizing="Width">
+    <Border.Styles>
+      <Style Selector="Grid.workflowHeaderActions">
+        <Setter Property="Grid.Column" Value="1" />
+      </Style>
+      <ContainerQuery Name="WorkflowHeader" Query="max-width:700">
+        <Style Selector="Grid#HeaderLayout">
+          <Setter Property="RowSpacing" Value="12" />
+        </Style>
+        <Style Selector="StackPanel.workflowHeaderTitle">
+          <Setter Property="Grid.ColumnSpan" Value="2" />
+        </Style>
+        <Style Selector="Grid.workflowHeaderActions">
+          <Setter Property="Grid.Column" Value="0" />
+          <Setter Property="Grid.Row" Value="1" />
+          <Setter Property="Grid.ColumnSpan" Value="2" />
+          <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+      </ContainerQuery>
+    </Border.Styles>
+    <Grid x:Name="HeaderLayout" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+        ColumnSpacing="{DynamicResource NfcSpace16}">
+      <StackPanel Classes="workflowHeaderTitle" Spacing="{DynamicResource NfcSpace4}">
+        <TextBlock Classes="pageTitle" Text="{Binding Title, ElementName=Root}" />
+        <TextBlock Classes="pageSubtitle" Text="{Binding Subtitle, ElementName=Root}" TextWrapping="Wrap" />
+      </StackPanel>
+      <Grid x:Name="HeaderActions" Classes="workflowHeaderActions" ColumnDefinitions="Auto,Auto"
+          VerticalAlignment="Center">
+        <StackPanel Spacing="{DynamicResource NfcFieldSpacing}" ToolTip.Tip="{Binding ModeTooltip, ElementName=Root}">
+          <TextBlock Classes="fieldLabel" Text="{Binding ModeLabel, ElementName=Root}" />
+          <Grid ColumnDefinitions="158,Auto" ColumnSpacing="6">
+            <ComboBox x:Name="ModeSelector" Width="158" MinHeight="32"
+                AutomationProperties.Name="{Binding ModeLabel, ElementName=Root}"
+                ItemsSource="{Binding ModeChoices, ElementName=Root}"
+                SelectedItem="{Binding SelectedMode, ElementName=Root, Mode=TwoWay}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding Converter={x:Static converters:WorkflowModeDisplayConverters.DisplayName}}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <!-- The slot fits the widest label, so the selector does not move when the mode changes. -->
+            <Grid Grid.Column="1" x:Name="EvidenceSlot" MinWidth="112" x:DataType="vm:WorkflowEvidenceBadge"
+                DataContext="{Binding Evidence, ElementName=Root}">
+              <Label Classes="compactBadge neutralBadge reportBadge success" HorizontalAlignment="Left"
+                  Content="{Binding Label}" IsVisible="{Binding IsGoldenVerified}" ToolTip.Tip="{Binding Tooltip}" />
+              <Label Classes="compactBadge neutralBadge reportBadge review" HorizontalAlignment="Left"
+                  Content="{Binding Label}" IsVisible="{Binding IsReview}" ToolTip.Tip="{Binding Tooltip}" />
+              <Label Classes="compactBadge neutralBadge reportBadge info" HorizontalAlignment="Left"
+                  Content="{Binding Label}" IsVisible="{Binding IsUnavailable}" ToolTip.Tip="{Binding Tooltip}" />
+            </Grid>
+          </Grid>
+        </StackPanel>
+        <ContentControl x:Name="ActionsHost" Grid.Column="1" Margin="12,0,0,0"
+            Content="{Binding Actions, ElementName=Root}"
+            IsVisible="{Binding Actions, ElementName=Root, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </Grid>
+    </Grid>
+  </Border>
+</UserControl>

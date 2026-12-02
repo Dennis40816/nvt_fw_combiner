@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
+    xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
+    xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
+    x:Class="NvtFwCombiner.Presentation.Avalonia.Views.BuildActions"
+    x:DataType="vm:MainWindowViewModel"
+    x:Name="Root">
+  <StackPanel Spacing="{DynamicResource NfcSpace8}">
+    <Button
+        x:Name="LatestOutputButton"
+        Classes="railAction outputRailAction"
+        Classes.reducedMotion="{Binding IsReducedMotionEnabled}"
+        AutomationProperties.HelpText="{Binding Text.LatestOutputOpenFolderLabel}"
+        AutomationProperties.Name="{Binding Text.LatestOutputActionLabel}"
+        Command="{Binding BuildResult.RevealOutputCommand}"
+        IsVisible="{Binding IsLatestOutputActionVisible}">
+      <Grid ColumnDefinitions="*,44">
+        <TextBlock Grid.Column="0" Classes="railActionLabel" Text="{Binding Text.LatestOutputActionLabel}" />
+        <Border Grid.Column="1" Classes="railActionIconSlot">
+          <Path
+              Width="18"
+              Height="18"
+              Classes="railActionIcon"
+              Data="M2 5H7L9 7H16V9H7.5L5.5 16H2Z M7.8 10H16L14.2 16H6Z"
+              StrokeLineCap="Round"
+              StrokeJoin="Round"
+              StrokeThickness="1.7" />
+        </Border>
+      </Grid>
+    </Button>
+    <Grid RowDefinitions="Auto,Auto">
+      <TextBlock x:Name="OutputVerificationNotice" Classes="captionText" MaxWidth="310" Margin="0,0,0,8"
+          Text="{Binding Notice, ElementName=Root}" TextWrapping="Wrap"
+          IsVisible="{Binding IsNoticeVisible, ElementName=Root}"
+          AutomationProperties.LiveSetting="Polite"
+          AutomationProperties.Name="{Binding Notice, ElementName=Root}" />
+      <Button
+          x:Name="BuildButton"
+          Grid.Row="1"
+          Classes="railAction primaryRailAction buildRailAction"
+          Classes.reducedMotion="{Binding IsReducedMotionEnabled}"
+          AutomationProperties.HelpText="{Binding ReadinessStatus, ElementName=Root}"
+          AutomationProperties.Name="{Binding Text.BuildActionLabel}"
+          Click="BuildButton_OnClick"
+          IsEnabled="{Binding CanBuild, ElementName=Root}">
+        <Grid ColumnDefinitions="*,44">
+          <TextBlock Grid.Column="0" Classes="railActionLabel" Text="{Binding Text.BuildActionLabel}" />
+          <Border Grid.Column="1" Classes="railActionIconSlot">
+            <Path
+                Width="18"
+                Height="18"
+                Classes="railActionIcon"
+                Data="M4 8.5H11V5L16 10L11 15V11.5H4Z" />
+          </Border>
+        </Grid>
+      </Button>
+      <Border
+          x:Name="BuildBlockerTarget"
+          Width="{Binding #BuildButton.Bounds.Width}"
+          Height="{Binding #BuildButton.Bounds.Height}"
+          HorizontalAlignment="Right"
+          Grid.Row="1"
+          Background="Transparent"
+          Classes="buildBlockerBadge"
+          Focusable="True"
+          AutomationProperties.HelpText="{Binding BlockerText, ElementName=Root}"
+          AutomationProperties.Name="{Binding BlockerText, ElementName=Root}"
+          behaviors:FocusToolTipBehavior.IsEnabled="True"
+          IsVisible="{Binding HasBlocker, ElementName=Root}"
+          ToolTip.ShowDelay="250" ToolTip.Placement="TopEdgeAlignedRight" ToolTip.VerticalOffset="0">
+        <ToolTip.Tip>
+          <ToolTip IsHitTestVisible="False" Padding="0" MaxWidth="360" Background="Transparent" BorderThickness="0">
+            <views:IssueDetailsCard x:Name="BlockerDetails" />
+          </ToolTip>
+        </ToolTip.Tip>
+        <Border Width="24" Height="24" Classes="warningSurface" HorizontalAlignment="Right" VerticalAlignment="Top">
+          <TextBlock
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              FontWeight="Bold"
+              Foreground="{DynamicResource NfcWarningTextBrush}"
+              Text="!" />
+        </Border>
+      </Border>
+    </Grid>
+  </StackPanel>
+</UserControl>

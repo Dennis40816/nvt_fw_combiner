@@ -21,6 +21,17 @@ public sealed partial class IssueList : UserControl
     public static readonly StyledProperty<object?> LabelsProperty =
         AvaloniaProperty.Register<IssueList, object?>(nameof(Labels));
 
+    /// <summary>Host-supplied message for a ready workflow with no findings; empty while blocked.</summary>
+    public static readonly StyledProperty<string> EmptyMessageProperty =
+        AvaloniaProperty.Register<IssueList, string>(nameof(EmptyMessage), string.Empty);
+
+    /// <summary>Gets or sets the explicit empty-state message.</summary>
+    public string EmptyMessage
+    {
+        get => GetValue(EmptyMessageProperty);
+        set => SetValue(EmptyMessageProperty, value);
+    }
+
     private readonly RelayCommand<string?> _select;
     private readonly RelayCommand _clear;
     private readonly ListParts? _parts;
@@ -71,7 +82,7 @@ public sealed partial class IssueList : UserControl
         {
             return;
         }
-        if (change.Property == ModelProperty || change.Property == LabelsProperty)
+        if (change.Property == ModelProperty || change.Property == LabelsProperty || change.Property == EmptyMessageProperty)
         {
             Rebuild();
         }

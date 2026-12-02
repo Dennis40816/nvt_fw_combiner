@@ -1,173 +1,69 @@
 <!-- Copyright (c) 2026 Dennis Liu. All rights reserved. -->
 <UserControl xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
-    xmlns:converters="using:NvtFwCombiner.Presentation.Avalonia"
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     x:Class="NvtFwCombiner.Presentation.Avalonia.Views.MergeWorkspace"
     x:DataType="vm:MergePresentationViewModel">
-  <Grid ColumnDefinitions="*,360" ColumnSpacing="{DynamicResource NfcWorkspaceColumnSpacing}"
-      RowDefinitions="*,Auto" RowSpacing="{DynamicResource NfcSpace8}">
-    <ScrollViewer Name="MergeMainScroll" Grid.RowSpan="2" Classes="contentScrollSurface"
+  <Grid RowDefinitions="*,Auto" RowSpacing="{DynamicResource NfcSpace8}">
+    <ScrollViewer Name="MergeMainScroll" Classes="contentScrollSurface"
         HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Visible">
-      <StackPanel Spacing="{DynamicResource NfcSpace16}">
-        <Grid
-            x:Name="MergePageHeader"
-            ColumnDefinitions="*,Auto"
-            ColumnSpacing="{DynamicResource NfcSpace16}">
-          <StackPanel Spacing="{DynamicResource NfcSpace4}">
-            <TextBlock Classes="pageTitle" Text="{Binding MergePreview.Title}" />
-            <TextBlock Classes="pageSubtitle" Text="{Binding MergePreview.Subtitle}" TextWrapping="Wrap" />
-          </StackPanel>
-          <Grid
-              Grid.Column="1"
-              ColumnDefinitions="170"
-              VerticalAlignment="Center">
-            <StackPanel Spacing="{DynamicResource NfcFieldSpacing}" ToolTip.Tip="{Binding Text.MergeModeTooltip}">
-              <TextBlock Classes="fieldLabel" Text="{Binding Text.ModeLabel}" />
-              <ComboBox
-                  MinHeight="32"
-                  ItemsSource="{Binding VisibleMergeModeChoices}"
-                  SelectedItem="{Binding SelectedMergeMode, Mode=TwoWay}">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate>
-                    <TextBlock Text="{Binding Converter={x:Static converters:WorkflowModeDisplayConverters.DisplayName}}" />
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-            </StackPanel>
-          </Grid>
-        </Grid>
-        <ContentControl Name="MergeInputs" Content="{Binding}"
-            ContentTemplate="{DynamicResource MergeModeContentTemplate}" />
-        <views:OutputLayoutPanel Name="MergeOutputLayoutPanel" Classes="mergeOutput"
-            VerticalAlignment="Top" Model="{Binding OutputLayout.Current.Panel}"
-            IssueSnapshot="{Binding Issues.Projection.Snapshot}"
-            SelectedIssueRanges="{Binding Issues.Projection.SelectedOutputRanges}"
-            ReducedMotion="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}" />
-      </StackPanel>
-    </ScrollViewer>
-    <Grid Name="MergeIssueColumn" Grid.Column="1" Grid.RowSpan="2" RowDefinitions="*,Auto"
-        RowSpacing="{DynamicResource NfcSpace16}">
-      <views:IssueList Name="MergeIssues" Labels="{Binding Text}" Model="{Binding Issues.Projection.Model}"
-          SelectedKey="{Binding Issues.Projection.SelectedKey, Mode=TwoWay}" />
-      <StackPanel Grid.Row="1" Spacing="{DynamicResource NfcSpace8}">
-        <StackPanel x:DataType="vm:MainWindowViewModel"
-            DataContext="{ReflectionBinding $parent[Window].DataContext}">
-          <Grid>
-            <ContentControl
-                x:Name="MergeInspectionStatusCard"
-                Padding="12,10"
-                Focusable="True"
-                KeyboardNavigation.IsTabStop="False"
-                AutomationProperties.Name="{Binding Merge.Inspection.Loading.AccessibleStatus}"
-                behaviors:FocusOnRevealBehavior.IsEnabled="{Binding Merge.Inspection.Loading.CanRetry}"
-                Content="{Binding Merge.Inspection.Loading}"
-                ContentTemplate="{DynamicResource ForegroundLoadingStatusTemplate}"
-                IsVisible="{Binding Merge.Inspection.Loading.IsExpanded}" />
-            <Button
-                x:Name="MergeInspectionCollapseButton"
-                Margin="26,22"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Bottom"
-                Classes="semanticAction secondary"
-                AutomationProperties.Name="{Binding Merge.Inspection.Loading.InspectionStatusCollapseLabel}"
-                Command="{Binding Merge.Inspection.Loading.CollapseCommand}"
-                Content="{Binding Merge.Inspection.Loading.InspectionStatusCollapseLabel}"
-                IsVisible="{Binding Merge.Inspection.Loading.CanCollapse}" />
-            <Button
-                x:Name="MergeInspectionReopenButton"
-                Width="44"
-                HorizontalAlignment="Right"
-                Classes="railAction"
-                Classes.reducedMotion="{Binding IsReducedMotionEnabled}"
-                AutomationProperties.Name="{Binding Merge.Inspection.Loading.InspectionStatusOpenLabel}"
-                AutomationProperties.HelpText="{Binding Merge.Inspection.Loading.AccessibleStatus}"
-                behaviors:FocusOnRevealBehavior.IsEnabled="True"
-                Command="{Binding Merge.Inspection.Loading.ExpandCommand}"
-                IsVisible="{Binding Merge.Inspection.Loading.IsCollapsed}"
-                ToolTip.Tip="{Binding Merge.Inspection.Loading.InspectionStatusOpenLabel}">
-              <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="!" />
-            </Button>
-          </Grid>
-
+      <Grid Name="MergeContentGrid" Margin="0,0,0,120" ColumnDefinitions="1.15*,430"
+          ColumnSpacing="{DynamicResource NfcWorkspaceColumnSpacing}"
+          RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource NfcSpace16}">
+        <views:WorkflowPageHeader x:Name="MergePageHeader"
+            Title="{Binding MergePreview.Title}" Subtitle="{Binding MergePreview.Subtitle}"
+            ModeLabel="{Binding Text.ModeLabel}" ModeTooltip="{Binding Text.MergeModeTooltip}"
+            ModeChoices="{Binding VisibleMergeModeChoices}"
+            SelectedMode="{Binding SelectedMergeMode, Mode=TwoWay}" Evidence="{Binding ModeEvidence}" />
+        <StackPanel Name="MergeInputColumn" Grid.Row="1" Spacing="{DynamicResource NfcSpace16}">
+          <ContentControl Name="MergeInputs" Content="{Binding}"
+              ContentTemplate="{DynamicResource MergeModeContentTemplate}" />
+          <ContentControl Name="MergeNarrowOutputHost" HorizontalContentAlignment="Stretch" />
         </StackPanel>
-        <Border Name="MergeOutputActionPanel" Classes="panelSurface" Padding="16">
-          <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto"
-              ColumnSpacing="{DynamicResource NfcSpace16}">
-            <views:MergeIssueToggleButton x:Name="MergeIssueToggle" Classes="semanticAction secondary"
-                VerticalAlignment="Center" IsVisible="False" />
-            <TextBlock Name="MergeOutputFileName" Grid.ColumnSpan="3" Classes="monoText bodyText"
-                Margin="0,0,0,8" VerticalAlignment="Center" Text="{Binding MergeOutputFileName}"
-                IsVisible="{Binding MergeOutputFileName, Converter={x:Static views:MergeWorkspace.IsResolvedFileName}}"
-                TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding MergeOutputFileName}"
-                AutomationProperties.Name="{Binding MergeOutputFileName}" />
-            <StackPanel Name="MergeOutputButtons" Grid.Row="1" Grid.ColumnSpan="3"
-                x:DataType="vm:MainWindowViewModel"
-                DataContext="{ReflectionBinding $parent[Window].DataContext}"
-                Spacing="{DynamicResource NfcSpace8}">
-              <views:BuildCompletedNotice />
-              <Button
-                  Classes="semanticAction secondary"
-                  HorizontalAlignment="Stretch"
-                  Classes.reducedMotion="{Binding IsReducedMotionEnabled}"
-                  AutomationProperties.HelpText="{Binding Text.LatestOutputOpenFolderLabel}"
-                  AutomationProperties.Name="{Binding Text.LatestOutputActionLabel}"
-                  Command="{Binding RevealFileCommand}"
-                  CommandParameter="{Binding BuildResult.LatestCommittedOutputPath}"
-                  IsVisible="{Binding IsLatestOutputActionVisible}">
-                <TextBlock Text="{Binding Text.LatestOutputActionLabel}" />
-              </Button>
-              <Grid RowDefinitions="Auto,Auto">
-                <TextBlock x:Name="MergeOutputVerificationNotice" Classes="captionText" MaxWidth="310" Margin="0,0,0,8"
-                    Text="{Binding Merge.OutputVerificationNotice}" TextWrapping="Wrap"
-                    IsVisible="{Binding Merge.IsSelectedMergeUnverified}"
-                    AutomationProperties.LiveSetting="Polite"
-                    AutomationProperties.Name="{Binding Merge.OutputVerificationNotice}" />
-                <Button Grid.Row="1"
-                    Classes="semanticAction primary"
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Center"
-                    MinHeight="44"
-                    Classes.reducedMotion="{Binding IsReducedMotionEnabled}"
-                    AutomationProperties.HelpText="{Binding Merge.MergeReadinessStatus}"
-                    AutomationProperties.Name="{Binding Text.BuildActionLabel}"
-                    x:Name="MergeBuildButton"
-                    Click="BuildButton_OnClick"
-                    IsEnabled="{Binding Merge.CanBuildMerge}">
-                  <TextBlock Text="{Binding Text.BuildActionLabel}" />
-                </Button>
-                <Border Grid.Row="1"
-                    x:Name="MergeBuildBlockerTarget"
-                    Background="Transparent"
-                    Classes="buildBlockerBadge"
-                    Focusable="True"
-                    AutomationProperties.HelpText="{Binding MergeBuildBlockerText}"
-                    AutomationProperties.Name="{Binding MergeBuildBlockerText}"
-                    behaviors:FocusToolTipBehavior.IsEnabled="True"
-                    IsVisible="{Binding HasMergeBuildBlocker}"
-                    ToolTip.ShowDelay="250" ToolTip.Placement="TopEdgeAlignedRight" ToolTip.VerticalOffset="0">
-                  <ToolTip.Tip>
-                    <ToolTip IsHitTestVisible="False" Padding="0" MaxWidth="360" Background="Transparent" BorderThickness="0">
-                      <views:IssueDetailsCard DataContext="{Binding MergeBuildBlockerCard}" />
-                    </ToolTip>
-                  </ToolTip.Tip>
-                  <Border Width="24" Height="24" Classes="warningSurface" HorizontalAlignment="Right" VerticalAlignment="Top">
-                    <TextBlock
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        FontWeight="Bold"
-                        Foreground="{DynamicResource NfcWarningTextBrush}"
-                        Text="!" />
-                  </Border>
-                </Border>
-              </Grid>
-
-            </StackPanel>
-          </Grid>
-        </Border>
-      </StackPanel>
-    </Grid>
+        <StackPanel Name="MergeWideColumn" Grid.Row="1" Grid.Column="1" Spacing="{DynamicResource NfcSpace16}">
+          <ContentControl Name="MergeWideOutputHost" HorizontalContentAlignment="Stretch">
+            <views:OutputLayoutPanel Name="MergeOutputLayoutPanel" Classes="mergeOutput"
+                VerticalAlignment="Top" Model="{Binding OutputLayout.Current.Panel}"
+                IssueSnapshot="{Binding Issues.Projection.Snapshot}"
+                SelectedIssueRanges="{Binding Issues.Projection.SelectedOutputRanges}"
+                ReducedMotion="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}">
+              <views:OutputLayoutPanel.Footer>
+                <StackPanel x:DataType="vm:MergePresentationViewModel" Spacing="{DynamicResource NfcSpace8}">
+                  <TextBlock Name="MergeOutputFileName" Classes="monoText bodyText"
+                      Text="{Binding MergeOutputFileName}"
+                      IsVisible="{Binding MergeOutputFileName, Converter={x:Static views:MergeWorkspace.IsResolvedFileName}}"
+                      TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding MergeOutputFileName}"
+                      AutomationProperties.Name="{Binding MergeOutputFileName}" />
+                  <TextBlock x:Name="MergeOutputVerificationNotice" Classes="captionText"
+                      Text="{Binding OutputVerificationNotice}" TextWrapping="Wrap"
+                      IsVisible="{Binding IsSelectedMergeUnverified}"
+                      AutomationProperties.LiveSetting="Polite"
+                      AutomationProperties.Name="{Binding OutputVerificationNotice}" />
+                </StackPanel>
+              </views:OutputLayoutPanel.Footer>
+            </views:OutputLayoutPanel>
+          </ContentControl>
+          <ContentControl Name="MergeWideIssuesHost" HorizontalContentAlignment="Stretch">
+            <Grid Name="MergeIssueColumn" RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource NfcSpace8}">
+              <views:IssueList Name="MergeIssues" Labels="{Binding Text}" Model="{Binding Issues.Projection.Model}"
+                  SelectedKey="{Binding Issues.Projection.SelectedKey, Mode=TwoWay}">
+                <views:IssueList.EmptyMessage>
+                  <MultiBinding Converter="{x:Static views:MergeWorkspace.ReadyIssueMessage}">
+                    <Binding Path="CanBuildMerge" />
+                    <Binding Path="Issues.Projection.Model" />
+                    <Binding Path="IsGeneralMergeModeSelected" />
+                    <Binding Path="Text" />
+                  </MultiBinding>
+                </views:IssueList.EmptyMessage>
+              </views:IssueList>
+              <views:MergeIssueToggleButton x:Name="MergeIssueToggle" Grid.Row="1"
+                  Classes="semanticAction secondary" HorizontalAlignment="Left" IsVisible="False" />
+            </Grid>
+          </ContentControl>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+    <ContentControl Name="MergeNarrowIssuesHost" HorizontalContentAlignment="Stretch" Grid.Row="1" Margin="0,0,160,0" />
   </Grid>
 </UserControl>
