@@ -11,7 +11,7 @@
         Orientation="Horizontal"
         Spacing="{DynamicResource NfcSpace8}">
       <Button
-          Classes="semanticAction iconButton"
+          Classes="semanticAction secondary iconButton"
           Command="{Binding GoBackCommand}"
           ToolTip.Tip="{Binding Text.BackTooltip}">
         <TextBlock Text="←" />

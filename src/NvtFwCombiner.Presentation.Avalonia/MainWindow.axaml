@@ -411,7 +411,7 @@
             Height="34"
             MinWidth="34"
             VerticalAlignment="Center"
-            Classes="semanticAction secondary iconButton"
+            Classes="semanticAction inlineEdit iconButton"
             AutomationProperties.Name="{ReflectionBinding RetryLabel}"
             Command="{ReflectionBinding RetryCommand}"
             IsVisible="{ReflectionBinding IsRetryAvailable}"
