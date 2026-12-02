@@ -25,6 +25,10 @@ internal static partial class IcFileTreeLoader
         ImmutableDictionary<string, YamlMapping> definitions, YamlNode document)
     {
         IcLayout layout = BindLayout(node, definitions);
+        if (OptionalText(document, "region-containment") is { } containment)
+        {
+            layout = layout with { RegionContainment = containment };
+        }
         if (OptionalText(node, "physical-map") is not { } id)
         {
             return layout;
@@ -68,7 +72,7 @@ internal static partial class IcFileTreeLoader
         }
     }
 
-    private static FirmwareMetadataReferenceTarget ReadTarget(YamlNode node)
+    internal static FirmwareMetadataReferenceTarget ReadTarget(YamlNode node)
     {
         try
         {
