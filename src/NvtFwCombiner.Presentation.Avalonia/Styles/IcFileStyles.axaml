@@ -1,0 +1,42 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style Selector="Label.icFileModifiedBadge">
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="FontFamily" Value="{DynamicResource NfcUiFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" />
+    <Setter Property="Background" Value="{DynamicResource NfcWarningSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcWarningBorderBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcWarningTextBrush}" />
+  </Style>
+  <Style Selector="ComboBox.icFilePicker ComboBoxItem">
+    <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding AccessibleName}" />
+  </Style>
+  <Style Selector="Label.icFilePickerBadge">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="ComboBoxItem Label.icFilePickerBadge">
+    <Setter Property="IsVisible" Value="{ReflectionBinding IsUserModified}" />
+  </Style>
+  <Style Selector="ToggleButton.icFileChangesLink">
+    <Setter Property="Foreground" Value="{DynamicResource NfcAccentBrush}" />
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
+    <Setter Property="Padding" Value="4,2" />
+    <!-- inlineDisclosure draws the accent focus ring; the default adorner would cover the text. -->
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+  </Style>
+  <!-- The checked state paints its own border on the presenter, which hid the focus ring after expanding. -->
+  <Style Selector="ToggleButton.icFileChangesLink:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
+  </Style>
+  <Style Selector="Border.supportMatrixIcHeader">
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+  </Style>
+  <Style Selector="Border.supportMatrixIcHeader:focus-visible">
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <!-- The default checked color is white, which disappears on the warning surface. -->
+  <Style Selector="ToggleButton.icFileChangesLink:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.icFileChangesLink:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.icFileChangesLink:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource NfcAccentBrush}" />
+  </Style>
+</Styles>

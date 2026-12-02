@@ -230,6 +230,7 @@ public sealed partial class MainWindow : Window, IDisposable
         ClosePhase = WindowClosePhase.Closed;
         _windowPublication.Revoke();
         _localStateSave.Detach();
+        (DataContext as MainWindowViewModel)?.IcFiles.Detach();
         _startupLoadCancellation.Cancel();
         _preloadSession.StopAcceptingAndRevoke();
         RetireSession(_startupLoadCancellation);

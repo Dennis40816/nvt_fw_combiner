@@ -472,12 +472,13 @@ public sealed partial class XamlControlStyleContractTests
         Assert.DoesNotContain("Stopwatch", lifecycle, StringComparison.Ordinal);
         Assert.Contains(
             typeof(PresentationHostServices).GetConstructors(),
-                constructor => constructor.GetParameters().Length == 10 &&
-                constructor.GetParameters()[^3].ParameterType ==
+                constructor => constructor.GetParameters().Length == 11 &&
+                constructor.GetParameters()[^4].ParameterType ==
                     typeof(Application.ExternalTools.IExternalProcessorEnvironmentLoader) &&
-                constructor.GetParameters()[^2].ParameterType ==
+                constructor.GetParameters()[^3].ParameterType ==
                     typeof(ILocalFileStore) &&
-                constructor.GetParameters()[^1].ParameterType == typeof(string));
+                constructor.GetParameters()[^2].ParameterType == typeof(string) &&
+                constructor.GetParameters()[^1].ParameterType == typeof(Application.UiPorts.IIcFileStateSession));
     }
 
     /// <summary>The clear confirmation identifies the pending route visually and to assistive technology.</summary>
