@@ -93,7 +93,8 @@ public sealed partial class IcRuntimeReferenceContextTests
         SourceEnvelopeExtent envelope = new(changedFact == "source-slot" ? "other-slot" : "reference", "root", "map", 8, 16,
             changedFact == "expected-length" ? [8, 16] : [8], changedFact == "warning" ? "other-warning" : "length-warning");
         FirmwareResolvedMetadataStructure metadata = ResolvedMetadata(geometry,
-            (byte)(changedFact == "resolved-metadata" ? 1 : 0), out FirmwareImageMap metadataMap);
+            (byte)(changedFact == "resolved-metadata" ? 1 : 0), out FirmwareImageMap metadataMap,
+            artifactLength: checked((int)envelope.ActualOutputLength));
         IcPhysicalMapCompilationContext context = new(Identity(), ExperienceIds.CtrlRamReplace, "map", geometry, [],
             sourceEnvelope: envelope, allowsConditionalProcessor: changedFact == "conditional",
             processorWriteViewIds: changedFact == "write-view" ? ["other-write"] : ["write"],
