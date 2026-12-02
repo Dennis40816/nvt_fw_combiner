@@ -61,7 +61,8 @@ internal sealed partial class MainWindowViewModel
             () => Text,
             hostServices.VersionManagement,
             hostServices.EventBufferFormatConfigurationSessionFactory,
-            hostServices.ToolchainRuntimeConfigurationSessionFactory)
+            hostServices.ToolchainRuntimeConfigurationSessionFactory,
+            hostServices.UserScriptCatalog)
         {
             ToolchainAppliedAsync = ReloadRuntimeEnvironmentAndRefreshReadinessAsync,
         };

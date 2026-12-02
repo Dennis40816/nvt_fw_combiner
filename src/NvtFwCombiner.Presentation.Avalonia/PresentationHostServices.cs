@@ -5,6 +5,7 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.HexEditor;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.UiPorts;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Application.VersionManagement;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
@@ -61,7 +62,8 @@ public sealed class PresentationHostServices
         IStableLauncherHandoff? stableLauncherHandoff,
         Func<CancellationToken, Task<IEventBufferFormatConfigurationSession>>? eventBufferFormatConfigurationSessionFactory = null,
         Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? toolchainRuntimeConfigurationSessionFactory = null,
-        IIcFileStateSession? icFileStateSession = null)
+        IIcFileStateSession? icFileStateSession = null,
+        IUserScriptCatalog? userScriptCatalog = null)
     {
         Composition = composition ?? throw new ArgumentNullException(nameof(composition));
         FileReveal = fileReveal ?? throw new ArgumentNullException(nameof(fileReveal));
@@ -84,6 +86,7 @@ public sealed class PresentationHostServices
         EventBufferFormatConfigurationSessionFactory = eventBufferFormatConfigurationSessionFactory;
         ToolchainRuntimeConfigurationSessionFactory = toolchainRuntimeConfigurationSessionFactory;
         IcFileStateSession = icFileStateSession;
+        UserScriptCatalog = userScriptCatalog;
     }
 
     internal PresentationCompositionServices Composition { get; }
@@ -118,4 +121,6 @@ public sealed class PresentationHostServices
     /// <summary>Creates the host-scoped configuration session only when its Settings surface is opened.</summary>
     internal Func<CancellationToken, Task<IEventBufferFormatConfigurationSession>>? EventBufferFormatConfigurationSessionFactory { get; }
     internal Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? ToolchainRuntimeConfigurationSessionFactory { get; }
+
+    internal IUserScriptCatalog? UserScriptCatalog { get; }
 }

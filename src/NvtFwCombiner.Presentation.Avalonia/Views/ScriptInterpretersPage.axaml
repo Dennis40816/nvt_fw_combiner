@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
+    x:Class="NvtFwCombiner.Presentation.Avalonia.Views.ScriptInterpretersPage"
+    x:DataType="vm:ScriptSettingsViewModel">
+  <StackPanel Width="{Binding $parent[UserControl].Bounds.Width}" MaxWidth="880" HorizontalAlignment="Left" Spacing="{DynamicResource NfcSpace16}">
+    <TextBlock Classes="sectionTitle" Text="{Binding Text.Interpreters}" />
+    <Border Classes="statusNotice info" Padding="12">
+      <TextBlock Text="{Binding Text.InterpreterSettingsUnavailable}" TextWrapping="Wrap" />
+    </Border>
+    <Border Classes="panelSurface" Padding="0" ClipToBounds="True">
+      <StackPanel>
+        <Grid x:Name="InterpreterTableHeader" ColumnDefinitions="200,*" ColumnSpacing="{DynamicResource NfcSpace12}" Height="32" Margin="16,0">
+          <TextBlock Classes="supportingText" FontSize="{DynamicResource NfcFontSize13}"
+              Foreground="{DynamicResource NfcTextSecondaryBrush}" VerticalAlignment="Center" Text="{Binding Text.Interpreter}" />
+          <TextBlock Grid.Column="1" Classes="supportingText" FontSize="{DynamicResource NfcFontSize13}"
+              Foreground="{DynamicResource NfcTextSecondaryBrush}" VerticalAlignment="Center" Text="{Binding Text.Version}" />
+        </Grid>
+        <TextBlock Classes="supportingText" Margin="16,12" Text="{Binding Text.Unavailable}"
+            IsVisible="{Binding HasNoInterpreters}" />
+        <ItemsControl ItemsSource="{Binding Interpreters}" ItemContainerTheme="{StaticResource StretchContentPresenterTheme}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="vm:ScriptInterpreterRowViewModel">
+              <Border Height="56" BorderThickness="0,2,0,0" BorderBrush="{DynamicResource NfcBorderMutedBrush}" Padding="16,0">
+                <Grid ColumnDefinitions="200,*" ColumnSpacing="{DynamicResource NfcSpace12}">
+                  <TextBlock Classes="strongText" Text="{Binding Name}" VerticalAlignment="Center"
+                      TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                  <TextBlock Grid.Column="1" Classes="monoText" Text="{Binding Version}" VerticalAlignment="Center"
+                      TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Version}" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

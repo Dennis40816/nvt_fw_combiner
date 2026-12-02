@@ -21,8 +21,6 @@ internal sealed partial class ShellTextResources
 
     public string NoActiveDiagnosticsLabel { get; private init; } = string.Empty;
 
-    public string OpenReportHistoryLabel { get; private init; } = string.Empty;
-
     public string DiagnosticsExportedLabel { get; private init; } = string.Empty;
 
     public string DiagnosticsExportFailedLabel { get; private init; } = string.Empty;
