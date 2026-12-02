@@ -1,0 +1,8 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
+    x:Class="NvtFwCombiner.Presentation.Avalonia.Views.IcEditorFieldControl"
+    x:DataType="vm:IcEditorField">
+  <Border Classes="icEditorValue" Classes.changed="{Binding HasMark}" Classes.invalid="{Binding HasIssue}">
+    <ContentControl x:Name="EditorHost" HorizontalContentAlignment="Stretch" />
+  </Border>
+</UserControl>

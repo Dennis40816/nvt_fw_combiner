@@ -88,6 +88,11 @@ public sealed class NavigationClearConfirmationModalTabTests
             Button confirm = Assert.Single(modal.GetVisualDescendants().OfType<Button>(), button => button != cancel);
             Assert.True(navigation.IsNavigationClearConfirmationOpen);
             Assert.Equal(exit, navigation.IsExitConfirmationOpen);
+            if (exit)
+            {
+                // Without an unsaved IC draft the exit text stays as before.
+                Assert.StartsWith("Files are selected.", navigation.ConfirmationDetail, StringComparison.Ordinal);
+            }
             Assert.Same(cancel, window.FocusManager!.GetFocusedElement());
             Assert.True(cancel.TranslatePoint(default, modal)!.Value.X < confirm.TranslatePoint(default, modal)!.Value.X);
 

@@ -275,6 +275,20 @@ public sealed partial class SettingsModal : UserControl
             return;
         }
 
+        if (viewModel.IcFiles is { IsOpen: true } icFiles)
+        {
+            if (icFiles.IsConfirmationOpen)
+            {
+                icFiles.CancelConfirmationCommand.Execute(null);
+            }
+            else
+            {
+                icFiles.CloseCommand.Execute(null);
+            }
+            e.Handled = true;
+            return;
+        }
+
         if (_owningTopLevel?.FocusManager?.GetFocusedElement() is Control
             {
                 DataContext: EventBufferFormatDraftRowViewModel row,

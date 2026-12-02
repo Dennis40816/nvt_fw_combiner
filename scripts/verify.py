@@ -655,6 +655,7 @@ UISMOKE_PARTITION_PART_1 = (
     "GeneralWorkflowTests",
     "HexEditorLoadOrderingTests",
     "IssueCardProjectionTests",
+    "IcFileEditorTests",
     "MemoryCoverageBarProjectionTests",
     "MemoryCoverageContentGroupingTests",
     "NavigationCheckedStateTests",

@@ -48,6 +48,9 @@
               Content="{Binding Text.EventBufferFormatReloadLabel}" />
         </Grid>
         <TextBlock Classes="pageSubtitle" Text="{Binding Text.EventBufferFormatSubtitle}" TextWrapping="Wrap" />
+        <Button x:Name="IcFilesEntry" Classes="semanticAction secondary" HorizontalAlignment="Left"
+            IsVisible="{Binding CanEditIcFiles}" Content="{Binding IcFiles.Text.Title}"
+            Command="{Binding IcFiles.OpenCommand}" AutomationProperties.Name="{Binding IcFiles.Text.Title}" />
         <Border Margin="0,20,0,0" BorderBrush="{DynamicResource NfcDividerBrush}" BorderThickness="0,0,0,1" />
       </StackPanel>
 
