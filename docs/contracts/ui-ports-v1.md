@@ -1,8 +1,9 @@
 # UI data ports v1
 
 Status: Application contracts for the 1.3.0 UI. C4 catalog and interpreter settings
-have production storage and Desktop registration; script execution remains dormant.
-Other staged surfaces retain their section-specific implementation boundaries.
+have production storage and Bootstrap registration. Desktop does not hand them to the UI
+yet, and script execution remains dormant. Other staged surfaces retain their
+section-specific implementation boundaries.
 Admission: R2; base trunk `1.3.0`, lanes `nfc-ui-ports`, `nfc-scrport` and `nfc-inxports`; primary agent owns the added Application contracts,
 UiPorts fixtures, scoped architecture guard and this document. The host owns
 compilation, contract/architecture tests and independent contract review.
@@ -170,7 +171,8 @@ An unresolved saved path never falls back to platform discovery. Only a resolved
 path can reach the existing staged host's version-only probe, fixed environment and
 separate five-second timeout. A version is two to four dot-separated numbers. It may be
 followed by `-` and up to 32 letters, digits, dots or hyphens, or by `a`, `b` or `rc` and
-up to four digits. A final `+` is also accepted. Every other text is refused. Probe
+up to four digits. A final `+` is also accepted. Surrounding spaces are removed
+first, and for Python also a leading `Python `. Every other text is refused. Probe
 failures retain the existing whole-catalog `Unavailable` refusal; missing explicit global
 interpreter selections still retain `InterpreterNotFound`. Settings reads and saves start
 no probe. Catalog operations probe under the shared store lock, so a settings read or save
@@ -182,12 +184,15 @@ The catalog ignores those names. Any other unknown entry in a script folder retu
 names with the same content. The revocation stays when the following deletion fails.
 
 `UserScriptCatalog` implements both ports. `CompositionHostServices` exposes the same
-instance through `UserScriptCatalog` and `UserScriptInterpreterSettings`; Desktop passes
-both to `PresentationHostServices`. The catalog lives under the explicitly supplied local
-state directory and uses the existing staged host and process runner for version probes
-only, without a configured script execution adapter. Construction does not read or create
-the store. Persistence and wiring tests use isolated local-state directories.
-Script execution, the sequence and the rule-run route remain dormant under ADR 0086.
+instance through `UserScriptCatalog` and `UserScriptInterpreterSettings`.
+`PresentationHostServices` accepts both as optional services, but Desktop does not pass
+them yet. A global row whose interpreter no longer resolves refuses reading, saving and
+removal with `InterpreterNotFound`, so Desktop wiring waits for a screen that can recover
+from that refusal. The catalog lives under the explicitly supplied local state directory
+and uses the existing staged host and process runner for version probes only, without a
+configured script execution adapter. Construction does not read or create the store.
+Persistence and wiring tests use isolated local-state directories. Script execution, the
+sequence and the rule-run route remain dormant under ADR 0086.
 
 ## C5: optional Standard Merge vendor footer selection
 
@@ -261,6 +266,7 @@ each refusal and 500-row data; C5 uses the profile table plus empty and missing-
 cases. They are not production implementations.
 The existing Presentation architecture guard is extended with forbidden owner symbols
 and negative controls; staging registration guards remain in force.
-Undecided/outside this contract: production adapter wiring, source-shadow scalar rewrite,
+Undecided/outside this contract: production adapter wiring beyond the C4 registration above,
+source-shadow scalar rewrite,
 typed new-step creation, persisted enabled/notes and wider Saved Rule step vocabulary.
 Those operations must remain unavailable/refused until their owners support them.
