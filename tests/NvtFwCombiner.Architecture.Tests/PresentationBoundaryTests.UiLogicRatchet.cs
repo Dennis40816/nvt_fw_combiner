@@ -110,8 +110,47 @@ public sealed partial class PresentationBoundaryTests
         Assert.Empty(UiLogicMismatchMessages([], []));
     }
 
+    /// <summary>Display-range collection and build-blocker notifications each retain one implementation.</summary>
+    [Fact]
+    public void SharedUiProjectionsRetainOneImplementation()
+    {
+        (string Path, string Symbol, int Count)[] expected =
+        [
+            (UiLogicSourceDirectory + "/ViewModels/MainWindowViewModel.MessageCenter.cs",
+                "OnPropertyChanged(nameof(HasMergeBuildBlocker))", 1),
+            (UiLogicSourceDirectory + "/Views/OutputLayoutPanelPresenter.cs",
+                "model.Segments.Concat(model.RowSegments)", 1),
+        ];
+
+        Assert.Equal(expected, ReadUiLogicReferences(UiSharedProjectionRule()));
+    }
+
+    /// <summary>The shared-projection guard detects a second copy of either implementation.</summary>
+    [Fact]
+    public void SharedUiProjectionGuardDetectsReintroducedCopies()
+    {
+        const string source = """
+            model.Segments.Concat(model.RowSegments);
+            OnPropertyChanged(nameof(HasMergeBuildBlocker));
+            """;
+        (string Path, string Symbol, int Count)[] expected =
+        [
+            ("Duplicate.cs", "OnPropertyChanged(nameof(HasMergeBuildBlocker))", 2),
+            ("Duplicate.cs", "model.Segments.Concat(model.RowSegments)", 2),
+        ];
+        (string Path, string Symbol, int Count)[] actual = FindUiLogicReferences(
+            UiSharedProjectionRule(), [("Duplicate.cs", string.Join(Environment.NewLine, source, source))]);
+
+        Assert.Equal(expected, actual);
+    }
+
     // These are conservative source-symbol guards, not a C# parser: comments and literals also count.
     // Keep each (repository-relative path, symbol) allowance and its occurrence count deletion-only.
+
+    [GeneratedRegex(
+        @"\b(?<symbol>model\s*\.\s*Segments\s*\.\s*Concat\s*\(\s*model\s*\.\s*RowSegments\s*\)|OnPropertyChanged\s*\(\s*nameof\s*\(\s*HasMergeBuildBlocker\s*\)\s*\))",
+        RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    private static partial Regex UiSharedProjectionRule();
 
     [GeneratedRegex(
         @"\b(?<symbol>(?:General\w*UseCase|WorkflowNavigationTransaction|WorkflowModeNavigationStage)\s*\.\s*\w+|(?:\w+\s*\.\s*)?(?:InspectFirmwareBatchAsync|Prepare\w*SessionAsync|SetSlotFileAsync|SelectSlotFile|SetAbSameTpFileAsync|SetAbDummyDpModeAsync|ApplyAbDummyDpMode|RefreshContextState\w*|Stage\w*Navigation\w*|Commit\w*Navigation\w*|Restore\w*Navigation\w*|RunCatalog\w*Async|Apply(?:AbMerge|CtrlRam|StandardMerge)LaunchAsync|ApplyStartupContext|BeginRun|CompleteRun|CancelRun)|WorkflowInspectionRequest|WorkflowInspectionOperationResult|CtrlRamFirmwareVersionDraftState|FirmwareInspectionBatchRequest)\s*\(",
@@ -139,4 +178,3 @@ public sealed partial class PresentationBoundaryTests
     private static partial Regex UiFirmwareVersionParserLogicRule();
 
 }
-

@@ -37,11 +37,7 @@ public sealed partial class OutputLayoutPanel
         Canvas highlights = this.FindControl<Canvas>("LayoutIssueHighlights")!;
         highlights.Children.Clear();
         if (Model is not { Notice: null } model || SelectedIssueRanges is not { Count: > 0 } selected) { return; }
-        OutputLayoutDisplayRange[] ranges = [.. model.Segments.Select(model.RangeFor).OfType<OutputLayoutDisplayRange>()];
-        string[] spaces = [.. model.Segments.Concat(model.RowSegments)
-            .Concat(model.LaneLinks.SelectMany(static link => link.Lane.Ranges))
-            .Select(model.RangeFor).OfType<OutputLayoutDisplayRange>()
-            .Select(static range => range.Space).Distinct(StringComparer.Ordinal)];
+        (OutputLayoutDisplayRange[] ranges, string[] spaces) = OutputLayoutPanelPresenter.GetDisplayRanges(model);
         if (ranges.Length == 0 || spaces.Length != 1) { return; }
         long start = ranges.Min(static range => range.Start);
         long end = ranges.Max(static range => range.EndExclusive);

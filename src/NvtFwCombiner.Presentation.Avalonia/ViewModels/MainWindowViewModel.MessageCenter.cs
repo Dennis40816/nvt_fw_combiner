@@ -63,6 +63,11 @@ internal sealed partial class MainWindowViewModel
         }
 
         PresentationObserver.Invoke(() => RefreshCommandState(refreshReplaceReadiness: false));
+        NotifyBuildBlockerStateChanged();
+    }
+
+    private void NotifyBuildBlockerStateChanged()
+    {
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasMergeBuildBlocker)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(MergeBuildBlockerText)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(MergeBuildBlockerCard)));
