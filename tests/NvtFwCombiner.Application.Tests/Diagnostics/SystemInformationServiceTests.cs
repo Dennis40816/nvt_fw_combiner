@@ -29,17 +29,19 @@ public sealed partial class SystemInformationServiceTests
         SystemDiagnosticNextAction expectedNextAction)
     {
         StubCatalog catalog = new(Result(catalogState,
-            catalogState == CanonicalSupportMatrixCatalogState.ColdStartBlocked ? null : Matrix()));
+            catalogState == CanonicalSupportMatrixCatalogState.ColdStartBlocked ? null : Matrix()),
+            Result(CanonicalSupportMatrixCatalogState.Current, Matrix()));
+        StubExternalEnvironmentLoader environment = new(externalState);
+        StubAdmissionStatus admission = new()
+        {
+            Current = useJsonAdmission
+                ? new BuiltInProfileAdmission(BuiltInProfileAdmissionSource.Json,
+                    BuiltInProfileAdmissionRejectionReason.Missing)
+                : null,
+        };
         SystemInformationService service = new(
-            "test", catalog, catalog, new StubExternalEnvironmentLoader(externalState),
-            new StubRuntimeProbe(), new StubClock(),
-            admissionStatus: new StubAdmissionStatus
-            {
-                Current = useJsonAdmission
-                    ? new BuiltInProfileAdmission(BuiltInProfileAdmissionSource.Json,
-                        BuiltInProfileAdmissionRejectionReason.Missing)
-                    : null,
-            });
+            "test", catalog, catalog, environment, new StubRuntimeProbe(), new StubClock(),
+            admissionStatus: admission);
 
         ActionableSystemDiagnostic diagnostic = Assert.Single(service.Current.ActiveDiagnostics);
         SystemActivityEntry activated = Assert.Single(service.Activity,
@@ -63,6 +65,29 @@ public sealed partial class SystemInformationServiceTests
 
         Assert.Same(activated, Assert.Single(service.Activity,
             static activity => activity.Code == SystemActivityCodes.DiagnosticActivated));
+        Assert.Same(diagnostic, activated.Diagnostic);
+        ActionableSystemDiagnostic previousDiagnostic = Assert.Single(service.Current.ActiveDiagnostics);
+        environment.Current = environment.Current with { State = ExternalProcessorEnvironmentState.Current };
+        admission.Current = null;
+
+        _ = service.Refresh(reloadCatalog: true, TestContext.Current.CancellationToken);
+        SystemActivityEntry resolved = Assert.Single(service.Activity,
+            static activity => activity.Code == SystemActivityCodes.DiagnosticResolved);
+
+        // Before this change resolutions contain only a code, so all snapshot assertions fail.
+        Assert.Same(previousDiagnostic, resolved.Diagnostic);
+        Assert.Equal(activated.Diagnostic, resolved.Diagnostic);
+        Assert.Equal(activated.Diagnostic, Assert.Single(service.CreateBundle().Activities,
+            static activity => activity.Code == SystemActivityCodes.DiagnosticResolved).Diagnostic);
+        // These lifecycle and severity guards already pass; presentation must not change them.
+        Assert.Equal(expectedCode, resolved.SubjectId);
+        Assert.Equal(SystemActivityImportance.Important, resolved.Importance);
+        Assert.Equal(SystemActivitySeverity.Success, resolved.Severity);
+        Assert.Empty(service.Current.ActiveDiagnostics);
+        Assert.False(service.Current.IsBuildBlocked);
+        _ = service.Refresh(reloadCatalog: false, TestContext.Current.CancellationToken);
+        Assert.Same(resolved, Assert.Single(service.Activity,
+            static activity => activity.Code == SystemActivityCodes.DiagnosticResolved));
         Assert.Same(diagnostic, activated.Diagnostic);
     }
 
@@ -181,7 +206,8 @@ public sealed partial class SystemInformationServiceTests
         Assert.Same(activatedDiagnostic, Assert.Single(service.Activity,
             static activity => activity.Code == SystemActivityCodes.DiagnosticActivated).Diagnostic);
         Assert.Equal(SystemDiagnosticNextAction.ReviewCatalogAndReload, activatedDiagnostic.NextAction);
-        Assert.Null(Assert.Single(service.Activity,
+        // Previously the resolved entry discarded this diagnostic.
+        Assert.Same(activatedDiagnostic, Assert.Single(service.Activity,
             static activity => activity.Code == SystemActivityCodes.DiagnosticResolved).Diagnostic);
     }
 
@@ -305,8 +331,14 @@ public sealed partial class SystemInformationServiceTests
 
         _ = service.Refresh(true, TestContext.Current.CancellationToken);
         _ = service.Refresh(true, TestContext.Current.CancellationToken);
+        ActionableSystemDiagnostic previousDiagnostic = Assert.Single(service.Current.ActiveDiagnostics);
         _ = service.Refresh(true, TestContext.Current.CancellationToken);
         SystemDiagnosticsBundle bundle = service.CreateBundle();
+
+        // The bounded history has evicted activation, but resolution must still keep its cause.
+        Assert.DoesNotContain(bundle.Activities, entry => entry.Code == SystemActivityCodes.DiagnosticActivated);
+        Assert.Same(previousDiagnostic, Assert.Single(bundle.Activities,
+            entry => entry.Code == SystemActivityCodes.DiagnosticResolved).Diagnostic);
 
         Assert.Equal(3, bundle.Activities.Count);
         Assert.DoesNotContain(
@@ -326,6 +358,10 @@ public sealed partial class SystemInformationServiceTests
             CanonicalSupportMatrixCatalogState.Current,
             Matrix())));
 
+        // Startup was Important before this change; its severity remains Information.
+        SystemActivityEntry startup = Assert.Single(service.Activity);
+        Assert.Equal(SystemActivityImportance.Debug, startup.Importance);
+        Assert.Equal(SystemActivitySeverity.Information, startup.Severity);
         service.RecordActivity(new SystemActivityDraft(
             SystemActivityCodes.UserNavigated,
             SystemActivityImportance.Debug,
@@ -333,10 +369,10 @@ public sealed partial class SystemInformationServiceTests
             SystemActivitySeverity.Information,
             "Merge"));
         service.RecordActivity(new SystemActivityDraft(
-            SystemActivityCodes.BuildCompleted,
+            SystemActivityCodes.BuildFailed,
             SystemActivityImportance.Important,
             SystemActivityCategory.Composition,
-            SystemActivitySeverity.Success,
+            SystemActivitySeverity.Error,
             "standard-merge",
             "NT51950"));
 
@@ -344,7 +380,7 @@ public sealed partial class SystemInformationServiceTests
             activity.Code == SystemActivityCodes.UserNavigated &&
             activity.Importance == SystemActivityImportance.Debug);
         Assert.Contains(service.Activity, activity =>
-            activity.Code == SystemActivityCodes.BuildCompleted &&
+            activity.Code == SystemActivityCodes.BuildFailed &&
             activity.Importance == SystemActivityImportance.Important);
     }
 
@@ -515,7 +551,7 @@ public sealed partial class SystemInformationServiceTests
         ExternalProcessorEnvironmentState state = ExternalProcessorEnvironmentState.Current) :
         IExternalProcessorEnvironmentLoader
     {
-        public ExternalProcessorEnvironmentStatus Current { get; } = new(
+        public ExternalProcessorEnvironmentStatus Current { get; set; } = new(
             state,
             RequestGeneration: 1,
             PublicationGeneration: state == ExternalProcessorEnvironmentState.Unavailable ? 0 : 1,
