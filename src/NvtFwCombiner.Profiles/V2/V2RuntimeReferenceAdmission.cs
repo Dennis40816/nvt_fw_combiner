@@ -1,0 +1,34 @@
+// Copyright (c) 2026. All rights reserved.
+
+using NvtFwCombiner.Domain.Composition;
+
+namespace NvtFwCombiner.Profiles.V2;
+
+/// <summary>Runtime reference-replace admission rules that the V2 compiler and the IC source both apply.</summary>
+internal static class V2RuntimeReferenceAdmission
+{
+    internal static bool IsEnvelopeLengthValid(long referenceLength, long templateCapacity)
+    {
+        return referenceLength > templateCapacity;
+    }
+
+    internal static void ValidateMappingCoverage(
+        int mappingCount, int referencedSourceCount, int sourceBindingCount, List<CompositionIssue> issues)
+    {
+        if (mappingCount == 0 || referencedSourceCount != sourceBindingCount)
+        {
+            issues.Add(new CompositionIssue(V2CompositionPlanCompiler.RuntimeReferenceMappingInvalid,
+                "Runtime reference-replace compilation requires mappings for every concrete auxiliary source binding.", "mappings"));
+        }
+    }
+
+    internal static void ValidateProcessorOrder(
+        IReadOnlyList<ExplicitMapping> mappings, int processorSequence, string processorId, List<CompositionIssue> issues)
+    {
+        if (mappings.Any(mapping => mapping is not null && mapping.Sequence >= processorSequence))
+        {
+            issues.Add(new CompositionIssue(V2CompositionPlanCompiler.RuntimeReferenceProcessorOrderInvalid,
+                "Every runtime reference Replace mapping must run before the profile-owned Legacy Combiner refresh stage.", processorId));
+        }
+    }
+}

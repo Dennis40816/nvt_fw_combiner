@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
@@ -7,7 +8,7 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 /// <summary>Admits one Saved Rule document through the exact trusted Parent catalog.</summary>
 internal static class SavedRuleV2Inspector
 {
-    internal static SavedRuleV2InspectionResult Inspect(string path)
+    internal static SavedRuleV2InspectionResult Inspect(string path, IcBuiltInFirmwareSource? icSource = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         try
@@ -30,7 +31,7 @@ internal static class SavedRuleV2Inspector
                     root,
                     SavedRuleSchemaTokens.CompositionKindMerge,
                     ExperienceIds.GeneralMerge)
-                    ? InspectGeneralMerge(path, root)
+                    ? InspectGeneralMerge(path, root, icSource)
                     : MatchesWorkflow(
                         root,
                         SavedRuleSchemaTokens.CompositionKindReplace,
@@ -64,24 +65,29 @@ internal static class SavedRuleV2Inspector
 
     private static SavedRuleV2InspectionResult InspectGeneralMerge(
         string path,
-        JsonElement root)
+        JsonElement root,
+        IcBuiltInFirmwareSource? icSource)
     {
         if (!TryReadParentProfileId(root, out string? profileId, out SavedRuleValidationIssue? issue))
         {
             return new SavedRuleV2InspectionResult(null, null, [issue!]);
         }
 
-        SavedRuleV2GeneralMergeAdmissionContext[] matches =
-        [
-            .. BuiltInV2RegistrationRegistry.GeneralMergeByIc.Values
-                .Where(registration => StringComparer.Ordinal.Equals(
-                    registration.ProfileId,
-                    profileId))
-                .Select(registration =>
-                    registration.Bundle.GetGeneralMergeSavedRuleAdmissionContext(
-                        registration.ProfileId))
-                .DistinctBy(static candidate => candidate.ParentBinding),
-        ];
+        SavedRuleV2GeneralMergeAdmissionContext[] matches = icSource is not null
+            ? icSource.ReadGeneralMergeSavedRuleParents() is
+                BuiltInFirmwareSourceResult<ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>>.Available available
+                ? [.. available.Value.Values.Where(candidate => StringComparer.Ordinal.Equals(candidate.ParentBinding.ProfileId, profileId))]
+                : []
+            : [
+                .. BuiltInV2RegistrationRegistry.GeneralMergeByIc.Values
+                    .Where(registration => StringComparer.Ordinal.Equals(
+                        registration.ProfileId,
+                        profileId))
+                    .Select(registration =>
+                        registration.Bundle.GetGeneralMergeSavedRuleAdmissionContext(
+                            registration.ProfileId))
+                    .DistinctBy(static candidate => candidate.ParentBinding),
+            ];
         if (matches.Length != 1)
         {
             return ParentUnavailable(profileId!);
