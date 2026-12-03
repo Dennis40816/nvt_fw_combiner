@@ -119,9 +119,9 @@ public sealed class IcMetadataCertifiedDecodeTests(ITestOutputHelper output)
         Assert.All(candidate.Results, static result => Assert.Equal(MetadataInspectionState.Value, result.State));
         Assert.Equal(Values(baseline), Values(candidate));
         Assert.Equal(Relations(baseline), Relations(candidate));
-        Assert.Contains(projected.Errors, static error => error.Code == IcFileErrorCode.MissingField && error.Subject == "at.within");
+        Assert.DoesNotContain(projected.Errors, static error => error.RelatedSubject == "version-info");
         Assert.False(projected.IsComplete);
-        output.WriteLine("INCOMPLETE: certified Type-AB structures compare; version-info formatted targets and unknown integrity remain blocked.");
+        output.WriteLine("INCOMPLETE: certified Type-AB structures compare; unknown integrity remains blocked.");
     }
 
     private static FirmwareArtifactPayload[] ReadInputs(JsonElement goldenCase, string caseId)
