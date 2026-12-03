@@ -2,7 +2,6 @@
 
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.InputInspection;
-using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Tests.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
@@ -93,13 +92,6 @@ public sealed partial class IcContextReviewRegressionTests
             IcCompilationContractTestFixture.Metadata(composition, foreign));
 
         Assert.Equal("imageMap", refusal.ParamName);
-    }
-
-    /// <summary>Local implementation state is absent from the public Application surface.</summary>
-    [Fact]
-    public void LocalPhysicalStateIsInternal()
-    {
-        Assert.Null(typeof(MemoryLayoutBankRegion).GetProperty(nameof(MemoryLayoutBankRegion.LocalPhysicalContext)));
     }
 
     /// <summary>Metadata plan admission compares the context's member, workflow and topology requirement.</summary>

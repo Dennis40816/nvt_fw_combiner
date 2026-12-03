@@ -75,7 +75,10 @@ public sealed class GeneralOutputLayoutDisplayTests
         await host.LoadGeneralAsync(workspace);
         MemoryCoverageSegmentViewModel written = Assert.Single(host.Model.Rows,
             static row => row.Group == OutputLayoutGroupKind.Write).Members[0];
+        Assert.Same(written, Assert.Single(host.Model.Segments,
+            static segment => segment.IsSelectedForWrite));
         Assert.Equal("source.bin", written.DisplayTitle);
+        Assert.NotEqual("general-merge-map-1-input", written.DisplayTitle);
         Button row = host.RowFor(written);
         // The list heading names the source number before the file.
         string heading = $"{new SourceCardTextResources(host.Shell.Text.Language).Source(1)} · source.bin";
