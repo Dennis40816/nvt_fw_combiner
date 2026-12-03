@@ -36,6 +36,8 @@ public sealed class ShellScreenInventoryTests
         try
         {
             await AwaitHistoryReadyAsync(window);
+            // History readiness does not await startup diagnostics, whose Refresh appends SystemRefreshed.
+            await window.StartupWork.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             var shell = (MainWindowViewModel)window.DataContext!;
             shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
             shell.SelectedTheme = dark ? "Dark" : "Light";
