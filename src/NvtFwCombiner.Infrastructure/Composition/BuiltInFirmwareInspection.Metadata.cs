@@ -11,6 +11,7 @@ internal sealed partial class BuiltInFirmwareInspection
 {
     /// <summary>Reads FWConfig display metadata from the canonical NVT-located Backup in a selected firmware image.</summary>
     internal static FirmwareConfigMetadataSnapshot? TryReadFirmwareConfigMetadata(
+        IBuiltInFirmwareSource firmwareSource,
         ICompositionCapabilityExperience projection,
         string icId,
         string path)
@@ -21,10 +22,11 @@ internal sealed partial class BuiltInFirmwareInspection
         byte[]? image = TryReadFirmwareImage(path);
         return image is null
             ? null
-            : ReadFirmwareConfigMetadata(projection, icId, image);
+            : ReadFirmwareConfigMetadata(firmwareSource, projection, icId, image);
     }
 
     internal static bool TryReadBaseCommonFwVersion(
+        IBuiltInFirmwareSource firmwareSource,
         ICompositionCapabilityExperience projection,
         string icId,
         string basePath,
@@ -32,6 +34,7 @@ internal sealed partial class BuiltInFirmwareInspection
     {
         commonFwVersion = null;
         if (!TryReadFirmwareConfigBackupMetadata(
+                firmwareSource,
                 projection,
                 icId,
                 basePath,
@@ -77,6 +80,7 @@ internal sealed partial class BuiltInFirmwareInspection
     }
 
     internal static bool TryReadFirmwareConfigBackupMetadata(
+        IBuiltInFirmwareSource firmwareSource,
         ICompositionCapabilityExperience projection,
         string icId,
         string path,
@@ -90,6 +94,7 @@ internal sealed partial class BuiltInFirmwareInspection
 
         byte[]? image = TryReadFirmwareImage(path);
         return image is not null && TryReadFirmwareConfigBackupMetadata(
+            firmwareSource,
             projection,
             icId,
             image,
@@ -109,6 +114,7 @@ internal sealed partial class BuiltInFirmwareInspection
     }
 
     internal static bool TryReadFirmwareConfigBackupMetadata(
+        IBuiltInFirmwareSource firmwareSource,
         ICompositionCapabilityExperience projection,
         string icId,
         ReadOnlySpan<byte> image,
@@ -116,7 +122,7 @@ internal sealed partial class BuiltInFirmwareInspection
     {
         metadata = default;
         if (!projection.IsKnownIcId(icId) ||
-            !FirmwareConfigMetadataReader.TryReadBackup(image, ResolveCtrlRamBaseNvtEndFlag(icId),
+            !FirmwareConfigMetadataReader.TryReadBackup(image, ResolveCtrlRamBaseNvtEndFlag(firmwareSource, icId),
                 out FirmwareConfigMetadata backup, out _))
         {
             return false;
@@ -131,22 +137,9 @@ internal sealed partial class BuiltInFirmwareInspection
     /// Replace map of the IC resolves to (NT51950/NT51951: flash [0x36FFC,0x37000)); an IC without CtrlRAM maps, or
     /// whose maps disagree or fail to resolve, is unresolved and its Base FWConfig is unreadable.
     /// </summary>
-    internal static FirmwareNvtEndFlagResolution ResolveCtrlRamBaseNvtEndFlag(string icId)
+    internal static FirmwareNvtEndFlagResolution ResolveCtrlRamBaseNvtEndFlag(IBuiltInFirmwareSource firmwareSource, string icId)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(icId);
-        string ic = IcIdentifier.Normalize(icId);
-        return FirmwareNvtEndFlagResolution.Common(
-            CtrlRamV2RouteRegistry.All
-                .Where(route => StringComparer.Ordinal.Equals(route.Key.IcId, ic))
-                .SelectMany(route =>
-                {
-                    BuiltInV2Bundle bundle = BuiltInV2BundleRegistry.All[route.BundleId];
-                    FirmwareFamilyResolutionDefinition family =
-                        bundle.GetFirmwareFamily(route.ProfileId, route.ProfileVersion);
-                    return bundle.GetMapVariants(route.ProfileId, route.ProfileVersion, ic,
-                            ExperienceIds.CtrlRamReplace, out _)
-                        .Select(map => family.ResolveNvtEndFlag(map.MapId));
-                }));
+        return firmwareSource.ReadCtrlRamBaseNvtEndFlag(icId).Require();
     }
 
     internal static LegacyCombinerPostbuildProfile? ResolveDeclaredPostbuildProfileForDisplay(
@@ -158,6 +151,7 @@ internal sealed partial class BuiltInFirmwareInspection
     }
 
     internal static bool TryResolvePostbuildProfileFromAcceptedBaseForDisplay(
+        IBuiltInFirmwareSource firmwareSource,
         ICompositionCapabilityExperience projection,
         string icId,
         ReadOnlySpan<byte> acceptedBaseBytes,
@@ -166,6 +160,7 @@ internal sealed partial class BuiltInFirmwareInspection
     {
         FirmwareConfigMetadata? metadata =
             TryReadFirmwareConfigBackupMetadata(
+                firmwareSource,
                 projection,
                 icId,
                 acceptedBaseBytes,
