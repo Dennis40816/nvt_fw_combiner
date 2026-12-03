@@ -878,6 +878,24 @@ def literal_run_blocks(workflow: str) -> tuple[str, ...]:
 
 
 class ReleasePackagePolicyTests(unittest.TestCase):
+    def test_core_license_is_in_manifest_closed_allowlist_and_smoke(self) -> None:
+        """Keep the copied license in each existing release inventory owner."""
+
+        source = PACKAGE_SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(
+            "$CoreLicensePath = Copy-CorePackageLicense -RepositoryRoot $RepoRoot -DestinationRoot $PackageRoot",
+            source,
+        )
+        file_entries = source.split("$FileEntries = @(", 1)[1].split("if ($IncludeManagedLauncher)", 1)[0]
+        self.assertIn("path = 'licenses/Nvt.Core/LICENSE'", file_entries)
+        self.assertIn("size = (Get-Item $CoreLicensePath).Length", file_entries)
+        self.assertIn("sha256 = (Get-LowerSha256 $CoreLicensePath); role = 'license'", file_entries)
+        expected = source.split("$Expected = (@(", 1)[1].split("$Actual = @(", 1)[0]
+        self.assertIn("'licenses/Nvt.Core/LICENSE'", expected)
+        smoke = SMOKE_SCRIPT.read_text(encoding="utf-8")
+        required = smoke.split("$RequiredPackagePaths = @(", 1)[1].split("foreach ($requiredPath", 1)[0]
+        self.assertIn("'licenses/Nvt.Core/LICENSE'", required)
+
     def test_cleanup_lock_target_retries_transient_access_denied(self) -> None:
         target = Path(tempfile.gettempdir()) / "residual.txt"
         with (
@@ -4295,6 +4313,7 @@ finally {
                 "SHA256SUMS.txt",
                 "README.txt",
                 "LICENSE.txt",
+                "licenses/Nvt.Core/LICENSE",
                 "THIRD-PARTY-NOTICES.txt",
             ):
                 required_path = package_root / required_file
@@ -4464,6 +4483,7 @@ finally {
                 "SHA256SUMS.txt",
                 "README.txt",
                 "LICENSE.txt",
+                "licenses/Nvt.Core/LICENSE",
                 "THIRD-PARTY-NOTICES.txt",
             ):
                 required_path = package_root / required_file
@@ -4522,6 +4542,7 @@ finally {
                 "SHA256SUMS.txt",
                 "README.txt",
                 "LICENSE.txt",
+                "licenses/Nvt.Core/LICENSE",
                 "THIRD-PARTY-NOTICES.txt",
             ):
                 required_path = package_root / required_file
@@ -4613,6 +4634,7 @@ finally {
                 "SHA256SUMS.txt",
                 "README.txt",
                 "LICENSE.txt",
+                "licenses/Nvt.Core/LICENSE",
                 "THIRD-PARTY-NOTICES.txt",
             ):
                 required_path = package_root / required_file
@@ -4802,9 +4824,11 @@ finally {
             for required_name in (
                 "README.txt",
                 "LICENSE.txt",
+                "licenses/Nvt.Core/LICENSE",
                 "THIRD-PARTY-NOTICES.txt",
             ):
                 required_path = package_root / required_name
+                required_path.parent.mkdir(parents=True, exist_ok=True)
                 required_path.write_bytes(b"release-policy fixture\n")
                 manifest_entries.append(
                     self.manifest_entry(required_path, package_root, "documentation")
@@ -4898,6 +4922,7 @@ finally {
                 "SHA256SUMS.txt",
                 "README.txt",
                 "LICENSE.txt",
+                "licenses/Nvt.Core/LICENSE",
                 "THIRD-PARTY-NOTICES.txt",
             ):
                 required_path = package_root / required_file
@@ -4971,6 +4996,7 @@ finally {
                 "SHA256SUMS.txt",
                 "README.txt",
                 "LICENSE.txt",
+                "licenses/Nvt.Core/LICENSE",
                 "THIRD-PARTY-NOTICES.txt",
             ):
                 required_path = package_root / required_file
@@ -5034,6 +5060,7 @@ finally {
                 "SHA256SUMS.txt",
                 "README.txt",
                 "LICENSE.txt",
+                "licenses/Nvt.Core/LICENSE",
                 "THIRD-PARTY-NOTICES.txt",
             ):
                 required_path = package_root / required_file

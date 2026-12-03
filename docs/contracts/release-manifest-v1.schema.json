@@ -212,6 +212,7 @@
             { "properties": { "path": { "const": "NvtFwCombiner.exe" }, "role": { "const": "application" } }, "required": ["path", "role"] },
             { "properties": { "path": { "const": "THIRD-PARTY-NOTICES.txt" }, "role": { "const": "notices" } }, "required": ["path", "role"] },
             { "properties": { "path": { "const": "LICENSE.txt" }, "role": { "const": "license" } }, "required": ["path", "role"] },
+            { "properties": { "path": { "const": "licenses/Nvt.Core/LICENSE" }, "role": { "const": "license" } }, "required": ["path", "role"] },
             { "properties": { "path": { "const": "README.txt" }, "role": { "const": "readme" } }, "required": ["path", "role"] },
             {
               "properties": {

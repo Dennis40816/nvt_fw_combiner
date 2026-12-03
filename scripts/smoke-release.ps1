@@ -884,6 +884,7 @@ try {
             'SHA256SUMS.txt',
             'README.txt',
             'LICENSE.txt',
+            'licenses/Nvt.Core/LICENSE',
             'THIRD-PARTY-NOTICES.txt'
         ) + @([string]$ApprovedCanonicalCapabilityPolicyPackageContract.path)
     )

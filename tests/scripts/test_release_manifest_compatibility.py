@@ -14,6 +14,7 @@ from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests/scripts/fixtures/release-manifest-compat"
+CORE_LICENSE_PATH = "licenses/Nvt.Core/LICENSE"
 
 
 def generate_packager_documents():
@@ -66,6 +67,7 @@ $payloads = [ordered]@{
     'NvtFwCombiner.exe' = 'application'
     'THIRD-PARTY-NOTICES.txt' = 'notices'
     'LICENSE.txt' = 'license'
+    'licenses/Nvt.Core/LICENSE' = 'license'
     'README.txt' = 'readme'
     'external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe' = 'externalTool'
     'docs/contracts/canonical-capability-policy-v1.json' = 'capabilityPolicy'
@@ -106,6 +108,14 @@ class ReleaseManifestCompatibilityTests(unittest.TestCase):
     def setUpClass(cls):
         cls.documents = generate_packager_documents()
         cls.sources = json.loads((FIXTURES / "sources.json").read_text(encoding="utf-8"))
+        # 1.3.0 intentionally breaks 1.2.x admission through this one entry only. The frozen
+        # schemas keep guarding the rest of the shape on documents without it.
+        cls.documents_without_core_license = deepcopy(cls.documents)
+        for item in cls.documents_without_core_license:
+            item["manifest"]["files"] = [
+                entry for entry in item["manifest"]["files"]
+                if entry["path"] != CORE_LICENSE_PATH
+            ]
 
     def validators(self):
         self.assertEqual(["v1.2.0", "v1.2.1"], [source["tag"] for source in self.sources])
@@ -118,19 +128,34 @@ class ReleaseManifestCompatibilityTests(unittest.TestCase):
             Draft202012Validator.check_schema(schema)
             yield source["tag"], Draft202012Validator(schema)
 
-    def test_packager_shapes_remain_accepted_by_installed_closed_schemas(self):
+    def test_installed_closed_schemas_reject_only_the_core_license_entry(self):
         self.assertEqual(["1.1", "1.2"],
                          [item["manifest"]["schemaVersion"] for item in self.documents])
         for tag, validator in self.validators():
-            for item in self.documents:
+            for item, without in zip(self.documents, self.documents_without_core_license):
                 manifest = item["manifest"]
                 with self.subTest(tag=tag, schema=manifest["schemaVersion"]):
-                    validator.validate(manifest)
+                    self.assertFalse(validator.is_valid(manifest))
+                    validator.validate(without["manifest"])
                     self.assertNotIn("embeddedIcReceiptSha256", manifest)
+
+    def test_current_schema_admits_only_the_exact_core_license_path_and_role(self):
+        validator = Draft202012Validator(json.loads(
+            (ROOT / "docs/contracts/release-manifest-v1.schema.json").read_bytes()))
+        for item in self.documents:
+            manifest = item["manifest"]
+            with self.subTest(schema=manifest["schemaVersion"]):
+                validator.validate(manifest)
+            for member, value in (("path", "licenses/Other/LICENSE"), ("role", "notices")):
+                changed = deepcopy(manifest)
+                entry = next(e for e in changed["files"] if e["path"] == CORE_LICENSE_PATH)
+                entry[member] = value
+                with self.subTest(schema=manifest["schemaVersion"], member=member):
+                    self.assertFalse(validator.is_valid(changed))
 
     def test_new_manifest_member_is_rejected(self):
         for tag, validator in self.validators():
-            for item in self.documents:
+            for item in self.documents_without_core_license:
                 manifest = deepcopy(item["manifest"])
                 manifest["unexpectedFutureMember"] = "forbidden"
                 with self.subTest(tag=tag, schema=manifest["schemaVersion"]):
@@ -138,7 +163,7 @@ class ReleaseManifestCompatibilityTests(unittest.TestCase):
 
     def test_legacy_bundle_digests_remain_required(self):
         for tag, validator in self.validators():
-            for item in self.documents:
+            for item in self.documents_without_core_license:
                 for member in ("embeddedProfileCatalogSha256", "embeddedSchemaBundleSha256"):
                     manifest = deepcopy(item["manifest"])
                     del manifest[member]
@@ -147,7 +172,7 @@ class ReleaseManifestCompatibilityTests(unittest.TestCase):
 
     def test_receipt_member_is_rejected_in_both_manifest_shapes(self):
         for tag, validator in self.validators():
-            for item in self.documents:
+            for item in self.documents_without_core_license:
                 manifest = deepcopy(item["manifest"])
                 manifest["embeddedIcReceiptSha256"] = "d" * 64
                 with self.subTest(tag=tag, schema=manifest["schemaVersion"]):

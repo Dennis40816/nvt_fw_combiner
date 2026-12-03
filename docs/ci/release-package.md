@@ -173,6 +173,9 @@ NvtFwCombiner-vX.Y.Z-win-x64/
 ├─ RELEASE-MANIFEST.json
 ├─ THIRD-PARTY-NOTICES.txt
 ├─ LICENSE.txt
+├─ licenses/
+│  └─ Nvt.Core/
+│     └─ LICENSE
 ├─ README.txt
 └─ SHA256SUMS.txt
 ```
@@ -191,7 +194,7 @@ and requires equality with the executable's admitted resource capture through
 `--embedded-ic-receipt-probe-v1`. It records `embeddedIcReceiptSha256` in the existing
 provenance asset named by `provenanceAsset` and compares the persisted provenance
 with the executable before ZIP creation. The closed manifest and strict reader
-keep the installed 1.2.x shape; both old embedded bundle digests remain required,
+gain no member; both old embedded bundle digests remain required,
 also after the old loader is deleted. Standalone smoke
 repeats the comparison for 1.3.0 and later packages, even with `-SkipUiLaunch`.
 `Assert-ReleaseSidecars` checks provenance identity and all subject hashes;
@@ -205,7 +208,10 @@ until the separately reviewed delete PR. This receipt does not switch production
 Frozen v1.2.0/v1.2.1 closed schemas under
 `tests/scripts/fixtures/release-manifest-compat/` cover both actual packager
 construction paths (schema 1.1 and 1.2), with tag, commit and raw SHA-256 in
-`sources.json`. The host also runs the complete unmodified v1.2.1 verifier:
+`sources.json`. From 1.3.0 the package ships `licenses/Nvt.Core/LICENSE`, which
+those schemas and installed 1.2.x verifiers reject; in-app update from 1.2.x to
+1.3.0 is intentionally unsupported (owner decision, 2026-12-03). The host command
+below therefore rejects such a package:
 
 ```powershell
 ./scripts/test-legacy-package-verifier.ps1 -WorktreePath . -PackagePath <candidate-zip>
