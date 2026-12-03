@@ -14,6 +14,8 @@
     <ProjectReference Include="..\NvtFwCombiner.TestSupport\NvtFwCombiner.TestSupport.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\NvtFwCombiner.CatalogProbe\CanonicalCapabilityCatalogMigrationTests.PolicyRebinding.cs"
+             Link="CanonicalCapabilityCatalogMigrationTests.PolicyRebinding.cs" />
     <Compile Include="..\NvtFwCombiner.ProfileContract.Tests\IcFiles\IcMetadataStructuralComparer.cs"
              Link="IcFiles\IcMetadataStructuralComparer.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeVendorFooterSession.cs"
