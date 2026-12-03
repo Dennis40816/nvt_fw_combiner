@@ -403,6 +403,10 @@ internal sealed partial class ReportPresentationViewModel
 
     private void NotifyReportHistoryChanged()
     {
+        if (PendingHistoryDeletion is { } pending)
+        {
+            PendingHistoryDeletion = ReportHistoryEntries.FirstOrDefault(entry => entry.Sequence == pending.Sequence);
+        }
         // Keep the same ItemsSource while opening/closing detail; rebuilding on every
         // binding read recreates rows and resets the list's scroll/focus state.
         RunReportEntries = [.. ReportHistoryEntries.OrderByDescending(entry => entry.StartedAt).ThenByDescending(entry => entry.Sequence)];
@@ -449,6 +453,13 @@ internal sealed partial class ReportPresentationViewModel
             long generation = Volatile.Read(ref _reportProjectionGeneration);
             if (string.IsNullOrWhiteSpace(reportJson))
             {
+                if (currentReport.RawStatus == "Load failed")
+                {
+                    ReportLineViewModel issue = currentReport.Issues[0];
+                    LoadedReport = ReportReviewViewModel.Error(currentReport.SourceName, issue.Detail,
+                        issue.Title, currentReport.RawStatus, language);
+                    NotifyReportChanged();
+                }
                 for (int index = 0; index < historyEntries.Length; index++)
                 {
                     ReportHistoryEntryViewModel entry = historyEntries[index];
@@ -560,15 +571,11 @@ internal sealed partial class ReportPresentationViewModel
         for (int index = 0; index < ReportHistoryEntries.Count; index++)
         {
             ReportHistoryEntryViewModel entry = ReportHistoryEntries[index];
-            if (!localizedHistory.TryGetValue(entry.Sequence, out ReportReviewViewModel? report))
-            {
-                continue;
-            }
-
+            _ = localizedHistory.TryGetValue(entry.Sequence, out ReportReviewViewModel? report);
             ReportHistoryEntries[index] = new ReportHistoryEntryViewModel(
                 entry.Sequence,
-                CreateReportHistorySnapshot(report, entry.ReportJson),
-                report.ReportJsonUtf8ByteCount, Text.Language);
+                report is null ? entry.ToSnapshot() : CreateReportHistorySnapshot(report, entry.ReportJson),
+                report?.ReportJsonUtf8ByteCount, Text.Language);
         }
 
         NotifyReportChanged();
@@ -585,7 +592,7 @@ internal sealed partial class ReportPresentationViewModel
             report.OutputArtifactPath,
             new ReportHistoryMetadataSnapshot(
                 report.Title,
-                report.Status,
+                report.RawStatus,
                 CreateReportHistoryContext(report),
                 report.IsOutputNotGenerated
                     ? "No output generated"

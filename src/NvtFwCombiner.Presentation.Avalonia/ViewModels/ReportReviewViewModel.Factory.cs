@@ -130,7 +130,7 @@ internal sealed partial class ReportReviewViewModel
                 compositionKind,
                 runId,
                 startedAt,
-                unknown ? T(language, "Incomplete report", "不完整的 Report") : $"{profileId} ({icId})",
+                unknown ? T(language, "Incomplete report", "不完整的報告") : $"{profileId} ({icId})",
                 unknown ? sourceName : $"{compositionKind} / {experienceId} / {Shorten(runId, 18)} / {startedAt}",
                 status,
                 ParseOutput(root),
@@ -159,7 +159,7 @@ internal sealed partial class ReportReviewViewModel
     {
         return new ReportReviewViewModel(false, sourceName, bytes,
             string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty,
-            T(language, "Incomplete report", "不完整的 Report"), sourceName, T(language, "Unknown", "未知"),
+            T(language, "Incomplete report", "不完整的報告"), sourceName, T(language, "Unknown", "未知"),
             string.Empty, string.Empty, 0, null, string.Empty, string.Empty, null,
             [], [], [], OutputDifferenceProjection.Empty, [], language, isOutcomeUnknown: true);
     }
@@ -173,9 +173,7 @@ internal sealed partial class ReportReviewViewModel
         ShellLanguage language = ShellLanguage.English)
     {
         return new ReportReviewViewModel(
-            false,
-            sourceName,
-            null,
+            false, sourceName, null,
             string.Empty,
             string.Empty,
             string.Empty,
@@ -183,7 +181,7 @@ internal sealed partial class ReportReviewViewModel
             string.Empty,
             string.Empty,
             string.Empty,
-            "Report could not be loaded",
+            T(language, "Report could not be loaded", "無法載入報告"),
             sourceName,
             status ?? T(language, "Invalid report file", "無效的報告檔"),
             string.Empty,

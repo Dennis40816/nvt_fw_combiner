@@ -86,6 +86,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasNoActivityItems))]
     [NotifyPropertyChangedFor(nameof(IsImportantActivitySelected))]
     [NotifyPropertyChangedFor(nameof(IsWarningActivitySelected))]
+    [NotifyPropertyChangedFor(nameof(IsExportStatusVisible))]
     [NotifyPropertyChangedFor(nameof(IsErrorActivitySelected))]
     public partial SystemActivityFilter SelectedActivityFilter { get; private set; }
 
@@ -215,7 +216,10 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     public partial string ExportStatus { get; private set; } = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsExportStatusVisible))]
     public partial bool HasExportFailure { get; private set; }
+
+    public bool IsExportStatusVisible => !HasExportFailure || SelectedActivityFilter == SystemActivityFilter.Warnings;
 
     public IRelayCommand OpenCommand { get; }
 
@@ -376,11 +380,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         OnPropertyChanged(nameof(ActivityItems));
         OnPropertyChanged(nameof(SessionActivitySummary));
         OnPropertyChanged(nameof(DebugActivityActionLabel));
-        HasExportFailure = false;
-        if (!string.IsNullOrEmpty(ExportStatus))
-        {
-            ExportStatus = string.Empty;
-        }
+        ExportStatus = HasExportFailure ? Text.DiagnosticsExportFailedLabel : string.Empty;
     }
 
     internal void NotifyReportHistoryChanged()

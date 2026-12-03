@@ -268,7 +268,7 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("DataType=\"{x:Type vm:GeneralReplaceMappingViewModel}\"", generalMappingRow, StringComparison.Ordinal);
         Assert.DoesNotContain("Button.reportAction", buttonStyles, StringComparison.Ordinal);
         Assert.Contains("Border.workflowCard", visualStyles, StringComparison.Ordinal);
-        Assert.Contains("<views:RunReportsTable x:Name=\"RunReportsList\" Grid.Row=\"1\" DataContext=\"{Binding Reports}\"", messageCenterModal, StringComparison.Ordinal);
+        Assert.Contains("<views:RunReportsTable x:Name=\"RunReportsList\" DataContext=\"{Binding Reports}\"", messageCenterModal, StringComparison.Ordinal);
         string runReportsTable = ReadText("src/NvtFwCombiner.Presentation.Avalonia/Views/RunReportsTable.axaml");
         Assert.Contains("ItemsSource=\"{Binding RunReportEntries}\"", runReportsTable, StringComparison.Ordinal);
         Assert.Contains("IsVisible=\"{Binding IsReportHistoryEmpty}\"", runReportsTable, StringComparison.Ordinal);
