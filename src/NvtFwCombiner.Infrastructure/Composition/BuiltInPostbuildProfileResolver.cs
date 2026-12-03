@@ -8,6 +8,7 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 internal static class BuiltInPostbuildProfileResolver
 {
     internal static bool TryGetSelection(
+        IBuiltInFirmwareSource firmwareSource,
         ICompositionCapabilityExperience projection,
         string icId,
         string basePath,
@@ -17,8 +18,8 @@ internal static class BuiltInPostbuildProfileResolver
     {
         string? commonFwVersion = null;
         bool hasCommonFwVersion = baseImage is null
-            ? BuiltInFirmwareInspection.TryReadBaseCommonFwVersion(projection, icId, basePath, out commonFwVersion)
-            : BuiltInFirmwareInspection.TryReadFirmwareConfigBackupMetadata(projection, icId, baseImage, out FirmwareConfigMetadata metadata) &&
+            ? BuiltInFirmwareInspection.TryReadBaseCommonFwVersion(firmwareSource, projection, icId, basePath, out commonFwVersion)
+            : BuiltInFirmwareInspection.TryReadFirmwareConfigBackupMetadata(firmwareSource, projection, icId, baseImage, out FirmwareConfigMetadata metadata) &&
                 (commonFwVersion = metadata.CommonFwVersion) is not null;
         return BuiltInCommonFwSelector.TrySelect(
             icId,
