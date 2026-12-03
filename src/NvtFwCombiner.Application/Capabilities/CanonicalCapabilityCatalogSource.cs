@@ -29,7 +29,7 @@ public sealed record CanonicalCompiledRoute(
     MetadataPlanDefinition MetadataPlan);
 
 /// <summary>Exact compiler contract for one authoring-bound dynamic route.</summary>
-public sealed record CanonicalDynamicRoute(
+public sealed partial record CanonicalDynamicRoute(
     string CapabilityFingerprint,
     CanonicalCapabilityCompilationContract CompilationContract,
     CapabilityNumberChoice? NumberChoice = null,
@@ -120,7 +120,7 @@ internal sealed class CanonicalCapabilityCatalogSource(
         }
     }
 
-    private static CanonicalDynamicCapabilityDefinition MaterializeDynamic(
+    internal static CanonicalDynamicCapabilityDefinition MaterializeDynamic(
         CanonicalCapabilityPolicyRoute policy,
         Func<CapabilityRouteIdentity, CanonicalDynamicRoute> resolveDynamicRoute)
     {
