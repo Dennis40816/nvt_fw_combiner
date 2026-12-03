@@ -1,0 +1,109 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Collections.Immutable;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.IcFiles;
+using NvtFwCombiner.Profiles.V2;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>Retains the exclusions and complete definition pin authority of runtime admission.</summary>
+public sealed partial class IcRuleRouteComparisonTests
+{
+    /// <summary>Both typed runtime entries refuse firmware edits even with matching authority.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PinnedRuntimeEntryRefusesFirmwareVersionEdit(bool bank)
+    {
+        CapabilityRouteIdentity identity = bank
+            ? CanonicalDynamicRouteInventory.FindBankReplaceBinding("NT51919", "2-8-ic")!.Identity : PinnedReferenceIdentity();
+        IcBuiltInFirmwareSource source = RuntimePinnedSource(identity,
+            products.DynamicSource.ReadDynamicRoute(identity).Require().CapabilityFingerprint);
+        IcPublishedRoute row = source.Catalog.Require().PublishedRoutes.First(row => row.RouteId == identity.RouteId);
+        IcRuleCompileRequest request = new([], [], []) { FirmwareVersionEdit = VersionEdit(0x22000) };
+        IcBankReplaceCompileRequest bankRequest = new(request, new FirmwareArtifactPayload("reference-base", new byte[1]),
+            new IcResolvedInput("reference-base", "reference-base", 1),
+            new TopologySelection(1, "single", TopologySelectionSource.Requested, "ic-count"), []);
+        IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)> result = bank
+            ? IcPublishedPlanBinding.Admit(row, row.Publication.Selections[0], source.Catalog.Require(),
+                source.Capture.Capture!.Identity, source.ReadRuntimeAuthority(identity).Require(), bankRequest)
+            : IcPublishedPlanBinding.Admit(row, row.Publication.Selections[0], source.Catalog.Require(),
+                source.Capture.Capture!.Identity, source.ReadRuntimeAuthority(identity).Require(), request);
+        Assert.Equal(new IcFileError(IcFileErrorCode.UnsupportedPlan,
+            new SourceMark(1, 1, row.Publication.Selections[0].SourcePath), nameof(request.FirmwareVersionEdit)),
+            Assert.IsType<IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)>.Failure>(result).Error);
+    }
+
+    /// <summary>The bank host retains unknown integrity with a matching pin and refuses a pin mismatch.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BankHostRetainsPinAndUnknownIntegrityRefusals(bool mismatch)
+    {
+        (CapabilityRouteIdentity identity, IcRuleSelection _) = BankProofSelection("NT51919", "2-8-ic");
+        IcBuiltInFirmwareSource source = RuntimePinnedSource(identity, mismatch ? new string('0', 64) :
+            products.DynamicSource.ReadDynamicRoute(identity).Require().CapabilityFingerprint);
+        IcRuleCatalog catalog = source.Catalog.Require();
+        IcPublishedRoute row = catalog.PublishedRoutes.First(row => row.RouteId == identity.RouteId);
+        IcCatalogSelectionDeclaration declaration = row.Publication.Selections[0];
+        IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
+            IcRuleSelector.SelectPublished(catalog, row, declaration, [])).Value;
+        (V2RuntimeReferenceBankReplacePlan _, IcBankReplaceCompileRequest request, ImmutableArray<PlanDifference> _) =
+            PrepareCanonicalBankComparison(catalog, identity, selection, 0, false, out string blocker)
+                ?? throw new InvalidDataException(blocker);
+        BuiltInFirmwareSourceResult<CompiledComposition> result = source.CompileBankReplace(identity, declaration, request);
+        if (mismatch)
+        {
+            BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(result).Refusal;
+            Assert.Equal(CapabilityCatalogIssueCodes.SourceInvalid, refusal.Fact);
+            Assert.Null(refusal.PlanBindingRefusal);
+            return;
+        }
+        IcFileError expected = Assert.Single(IcMetadataProjector.UnknownIntegrityErrors(selection.Layout));
+        Assert.Equal(expected, Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(result).Refusal.IcError);
+        _ = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(IcRuleCompiler.Compile(catalog, selection, request));
+        IcBankReplaceCompileRequest[] excluded =
+        [
+            request with { Topology = new TopologySelection(request.Topology.ChipCount + 1, "cascade", TopologySelectionSource.Requested, "ic-count") },
+            request with { Banks = [request.Banks[0]] },
+        ];
+        foreach (IcBankReplaceCompileRequest candidate in excluded)
+        {
+            IcFileError compilerError = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(IcRuleCompiler.Compile(catalog, selection, candidate)).Error;
+            Assert.Equal(compilerError, Assert.IsType<IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)>.Failure>(
+                IcPublishedPlanBinding.Admit(row, declaration, catalog, source.Capture.Capture!.Identity,
+                    source.ReadRuntimeAuthority(identity).Require(), candidate)).Error);
+        }
+    }
+
+    /// <summary>Compilation validates the semantic tree digest independently of source identity equality.</summary>
+    [Fact]
+    public void RuntimeTreeBindingMustMatchTheCompiledTree()
+    {
+        CapabilityRouteIdentity identity = new("NT51919", ExperienceIds.AbMerge, "selector-free", "nt51919-ab-merge-512k");
+        CanonicalCapabilityCompilationContract baseline = products.DynamicSource.ReadDynamicRoute(identity).Require().CompilationContract;
+        CanonicalCompiledRoute product = new IcBuiltInFirmwareRouteCompilation(products.DynamicSource)
+            .CompileMapBoundPublication(identity, null, [], null, null, null, declarationOnly: true).Require();
+        IcTreeSourceIdentity tree = product.Composition.V2Details.Provenance.IcIdentity!.Tree;
+        CanonicalCapabilityCompilationContract right = baseline.WithRuntimeSourceTree(tree);
+        right.ValidateCompilation(identity, product.Composition, product.MetadataPlan, null);
+        CanonicalCapabilityCompilationContract wrong = baseline.WithRuntimeSourceTree(
+            new IcTreeSourceIdentity(new string('0', 64), tree.FileCount, tree.SchemaVersion)) with
+        { IcSourceTree = tree };
+        ArgumentException refusal = Assert.Throws<ArgumentException>(() =>
+            wrong.ValidateCompilation(identity, product.Composition, product.MetadataPlan, null));
+        Assert.Contains("Compiled semantic bindings", refusal.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>A policy row from another route cannot issue verified definition authority.</summary>
+    [Fact]
+    public void DefinitionPinRefusesAnotherPolicyRoute()
+    {
+        CapabilityRouteIdentity identity = PinnedReferenceIdentity();
+        CanonicalDynamicRoute publication = products.DynamicSource.ReadDynamicRoute(identity).Require();
+        CanonicalCapabilityPolicyRoute other = products.Policy.Routes.First(row => row.Identity != identity);
+        _ = Assert.Throws<InvalidDataException>(() => publication.VerifyDefinitionPin(other));
+    }
+}
