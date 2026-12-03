@@ -3,6 +3,7 @@
 using System.Collections;
 using System.Collections.Immutable;
 using System.Reflection;
+using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
@@ -11,7 +12,7 @@ using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-internal enum IcCatalogComparisonDisposition { Equal, Different, MissingDeclaration }
+internal enum IcCatalogComparisonDisposition { Equal, Different, MissingDeclaration, ApprovedDifference }
 
 internal sealed record IcCatalogCompatibilityFact(
     string Path, object? ProductValue, object? IcValue, IcCatalogComparisonDisposition Disposition);
@@ -28,130 +29,16 @@ internal sealed record IcCatalogCompatibilityReport(
 
 internal static class IcCatalogCompatibilityComparison
 {
-    // Frozen from the host's failing baseline, not inferred from current data.
-    // Unknown header-CRC contracts remain blockers on these exact routes.
+    // Binding-scoped preserve declarations remove the former AB/Replace blockers.
+    // The six supported envelope Standard routes still declare unknown integrity.
     internal static ImmutableArray<IcCatalogIssue> BaselineIssues =>
     [
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51917", "ctrlram-replace", "1-ic", "nt51927-ctrlram-fw141-single-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51917", "ctrlram-replace", "1-ic", "nt51927-ctrlram-fw141-single-tp-work-212k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51917", "ctrlram-replace", "2-ic", "nt51927-ctrlram-fw132-twochip-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51917", "ctrlram-replace", "2-ic", "nt51927-ctrlram-fw132-twochip-tp-work-212k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51917", "ctrlram-replace", "3-ic", "nt51927-ctrlram-fw140-threechip-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51917", "ctrlram-replace", "3-ic", "nt51927-ctrlram-fw140-threechip-tp-work-212k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51917", "standard-merge", "selector-free", "nt51927-standard-merge-256k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51919", "ab-merge", "selector-free", "nt51919-ab-merge-512k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51919", "ctrlram-replace", "1-ic", "nt51929-ctrlram-fw200-single-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51919", "ctrlram-replace", "2-8-ic", "nt51929-ctrlram-fw1x-cascade-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51919", "standard-merge", "selector-free", "nt51919-standard-merge-256k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51923", "ctrlram-replace", "1-ic", "nt51923-ctrlram-fw141-single-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51923", "ctrlram-replace", "1-ic", "nt51923-ctrlram-fw141-single-tp-work-240k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51923", "ctrlram-replace", "2-plus-ic", "nt51923-ctrlram-fw141-cascade3-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51923", "ctrlram-replace", "2-plus-ic", "nt51923-ctrlram-fw141-cascade3-tp-work-240k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51923", "standard-merge", "selector-free", "nt51923-standard-merge-256k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51926", "ctrlram-replace", "1-ic", "nt51926-ctrlram-fw141-full-flash-256k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51926", "ctrlram-replace", "1-ic", "nt51926-ctrlram-fw141-tp-work-240k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51926", "ctrlram-replace", "1-ic", "nt51926-ctrlram-fw200-full-flash-256k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51926", "ctrlram-replace", "1-ic", "nt51926-ctrlram-fw200-tp-work-240k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51926", "ctrlram-replace", "2-plus-ic", "nt51926-ctrlram-fw141-full-flash-256k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51926", "ctrlram-replace", "2-plus-ic", "nt51926-ctrlram-fw141-tp-work-240k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51926", "ctrlram-replace", "2-plus-ic", "nt51926-ctrlram-fw200-full-flash-256k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51926", "ctrlram-replace", "2-plus-ic", "nt51926-ctrlram-fw200-tp-work-240k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51926", "standard-merge", "selector-free", "nt51926-standard-merge-256k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51927", "ctrlram-replace", "1-ic", "nt51927-ctrlram-fw141-single-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51927", "ctrlram-replace", "1-ic", "nt51927-ctrlram-fw141-single-tp-work-212k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51927", "ctrlram-replace", "2-ic", "nt51927-ctrlram-fw132-twochip-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51927", "ctrlram-replace", "2-ic", "nt51927-ctrlram-fw132-twochip-tp-work-212k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51927", "ctrlram-replace", "3-ic", "nt51927-ctrlram-fw140-threechip-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51927", "ctrlram-replace", "3-ic", "nt51927-ctrlram-fw140-threechip-tp-work-212k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51927", "standard-merge", "selector-free", "nt51927-standard-merge-256k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51928", "ctrlram-replace", "1-ic", "nt51928-ctrlram-fw141-single-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51928", "ctrlram-replace", "1-ic", "nt51928-ctrlram-fw141-single-tp-work-212k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51928", "ctrlram-replace", "2-ic", "nt51928-ctrlram-fw132-twochip-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51928", "ctrlram-replace", "2-ic", "nt51928-ctrlram-fw132-twochip-tp-work-212k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51928", "ctrlram-replace", "3-ic", "nt51928-ctrlram-fw140-threechip-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51928", "ctrlram-replace", "3-ic", "nt51928-ctrlram-fw140-threechip-tp-work-212k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51928", "standard-merge", "selector-free", "nt51928-dual-capacity-256k-512k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51929", "ab-merge", "selector-free", "nt51929-ab-merge-512k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51929", "ctrlram-replace", "1-ic", "nt51929-ctrlram-fw200-single-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51929", "ctrlram-replace", "2-8-ic", "nt51929-ctrlram-fw1x-cascade-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51929", "standard-merge", "selector-free", "nt51929-standard-merge-256k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51932", "ab-merge", "selector-free", "nt51932-ab-merge-512k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51932", "ctrlram-replace", "1-ic", "nt51932-ctrlram-fw1x-single-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51932", "ctrlram-replace", "2-8-ic", "nt51932-ctrlram-fw200-cascade-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51932", "standard-merge", "selector-free", "nt51932-standard-merge-256k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51950", "ab-merge", "1-ic", "nt51950-ab-merge-maps")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51950", "ctrlram-replace", "1-ic", "nt51950-ctrlram-fw200-single-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51950", "ctrlram-replace", "1-ic", "nt51950-ctrlram-fw200-single-tp-work")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51950", "ctrlram-replace", "2-ic", "nt51950-ctrlram-fw1x-cascade-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51950", "ctrlram-replace", "2-ic", "nt51950-ctrlram-fw1x-cascade-tp-work")),
         new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
             new IcCatalogRouteAxes("NT51950", "standard-merge", "selector-free", "nt51950-standard-merge-1024k")),
         new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
             new IcCatalogRouteAxes("NT51950", "standard-merge", "selector-free", "nt51950-standard-merge-256k")),
         new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
             new IcCatalogRouteAxes("NT51950", "standard-merge", "selector-free", "nt51950-standard-merge-512k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51951", "ab-merge", "selector-free", "nt51951-ab-merge-1024k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51951", "ctrlram-replace", "1-ic", "nt51951-ctrlram-fw200-single-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51951", "ctrlram-replace", "1-ic", "nt51951-ctrlram-fw200-single-tp-work")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51951", "ctrlram-replace", "2-ic", "nt51951-ctrlram-fw1x-cascade-full-flash")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51951", "ctrlram-replace", "2-ic", "nt51951-ctrlram-fw1x-cascade-tp-work")),
         new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
             new IcCatalogRouteAxes("NT51951", "standard-merge", "selector-free", "nt51951-standard-merge-1024k")),
         new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
@@ -443,8 +330,12 @@ internal static class IcCatalogCompatibilityComparison
     {
         bool equal = product is string[] left && ic is string[] right
             ? left.SequenceEqual(right, StringComparer.Ordinal) : SameValue(product, ic);
+        bool approved = product is string[] oldSlots && ic is string[] newSlots &&
+            IcRuleRouteComparisonTests.MatchesExpectedDifferences(path,
+                [new PlanDifference(path, JsonSerializer.Serialize(oldSlots), JsonSerializer.Serialize(newSlots))]);
         facts.Add(new IcCatalogCompatibilityFact(path, product, ic,
-            equal ? IcCatalogComparisonDisposition.Equal : IcCatalogComparisonDisposition.Different));
+            equal ? IcCatalogComparisonDisposition.Equal : approved
+                ? IcCatalogComparisonDisposition.ApprovedDifference : IcCatalogComparisonDisposition.Different));
     }
 
     private static void Pin(
