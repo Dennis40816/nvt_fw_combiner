@@ -47,13 +47,16 @@ internal static partial class IcRuleCompiler
                     ExplicitMappingOperationKind.ReplaceRange => CompositionOperationKind.ReplaceRange,
                     _ => throw Error(IcFileErrorCode.UnsupportedStepKind, mapping.MappingId),
                 };
-                Operations.Add(Value(StepLowering.Lower(new ResolvedStep(mapping.MappingId, Operations.Count, kind,
+                Operations.Add(Value(StepLowering.Lower(new ResolvedStep(mapping.MappingId,
+                    mapping.Sequence, kind,
                     mapping.TargetSpaceId, mapping.TargetRange, mapping.OverlapPolicy, mapping.Reason, selection.Plan.Mark)
                 {
                     SourceSpaceId = input.BindingId,
                     SourceRange = mapping.SourceRange,
+                    Provenance = mapping.Provenance,
                 })));
             }
+            ValidateMappingProcessorOrder();
         }
 
         private void ValidateGeneralReplaceTargets(IcMappingPolicy policy)
