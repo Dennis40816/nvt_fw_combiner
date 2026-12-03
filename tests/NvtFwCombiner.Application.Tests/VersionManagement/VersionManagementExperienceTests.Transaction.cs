@@ -345,6 +345,7 @@ public sealed partial class VersionManagementExperienceTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedVersionInstallIssue.IdentityConflict, result.Install.Issue);
+        Assert.Equal("state-admission-comparison", result.Install.FailureDetail);
         Assert.Equal(0, repository.InstallCalls);
         Assert.Equal(0, stateStore.SaveCount);
         Assert.Null(result.Snapshot.State!.PendingMutation);

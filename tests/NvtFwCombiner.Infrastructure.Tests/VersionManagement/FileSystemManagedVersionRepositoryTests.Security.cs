@@ -393,6 +393,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         Assert.True(second.IsSuccess);
         Assert.True(second.WasAlreadyInstalled);
         Assert.Equal(ManagedVersionInstallIssue.IdentityConflict, conflict.Issue);
+        Assert.Equal("admission-comparison", conflict.FailureDetail);
         Assert.Equal(first.Admission, second.Admission);
     }
 
