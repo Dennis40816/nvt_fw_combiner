@@ -571,8 +571,27 @@ public sealed class LocalStateSaveNoticeTests
             Assert.Equal(new Size(width, height), window.Bounds.Size);
 
             window.MouseMove(new Point(4, 4), RawInputModifiers.None);
-            window.MouseMove(Bounds(retry, window).Center, RawInputModifiers.None);
-            await WaitUntilAsync(() => ToolTip.GetIsOpen(retry), TimeSpan.FromSeconds(5));
+            Point pointer = Bounds(retry, window).Center;
+            window.MouseMove(pointer, RawInputModifiers.None);
+            try
+            {
+                await WaitUntilAsync(() => ToolTip.GetIsOpen(retry), TimeSpan.FromSeconds(5));
+            }
+            catch (OperationCanceledException exception) when (!TestContext.Current.CancellationToken.IsCancellationRequested)
+            {
+                var hit = window.InputHitTest(pointer) as Visual;
+                throw new TimeoutException(
+                    $"Retry tooltip did not open within five seconds. Pointer={pointer}; hit={hit}; " +
+                    $"hit ancestors={PointerHitDescription.Ancestors(hit)}; " +
+                    // Not Bounds(): it throws for a detached button, which would replace this message.
+                    $"button origin={retry.TranslatePoint(new Point(), window)}; size={retry.Bounds.Size}; " +
+                    $"pointer over={retry.IsPointerOver}; " +
+                    $"visible={retry.IsEffectivelyVisible}; enabled={retry.IsEffectivelyEnabled}; " +
+                    $"hit-test visible={retry.IsHitTestVisible}; focused={retry.IsFocused}; " +
+                    $"service enabled={ToolTip.GetServiceEnabled(retry)}; open={ToolTip.GetIsOpen(retry)}; " +
+                    $"show delay={ToolTip.GetShowDelay(retry)}; tip='{ToolTip.GetTip(retry)}'; " +
+                    $"notice visible={notice.IsVisible}; preload status={preload.HasOptionalStatus}.", exception);
+            }
             Render(window);
             Assert.True(retry.IsPointerOver);
             ToolTip tip = AssertRetryTooltipBesideButton(window, retry, host);

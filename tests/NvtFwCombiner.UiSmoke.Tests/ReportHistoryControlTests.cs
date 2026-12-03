@@ -349,7 +349,7 @@ public sealed partial class ReportHistoryControlTests
             var hit = window.InputHitTest(center) as Visual;
             Assert.True(ReferenceEquals(hit, button) || hit?.GetVisualAncestors().Contains(button) == true,
                 $"Expected pointer hit on {button}, got {hit} at {center}; button bounds {button.Bounds}; " +
-                $"hit ancestors: {string.Join(" / ", (hit?.GetVisualAncestors() ?? []).OfType<Control>().Select(control => $"{control.GetType().Name}#{control.Name}[{string.Join(',', control.Classes)}]"))}.");
+                $"hit ancestors: {PointerHitDescription.Ancestors(hit)}.");
             window.MouseDown(center, MouseButton.Left);
             window.MouseUp(center, MouseButton.Left);
         }
