@@ -326,6 +326,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
 
         var countingAdapter = new CountingCtrlRamAuthoringAdapter(
             new BuiltInCtrlRamAuthoringAdapter(
+                CompositionHostServices.CreateBuiltInFirmwareSource(),
                 BootstrapTestHost.Canonical.Catalog,
                 BootstrapTestHost.Canonical.Projection));
         var countedAuthoring = new CtrlRamAuthoringExperience(
@@ -366,7 +367,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     {
         var host = new IsolatedBootstrapTestHost();
         Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
-        var adapter = new CountingCtrlRamAuthoringAdapter(new BuiltInCtrlRamAuthoringAdapter(host.Canonical.Catalog, host.Canonical.Projection));
+        var adapter = new CountingCtrlRamAuthoringAdapter(new BuiltInCtrlRamAuthoringAdapter(CompositionHostServices.CreateBuiltInFirmwareSource(), host.Canonical.Catalog, host.Canonical.Projection));
         var owner = new CtrlRamAuthoringExperience(adapter, host.Services.ExternalEnvironment,
             new FirmwareArtifactClassificationResolver(host.Canonical.Catalog, host.Services.Compiler));
         (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
@@ -385,7 +386,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     {
         var host = new IsolatedBootstrapTestHost();
         Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
-        var adapter = new CountingCtrlRamAuthoringAdapter(new BuiltInCtrlRamAuthoringAdapter(host.Canonical.Catalog, host.Canonical.Projection));
+        var adapter = new CountingCtrlRamAuthoringAdapter(new BuiltInCtrlRamAuthoringAdapter(CompositionHostServices.CreateBuiltInFirmwareSource(), host.Canonical.Catalog, host.Canonical.Projection));
         var owner = new CtrlRamAuthoringExperience(adapter, host.Services.ExternalEnvironment,
             new FirmwareArtifactClassificationResolver(host.Canonical.Catalog, host.Services.Compiler));
         (_, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
@@ -416,7 +417,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     {
         IsolatedBootstrapTestHost host = new();
         Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
-        BuiltInCtrlRamAuthoringAdapter inner = new(host.Canonical.Catalog, host.Canonical.Projection);
+        BuiltInCtrlRamAuthoringAdapter inner = new(CompositionHostServices.CreateBuiltInFirmwareSource(), host.Canonical.Catalog, host.Canonical.Projection);
         (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
         bytes[CompositionSlotIds.ReplaceBase] = ab
             ? bytes[CompositionSlotIds.ReplaceBase]

@@ -733,7 +733,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
 
         CtrlRamBaseInspection inspection = resolver.ResolveCtrlRamBase(
             "NT51929", exactCapability: null, reference, draft: null,
-            adapter: new BuiltInCtrlRamAuthoringAdapter(catalog, BootstrapTestHost.Canonical.Projection));
+            adapter: new BuiltInCtrlRamAuthoringAdapter(CompositionHostServices.CreateBuiltInFirmwareSource(), catalog, BootstrapTestHost.Canonical.Projection));
 
         Assert.True(rolloverResult?.Succeeded);
         Assert.NotEqual(originalToken, catalog.TryGetCurrentSnapshot()!.ResolutionToken);
@@ -1011,6 +1011,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     {
         CompositionHostServices services = BootstrapTestHost.Services;
         return new BuiltInFirmwareInspection(
+            CompositionHostServices.CreateBuiltInFirmwareSource(),
             new FirmwareMetadataPlanAuthorityResolver(catalog, services.Compiler),
             BootstrapTestHost.Canonical.Projection,
             (StandardMergeAuthoringExperience)services.StandardMergeAuthoring,
