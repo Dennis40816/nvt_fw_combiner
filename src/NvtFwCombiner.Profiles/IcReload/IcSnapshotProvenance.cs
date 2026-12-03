@@ -2,6 +2,7 @@
 
 using System.Collections.Immutable;
 using System.Globalization;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
