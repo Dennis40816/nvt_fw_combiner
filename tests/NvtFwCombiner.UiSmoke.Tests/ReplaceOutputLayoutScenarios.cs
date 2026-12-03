@@ -2,7 +2,6 @@
 using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -30,25 +29,5 @@ internal static class ReplaceOutputLayoutScenarios
         await host.Shell.Replace.SelectCtrlRamBanksCommand.ExecuteAsync(banks);
         await host.Shell.WorkflowSession.SetSlotFileAsync("replace-ctrlram-nf", nf, TestContext.Current.CancellationToken);
         await host.SettleAsync();
-    }
-
-    /// <summary>Creates nearby independent mappings through the real General editor for screen collision coverage.</summary>
-    internal static async Task LoadDenseGeneralAsync(ReplaceOutputLayoutTestHost host, TempWorkspace workspace)
-    {
-        await host.LoadGeneralAsync(workspace);
-        await AddFileMappingAsync(host, workspace, "0x3E028", "near-1.bin");
-        await AddFileMappingAsync(host, workspace, "0x3E02C", "near-2.bin");
-        await host.SettleAsync();
-    }
-
-    /// <summary>Adds one independent mapping with explicit valid source and target facts.</summary>
-    private static async Task AddFileMappingAsync(ReplaceOutputLayoutTestHost host, TempWorkspace workspace, string start, string file)
-    {
-        host.Shell.Replace.AddGeneralReplaceMappingCommand.Execute(null);
-        GeneralReplaceMappingViewModel mapping = host.Shell.Replace.GeneralReplaceMappings[^1];
-        mapping.TargetStartAddress = start;
-        mapping.Length = "0x2";
-        await host.Shell.WorkflowSession.SetSlotFileAsync(mapping.MappingId,
-            workspace.Write(file, [0x20, 0x21]), TestContext.Current.CancellationToken);
     }
 }

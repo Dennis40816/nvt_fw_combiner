@@ -491,6 +491,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     {
         CompositionHostServices services = BootstrapTestHost.Services;
         return new BuiltInFirmwareInspection(
+            CompositionHostServices.CreateBuiltInFirmwareSource(),
             new FirmwareMetadataPlanAuthorityResolver(
                 BootstrapTestHost.Canonical.Catalog, BootstrapTestHost.Canonical.Compiler),
             BootstrapTestHost.Canonical.Projection,
@@ -508,6 +509,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         ISelectedFileContentInspector contentInspector)
     {
         return new BuiltInFirmwareInspection(
+            CompositionHostServices.CreateBuiltInFirmwareSource(),
             new FirmwareMetadataPlanAuthorityResolver(host.Canonical.Catalog, host.Canonical.Compiler),
             host.Canonical.Projection,
             (StandardMergeAuthoringExperience)host.Services.StandardMergeAuthoring,
