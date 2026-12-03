@@ -20,11 +20,11 @@ public sealed partial class IcRuleRouteComparisonTests
         LegacyCombinerPostbuildCommandPlan Command, FirmwareArtifactPayload Reference);
 
     private IcRuleRouteComparisonResult CompareCtrlRam(IcRuleCatalog catalog, CapabilityRouteIdentity identity,
-        IcRuleInventoryRoute inventory, IcRuleSelection rule, bool fullSources = false, int extraSourceLength = 0)
+        IcRuleInventoryRoute inventory, IcRuleSelection rule, bool fullSources = false, int extraSourceLength = 0, bool compareComposition = false)
     {
         if (!rule.Layout.Banks.IsEmpty)
         {
-            return CompareBankReplace(catalog, identity, rule);
+            return CompareBankReplace(catalog, identity, rule, compareComposition: compareComposition);
         }
         IcStep[] integrity = [.. rule.Plan.Pre.Concat(rule.Plan.Steps).Concat(rule.Plan.Post)
             .Where(step => step.Kind == IcStepKind.Integrity && IcRuleSelector.Matches(step.When, rule.Facts, step.Mark))];
@@ -63,7 +63,7 @@ public sealed partial class IcRuleRouteComparisonTests
             ? checked((int)IcRuleSelector.ParseInteger(countFact)) : definition.Selector.MinimumCount;
         CtrlRamComparisonCase comparison = new(inventory, rule, definition, declaration, integrity[0],
             profile.ResolvePlan(definition.Selector, count), new FirmwareArtifactPayload("reference-base", reference));
-        return CompileAndCompareCtrlRam(catalog, comparison, CreateCtrlRamComparisonRequest(comparison, fullSources, extraSourceLength));
+        return CompileAndCompareCtrlRam(catalog, comparison, CreateCtrlRamComparisonRequest(comparison, fullSources, extraSourceLength), compareComposition);
     }
 
     private static V2RuntimeReferenceReplaceCompileRequest CreateCtrlRamComparisonRequest(CtrlRamComparisonCase comparison,
@@ -103,7 +103,7 @@ public sealed partial class IcRuleRouteComparisonTests
     }
 
     private IcRuleRouteComparisonResult CompileAndCompareCtrlRam(IcRuleCatalog catalog, CtrlRamComparisonCase comparison,
-        V2RuntimeReferenceReplaceCompileRequest request)
+        V2RuntimeReferenceReplaceCompileRequest request, bool compareComposition = false)
     {
         CanonicalCtrlRamDefinition definition = comparison.Definition;
         LegacyCombinerPostbuildCommandPlan command = comparison.Command;
@@ -163,10 +163,12 @@ public sealed partial class IcRuleRouteComparisonTests
         IcFileResult<IcCompiledRulePlan> result = IcRuleCompiler.Compile(catalog, comparison.Rule, candidateRequest);
         if (result is IcFileResult<IcCompiledRulePlan>.Failure failure)
         {
-            return authority.IsEmpty || failure.Error.Code == IcFileErrorCode.UnsupportedPlan ? Block("IC-rule compile", failure.Error)
+            IcRuleRouteComparisonResult refusal = authority.IsEmpty || failure.Error.Code == IcFileErrorCode.UnsupportedPlan
+                ? Block("IC-rule compile", failure.Error)
                 : new IcRuleRouteComparisonResult("DIFF", true, "IC-rule compile rejected: " + failure.Error.Code + "; " +
                     string.Join("; ", authority.Select(static difference =>
                         $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")));
+            return refusal with { V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan) };
         }
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)result).Value;
         AssertEnvelopeMetadata(existing, compiled);
@@ -180,11 +182,16 @@ public sealed partial class IcRuleRouteComparisonTests
             .. NeutralPlanComparison.CompareNaming(existing.V2Details.OutputNamingRequirement.FileNameTemplate,
                 existing.V2Details.OutputNamingRequirement.AllowOverride, compiled.Naming.Template, !compiled.Naming.Locked),
         ];
-        return new IcRuleRouteComparisonResult(differences.IsEmpty ? "PASS" : "DIFF", true,
+        IcRuleRouteComparisonResult comparisonResult = new(differences.IsEmpty ? "PASS" : "DIFF", true,
             differences.IsEmpty ? "complete plan, validations, naming and independently declared processor facts equal; host supplies protocol, placement and sections" :
                 string.Join("; ", differences.Select(static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
         {
+            V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan),
             Projection = CompareContractProjection(existing, comparison.Rule, compiled, candidateRequest.Inputs),
         };
+        return compareComposition
+            ? AppendDynamicProductComparison(comparisonResult, existing, definition.Identity, comparison.Rule,
+                candidateRequest, [comparison.Reference], comparison.Command)
+            : comparisonResult;
     }
 }
