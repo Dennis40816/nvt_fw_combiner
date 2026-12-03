@@ -46,7 +46,7 @@ public sealed partial class IcRuleRouteComparisonTests
     }
 
     private IcRuleRouteComparisonResult CompareGeneral(
-        IcRuleCatalog catalog, IcRuleInventoryRoute route, IcRuleSelection rule)
+        IcRuleCatalog catalog, IcRuleInventoryRoute route, IcRuleSelection rule, bool compareComposition = false)
     {
         CompiledComposition? existing;
         IcRuleCompileRequest request;
@@ -72,10 +72,13 @@ public sealed partial class IcRuleRouteComparisonTests
                 [new IcResolvedInput(GeneralReplaceV2Registration.ReferenceAddressSpaceId, "reference-base", map.CapacityBytes),
                  new IcResolvedInput("source-1", "source", 2)], [mapping], []);
         }
-        return existing is null
+        IcRuleRouteComparisonResult comparison = existing is null
             ? new IcRuleRouteComparisonResult("BLOCKED", false, "existing General compiler rejected the shared typed mapping")
             : CompareCompiled(existing, rule, IcRuleCompiler.Compile(catalog, rule, request),
                 expandedIcId: rule.Plan.Kind == ExperienceIds.GeneralMerge ? route.IcId : null, inputs: request.Inputs);
+        return compareComposition && existing is not null
+            ? AppendDynamicProductComparison(comparison, existing, RouteIdentity(route.RouteId), rule, request)
+            : comparison;
     }
 
     private static ExplicitMapping GeneralMapping(ExplicitMappingOperationKind kind, ByteRange target)
@@ -90,7 +93,7 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         if (result is IcFileResult<IcCompiledRulePlan>.Failure failure)
         {
-            return Block("IC-rule compile", failure.Error);
+            return Block("IC-rule compile", failure.Error) with { V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan) };
         }
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)result).Value;
         ImmutableArray<PlanDifference> differences = [.. NeutralPlanComparison.Compare(existing.Plan, compiled.Plan),
@@ -103,6 +106,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 string.Join("; ", differences.Select(static difference =>
                     $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
         {
+            V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan),
             Projection = CompareContractProjection(existing, rule, compiled, inputs),
         };
     }

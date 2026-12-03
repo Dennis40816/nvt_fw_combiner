@@ -1,0 +1,483 @@
+schema-version: 1
+routes:
+  -
+    route-id: "route-7-nt51917-15-ctrlram-replace-4-1-ic-39-nt51927-ctrlram-fw141-single-full-flash"
+    ic: "NT51917"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "1-ic"
+    map-variant: "nt51927-ctrlram-fw141-single-full-flash"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51917-ctrlram-replace-fw141-single"
+        profile-version: "0.3.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51927-fw141-single-auto-prj-529-owner-golden-20260717", "ctrlram-replace-perfect-family-51917-to-51927"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "single-selector"
+    selections:
+      -
+        file: "ic/nt51917.yaml"
+        binding: "nt51917-ctrlram-replace-fw141-single@nt51927-ctrlram-fw141-single-full-flash"
+        layout: "nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace"
+        rule: "ctrlram-replace.nt51917"
+        plan: "ctrlram-replace-for-nt51927-ctrlram-fw141-single-tp-work-212k"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 1
+          reference-base.length: 262144
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "86b293f7eb62b4b1e9652d27c9cb51ed02e98c7960eb789f9c79039491f4337e"
+    dynamic-publication:
+      report-metadata-routes:
+        -
+          route-id: "route-7-nt51917-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k"
+          map-id: "nt51927-standard-merge-256k"
+      memory-layout-routes: []
+  -
+    route-id: "route-7-nt51917-15-ctrlram-replace-4-1-ic-41-nt51927-ctrlram-fw141-single-tp-work-212k"
+    ic: "NT51917"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "1-ic"
+    map-variant: "nt51927-ctrlram-fw141-single-tp-work-212k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51917-ctrlram-replace-fw141-single"
+        profile-version: "0.3.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51927-fw141-single-auto-prj-529-owner-golden-20260717", "ctrlram-replace-perfect-family-51917-to-51927"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "single-selector"
+    selections:
+      -
+        file: "ic/nt51917.yaml"
+        binding: "nt51917-ctrlram-replace-fw141-single@nt51927-ctrlram-fw141-single-tp-work-212k"
+        layout: "nt51927-ctrlram-fw141-single-tp-work-212k"
+        rule: "ctrlram-replace.nt51917"
+        plan: "ctrlram-replace-for-nt51927-ctrlram-fw141-single-tp-work-212k"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 1
+          reference-base.length: 217088
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "b580f0533b62da629c671abc4db5285e1319326bc9a543f73a255e1355999847"
+    dynamic-publication:
+      report-metadata-routes:
+        -
+          route-id: "route-7-nt51917-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k"
+          map-id: "nt51927-standard-merge-256k"
+      memory-layout-routes: []
+  -
+    route-id: "route-7-nt51917-15-ctrlram-replace-4-2-ic-40-nt51927-ctrlram-fw132-twochip-full-flash"
+    ic: "NT51917"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "2-ic"
+    map-variant: "nt51927-ctrlram-fw132-twochip-full-flash"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51917-ctrlram-replace-fw132-twochip"
+        profile-version: "0.3.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51927-2chip-self-20260705-expected-derived", "ctrlram-replace-perfect-family-51917-to-51927"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "numeric-selector"
+    selections:
+      -
+        file: "ic/nt51917.yaml"
+        binding: "nt51917-ctrlram-replace-fw132-twochip@nt51927-ctrlram-fw132-twochip-full-flash"
+        layout: "nt51927-ctrlram-fw132-twochip-full-flash-ctrlram-replace"
+        rule: "ctrlram-replace.nt51917"
+        plan: "ctrlram-replace-for-nt51927-ctrlram-fw132-twochip-tp-work-212k"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 2
+          reference-base.length: 262144
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "3c3b4be1aa1e58e5d9f0d4d46da5fe05cdfd4959e2de123c13386df8247937a9"
+    dynamic-publication:
+      report-metadata-routes:
+        -
+          route-id: "route-7-nt51917-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k"
+          map-id: "nt51927-standard-merge-256k"
+      memory-layout-routes: []
+  -
+    route-id: "route-7-nt51917-15-ctrlram-replace-4-2-ic-42-nt51927-ctrlram-fw132-twochip-tp-work-212k"
+    ic: "NT51917"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "2-ic"
+    map-variant: "nt51927-ctrlram-fw132-twochip-tp-work-212k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51917-ctrlram-replace-fw132-twochip"
+        profile-version: "0.3.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51927-2chip-self-20260705-expected-derived", "ctrlram-replace-perfect-family-51917-to-51927"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "numeric-selector"
+    selections:
+      -
+        file: "ic/nt51917.yaml"
+        binding: "nt51917-ctrlram-replace-fw132-twochip@nt51927-ctrlram-fw132-twochip-tp-work-212k"
+        layout: "nt51927-ctrlram-fw132-twochip-tp-work-212k"
+        rule: "ctrlram-replace.nt51917"
+        plan: "ctrlram-replace-for-nt51927-ctrlram-fw132-twochip-tp-work-212k"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 2
+          reference-base.length: 217088
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "c1cd27b000f4f3570725f263f8d4689adcb69de4d05ee28fc09aab90d383598f"
+    dynamic-publication:
+      report-metadata-routes:
+        -
+          route-id: "route-7-nt51917-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k"
+          map-id: "nt51927-standard-merge-256k"
+      memory-layout-routes: []
+  -
+    route-id: "route-7-nt51917-15-ctrlram-replace-4-3-ic-42-nt51927-ctrlram-fw140-threechip-full-flash"
+    ic: "NT51917"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "3-ic"
+    map-variant: "nt51927-ctrlram-fw140-threechip-full-flash"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51917-ctrlram-replace-fw140-threechip"
+        profile-version: "0.3.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51927-3chip-self-20260705-expected-derived", "ctrlram-replace-perfect-family-51917-to-51927"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "numeric-selector"
+    selections:
+      -
+        file: "ic/nt51917.yaml"
+        binding: "nt51917-ctrlram-replace-fw140-threechip@nt51927-ctrlram-fw140-threechip-full-flash"
+        layout: "nt51927-ctrlram-fw140-threechip-full-flash-ctrlram-replace"
+        rule: "ctrlram-replace.nt51917"
+        plan: "ctrlram-replace-for-nt51927-ctrlram-fw140-threechip-tp-work-212k"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 3
+          reference-base.length: 262144
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "28523d57757d1a3117f450ca911700ad458db08ad65953121ca113b9e7ca2933"
+    dynamic-publication:
+      report-metadata-routes:
+        -
+          route-id: "route-7-nt51917-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k"
+          map-id: "nt51927-standard-merge-256k"
+      memory-layout-routes: []
+  -
+    route-id: "route-7-nt51917-15-ctrlram-replace-4-3-ic-44-nt51927-ctrlram-fw140-threechip-tp-work-212k"
+    ic: "NT51917"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "3-ic"
+    map-variant: "nt51927-ctrlram-fw140-threechip-tp-work-212k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51917-ctrlram-replace-fw140-threechip"
+        profile-version: "0.3.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51927-3chip-self-20260705-expected-derived", "ctrlram-replace-perfect-family-51917-to-51927"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "numeric-selector"
+    selections:
+      -
+        file: "ic/nt51917.yaml"
+        binding: "nt51917-ctrlram-replace-fw140-threechip@nt51927-ctrlram-fw140-threechip-tp-work-212k"
+        layout: "nt51927-ctrlram-fw140-threechip-tp-work-212k"
+        rule: "ctrlram-replace.nt51917"
+        plan: "ctrlram-replace-for-nt51927-ctrlram-fw140-threechip-tp-work-212k"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 3
+          reference-base.length: 217088
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "2aa12424d1c230b6917c9af77dec6ebf3827d309e6f9b796a8ae03850cc14795"
+    dynamic-publication:
+      report-metadata-routes:
+        -
+          route-id: "route-7-nt51917-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k"
+          map-id: "nt51927-standard-merge-256k"
+      memory-layout-routes: []
+  -
+    route-id: "route-7-nt51917-13-general-merge-14-not-applicable-7-generic"
+    ic: "NT51917"
+    workflow: "general-merge"
+    ic-count-variant: "not-applicable"
+    map-variant: "generic"
+    request-facts: ["setting.requested-output-length"]
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51917-general-merge-logical-candidate"
+        profile-version: "0.1.0"
+        promotion:
+          stage: "executable-candidate"
+          blockers:
+            -
+              blocker-id: "legacy-parity-review"
+              kind: "golden"
+              reason: "Direct General Merge legacy parity must be retained before this candidate can replace the default runtime route."
+              evidence-refs: ["general-merge-v2-candidate-parity"]
+            -
+              blocker-id: "support-decision"
+              kind: "human-review"
+              reason: "This logical-output candidate makes no firmware support or physical-map claim."
+              evidence-refs: ["general-merge-v2-candidate-parity"]
+        evidence-refs: ["general-merge-v2-candidate-parity"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+    selections:
+      -
+        file: "ic/nt51917.yaml"
+        binding: "general-merge"
+        layout: "logical-output"
+        rule: "general-merge"
+        plan: "general-merge-for-logical-output"
+        facts:
+          ic-count: 1
+          setting.requested-output-length: "0x4"
+        v2-plan-fingerprint: "e5510ab1d21bfe907a61451e38209406ecd41b7c64b4eeaa196999d6911858ca"
+    dynamic-publication:
+      logical-family-id: "nt51917-nt51927-nt51928-canonical-container"
+  -
+    route-id: "route-7-nt51917-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k"
+    ic: "NT51917"
+    workflow: "standard-merge"
+    ic-count-variant: "selector-free"
+    map-variant: "nt51927-standard-merge-256k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51917-standard-merge-gen-flash-alias"
+        profile-version: "0.7.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["standard-merge-alias-51917-to-51927"]
+        source-envelope-scope: "none"
+        metadata-plan:
+          -
+            binding-id: "firmware-config-general-parameters-inspection"
+            map-source:
+              family: "nt51917-nt51927-nt51928-canonical-container"
+              version: "1.4.1"
+              content-hash: "cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2"
+              map: "nt51927-standard-merge-256k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version-complement"
+              -
+                target-kind: "field"
+                target-id: "sensor-count-x"
+              -
+                target-kind: "field"
+                target-id: "sensor-count-y"
+              -
+                target-kind: "field"
+                target-id: "display-resolution-x"
+              -
+                target-kind: "field"
+                target-id: "display-resolution-y"
+              -
+                target-kind: "field"
+                target-id: "maximum-operable-fingers"
+              -
+                target-kind: "field"
+                target-id: "report-irq-type"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-subversion"
+              -
+                target-kind: "field"
+                target-id: "tp-resolution-x"
+              -
+                target-kind: "field"
+                target-id: "tp-resolution-y"
+              -
+                target-kind: "field"
+                target-id: "observed-ic-count"
+              -
+                target-kind: "field"
+                target-id: "outermost-ic-master-enable"
+              -
+                target-kind: "field"
+                target-id: "common-firmware-major-version"
+              -
+                target-kind: "field"
+                target-id: "common-firmware-minor-version"
+              -
+                target-kind: "field"
+                target-id: "common-firmware-additional-version"
+              -
+                target-kind: "field"
+                target-id: "pid"
+            evidence-refs: []
+            space-id: "tp-input"
+            structure-id: "firmware-config-general-parameters"
+            purposes: ["validation", "output-naming", "display", "version"]
+          -
+            binding-id: "dpcmi-inspection"
+            map-source:
+              family: "nt51917-nt51927-nt51928-canonical-container"
+              version: "1.4.1"
+              content-hash: "cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2"
+              map: "nt51927-standard-merge-256k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "jira-low"
+              -
+                target-kind: "field"
+                target-id: "dp-major"
+              -
+                target-kind: "field"
+                target-id: "dp-minor"
+              -
+                target-kind: "field"
+                target-id: "jira-high"
+            evidence-refs: []
+            space-id: "dp-input"
+            structure-id: "dpcmi"
+            purposes: ["validation", "output-naming", "display", "version"]
+          -
+            binding-id: "nt51927-927-tp-flash-header-read-model"
+            map-source:
+              family: "nt51917-nt51927-nt51928-canonical-container"
+              version: "1.4.1"
+              content-hash: "cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2"
+              map: "nt51927-standard-merge-256k"
+            target-references:
+              -
+                target-kind: "span"
+                target-id: "global-header"
+              -
+                target-kind: "span"
+                target-id: "modeled-instance-headers"
+              -
+                target-kind: "series"
+                target-id: "ilm-crc-series"
+              -
+                target-kind: "series"
+                target-id: "dlm-crc-series"
+              -
+                target-kind: "series"
+                target-id: "header-crc-series"
+              -
+                target-kind: "group"
+                target-id: "header-integrity-values"
+              -
+                target-kind: "group"
+                target-id: "tp-bin-start-addresses"
+            evidence-refs: ["adr-0013-tp-binary-model-owner-gate", "gen-flash-bin-v2-51927-golden", "standard-merge-alias-51917-to-51927", "tddi-flash-header-workbook-927"]
+            space-id: "tp-input"
+            structure-id: "nt51927-927-tp-flash-header"
+            purposes: ["inspection", "formatting", "memory-projection", "report-classification"]
+          -
+            binding-id: "nt51927-927-tp-flash-header-copy-reference"
+            map-source:
+              family: "nt51917-nt51927-nt51928-canonical-container"
+              version: "1.4.1"
+              content-hash: "cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2"
+              map: "nt51927-standard-merge-256k"
+            target-references:
+              -
+                target-kind: "span"
+                target-id: "header-refresh-source"
+              -
+                target-kind: "span"
+                target-id: "final-header-backup-source"
+            evidence-refs: ["adr-0013-tp-binary-model-owner-gate", "gen-flash-bin-v2-51927-golden", "standard-merge-alias-51917-to-51927", "tddi-flash-header-workbook-927"]
+            space-id: "tp-input"
+            structure-id: "nt51927-927-tp-flash-header"
+            purposes: ["copy"]
+          -
+            binding-id: "tp-svn-display"
+            map-source:
+              family: "nt51917-nt51927-nt51928-canonical-container"
+              version: "1.4.1"
+              content-hash: "cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2"
+              map: "nt51927-standard-merge-256k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "svn-flags"
+              -
+                target-kind: "field"
+                target-id: "svn-revision"
+            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
+            space-id: "tp-input"
+            structure-id: "tp-svn"
+            purposes: ["display"]
+        static-trace:
+          operations:
+            -
+              operation-id: "copy-tp"
+              sequence: 100
+              reason: "Copy the owner-confirmed NT51917 perfect-family TP range."
+            -
+              operation-id: "copy-dp"
+              sequence: 200
+              reason: "Copy the owner-confirmed NT51917 perfect-family DP range."
+          validations:
+            -
+              rule-id: "dp-content-plausibility"
+              issue-code: "DP_UNIFORM_CONTENT_WARNING"
+              view-id: "dp-source"
+            -
+              rule-id: "tp-content-plausibility"
+              issue-code: "TP_UNIFORM_CONTENT_WARNING"
+              view-id: "tp-source"
+    selections:
+      -
+        file: "ic/nt51917.yaml"
+        binding: "nt51917-standard-merge-gen-flash-alias@nt51927-standard-merge-256k"
+        layout: "nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias"
+        rule: "standard-merge"
+        plan: "standard-merge-for-nt51919-standard-merge-256k"
+        facts:
+          ic-count: 1
+          reference-base.length: 262144
+          tp-input: "present"
+          dp-input: "present"
+        v2-plan-fingerprint: "4e92a4ee286b6dbd3aa000bacfd199e750cd2576a92b08b2ec7577ac20eb3eae"
