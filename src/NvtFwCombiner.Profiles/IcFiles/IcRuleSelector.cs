@@ -47,18 +47,19 @@ internal static partial class IcRuleSelector
                     index.ToString(CultureInfo.InvariantCulture), new WhenCondition<IcFactValue>.All(item.When.Conditions, binding.Mark), item.LayoutId))],
                 active, IcFactComparer.Instance, binding.Mark));
             IcPlanBinding link = binding.Plans.First(item => item.LayoutId == layoutId);
-            IcRulePlan plan = rule.Plans[link.PlanId];
+            IcRulePlan plan = ResolveInitializer(rule.Plans[link.PlanId], active);
             foreach (IcSetting setting in plan.OptionDefaults)
             {
                 ApplySetting(active, setting, "option.", plan.Mark);
             }
 
-            return new IcFileResult<IcRuleSelection>.Success(new IcRuleSelection(ic, binding, ic.Layouts[layoutId], plan,
+            IcRuleSelection selection = new(ic, binding, IcRuleBinder.IntegrityLayout(ic.Layouts[layoutId], link), plan,
                 rule.Naming[link.NamingId], active.ToImmutable())
             {
                 Contract = (binding.ContractId ?? rule.DefaultContractId) is { } contractId
                     ? rule.Contracts[contractId] : null,
-            });
+            };
+            return new IcFileResult<IcRuleSelection>.Success(IcPublishedRouteAdmission.ApplyStaticTrace(catalog, icId, selection, facts));
         }
         catch (IcBindingException error)
         {
@@ -96,6 +97,7 @@ internal static partial class IcRuleSelector
             "boolean" => value.Kind == YamlScalarKind.Boolean,
             "choice" => value.Kind == YamlScalarKind.String && setting.Values.Contains(value.Text, StringComparer.Ordinal),
             "hex-length" => ValidLength(value, setting, mark),
+            "fill-byte" => value.Kind == YamlScalarKind.Integer && ParseInteger(value) is >= 0 and <= byte.MaxValue,
             _ => false,
         };
         if (!valid)
