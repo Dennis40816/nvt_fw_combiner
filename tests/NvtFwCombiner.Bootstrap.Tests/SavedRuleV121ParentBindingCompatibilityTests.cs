@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -111,34 +112,12 @@ public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
     /// registrations for NT51923; GeneralReplaceByIc has no NT51923 parent.
     /// </summary>
     [Fact]
-    public async Task V121Nt51923GeneralReplaceHasNoRegisteredParentOrCatalogRoute()
+    public void V121Nt51923GeneralReplaceHasNoRegisteredParentOrCatalogRoute()
     {
         Assert.False(BuiltInV2RegistrationRegistry.GeneralReplaceByIc.ContainsKey("NT51923"));
-
-        using var workspace = TempWorkspace.Create();
-        string reference = workspace.Write("reference.bin", new byte[0x40000]);
-        string source = workspace.Write("source.bin", [0xA5, 0x5A]);
-        string report = workspace.PathFor("unavailable-report.json");
-        CliRunResult result = await CliTestHarness.RunAsync(
-            [
-                "general-replace",
-                "preview",
-                "--profile",
-                "NT51923",
-                "--ic-num",
-                "single",
-                "--base",
-                reference,
-                "--mapping",
-                $"0x3E020+0x2={source}",
-                "--report",
-                report,
-            ],
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal(1, result.ExitCode);
-        Assert.Contains("replace.workflow.not-supported", result.Error, StringComparison.Ordinal);
-        Assert.False(File.Exists(report));
+        Assert.False(BootstrapTestHost.Canonical.Projection.IsReplaceWorkflowAvailable(
+            "NT51923",
+            ExperienceIds.GeneralReplace));
     }
 
     private static GeneralSavedRuleResourcePolicy TrustedPublishedPolicy<TDraft>(

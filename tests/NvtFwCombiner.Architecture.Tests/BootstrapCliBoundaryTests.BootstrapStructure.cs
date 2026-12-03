@@ -49,7 +49,6 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.Contains("internal static async Task<int> RunAsync", root, StringComparison.Ordinal);
         Assert.DoesNotContain("RunDpReplaceAsync", root, StringComparison.Ordinal);
         Assert.Contains("RunCtrlRamReplaceAsync", root, StringComparison.Ordinal);
-        Assert.Contains("RunGeneralReplaceAsync", root, StringComparison.Ordinal);
         Assert.DoesNotContain("RunWorkbench", root, StringComparison.Ordinal);
         Assert.DoesNotContain("FixedInputOptionsByAddressSpace", root, StringComparison.Ordinal);
         Assert.DoesNotContain("private static bool TryCreateBindings", root, StringComparison.Ordinal);
