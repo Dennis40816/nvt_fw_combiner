@@ -79,19 +79,17 @@ internal sealed partial class AbMergeAuthoringExperience :
         ActiveSessionSnapshot? retainedSession = null,
         AbMergeDpMode dpMode = AbMergeDpMode.Normal)
     {
-        if (retainedSession?.ExactCapability?.CompiledComposition.V2Details.Provenance.IcIdentity is not null)
-        {
-            throw new CompilationContextRefusalException("compilation.context.family-required",
-                "AB format authoring requires the canonical family declarations.", nameof(retainedSession));
-        }
+        ResolvedCapability? retained = retainedSession?.ExactCapability;
+        bool retainedIsCurrent = retained is not null &&
+            _catalog.ResolveCurrentCompilation(retained.CompiledComposition, retained) is not null;
         TopologySelection? topology = _compiler.ResolveAbMergeTopologySelection(icId, topologyToken);
         (ResolvedCapabilityRoute route, CanonicalAbAuthoringDefinition definition) = GetAbDeclarations(icId, topology);
-        if (definition.Family.AbFormatPolicy is not null)
-        {
-            ResolvedCapability? retained = retainedSession?.ExactCapability;
-            return retained is not null && retained.Identity.IcId == route.Identity.IcId &&
+        return definition.Family.AbFormatPolicy is null
+            ? CreateAbMergeAuthoringService(topology, _compiler, dpMode)
+                .ProjectSelection(icId, authoringRevision, selectedSlotIds, acceptedFileStamps, retainedSession)
+            : retained is not null && retained.Identity.IcId == route.Identity.IcId &&
                 retained.Identity.WorkflowId == ExperienceIds.AbMerge &&
-                _catalog.ResolveCurrentCompilation(retained.CompiledComposition, retained) is not null &&
+                retainedIsCurrent &&
                 retained.CompiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext { TopologyRequirement: { } requirement } &&
                 requirement.Matches(topology) &&
                 retained.CompiledComposition.V2Details.InputContract.Slots.Any(slot =>
@@ -99,14 +97,6 @@ internal sealed partial class AbMergeAuthoringExperience :
                 ? new CompiledAuthoringWorkflowService(new AbMergeAuthoringResolver(topology, _compiler, dpMode, retained))
                     .ProjectSelection(icId, authoringRevision, selectedSlotIds, acceptedFileStamps, retainedSession)
                 : DeclarationSelection(route, definition, selectedSlotIds, dpMode);
-        }
-        return CreateAbMergeAuthoringService(topology, _compiler, dpMode)
-            .ProjectSelection(
-                icId,
-                authoringRevision,
-                selectedSlotIds,
-                acceptedFileStamps,
-            retainedSession);
     }
 
     /// <summary>Atomically prepares one exact AB Merge session from immutable inputs.</summary>

@@ -16,10 +16,8 @@ public sealed class GeneralOutputConfirmationTests
         await AssertAcceptedGeneralFilesAsync(replace: false, extraMappings);
     }
 
-    /// <summary>Retained until step 7: only live General Replace has a reference and unsupported inline patch admission.</summary>
+    /// <summary>General Replace rejects unsupported inline patch admission.</summary>
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
     [InlineData(true, true)]
     public async Task GeneralReplaceConfirmationRetainsReferenceAndRejectsInlinePatch(bool extraMappings, bool unsupportedInline)
     {
@@ -72,17 +70,8 @@ public sealed class GeneralOutputConfirmationTests
         CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(
             prepared.AcceptedSession, TestContext.Current.CancellationToken);
         CompositionOutputConfirmationSummary summary = Assert.IsType<CompositionOutputConfirmationSummary>(proposal.Confirmation);
-        if (replace)
-        {
-            MapBoundV2CompilationContext physical = Assert.IsType<MapBoundV2CompilationContext>(
-                prepared.AcceptedSession.ExactCapability!.CompiledComposition.V2Details.Provenance.Context, exactMatch: false);
-            Assert.Equal(new CompositionOutputFlashMapSummary(physical.ResolvedMap.ImageMap.MapId, physical.ResolvedMap.DisplayName), summary.FlashMap);
-        }
-        else
-        {
-            _ = Assert.IsType<LogicalOutputV2CompilationContext>(prepared.AcceptedSession.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
-            Assert.Null(summary.FlashMap);
-        }
+        _ = Assert.IsType<LogicalOutputV2CompilationContext>(prepared.AcceptedSession.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
+        Assert.Null(summary.FlashMap);
         Assert.All(summary.Inputs, input => Assert.Equal(
             prepared.AcceptedSession.ExactCapability!.CompiledComposition.V2Details.InputContract.SpaceBindings
                 .Single(binding => binding.AddressSpaceId == input.BindingId).SlotId, input.SlotId));
@@ -101,11 +90,5 @@ public sealed class GeneralOutputConfirmationTests
         Assert.Equal(replace ? 2 : 1, proposal.Sources.Count);
         Assert.Equal(FileStamp.FromBytes(sourceBytes).Sha256,
             Assert.Single(proposal.Sources, item => item.OriginalFileName == "source.bin").Sha256);
-        if (replace)
-        {
-            CompositionOutputInputSummary baseline = Assert.Single(summary.Inputs, item => item.SourceFileName == "base.bin");
-            Assert.Equal(referenceBytes.Length, baseline.SizeBytes);
-            Assert.Equal(FileStamp.FromBytes(referenceBytes).Sha256, baseline.Sha256);
-        }
     }
 }

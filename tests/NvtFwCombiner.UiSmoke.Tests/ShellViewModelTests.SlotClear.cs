@@ -5,7 +5,9 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
@@ -181,8 +183,11 @@ public sealed partial class FirmwareInspectionSlotTests
         using var workspace = TempWorkspace.Create("general-replace-slot-clear");
         string basePath = workspace.Write("reference.bin", CreatePattern(0x40000, 0x26));
         string replacementPath = workspace.Write("replacement.bin", [0xA5, 0x5A]);
+        // The retired General Replace entry keeps its original acceptance on the explicit V2 source.
+        CompositionHostServices host = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(
+            false, BuiltInCanonicalCapabilityPolicy.Load(), TestContext.Current.CancellationToken);
         MainWindowViewModel viewModel = await PresentationTestHost.CreateViewModelAsync(
-            TestContext.Current.CancellationToken);
+            host, TestContext.Current.CancellationToken);
         viewModel.ShowReplaceCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51926";
         viewModel.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
