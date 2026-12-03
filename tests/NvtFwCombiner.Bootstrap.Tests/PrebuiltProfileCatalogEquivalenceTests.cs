@@ -208,7 +208,8 @@ internal sealed class CatalogProbeCopy : IDisposable
             }
         }
         foreach (string relative in new[] { "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props",
-                     "global.json", "VERSION", ".editorconfig", "tests/NvtFwCombiner.Bootstrap.Tests/CanonicalCatalogSnapshotDigest.cs" })
+                     "global.json", "VERSION", ".editorconfig", "tests/NvtFwCombiner.Bootstrap.Tests/CanonicalCatalogSnapshotDigest.cs",
+                     "tests/NvtFwCombiner.Bootstrap.Tests/CanonicalCapabilityCatalogMigrationTests.PolicyRebinding.cs" })
         {
             string target = Path.Combine(root, relative);
             _ = Directory.CreateDirectory(Path.GetDirectoryName(target)!);

@@ -29,6 +29,10 @@ plans:
         extent: "output"
     settings:
       -
+        id: "requested-fill-byte"
+        type: "fill-byte"
+        default: 0
+      -
         id: "requested-output-length"
         type: "hex-length"
         min-length: "0x1"

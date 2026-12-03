@@ -584,7 +584,7 @@ internal sealed partial class FirmwareArtifactClassificationResolver(
                 selectedCapacity = matches[0].Capacity;
             }
             IReadOnlyList<string> memberSlotIds =
-                route.CompilationContract.SemanticBindingIds;
+                route.CompilationContract.OfferedSelectionGroupMemberSlotIds;
             string[][] selections = memberSlotIds.Count == 0
                 ? [[]]
                 : [[], [.. memberSlotIds]];
