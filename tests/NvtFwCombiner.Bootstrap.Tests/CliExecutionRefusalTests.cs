@@ -33,7 +33,6 @@ public sealed class CliExecutionRefusalTests
         int exitCode = await ReplaceCliCommandHandler.RunAsync(
             CreateServices(host, execution),
             host.LocalFiles,
-            "ctrlram-replace",
             [
                 "build", "--profile", "NT51926", "--ic-num", "cascade",
                 "--base", CanonicalGoldenTestData.ArtifactPath(fixture.BaseArtifact),
@@ -81,7 +80,6 @@ public sealed class CliExecutionRefusalTests
         int exitCode = await ReplaceCliCommandHandler.RunAsync(
             CreateServices(host, execution),
             host.LocalFiles,
-            "ctrlram-replace",
             [
                 "build", "--profile", "NT51926", "--ic-num", "cascade",
                 "--base", CanonicalGoldenTestData.ArtifactPath(fixture.BaseArtifact),
@@ -155,41 +153,6 @@ public sealed class CliExecutionRefusalTests
         Assert.Same(injected, failure);
         Assert.Empty(error.ToString());
         Assert.False(File.Exists(outputPath));
-    }
-
-    /// <summary>A catalog reload after General Replace preparation ends in a typed refusal, not an unhandled exception.</summary>
-    [Fact]
-    public async Task GeneralReplaceCatalogReloadAfterPreparationIsATypedRefusal()
-    {
-        using var workspace = TempWorkspace.Create("nfc-cli-refusal-general-replace");
-        CompositionHostServices host = await CreateLoadedHostAsync();
-        var execution = new BeforeExecution(host.CompositionExecution, () =>
-        {
-            Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
-            return Task.CompletedTask;
-        });
-        string outputPath = workspace.PathFor("output.bin");
-        string reportPath = workspace.PathFor("report.json");
-        using var output = new StringWriter();
-        using var error = new StringWriter();
-
-        int exitCode = await ReplaceCliCommandHandler.RunAsync(
-            CreateServices(host, execution),
-            host.LocalFiles,
-            "general-replace",
-            [
-                "build", "--profile", "NT51926", "--ic-num", "single",
-                "--base", workspace.Write(
-                    "reference.bin",
-                    File.ReadAllBytes(BootstrapTestData.GoldenArtifactPath("51926", "expected-output"))),
-                "--mapping", $"0x3E020+0x2={workspace.Write("source.bin", [0xBE, 0xEF])}",
-                "--output", outputPath, "--report", reportPath,
-            ],
-            output,
-            error,
-            TestContext.Current.CancellationToken);
-
-        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, ExperienceIds.GeneralReplace);
     }
 
     /// <summary>A catalog reload after General Merge preparation ends in a typed refusal, not an unhandled exception.</summary>
