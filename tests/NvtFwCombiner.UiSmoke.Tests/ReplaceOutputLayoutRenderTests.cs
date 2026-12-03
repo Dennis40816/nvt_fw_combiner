@@ -13,7 +13,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.UiSmoke.Tests;
 
 /// <summary>Captures the actual production Replace surface across the approved review states.</summary>
-public sealed class ReplaceOutputLayoutRenderTests
+public sealed partial class ReplaceOutputLayoutRenderTests
 {
     /// <summary>Both modes, banks, expanded zoom, dense pins and terminal notices use both themes, languages and widths.</summary>
     public static TheoryData<string, int, bool, bool> Cases
@@ -69,6 +69,14 @@ public sealed class ReplaceOutputLayoutRenderTests
     /// <summary>Authors each frame through existing production commands and accepted fixture inputs.</summary>
     private static async Task PrepareAsync(ReplaceOutputLayoutTestHost host, TempWorkspace workspace, string state)
     {
+        if (state == "ctrlram-merged-pins")
+        {
+            // The canonical TP overview and MP row pins overlap at both matrix widths.
+            await host.LoadCtrlRamAsync("NT51927", "nt51927-fw141-single-auto-prj-529-20260717");
+            Assert.Null(host.Model.Notice);
+            OpenMergedPins(host);
+            return;
+        }
         if (state is "ab-a" or "ab-b")
         {
             await ReplaceOutputLayoutScenarios.LoadAbAsync(host);
