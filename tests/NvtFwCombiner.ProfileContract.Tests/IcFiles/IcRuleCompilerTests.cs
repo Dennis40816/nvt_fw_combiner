@@ -34,6 +34,7 @@ public sealed partial class IcRuleCompilerTests
                 Assert.Equal(CompositionOperationKind.ReplaceRange, operation.Kind);
                 Assert.Equal("source-a", operation.SourceSpaceId);
                 Assert.Equal(mapping.TargetRange, operation.TargetRange);
+                Assert.Same(mapping.Provenance, operation.Provenance);
             },
             operation =>
             {
