@@ -558,6 +558,12 @@ public sealed class LocalStateSaveNoticeTests
                 await WaitUntilAsync(() => files.Completed(files.PreferencesPath) >= 1);
             }
 
+            // A language change also saves the history again. Let that save report and deliver its outcome now: a
+            // success that arrived after the injection below would clear the injected failure and hide the notice.
+            await ReportHistoryCoordinator(window).WaitForIdleAsync()
+                .WaitAsync(TestContext.Current.CancellationToken);
+            Dispatcher.UIThread.RunJobs();
+
             // Layout only: present the longest detail sentence, the report-history size failure, directly.
             LocalStateSaveNoticeViewModel notice = Notice(window);
             ((MainWindowViewModel)window.DataContext!).MessageCenter.ToggleDebugActivityCommand.Execute(null);
@@ -1072,6 +1078,15 @@ public sealed class LocalStateSaveNoticeTests
         FieldInfo field = typeof(MainWindow).GetField("_shellPreferencePersistence",
             BindingFlags.NonPublic | BindingFlags.Instance)!;
         return (LatestSnapshotPersistenceCoordinator<ShellPreferenceSnapshot>)field.GetValue(window)!;
+    }
+
+    /// <summary>The window's own report-history coordinator, reached the same way and for the same use.</summary>
+    private static LatestSnapshotPersistenceCoordinator<IReadOnlyList<ReportHistorySnapshot>> ReportHistoryCoordinator(
+        MainWindow window)
+    {
+        FieldInfo field = typeof(MainWindow).GetField("_reportHistoryPersistence",
+            BindingFlags.NonPublic | BindingFlags.Instance)!;
+        return (LatestSnapshotPersistenceCoordinator<IReadOnlyList<ReportHistorySnapshot>>)field.GetValue(window)!;
     }
 
     private static MessageCenterViewModel DebugMessageCenter()
