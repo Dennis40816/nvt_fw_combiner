@@ -38,7 +38,8 @@ internal static partial class IcRuleRouteComparisonFixture
                 CompositionAddressSpaceIds.OutputImage, entry.Block.FirmwareRange, OverlapPolicy.Reject, 1, "Full product-selected source block"))];
         TpCtrlRamPostbuildSource? diff = context.SelectedSources.FirstOrDefault(static source => source.ArtifactRole == TpCtrlRamPostbuildArtifactRole.DiffDlm);
         V2RuntimeReferenceReplacePostbuildPolicy? placement = CreatePlacementPolicy(command, command.TopologyCount, diff);
-        Assert.True(command.Profile.DiffDlmPolicy is null || placement?.SourceAddressSpaceId is not null,
+        Assert.True(command.Branch != LegacyCombinerPostbuildBranch.Cascade ||
+            command.Profile.DiffDlmPolicy is null || placement?.SourceAddressSpaceId is not null,
             "A cascade DiffDLM source must activate the independent source-validation admission.");
         return (bindings, mappings, placement);
     }

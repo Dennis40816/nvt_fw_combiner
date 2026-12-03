@@ -44,6 +44,7 @@ internal enum IcFileErrorCode
     InvalidField,
     UnsupportedPlan,
     InvalidCompilation,
+    RuntimeSpecializationNotDeclared,
 }
 
 internal sealed record IcFileError(
