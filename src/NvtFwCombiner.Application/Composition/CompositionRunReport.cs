@@ -1,3 +1,4 @@
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Application.Authoring;
 
@@ -156,8 +157,7 @@ public sealed class CompositionRunReport(
     private static string? RequireCompilationFingerprint(string? compilationFingerprint)
     {
         return compilationFingerprint is null ||
-            (compilationFingerprint.Length == 64 && compilationFingerprint.All(static character =>
-                character is (>= '0' and <= '9') or (>= 'a' and <= 'f')))
+            CanonicalSha256.IsValid(compilationFingerprint)
                 ? compilationFingerprint
                 : throw new ArgumentException(
                     "Compilation fingerprint must be a lowercase SHA-256 value.",

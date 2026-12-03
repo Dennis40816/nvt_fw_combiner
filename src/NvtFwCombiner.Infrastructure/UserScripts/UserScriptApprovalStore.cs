@@ -3,6 +3,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Domain;
 
 namespace NvtFwCombiner.Infrastructure.UserScripts;
 
@@ -89,7 +90,7 @@ public sealed partial class UserScriptApprovalStore : IUserScriptApprovalReposit
         UserScriptApprovalDocument document = JsonSerializer.Deserialize(bytes,
             UserScriptApprovalJson.Default.UserScriptApprovalDocument) ?? throw new JsonException("An approval object is required.");
         if (document.SchemaVersion != 1 || document.ApprovedSha256 is null ||
-            document.ApprovedSha256.Any(hash => !IsNormalizedHash(hash)))
+            document.ApprovedSha256.Any(hash => hash is null || !CanonicalSha256.IsValid(hash)))
         {
             throw new JsonException("Invalid approval schema version or hashes.");
         }
@@ -105,11 +106,6 @@ public sealed partial class UserScriptApprovalStore : IUserScriptApprovalReposit
         return UserScriptIdentity.IsValidSha256(hash)
             ? hash.ToLowerInvariant()
             : throw new ArgumentException("An exact SHA-256 is required.", nameof(hash));
-    }
-
-    private static bool IsNormalizedHash(string? hash)
-    {
-        return UserScriptIdentity.IsValidSha256(hash) && string.Equals(hash, hash.ToLowerInvariant(), StringComparison.Ordinal);
     }
 
     private static UserScriptStoreFailure Failure(Exception exception)

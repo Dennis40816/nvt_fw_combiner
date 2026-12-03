@@ -2,6 +2,7 @@
 
 using System.Collections.Immutable;
 using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Infrastructure.Files;
 
 namespace NvtFwCombiner.Infrastructure.UserScripts;
@@ -71,7 +72,7 @@ public sealed partial class UserScriptLibrary
 
     private static bool IsVersionFileName(string name)
     {
-        return UserScriptIdentity.IsValidSha256(name) && !name.Any(char.IsAsciiLetterUpper);
+        return CanonicalSha256.IsValid(name);
     }
 
     internal async ValueTask<long> RemoveUnderLockAsync(UserScriptIdentity identity, CancellationToken cancellationToken)

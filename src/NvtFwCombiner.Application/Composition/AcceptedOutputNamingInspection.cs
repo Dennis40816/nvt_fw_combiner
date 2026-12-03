@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -19,7 +20,14 @@ public sealed class AcceptedOutputNamingInspection
         MetadataInspectionSnapshot snapshot)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(routeId);
-        ValidateFingerprint(compilationFingerprint, nameof(compilationFingerprint));
+        ArgumentException.ThrowIfNullOrWhiteSpace(compilationFingerprint);
+        if (!CanonicalSha256.IsValid(compilationFingerprint))
+        {
+            throw new ArgumentException(
+                "Compilation fingerprint must be 64 lowercase hexadecimal characters.",
+                nameof(compilationFingerprint));
+        }
+
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(snapshot);
         if (snapshot.ResolutionToken != plan.ResolutionToken)
@@ -277,18 +285,6 @@ public sealed class AcceptedOutputNamingInspection
             (summary.ExecutionSnapshot is { } executionSnapshot &&
              identity.LengthBytes == executionSnapshot.AcceptedSize &&
              StringComparer.Ordinal.Equals(identity.Sha256, executionSnapshot.AcceptedSha256));
-    }
-
-    private static void ValidateFingerprint(string value, string parameterName)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value, parameterName);
-        if (value.Length != 64 || value.Any(static character =>
-                character is not (>= '0' and <= '9') and not (>= 'a' and <= 'f')))
-        {
-            throw new ArgumentException(
-                "Compilation fingerprint must be 64 lowercase hexadecimal characters.",
-                parameterName);
-        }
     }
 }
 
