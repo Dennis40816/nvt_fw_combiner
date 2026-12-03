@@ -35,13 +35,13 @@ public sealed partial class IcRuntimeReferenceContextTests
                 : changedFact == "reference" ? identity : metadata.ArtifactIdentity));
     }
 
-    /// <summary>IC declarations never use the family legacy compatibility read or an out-of-map end flag.</summary>
+    /// <summary>IC declarations refuse unresolved end flags and declarations outside the physical map.</summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void IcEndFlagRefusesLegacyAndOutOfRange(bool legacy)
+    public void IcEndFlagRefusesUnresolvedAndOutOfRange(bool unresolved)
     {
-        FirmwareNvtEndFlagResolution endFlag = legacy ? FirmwareNvtEndFlagResolution.LegacyCompatibility :
+        FirmwareNvtEndFlagResolution endFlag = unresolved ? FirmwareNvtEndFlagResolution.Unresolved :
             FirmwareNvtEndFlagResolution.Declared(OutOfRangeEndFlag());
 
         _ = Assert.Throws<ArgumentException>(() => new IcPhysicalMapCompilationContext(Identity(),

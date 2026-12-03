@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Profiles.IcFiles;
 
@@ -133,11 +134,21 @@ public sealed partial class IcRuleRouteComparisonTests
 
     private static Dictionary<string, IcReadView> ProductReadViews()
     {
-        return CanonicalFullImageMetadataInventory.Create().Select(static plan => plan.FullImageContext)
+        Dictionary<string, IcReadView> views = CanonicalFullImageMetadataInventory.Create().Select(static plan => plan.FullImageContext)
             .OfType<CanonicalFullImageMetadataContext>().Select(static context => context.View).DistinctBy(static view => view.ViewId)
             .ToDictionary(static view => view.ViewId, static view => new IcReadView(view.ViewId, view.ImageMap.MapId,
                 RegionAccessKind.ReadOnly, [.. view.MemberIds], [.. view.MetadataBindings.Select(static binding =>
                     new IcReadMetadataBinding(binding.BindingId, binding.Structure.StructureId, [.. binding.TargetReferences], [.. binding.EvidenceRefs]))],
                 [.. view.EvidenceRefs]), StringComparer.Ordinal);
+        BuiltInV2Registration registration = BuiltInV2RegistrationRegistry.StandardMergeByIc["NT51925"];
+        Assert.Empty(registration.GetFirmwareFamily().FullImageMetadataViews ?? []);
+        IReadOnlyList<FirmwareImageMap> maps = registration.GetMapVariants(out _, out IReadOnlyList<CompositionIssue> issues);
+        Assert.Empty(issues);
+        foreach (FirmwareImageMap map in maps.Where(static map => map.Applicability.CommonFirmwareVersionFrom is not null))
+        {
+            views.Add(map.MapId, new IcReadView(map.MapId, map.MapId, RegionAccessKind.ReadOnly,
+                [.. map.Applicability.MemberIds], [], [.. map.EvidenceRefs]));
+        }
+        return views;
     }
 }
