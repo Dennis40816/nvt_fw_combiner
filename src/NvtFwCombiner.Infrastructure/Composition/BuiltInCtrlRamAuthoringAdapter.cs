@@ -9,9 +9,12 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 /// <summary>Adapts trusted CtrlRAM profiles and maps to the Application authoring use case.</summary>
 internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
+    IBuiltInFirmwareSource firmwareSource,
     ICanonicalCapabilityQuery catalog,
     ICompositionCapabilityExperience projection) : ICtrlRamAuthoringAdapter
 {
+    private readonly IBuiltInFirmwareSource _firmwareSource =
+        firmwareSource ?? throw new ArgumentNullException(nameof(firmwareSource));
     private readonly ICanonicalCapabilityQuery _catalog =
         catalog ?? throw new ArgumentNullException(nameof(catalog));
     private readonly ICompositionCapabilityExperience _projection =
@@ -38,6 +41,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
     {
         LegacyCombinerPostbuildProfile? postbuildProfile =
             BuiltInFirmwareInspection.TryResolvePostbuildProfileFromAcceptedBaseForDisplay(
+                _firmwareSource,
                 _projection,
                 icId,
                 acceptedBaseBytes.Span,
@@ -120,6 +124,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
         }
         CtrlRamReplaceRunContext context =
             CreateCtrlRamReplaceRunContext(
+                _firmwareSource,
                 _projection,
                 icId,
                 number,
@@ -149,27 +154,12 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
         out IReadOnlyDictionary<string, string> expectedPaths,
         out IReadOnlyList<CompositionIssue> issues)
     {
-        if (firmwareVersionEdit is AbCtrlRamDraftState ab)
-        {
-            CtrlRamAuthoringCompilation resolved = ResolveAb(icId, number, slotPaths, ab, selectedInputBytes);
-            expectedPaths = resolved.ExpectedPaths;
-            issues = resolved.Issues;
-            return capability.ExecutionAdmitted && resolved.Capability is { } current && Equals(current.Identity, capability.Identity) &&
-                current.CompiledComposition.CompilationFingerprint == capability.CompiledComposition.CompilationFingerprint;
-        }
-        CtrlRamReplaceRunContext context =
-            CreateCtrlRamReplaceRunContext(
-                _projection,
-                icId,
-                number,
-                slotPaths,
-                firmwareVersionEdit as CtrlRamFirmwareVersionDraftState,
-                selectedInputBytes);
-        expectedPaths = CreateExpectedPaths(context, slotPaths);
-        issues = context.ValidationIssues;
-        return IsAcceptedCtrlRamCapability(
-            context,
-            capability);
+        CtrlRamAuthoringCompilation resolved = Resolve(icId, number, slotPaths, firmwareVersionEdit, selectedInputBytes);
+        expectedPaths = resolved.ExpectedPaths;
+        issues = resolved.Issues;
+        return capability.ExecutionAdmitted && resolved.Capability is { } current &&
+            Equals(current.Identity, capability.Identity) &&
+            current.CompiledComposition.CompilationFingerprint == capability.CompiledComposition.CompilationFingerprint;
     }
 
     internal enum CtrlRamCompilationPurpose
