@@ -2027,7 +2027,7 @@
           "binding": "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k",
           "layout": "nt51951-standard-merge-1024k",
           "rule": "standard-merge",
-          "plan": "standard-merge-for-nt51950-standard-merge-256k",
+          "plan": "standard-merge-for-nt51951-with-ldc",
           "facts": {
             "dp-input": "present",
             "tp-input": "present",
@@ -2073,7 +2073,7 @@
           "binding": "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k",
           "layout": "nt51951-standard-merge-512k",
           "rule": "standard-merge",
-          "plan": "standard-merge-for-nt51950-standard-merge-256k",
+          "plan": "standard-merge-for-nt51951-with-ldc",
           "facts": {
             "dp-input": "present",
             "tp-input": "present",
@@ -3804,7 +3804,7 @@
           "binding": "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k",
           "layout": "nt51951-standard-merge-512k",
           "rule": "standard-merge",
-          "plan": "standard-merge-for-nt51950-standard-merge-256k",
+          "plan": "standard-merge-for-nt51951-with-ldc",
           "facts": {
             "dp-input": "present",
             "tp-input": "present",
@@ -3817,7 +3817,7 @@
           "binding": "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k",
           "layout": "nt51951-standard-merge-1024k",
           "rule": "standard-merge",
-          "plan": "standard-merge-for-nt51950-standard-merge-256k",
+          "plan": "standard-merge-for-nt51951-with-ldc",
           "facts": {
             "dp-input": "present",
             "tp-input": "present",
@@ -4720,7 +4720,7 @@
       "binding": "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k",
       "layout": "nt51951-standard-merge-512k",
       "rule": "standard-merge",
-      "plan": "standard-merge-for-nt51950-standard-merge-256k",
+      "plan": "standard-merge-for-nt51951-with-ldc",
       "ic-count": 1
     },
     {
@@ -4731,7 +4731,7 @@
       "binding": "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k",
       "layout": "nt51951-standard-merge-1024k",
       "rule": "standard-merge",
-      "plan": "standard-merge-for-nt51950-standard-merge-256k",
+      "plan": "standard-merge-for-nt51951-with-ldc",
       "ic-count": 1
     },
     {

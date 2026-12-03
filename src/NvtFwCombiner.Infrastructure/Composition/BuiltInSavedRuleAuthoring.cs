@@ -1,7 +1,8 @@
+using System.Collections.Immutable;
 using NvtFwCombiner.Application.Authoring;
 namespace NvtFwCombiner.Infrastructure.Composition;
 
-internal sealed class BuiltInSavedRuleAuthoring : ISavedRuleAuthoring
+internal sealed class BuiltInSavedRuleAuthoring(IBuiltInFirmwareSource firmwareSource) : ISavedRuleAuthoring
 {
     public SavedRuleV2DraftLoadResult<GeneralMergeDraftState> LoadGeneralMergeSavedRule(
         string icId,
@@ -9,6 +10,15 @@ internal sealed class BuiltInSavedRuleAuthoring : ISavedRuleAuthoring
         IReadOnlyDictionary<string, string> slotsById)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
+        if (firmwareSource is IcBuiltInFirmwareSource ic)
+        {
+            return ic.ReadGeneralMergeSavedRuleParents() is
+                BuiltInFirmwareSourceResult<ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>>.Available available &&
+                available.Value.TryGetValue(icId, out SavedRuleV2GeneralMergeAdmissionContext? context)
+                ? SavedRuleV2GeneralMergeDraftLoader.Load(path, slotsById, context)
+                : SavedRuleLoadFailure<GeneralMergeDraftState>($"No exact trusted {icId} / IC General Merge parent is available.");
+        }
+
         return BuiltInV2RegistrationRegistry.GeneralMergeByIc.TryGetValue(
                 icId,
                 out GeneralMergeV2CandidateRegistration? registration)
@@ -50,7 +60,7 @@ internal sealed class BuiltInSavedRuleAuthoring : ISavedRuleAuthoring
 
     public SavedRuleV2InspectionResult InspectSavedRuleV2(string path)
     {
-        return SavedRuleV2Inspector.Inspect(path);
+        return SavedRuleV2Inspector.Inspect(path, firmwareSource as IcBuiltInFirmwareSource);
     }
 
     private static SavedRuleV2DraftLoadResult<TDraft> SavedRuleLoadFailure<TDraft>(
