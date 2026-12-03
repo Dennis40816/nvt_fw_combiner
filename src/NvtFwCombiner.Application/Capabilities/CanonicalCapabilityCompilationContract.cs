@@ -9,6 +9,7 @@ public sealed partial record CanonicalCapabilityCompilationContract
 {
     private readonly string[] _allowedMapVariantIds;
     private readonly string[] _semanticBindingIds;
+    private readonly string[] _unofferedSelectionGroupMemberSlotIds;
 
     /// <summary>Creates one immutable generic compiler admission contract.</summary>
     public CanonicalCapabilityCompilationContract(
@@ -18,7 +19,8 @@ public sealed partial record CanonicalCapabilityCompilationContract
         IEnumerable<string> allowedMapVariantIds,
         string compilerSemanticId,
         IEnumerable<string>? semanticBindingIds = null,
-        bool allowsLogicalOutput = false, string? declaredLogicalFamilyId = null)
+        bool allowsLogicalOutput = false, string? declaredLogicalFamilyId = null,
+        IEnumerable<string>? unofferedSelectionGroupMemberSlotIds = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(profileId);
         ArgumentException.ThrowIfNullOrWhiteSpace(profileVersion);
@@ -77,6 +79,7 @@ public sealed partial record CanonicalCapabilityCompilationContract
         AllowedMapVariantIds = Array.AsReadOnly(_allowedMapVariantIds);
         CompilerSemanticId = compilerSemanticId;
         SemanticBindingIds = Array.AsReadOnly(_semanticBindingIds);
+        _unofferedSelectionGroupMemberSlotIds = [.. unofferedSelectionGroupMemberSlotIds ?? []];
         AllowsLogicalOutput = allowsLogicalOutput;
         if (declaredLogicalFamilyId is not null)
         {
@@ -107,6 +110,10 @@ public sealed partial record CanonicalCapabilityCompilationContract
     /// <summary>Closed definition-level bindings that constrain compilation.</summary>
     public IReadOnlyList<string> SemanticBindingIds { get; }
 
+    /// <summary>Map-bound selection members offered as inputs; all declarations remain semantic bindings.</summary>
+    public IReadOnlyList<string> OfferedSelectionGroupMemberSlotIds => Array.AsReadOnly<string>(
+        [.. _semanticBindingIds.Except(_unofferedSelectionGroupMemberSlotIds, StringComparer.Ordinal)]);
+
     /// <summary>Whether the contract admits the closed logical-output compiler context.</summary>
     public bool AllowsLogicalOutput { get; }
 
@@ -131,6 +138,7 @@ public sealed partial record CanonicalCapabilityCompilationContract
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(composition);
         ArgumentNullException.ThrowIfNull(metadataPlan);
+        ValidateCompilationSource(composition.V2Details.Provenance);
         MemoryLayout.MemoryLayoutContextMap.ValidateBinding(identity, this, memoryLayoutContext);
         if (memoryLayoutContext is not null && memoryLayoutContext.Map.AddressSpaceId !=
             (composition.V2Details.Provenance.IcIdentity is null
@@ -309,6 +317,11 @@ public sealed partial record CanonicalCapabilityCompilationContract
         CompiledComposition composition)
     {
         ArgumentNullException.ThrowIfNull(actualBindings);
+        if (composition.V2Details.Provenance.IcIdentity is { } source &&
+            _semanticBindingIds.Any(static binding => binding.StartsWith(RuntimeSourceTreeBindingPrefix, StringComparison.Ordinal)))
+        {
+            actualBindings = actualBindings.Append(RuntimeSourceTreeBinding(source.Tree));
+        }
         string[] normalized =
         [
             .. actualBindings
@@ -369,6 +382,9 @@ public sealed partial record CanonicalCapabilityCompilationContract
                 .SelectMany(static group => group.MemberSlotIds),
             allowsLogicalOutput:
                 composition.V2Details.Provenance.Context is
-                    LogicalOutputV2CompilationContext);
+                    LogicalOutputV2CompilationContext)
+        {
+            IcSourceTree = composition.V2Details.Provenance.IcIdentity?.Tree,
+        };
     }
 }
