@@ -13,8 +13,8 @@ public sealed partial class ApplicationBoundaryTests
             "AbMergeAFlashCodeExportService.cs")));
 
         string production = ReadProductionSources();
-        string compiler = ReadText(
-            "src/NvtFwCombiner.Profiles/V2/V2CompositionPlanCompiler.ContractLowering.cs");
+        string compiler = ReadText("src/NvtFwCombiner.Profiles/AbAdditionalDeliveryCompiler.cs");
+        string profileCompiler = ReadText("src/NvtFwCombiner.Profiles/V2/V2CompositionPlanCompiler.ContractLowering.cs");
         string runService = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionRunService.cs");
         string abAdapter = ReadText(
@@ -22,6 +22,7 @@ public sealed partial class ApplicationBoundaryTests
 
         Assert.DoesNotContain("AbMergeAFlashCodeExportService", production, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkbenchAbAFlashCodeDeliveryPlan", production, StringComparison.Ordinal);
+        Assert.Contains("AbAdditionalDeliveryCompiler.Create(", profileCompiler, StringComparison.Ordinal);
         Assert.Contains("new CompiledAdditionalDelivery(", compiler, StringComparison.Ordinal);
         Assert.Contains("dp-a-before-cmi", compiler, StringComparison.Ordinal);
         Assert.Contains("ICompositionDeliveryWriter", runService, StringComparison.Ordinal);

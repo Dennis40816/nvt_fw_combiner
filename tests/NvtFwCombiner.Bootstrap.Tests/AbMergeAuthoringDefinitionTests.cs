@@ -89,6 +89,7 @@ public sealed class AbMergeAuthoringDefinitionTests
         Assert.NotNull(definition.TpAInputBinding);
         Assert.NotNull(definition.TpBInputBinding);
         Assert.NotEmpty(definition.SelectionGroupMemberSlotIds);
+        Assert.Empty(definition.OptionalSelectionGroupMemberSlotIds);
         Assert.All(definition.InputBindings, binding => Assert.Null(binding.RequiredEndExclusive));
     }
 
