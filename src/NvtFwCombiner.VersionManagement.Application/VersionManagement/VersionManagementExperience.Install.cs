@@ -92,17 +92,16 @@ public sealed partial class VersionManagementExperience
                         existing.AdmissionIdentity,
                         existingAdmission.AdmissionIdentity,
                         StringComparison.Ordinal);
-                return existingAdmission == expectedAdmission && exactHealthyPayload
-                    ? new(
-                        new(existingAdmission, ManagedVersionInstallIssue.None, WasAlreadyInstalled: true),
-                        _current)
-                    : existingAdmission == expectedAdmission
-                        ? new(
-                            new(null, ManagedVersionInstallIssue.InvalidPayload, WasAlreadyInstalled: false),
-                            _current)
-                    : new(
-                        new(null, ManagedVersionInstallIssue.IdentityConflict, WasAlreadyInstalled: false),
-                        _current);
+                return new(
+                    existingAdmission != expectedAdmission
+                        ? new(null, ManagedVersionInstallIssue.IdentityConflict, WasAlreadyInstalled: false)
+                        {
+                            FailureDetail = "state-admission-comparison",
+                        }
+                        : exactHealthyPayload
+                            ? new(existingAdmission, ManagedVersionInstallIssue.None, WasAlreadyInstalled: true)
+                            : new(null, ManagedVersionInstallIssue.InvalidPayload, WasAlreadyInstalled: false),
+                    _current);
             }
             VersionManagerState prepared = state.WithPendingMutation(
                 new(ManagedVersionMutationKind.Install, expectedAdmission));
@@ -136,7 +135,7 @@ public sealed partial class VersionManagementExperience
                         ? ManagedVersionInstallIssue.InvalidPayload
                         : result.Issue;
                 return new(
-                    new(null, issue, WasAlreadyInstalled: false),
+                    new(null, issue, WasAlreadyInstalled: false) { FailureDetail = result.FailureDetail },
                     _current);
             }
 

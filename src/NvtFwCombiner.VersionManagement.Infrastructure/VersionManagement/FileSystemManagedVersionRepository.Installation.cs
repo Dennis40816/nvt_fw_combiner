@@ -61,6 +61,8 @@ internal sealed record ManagedVersionPayloadMaterializationResult(
     ManagedVersionInstallIssue Issue,
     bool WasAlreadyMaterialized)
 {
+    internal string? FailureDetail { get; init; }
+
     internal bool IsVerified => Admission is not null && Issue == ManagedVersionInstallIssue.None;
 }
 
@@ -106,7 +108,7 @@ public sealed partial class FileSystemManagedVersionRepository
                     payload.Admission,
                     ManagedVersionInstallIssue.None,
                     payload.WasAlreadyMaterialized)
-                : Failure(payload.Issue);
+                : Failure(payload.Issue, payload.FailureDetail);
         }
         finally
         {
@@ -226,7 +228,7 @@ public sealed partial class FileSystemManagedVersionRepository
                         heldCustody: null,
                         progress,
                         cancellationToken).ConfigureAwait(false)
-                    : PayloadFailure(ManagedVersionInstallIssue.IdentityConflict);
+                    : PayloadFailure(ManagedVersionInstallIssue.IdentityConflict, "require-new");
             }
 
             var reservation = new WindowsStableTreeReservation(
@@ -282,7 +284,8 @@ public sealed partial class FileSystemManagedVersionRepository
                         ownedTree,
                         promoted == WindowsStableCustodyIssue.Changed
                             ? ManagedVersionInstallIssue.IdentityConflict
-                            : ManagedVersionInstallIssue.PromotionFailed);
+                            : ManagedVersionInstallIssue.PromotionFailed,
+                        $"promotion-rename:{promoted}");
                 }
                 WindowsStableCustodyResult captured = ownedTree.CapturePromotedImmutableTree(
                     target,
@@ -291,7 +294,8 @@ public sealed partial class FileSystemManagedVersionRepository
                 {
                     return PayloadFailureAfterRollback(
                         ownedTree,
-                        ManagedVersionInstallIssue.IdentityConflict);
+                        ManagedVersionInstallIssue.IdentityConflict,
+                        $"promoted-capture:{captured.Issue}");
                 }
                 ManagedVersionPayloadMaterializationResult verified;
                 using (WindowsStablePathCustody custody = captured.Custody!)
@@ -306,7 +310,7 @@ public sealed partial class FileSystemManagedVersionRepository
                 }
                 if (!verified.IsVerified)
                 {
-                    return PayloadFailureAfterRollback(ownedTree, verified.Issue);
+                    return PayloadFailureAfterRollback(ownedTree, verified.Issue, verified.FailureDetail);
                 }
                 ownedTree.Dispose();
                 ownedTree = null;
@@ -357,26 +361,29 @@ public sealed partial class FileSystemManagedVersionRepository
 
     private static ManagedVersionPayloadMaterializationResult PayloadFailureAfterCleanup(
         WindowsStableRelativeWriteTree tree,
-        ManagedVersionInstallIssue issue)
+        ManagedVersionInstallIssue issue,
+        string? failureDetail = null)
     {
         return PayloadFailure(tree.Cleanup() == WindowsStableCustodyIssue.None
             ? issue
-            : ManagedVersionInstallIssue.CleanupIncomplete);
+            : ManagedVersionInstallIssue.CleanupIncomplete, failureDetail);
     }
 
     private static ManagedVersionPayloadMaterializationResult PayloadFailureAfterRollback(
         WindowsStableRelativeWriteTree tree,
-        ManagedVersionInstallIssue issue)
+        ManagedVersionInstallIssue issue,
+        string? failureDetail = null)
     {
         return PayloadFailure(tree.RollbackPromotionAndCleanup() == WindowsStableCustodyIssue.None
             ? issue
-            : ManagedVersionInstallIssue.CleanupIncomplete);
+            : ManagedVersionInstallIssue.CleanupIncomplete, failureDetail);
     }
 
     private static ManagedVersionPayloadMaterializationResult PayloadFailure(
-        ManagedVersionInstallIssue issue)
+        ManagedVersionInstallIssue issue,
+        string? failureDetail = null)
     {
-        return new(null, issue, WasAlreadyMaterialized: false);
+        return new(null, issue, WasAlreadyMaterialized: false) { FailureDetail = failureDetail };
     }
 
     private async ValueTask<ManagedVersionPayloadMaterializationResult> VerifyExistingPayloadAsync(
@@ -396,7 +403,9 @@ public sealed partial class FileSystemManagedVersionRepository
                 cancellationToken: cancellationToken);
             if (!acquired.IsAcquired)
             {
-                return PayloadFailure(ManagedVersionInstallIssue.IdentityConflict);
+                return PayloadFailure(
+                    ManagedVersionInstallIssue.IdentityConflict,
+                    $"existing-capture:{acquired.Issue}");
             }
             acquiredCustody = acquired.Custody!;
             heldCustody = acquiredCustody;
@@ -408,7 +417,7 @@ public sealed partial class FileSystemManagedVersionRepository
                 cancellationToken).ConfigureAwait(false);
             if (installedAdmission != admission)
             {
-                return PayloadFailure(ManagedVersionInstallIssue.IdentityConflict);
+                return PayloadFailure(ManagedVersionInstallIssue.IdentityConflict, "admission-comparison");
             }
             Action<long, long>? installationVerificationProgress = CreateMeasuredProgress(
                 progress,
@@ -421,7 +430,9 @@ public sealed partial class FileSystemManagedVersionRepository
                 installationVerificationProgress).ConfigureAwait(false);
             return damage is null && heldCustody.RevalidateClosedTree()
                 ? new(admission, ManagedVersionInstallIssue.None, wasAlreadyMaterialized)
-                : PayloadFailure(ManagedVersionInstallIssue.IdentityConflict);
+                : PayloadFailure(
+                    ManagedVersionInstallIssue.IdentityConflict,
+                    damage is null ? "topology-recheck" : $"installed-verification:{damage}");
         }
         finally
         {

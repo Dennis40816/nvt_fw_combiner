@@ -31,7 +31,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             sourceRoot,
             package,
             TestContext.Current.CancellationToken);
-        Assert.True(installed.IsSuccess, installed.Issue.ToString());
+        Assert.True(installed.IsSuccess, $"{installed.Issue}: {installed.FailureDetail}");
         ManagedVersionAdmission admission = Assert.IsType<ManagedVersionAdmission>(installed.Admission);
         ManagedVersionInventory healthy = RequireInventory(await repository.InventoryAsync(
             managedRoot,

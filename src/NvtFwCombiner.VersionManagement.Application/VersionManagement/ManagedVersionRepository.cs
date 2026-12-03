@@ -35,6 +35,9 @@ public sealed record ManagedVersionInstallResult(
     ManagedVersionInstallIssue Issue,
     bool WasAlreadyInstalled)
 {
+    /// <summary>Gets the optional stable failure step and reason, without paths or localized text.</summary>
+    public string? FailureDetail { get; init; }
+
     /// <summary>Gets whether a complete admitted version is present.</summary>
     public bool IsSuccess => Admission is not null && Issue == ManagedVersionInstallIssue.None;
 }

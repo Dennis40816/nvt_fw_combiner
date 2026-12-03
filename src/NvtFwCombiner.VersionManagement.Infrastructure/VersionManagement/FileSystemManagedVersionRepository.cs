@@ -457,9 +457,11 @@ public sealed partial class FileSystemManagedVersionRepository :
         return Convert.ToHexStringLower(hash.GetHashAndReset());
     }
 
-    private static ManagedVersionInstallResult Failure(ManagedVersionInstallIssue issue)
+    private static ManagedVersionInstallResult Failure(
+        ManagedVersionInstallIssue issue,
+        string? failureDetail = null)
     {
-        return new(null, issue, WasAlreadyInstalled: false);
+        return new(null, issue, WasAlreadyInstalled: false) { FailureDetail = failureDetail };
     }
 
     private static bool IsLowerSha256(string? value)
