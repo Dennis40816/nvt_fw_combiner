@@ -13,7 +13,9 @@ public sealed partial class CompiledComposition
         V2CompiledCompositionDetails details = composition.V2Details;
         return details.Provenance.Context switch
         {
-            IcPhysicalMapCompilationContext ic => CalculateIcPhysicalCompilationFingerprint(composition, ic),
+            IcPhysicalMapCompilationContext ic => CalculateIcPhysicalCompilationFingerprint(composition, ic, ic.Banks, ic.CapturedArtifacts),
+            RuntimeReferenceReplaceV2CompilationContext { IcIdentity: not null } ic =>
+                CalculateIcPhysicalCompilationFingerprint(composition, ic, [], ic.ResolvedMap.ArtifactIdentities),
             RuntimeReferenceReplaceV2CompilationContext runtimeReference => CalculateMapBoundV2CompilationFingerprint(composition, runtimeReference),
             RuntimeReferenceBankReplaceV2CompilationContext bankReference => CalculateMapBoundV2CompilationFingerprint(composition, bankReference),
             ResolvedMapV2CompilationContext resolvedMap => CalculateMapBoundV2CompilationFingerprint(composition, resolvedMap),
@@ -72,7 +74,8 @@ public sealed partial class CompiledComposition
     }
 
     private static string CalculateIcPhysicalCompilationFingerprint(CompiledComposition composition,
-        IcPhysicalMapCompilationContext context)
+        IPhysicalCompilationContext context, IReadOnlyList<IcPhysicalBankContext> banks,
+        IReadOnlyList<FirmwareArtifactIdentity> capturedArtifacts)
     {
         StringBuilder builder = new();
         AppendField(builder, "format", "nfc.compiled-composition.ic-physical.v2");
@@ -84,7 +87,7 @@ public sealed partial class CompiledComposition
         AppendField(builder, "map.space", context.Geometry.AddressSpaceId);
         AppendInteger(builder, "map.capacity", context.Geometry.CapacityBytes);
         AppendList(builder, "map.region", context.Geometry.Regions, AppendIcPhysicalRegion);
-        AppendList(builder, "map.bank", context.Banks, AppendIcBank);
+        AppendList(builder, "map.bank", banks, AppendIcBank);
         AppendInteger(builder, "topology.count", context.TopologySelection?.ChipCount ?? 0);
         AppendField(builder, "topology.label", context.TopologySelection?.Label ?? string.Empty);
         AppendField(builder, "topology.source-id", context.TopologySelection?.SourceId ?? string.Empty);
@@ -119,7 +122,7 @@ public sealed partial class CompiledComposition
         }
         AppendInteger(builder, "runtime-reference.allows-conditional-processor", context.AllowsConditionalProcessor ? 1 : 0);
         AppendStringList(builder, "runtime-reference.processor-write-view", context.ProcessorWriteViewIds);
-        AppendList(builder, "runtime-reference.artifact", context.CapturedArtifacts, static (writer, prefix, artifact) =>
+        AppendList(builder, "runtime-reference.artifact", capturedArtifacts, static (writer, prefix, artifact) =>
         {
             AppendField(writer, prefix + ".id", artifact.ArtifactId);
             AppendField(writer, prefix + ".sha256", artifact.Sha256);
@@ -138,6 +141,14 @@ public sealed partial class CompiledComposition
         CompiledComposition layout, CompiledComposition local, ByteRange localRange,
         BankReferenceFinalizationKind finalizationKind)
     {
+        return CalculateIcBankDefinitionFingerprint(identity, IcBankDefinitionSource.FromComposition(layout),
+            IcBankDefinitionSource.FromComposition(local), localRange, finalizationKind);
+    }
+
+    internal static string CalculateIcBankDefinitionFingerprint(IcCompilationIdentity identity,
+        IcBankDefinitionSource layout, IcBankDefinitionSource local, ByteRange localRange,
+        BankReferenceFinalizationKind finalizationKind)
+    {
         StringBuilder builder = new();
         AppendField(builder, "format", "nfc.ic-bank-definition.v1");
         AppendIcCompilationIdentity(builder, identity);
@@ -147,13 +158,13 @@ public sealed partial class CompiledComposition
         AppendEnum(builder, "finalization", finalizationKind);
         return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
 
-        void AppendDefinition(string prefix, CompiledComposition composition)
+        void AppendDefinition(string prefix, IcBankDefinitionSource source)
         {
+            IPhysicalCompilationContext physical = (IPhysicalCompilationContext)source.Context;
             AppendField(builder, "parent", prefix);
-            AppendIcCompilationIdentity(builder, composition.V2Details.Provenance.IcIdentity);
-            AppendField(builder, prefix + ".profile", composition.V2Details.ProfileId);
-            AppendField(builder, prefix + ".version", composition.V2Details.ProfileVersion);
-            IPhysicalCompilationContext physical = composition.V2Details.Provenance.PhysicalContext;
+            AppendIcCompilationIdentity(builder, source.Context.IcIdentity);
+            AppendField(builder, prefix + ".profile", source.ProfileId);
+            AppendField(builder, prefix + ".version", source.ProfileVersion);
             AppendField(builder, prefix + ".map", physical.MapId);
             AppendField(builder, prefix + ".space", physical.Geometry.AddressSpaceId);
             AppendInteger(builder, prefix + ".capacity", physical.CapacityBytes);

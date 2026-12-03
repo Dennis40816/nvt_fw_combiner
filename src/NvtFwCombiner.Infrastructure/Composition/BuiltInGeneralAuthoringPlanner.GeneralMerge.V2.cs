@@ -78,16 +78,16 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
 
         if (retainedCapability is not null)
         {
-            bool retainedRouteMatches = StringComparer.Ordinal.Equals(
-                retainedCapability.Identity.RouteId,
-                resolution.Route!.Identity.RouteId);
-            return !retainedRouteMatches ||
+            bool retainedPublicationMatches = catalog.ResolveCurrentCompilation(
+                retainedCapability.CompiledComposition, retainedCapability) is not null &&
+                retainedCapability.Identity == resolution.Route!.Identity;
+            return !retainedPublicationMatches ||
                 retainedCapability.GeneralExecutionPlan is null
                 ? new(null, admission, mappings, [new CompositionIssue(
                     GeneralMergeV2CandidateCompilationUnexpected,
-                    retainedRouteMatches
+                    retainedPublicationMatches
                         ? "The retained General Merge compilation has no accepted execution plan."
-                        : "The retained General Merge compilation belongs to another route.")])
+                        : "The retained General Merge compilation belongs to another publication.")])
                 : new(
                     new GeneralMergeCompiledPlan(
                         mappingDraft,
@@ -122,24 +122,31 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
                     mapping.Reason,
                     targetRegionId: null,
                     provenance: mapping.Provenance))));
-        return !compile.IsCompiled || compile.CompiledComposition is not { } composition
-            ? new(null, admission, mappings, NormalizeGeneralMergeV2Issues(compile.Issues))
-            : !IsExpectedGeneralMergeV2Candidate(composition, registration)
-            ? new(null, admission, mappings, [new CompositionIssue(
-                GeneralMergeV2CandidateCompilationUnexpected,
-                "The selected General Merge V2 artifact does not match the candidate admission contract.",
-                registration.ProfileId)])
-            : new(
-                new GeneralMergeCompiledPlan(
-                    mappingDraft,
-                    resolution.Route!.BindCompilation(composition)
-                        .BindGeneralExecutionPlan(
-                            new AcceptedGeneralExecutionPlan(admission, bindings)),
-                    bindings,
-                    admission.InputResources),
-                admission,
-                mappings,
-                []);
+        try
+        {
+            return !compile.IsCompiled || compile.CompiledComposition is not { } composition
+                ? new(null, admission, mappings, NormalizeGeneralMergeV2Issues(compile.Issues))
+                : !IsExpectedGeneralMergeV2Candidate(composition, registration)
+                ? new(null, admission, mappings, [new CompositionIssue(
+                    GeneralMergeV2CandidateCompilationUnexpected,
+                    "The selected General Merge V2 artifact does not match the candidate admission contract.",
+                    registration.ProfileId)])
+                : new(
+                    new GeneralMergeCompiledPlan(
+                        mappingDraft,
+                        resolution.Route!.BindCompilation(composition)
+                            .BindGeneralExecutionPlan(
+                                new AcceptedGeneralExecutionPlan(admission, bindings)),
+                        bindings,
+                        admission.InputResources),
+                    admission,
+                    mappings,
+                    []);
+        }
+        catch (CompilationContextRefusalException exception)
+        {
+            return new(null, admission, mappings, [new CompositionIssue(exception.Code, exception.Message, identity.RouteId)]);
+        }
     }
 
     internal sealed record GeneralMergePlanningResult(
