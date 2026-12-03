@@ -29,7 +29,7 @@ public sealed class Nt51925MapClassificationTests
         Assert.Equal(CompiledFirmwareArtifactKind.TpFirmware, classification?.Kind);
         Assert.Null(exactCapability);
         Assert.Equal(2, Assert.IsType<IReadOnlyList<ResolvedCapability>>(consensusCapabilities, exactMatch: false).Count);
-        var adapter = new BuiltInCtrlRamAuthoringAdapter(canonical.Catalog, canonical.Projection);
+        var adapter = new BuiltInCtrlRamAuthoringAdapter(CompositionHostServices.CreateBuiltInFirmwareSource(), canonical.Catalog, canonical.Projection);
         CtrlRamBaseInspection inspection = resolver.ResolveCtrlRamBase("NT51925", null, tp, null, adapter);
         Assert.Equal(CtrlRamBaseKind.StandardTp, inspection.Kind);
         Assert.Empty(inspection.Issues);
