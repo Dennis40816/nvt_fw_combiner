@@ -67,7 +67,7 @@ public sealed partial class IcRuleRouteComparisonTests
         rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(catalog, ic,
             rule.Binding.Id, rule.Facts.SetItem("setting.banks", IcFactValue.String(banks)))).Value;
 
-        IcRuleRouteComparisonResult result = CompareBankReplace(catalog, RouteIdentity(route.RouteId), rule, extraLength);
+        IcRuleRouteComparisonResult result = CompareBankReplace(catalog, RouteIdentity(route.RouteId), rule, extraLength, compareComposition: true);
 
         Assert.True(result.Status == "PASS", result.Detail);
         Assert.True(result.Compared, result.Detail);
@@ -75,7 +75,11 @@ public sealed partial class IcRuleRouteComparisonTests
 
     private static IcRuleCompileRequest AbEnvelopeRequest(IcRuleCatalog catalog, IcRuleSelection rule, int length)
     {
-        ImmutableArray<IcResolvedInput> inputs = [.. rule.Plan.UsesInputs.Select(slot =>
+        // A selection without a view contract has no input groups, so every input of the plan is active.
+        IEnumerable<string> slots = rule.Contract is { } contract
+            ? rule.Plan.UsesInputs.Where(IcContractProjector.ProjectActiveInputSlotIds(rule, contract).Contains)
+            : rule.Plan.UsesInputs;
+        ImmutableArray<IcResolvedInput> inputs = [.. slots.Select(slot =>
         {
             IcInput input = rule.Layout.Inputs[slot];
             return new IcResolvedInput(slot, slot, slot == "dp-ab-input" ? length : input.MinimumLength ?? input.Sizes.Min());
