@@ -5,6 +5,8 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="CanonicalCapabilityPolicy.v2-baseline.json"
+                      LogicalName="CanonicalCapabilityPolicy.v2-baseline.json" />
     <ProjectReference Include="..\NvtFwCombiner.CatalogProbe\NvtFwCombiner.CatalogProbe.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\src\NvtFwCombiner.Bootstrap\NvtFwCombiner.Bootstrap.csproj" />
     <ProjectReference Include="..\..\src\NvtFwCombiner.Cli\NvtFwCombiner.Cli.csproj" />
@@ -16,6 +18,12 @@
   <ItemGroup>
     <Compile Include="..\NvtFwCombiner.ProfileContract.Tests\IcFiles\IcMetadataStructuralComparer.cs"
              Link="IcFiles\IcMetadataStructuralComparer.cs" />
+    <Compile Include="..\NvtFwCombiner.TestSupport\BuiltInFirmwareComparisonTestSupport.cs"
+             Link="BuiltInFirmwareComparisonTestSupport.cs" />
+    <Compile Include="..\NvtFwCombiner.TestSupport\BuiltInFirmwareComparisonTestSupport.Rebinding.cs"
+             Link="BuiltInFirmwareComparisonTestSupport.Rebinding.cs" />
+    <Compile Include="..\NvtFwCombiner.TestSupport\DeliveredReportComparison.cs"
+             Link="DeliveredReportComparison.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeVendorFooterSession.cs"
              Link="UiPorts\FakeVendorFooterSession.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\LegacyCombinerPostbuildCatalogAlias.cs"
