@@ -9,7 +9,6 @@ using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Application.VersionManagement;
-using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Infrastructure.Configuration;
 using NvtFwCombiner.Domain.Firmware;
@@ -40,6 +39,7 @@ public sealed partial class CompositionHostServices
     private const string EventBufferFormatFileName = "event-buffer-format.v1.json";
     private readonly Lock _configurationGate = new();
     private readonly Func<FirmwareFamilyResolutionDefinition> _loadConfigurationFamily;
+    private readonly IBuiltInFirmwareSource _builtInFirmwareSource;
     private readonly string? _configurationPath;
     private Task<IEventBufferFormatConfigurationSession>? _configuration;
     private readonly IToolchainRuntimeConfigurationSession? _toolchainConfiguration;
@@ -54,19 +54,20 @@ public sealed partial class CompositionHostServices
         string localStateDirectory,
         Func<FirmwareFamilyResolutionDefinition>? loadConfigurationFamily,
         string? configurationPath,
+        IBuiltInFirmwareSource builtInFirmwareSource,
         ILocalFileStore? localFiles = null,
         IToolchainRuntimeConfigurationSession? toolchainConfiguration = null)
     {
+        _builtInFirmwareSource = builtInFirmwareSource;
         _loadConfigurationFamily = loadConfigurationFamily ??
-            (() => (BuiltInV2RegistrationRegistry.FindAbMergeRegistration("NT51950", "nt51950-ab-merge-maps") ??
-                throw new InvalidDataException("The declared Event Buffer configuration family is unavailable.")).GetFirmwareFamily());
+            (() => _builtInFirmwareSource.LoadConfigurationFamily().Require());
         LocalStateDirectory = localStateDirectory;
         _configurationPath = configurationPath;
         _toolchainConfiguration = toolchainConfiguration;
         Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         Compiler = compiler;
         CompositionCapabilityExperience = projection;
-        SavedRuleAuthoring = new BuiltInSavedRuleAuthoring();
+        SavedRuleAuthoring = new BuiltInSavedRuleAuthoring(builtInFirmwareSource);
         var standardMergeAuthoring = new StandardMergeAuthoringExperience(
             compiler,
             catalog,
@@ -80,20 +81,21 @@ public sealed partial class CompositionHostServices
         AbMergeAuthoring = abMergeAuthoring;
         ExternalEnvironment = externalEnvironment ??
             throw new ArgumentNullException(nameof(externalEnvironment));
-        IntegrityRecomputeFactsQuery = new BuiltInIntegrityRecomputeFactsQuery(projection);
+        IntegrityRecomputeFactsQuery = new BuiltInIntegrityRecomputeFactsQuery(builtInFirmwareSource, projection);
         FileContentSnapshotInspector contentInspector = new();
         GeneralAuthoring = new GeneralAuthoringExperience(
-            new BuiltInGeneralAuthoringPlanner(catalog, compiler, projection),
+            new BuiltInGeneralAuthoringPlanner(builtInFirmwareSource, catalog, compiler, projection),
             contentInspector,
             externalEnvironment,
             new SystemClock());
         var artifactClassification = new FirmwareArtifactClassificationResolver(catalog, compiler);
         var ctrlRamAuthoring = new CtrlRamAuthoringExperience(
-            new BuiltInCtrlRamAuthoringAdapter(catalog, projection),
+            new BuiltInCtrlRamAuthoringAdapter(builtInFirmwareSource, catalog, projection),
             externalEnvironment,
             artifactClassification);
         CtrlRamAuthoring = ctrlRamAuthoring;
         FirmwareInspectionExperience = new BuiltInFirmwareInspection(
+            builtInFirmwareSource,
             new FirmwareMetadataPlanAuthorityResolver(catalog, compiler),
             projection,
             standardMergeAuthoring,
@@ -159,14 +161,7 @@ public sealed partial class CompositionHostServices
         CreateCanonicalCapabilityCatalogSource(
             Func<CanonicalCapabilityPolicySnapshot>? loadPolicy = null)
     {
-        return new CanonicalCapabilityCatalogSource(
-            loadPolicy ?? BuiltInCanonicalCapabilityPolicy.Load,
-            CanonicalDynamicRouteInventory.IsDynamic,
-            CanonicalCompiledRouteInventory.Resolve,
-            CanonicalDynamicRouteInventory.CreateResolver,
-            CanonicalCapabilityDisclosureInventory.Create,
-            CanonicalFullImageMetadataInventory.Create,
-            BuiltInV2BundlePreload.Run);
+        return CreateCanonicalCapabilityCatalogSource(CreateBuiltInFirmwareSource(), loadPolicy);
     }
 
     /// <summary>Creates one isolated host graph over the current user's local-state folder.</summary>
@@ -179,7 +174,7 @@ public sealed partial class CompositionHostServices
     /// <param name="localStateDirectory">Fully qualified directory for this host's per-user local-state files.</param>
     public static CompositionHostServices Create(string localStateDirectory)
     {
-        return Create(BuiltInCanonicalCapabilityPolicy.Load, localStateDirectory);
+        return CreateWithPolicy(loadPolicy: null, localStateDirectory);
     }
 
     internal static CompositionHostServices Create(
@@ -194,13 +189,7 @@ public sealed partial class CompositionHostServices
         string localStateDirectory)
     {
         ArgumentNullException.ThrowIfNull(loadPolicy);
-        ArgumentException.ThrowIfNullOrWhiteSpace(localStateDirectory);
-        var files = new LocalFileStore();
-        var session = new ToolchainRuntimeConfigurationSession(
-            new ToolchainRuntimeConfigurationStorage(files, Path.Combine(localStateDirectory, ToolchainRuntimeFileName)),
-            new ToolchainRuntimeCandidateInspector(files, RuntimeTrustProbeProcess.CreateDefault()));
-        return Create(new ExternalProcessorEnvironmentLoader(session), loadPolicy, localStateDirectory,
-            localFiles: files, toolchainConfiguration: session);
+        return CreateWithPolicy(loadPolicy, localStateDirectory);
     }
 
     internal static CompositionHostServices Create(
@@ -210,14 +199,16 @@ public sealed partial class CompositionHostServices
         Func<FirmwareFamilyResolutionDefinition>? loadConfigurationFamily = null,
         string? configurationPath = null,
         ILocalFileStore? localFiles = null,
-        IToolchainRuntimeConfigurationSession? toolchainConfiguration = null)
+        IToolchainRuntimeConfigurationSession? toolchainConfiguration = null,
+        IBuiltInFirmwareSource? builtInFirmwareSource = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(localStateDirectory);
-        var catalog = new CanonicalCapabilityCatalog(
-            CreateCanonicalCapabilityCatalogSource(loadPolicy));
-        var compiler = new CanonicalCapabilityCompilerAdapter(
+        builtInFirmwareSource ??= CreateBuiltInFirmwareSource();
+        CanonicalCapabilityCatalog catalog = new(
+            CreateCanonicalCapabilityCatalogSource(builtInFirmwareSource, loadPolicy));
+        CanonicalCapabilityCompilerAdapter compiler = new(
             catalog,
-            new BuiltInV2DynamicCompilationAdapter());
+            builtInFirmwareSource.CreateDynamicCompiler().Require());
         return new CompositionHostServices(
             catalog,
             compiler,
@@ -226,6 +217,7 @@ public sealed partial class CompositionHostServices
             localStateDirectory,
             loadConfigurationFamily,
             configurationPath,
+            builtInFirmwareSource,
             localFiles,
             toolchainConfiguration);
     }
@@ -468,7 +460,7 @@ public sealed partial class CompositionHostServices
             ExternalEnvironment,
             new SystemRuntimeProbe(),
             new SystemClock(),
-            admissionStatus: BuiltInProfileAdmissionStatus.Instance);
+            admissionStatus: FirmwareAdmissionStatus);
     }
 
     /// <summary>Creates the privacy-filtered local diagnostic JSON exporter.</summary>
