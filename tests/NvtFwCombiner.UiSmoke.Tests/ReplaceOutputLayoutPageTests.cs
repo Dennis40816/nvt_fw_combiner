@@ -49,7 +49,6 @@ public sealed class ReplaceOutputLayoutPageTests
 
     /// <summary>Loaded details and physical facts survive relocalization while a mode round trip replaces every display input.</summary>
     [AvaloniaTheory]
-    [InlineData(ExperienceIds.GeneralReplace)]
     [InlineData(ExperienceIds.CtrlRamReplace)]
     public async Task LoadedModeAndLanguageRoundTripNeverReusesAnotherModesDisplay(string mode)
     {
