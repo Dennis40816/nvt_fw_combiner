@@ -31,6 +31,7 @@ public sealed class Nt51925VersionSelectionTests
         Assert.True(CommonFirmwareVersionMetadata.TryRead(read.Resolved!.DecodedStructure, out CommonFirmwareVersion version));
         CanonicalCapabilityCatalog catalog = ProductionCatalog(authorable: true);
         Assert.True(BuiltInFirmwareInspection.TryReadFirmwareConfigBackupMetadata(
+            CompositionHostServices.CreateBuiltInFirmwareSource(),
             new CanonicalCapabilityExperience(catalog, catalog), "NT51925", tp, out FirmwareConfigMetadata backup));
         Assert.Equal(backup.CommonFwVersion, version.ToString());
         Assert.Equal(expectedMap, CompileStandard(tp).V2Details.Provenance.ResolvedMap.ImageMap.MapId);
@@ -88,6 +89,7 @@ public sealed class Nt51925VersionSelectionTests
         Assert.True(compiler.TryCompileStandardMerge("NT51925", CreateTp(1, 4, 1), ["tp-input", "dp-input"],
             out _, out ResolvedCapability? retained, out IReadOnlyList<CompositionIssue> issues));
         Assert.Empty(issues);
+        Assert.NotNull(Assert.IsType<ResolvedCapability>(retained).CompiledComposition.V2Details.Provenance.IcIdentity);
         FirmwareInspectionSnapshotInput[] inputs = [
             new("tp", "synthetic-tp.bin", StandardMergeAddressSpaceId: "tp-input", AuthoringRevision: 1, ExactCapability: retained),
             new("dp", "synthetic-dp.bin", StandardMergeAddressSpaceId: "dp-input", AuthoringRevision: 1, ExactCapability: retained)];
@@ -96,6 +98,7 @@ public sealed class Nt51925VersionSelectionTests
 
         Assert.Empty(result.Issues);
         ResolvedCapability exact = Assert.Single(result.Catalog!.Routes).ExactCapability!;
+        Assert.NotNull(exact.CompiledComposition.V2Details.Provenance.IcIdentity);
         Assert.Equal("nt51925-standard-merge-fw2-256k", exact.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
         Assert.NotSame(retained, exact);
     }
@@ -107,6 +110,7 @@ public sealed class Nt51925VersionSelectionTests
         (StandardMergeAuthoringExperience authoring, CanonicalCapabilityCompilerAdapter compiler) = AuthorableTestRoute();
         Assert.True(compiler.TryCompileStandardMerge("NT51925", CreateTp(1, 4, 1), ["tp-input", "dp-input"],
             out _, out ResolvedCapability? retained, out _));
+        Assert.NotNull(Assert.IsType<ResolvedCapability>(retained).CompiledComposition.V2Details.Provenance.IcIdentity);
         FirmwareInspectionStatusBatch result = authoring.InspectInputSlots("NT51925",
             [new("tp", "synthetic-tp.bin", StandardMergeAddressSpaceId: "tp-input", AuthoringRevision: 1, ExactCapability: retained),
              new("dp", "synthetic-dp.bin", StandardMergeAddressSpaceId: "dp-input", AuthoringRevision: 1, ExactCapability: retained)],
@@ -193,7 +197,8 @@ public sealed class Nt51925VersionSelectionTests
     private static (StandardMergeAuthoringExperience Authoring, CanonicalCapabilityCompilerAdapter Compiler) AuthorableTestRoute()
     {
         CanonicalCapabilityCatalog catalog = ProductionCatalog(authorable: true);
-        var compiler = new CanonicalCapabilityCompilerAdapter(catalog, new BuiltInV2DynamicCompilationAdapter());
+        CanonicalCapabilityCompilerAdapter compiler = new(catalog,
+            CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require());
         return (new StandardMergeAuthoringExperience(compiler, catalog, new CanonicalCapabilityExperience(catalog, catalog)), compiler);
     }
 }
