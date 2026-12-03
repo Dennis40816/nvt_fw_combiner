@@ -1,0 +1,137 @@
+// Copyright (c) 2026. All rights reserved.
+
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.ProfileContract.Tests.IcFiles;
+using NvtFwCombiner.TestSupport;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>Compares inspection values while checking each publication against its own source.</summary>
+public sealed partial class IcRuleRouteComparisonTests
+{
+    private void AssertDeliveredInspectionEqual(FirmwareInspectionSnapshot expected, FirmwareInspectionSnapshot actual,
+        CompositionHostServices v2, CompositionHostServices current)
+    {
+        // Catalogs carry compiler authority, not just display values. Compare their products through
+        // the existing source-aware owner, and keep every other snapshot property in the comparison.
+        Assert.Empty(IcContractStructuralComparer.AllDifferences(
+            expected with { InputSlotCatalog = null, InputSlotStatus = null },
+            actual with { InputSlotCatalog = null, InputSlotStatus = null }, "Inspection"));
+        if (expected.InputSlotCatalog is null)
+        {
+            Assert.Null(actual.InputSlotCatalog);
+            Assert.Empty(IcContractStructuralComparer.AllDifferences(expected.InputSlotStatus, actual.InputSlotStatus,
+                "Inspection.InputSlotStatus"));
+            return;
+        }
+
+        AuthoringCapabilityCatalogSnapshot leftCatalog = expected.InputSlotCatalog;
+        AuthoringCapabilityCatalogSnapshot rightCatalog = Assert.IsType<AuthoringCapabilityCatalogSnapshot>(actual.InputSlotCatalog);
+        Assert.Equal(v2.Catalog.GetCurrentSnapshot().ResolutionToken, leftCatalog.ResolutionToken);
+        Assert.Equal(current.Catalog.GetCurrentSnapshot().ResolutionToken, rightCatalog.ResolutionToken);
+        Assert.Equal(leftCatalog.WorkflowId, rightCatalog.WorkflowId);
+        Assert.Equal(leftCatalog.IcChoices, rightCatalog.IcChoices);
+        AuthoringCapabilityRoute leftRoute = Assert.Single(leftCatalog.Routes);
+        AuthoringCapabilityRoute rightRoute = Assert.Single(rightCatalog.Routes);
+        ResolvedCapability left = AssertInspectionCapabilitySource(leftCatalog, leftRoute, v2);
+        ResolvedCapability right = AssertInspectionCapabilitySource(rightCatalog, rightRoute, current);
+        Assert.Null(left.CompiledComposition.V2Details.Provenance.IcIdentity);
+        Assert.NotNull(right.CompiledComposition.V2Details.Provenance.IcIdentity);
+        Assert.Empty(IcContractStructuralComparer.AllDifferences(leftRoute.SlotDefinitions, rightRoute.SlotDefinitions,
+            "Inspection.Catalog.SlotDefinitions"));
+        Assert.Empty(IcContractStructuralComparer.AllDifferences(leftRoute.DiscoveryTransition, rightRoute.DiscoveryTransition,
+            "Inspection.Catalog.DiscoveryTransition"));
+        Assert.Empty(CompositionDifferences(left.CompiledComposition.BindCapabilityFingerprint(right.CapabilityFingerprint),
+            right.CompiledComposition));
+        AssertMapBoundMetadataEqual(left.Identity, left.MetadataPlan.Definition, right.MetadataPlan.Definition);
+        AssertInspectionCapabilityValues(left, right);
+
+        AuthoringInputSlotStatus leftStatus = Assert.IsType<AuthoringInputSlotStatus>(expected.InputSlotStatus);
+        AuthoringInputSlotStatus rightStatus = Assert.IsType<AuthoringInputSlotStatus>(actual.InputSlotStatus);
+        AssertInspectionStatusSource(leftStatus, left);
+        AssertInspectionStatusSource(rightStatus, right);
+        Assert.Empty(IcContractStructuralComparer.AllDifferences(
+            new { leftStatus.CapturedSource, leftStatus.ConfigurationBlocker },
+            new { rightStatus.CapturedSource, rightStatus.ConfigurationBlocker }, "Inspection.InputSlotStatus"));
+        Assert.Empty(IcContractStructuralComparer.AllDifferences(
+            leftStatus.RebindEquivalentCapability(right, leftStatus.AuthoringRevision), rightStatus,
+            "Inspection.InputSlotStatus"));
+    }
+
+    private static ResolvedCapability AssertInspectionCapabilitySource(AuthoringCapabilityCatalogSnapshot catalog,
+        AuthoringCapabilityRoute route, CompositionHostServices host)
+    {
+        ResolvedCapability capability = Assert.IsType<ResolvedCapability>(route.ExactCapability);
+        Assert.Same(capability, host.Catalog.ResolveCurrentCompilation(capability.CompiledComposition, capability));
+        Assert.Equal(catalog.ResolutionToken, capability.ResolutionToken);
+        Assert.Equal(capability.ResolutionToken, capability.MetadataPlan.ResolutionToken);
+        Assert.Equal(capability.Identity, route.Identity);
+        Assert.Equal(capability.CapabilityFingerprint, route.CapabilityFingerprint);
+        Assert.Equal(capability.CompiledComposition.CompilationFingerprint, route.CompilationFingerprint);
+        Assert.Equal(capability.ExecutionAdmitted, route.ExecutionAdmitted);
+        CanonicalCapabilityCompilationContract contract = capability.CompilationContract;
+        Assert.Equal(CapabilityDefinitionFingerprint.Compute(capability.Identity, contract.ProfileId, contract.ProfileVersion,
+            contract.TrustedDefinitionSha256, contract.AllowedMapVariantIds, contract.CompilerSemanticId, contract.SemanticBindingIds),
+            capability.CapabilityFingerprint);
+        MetadataPlanSourceIdentity source = Assert.IsType<MetadataPlanSourceIdentity>(capability.MetadataPlan.Definition.SourceIdentity);
+        Assert.Equal(capability.CompiledComposition.V2Details.Provenance.IcIdentity, source.IcIdentity);
+        Assert.Equal(capability.CompilationContract.TrustedDefinitionSha256, source.TrustedDefinitionSha256);
+        Assert.Equal(source.IcIdentity?.Tree, capability.CompilationContract.IcSourceTree);
+        Assert.All(capability.MetadataPlan.Definition.Entries, entry =>
+            Assert.Equal(source.IcIdentity, entry.IcContext?.IcIdentity));
+        return capability;
+    }
+
+    private static void AssertInspectionStatusSource(AuthoringInputSlotStatus status, ResolvedCapability capability)
+    {
+        Assert.Equal(capability.Identity.RouteId, status.RouteId);
+        Assert.Equal(capability.Identity.WorkflowId, status.WorkflowId);
+        Assert.Equal(capability.ResolutionToken, status.ResolutionToken);
+        Assert.Equal(capability.CapabilityFingerprint, status.CapabilityFingerprint);
+        Assert.Equal(capability.CompiledComposition.CompilationFingerprint, status.CompilationFingerprint);
+    }
+
+    private static void AssertInspectionCapabilityValues(ResolvedCapability expected, ResolvedCapability actual)
+    {
+        Assert.Equal(expected.Identity, actual.Identity);
+        Assert.Equal(expected.ExecutionAdmitted, actual.ExecutionAdmitted);
+        Assert.Equal(BuiltInFirmwareComparisonTestSupport.Rebind(expected.Authoring, actual.CapabilityFingerprint), actual.Authoring);
+        Assert.Equal(BuiltInFirmwareComparisonTestSupport.Rebind(expected.Publication, actual.CapabilityFingerprint), actual.Publication);
+        Assert.Equal(BuiltInFirmwareComparisonTestSupport.Rebind(expected.Evidence, actual.CapabilityFingerprint), actual.Evidence);
+        Assert.Empty(IcContractStructuralComparer.AllDifferences(
+            new { expected.RuntimeReferenceProof, expected.GeneralExecutionPlan, expected.CtrlRamExecutionPlan },
+            new { actual.RuntimeReferenceProof, actual.GeneralExecutionPlan, actual.CtrlRamExecutionPlan }, "Inspection.Capability"));
+        List<PlanDifference> differences = [];
+        ComparePublicationMemory(expected.MemoryLayoutContext, actual.MemoryLayoutContext, differences);
+        Assert.Empty(differences);
+        CanonicalCapabilityCompilationContract baseline = expected.CompilationContract;
+        CanonicalCapabilityCompilationContract normalized = new(baseline.ProfileId, baseline.ProfileVersion,
+            actual.CompilationContract.TrustedDefinitionSha256, baseline.AllowedMapVariantIds, baseline.CompilerSemanticId,
+            baseline.SemanticBindingIds, baseline.AllowsLogicalOutput, baseline.DeclaredLogicalFamilyId,
+            baseline.SemanticBindingIds.Except(baseline.OfferedSelectionGroupMemberSlotIds, StringComparer.Ordinal))
+        {
+            IcSourceTree = actual.CompilationContract.IcSourceTree,
+        };
+        Assert.Empty(IcContractStructuralComparer.AllDifferences(normalized, actual.CompilationContract, "Inspection.CompilationContract"));
+        Assert.Equal(expected.MetadataPlan.Entries.Select(static entry => entry.State), actual.MetadataPlan.Entries.Select(static entry => entry.State));
+        Assert.Empty(IcContractStructuralComparer.AllDifferences(expected.MetadataPlan.Definition.FullImageContext,
+            actual.MetadataPlan.Definition.FullImageContext, "Inspection.Metadata.FullImageContext"));
+    }
+
+    private void AssertMapBoundMetadataEqual(CapabilityRouteIdentity identity,
+        MetadataPlanDefinition expectedMetadata, MetadataPlanDefinition actualMetadata)
+    {
+        Assert.Empty(IcContractStructuralComparer.AllDifferences(IcStaticRoutePublicationTests.MetadataValues(expectedMetadata),
+            IcStaticRoutePublicationTests.MetadataValues(actualMetadata), "Metadata.Entries"));
+        Assert.Empty(IcContractStructuralComparer.AllDifferences(expectedMetadata.ReportProjections, actualMetadata.ReportProjections, "Metadata.ReportProjections"));
+        Assert.Equal(expectedMetadata.SourceIdentity?.ProfileId, actualMetadata.SourceIdentity?.ProfileId);
+        Assert.Equal(expectedMetadata.SourceIdentity?.ProfileVersion, actualMetadata.SourceIdentity?.ProfileVersion);
+        Assert.Equal(products.LoadIcUnitHash(identity.IcId), actualMetadata.SourceIdentity?.TrustedDefinitionSha256);
+        Assert.NotNull(actualMetadata.SourceIdentity?.IcIdentity);
+        Assert.All(expectedMetadata.Entries.Zip(actualMetadata.Entries), static entries =>
+            Assert.Empty(IcMetadataStructuralComparer.Differences(entries.First.StructureDefinition, entries.Second.StructureDefinition)));
+    }
+}
