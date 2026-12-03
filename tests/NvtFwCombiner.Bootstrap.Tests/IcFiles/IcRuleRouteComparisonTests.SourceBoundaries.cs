@@ -38,6 +38,7 @@ public sealed partial class IcRuleRouteComparisonTests
         foreach (IcRuleInventoryRoute route in IcRuleRouteComparisonFixture.LoadRoutes().Where(static route => route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal)))
         {
             foreach (IcRuleInventorySelection selection in route.Selections.Where(selection =>
+                selection.Facts.ContainsKey("dp-ab-input") &&
                 catalog.Ics[selection.File].Layouts[selection.Layout].SourceEnvelope is { Binding.AllowsAbsentSource: true }))
             {
                 rows.Add(route.RouteId, selection.Binding);
@@ -55,7 +56,7 @@ public sealed partial class IcRuleRouteComparisonTests
         (IcRuleInventoryRoute route, IcRuleSelection rule, IcRuleCatalog catalog) = SelectCascade(routeId, binding);
         rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(catalog, route.IcId, binding,
             rule.Facts.Remove("dp-ab-input"))).Value;
-        CompiledComposition product = CompileSelectedAb(RouteIdentity(routeId), rule, includeDp: false);
+        CompiledComposition product = CompileSelectedAb(RouteIdentity(routeId), rule);
         IcRuleCompileRequest request = AbEnvelopeRequest(catalog, rule, checked((int)rule.Layout.Size.Length!.Value));
         request = request with { Inputs = [.. request.Inputs.Where(static input => input.SlotId != "dp-ab-input")] };
 
