@@ -13,6 +13,8 @@ public sealed partial class IcRuleOutputBytesTests
 {
     private static async Task<byte[]> ExecuteAsync(PreparedProduct product, CompositionPlan plan)
     {
+        // Every execution owns its external staging identity. The product refuses an already owned directory.
+        string runId = $"ic-output-bytes-{Guid.NewGuid():N}";
         CompiledComposition composition = product.Composition;
         InputArtifactBinding[] bindings = [.. composition.V2Details.InputContract.SpaceBindings
             .Where(binding => product.Paths.ContainsKey(binding.AddressSpaceId)).Select(binding =>
@@ -22,7 +24,7 @@ public sealed partial class IcRuleOutputBytesTests
                     acceptedContentStamp: FileStamp.FromBytes(product.Bytes[binding.AddressSpaceId])))];
         AcceptedOutputNamingPublication? naming = product.Session is { } session
             ? AcceptedOutputNamingInspection.TryAcceptForCompiledRenderer(session) : null;
-        CompositionRunRequest request = new("ic-output-bytes", composition, bindings,
+        CompositionRunRequest request = new(runId, composition, bindings,
             composition.V2Details.OutputNamingRequirement.FileNameTemplate,
             icNumberSelection: product.Number is { } number ? IcNumberSelection.FromToken(number) : null,
             abMergeTopologySelection: product.Topology,

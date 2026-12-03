@@ -342,6 +342,7 @@ public sealed partial class ShellNavigationSystemTests
             replacementPath,
             TestContext.Current.CancellationToken);
         await AwaitStableInspectionAsync(viewModel.Replace.Inspection);
+        ReplaceReadinessDiagnostics.Write(viewModel);
         Assert.True(viewModel.Replace.CanBuildReplace, viewModel.Replace.ReplaceReadinessStatus);
         int verifiedBatchCount = reader.BatchCount;
         ResolutionToken originalToken = services.Composition.Capabilities
@@ -479,6 +480,7 @@ public sealed partial class ShellNavigationSystemTests
             workspace.Write("replacement.bin", [0xA5, 0x5A]),
             TestContext.Current.CancellationToken);
         await AwaitStableInspectionAsync(viewModel.Replace.Inspection);
+        ReplaceReadinessDiagnostics.Write(viewModel);
         Assert.True(viewModel.Replace.CanBuildReplace, viewModel.Replace.ReplaceReadinessStatus);
 
         policy.DisableEveryRoute();
@@ -513,6 +515,7 @@ public sealed partial class ShellNavigationSystemTests
             replacementPath,
             TestContext.Current.CancellationToken);
         await AwaitStableInspectionAsync(viewModel.Replace.Inspection);
+        ReplaceReadinessDiagnostics.Write(viewModel);
         Assert.True(viewModel.Replace.CanBuildReplace, viewModel.Replace.ReplaceReadinessStatus);
         object acceptedProjection = Assert.IsType<FirmwareInspectionSnapshot>(
             viewModel.Replace.ReplaceBaseSlot.CurrentInspectionProjection);
