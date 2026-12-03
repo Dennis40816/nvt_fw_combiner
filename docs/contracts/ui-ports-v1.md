@@ -194,67 +194,102 @@ configured script execution adapter. Construction does not read or create the st
 Persistence and wiring tests use isolated local-state directories. Script execution, the
 sequence and the rule-run route remain dormant under ADR 0086.
 
-## C5: optional Standard Merge vendor footer selection
+## C5: generic vendor options
 
-Owner decisions: 2026-12-01 13:50 (UI control for the optional footer) and
-2026-11-27 14:38 (implemented calculators; one profile method table).
-Port: `IVendorFooterSession`; projection: `VendorFooterMethodChoice(byte Code,
-string Algorithm)`. This is a selection seam only, with no production adapter,
-registration, execution, output-length, layout, reporting or CLI change.
+Owner approval: 2026-12-02; [ADR 0092](../adr/0092-generic-vendor-options-port.md)
+replaces the footer-only selection design before any production implementation.
+Port: `IVendorOptionsSession` (`Vendors`, `SelectedVendor`, `Capabilities`,
+`SetToggle`, `SetChoice`, `OutputLength`, `Problem`, `Changed`).
+The dialog and synthetic fake consume this contract. Profile data, its data file
+and schema, the production adapter and Standard Merge wiring are not built yet;
+this contract does not claim changed firmware output.
 
-`IsVendorFooterAvailable` projects the current IC/mode's explicit declaration
-of the optional step. It never infers availability from an IC name, file name,
-method table, integrity observation or UI mode label. Unknown integrity cannot
-be treated as none or as permission to enable the step.
-`VendorFooterMethods` is an owned read-only publication of the complete ordered
-`methods` sequence in `profiles/ic-files/tools/integrity-methods.yaml`.
-Codes and exact ordinal algorithm identifiers come from that table; the UI
-neither sorts, filters, renumbers nor supplies a second algorithm list.
+`VendorChoice(Id, Kind, DisplayName)` publishes literal names in `VendorKind`
+order (`PanelMaker`, `Tier1`, `Oem`), preserving data order within each group.
+`Vendors` is owned and read-only. It is empty when the IC/mode declares no vendor
+capability; temporarily unavailable vendors remain listed. Presentation omits
+empty group captions and does not sort or filter the list. `SelectedVendor`
+accepts a published value or null (None). None activates no capabilities and
+leaves the existing output unchanged. Selection writes immediately. A new
+session, IC or mode starts with no vendor selected; selection is never persisted.
+Switching vendors retains their settings within the current context.
 
-Each new session starts with `IsVendorFooterEnabled = false`; it is never saved
-across application starts. `SelectedVendorFooterMethod` defaults to the table
-entry for `checksum32`, independent of its code and position. An empty table or
-missing default leaves selection null and enablement false; never select row
-zero or synthesize a code. Only an exact published code/algorithm pair or null
-can be assigned. A matching value resolves to the published entry. Null clears
-selection and disables the option; disabling alone retains selection. A newly
-published IC/mode context resets the option to disabled and reselects its
-declared table default.
+While a dialog is open, the host keeps the IC and mode fixed, and a setting the
+dialog has changed stays writable until the dialog closes, so Cancel can write
+the opening values back. Cancel, Escape and close restore opening selections and
+settings through the same setters; Continue keeps the accepted writes. There is
+no additional restore API or persistence mechanism.
 
-`VendorFooterProblem` reuses `UiPortMessage`: `vendor-footer.unavailable` for an
-undeclared/unavailable step, `vendor-footer.method-required` for no selection,
-and `vendor-footer.unknown-method` for an out-of-table assignment. An attempted
-enable without availability or selection refuses without enabling. An invalid
-method assignment preserves the last accepted selection and enablement; it
-does not authorize execution. A subsequent accepted assignment clears the last
-assignment refusal, while any current unavailability/missing-selection reason
-remains visible. This port makes no claim about execution readiness beyond its
-selection state.
+`Capabilities` publishes the selected vendor's complete ordered capabilities,
+or empty for None. `VendorCapability(Id, TypeId, TitleKey, IsAvailable, Reason,
+Settings)` owns its read-only setting projections. Unavailable capabilities
+remain published with their typed reason; Presentation must not infer availability
+from IC names, filenames, vendor identities or integrity observations.
+`VendorToggleSetting(Id, Value, CanChange, Reason)` and
+`VendorChoiceSetting(Id, Value, Choices, CanChange, Reason)` carry current
+permissions. `VendorOptionChoice(Value, Label, IsVerified)` carries an exact
+ordinal value, literal label and sample-matching status; verification does not
+claim Golden certification. Choice lists are complete, owned, read-only and in
+declared order.
+
+`SetToggle(capabilityId, settingId, value)` and
+`SetChoice(capabilityId, settingId, value)` immediately assign the selected
+vendor's published setting. Unknown, unavailable or read-only targets refuse
+without changing accepted values. A choice accepts an exact published Value or
+null; a foreign value refuses with `Problem`.
+
+The shared `VendorFooterOptionIds` identify TypeId `appended-footer`, TitleKey
+`vendor.append-footer`, toggle `enabled` and choice `method`. Footer switches
+start off in each new context. The method defaults to the published `checksum32`
+value regardless of position. A missing default leaves it null, never row zero.
+A footer cannot enable without a published selected method. Clearing the method
+disables its toggle; disabling the toggle retains the accepted method.
+The dialog shows feature rows only after selecting a vendor, and the method
+drop-down only while the footer is on. Declared but unavailable switches are
+disabled with the reason in a tooltip. When no vendor capability is declared,
+the section is hidden.
+An unverified method adds a triangle warning to the bottom status line without
+changing the existing Continue/validation policy.
+
+`OutputLength` is the complete nonnegative length from the planner used by Build,
+including enabled vendor capabilities. Null means not yet calculable:
+Presentation retains its existing size display and never calculates a footer
+length. The output size row renders the port's length.
+
+`Problem` reuses `UiPortMessage` with typed `RuleValue` arguments. The message
+codes are:
+
+| Code | Meaning |
+| --- | --- |
+| `vendor-options.unavailable` | The capability is unavailable for the current IC/mode. |
+| `vendor-options.read-only` | The setting is read-only. |
+| `vendor-options.method-required` | Enabling the footer requires a selected published method. |
+| `vendor-options.unknown-choice` | The assigned choice is not published. |
+| `vendor-options.unknown-vendor` | The assigned vendor is not published. |
+| `vendor-options.unknown-setting` | The capability, setting or setting kind is not a valid target. |
 
 `Changed` is an `EventHandler` notification: adopt all state first, notify once
-per effective change (including a changed refusal), and isolate each observer's
-exception. Equal assignments and equal context publications do not notify.
-Subscribers reread the port's coherent state on its UI-thread lifecycle.
+per effective change (including a changed refusal), and isolate observer
+exceptions. Equal assignments and equal context publications are silent.
+Dialog subscribers reread coherent port state on the UI thread and unsubscribe
+on close. Queued notifications must not change a closed dialog or introduce stale
+or duplicate rows after reopening.
 
-Owner search: `VendorFooterCalculator` and `VendorFooterBuilder` own pure bytes;
-`IcFileTreeLoader.BindInvocations` and the integrity method table own method
-facts. Disposition: **reuse** those owners and the existing `UiPortMessage`;
-**extend-owner** Application `UiPorts` for the transient selection seam;
-**reject-duplicate** calculators, builders, method tables, YAML readers and
-UI-owned firmware decisions. Domain helpers remain internal and are not exposed
-or called by this port. No dependency direction changes. The future adapter
-must project admitted profile declarations and methods, and separately satisfy
-the existing execution and firmware admission gates.
+Owner search: `VendorFooterCalculator` and `VendorFooterBuilder` retain pure
+byte ownership; `IcFileTreeLoader.BindInvocations` and the canonical integrity
+method table retain method facts. Vendor and capability declarations will be
+profile data. Disposition: **reuse** these owners and `UiPortMessage`;
+**extend-owner** Application `UiPorts` for run-local generic options;
+**reject-duplicate** calculators, method tables, YAML readers, executors and
+UI-owned firmware decisions. A future adapter must use the existing shared
+planner/executor and satisfy its firmware admission gates.
 
-The copyable fake is `Application.Tests/UiPorts/FakeVendorFooterSession.cs`.
-The abstract contract suite and profile-backed fixture live in
-`Bootstrap.Tests/UiPorts`, which already has access to the canonical Profiles
-reader/schema and Application contracts. Bootstrap links that same fake;
-no new project reference or friend assembly is required. The fixture reads the
-original table, never a second code/algorithm list. C1 and C5 fakes share
-`TestEventPublisher`; an architecture ratchet forbids restoring the copied
-observer-dispatch loop. The existing Presentation owner-bypass guard also
-rejects direct calculator/builder access, with positive and negative controls.
+The copyable fake is `Application.Tests/UiPorts/FakeVendorOptionsSession.cs`;
+synthetic declarations are in `VendorOptionsSamples.cs`. The abstract contract
+suite and fake driver live in `Bootstrap.Tests/UiPorts`. The actual dialog
+bindings and lifecycle tests live in `UiSmoke.Tests/VendorOptionsDialogTests`.
+C1 and C5 fakes reuse `TestEventPublisher`; the architecture guard rejects copied
+observer dispatch and direct Presentation access to footer calculators/builders.
 
 ## Evidence and remaining work
 
@@ -262,8 +297,8 @@ Each contract has one copyable fake; C1-C4 abstract contract suites live in
 `tests/NvtFwCombiner.Application.Tests/UiPorts`, and C5's suite lives in
 `tests/NvtFwCombiner.Bootstrap.Tests/UiPorts`; fixture drivers arrange real sources
 and failures when an adapter runs the same suite. C1-C4 fakes include empty, normal,
-each refusal and 500-row data; C5 uses the profile table plus empty and missing-default
-cases. They are not production implementations.
+each refusal and 500-row data; C5 uses synthetic vendor/capability publications,
+including empty and missing-default cases. They are not production implementations.
 The existing Presentation architecture guard is extended with forbidden owner symbols
 and negative controls; staging registration guards remain in force.
 Undecided/outside this contract: production adapter wiring beyond the C4 registration above,

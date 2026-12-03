@@ -71,7 +71,7 @@ internal sealed partial class MainWindowViewModel
         Settings.EventBufferFormatCloseAccepted += Settings_EventBufferFormatCloseAccepted;
         OutputDelivery = new OutputDeliveryConfirmationViewModel(
             _compositionServices.OutputNaming, () => Text,
-            id => Merge!.Issues.LocationName(id));
+            id => Merge!.Issues.LocationName(id), hostServices.VendorOptionsSession);
         OutputDelivery.PropertyChanged += OutputDelivery_OnPropertyChanged;
         BuildResult = new BuildResultViewModel(_fileRevealService, NotifyFileRevealFailed);
         BuildResult.PropertyChanged += BuildResult_OnPropertyChanged;

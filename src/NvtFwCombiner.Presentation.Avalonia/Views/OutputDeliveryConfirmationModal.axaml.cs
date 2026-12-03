@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
@@ -57,6 +58,10 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
         }
         else
         {
+            foreach (ComboBox combo in VendorSection.GetVisualDescendants().OfType<ComboBox>().ToArray())
+            {
+                combo.IsDropDownOpen = false;
+            }
             _isFocusRestorePending = true;
             Dispatcher.UIThread.Post(RestoreFocusAfterClose, DispatcherPriority.Input);
         }

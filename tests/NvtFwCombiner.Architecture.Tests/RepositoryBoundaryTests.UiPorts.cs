@@ -36,7 +36,7 @@ public sealed partial class RepositoryBoundaryTests
     [InlineData("IIcFileStateSession state; IIcFileEditor editor;")]
     [InlineData("ISavedRuleFileService rules; IRuleRunService runner;")]
     [InlineData("IUserScriptCatalog scripts;")]
-    [InlineData("IVendorFooterSession footer; VendorFooterMethodChoice choice;")]
+    [InlineData("IVendorOptionsSession vendors; VendorOptionChoice choice;")]
     public void UiDataGuardAllowsApplicationPorts(string source)
     {
         Assert.DoesNotMatch(UiDataOwnerBypass(), source);

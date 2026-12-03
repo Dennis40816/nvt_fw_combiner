@@ -25,7 +25,8 @@ public sealed class PresentationHostServices
         IExternalProcessorEnvironmentLoader externalEnvironmentLoader,
         ILocalFileStore localFiles,
         string localStateDirectory,
-        IIcFileStateSession? icFileStateSession = null)
+        IIcFileStateSession? icFileStateSession = null,
+        IVendorOptionsSession? vendorOptionsSession = null)
         : this(
             composition,
             fileReveal,
@@ -41,7 +42,8 @@ public sealed class PresentationHostServices
             managedApplicationStartup: null,
             stableLauncherHandoff: null,
             eventBufferFormatConfigurationSessionFactory: null,
-            icFileStateSession: icFileStateSession)
+            icFileStateSession: icFileStateSession,
+            vendorOptionsSession: vendorOptionsSession)
     {
     }
 
@@ -65,7 +67,8 @@ public sealed class PresentationHostServices
         IIcFileStateSession? icFileStateSession = null,
         IUserScriptCatalog? userScriptCatalog = null,
         IUserScriptInterpreterSettingsRepository? userScriptInterpreterSettings = null,
-        IIcFileEditor? icFileEditor = null)
+        IIcFileEditor? icFileEditor = null,
+        IVendorOptionsSession? vendorOptionsSession = null)
     {
         Composition = composition ?? throw new ArgumentNullException(nameof(composition));
         FileReveal = fileReveal ?? throw new ArgumentNullException(nameof(fileReveal));
@@ -88,6 +91,7 @@ public sealed class PresentationHostServices
         EventBufferFormatConfigurationSessionFactory = eventBufferFormatConfigurationSessionFactory;
         ToolchainRuntimeConfigurationSessionFactory = toolchainRuntimeConfigurationSessionFactory;
         IcFileStateSession = icFileStateSession;
+        VendorOptionsSession = vendorOptionsSession;
         UserScriptCatalog = userScriptCatalog;
         UserScriptInterpreterSettings = userScriptInterpreterSettings;
         IcFileEditor = icFileEditor;
@@ -96,6 +100,8 @@ public sealed class PresentationHostServices
     internal PresentationCompositionServices Composition { get; }
 
     internal IIcFileStateSession? IcFileStateSession { get; }
+
+    internal IVendorOptionsSession? VendorOptionsSession { get; }
 
     internal IFileRevealService FileReveal { get; }
 

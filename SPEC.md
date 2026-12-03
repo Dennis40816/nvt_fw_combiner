@@ -1670,6 +1670,24 @@ to each `0.10.x` version.
   serialization/parsing, `IAbMergeDeliveryPlanning`,
   `AbMergeAFlashCodeExportService`, `WorkbenchAbAFlashCodeDeliveryPlan`,
   `WorkbenchDeliveryArtifact`, and CLI report-JSON parsers are deleted.
+- The owner-approved vendor dialog design of 2026-12-02 adds one optional Vendor
+  section after output settings in the shared Build confirmation. Its drop-down
+  groups panel makers, Tier 1 and OEM in that order, with None first and selected
+  by default. Feature rows appear only after selecting a vendor. The footer
+  switch defaults off; its method drop-down appears only while on and defaults
+  to the published checksum32 value. The output size row shows the complete
+  length supplied by the port. An unverified method turns the bottom status
+  line into a warning with a triangle icon. The section is hidden when no vendor
+  capability is declared; a declared but unavailable switch is disabled with its
+  reason in a tooltip. Cancel, Escape and close restore opening values, while
+  Continue keeps accepted writes. Nothing is saved across sessions. While the
+  dialog is open, the host keeps the IC and mode fixed, and a setting the dialog
+  has changed stays writable until close so Cancel can restore its opening
+  value through the same setters. A new IC or mode starts with no vendor selected.
+  [ADR 0092](docs/adr/0092-generic-vendor-options-port.md) and
+  [UI data ports v1](docs/contracts/ui-ports-v1.md#c5-generic-vendor-options)
+  own the port and staged implementation boundary; data/schema and Standard
+  Merge wiring remain unbuilt, and None leaves the existing output unchanged.
 - The 2026-08-09 outer-boundary decision makes Bootstrap a composition root
   only. Presentation does not reference Bootstrap; CLI parsing, diagnostics,
   and console rendering live in `NvtFwCombiner.Cli`; both clients invoke the
