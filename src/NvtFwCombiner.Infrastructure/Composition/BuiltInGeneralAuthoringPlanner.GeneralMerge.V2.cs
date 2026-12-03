@@ -1,7 +1,6 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
@@ -18,20 +17,37 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
     internal static GeneralMergePlanningResult PlanGeneralMergeDraft(
         ICanonicalCapabilityQuery catalog,
         string icId,
-        GeneralMergeV2CandidateRegistration registration,
+        GeneralMergeV2CandidateRegistration? registration,
         GeneralMergeDraftState draft,
         GeneralSavedRuleResourcePolicy? savedRulePolicy,
         IReadOnlyDictionary<string, long> observedFileLengths,
-        ResolvedCapability? retainedCapability = null)
+        ResolvedCapability? retainedCapability,
+        IBuiltInFirmwareSource firmwareSource)
     {
         GeneralMappingDraftState mappingDraft = draft.Mappings;
         savedRulePolicy ??= mappingDraft.SavedRuleResourcePolicy;
+        SavedRuleV2GeneralMergeAdmissionContext parent;
+        if (firmwareSource is IcBuiltInFirmwareSource ic)
+        {
+            BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext> result = ic.ReadGeneralMergeParent(icId);
+            if (result is BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext>.Refused refused)
+            {
+                return new(null, null, [], refused.Refusal.Fact == "GeneralMerge.RoutePublication"
+                    ? [new CompositionIssue(CompositionPlanningIssueCodes.GeneralMergeMemberNotAdmitted,
+                        "The selected member has no General Merge publication.", icId)] : result.GetIssues());
+            }
+            parent = result.Require();
+        }
+        else
+        {
+            ArgumentNullException.ThrowIfNull(registration);
+            parent = registration.Bundle.GetGeneralMergeSavedRuleAdmissionContext(registration.ProfileId);
+        }
         GeneralTrustedParentResourcePolicy trustedParent =
             GeneralAuthoringAdmissionUseCase.CreateTrustedParentPolicy(
-                registration.ProfileId,
+                parent.ParentBinding.ProfileId,
                 mappingDraft,
-                registration.Bundle.GetGeneralMergeSavedRuleAdmissionContext(
-                    registration.ProfileId).ParentBinding);
+                parent.ParentBinding);
         GeneralAuthoringAdmissionResult admission =
             GeneralAuthoringAdmissionUseCase.ResolveCandidate(
                 mappingDraft,
@@ -63,7 +79,7 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
                 "source")]);
         }
 
-        var identity = new CapabilityRouteIdentity(
+        CapabilityRouteIdentity identity = new(
             icId,
             ExperienceIds.GeneralMerge,
             "not-applicable",
@@ -78,16 +94,16 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
 
         if (retainedCapability is not null)
         {
-            bool retainedRouteMatches = StringComparer.Ordinal.Equals(
-                retainedCapability.Identity.RouteId,
-                resolution.Route!.Identity.RouteId);
-            return !retainedRouteMatches ||
+            bool retainedPublicationMatches = catalog.ResolveCurrentCompilation(
+                retainedCapability.CompiledComposition, retainedCapability) is not null &&
+                retainedCapability.Identity == resolution.Route!.Identity;
+            return !retainedPublicationMatches ||
                 retainedCapability.GeneralExecutionPlan is null
                 ? new(null, admission, mappings, [new CompositionIssue(
                     GeneralMergeV2CandidateCompilationUnexpected,
-                    retainedRouteMatches
+                    retainedPublicationMatches
                         ? "The retained General Merge compilation has no accepted execution plan."
-                        : "The retained General Merge compilation belongs to another route.")])
+                        : "The retained General Merge compilation belongs to another publication.")])
                 : new(
                     new GeneralMergeCompiledPlan(
                         mappingDraft,
@@ -99,17 +115,9 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
                     []);
         }
 
-        V2CompositionPlanCompileResult compile = registration.Bundle.CompileLogicalOutput(
-            registration.ProfileId,
-            registration.ProfileVersion,
-            icId,
-            new V2LogicalOutputCompileRequest(
-                draft.OutputInitializer,
-                spaces.Select(static space => new V2ExplicitMappingInputBinding(
-                    space.AddressSpaceId,
-                    "source",
-                    (int)space.Length)),
-                mappings.Select(static mapping => new ExplicitMapping(
+        BuiltInFirmwareSourceResult<CompiledComposition> compile = firmwareSource.CompileLogicalOutput(
+            new BuiltInGeneralMergeContractRequest(icId, draft.OutputInitializer, [.. spaces],
+                [.. mappings.Select(static mapping => new ExplicitMapping(
                     mapping.MappingId,
                     mapping.Sequence,
                     mapping.OperationKind,
@@ -121,25 +129,32 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
                     mapping.Alignment,
                     mapping.Reason,
                     targetRegionId: null,
-                    provenance: mapping.Provenance))));
-        return !compile.IsCompiled || compile.CompiledComposition is not { } composition
-            ? new(null, admission, mappings, NormalizeGeneralMergeV2Issues(compile.Issues))
-            : !IsExpectedGeneralMergeV2Candidate(composition, registration)
-            ? new(null, admission, mappings, [new CompositionIssue(
-                GeneralMergeV2CandidateCompilationUnexpected,
-                "The selected General Merge V2 artifact does not match the candidate admission contract.",
-                registration.ProfileId)])
-            : new(
-                new GeneralMergeCompiledPlan(
-                    mappingDraft,
-                    resolution.Route!.BindCompilation(composition)
-                        .BindGeneralExecutionPlan(
-                            new AcceptedGeneralExecutionPlan(admission, bindings)),
-                    bindings,
-                    admission.InputResources),
-                admission,
-                mappings,
-                []);
+                    provenance: mapping.Provenance))]));
+        try
+        {
+            return compile is not BuiltInFirmwareSourceResult<CompiledComposition>.Available available
+                ? new(null, admission, mappings, NormalizeGeneralMergeV2Issues(compile.GetIssues()))
+                : registration is not null && !IsExpectedGeneralMergeV2Candidate(available.Value, registration)
+                ? new(null, admission, mappings, [new CompositionIssue(
+                    GeneralMergeV2CandidateCompilationUnexpected,
+                    "The selected General Merge V2 artifact does not match the candidate admission contract.",
+                    registration.ProfileId)])
+                : new(
+                    new GeneralMergeCompiledPlan(
+                        mappingDraft,
+                        resolution.Route!.BindCompilation(available.Value)
+                            .BindGeneralExecutionPlan(
+                                new AcceptedGeneralExecutionPlan(admission, bindings)),
+                        bindings,
+                        admission.InputResources),
+                    admission,
+                    mappings,
+                    []);
+        }
+        catch (CompilationContextRefusalException exception)
+        {
+            return new(null, admission, mappings, [new CompositionIssue(exception.Code, exception.Message, identity.RouteId)]);
+        }
     }
 
     internal sealed record GeneralMergePlanningResult(
