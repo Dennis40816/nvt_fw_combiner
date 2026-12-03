@@ -32,49 +32,29 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.DoesNotContain("synthetic-", usage, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies every Replace command shares one CLI run lifecycle.</summary>
+    /// <summary>Verifies the Replace command uses the shared CLI run lifecycle.</summary>
     [Fact]
     public void ReplaceCommandsShareRunLifecycle()
     {
         string support = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.RunSupport.cs");
         string ctrlRam = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.CtrlRam.cs");
-        string general = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.General.cs");
 
         Assert.Contains("private static async Task<int> CompleteReplaceRunAsync", support, StringComparison.Ordinal);
         Assert.Contains("EnsureOutputDoesNotAliasInputs", support, StringComparison.Ordinal);
         Assert.Contains("EnsureReportDoesNotAliasProtectedPaths", support, StringComparison.Ordinal);
         Assert.Contains("CliCompositionRunSupport.WriteReportJsonAsync", support, StringComparison.Ordinal);
         Assert.Contains("PrintCompositionRunResultAsync", support, StringComparison.Ordinal);
-        foreach (string workflow in new[] { ctrlRam, general })
-        {
-            Assert.Equal(1, CountOccurrences(workflow, "CompleteReplaceRunAsync("));
-            Assert.DoesNotContain("EnsureOutputDoesNotAliasInputs", workflow, StringComparison.Ordinal);
-            Assert.DoesNotContain("output file already exists", workflow, StringComparison.Ordinal);
-            Assert.DoesNotContain("WriteWorkbenchReportFileIfRequestedAsync", workflow, StringComparison.Ordinal);
-            Assert.DoesNotContain("PrintCompositionRunResultAsync", workflow, StringComparison.Ordinal);
-        }
-
+        Assert.Equal(1, CountOccurrences(ctrlRam, "CompleteReplaceRunAsync("));
+        Assert.DoesNotContain("EnsureOutputDoesNotAliasInputs", ctrlRam, StringComparison.Ordinal);
+        Assert.DoesNotContain("output file already exists", ctrlRam, StringComparison.Ordinal);
+        Assert.DoesNotContain("WriteWorkbenchReportFileIfRequestedAsync", ctrlRam, StringComparison.Ordinal);
+        Assert.DoesNotContain("PrintCompositionRunResultAsync", ctrlRam, StringComparison.Ordinal);
         Assert.DoesNotContain("EnsureReportDoesNotAliasProtectedPaths", ctrlRam, StringComparison.Ordinal);
-        Assert.Equal(1, CountOccurrences(general, "EnsureReportDoesNotAliasProtectedPaths("));
-
         Assert.Contains("services.CtrlRamAuthoring.PrepareSession", ctrlRam, StringComparison.Ordinal);
         Assert.Contains("services.Execution", ctrlRam, StringComparison.Ordinal);
         Assert.Contains(".ExecuteAsync(", ctrlRam, StringComparison.Ordinal);
-        Assert.Contains(
-            "services.GeneralAuthoring.PrepareReplaceSessionAsync",
-            general,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "services.Execution.ExecuteAsync",
-            general,
-            StringComparison.Ordinal);
-        Assert.Equal(1, CountOccurrences(general, "services.Execution.ExecuteAsync"));
-        foreach (string workflow in new[] { ctrlRam, general })
-        {
-            Assert.Contains("ResolveAcceptedOutput", workflow, StringComparison.Ordinal);
-            Assert.DoesNotContain("GetReplaceDefaultOutputFileName", workflow, StringComparison.Ordinal);
-        }
-        Assert.Contains("AcceptedCompositionExecutionRequest", general, StringComparison.Ordinal);
+        Assert.Contains("ResolveAcceptedOutput", ctrlRam, StringComparison.Ordinal);
+        Assert.DoesNotContain("GetReplaceDefaultOutputFileName", ctrlRam, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies General Merge CLI dispatch stays split from parsing, mapping adaptation, usage text, and result printing.</summary>
@@ -206,7 +186,6 @@ public sealed partial class BootstrapCliBoundaryTests
 
         Assert.DoesNotContain("RunDpReplaceAsync", handler, StringComparison.Ordinal);
         Assert.Contains("RunCtrlRamReplaceAsync", handler, StringComparison.Ordinal);
-        Assert.Contains("RunGeneralReplaceAsync", handler, StringComparison.Ordinal);
         Assert.DoesNotContain("RunWorkbench", handler, StringComparison.Ordinal);
         Assert.DoesNotContain("TryCompileProfile", handler, StringComparison.Ordinal);
         Assert.DoesNotContain("TryCreateIcNumberSelection", handler, StringComparison.Ordinal);
