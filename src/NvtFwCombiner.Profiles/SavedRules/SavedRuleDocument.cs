@@ -147,7 +147,8 @@ internal sealed record SavedRuleDiagnostic(
                 IcFileErrorCode.RegionParentCycle or IcFileErrorCode.InvalidCondition or
                 IcFileErrorCode.MissingFact or IcFileErrorCode.NoVariant or
                 IcFileErrorCode.AmbiguousVariant or IcFileErrorCode.InvalidDocument or
-                IcFileErrorCode.UnsupportedPlan or IcFileErrorCode.InvalidCompilation => SavedRuleDiagnosticCode.InvalidYaml,
+                IcFileErrorCode.UnsupportedPlan or IcFileErrorCode.InvalidCompilation or
+                IcFileErrorCode.RuntimeSpecializationNotDeclared => SavedRuleDiagnosticCode.InvalidYaml,
             _ => throw new InvalidOperationException("Unknown IC diagnostic code."),
         };
         return new SavedRuleDiagnostic(code, error.Subject ?? "$", error.Mark, scope, Cause: error);

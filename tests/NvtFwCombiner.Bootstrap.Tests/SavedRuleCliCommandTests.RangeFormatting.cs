@@ -10,7 +10,7 @@ public sealed partial class SavedRuleCliCommandTests
     public async Task SavedRuleMappingsV2PrintsExactSourceAndTargetRanges()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
-        string rule = await WriteRuleAsync(workspace, ValidGeneralMergeV2RuleObject());
+        string rule = await WriteRuleAsync(workspace, WithCurrentGeneralMergeParent(ValidGeneralMergeV2RuleObject()));
 
         CliRunResult result = await RunCliAsync(["saved-rule", "mappings", rule]);
 

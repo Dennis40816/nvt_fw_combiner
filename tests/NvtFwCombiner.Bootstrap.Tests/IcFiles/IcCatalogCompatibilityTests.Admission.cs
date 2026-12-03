@@ -285,7 +285,7 @@ public sealed partial class IcCatalogCompatibilityTests
 
         Assert.False(result.Succeeded);
         Assert.Equal(IcCatalogIssueCode.SelectionRejected, Assert.Single(result.Issues).Code);
-        Assert.Equal(IcFileErrorCode.DanglingReference, result.Issues[0].SourceError!.Code);
+        Assert.Equal(IcFileErrorCode.InvalidField, result.Issues[0].SourceError!.Code);
     }
 
     /// <summary>Copied fact dictionaries do not allow the same selection to be published twice.</summary>
