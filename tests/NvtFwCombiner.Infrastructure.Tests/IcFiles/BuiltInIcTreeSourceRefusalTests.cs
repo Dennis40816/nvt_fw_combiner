@@ -161,6 +161,9 @@ public sealed partial class BuiltInIcTreeSourceRefusalTests
     {
         IcTreeResourceFixture fixture = new();
         fixture.Replace(Path, new byte[BuiltInIcTreeSource.MaximumFileBytes]);
+        // Isolate the per-file boundary from growth of the embedded tree.
+        fixture.OpenOverride = name => new MemoryStream(
+            name is Name or BuiltInIcTreeSource.ReceiptName ? fixture.Resources[name] : [], false);
         Refusal(fixture, BuiltInIcTreeRefusalCode.HashMismatch);
     }
 

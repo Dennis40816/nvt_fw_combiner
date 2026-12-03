@@ -131,6 +131,7 @@ public sealed partial record CanonicalCapabilityCompilationContract
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(composition);
         ArgumentNullException.ThrowIfNull(metadataPlan);
+        ValidateCompilationSource(composition.V2Details.Provenance);
         MemoryLayout.MemoryLayoutContextMap.ValidateBinding(identity, this, memoryLayoutContext);
         if (memoryLayoutContext is not null && memoryLayoutContext.Map.AddressSpaceId !=
             (composition.V2Details.Provenance.IcIdentity is null
@@ -309,6 +310,11 @@ public sealed partial record CanonicalCapabilityCompilationContract
         CompiledComposition composition)
     {
         ArgumentNullException.ThrowIfNull(actualBindings);
+        if (composition.V2Details.Provenance.IcIdentity is { } source &&
+            _semanticBindingIds.Any(static binding => binding.StartsWith("runtime-source-tree:", StringComparison.Ordinal)))
+        {
+            actualBindings = actualBindings.Append("runtime-source-tree:" + source.Tree.TreeDigest);
+        }
         string[] normalized =
         [
             .. actualBindings
@@ -369,6 +375,9 @@ public sealed partial record CanonicalCapabilityCompilationContract
                 .SelectMany(static group => group.MemberSlotIds),
             allowsLogicalOutput:
                 composition.V2Details.Provenance.Context is
-                    LogicalOutputV2CompilationContext);
+                    LogicalOutputV2CompilationContext)
+        {
+            IcSourceTree = composition.V2Details.Provenance.IcIdentity?.Tree,
+        };
     }
 }
