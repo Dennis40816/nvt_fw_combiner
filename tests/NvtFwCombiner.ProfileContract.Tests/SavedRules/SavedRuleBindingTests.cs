@@ -197,11 +197,13 @@ public sealed class SavedRuleBindingTests : IClassFixture<SavedRuleBindingFixtur
     }
 
     /// <summary>Unknown integrity cannot become an empty or supported integrity contract.</summary>
-    [Fact]
-    public void UnknownIntegrityRemainsFatalForUserRules()
+    [Theory]
+    [InlineData("unknown")]
+    [InlineData("preserve")]
+    public void UnknownIntegrityRemainsFatalForUserRules(string kind)
     {
         IcLayout layout = _fixture.Catalog.Ics["ic/demo.yaml"].Layouts["flash"];
-        IcRuleCatalog catalog = WithLayout(layout with { Integrity = [new IcIntegrity("unresolved", null, "unknown", "No definition supplied.", [], [])] });
+        IcRuleCatalog catalog = WithLayout(layout with { Integrity = [new IcIntegrity("unresolved", null, kind, "No accepted host plan supplied.", [], [])] });
 
         _ = Failure(Bind(Document(), catalog: catalog), SavedRuleDiagnosticCode.UnknownIntegrity);
     }

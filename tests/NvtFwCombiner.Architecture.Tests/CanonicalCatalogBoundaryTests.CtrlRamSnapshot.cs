@@ -8,6 +8,9 @@ public sealed partial class CanonicalCatalogBoundaryTests
     {
         string context = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.Context.cs");
         string v2 = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.V2.cs");
+        string source = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.Source.cs");
+        string ic = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.Ic.cs");
+        string icAb = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.Ic.Ab.cs");
         string runner = ReadText("src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
         string presentation = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReplacePresentationViewModel.Authoring.cs");
@@ -37,8 +40,12 @@ public sealed partial class CanonicalCatalogBoundaryTests
             "CompiledInputArtifactInspectionService.MaximumContentReadBytes",
             boundedRead,
             StringComparison.Ordinal);
-        Assert.Contains("FirmwareArtifactPayload referencePayload", v2, StringComparison.Ordinal);
-        Assert.DoesNotContain("File.ReadAllBytes(context.BasePath!)", v2, StringComparison.Ordinal);
+        Assert.Contains("FirmwareArtifactPayload referencePayload", ic, StringComparison.Ordinal);
+        Assert.Contains("new(CompositionAddressSpaceIds.ReferenceBase, context.BaseBytes)", source, StringComparison.Ordinal);
+        foreach (string adapter in new[] { v2, source, ic, icAb })
+        {
+            Assert.DoesNotContain("File.ReadAllBytes", adapter, StringComparison.Ordinal);
+        }
         Assert.Contains("AcceptedSessionExecutionInputs.CreateBindings(", runner, StringComparison.Ordinal);
         Assert.Contains("IReadOnlyDictionary<string, byte[]> artifacts", runner, StringComparison.Ordinal);
         Assert.DoesNotContain("requiredBaseSha256", runner, StringComparison.Ordinal);
