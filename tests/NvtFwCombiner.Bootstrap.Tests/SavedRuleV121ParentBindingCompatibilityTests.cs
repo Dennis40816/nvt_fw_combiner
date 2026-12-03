@@ -141,7 +141,7 @@ public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
         Assert.False(File.Exists(report));
     }
 
-    private static GeneralSavedRuleResourcePolicy TrustedPublishedPolicy<TDraft>(
+    internal static GeneralSavedRuleResourcePolicy TrustedPublishedPolicy<TDraft>(
         SavedRuleV2DraftLoadResult<TDraft> loaded)
         where TDraft : class
     {
