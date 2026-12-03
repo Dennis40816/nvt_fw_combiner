@@ -39,12 +39,7 @@ internal static partial class V2CompositionPlanCompiler
             V2ExplicitMappingInputBinding[] references = [.. request.Replace.Bindings.Where(static binding => binding.SlotId == CompositionAddressSpaceIds.ReferenceBase)];
             RequireBankShape(references.Length == 1 && references[0].BindingId == reference.ArtifactId &&
                 references[0].ExactLengthBytes == capacity, "Bank-local Reference binding must identify the captured AB Reference and local capacity.");
-            V2ExplicitMappingInputBinding[] sources = [.. request.Replace.Bindings.Where(static binding => binding.SlotId != CompositionAddressSpaceIds.ReferenceBase)
-                .OrderBy(static binding => binding.BindingId, StringComparer.Ordinal)];
-            RequireBankShape(sharedSources is null || sources.Select(static item => (item.BindingId, item.SlotId, item.ExactLengthBytes))
-                .SequenceEqual(sharedSources.Select(static item => (item.BindingId, item.SlotId, item.ExactLengthBytes))),
-                "Selected banks must share the same source bindings.");
-            sharedSources = sources;
+            sharedSources = RequireSharedBankSources(request, sharedSources);
             long start = request.BankInstanceId == a.InstanceId ? a.BaseOffset : b.BaseOffset;
             FirmwareArtifactPayload localReference = CaptureBankReference(reference,
                 new ByteRange(start, capacity), capacity, reference.ArtifactId);
@@ -58,12 +53,7 @@ internal static partial class V2CompositionPlanCompiler
             }
 
             ValidateV2LocalBankPlan(local.Plan, capacity);
-            foreach (CompiledValidationRequirement validation in local.V2Details.Provenance.ValidationRequirements)
-            {
-                RequireBankShape(validation is CompiledUniformInputRangeValidation or CompiledFirmwareConfigBackupVersionValidation or
-                    CompiledFirmwareConfigBackupPlacementAuthorityValidation or CompiledFirmwareConfigBackupExpectedAddressValidation,
-                    "Unsupported bank-local validation obligation.");
-            }
+            ValidateBankLocalValidations(local.V2Details.Provenance.ValidationRequirements);
 
             banks.Add(new V2RuntimeReferenceBankReplaceBinding(request.BankInstanceId, $"ab-replace/{request.BankInstanceId}/work",
                 new ByteRange(start, capacity), new FirmwareArtifactPayload($"ab-replace/{request.BankInstanceId}/reference", localReference.Bytes), local));
@@ -124,14 +114,7 @@ internal static partial class V2CompositionPlanCompiler
             RequireBankShape(references.Length == 1 && references[0].BindingId == reference.ArtifactId &&
                 references[0].ExactLengthBytes == definition.Local.CapacityBytes,
                 "Bank-local Reference binding must identify the captured AB Reference and its local prefix.");
-            V2ExplicitMappingInputBinding[] sources = [.. request.Replace.Bindings.Where(static binding =>
-                binding.SlotId != CompositionAddressSpaceIds.ReferenceBase).OrderBy(static binding => binding.BindingId,
-                StringComparer.Ordinal)];
-            RequireBankShape(sharedSources is null || sources.Select(static item =>
-                    (item.BindingId, item.SlotId, item.ExactLengthBytes)).SequenceEqual(sharedSources.Select(static item =>
-                    (item.BindingId, item.SlotId, item.ExactLengthBytes))),
-                "Selected banks must share the same source bindings.");
-            sharedSources = sources;
+            sharedSources = RequireSharedBankSources(request, sharedSources);
             long bankStart = request.BankInstanceId == "a-bank" ? a.Range.Start : b.Range.Start;
             long localStart = checked(bankStart + definition.LocalBankRange.Start);
             FirmwareArtifactPayload localReference = CaptureBankReference(reference,
@@ -143,14 +126,7 @@ internal static partial class V2CompositionPlanCompiler
             RequireBankShape(local.Plan.OrderedOperations.Single(static operation =>
                     operation.Kind == CompositionOperationKind.RunExternalProcessor).TargetRange == processorView,
                 "Partial bank-local processor staging view changed from its trusted map.");
-            foreach (CompiledValidationRequirement validation in local.V2Details.Provenance.ValidationRequirements)
-            {
-                RequireBankShape(validation is CompiledUniformInputRangeValidation or
-                    CompiledFirmwareConfigBackupVersionValidation or
-                    CompiledFirmwareConfigBackupPlacementAuthorityValidation or
-                    CompiledFirmwareConfigBackupExpectedAddressValidation,
-                    "Unsupported bank-local validation obligation.");
-            }
+            ValidateBankLocalValidations(local.V2Details.Provenance.ValidationRequirements);
             banks.Add(new V2RuntimeReferenceBankReplaceBinding(request.BankInstanceId,
                 $"ab-replace/{request.BankInstanceId}/work",
                 new ByteRange(localStart, definition.LocalBankRange.Length),
@@ -256,10 +232,9 @@ internal static partial class V2CompositionPlanCompiler
         ValidatePartialBankFinalizer(finalizer, delta, map.CapacityBytes);
         ByteRange[] headerAddressFields = [.. invocation.AllowedWriteRanges.Take(2)
             .Select(range => new ByteRange(checked(range.Start - delta), range.Length))];
-        RequireBankShape(localMap.Regions.Any(static region => region.RegionId == "fw-config-source" &&
-                region.Range == new ByteRange(PartialFirmwareConfigStart, PartialFirmwareConfigLength)) &&
-            localMap.Regions.Any(static region => region.RegionId == "fw-config-backup" &&
-                region.Range == new ByteRange(0x36000, PartialFirmwareConfigLength)),
+        RequireBankShape(localMap.Regions.Any(source => source.RegionId == "fw-config-source" &&
+            localMap.Regions.Any(backup => backup.RegionId == "fw-config-backup" &&
+                HasPartialBankFirmwareConfig(source.Range, backup.Range))),
             "Partial AB local FWConfig source/Backup authority changed.");
         ByteRange processorView = localMap.Regions.Single(static region => region.RegionId == "flash-image").Range;
         RequireBankShape(processorView.Start == 0 && processorView.EndExclusive <= definition.LocalBankRange.Length,
