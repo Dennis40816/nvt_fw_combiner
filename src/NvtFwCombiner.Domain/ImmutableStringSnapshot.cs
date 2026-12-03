@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
@@ -123,13 +124,21 @@ internal ref struct DomainInvariantMessageHandler
     }
 }
 
-internal static class CanonicalSha256
+/// <summary>Canonical lowercase SHA-256 text validation.</summary>
+public static class CanonicalSha256
 {
+    private static readonly SearchValues<char> _hexDigits = SearchValues.Create("0123456789abcdef");
+
+    /// <summary>Tests a candidate for exactly 64 lowercase ASCII hexadecimal characters.</summary>
+    public static bool IsValid(ReadOnlySpan<char> value)
+    {
+        return value.Length == 64 && value.IndexOfAnyExcept(_hexDigits) < 0;
+    }
+
     internal static string Require(string value, string parameterName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value, parameterName);
-        return value.Length == 64 && value.All(static character =>
-            character is (>= '0' and <= '9') or (>= 'a' and <= 'f'))
+        return IsValid(value)
             ? value
             : throw new ArgumentException("Expected a lowercase 64-character SHA-256 hash.", parameterName);
     }

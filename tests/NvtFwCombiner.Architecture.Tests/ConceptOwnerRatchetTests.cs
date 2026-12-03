@@ -16,12 +16,13 @@ public sealed class ConceptOwnerRatchetTests
     [Fact]
     public void BaselineNamesTheMeasuredConcepts()
     {
-        Assert.Equal(["hex", "path-guard", "region-kind", "sha256"], ReadBaseline().Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(["hex", "path-guard", "region-kind", "sha256", "sha256-digest"], ReadBaseline().Keys.Order(StringComparer.Ordinal));
     }
 
     /// <summary>No source file adds a use of a measured concept beyond its recorded count.</summary>
     [Theory]
     [InlineData("sha256")]
+    [InlineData("sha256-digest")]
     [InlineData("hex")]
     [InlineData("path-guard")]
     [InlineData("region-kind")]
@@ -53,6 +54,25 @@ public sealed class ConceptOwnerRatchetTests
             "Reuse or extend that owner instead of adding another inline use. " +
             "Lower a count in " + BaselinePath + " when you remove a use; never raise it.\n" +
             string.Join('\n', grown.Order(StringComparer.Ordinal)));
+    }
+
+    /// <summary>Inline, inverted, composed and regex digest copies exceed an unlisted file's zero allowance.</summary>
+    [Theory]
+    [InlineData("value.Length == 64 && value.All(c => c is (>= '0' and <= '9') or (>= 'a' and <= 'f'))")]
+    [InlineData("value.Length != 64 || value.Any(c => c is not (>= '0' and <= '9') and not (>= 'a' and <= 'f'))")]
+    [InlineData("value is { Length: 64 } && value.All(char.IsAsciiHexDigit)")]
+    [InlineData("value.Length == 64 && value.IndexOfAnyExcept(\"0123456789abcdef\") < 0")]
+    [InlineData("value.Length != 64 || value.Any(c => !Uri.IsHexDigit(c) || char.IsUpper(c))")]
+    [InlineData("hash.Length != SHA256.HashSizeInBytes * 2 || hash.Any(c => c is not (>= 'a' and <= 'f'))")]
+    [InlineData("hash.All(c => c is (>= '0' and <= '9') or (>= 'a' and <= 'f')) && hash.Length == 64")]
+    [InlineData("UserScriptIdentity.IsValidSha256(hash) && string.Equals(hash, hash.ToLowerInvariant(), StringComparison.Ordinal)")]
+    [InlineData("Regex.IsMatch(hash, \"^[0-9a-f]{64}$\")")]
+    public void InlineDigestCopiesExceedUnlistedFileAllowance(string source)
+    {
+        Concept baseline = ReadBaseline()["sha256-digest"];
+        Regex pattern = new(baseline.Pattern, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(5));
+
+        Assert.True(pattern.Count(source) > baseline.Files.GetValueOrDefault("src/InlineDigestCopy.cs"));
     }
 
     private static Dictionary<string, Concept> ReadBaseline()

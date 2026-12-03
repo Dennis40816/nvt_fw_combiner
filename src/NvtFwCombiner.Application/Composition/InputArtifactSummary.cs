@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -96,8 +97,7 @@ public sealed class InputArtifactExecutionSnapshotSummary(
     private static string RequireAcceptedSha256(string acceptedSha256)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(acceptedSha256);
-        return acceptedSha256.Length == 64 && acceptedSha256.All(static character =>
-                character is (>= '0' and <= '9') or (>= 'a' and <= 'f'))
+        return CanonicalSha256.IsValid(acceptedSha256)
             ? acceptedSha256
             : throw new ArgumentException(
                 "Accepted snapshot SHA-256 must be 64 lowercase hexadecimal characters.",

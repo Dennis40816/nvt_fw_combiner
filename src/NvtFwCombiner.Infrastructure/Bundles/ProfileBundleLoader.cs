@@ -1,5 +1,6 @@
 using System.Text.Json;
 using NvtFwCombiner.Contracts.Bundles;
+using NvtFwCombiner.Domain;
 
 namespace NvtFwCombiner.Infrastructure.Bundles;
 
@@ -36,8 +37,7 @@ internal sealed class ProfileBundleTrustAnchor
     private static void ValidateCanonicalSha256(string value, string parameterName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        if (value.Length != 64 || value.Any(static character =>
-            character is not (>= '0' and <= '9') and not (>= 'a' and <= 'f')))
+        if (!CanonicalSha256.IsValid(value))
         {
             throw new ArgumentException("Expected a lowercase 64-character SHA-256 hash.", parameterName);
         }

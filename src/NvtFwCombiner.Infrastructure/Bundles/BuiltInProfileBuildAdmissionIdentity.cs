@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using NvtFwCombiner.Domain;
 
 namespace NvtFwCombiner.Infrastructure.Bundles;
 
@@ -47,8 +48,7 @@ internal sealed record BuiltInProfileBuildAdmissionIdentity(string TrustIndexSha
             result = null;
             if (values.Length == 0) { return new(field, BuildAdmissionIdentityFailureKind.Missing); }
             if (values.Length != 1) { return new(field, BuildAdmissionIdentityFailureKind.Duplicate); }
-            if (values[0] is not { Length: 64 } value ||
-                !value.All(c => c is (>= '0' and <= '9') or (>= 'a' and <= 'f')))
+            if (values[0] is not { } value || !CanonicalSha256.IsValid(value))
             { return new(field, BuildAdmissionIdentityFailureKind.Invalid); }
             result = value;
             return null;
