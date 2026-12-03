@@ -5,6 +5,8 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="CanonicalCapabilityPolicy.v2-baseline.json"
+                      LogicalName="CanonicalCapabilityPolicy.v2-baseline.json" />
     <ProjectReference Include="..\NvtFwCombiner.CatalogProbe\NvtFwCombiner.CatalogProbe.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\src\NvtFwCombiner.Bootstrap\NvtFwCombiner.Bootstrap.csproj" />
     <ProjectReference Include="..\..\src\NvtFwCombiner.Cli\NvtFwCombiner.Cli.csproj" />

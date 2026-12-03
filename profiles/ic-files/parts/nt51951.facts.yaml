@@ -342,13 +342,12 @@ fact-sets:
       -
         id: "b-cmi-dp-version"
         space: "flash"
-        start: "0x84016"
-        end: "0x84019"
         kind: "command"
         owner: "dp"
         parent: "b-dp-before-tp"
         access: "explicit"
         origin: "map"
+        range-from: "dp.initial-code.b"
       -
         id: "b-dp-before-cmi"
         space: "flash"
@@ -439,19 +438,6 @@ fact-sets:
       -
         id: "ab-combiner-work-length"
         length: "0x100000"
-  -
-    id: "shared-inputs-dp-ab-input"
-    inputs:
-      -
-        id: "dp-ab-input"
-        kind: "dp-ab"
-        required: false
-        min-length: "0x1"
-        too-short: "reject"
-        too-long: "reject"
-        count:
-          min: 0
-          max: 1
   -
     id: "shared-regions-and-fields-tp-svn"
     regions:
@@ -610,9 +596,8 @@ fact-sets:
                 start: "0x5000"
                 end: "0x6000"
               result:
+                version: "dp.initial-code.a"
                 space: "dp-input"
-                start: "0x5016"
-                end: "0x5019"
         required: false
         bindings:
           -
@@ -649,9 +634,8 @@ fact-sets:
                 start: "0x5000"
                 end: "0x6000"
               result:
+                version: "dp.initial-code.a"
                 space: "dp-replacement"
-                start: "0x5016"
-                end: "0x5019"
         required: false
       -
         id: "tp-svn"
@@ -1257,23 +1241,9 @@ fact-sets:
     fields:
       -
         id: "version-info"
-        definition: "field-version-info-dp-tp"
-        at:
-          kind: "group"
-          locations:
-            -
-              id: "dp-a"
-              at:
-                space: "reference-base"
-                start: "0x5016"
-                end: "0x5019"
-            -
-              id: "dp-b"
-              at:
-                space: "reference-base"
-                start: "0x84016"
-                end: "0x84019"
         required: false
+        version: "dp.initial-code"
+        space: "reference-base"
       -
         id: "tp-a-primary-firmware-config"
         definition: "firmware-config-general-parameters"
@@ -1302,7 +1272,7 @@ fact-sets:
           space: "reference-base"
           start: "0xA2200"
           end: "0xA2229"
-          within: "a-tp-code"
+          within: "b-tp-code"
         required: false
         bindings:
           -
@@ -1374,7 +1344,7 @@ fact-sets:
           space: "reference-base"
           start: "0x8A024"
           end: "0x8A028"
-          within: "a-tp-code"
+          within: "b-tp-code"
         required: false
         bindings:
           -
@@ -1440,3 +1410,15 @@ fact-sets:
     inputs: []
     integrity: []
     checks: []
+  -
+    id: "initial-code-version-regions"
+    regions:
+      -
+        id: "a-cmi-dp-version"
+        space: "flash"
+        kind: "command"
+        owner: "dp"
+        parent: "a-dp-before-tp"
+        access: "explicit"
+        origin: "map"
+        range-from: "dp.initial-code.a"
