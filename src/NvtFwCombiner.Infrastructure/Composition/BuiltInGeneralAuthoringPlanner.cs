@@ -7,10 +7,13 @@ using NvtFwCombiner.Domain.Composition;
 namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class BuiltInGeneralAuthoringPlanner(
+    IBuiltInFirmwareSource firmwareSource,
     ICanonicalCapabilityQuery catalog,
     IStandardMergeCompilationPort compiler,
     ICompositionCapabilityExperience projection) : IGeneralAuthoringPlanner
 {
+    private readonly IBuiltInFirmwareSource _firmwareSource =
+        firmwareSource ?? throw new ArgumentNullException(nameof(firmwareSource));
     private readonly ICanonicalCapabilityQuery _catalog =
         catalog ?? throw new ArgumentNullException(nameof(catalog));
     private readonly IStandardMergeCompilationPort _compiler =
@@ -30,7 +33,10 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         ArgumentNullException.ThrowIfNull(draft);
-        string parentId = BuiltInV2RegistrationRegistry.GeneralMergeByIc.TryGetValue(
+        string parentId = _firmwareSource is IcBuiltInFirmwareSource ic
+            ? ic.ReadGeneralMergeParent(icId) is BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext>.Available parent
+                ? parent.Value.ParentBinding.ProfileId : $"{icId}:general-merge-unavailable"
+            : BuiltInV2RegistrationRegistry.GeneralMergeByIc.TryGetValue(
                 icId,
                 out GeneralMergeV2CandidateRegistration? registration)
             ? registration.ProfileId
@@ -73,7 +79,7 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
             throw new InvalidOperationException(
                 $"No compiled V2 Standard Merge profile is registered for '{icId}'.");
         bool hasDefaultCapacity =
-            BuiltInV2StandardMergeDiscovery.TryGetBuiltInV2StandardMergeAuthoringDefaultCapacity(
+            TryGetGeneralMergeDefaultCapacity(
                 icId,
                 out long capacity,
                 out IReadOnlyList<CompositionIssue> capacityIssues);
@@ -97,9 +103,10 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
         IReadOnlyDictionary<string, long> observedFileLengths,
         ResolvedCapability? retainedCapability)
     {
-        if (!BuiltInV2RegistrationRegistry.GeneralMergeByIc.TryGetValue(
+        GeneralMergeV2CandidateRegistration? registration = null;
+        if (_firmwareSource is not IcBuiltInFirmwareSource && !BuiltInV2RegistrationRegistry.GeneralMergeByIc.TryGetValue(
                 icId,
-                out GeneralMergeV2CandidateRegistration? registration))
+                out registration))
         {
             return new GeneralMergeAuthoringPlanResult(
                 null,
@@ -118,7 +125,8 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
                 draft,
                 draft.Mappings.SavedRuleResourcePolicy,
                 observedFileLengths,
-                retainedCapability);
+                retainedCapability,
+                _firmwareSource);
         return new GeneralMergeAuthoringPlanResult(
             candidate.Plan is null
                 ? null
@@ -194,6 +202,7 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
         var selection = IcNumberSelection.FromToken(number);
         FirmwareConfigMetadataSnapshot? baseFirmware =
             BuiltInFirmwareInspection.ReadFirmwareConfigMetadata(
+                _firmwareSource,
                 _projection,
                 icId,
                 referenceBytes.Span);
@@ -218,6 +227,12 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
             selection,
             postbuildProfile: null);
         ResolvedCapability? capability = retainedCapability;
+        if (capability is not null && _catalog.ResolveCurrentCompilation(capability.CompiledComposition, capability) is null)
+        {
+            return new GeneralReplaceAuthoringPlanResult(null, admission,
+                [new CompositionIssue(AuthoringSessionIssueCodes.StalePublication,
+                    "The retained General Replace compilation belongs to another publication.")]);
+        }
         if (capability is null &&
             !TryResolveGeneralReplaceCompiledRoute(
                 _catalog,

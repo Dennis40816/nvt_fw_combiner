@@ -36,11 +36,11 @@ public sealed class PrebuiltProfileCatalogProbeTests
             }, localFiles: files, toolchainConfiguration: toolchain);
         using var output = new StringWriter();
         Assert.True(CompositionHostServices.TryHandleProfileCatalogProbe(["--profile-catalog-probe-v1"], output,
-            () => (host.CanonicalCatalogLoader, host.CanonicalSupportMatrixQuery), BuiltInProfileAdmissionStatus.Instance, out int exit));
+            () => (host.CanonicalCatalogLoader, host.CanonicalSupportMatrixQuery), host.FirmwareAdmissionStatus, out int exit));
         Assert.Equal(0, exit);
         using JsonDocument json = JsonDocument.Parse(output.ToString());
         Assert.True(json.RootElement.GetProperty("catalogLoaded").GetBoolean());
-        Assert.Equal("prebuilt", json.RootElement.GetProperty("admissionSource").GetString());
+        Assert.Equal("embedded-ic", json.RootElement.GetProperty("admissionSource").GetString());
         Assert.Null(json.RootElement.GetProperty("rejectionCode").GetString());
         Assert.Equal(0, externalLoads);
         Assert.Equal(0, configurationLoads);
@@ -72,8 +72,10 @@ public sealed class PrebuiltProfileCatalogProbeTests
     [Theory]
     [InlineData(true, null, 1)]
     [InlineData(true, BuiltInProfileAdmissionSource.Prebuilt, 0)]
+    [InlineData(true, BuiltInProfileAdmissionSource.EmbeddedIc, 0)]
     [InlineData(true, BuiltInProfileAdmissionSource.Json, 0)]
     [InlineData(false, BuiltInProfileAdmissionSource.Json, 1)]
+    [InlineData(false, BuiltInProfileAdmissionSource.EmbeddedIc, 1)]
     [InlineData(false, null, 1)]
     public void ProtocolReportsExactPublicationAndObservation(bool succeeds, BuiltInProfileAdmissionSource? source, int expectedExit)
     {
