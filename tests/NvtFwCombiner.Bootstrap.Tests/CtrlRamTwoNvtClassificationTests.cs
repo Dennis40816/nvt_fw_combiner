@@ -251,6 +251,7 @@ public sealed class CtrlRamTwoNvtClassificationTests
     private static List<AbLayoutCandidate> CompileAbLayouts(string ic, byte[] reference)
     {
         var adapter = new BuiltInCtrlRamAuthoringAdapter(
+     CompositionHostServices.CreateBuiltInFirmwareSource(),
             BootstrapTestHost.Canonical.Catalog, BootstrapTestHost.Canonical.Projection);
         CanonicalCapabilityCompilerAdapter compiler = BootstrapTestHost.Canonical.Compiler;
         TopologySelection?[] selections =

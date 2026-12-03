@@ -131,10 +131,7 @@ internal sealed partial class TrustedProfileBundleCatalog
             (referenceLength <= mapCapacity ||
              mapCandidates.Any(map => map.CapacityBytes == referenceLength || map.CapacityBytes > mapCapacity)))
         {
-            return Failed(
-                [],
-                MapSelectionInvalid,
-                "A runtime reference envelope must use the largest canonical map as the layout template of a longer reference.");
+            return V2CompositionPlanCompileResult.Failed([CreateRuntimeReferenceEnvelopeMapSelectionIssue()]);
         }
 
         mapCandidates =
@@ -168,6 +165,12 @@ internal sealed partial class TrustedProfileBundleCatalog
                 preparationIssues,
                 PreparationNotAdmitted,
                 "The selected trusted V2 profile was not admitted to its canonical image map.");
+    }
+
+    internal static CompositionIssue CreateRuntimeReferenceEnvelopeMapSelectionIssue()
+    {
+        return new CompositionIssue(MapSelectionInvalid,
+            "A runtime reference envelope must use the largest canonical map as the layout template of a longer reference.");
     }
 
     /// <summary>Compiles one trusted map-bound profile with an optional typed topology selection.</summary>
