@@ -30,7 +30,10 @@ internal sealed partial class AbMergeAuthoringExperience
             return null;
         }
 
-        _ = _compiler.TryCompilePublishedDynamicCapability(route.Identity, null, [],
+        string[] selectedSlots = [.. accepted.CompiledComposition.V2Details.InputContract.Slots
+            .Where(slot => definition.OptionalSelectionGroupMemberSlotIds.Contains(slot.SlotId, StringComparer.Ordinal))
+            .Select(static slot => slot.SlotId)];
+        _ = _compiler.TryCompilePublishedDynamicCapability(route.Identity, null, selectedSlots,
             out _, out ResolvedCapability? intermediate, out issues,
             CapabilityPublicationCoherence.GetAcceptedAbMergeTopologySelection(accepted));
         return intermediate is null || issues.Count != 0 ||
