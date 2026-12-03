@@ -4,7 +4,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Architecture.Tests;
 
 /// <summary>Architecture boundary tests for project references and source inclusion.</summary>
-public sealed class ProjectDependencyTests
+public sealed partial class ProjectDependencyTests
 {
     private static readonly string[] SourceRoots = ["src", "tests"];
 

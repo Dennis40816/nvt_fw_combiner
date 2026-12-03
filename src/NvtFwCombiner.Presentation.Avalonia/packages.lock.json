@@ -51,6 +51,17 @@
         "resolved": "8.4.2",
         "contentHash": "WadCzGEc2U+3e20avRLng4qNtt4zoOGWrdUISqJWrHe3/FSnrYjuM5Sb4yQb09LhkBXrrI4Zt3dLKgRMbItsrg=="
       },
+      "Nvt.Core.Avalonia": {
+        "type": "Direct",
+        "requested": "[0.9.11, 0.9.11]",
+        "resolved": "0.9.11",
+        "contentHash": "7fh9J3bGBzHTb9PbSczjMjOGF07/2RnXmREgEm6s6nwehaxe40kyE7982pRt/Fw/P+6PIJAZ4xouTexTTuL8VA==",
+        "dependencies": {
+          "Avalonia": "12.1.1",
+          "CommunityToolkit.Mvvm": "8.4.2",
+          "Nvt.Core": "0.9.11"
+        }
+      },
       "Avalonia.Angle.Windows.Natives": {
         "type": "Transitive",
         "resolved": "2.1.27548.20260419",
@@ -222,6 +233,12 @@
         "dependencies": {
           "NvtFwCombiner.Contracts": "[1.0.0, )"
         }
+      },
+      "Nvt.Core": {
+        "type": "CentralTransitive",
+        "requested": "[0.9.11, 0.9.11]",
+        "resolved": "0.9.11",
+        "contentHash": "a8bssWOkQP1TY6D2CMJHJlFNGZVYIlKpi9K8cJ/orQ8bcj5v0SHdapzBLEL+0y4I//p1Xm3sbZRgbcVV5hO2aA=="
       }
     },
     "net10.0/win-x64": {

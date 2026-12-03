@@ -4,11 +4,15 @@
 
 The [embedded IC receipt decision](../adr/0088-embedded-ic-file-receipt.md)
 stores the IC receipt digest only in the existing sidecar named by
-`provenanceAsset`. The manifest retains the closed shape accepted by installed
-1.2.x verifiers; its schema and strict DTO have no IC receipt member.
+`provenanceAsset`. The manifest schema and strict DTO have no IC receipt member.
 `embeddedProfileCatalogSha256` and `embeddedSchemaBundleSha256` remain required,
-including after the old bundle loader is deleted. Their removal would break
+including after the old bundle loader is deleted. Their removal would change
 installed admission and requires a separate compatibility decision.
+
+From 1.3.0 the package ships the Core component license as
+`licenses/Nvt.Core/LICENSE` with role `license`. This is the only nested license
+path the schema admits. Installed 1.2.x verifiers reject it, so they cannot take
+1.3.0 through in-app update (owner decision, 2026-12-03).
 The packager independently regenerates the receipt from reviewed sources,
 compares it with the built executable's admitted capture, then checks the
 persisted provenance against that executable before ZIP creation. Standalone
@@ -26,10 +30,11 @@ v1.2.1 or v1.3.0-g.0. No compatibility reader for that unpublished member is
 retained. v1.2.2 had no local or GitHub tag, and the GitHub release-by-tag query
 for v1.3.0-g.0 returned 404; no published package execution is claimed.
 Frozen v1.2.0/v1.2.1 schemas and their raw SHA-256 records under
-`tests/scripts/fixtures/release-manifest-compat/` protect both packager shapes
-(1.1 and 1.2). `scripts/test-legacy-package-verifier.ps1` runs the real v1.2.1
-verifier against a supplied package; schema compatibility alone is not a full
-installed upgrade test. Existing license and trust-anchor constraints below remain.
+`tests/scripts/fixtures/release-manifest-compat/` cover both packager shapes
+(1.1 and 1.2) apart from the Core license entry.
+`scripts/test-legacy-package-verifier.ps1` runs the real v1.2.1 verifier against
+a supplied package; it is expected to reject a package with that entry. Existing
+license and trust-anchor constraints below remain.
 
 Rules:
 
@@ -37,7 +42,7 @@ Rules:
 - UTF-8, deterministic property order, no unknown properties.
 - SHA-256 is lowercase 64-character hex.
 - Package paths are relative package paths. Root self-contained application/runtime files use role `application`; approved external tool payloads live under `external-tools/`; built-in materialized profiles live under `profiles/built-in/`; the canonical capability policy has its one exact `docs/contracts/canonical-capability-policy-v1.json` path; human-review evidence and owner-approved golden fixtures live under `reference/`.
-- The manifest lists every shipped package file except itself and `SHA256SUMS.txt`. It requires `NvtFwCombiner.exe`, the three root legal/readme files, the CRC Worker at `external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe`, the canonical capability policy, and at least one built-in profile. No runtime adapter may maintain a smaller handwritten role/path allowlist.
+- The manifest lists every shipped package file except itself and `SHA256SUMS.txt`. The 1.3.0 packager also ships `licenses/Nvt.Core/LICENSE`; the schema admits it but does not require it, so installed older versions stay verifiable. It requires `NvtFwCombiner.exe`, the three root legal/readme files, the CRC Worker at `external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe`, the canonical capability policy, and at least one built-in profile. No runtime adapter may maintain a smaller handwritten role/path allowlist.
 - `SHA256SUMS.txt` is the one canonical auxiliary inventory. It is strict UTF-8 without BOM and contains exactly one lowercase SHA-256 line for every manifest-listed file plus `RELEASE-MANIFEST.json`; it does not list itself. Missing, duplicate, malformed, mismatched, or extra lines fail package admission.
 - Owner-approved golden firmware fixtures use role `goldenFixture`; non-BIN reference evidence uses role `reference`. `goldenFixture` is a manifest storage role only: it does not classify a Direct Golden, input-only evidence, parity, support, or runtime semantics.
 - The v1.1.2 stable snapshot includes only the exact hash-pinned `release-canonical-v1.json` schema `1.1` selection: 25 Direct Goldens, one owner-certified NT51929 input-only evidence case, and nine aliases. Its two neutral-named raw BIN observations are ordinary outer-ZIP entries, individually hashed in this manifest, SBOM, provenance, and checksum inventory; they are never nested ZIP/7z content or a raw-file bypass.

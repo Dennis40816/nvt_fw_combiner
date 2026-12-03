@@ -230,3 +230,22 @@ Release at build time and integrate it into NFC. Core adds explicit license text
 The manifest and the shared script are R3 with `release-owner` and `governance-owner`, under decision 328.
 This pull request adds only the delivery mechanism. The first module adoption pull request adds the pins,
 lock entries, `THIRD_PARTY_NOTICES.md` and the release license copy.
+
+### 2026-12-03: Core 0.9.11 package intake
+
+`Nvt.Core` and `Nvt.Core.Avalonia` 0.9.11 are downloaded to the untracked
+`artifacts/core-packages/` source and verified against the SHA-256 values in
+`core-packages.json`. They are not vendored or included in repository source
+archives. Exact central pins and committed lock files record consumption, as
+required by decision 330; the earlier `vendor/nuget` wording is historical.
+Both packages carry the same component `LICENSE`. It has three parts: only the
+files listed in Part 2 are MIT, and Part 1 reserves all rights except the
+permission to integrate and ship the covered files in the three tools. No Core
+style is loaded by this intake.
+
+`scripts/package.ps1` ships the `LICENSE` of the verified `Nvt.Core` package as
+the release file `licenses/Nvt.Core/LICENSE`. The repository holds no copy. The
+release manifest schema admits exactly that path with role `license`. Installed
+1.2.x versions reject it, so they cannot take 1.3.0 through in-app update; the
+owner accepted this on 2026-12-03. There is no transition release or shim.
+Release/SBOM license values do not change.

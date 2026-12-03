@@ -23,7 +23,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         using var workspace = TempWorkspace.Create();
         string sourceRoot = workspace.PathFor("source");
         string managedRoot = CreateManagedRoot(workspace, "managed");
-        UpdateCatalogVersionSnapshot package = CreatePackage(sourceRoot, "0.10.6");
+        UpdateCatalogVersionSnapshot package = CreatePackage(sourceRoot, "1.3.0", includeCoreLicense: true);
         var repository = new FileSystemManagedVersionRepository();
 
         ManagedVersionInstallResult installed = await repository.InstallAsync(
@@ -32,6 +32,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             package,
             TestContext.Current.CancellationToken);
         Assert.True(installed.IsSuccess, $"{installed.Issue}: {installed.FailureDetail}");
+        Assert.True(File.Exists(Path.Combine(managedRoot, "versions", "1.3.0", "licenses", "Nvt.Core", "LICENSE")));
         ManagedVersionAdmission admission = Assert.IsType<ManagedVersionAdmission>(installed.Admission);
         ManagedVersionInventory healthy = RequireInventory(await repository.InventoryAsync(
             managedRoot,
@@ -41,7 +42,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             failedActivationVersion: null,
             TestContext.Current.CancellationToken));
         await File.AppendAllTextAsync(
-            Path.Combine(managedRoot, "versions", "0.10.6", "README.txt"),
+            Path.Combine(managedRoot, "versions", "1.3.0", "README.txt"),
             "tampered",
             TestContext.Current.CancellationToken);
         ManagedVersionInventory damaged = RequireInventory(await repository.InventoryAsync(
@@ -460,7 +461,8 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         Func<byte[], byte[]>? mutateChecksumDocument = null,
         bool includeManagedLauncher = false,
         int additionalPayloadFiles = 0,
-        byte[]? managedLauncherBytes = null)
+        byte[]? managedLauncherBytes = null,
+        bool includeCoreLicense = false)
     {
         string packages = Path.Combine(sourceRoot, "packages");
         _ = Directory.CreateDirectory(packages);
@@ -478,6 +480,10 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         {
             files["docs/contracts/canonical-capability-policy-v1.json"] = Encoding.UTF8.GetBytes("{}");
             files["profiles/built-in/package-trust-index.json"] = Encoding.UTF8.GetBytes("{}");
+        }
+        if (includeCoreLicense)
+        {
+            files["licenses/Nvt.Core/LICENSE"] = Encoding.UTF8.GetBytes("core license");
         }
         if (includeManagedLauncher)
         {
@@ -619,7 +625,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             {
                 "NvtFwCombiner.exe" => "application",
                 "THIRD-PARTY-NOTICES.txt" => "notices",
-                "LICENSE.txt" => "license",
+                "LICENSE.txt" or "licenses/Nvt.Core/LICENSE" => "license",
                 "README.txt" => "readme",
                 ManagedLauncherIdentity.ExecutablePath => "launcher",
                 "docs/contracts/canonical-capability-policy-v1.json" => "capabilityPolicy",

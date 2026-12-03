@@ -137,3 +137,12 @@ mismatch, empty sets and byte-equal independent generation. Existing H1/H3,
 normalization, immutable capture and package checks stay. Host build, analyzer,
 package/single-file smoke, exact-head review and required owner gates remain
 pending until executed on the integrated candidate.
+
+## 2026-12-03 amendment
+
+The ADR 0083 entry of this date adds one file entry, `licenses/Nvt.Core/LICENSE`,
+to the 1.3.0 package and manifest schema. By owner decision, installed 1.2.x
+verifiers no longer have to accept a 1.3.0 package. This replaces the statements
+above about the installed 1.2.x shape for that entry only, and
+`scripts/test-legacy-package-verifier.ps1` no longer gates 1.3.0. The receipt
+stays in provenance and the manifest still has no receipt member.

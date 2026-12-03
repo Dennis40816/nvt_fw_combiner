@@ -412,6 +412,7 @@ def test_release_entrypoint_enforces_runtime_before_later_package_gates(
             "NvtFwCombiner.exe",
             "README.txt",
             "LICENSE.txt",
+            "licenses/Nvt.Core/LICENSE",
             "THIRD-PARTY-NOTICES.txt",
             "SHA256SUMS.txt",
             "launcher/NvtFwCombiner.Launcher.exe",

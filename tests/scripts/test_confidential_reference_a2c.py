@@ -46,6 +46,7 @@ def test_first_inventory_version_smoke_refuses_confidential_reference_inventory(
     required_paths = [
         "NvtFwCombiner.exe", "external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe",
         "README.txt", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt",
+        "licenses/Nvt.Core/LICENSE",
         "docs/contracts/canonical-capability-policy-v1.json",
     ]
     public_manifest = "reference/docs/references/confidential-references.json"

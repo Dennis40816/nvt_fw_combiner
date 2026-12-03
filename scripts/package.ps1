@@ -28,6 +28,28 @@ $SemanticVersion = $SourceTag.Substring(1)
 $StableSemVerPattern = '^[0-9]+\.[0-9]+\.[0-9]+$'
 $PackageSemVerPattern = '^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$'
 
+function Copy-CorePackageLicense {
+    param(
+        [Parameter(Mandatory = $true)][string]$RepositoryRoot,
+        [Parameter(Mandatory = $true)][string]$DestinationRoot
+    )
+
+    $CoreManifest = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'core-packages.json') -Raw | ConvertFrom-Json
+    $CorePackage = @($CoreManifest.packages | Where-Object { $_.asset -cmatch '^Nvt\.Core\.[0-9][A-Za-z0-9.-]*\.nupkg$' })
+    if ($CorePackage.Count -ne 1) { throw 'Exactly one Nvt.Core package is required for its license.' }
+    $CorePackagePath = Join-Path $RepositoryRoot "artifacts/core-packages/$($CorePackage[0].asset)"
+    $CoreLicensePath = Join-Path $DestinationRoot 'licenses/Nvt.Core/LICENSE'
+    $Archive = [IO.Compression.ZipFile]::OpenRead($CorePackagePath)
+    try {
+        $Entry = $Archive.GetEntry('LICENSE')
+        if ($null -eq $Entry -or $Entry.Length -eq 0) { throw 'Nvt.Core package LICENSE is missing or empty.' }
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $CoreLicensePath) | Out-Null
+        [IO.Compression.ZipFileExtensions]::ExtractToFile($Entry, $CoreLicensePath)
+    }
+    finally { $Archive.Dispose() }
+    return $CoreLicensePath
+}
+
 function Assert-CanonicalJsonSchema {
     param(
         [Parameter(Mandatory = $true)]
@@ -1712,6 +1734,7 @@ if ($SelfTest.result.valueHex -ne '0x0376E6E7') {
 
 Copy-Item -LiteralPath (Join-Path $RepoRoot 'LICENSE') -Destination (Join-Path $PackageRoot 'LICENSE.txt')
 Copy-Item -LiteralPath (Join-Path $RepoRoot 'THIRD_PARTY_NOTICES.md') -Destination (Join-Path $PackageRoot 'THIRD-PARTY-NOTICES.txt')
+$CoreLicensePath = Copy-CorePackageLicense -RepositoryRoot $RepoRoot -DestinationRoot $PackageRoot
     @"
 NVT FW Combiner $SemanticVersion
 Distribution owner: $DistributionOwner
@@ -1781,6 +1804,7 @@ $FileEntries = @(
     [ordered]@{ path = 'NvtFwCombiner.exe'; size = (Get-Item $AppExe).Length; sha256 = $AppHash; role = 'application' },
     [ordered]@{ path = 'THIRD-PARTY-NOTICES.txt'; size = (Get-Item $NoticePath).Length; sha256 = (Get-LowerSha256 $NoticePath); role = 'notices' },
     [ordered]@{ path = 'LICENSE.txt'; size = (Get-Item $LicensePath).Length; sha256 = (Get-LowerSha256 $LicensePath); role = 'license' },
+    [ordered]@{ path = 'licenses/Nvt.Core/LICENSE'; size = (Get-Item $CoreLicensePath).Length; sha256 = (Get-LowerSha256 $CoreLicensePath); role = 'license' },
     [ordered]@{ path = 'README.txt'; size = (Get-Item $ReadmePath).Length; sha256 = (Get-LowerSha256 $ReadmePath); role = 'readme' }
 ) + $BuiltInProfileEntries + @($CanonicalCapabilityPolicyEntry) +
     $ExternalToolEntries + $ReferencePayloadEntries
@@ -1888,6 +1912,7 @@ Write-PackageHashList `
 
 $Expected = (@(
     'LICENSE.txt',
+    'licenses/Nvt.Core/LICENSE',
     'NvtFwCombiner.exe',
     'README.txt',
     'RELEASE-MANIFEST.json',
