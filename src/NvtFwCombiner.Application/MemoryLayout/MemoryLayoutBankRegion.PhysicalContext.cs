@@ -7,23 +7,8 @@ namespace NvtFwCombiner.Application.MemoryLayout;
 
 public sealed partial class MemoryLayoutBankRegion
 {
-    internal MemoryLayoutBankRegion(MemoryLayoutBankLocator bank,
-        IPhysicalCompilationContext local, FirmwareRegion localRegion)
-    {
-        Bank = bank;
-        LocalPhysicalContext = local;
-        if (local is MapBoundV2CompilationContext legacy)
-        {
-            LocalMap = legacy.ResolvedMap;
-        }
-        LocalRegion = localRegion;
-        Range = ValidatePlacement(bank, local.Geometry, localRegion);
-    }
-
-    /// <summary>Original physical context when the caller supplied one.</summary>
-    internal IPhysicalCompilationContext? LocalPhysicalContext { get; }
     /// <summary>Original checked geometry, independent of family custody.</summary>
-    public FirmwareMapGeometry LocalGeometry => LocalPhysicalContext?.Geometry ?? LocalMap.ImageMap.Geometry;
+    public FirmwareMapGeometry LocalGeometry => LocalMap.ImageMap.Geometry;
 
     private static ByteRange ValidatePlacement(MemoryLayoutBankLocator bank, FirmwareMapGeometry geometry,
         FirmwareRegion localRegion)

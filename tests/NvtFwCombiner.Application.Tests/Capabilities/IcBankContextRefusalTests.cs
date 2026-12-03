@@ -204,11 +204,18 @@ public sealed class IcBankContextRefusalTests
             ? IcCompilationContractTestFixture.Identity(receipt: 'b') : physical.IcIdentity!;
         FirmwareMapGeometry geometry = changedFact == "local-capacity"
             ? new FirmwareMapGeometry(physical.Geometry.AddressSpaceId, physical.Geometry.CapacityBytes + 1,
-                [.. physical.Geometry.Regions, new FirmwareRegion("tail", null, FirmwareRegionOwner.System,
-                    FirmwareRegionKind.Image, new ByteRange(physical.Geometry.CapacityBytes, 1),
+                [new FirmwareRegion(physical.Geometry.Regions[0].RegionId, null, FirmwareRegionOwner.System,
+                    FirmwareRegionKind.Image, new ByteRange(0, physical.Geometry.CapacityBytes + 1),
                     FirmwareWriteConstraint.ExplicitRange)]) : physical.Geometry;
+        CompiledRegionAccessContract originalAccess = local.V2Details.RegionAccessContract;
+        CompiledRegionAccessContract? access = changedFact == "local-capacity"
+            ? new CompiledRegionAccessContract(originalAccess.Requirements.Select(requirement => new CompiledRegionAccessRequirement(
+                requirement.RegionId, requirement.Access, requirement.Reason, requirement.AllowedSubregionIds, [geometry.Regions[0]])),
+                originalAccess.ResolvedViews.Select(view => new CompiledResolvedPhysicalView(
+                    view.ViewId, view.AddressSpaceId, view.Range, [geometry.Regions[0]])))
+            : null;
         return IcCompilationContractTestFixture.Recontextualize(local,
-            new IcPhysicalMapCompilationContext(identity, physical.ModeId, physical.MapId, geometry, []));
+            new IcPhysicalMapCompilationContext(identity, physical.ModeId, physical.MapId, geometry, []), regionAccessContract: access);
     }
 
     private static IcPhysicalMapCompilationContext Context()
@@ -227,6 +234,7 @@ public sealed class IcBankContextRefusalTests
     {
         return new(source.IcIdentity!, source.ModeId, source.MapId, source.Geometry, source.Banks,
             source.TopologySelection, source.SourceEnvelope, bankReference: bank,
-            topologyRequirement: source.TopologyRequirement, nvtEndFlagResolution: source.NvtEndFlagResolution);
+            topologyRequirement: source.TopologyRequirement,
+            nvtEndFlagResolution: source.NvtEndFlagResolution.Succeeded ? source.NvtEndFlagResolution : null);
     }
 }
