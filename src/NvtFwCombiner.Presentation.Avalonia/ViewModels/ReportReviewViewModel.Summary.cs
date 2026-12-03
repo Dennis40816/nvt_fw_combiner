@@ -79,7 +79,7 @@ internal sealed partial class ReportReviewViewModel
         return blockingIssueCount == 0
             ? status
             : string.Equals(status, "Load failed", StringComparison.Ordinal)
-            ? T(language, "Report load failed", "Report 載入失敗")
+            ? ShellTextResources.For(language).ReportLoadFailedStatus
             : warningCount == 0
                 ? T(language, "Needs attention", "需要處理")
                 : T(language, "Needs attention with warnings", "需要處理，且有警告");

@@ -108,7 +108,7 @@ public sealed partial class XamlControlStyleContractTests
             sharedSurfaceCount += verticalViewports.Length;
         }
 
-        Assert.Equal(11, sharedSurfaceCount);
+        Assert.Equal(13, sharedSurfaceCount);
 
         string styles = ReadPresentationFile("Styles/MainWindowControlStyles.axaml");
         string surface = ExtractStyle(styles, "ScrollViewer");

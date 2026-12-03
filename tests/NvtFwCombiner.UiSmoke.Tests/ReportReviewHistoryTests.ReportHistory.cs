@@ -468,10 +468,9 @@ public sealed partial class ReportReviewHistoryTests
         Assert.Equal(ReportPublicationOutcome.Failed, sourceResult.Outcome);
         Assert.Equal("startup storage unavailable", sourceResult.Diagnostic);
         Assert.False(sourceFailure.Reports.HasLoadedReport);
-        Assert.Contains(
-            "startup storage unavailable",
-            sourceFailure.Reports.ReportToastText,
-            StringComparison.Ordinal);
+        // The toast gives the retry action; the original reason stays readable in the report list details.
+        Assert.Equal(sourceFailure.Text.ReportLoadFailedToast, sourceFailure.Reports.ReportToastText);
+        Assert.Equal("startup storage unavailable", sourceFailure.Reports.ReportLoadFailureReason);
         Assert.Equal(string.Empty, sourceFailure.Reports.LoadedReportJson);
         Assert.Empty(sourceFailure.Reports.ReportHistoryEntries);
 

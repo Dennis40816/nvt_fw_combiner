@@ -54,7 +54,8 @@ internal sealed partial class ReportReviewViewModel
         StartedAtUtc = startedAtUtc;
         Title = title;
         Subtitle = subtitle;
-        Status = status;
+        RawStatus = status;
+        Status = ShellTextResources.For(language).GetReportActionStatus(hasLoadedReport: true, status);
         Output = output;
         OutputFileName = outputFileName;
         OutputSize = outputSize;

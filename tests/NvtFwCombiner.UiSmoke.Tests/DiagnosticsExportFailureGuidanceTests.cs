@@ -11,6 +11,7 @@ using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -53,6 +54,7 @@ public sealed class DiagnosticsExportFailureGuidanceTests
         Assert.Equal(SystemActivityImportance.Important, failure.Importance);
         Assert.Equal(SystemActivityCategory.Diagnostics, failure.Category);
         Assert.Equal(SystemActivitySeverity.Error, failure.Severity);
+        viewModel.ShowWarningActivityCommand.Execute(null);
         if (revisedWording)
         {
             expectedStatus = traditionalChinese
@@ -135,8 +137,9 @@ public sealed class DiagnosticsExportFailureGuidanceTests
             _ = Assert.Single(status.TextLayout.TextLines);
             viewModel.ReportExportFailure();
             viewModel.ApplyLanguageChanged();
-            Assert.False(viewModel.HasExportFailure);
-            Assert.Equal(string.Empty, viewModel.ExportStatus);
+            // Previously a language refresh dismissed the failure even when the filter hid its activity row.
+            Assert.True(viewModel.HasExportFailure);
+            Assert.Equal(text.DiagnosticsExportFailedLabel, viewModel.ExportStatus);
             viewModel.ReportExportFailure();
             await viewModel.RefreshCommand.ExecuteAsync(null);
             Assert.False(viewModel.HasExportFailure);
@@ -151,6 +154,53 @@ public sealed class DiagnosticsExportFailureGuidanceTests
         {
             window.Close();
         }
+    }
+
+    /// <summary>One failure remains visible once across filters and language changes, with captures before assertions.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task ExportFailureAppearsOnceInBothLanguagesAndThemes(bool chinese, bool dark)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("export-failure-message");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(
+            workspace, 980, 640, dark, chinese);
+        MessageCenterViewModel center = host.Shell.MessageCenter;
+        center.OpenCommand.Execute(null);
+        host.Render();
+        MessageCenterModal modal = host.Window.GetVisualDescendants().OfType<MessageCenterModal>().Single();
+        await modal.ExportWithPickerAsync(_ => Task.FromException<string?>(new IOException("export picker unavailable")));
+        host.Render();
+        host.Capture($"message-center-export-failed-{(dark ? "dark" : "light")}-{(chinese ? "zh" : "en")}");
+
+        string expected = chinese ? "匯出失敗。請按「匯出」並選擇其他本機資料夾。"
+            : "Export failed. Select Export and choose another local folder.";
+        // Before deduplication both the activity row and footer match this visible text.
+        _ = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == expected);
+        // Preservation: the existing activity row retains the failure, and the action matches its wording.
+        _ = Assert.Single(center.ActivityItems, item => item.Title == expected && item.IsError);
+        _ = Assert.Single(modal.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible &&
+            Equals(button.Content, chinese ? "匯出" : "Export"));
+        center.ShowWarningActivityCommand.Execute(null);
+        host.Render();
+        // Preservation: a filter hiding the error must still leave one immediate footer message.
+        _ = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == expected);
+        for (int change = 0; change < 2; change++)
+        {
+            bool translatedChinese = change == 0 ? !chinese : chinese;
+            host.Shell.SelectedLanguage = translatedChinese ? "Traditional Chinese" : "English";
+            host.Render();
+            string translated = translatedChinese ? "匯出失敗。請按「匯出」並選擇其他本機資料夾。"
+                : "Export failed. Select Export and choose another local folder.";
+            // Previously changing language cleared the footer, leaving no failure in the Warnings filter.
+            _ = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == translated);
+        }
+        center.ShowErrorActivityCommand.Execute(null);
+        host.Render();
+        // Before deduplication this also finds two messages in the Errors filter.
+        _ = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == expected);
     }
 
     private sealed class FailingDiagnosticsExporter : ISystemDiagnosticsExporter

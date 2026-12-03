@@ -639,14 +639,13 @@ internal sealed partial class ShellTextResources
     public string GetReportActionStatus(bool hasLoadedReport, string loadedStatus)
     {
         return hasLoadedReport
-            ? loadedStatus
+            ? loadedStatus == "Load failed" ? ReportLoadFailedStatus : loadedStatus
             : SelectLanguage("Build creates one", "Build 後產生");
     }
 
-    public string FormatReportLoadFailedToast(string reason)
-    {
-        return SelectLanguage($"Report could not be loaded: {reason}", $"無法載入報告：{reason}");
-    }
+    public string ReportLoadFailedToast => SelectLanguage("The report could not load. Select Load report to try another file.", "無法載入報告。請按「載入報告」嘗試其他檔案。");
+    public string ReportLoadFailedStatus => SelectLanguage("Report loading failed. Retry.", "報告載入失敗。請重試。");
+    public string ReportLoadFailedLabel => SelectLanguage("Load failed", "載入失敗");
 
     public string FormatReportLoadedToast(string sourceName)
     {

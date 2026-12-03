@@ -50,7 +50,12 @@ internal sealed class ReportHistoryEntryViewModel
         Sequence = sequence;
         SequenceLabel = $"#{sequence}";
         Title = snapshot.Metadata.Title;
-        Status = snapshot.Metadata.Status;
+        ShellTextResources text = ShellTextResources.For(language);
+        Status = text.GetReportActionStatus(hasLoadedReport: true, snapshot.Metadata.Status);
+        // The result column is narrow: a failed load shows a short label there and the full sentence in its tooltip.
+        bool loadFailed = Status == text.ReportLoadFailedStatus;
+        ResultLabel = loadFailed ? text.ReportLoadFailedLabel : Status;
+        ResultDetail = loadFailed ? Status : null;
         Context = snapshot.Metadata.Context;
         Output = snapshot.Metadata.Output;
         OutputHash = snapshot.Metadata.OutputHash;
@@ -68,6 +73,10 @@ internal sealed class ReportHistoryEntryViewModel
     public string Title { get; }
 
     public string Status { get; }
+
+    public string ResultLabel { get; }
+
+    public string? ResultDetail { get; }
 
     public DateTimeOffset? StartedAt => DateTimeOffset.TryParse(snapshot.Metadata.StartedAtUtc, CultureInfo.InvariantCulture,
         DateTimeStyles.None, out DateTimeOffset date) ? date : null;
