@@ -104,12 +104,28 @@ internal static class IcCatalogProjector
             new IcCatalogDeclarationIdentity(document, axes.IcId, selection.Binding.Id,
                 selection.Binding.RuleId, selection.Layout.Id, selection.Plan.Id, link.NamingId),
             selection.Ic.Topology, selection.Binding, rule.IcRefs, selection.Layout, selection.Plan, selection.Naming,
-            [.. selection.Plan.UsesInputs.Select(id => selection.Layout.Inputs[id])],
+            [.. selection.Plan.UsesInputs
+                .Where(id => !IsNotAnInput(selection, id))
+                .Select(id => selection.Layout.Inputs[id])],
             [.. ProjectOptions(selection.Plan.Settings, IcCatalogOptionScope.Setting),
                 .. ProjectOptions(selection.Plan.OptionDefaults, IcCatalogOptionScope.Option)],
             selection.Facts,
             [.. selection.Binding.Variants.SelectMany(static variant => variant.Cases)
-                .Where(item => item.LayoutId == selection.Layout.Id).Select(static item => item.When)]));
+                .Where(item => item.LayoutId == selection.Layout.Id).Select(static item => item.When)])
+        {
+            SourceCatalog = catalog,
+        });
+    }
+
+    // Selections can share a plan. An input is not listed only when both the selected layout requires it
+    // to be absent and the selection contract has no slot for it.
+    private static bool IsNotAnInput(IcRuleSelection selection, string inputId)
+    {
+        return selection.Contract is { } contract && !contract.Inputs.Any(slot => slot.SlotId == inputId) &&
+            selection.Binding.Variants.SelectMany(static variant => variant.Cases)
+                .Where(item => item.LayoutId == selection.Layout.Id)
+                .All(item => item.When.Conditions.Any(condition =>
+                    condition is WhenCondition<IcFactValue>.Absent absent && absent.FactId == inputId));
     }
 
     private static ImmutableArray<IcCatalogOption> ProjectOptions(
