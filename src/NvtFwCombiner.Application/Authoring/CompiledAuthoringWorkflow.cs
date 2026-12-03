@@ -248,10 +248,8 @@ public sealed partial class CompiledAuthoringWorkflowService
         ResolvedCapability resolved = exact.Capability ??
             throw new InvalidOperationException(
                 "A successful exact workflow resolution requires one capability.");
-        ResolvedCapability capability = retainedCapability is null ||
-            discovery.DiscoveryRoute is not null
-            ? resolved
-            : RetainEquivalentExactCapability(retainedCapability, resolved);
+        // The session compares publications by reference, so an equivalent recompilation keeps the published one.
+        ResolvedCapability capability = RetainEquivalentExactCapability(retainedCapability, resolved);
         return InspectExactBatch(
             capability,
             authoringRevision,

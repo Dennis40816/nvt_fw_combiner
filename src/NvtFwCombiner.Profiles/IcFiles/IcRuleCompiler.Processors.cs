@@ -50,9 +50,10 @@ internal static partial class IcRuleCompiler
                 // Catalog sections can include sources excluded by this IC declaration.
                 allowedWriteRangeSections: narrowsAuthority ? [] : resolution.WriteSections,
                 stagedArtifactBindings: artifacts, outputAssertions: resolution.Assertions, protocolPlan: resolution.Protocol);
-            CompositionOperation operation = Value(StepLowering.Lower(new ResolvedStep(step.Id ?? declaration.Id, Operations.Count,
+            CompositionOperation operation = Value(StepLowering.Lower(new ResolvedStep(step.Id ?? declaration.Id,
+                DeclaredProcessorSequence(step) ?? NextOperationSequence(),
                 CompositionOperationKind.RunExternalProcessor, target.Space, target.Range,
-                step.Overlap ?? resolution.OverlapPolicy, selection.Plan.Id, step.Mark)
+                step.Overlap ?? resolution.OverlapPolicy, step.Reason ?? selection.Plan.Id, step.Mark)
             {
                 Processor = processor,
             }));
@@ -69,7 +70,7 @@ internal static partial class IcRuleCompiler
                 operation = V2CompositionPlanCompiler.NarrowRuleProcessorAuthority(
                     [.. selection.Layout.Regions.Values.Where(static region => region.Origin == "map" && region.Kind == "ctrlram" && region.Owner == "tp")
                         .Select(static region => region.Range).Distinct().OrderBy(static range => range.Start).ThenBy(static range => range.Length)],
-                    mappings, [], resolution.Placement, resolution.WriteSections, resolution.Protocol, [operation])[0];
+                    mappings, FirmwareVersionEdit.PostbuildWriteRanges, resolution.Placement, resolution.WriteSections, resolution.Protocol, [operation])[0];
             }
 
             Operations.Add(operation);
