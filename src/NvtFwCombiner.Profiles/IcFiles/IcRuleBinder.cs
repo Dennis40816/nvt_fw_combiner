@@ -25,7 +25,10 @@ internal static partial class IcRuleBinder
             [.. Items(node, "variants").Select(variant => new IcVariant(Text(variant, "id"),
                 [.. Items(variant, "cases").Select(item => new IcVariantCase(When(Required(item, "when")), Text(item, "use")))]))],
             [.. Items(node, "plan-bindings").Select(link => new IcPlanBinding(
-                Text(link, "layout"), Text(link, "plan"), Text(link, "naming-ref")))], node.Mark)
+                Text(link, "layout"), Text(link, "plan"), Text(link, "naming-ref"))
+                {
+                    Integrity = [.. Items(link, "integrity").Select(Integrity)],
+                })], node.Mark)
         {
             ContractId = OptionalText(node, "contract"),
         };
@@ -221,7 +224,11 @@ internal static partial class IcRuleBinder
     {
         return new IcIntegrity(Text(node, "id"), OptionalText(node, "run"), OptionalText(node, "kind"),
             OptionalText(node, "reason"), [.. Items(node, "read-locations").Select(AddressedRange)],
-            [.. Items(node, "write-locations").Select(AddressedRange)]);
+            [.. Items(node, "write-locations").Select(AddressedRange)])
+        {
+            Sources = Strings(node, "sources"),
+            ProcessorStages = Strings(node, "processor-stages"),
+        };
     }
 
     internal static byte Fill(YamlNode node)
