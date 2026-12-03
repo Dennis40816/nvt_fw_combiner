@@ -1,0 +1,106 @@
+// Copyright (c) 2026. All rights reserved.
+
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.TestSupport;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>Covers preserve-version CtrlRAM public entries without retired Replace experiences.</summary>
+public sealed partial class IcRuleRouteComparisonTests
+{
+    /// <summary>Enumerates every formal Standard and AB CtrlRAM route using its first declared witness.</summary>
+    public static TheoryData<string> PublishedCtrlRamRoutes()
+    {
+        TheoryData<string> rows = [];
+        foreach (CanonicalFormalRouteRuntimeFixture fixture in CanonicalFormalRouteRuntimeFixtureCatalog.Create()
+            .Where(static item => item.Policy.Identity.WorkflowId == ExperienceIds.CtrlRamReplace))
+        {
+            rows.Add(fixture.RouteId);
+        }
+        Assert.Equal(54, rows.Count);
+        return rows;
+    }
+
+    /// <summary>Every formal CtrlRAM route retains V2 outputs and reports through public Preview and Build entries.</summary>
+    [Theory]
+    [MemberData(nameof(PublishedCtrlRamRoutes))]
+    public async Task PublishedCtrlRamRouteEntriesMatchV2Async(string routeId)
+    {
+        ArgumentNullException.ThrowIfNull(routeId);
+        using TempWorkspace workspace = TempWorkspace.Create("published-ctrlram-entries");
+        CompositionHostServices v2 = await CtrlRamHostAsync(false);
+        CompositionHostServices current = await CtrlRamHostAsync(true);
+        CanonicalFormalRouteRuntimeCase witness = PublishedFormalWitness(routeId, 0, workspace, v2);
+        string ic = witness.Fixture.Policy.Identity.IcId;
+        string number = Assert.IsType<string>(witness.SelectionToken);
+        Dictionary<string, byte[]> inputs = witness.Fixture.Policy.Identity.IcCountVariant == "2-8-ic"
+            ? SyntheticPerfectCascadeInputs(ic, 2)
+            : witness.ExpectedMapId == "nt51932-ctrlram-fw1x-single-full-flash"
+                ? SyntheticPerfectCascadeInputs(witness.Fixture.Policy.Identity, 1)
+                : witness.SlotPaths.ToDictionary(static pair => pair.Key,
+                    static pair => IcRuleGoldenExecutionTests.ReadPath(pair.Value), StringComparer.Ordinal);
+        Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, inputs);
+
+        await AssertPublishedCtrlRamEntriesAsync(v2, current, ic, number, routeId,
+            witness.ExpectedMapId, paths, inputs, workspace);
+    }
+
+    /// <summary>Synthetic NT51925 witnesses cover both firmware versions, topologies and reference capacities.</summary>
+    [Theory]
+    [InlineData(1, 0x30000, IcNumberSelectionTokens.SingleChip, 1, "nt51925-ctrlram-fw141-single-tp-work-192k")]
+    [InlineData(1, 0x40000, IcNumberSelectionTokens.SingleChip, 1, "nt51925-ctrlram-fw141-single-full-flash-256k")]
+    [InlineData(1, 0x30000, IcNumberSelectionTokens.Cascade, 2, "nt51925-ctrlram-fw141-cascade-tp-work-192k")]
+    [InlineData(1, 0x40000, IcNumberSelectionTokens.Cascade, 2, "nt51925-ctrlram-fw141-cascade-full-flash-256k")]
+    [InlineData(2, 0x30000, IcNumberSelectionTokens.SingleChip, 1, "nt51925-ctrlram-fw200-single-tp-work-192k")]
+    [InlineData(2, 0x40000, IcNumberSelectionTokens.SingleChip, 1, "nt51925-ctrlram-fw200-single-full-flash-256k")]
+    [InlineData(2, 0x30000, IcNumberSelectionTokens.Cascade, 2, "nt51925-ctrlram-fw200-cascade-tp-work-192k")]
+    [InlineData(2, 0x40000, IcNumberSelectionTokens.Cascade, 2, "nt51925-ctrlram-fw200-cascade-full-flash-256k")]
+    public async Task PublishedNt51925CtrlRamEntriesMatchV2Async(
+        byte major, int capacity, string number, byte count, string mapId)
+    {
+        ArgumentNullException.ThrowIfNull(number);
+        ArgumentNullException.ThrowIfNull(mapId);
+        using TempWorkspace workspace = TempWorkspace.Create("published-ctrlram-synthetic");
+        CompositionHostServices v2 = await CtrlRamHostAsync(false);
+        CompositionHostServices current = await CtrlRamHostAsync(true);
+        FirmwareImageMap map = Nt51925SingleIcSyntheticBuildTests.GetMap(major, capacity, number);
+        Dictionary<string, byte[]> inputs = new(StringComparer.Ordinal)
+        {
+            [CompositionSlotIds.ReplaceBase] = Nt51925SingleIcSyntheticBuildTests.CreateReference(map, major, count),
+            ["replace-ctrlram-vn"] = CanonicalFormalRouteRuntimeFixtureCatalog.CreatePattern(0x120, 0x5A),
+        };
+        Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, inputs);
+        string routeId = Assert.Single(products.Policy.Routes, route =>
+            route.Identity.IcId == "NT51925" && route.Identity.MapVariant == mapId).Identity.RouteId;
+        output.WriteLine($"{routeId} | synthetic reference and replacement; not Golden | count={count}");
+
+        await AssertPublishedCtrlRamEntriesAsync(v2, current, "NT51925", number, routeId, mapId, paths, inputs, workspace);
+    }
+
+    private async Task AssertPublishedCtrlRamEntriesAsync(
+        CompositionHostServices v2, CompositionHostServices current, string ic, string number,
+        string routeId, string mapId, Dictionary<string, string> paths,
+        Dictionary<string, byte[]> inputs, TempWorkspace workspace)
+    {
+        CtrlRamAuthoringSessionPreparation expected = v2.CtrlRamAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.CtrlRamReplace), ic, number, paths, inputs);
+        CtrlRamAuthoringSessionPreparation actual = current.CtrlRamAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.CtrlRamReplace), ic, number, paths, inputs);
+        Assert.True(expected.Succeeded, CompositionExecutionTestSupport.FormatIssues(expected.Issues));
+        Assert.True(actual.Succeeded, CompositionExecutionTestSupport.FormatIssues(actual.Issues));
+        Assert.Empty(IcContractStructuralComparer.AllDifferences(expected.Issues, actual.Issues, "Preparation.Issues"));
+        ActiveSessionSnapshot expectedSession = Assert.IsType<ActiveSessionSnapshot>(expected.AcceptedSession);
+        ActiveSessionSnapshot actualSession = Assert.IsType<ActiveSessionSnapshot>(actual.AcceptedSession);
+        AssertPublishedSessionIdentity(routeId, mapId, expectedSession, actualSession);
+        CapabilityActionReadinessSnapshot expectedReadiness = Assert.IsType<CapabilityActionReadinessSnapshot>(
+            await v2.CtrlRamAuthoring.GetActionReadinessAsync(ic, number, paths, expectedSession, TestContext.Current.CancellationToken));
+        CapabilityActionReadinessSnapshot actualReadiness = Assert.IsType<CapabilityActionReadinessSnapshot>(
+            await current.CtrlRamAuthoring.GetActionReadinessAsync(ic, number, paths, actualSession, TestContext.Current.CancellationToken));
+
+        await AssertPublishedEntriesEqualAsync(v2, expectedSession, current, actualSession, paths,
+            CtrlRamVersionCliInputs(ic, number, paths), workspace, expectedReadiness, actualReadiness);
+    }
+}

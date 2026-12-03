@@ -1,0 +1,84 @@
+// Copyright (c) 2026. All rights reserved.
+
+using NvtFwCombiner.Profiles.IcFiles;
+
+namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
+
+/// <summary>Empty preservation locations require a complete immutable copy proof.</summary>
+public sealed partial class IcIntegrityPreservationTests
+{
+    /// <summary>Mirrors the Python Standard Merge refusal cases for both declared ICs.</summary>
+    public static TheoryData<string, string> UnprovedStandardMergeCopies()
+    {
+        TheoryData<string, string> cases = [];
+        string[] ics = ["nt51950", "nt51951"];
+        string[] changes = ["missing-seed", "mutable-source", "scalar-write", "other-layout",
+            "processor", "unconditional-writer", "bank", "rebase", "recompute", "shared-other-layout"];
+        foreach (string ic in ics)
+        {
+            foreach (string change in changes)
+            {
+                cases.Add(ic, change);
+            }
+        }
+        return cases;
+    }
+
+    /// <summary>Missing coverage and unsupported writers fail with the typed integrity refusal.</summary>
+    [Theory]
+    [MemberData(nameof(UnprovedStandardMergeCopies))]
+    public void EmptyPreservationRejectsUnprovedStandardMergeCopies(string ic, string change)
+    {
+        ArgumentNullException.ThrowIfNull(ic);
+        ArgumentNullException.ThrowIfNull(change);
+        IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
+        IcFacts facts = catalog.Ics["ic/" + ic + ".yaml"];
+        IcRuleBinding binding = facts.Bindings[ic + "-standard-merge-dp-perspective@" + ic + "-standard-merge-256k"];
+        IcPlanBinding link = Assert.Single(binding.Plans);
+        IcLayout layout = facts.Layouts[link.LayoutId];
+        IcRule rule = catalog.Rules[binding.RuleId];
+        IcRulePlan plan = rule.Plans[link.PlanId];
+        IcStep seed = plan.Steps[0];
+        IcStep footer = Assert.Single(plan.Post);
+
+        plan = change switch
+        {
+            "missing-seed" => plan with { Steps = [.. plan.Steps.Skip(1)] },
+            "mutable-source" => plan with
+            {
+                Steps = [seed with { From = seed.To }, plan.Steps[1]],
+            },
+            "scalar-write" => plan with
+            {
+                Steps = [seed, plan.Steps[1] with { Kind = IcStepKind.Transform }],
+            },
+            "unconditional-writer" => plan with { Post = [footer with { When = new IcWhen([]) }] },
+            _ => plan,
+        };
+        layout = change switch
+        {
+            "other-layout" or "shared-other-layout" => facts.Layouts[link.LayoutId.Replace("256k", "512k", StringComparison.Ordinal)],
+            "bank" => layout with { Banks = [new IcBank("unproved-bank", 0)] },
+            "rebase" => layout with
+            {
+                BankProcessing = [new IcBankProcessing("unproved-bank", binding.Id,
+                    [new IcAddressRebase(seed.To!, 1, 0, true)], null)],
+            },
+            "recompute" => layout with { Recompute = new IcRecompute(binding.Id, footer.Run!) },
+            _ => layout,
+        };
+        catalog = change == "processor" ? catalog with
+        {
+            Invocations = catalog.Invocations.SetItem(footer.Run!, catalog.Invocations.Values.OfType<IcExternalInvocation>().First()),
+        } : catalog;
+        rule = rule with { Plans = rule.Plans.SetItem(plan.Id, plan) };
+        rule = change == "shared-other-layout" ? rule with { Integrity = link.Integrity } : rule;
+        link = change == "shared-other-layout" ? link with { Integrity = [] } : link;
+
+        IcBindingException error = Assert.Throws<IcBindingException>(() =>
+            IcRuleBinder.IntegrityLayout(layout, link with { LayoutId = layout.Id }, rule, facts, catalog.Invocations));
+
+        Assert.Equal(IcFileErrorCode.InvalidField, error.Error.Code);
+        Assert.Equal("integrity.header-crc", error.Error.Subject);
+    }
+}
