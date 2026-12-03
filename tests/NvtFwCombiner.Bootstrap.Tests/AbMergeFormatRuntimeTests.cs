@@ -424,7 +424,7 @@ public sealed partial class AbMergeFormatRuntimeTests
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
         try
         {
-            await destination.Entered.Task.WaitAsync(TestContext.Current.CancellationToken);
+            await WaitForEntryAsync(destination.Entered.Task, running);
             EventBufferFormatConfigurationState captured = configuration.Current;
             Assert.True((await configuration.SaveAsync(
                 [.. configuration.CreateDefaultsDraft().Select(static entry => entry! with { RecognitionValues = [], AliasName = "After Save" })],
@@ -673,7 +673,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         });
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         Task<CompiledAuthoringSessionPreparation?> pending = owner.ReapplyAcceptedInputsAsync(session, cancellation.Token).AsTask();
-        await entered.Task.WaitAsync(TestContext.Current.CancellationToken);
+        await WaitForEntryAsync(entered.Task, pending);
         if (mutation == "new-input") { Assert.True(session.BeginSlotFileInspection("tp-a-input", "new-a.bin").Succeeded); }
         if (blockedResolution) { _ = workspace.Write("format.json", "invalid"u8.ToArray()); }
         if (mutation == "new-reapply")
@@ -981,7 +981,7 @@ public sealed partial class AbMergeFormatRuntimeTests
             }
         }
         Task capture = CaptureAsync();
-        await entered.Task.WaitAsync(TestContext.Current.CancellationToken);
+        await WaitForEntryAsync(entered.Task, capture);
         if (cancel) { await cancellation.CancelAsync(); }
         else { Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded); }
         resume.SetResult(configuration);
@@ -1253,6 +1253,17 @@ public sealed partial class AbMergeFormatRuntimeTests
         {
             Calls++;
             throw new InvalidOperationException("Rejected format must not prepare an output destination.");
+        }
+    }
+
+    // An operation that ends before signalling entry reports its own failure instead of leaving the test waiting.
+    private static async Task WaitForEntryAsync(Task entered, Task operation)
+    {
+        _ = await Task.WhenAny(entered, operation).WaitAsync(TestContext.Current.CancellationToken);
+        if (!entered.IsCompleted)
+        {
+            await operation;
+            Assert.Fail("The operation completed before it signalled entry.");
         }
     }
 
