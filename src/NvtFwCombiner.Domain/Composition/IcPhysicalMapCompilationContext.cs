@@ -18,7 +18,8 @@ public sealed partial class IcPhysicalMapCompilationContext : V2CompilationConte
         TopologyRequirement? topologyRequirement = null, FirmwareNvtEndFlagResolution? nvtEndFlagResolution = null,
         IEnumerable<FirmwareResolvedMetadataStructure>? resolvedMetadataStructures = null, string? displayName = null,
         FirmwareImageMap? metadataMap = null, FirmwareArtifactIdentity? metadataArtifactIdentity = null,
-        IEnumerable<FirmwareArtifactIdentity>? capturedArtifacts = null)
+        IEnumerable<FirmwareArtifactIdentity>? capturedArtifacts = null,
+        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? resolvedMap = null)
         : base(identity, modeId)
     {
         ArgumentNullException.ThrowIfNull(geometry);
@@ -67,7 +68,7 @@ public sealed partial class IcPhysicalMapCompilationContext : V2CompilationConte
         CapturedArtifacts = SnapshotCapturedArtifacts(capturedArtifacts ?? []);
         MetadataMap = metadataMap;
         ResolvedMetadataStructures = SnapshotResolvedMetadata(mapId, geometry, identity.MemberId, modeId,
-            topologySelection, metadataMap, metadataArtifactIdentity, resolvedMetadataStructures ?? []);
+            topologySelection, metadataMap, metadataArtifactIdentity, resolvedMetadataStructures ?? [], sourceEnvelope, CapturedArtifacts);
         TopologyRequirement = topologyRequirement;
         NvtEndFlagResolution = nvtEndFlagResolution ?? FirmwareNvtEndFlagResolution.Unresolved;
         AllowsConditionalProcessor = allowsConditionalProcessor;
@@ -77,6 +78,7 @@ public sealed partial class IcPhysicalMapCompilationContext : V2CompilationConte
         Banks = Array.AsReadOnly(snapshot);
         TopologySelection = topologySelection;
         SourceEnvelope = sourceEnvelope;
+        ResolvedMap = resolvedMap;
     }
 
     /// <summary>Declared canonical route map identity, separate from the selected IC layout identity.</summary>
@@ -86,7 +88,8 @@ public sealed partial class IcPhysicalMapCompilationContext : V2CompilationConte
     /// <summary>Declared bank ranges, ordered by identifier.</summary>
     public IReadOnlyList<IcPhysicalBankContext> Banks { get; }
     /// <inheritdoc/>
-    public IReadOnlyList<IcPhysicalBankContext> BankInstances => Banks;
+    // Assembly validation retains Banks; the common physical projection follows V2.
+    public IReadOnlyList<IcPhysicalBankContext> BankInstances => [];
     /// <inheritdoc/>
     public bool AllowsConditionalProcessor { get; }
     /// <inheritdoc/>

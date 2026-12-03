@@ -170,7 +170,7 @@ public sealed class Nt51925CtrlRamCountTests
         Assert.Equal(FirmwareConfigChipCountDiagnostics.UnreadableIssueCode, issue!.Code);
     }
 
-    private static byte[] CreateReference(byte major, byte count, int capacity)
+    internal static byte[] CreateReference(byte major, byte count, int capacity)
     {
         byte[] reference = Nt51925MapClassificationTests.CreateReference(major, capacity, fullFlash: capacity == 0x40000);
         reference[0x2F000 + FirmwareConfigLayout.ChipNumberOffset] = count;
