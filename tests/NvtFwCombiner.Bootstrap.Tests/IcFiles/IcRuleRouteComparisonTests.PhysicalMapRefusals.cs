@@ -1,0 +1,70 @@
+// Copyright (c) 2026. All rights reserved.
+
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.IcFiles;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>Preserves shared physical-map refusals outside the Standard Common FW diagnostic projection.</summary>
+public sealed partial class IcRuleRouteComparisonTests
+{
+    /// <summary>Unmatched physical capacities keep their complete MissingFact refusal for every consuming workflow.</summary>
+    [Theory]
+    [InlineData("NT51925", ExperienceIds.StandardMerge, "nt51925-common-fw-256k")]
+    [InlineData("NT51925", ExperienceIds.CtrlRamReplace, "nt51925-ctrlram-fw200-single-tp-work-192k")]
+    [InlineData("NT51929", ExperienceIds.AbMerge, "nt51929-ab-merge-512k")]
+    [InlineData("NT51926", ExperienceIds.GeneralReplace, "nt51926-general-replace-full-flash-256k")]
+    public void PhysicalMapUnmatchedCapacityKeepsOriginalRefusal(string icId, string workflow, string mapVariant)
+    {
+        ArgumentNullException.ThrowIfNull(icId);
+        ArgumentNullException.ThrowIfNull(workflow);
+        ArgumentNullException.ThrowIfNull(mapVariant);
+        CapabilityRouteIdentity identity = products.Policy.Routes.First(route =>
+            route.Identity.IcId == icId && route.Identity.WorkflowId == workflow &&
+            route.Identity.MapVariant == mapVariant).Identity;
+        IcPublishedRoute row = Assert.Single(products.Catalog.PublishedRoutes, route => route.RouteId == identity.RouteId);
+        IcCatalogSelectionDeclaration declaration = row.Publication.Selections[0];
+        IcBuiltInFirmwareRouteCompilation compiler = new(products.DynamicSource);
+        IcRuleSelection selected = compiler.SelectDynamicDeclaration(identity, declaration, declaration.Facts).Require();
+        IcRuleSelection unmatched = selected with
+        {
+            Layout = selected.Layout with
+            {
+                Size = selected.Layout.Size with { Length = checked(selected.Layout.Size.Length!.Value + 1) },
+            },
+        };
+        CapabilityRouteIdentity physicalIdentity = new(icId, workflow, identity.IcCountVariant,
+            IcBuiltInFirmwareRouteCompilation.DeclaredLayoutMapId(identity, selected));
+
+        BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap> actual =
+            compiler.ReadDynamicPhysicalFacts(physicalIdentity, unmatched, [], null);
+
+        BuiltInFirmwareSourceRefusal refusal = Assert.IsType<
+            BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>.Refused>(actual).Refusal;
+        const string fact = "Dynamic.Physical.CapturedMetadata.Rejected.NoMatchingMap";
+        Assert.Equal(new BuiltInFirmwareSourceRefusal(BuiltInFirmwareSourceRefusalKind.MissingFact, fact), refusal);
+        Assert.Equal(new CompositionIssue(CapabilityCatalogIssueCodes.RouteUnavailable, "MissingFact: " + fact),
+            Assert.Single(actual.GetIssues()));
+    }
+
+    /// <summary>CtrlRAM's declaration-only metadata consumer still resolves without capturing reference bytes.</summary>
+    [Theory]
+    [InlineData("NT51925")]
+    [InlineData("NT51926")]
+    [InlineData("NT51929")]
+    public void CtrlRamDeclaredEndFlagWithoutCaptureStillMatchesV2(string icId)
+    {
+        ArgumentNullException.ThrowIfNull(icId);
+        V2BuiltInFirmwareSource v2 = new();
+        BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution> expected = v2.ReadCtrlRamBaseNvtEndFlag(icId);
+
+        BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution> actual =
+            products.DynamicSource.ReadCtrlRamBaseNvtEndFlag(icId);
+
+        _ = Assert.IsType<BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>.Available>(expected);
+        _ = Assert.IsType<BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>.Available>(actual);
+        Assert.Empty(IcContractStructuralComparer.AllDifferences(expected, actual, "CtrlRam.BaseNvtEndFlag"));
+    }
+}

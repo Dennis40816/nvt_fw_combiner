@@ -3,6 +3,12 @@
 schema-version: 1
 ic-refs: ["NT51950", "NT51951"]
 rule: "ab-replace.nt51950-and-nt51951"
+integrity:
+  -
+    id: "header-crc"
+    kind: "preserve"
+    reason: "Clone the immutable AB reference; selected banks retain the declared local CtrlRAM processors. Selecting B also retains its declared AB finalizer and exact imports; unselected banks remain unchanged."
+    sources: ["reference-base"]
 naming:
   -
     template: "nt51950-ctrlram-replace.bin"
