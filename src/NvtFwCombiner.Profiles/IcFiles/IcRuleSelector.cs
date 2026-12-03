@@ -53,12 +53,13 @@ internal static partial class IcRuleSelector
                 ApplySetting(active, setting, "option.", plan.Mark);
             }
 
-            return new IcFileResult<IcRuleSelection>.Success(new IcRuleSelection(ic, binding, ic.Layouts[layoutId], plan,
+            IcRuleSelection selection = new(ic, binding, IcRuleBinder.IntegrityLayout(ic.Layouts[layoutId], link), plan,
                 rule.Naming[link.NamingId], active.ToImmutable())
             {
                 Contract = (binding.ContractId ?? rule.DefaultContractId) is { } contractId
                     ? rule.Contracts[contractId] : null,
-            });
+            };
+            return new IcFileResult<IcRuleSelection>.Success(IcPublishedRouteAdmission.ApplyStaticTrace(catalog, icId, selection, facts));
         }
         catch (IcBindingException error)
         {
