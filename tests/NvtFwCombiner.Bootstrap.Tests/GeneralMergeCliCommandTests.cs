@@ -393,20 +393,20 @@ public sealed partial class GeneralMergeCliCommandTests
 
         Assert.True(standardMerge.Succeeded);
 
-        string baseImage = workspace.Write("replace-base.bin", new byte[0x40000]);
-        string replacementDp = workspace.Write("replace-dp.bin", new byte[2]);
+        ReplaceCliCommandTests.Nt51926SelectiveVnRegression fixture =
+            ReplaceCliCommandTests.LoadNt51926SelectiveVnRegression();
         CliRunResult replace = await CliTestHarness.RunAsync(
             [
-                "general-replace",
+                "ctrlram-replace",
                 "preview",
                 "--profile",
                 "NT51926",
                 "--ic-num",
-                "single",
+                "cascade",
                 "--base",
-                baseImage,
-                "--mapping",
-                $"0x3E020+0x2={replacementDp}",
+                CanonicalGoldenTestData.ArtifactPath(fixture.BaseArtifact),
+                "--ctrlram",
+                $"replace-ctrlram-vn={CanonicalGoldenTestData.ArtifactPath(fixture.VnArtifact)}",
             ],
             TestContext.Current.CancellationToken);
 

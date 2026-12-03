@@ -1,0 +1,26 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Collections.Immutable;
+
+namespace NvtFwCombiner.Profiles.IcFiles;
+
+internal static partial class IcRuleSelector
+{
+    // Both the staged runtime entry and the existing host use this request-fact policy.
+    internal static IcFileResult<IcRuleSelection> SelectPublished(
+        IcRuleCatalog catalog, IcPublishedRoute route, IcCatalogSelectionDeclaration declaration,
+        ImmutableDictionary<string, IcFactValue> requestFacts)
+    {
+        if (requestFacts.Keys.Any(key => !route.RequestFacts.Contains(key, StringComparer.Ordinal)))
+        {
+            return new IcFileResult<IcRuleSelection>.Failure(new IcFileError(IcFileErrorCode.InvalidCompilation,
+                new SourceMark(1, 1, declaration.SourcePath), "profile.v2.selection.stale"));
+        }
+        IcFileResult<IcRuleSelection> result = Select(catalog, route.Publication.Axes.IcId, declaration.BindingId,
+            declaration.Facts.SetItems(requestFacts));
+        return result is IcFileResult<IcRuleSelection>.Success success &&
+            IcCatalogProjector.SelectionIdentityIssue(catalog, route.Publication.Axes, declaration, success.Value) is { } issue
+            ? new IcFileResult<IcRuleSelection>.Failure(new IcFileError(IcFileErrorCode.InvalidCompilation,
+                new SourceMark(1, 1, declaration.SourcePath), issue.Code.ToString())) : result;
+    }
+}
