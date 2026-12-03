@@ -8,6 +8,8 @@
     <ProjectReference Include="..\..\src\NvtFwCombiner.Infrastructure\NvtFwCombiner.Infrastructure.csproj" />
     <ProjectReference Include="..\..\eng\prebuilt-profile-catalog\NvtFwCombiner.PrebuiltProfileCatalogGenerator.csproj" />
     <Compile Include="..\NvtFwCombiner.Bootstrap.Tests\CanonicalCatalogSnapshotDigest.cs" Link="CanonicalCatalogSnapshotDigest.cs" />
+    <Compile Include="..\NvtFwCombiner.Bootstrap.Tests\CanonicalCapabilityCatalogMigrationTests.PolicyRebinding.cs"
+             Link="CanonicalCapabilityCatalogMigrationTests.PolicyRebinding.cs" />
     <RuntimeHostConfigurationOption Include="NvtFwCombiner.LocalState.CurrentUserFolderForbidden" Value="true" />
   </ItemGroup>
 </Project>
