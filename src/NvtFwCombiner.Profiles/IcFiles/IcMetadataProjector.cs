@@ -24,7 +24,8 @@ internal static partial class IcMetadataProjector
         Dictionary<string, (string SourceId, FirmwareMetadataStructureDefinition Definition)> definitions = new(StringComparer.Ordinal);
         foreach (IcLocatedField field in layout.Fields)
         {
-            if (layout.MetadataMembership is { } membership && !membership.Contains(field.Id, StringComparer.Ordinal))
+            bool selected = layout.MetadataMembership is not { } membership || membership.Contains(field.Id, StringComparer.Ordinal);
+            if (!selected && (field.Resolved.Kind != "projection" || !field.Required))
             {
                 continue;
             }
@@ -43,6 +44,13 @@ internal static partial class IcMetadataProjector
             }
 
             IcMetadataProjection value = ((IcFileResult<IcMetadataProjection>.Success)result).Value;
+            // Map membership selects structures. Required formatting still owns
+            // resolution prerequisites when all of its structures are selected.
+            if (!selected && !value.RequiredStructureIds.All(id =>
+                layout.MetadataMembership.GetValueOrDefault().Contains(id, StringComparer.Ordinal)))
+            {
+                continue;
+            }
             AddStructures(field, value.Structures, structures, definitions, errors);
 
             bindings.AddRange(value.Bindings);
@@ -54,11 +62,10 @@ internal static partial class IcMetadataProjector
 
         ValidateSelectedPrerequisites(layout, structures, errors);
 
-        // Unknown integrity is retained as a blocker, never converted to none.
+        // Unknown integrity remains a blocker. A rule-scoped preserve declaration
+        // contributes no CRC value, decoder or verification result.
         ValidateFormattedTargets(layout, structures, formatted, errors);
-        errors.AddRange(layout.Integrity.Where(static integrity => integrity.Kind == "unknown")
-            .Select(integrity => new IcFileError(IcFileErrorCode.MissingFact, layout.Mark,
-                $"integrity.{integrity.Id}", integrity.Reason)));
+        errors.AddRange(UnknownIntegrityErrors(layout));
         return new IcMetadataProjection([.. structures.OrderBy(static structure => structure.StructureId, StringComparer.Ordinal)],
             [.. bindings], [.. selections], [.. errors])
         {
@@ -66,6 +73,13 @@ internal static partial class IcMetadataProjector
             FormattedProjections = [.. formatted],
             FormatPolicies = [.. policies],
         };
+    }
+
+    internal static IEnumerable<IcFileError> UnknownIntegrityErrors(IcLayout layout)
+    {
+        return layout.Integrity.Where(static integrity => integrity.Kind == "unknown")
+            .Select(integrity => new IcFileError(IcFileErrorCode.MissingFact, layout.Mark,
+                $"integrity.{integrity.Id}", integrity.Reason));
     }
 
     internal static IcFileResult<IcMetadataProjection> ProjectField(IcLayout layout, IcLocatedField field)
@@ -90,7 +104,7 @@ internal static partial class IcMetadataProjector
 
             if (kind == "projection")
             {
-                return ProjectFormatted(source, id);
+                return ProjectFormatted(source, id, required);
             }
 
             if (kind != "structure")
@@ -112,36 +126,6 @@ internal static partial class IcMetadataProjector
                 RequiredStructureIds = required ? [id] : [],
             };
         });
-    }
-
-    private static IcMetadataProjection LocatedGroup(IcLayout layout, Reader source)
-    {
-        Reader at = new(source.Get("at"));
-        if (at.String("kind") != "group")
-        {
-            throw Error(at.Node, IcFileErrorCode.InvalidField, "at.kind");
-        }
-
-        // The binder has applied each explicit location to its child declaration.
-        foreach (YamlNode location in at.List("locations"))
-        {
-            Reader member = new(location);
-            _ = member.String("id");
-            _ = Locate(layout, member.Get("at"));
-            member.Finish();
-        }
-
-        at.Finish();
-        YamlNode[] children = [.. source.List("fields")];
-        if (children.Length != 0)
-        {
-            throw Error(children[0], IcFileErrorCode.MissingFact, "group.domain-structure");
-        }
-
-        FirmwareAbFormatPolicy[] policies = [.. source.List("format-policy").Select(node => Value(ProjectFormatPolicy(node)))];
-
-        source.Finish();
-        return new IcMetadataProjection([], [], [], []) { FormatPolicies = [.. policies] };
     }
 
     private static IcFileResult<T> Attempt<T>(YamlNode source, Func<T> project)
