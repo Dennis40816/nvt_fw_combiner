@@ -36,8 +36,8 @@ public sealed class AbCtrlRamAuthoringTests
             new(ExperienceIds.CtrlRamReplace), "NT51950", "single", paths, bytes,
             new AbCtrlRamDraftState(AbCtrlRamBankSelection.B));
         Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(static issue => issue.Message)));
-        RuntimeReferenceBankReplaceV2CompilationContext context = Assert.IsType<RuntimeReferenceBankReplaceV2CompilationContext>(
-            result.AcceptedSession!.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
+        IcReferenceBankCompilationContext context = Assert.IsType<IcReferenceBankCompilationContext>(
+            result.AcceptedSession!.ExactCapability!.CompiledComposition.V2Details.Provenance.PhysicalContext.BankReference);
         Assert.Equal("b-bank", Assert.Single(context.Banks).BankId);
         Assert.Equal("nt51950-ctrlram-replace-fw200-single", context.Banks[0].LocalComposition.V2Details.ProfileId);
         CompositionRunResult built = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
@@ -170,8 +170,8 @@ public sealed class AbCtrlRamAuthoringTests
         CtrlRamAuthoringSessionPreparation result = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             state, member, "cascade_2to8", paths, bytes, new AbCtrlRamDraftState(AbCtrlRamBankSelection.B));
         Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(static issue => issue.Message)));
-        RuntimeReferenceBankReplaceV2CompilationContext context = Assert.IsType<RuntimeReferenceBankReplaceV2CompilationContext>(
-            result.AcceptedSession!.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
+        IcReferenceBankCompilationContext context = Assert.IsType<IcReferenceBankCompilationContext>(
+            result.AcceptedSession!.ExactCapability!.CompiledComposition.V2Details.Provenance.PhysicalContext.BankReference);
         Assert.Equal("b-bank", Assert.Single(context.Banks).BankId);
     }
 
@@ -212,8 +212,8 @@ public sealed class AbCtrlRamAuthoringTests
             Assert.Equal(original.AsSpan(0x40000 + offset, 4).ToArray(),
                 result.OutputBytes.Slice(0x40000 + offset, 4).ToArray());
         }
-        RuntimeReferenceBankReplaceV2CompilationContext context = Assert.IsType<RuntimeReferenceBankReplaceV2CompilationContext>(
-            prepared.AcceptedSession!.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
+        IcReferenceBankCompilationContext context = Assert.IsType<IcReferenceBankCompilationContext>(
+            prepared.AcceptedSession!.ExactCapability!.CompiledComposition.V2Details.Provenance.PhysicalContext.BankReference);
         CompiledReferenceBank bank = Assert.Single(context.Banks);
         ExternalProcessorInvocation invocation = bank.LocalComposition.Plan.OrderedOperations
             .Single(static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor).ExternalProcessorInvocation!;
@@ -334,7 +334,8 @@ public sealed class AbCtrlRamAuthoringTests
         ResolvedCapability capability = accepted.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection)!;
         Assert.Equal(draft, capability.CtrlRamExecutionPlan!.Draft);
         Assert.Equal(CapabilityPublicationStatus.Candidate, capability.Publication.Value);
-        RuntimeReferenceBankReplaceV2CompilationContext context = Assert.IsType<RuntimeReferenceBankReplaceV2CompilationContext>(capability.CompiledComposition.V2Details.Provenance.Context);
+        IcReferenceBankCompilationContext context = Assert.IsType<IcReferenceBankCompilationContext>(
+            capability.CompiledComposition.V2Details.Provenance.PhysicalContext.BankReference);
         Assert.Equal(selection == AbCtrlRamBankSelection.Both ? 2 : 1, context.Banks.Count);
         Assert.Equal(selection == AbCtrlRamBankSelection.B ? "b-bank" : "a-bank", context.Banks[0].BankId);
         IReadOnlyList<CompiledReferenceBankObservation> observations = accepted.InputSlotStatuses.Single(
@@ -445,7 +446,10 @@ public sealed class AbCtrlRamAuthoringTests
             new(ExperienceIds.CtrlRamReplace), "NT51929", "single", paths, bytes, draft);
         Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(static issue => issue.Message)));
         Assert.Equal(draft, result.AcceptedSession!.DraftState);
-        _ = Assert.IsType<RuntimeReferenceReplaceV2CompilationContext>(result.AcceptedSession.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
+        IcPhysicalMapCompilationContext context = Assert.IsType<IcPhysicalMapCompilationContext>(
+            result.AcceptedSession.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
+        Assert.Equal(ExperienceIds.CtrlRamReplace, context.ModeId);
+        Assert.Null(context.BankReference);
     }
 
     /// <summary>Inspection rejects later Reference changes before observing any bank version.</summary>
@@ -587,8 +591,7 @@ public sealed class AbCtrlRamAuthoringTests
                 new AuthoringSessionState(ExperienceIds.CtrlRamReplace), member, number, localPaths, localBytes);
             Assert.True(localPrepared.Succeeded,
                 string.Join("; ", localPrepared.Issues.Select(static issue => issue.Message)));
-            Assert.IsNotType<RuntimeReferenceBankReplaceV2CompilationContext>(
-                localPrepared.AcceptedSession!.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
+            Assert.Null(localPrepared.AcceptedSession!.ExactCapability!.CompiledComposition.V2Details.Provenance.PhysicalContext.BankReference);
             CompositionRunResult local = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
                 BootstrapTestHost.Canonical, localPrepared.AcceptedSession, localPaths, true,
                 workspace.PathFor("local.bin"), ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor,
