@@ -36,11 +36,13 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     internal OutputDeliveryConfirmationViewModel(
         ICompositionOutputNaming outputNaming,
         Func<ShellTextResources> text,
-        Func<string, string?>? issueLocationName = null)
+        Func<string, string?>? issueLocationName = null,
+        NvtFwCombiner.Application.UiPorts.IVendorOptionsSession? vendorOptionsSession = null)
     {
         _outputNaming = outputNaming ?? throw new ArgumentNullException(nameof(outputNaming));
         _text = text ?? throw new ArgumentNullException(nameof(text));
         _issueLocationName = issueLocationName;
+        VendorOptions = new VendorOptionsViewModel(vendorOptionsSession, text, NotifyVendorOptions);
         CancelCommand = new RelayCommand(Cancel);
     }
 
@@ -150,6 +152,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
             previousDelivery.SourceRange == nextDelivery.SourceRange && !AdditionalOutputFileNameUsesAutomaticName;
         _request = request;
         CaptureIcFileState();
+        VendorOptions.Open();
         AreSourcesExpanded = false;
         AreIcFileChangesExpanded = false;
         IsBundleDestinationEditing = false;
@@ -247,6 +250,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         _ = RefreshValidation();
         if (!CanConfirm) { return; }
 
+        VendorOptions.Close(restore: false);
         IsOpen = false;
         OnPropertyChanged(nameof(IsOpen));
         await request.ExecuteAsync(new OutputDeliveryDecision(
@@ -276,6 +280,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
             return;
         }
 
+        VendorOptions.Close(restore: false);
         IsOpen = false;
         OnPropertyChanged(nameof(IsOpen));
         await request.ExecuteAsync(new OutputDeliveryDecision(
@@ -288,6 +293,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     internal void ApplyLanguageChanged()
     {
+        VendorOptions.Refresh();
         OnPropertyChanged(nameof(Text));
         OnPropertyChanged(nameof(SourcesSummary));
         NotifySummary();
@@ -299,6 +305,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         _ = BeginPreparation();
         _preparedSuccessorOf = null;
         _preserveCancelledDeliveryState |= IsOpen;
+        VendorOptions.Close(restore: true);
         _request?.Cancel?.Invoke();
         IsOpen = false;
         OnPropertyChanged(nameof(IsOpen));
@@ -425,6 +432,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         OnPropertyChanged(nameof(ValidationMessage));
         OnPropertyChanged(nameof(HasValidationMessage));
         OnPropertyChanged(nameof(CanConfirm));
+        NotifyVendorOptions();
     }
 
     private void NotifyAll()

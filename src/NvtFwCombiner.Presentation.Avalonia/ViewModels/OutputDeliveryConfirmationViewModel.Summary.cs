@@ -31,7 +31,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
         WorkflowModeDisplayConverters.GetDisplayName(summary.WorkflowId);
     public string FlashMapSummary => Confirmation?.FlashMap is { } map
         ? map.DisplayName ?? map.MapId : Text.FirmwareSlotNotApplicableLabel;
-    public string FlashOutputSize => Confirmation is { } summary ? FormatOutputBytes(summary.OutputLengthBytes) : string.Empty;
+    public string FlashOutputSize => Confirmation is { } summary ? VendorOutputSize(summary.OutputLengthBytes) : string.Empty;
     public string AdditionalOutputSize => _request?.AdditionalDelivery is { } delivery ? FormatOutputBytes(delivery.SourceRange.Length) : string.Empty;
     public bool HasGeneratedInputs => Confirmation?.HasGeneratedInputs == true;
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
@@ -48,7 +48,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
             new OutputConfirmationWarningRow(ShellTextResources.GetOutputInputLabel(input.BindingId), detail))).ToArray() ?? [];
     public bool HasInputWarnings => WarningCount > 0;
     public string BuildWarningsTitle => Text.FormatOutputWarningsTitle(WarningCount);
-    public string BuildReadinessSummary => HasInputWarnings
+    public string BuildReadinessSummary => HasVendorWarning ? VendorOptions.Warning : HasInputWarnings
         ? Text.FormatOutputWarningsReady(WarningCount) : Text.OutputDeliveryReadySummary;
 
     public IReadOnlyList<OutputConfirmationInputRow> InputRows => Confirmation?.Inputs.Select(input =>
@@ -71,9 +71,14 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
 
     private static string FormatOutputBytes(long bytes)
     {
+        return $"{FormatOutputMagnitude(bytes)} ({FormatInputBytes(bytes)})";
+    }
+
+    private static string FormatOutputMagnitude(long bytes)
+    {
         return bytes >= 1048576
-            ? string.Format(CultureInfo.CurrentCulture, "{0:0.###} MiB ({1:N0} bytes)", bytes / 1048576d, bytes)
-            : string.Format(CultureInfo.CurrentCulture, "{0:0.###} KiB ({1:N0} bytes)", bytes / 1024d, bytes);
+            ? string.Format(CultureInfo.CurrentCulture, "{0:0.###} MiB", bytes / 1048576d)
+            : string.Format(CultureInfo.CurrentCulture, "{0:0.###} KiB", bytes / 1024d);
     }
 
     private static string FormatInputBytes(long bytes)
@@ -84,6 +89,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
     private void NotifySummary()
     {
         RefreshIcFileState();
+        OnPropertyChanged(nameof(HasVendorWarning));
         OnPropertyChanged(nameof(HasConfirmation));
         OnPropertyChanged(nameof(TargetSummary));
         OnPropertyChanged(nameof(ModeSummary));

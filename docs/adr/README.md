@@ -60,3 +60,8 @@ otherwise adoption moves to 1.3.1. ADR 0085 remains unallocated.
 [ADR 0091](0091-saved-rule-earlier-published-parents.md) proposes the closed
 earlier-published-parent exception for Saved Rule v2, limited to unchanged
 profile bytes, family bytes and map. Owner approval accompanies the 1.14.0 x64 PR.
+
+[ADR 0092](0092-generic-vendor-options-port.md) records the accepted generic
+vendor options port and Build confirmation design of 2026-12-02, replacing
+the footer-only seam before production implementation. Profile data/schema
+and Standard Merge wiring remain future work.

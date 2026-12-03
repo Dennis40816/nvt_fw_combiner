@@ -815,8 +815,8 @@ capability, session, validation, confirmation and report owners. Separate
 firmware facts from feature applicability, authoring sequence and visual
 grouping. The approved 950/951 Desay slice automatically selects its effective
 format from the validated marker; the earlier explicit-selection proposal
-does not override this decision. Other vendor selection remains scoped for
-discussion. Do not infer a vendor from BIN filenames or scatter new vendor
+does not override this decision. Vendor selection beyond the generic options port and dialog accepted in
+[ADR 0092](../adr/0092-generic-vendor-options-port.md) remains scoped for discussion. Do not infer a vendor from BIN filenames or scatter new vendor
 conditionals through pages. Compare whether existing profile and capability
 contracts suffice before proposing any new abstraction.
 

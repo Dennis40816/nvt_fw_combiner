@@ -26,7 +26,7 @@ public sealed partial class RepositoryBoundaryTests
     [InlineData("VendorFooterCalculator.Calculate(name, bytes);", true)]
     [InlineData("VendorFooterBuilder.Build(bytes, code, name, timestamp);", true)]
     [InlineData("RestrictedYamlReader.Read(source);", true)]
-    [InlineData("IVendorFooterSession footer; VendorFooterMethodChoice choice;", false)]
+    [InlineData("IVendorOptionsSession vendors; VendorOptionChoice choice;", false)]
     [InlineData("UiPortMessage? reason; event EventHandler? Changed;", false)]
     public void FooterPortBoundaryHasPositiveAndNegativeControls(string source, bool forbidden)
     {

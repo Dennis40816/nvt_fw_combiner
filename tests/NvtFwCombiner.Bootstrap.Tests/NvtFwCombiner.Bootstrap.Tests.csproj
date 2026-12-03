@@ -16,8 +16,9 @@
   <ItemGroup>
     <Compile Include="..\NvtFwCombiner.ProfileContract.Tests\IcFiles\IcMetadataStructuralComparer.cs"
              Link="IcFiles\IcMetadataStructuralComparer.cs" />
-    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeVendorFooterSession.cs"
-             Link="UiPorts\FakeVendorFooterSession.cs" />
+    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\VendorOptionsSamples.cs" Link="UiPorts\VendorOptionsSamples.cs" />
+    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeVendorOptionsSession.cs"
+             Link="UiPorts\FakeVendorOptionsSession.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\LegacyCombinerPostbuildCatalogAlias.cs"
              Link="LegacyCombinerPostbuildCatalogAlias.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\CompiledCompositionTestFactory.cs"

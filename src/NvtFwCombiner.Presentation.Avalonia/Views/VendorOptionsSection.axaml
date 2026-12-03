@@ -1,0 +1,61 @@
+<UserControl x:Class="NvtFwCombiner.Presentation.Avalonia.Views.VendorOptionsSection"
+             xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
+             xmlns:ports="using:NvtFwCombiner.Application.UiPorts"
+             x:DataType="vm:VendorOptionsViewModel" IsVisible="{Binding IsVisible}">
+  <Border Padding="0,12" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource NfcBorderMutedBrush}">
+    <StackPanel Spacing="{DynamicResource NfcSpace8}">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
+        <TextBlock VerticalAlignment="Center" Text="{Binding Text.Vendor}" />
+        <ComboBox x:Name="VendorChoice" Grid.Column="1" Width="190" Height="32" MinHeight="32"
+                  VerticalAlignment="Center" ItemsSource="{Binding Vendors}"
+                  SelectedItem="{Binding SelectedVendor, Mode=TwoWay}"
+                  AutomationProperties.Name="{Binding Text.Vendor}" TemplateApplied="VendorChoice_OnTemplateApplied">
+          <ComboBox.Styles>
+            <Style Selector="ComboBoxItem" x:DataType="vm:VendorListEntry">
+              <Setter Property="IsEnabled" Value="{Binding CanSelect}" />
+            </Style>
+          </ComboBox.Styles>
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:VendorListEntry">
+              <Grid>
+                <TextBlock Text="{Binding Label}" IsVisible="{Binding CanSelect}" />
+                <TextBlock Text="{Binding Label}" IsVisible="{Binding !CanSelect}" Classes="fieldLabel" FontWeight="SemiBold" />
+              </Grid>
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </Grid>
+      <ItemsControl x:Name="VendorSettings" ItemsSource="{Binding Settings}" IsVisible="{Binding HasSettings}"
+                    ItemContainerTheme="{StaticResource StretchContentPresenterTheme}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource NfcSpace8}" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:VendorSettingViewModel">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
+              <TextBlock VerticalAlignment="Center" Text="{Binding Label}" />
+              <ToggleSwitch Grid.Column="1" Classes="buildSettingChoice" Width="42" MinHeight="24"
+                            VerticalAlignment="Center" OnContent="{x:Null}" OffContent="{x:Null}"
+                            IsVisible="{Binding IsToggle}" IsEnabled="{Binding CanChange}"
+                            IsChecked="{Binding ToggleValue, Mode=TwoWay}" IsCheckedChanged="VendorToggle_OnIsCheckedChanged"
+                            AutomationProperties.Name="{Binding Label}"
+                            ToolTip.Tip="{Binding Reason}" ToolTip.ShowOnDisabled="True" />
+              <ComboBox Grid.Column="1" Width="190" Height="32" MinHeight="32" VerticalAlignment="Center"
+                        IsVisible="{Binding IsChoice}" IsEnabled="{Binding CanChange}"
+                        ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay}"
+                        SelectionChanged="VendorMethod_OnSelectionChanged"
+                        AutomationProperties.Name="{Binding Label}" ToolTip.Tip="{Binding Reason}" ToolTip.ShowOnDisabled="True">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="ports:VendorOptionChoice">
+                    <TextBlock Text="{Binding Label}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </Border>
+</UserControl>
