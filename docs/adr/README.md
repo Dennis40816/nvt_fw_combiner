@@ -49,6 +49,9 @@ Choice A for embedded IC custody. The reviewed release binds the IC files,
 loader and receipt to the executable. Production switching and old-format
 deletion remain separate gates; the outer release inventory stays.
 
+[ADR 0046](0046-capability-and-compilation-fingerprint-boundary.md#ic-runtime-plan-specialization)
+records the current IC runtime specialization, request limits, refusals and pins.
+
 [ADR 0089](0089-exclusive-merge-step.md) records the accepted exclusive merge
 operation contract of 2026-11-30. No route adopts it in this change; NT51951 is
 the only planned 1.3.0 adopter, with per-route Golden gates.
