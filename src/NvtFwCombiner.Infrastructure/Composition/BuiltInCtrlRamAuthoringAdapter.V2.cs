@@ -84,18 +84,26 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
         CompiledComposition composition = purpose == CtrlRamCompilationPurpose.InputInspection
             ? compile.CompiledComposition!.RestrictToInputInspection()
             : compile.CompiledComposition!;
-        capability = resolution.Route!.BindCompilation(
+        try
+        {
+            capability = resolution.Route!.BindCompilation(
                 composition,
                 CreateCtrlRamReportMetadataPlan(route),
                 RuntimeReferenceCompilationProof.CreateLegacyPostbuild(
                     composition,
                     context.CommandPlan))
-            .BindCtrlRamExecutionPlan(new AcceptedCtrlRamExecutionPlan(
-                context.Selection,
-                context.FirmwareVersionWritePlan is null
-                    ? null
-                    : context.FirmwareVersionDraft,
-                context.AdvisoryIssues));
+                .BindCtrlRamExecutionPlan(new AcceptedCtrlRamExecutionPlan(
+                    context.Selection,
+                    context.FirmwareVersionWritePlan is null
+                        ? null
+                        : context.FirmwareVersionDraft,
+                    context.AdvisoryIssues));
+        }
+        catch (CompilationContextRefusalException exception)
+        {
+            issues = [new CompositionIssue(exception.Code, exception.Message, identity.RouteId)];
+            return false;
+        }
         issues = [];
         return true;
     }

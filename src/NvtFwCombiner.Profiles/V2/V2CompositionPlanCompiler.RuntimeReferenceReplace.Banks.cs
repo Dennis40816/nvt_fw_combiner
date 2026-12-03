@@ -256,10 +256,9 @@ internal static partial class V2CompositionPlanCompiler
         ValidatePartialBankFinalizer(finalizer, delta, map.CapacityBytes);
         ByteRange[] headerAddressFields = [.. invocation.AllowedWriteRanges.Take(2)
             .Select(range => new ByteRange(checked(range.Start - delta), range.Length))];
-        RequireBankShape(localMap.Regions.Any(static region => region.RegionId == "fw-config-source" &&
-                region.Range == new ByteRange(PartialFirmwareConfigStart, PartialFirmwareConfigLength)) &&
-            localMap.Regions.Any(static region => region.RegionId == "fw-config-backup" &&
-                region.Range == new ByteRange(0x36000, PartialFirmwareConfigLength)),
+        RequireBankShape(localMap.Regions.Any(source => source.RegionId == "fw-config-source" &&
+            localMap.Regions.Any(backup => backup.RegionId == "fw-config-backup" &&
+                HasPartialBankFirmwareConfig(source.Range, backup.Range))),
             "Partial AB local FWConfig source/Backup authority changed.");
         ByteRange processorView = localMap.Regions.Single(static region => region.RegionId == "flash-image").Range;
         RequireBankShape(processorView.Start == 0 && processorView.EndExclusive <= definition.LocalBankRange.Length,

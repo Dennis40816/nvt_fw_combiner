@@ -9,9 +9,12 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 /// <summary>Adapts trusted CtrlRAM profiles and maps to the Application authoring use case.</summary>
 internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
+    IBuiltInFirmwareSource firmwareSource,
     ICanonicalCapabilityQuery catalog,
     ICompositionCapabilityExperience projection) : ICtrlRamAuthoringAdapter
 {
+    private readonly IBuiltInFirmwareSource _firmwareSource =
+        firmwareSource ?? throw new ArgumentNullException(nameof(firmwareSource));
     private readonly ICanonicalCapabilityQuery _catalog =
         catalog ?? throw new ArgumentNullException(nameof(catalog));
     private readonly ICompositionCapabilityExperience _projection =
@@ -38,6 +41,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
     {
         LegacyCombinerPostbuildProfile? postbuildProfile =
             BuiltInFirmwareInspection.TryResolvePostbuildProfileFromAcceptedBaseForDisplay(
+                _firmwareSource,
                 _projection,
                 icId,
                 acceptedBaseBytes.Span,
@@ -120,6 +124,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
         }
         CtrlRamReplaceRunContext context =
             CreateCtrlRamReplaceRunContext(
+                _firmwareSource,
                 _projection,
                 icId,
                 number,
@@ -149,6 +154,13 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
         out IReadOnlyDictionary<string, string> expectedPaths,
         out IReadOnlyList<CompositionIssue> issues)
     {
+        if (capability.CompiledComposition.V2Details.Provenance.IcIdentity is not null)
+        {
+            expectedPaths = new Dictionary<string, string>(StringComparer.Ordinal);
+            issues = [new CompositionIssue(CanonicalCapabilityCompilationContract.SourceMismatchIssueCode,
+                "Accepted IC CtrlRAM compilation requires an IC-owned branch association.", capability.Identity.RouteId)];
+            return false;
+        }
         if (firmwareVersionEdit is AbCtrlRamDraftState ab)
         {
             CtrlRamAuthoringCompilation resolved = ResolveAb(icId, number, slotPaths, ab, selectedInputBytes);
@@ -159,6 +171,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
         }
         CtrlRamReplaceRunContext context =
             CreateCtrlRamReplaceRunContext(
+                _firmwareSource,
                 _projection,
                 icId,
                 number,

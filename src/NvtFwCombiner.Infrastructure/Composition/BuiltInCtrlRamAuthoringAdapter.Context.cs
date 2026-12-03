@@ -10,6 +10,7 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 internal sealed partial class BuiltInCtrlRamAuthoringAdapter
 {
     internal static CtrlRamReplaceRunContext CreateCtrlRamReplaceRunContext(
+        IBuiltInFirmwareSource firmwareSource,
         ICompositionCapabilityExperience projection,
         string icId,
         string number,
@@ -65,6 +66,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                 }
 
                 if (BuiltInFirmwareInspection.TryReadFirmwareConfigBackupMetadata(
+                        firmwareSource,
                         projection,
                         icId,
                         baseBytes,
@@ -78,6 +80,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
         if (basePath is not null && baseLength > 0)
         {
             if (!BuiltInPostbuildProfileResolver.TryGetSelection(
+                    firmwareSource,
                     projection,
                     icId,
                     basePath,
@@ -316,7 +319,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             }
         }
 
-        if (firmwareVersionEdit is not null && baseBytes is not null && commandPlan is not null && BuiltInFirmwareInspection.TryReadFirmwareConfigBackupMetadata(projection, icId, baseBytes, out FirmwareConfigMetadata backupMetadata) &&
+        if (firmwareVersionEdit is not null && baseBytes is not null && commandPlan is not null && BuiltInFirmwareInspection.TryReadFirmwareConfigBackupMetadata(firmwareSource, projection, icId, baseBytes, out FirmwareConfigMetadata backupMetadata) &&
             !TryCreateCtrlRamFirmwareVersionWritePlan(
                 backupMetadata,
                 postbuildProfile!,

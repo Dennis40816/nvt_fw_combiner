@@ -73,7 +73,7 @@ internal static partial class IcRuleCompiler
                 return Failure(selection, IcFileErrorCode.InvalidCompilation, overlapIssues[0].Message);
             }
             CompositionPlan plan = new(state.Initializations, CompositionAddressSpaceIds.OutputImage,
-                state.Spaces.Values, state.Operations);
+                state.OrderedSpaces(), state.Operations);
             return new IcFileResult<IcCompiledRulePlan>.Success(new IcCompiledRulePlan(plan, selection.Naming)
             {
                 Validations = [.. state.Validations],
@@ -165,7 +165,14 @@ internal static partial class IcRuleCompiler
                 }
                 else if (step.Kind == IcStepKind.CheckNonUniform)
                 {
-                    IcAddressedRange source = Range(step.From!);
+                    IcEndpoint endpoint = step.From!;
+                    // An omitted optional input has no source view to inspect.
+                    if (selection.Layout.Inputs.ContainsKey(endpoint.Space) &&
+                        !request.Inputs.Any(binding => binding.SlotId == endpoint.Space))
+                    {
+                        continue;
+                    }
+                    IcAddressedRange source = Range(endpoint);
                     if (Spaces[source.Space].Mutability != AddressSpaceMutability.Immutable ||
                         !Spaces[source.Space].Contains(source.Range))
                     {
@@ -229,8 +236,8 @@ internal static partial class IcRuleCompiler
             };
             (ScalarTransformWidth width, ScalarTransformByteOrder order) = step.Kind is IcStepKind.Patch or IcStepKind.Transform
                 ? Encoding(step.Encoding!) : (ScalarTransformWidth.OneByte, ScalarTransformByteOrder.LittleEndian);
-            ResolvedStep resolved = new(step.Id ?? $"step-{Operations.Count.ToString(CultureInfo.InvariantCulture)}", Operations.Count,
-                kind, target.Space, target.Range, step.Overlap!.Value, selection.Plan.Id, step.Mark)
+            ResolvedStep resolved = new(step.Id ?? $"step-{Operations.Count.ToString(CultureInfo.InvariantCulture)}", step.Sequence ?? Operations.Count,
+                kind, target.Space, target.Range, step.Overlap!.Value, step.Reason ?? selection.Plan.Id, step.Mark)
             {
                 SourceSpaceId = source?.Space,
                 SourceRange = source?.Range,
