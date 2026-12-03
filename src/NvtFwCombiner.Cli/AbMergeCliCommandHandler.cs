@@ -100,14 +100,10 @@ internal static partial class AbMergeCliCommandHandler
 
         if (!profile.CompileSucceeded)
         {
-            CompiledAuthoringSelectionSnapshot unavailable =
-                services.AbMergeAuthoring.GetAuthoringSnapshot(
-                profile.IcId,
-                topologyToken: null,
-                [],
-                new Dictionary<string, FileStamp>(StringComparer.Ordinal),
-                new AuthoringRevision(1));
-            await CliCompositionRunSupport.PrintIssuesAsync(error, unavailable.Issues)
+            await CliCompositionRunSupport.PrintIssuesAsync(error,
+                [.. profile.IssueCodes.Select(code => new CompositionIssue(
+                    code,
+                    $"AB Merge profile '{profile.ProfileId}' could not be compiled."))])
                 .ConfigureAwait(false);
             return SoftwareError;
         }
