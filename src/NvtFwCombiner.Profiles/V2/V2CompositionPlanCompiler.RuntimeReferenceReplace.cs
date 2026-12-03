@@ -82,11 +82,13 @@ internal static partial class V2CompositionPlanCompiler
 
         CompositionOperation[] mappingOperations = NvtFwCombiner.Profiles.Composition.GeneralRuleLowering.LowerGeneralMappingOperations(request.Mappings);
         RuntimeFirmwareVersionEditLowering firmwareVersionEdit = LowerRuntimeFirmwareVersionEdit(
-            shape,
+            shape.Output.SpaceId,
+            shape.ReferenceSlot.SlotId,
             resolvedMap,
             truncateCtrlRamSources,
+            shape.ProcessorOperation is not null,
             request.FirmwareVersionEdit,
-            regionAccess,
+            regionAccess.RegionsById,
             issues);
         ValidateOperationOverlaps([.. firmwareVersionEdit.Operations, .. mappingOperations], issues);
         if (issues.Count != 0)
@@ -141,11 +143,7 @@ internal static partial class V2CompositionPlanCompiler
             shape.Output.SpaceId,
             spaces.Values,
             operations);
-        IReadOnlyList<CompiledValidationRequirement> versionValidations = request.FirmwareVersionEdit is { } edit
-            ? [CompiledValidationRequirements.FirmwareConfigBackupVersion(
-                "verify-nvt-fwconfig-backup-version", edit.InvalidOutputIssueCode,
-                edit.MismatchOutputIssueCode, edit.FirmwareVersion, edit.FirmwareSubVersion)]
-            : [];
+        IReadOnlyList<CompiledValidationRequirement> versionValidations = CreateRuntimeFirmwareVersionValidations(request.FirmwareVersionEdit);
         IReadOnlyList<CompiledValidationRequirement> placementValidations =
             request.PostbuildPolicy is { } placement
                 ?
@@ -200,7 +198,7 @@ internal static partial class V2CompositionPlanCompiler
     {
         string? rootRegionId = RuntimeReferenceReplaceV2CompilationContext.GetTilingTemplateRootRegionId(resolvedMap);
         if (rootRegionId is null || envelope.LayoutTemplateCapacity != resolvedMap.CapacityBytes ||
-            referenceBinding.ExactLengthBytes <= resolvedMap.CapacityBytes)
+            !IsRuntimeReferenceEnvelopeLengthValid(referenceBinding.ExactLengthBytes, resolvedMap.CapacityBytes))
         {
             issues.Add(new CompositionIssue(
                 RuntimeReferenceSourceEnvelopeInvalid,
@@ -218,90 +216,6 @@ internal static partial class V2CompositionPlanCompiler
             envelope.ExpectedOuterLengths,
             envelope.UnexpectedLengthIssueCode);
     }
-
-    private static RuntimeFirmwareVersionEditLowering LowerRuntimeFirmwareVersionEdit(
-        RuntimeReferenceReplaceProfileShape shape,
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap,
-        bool truncatesCtrlRamSources,
-        V2RuntimeReferenceReplaceFirmwareVersionEdit? edit,
-        LoweredRegionAccess regionAccess, List<CompositionIssue> issues)
-    {
-        if (edit is null)
-        {
-            return RuntimeFirmwareVersionEditLowering.Empty;
-        }
-
-        if (!truncatesCtrlRamSources ||
-            shape.ProcessorOperation is null ||
-            edit.SourceFirmwareVersionAndBarRange.Length != 2 ||
-            edit.SourceFirmwareSubVersionRange.Length != 1 ||
-            !CompiledRegionAccessContract.TryResolveGoverningRegionChain(edit.SourceFirmwareVersionAndBarRange, regionAccess.RegionsById, out FirmwareRegion[] versionChain) ||
-            !CompiledRegionAccessContract.TryResolveGoverningRegionChain(edit.SourceFirmwareSubVersionRange, regionAccess.RegionsById, out FirmwareRegion[] subVersionChain) ||
-            versionChain[^1] is not { Owner: FirmwareRegionOwner.Tp, Kind: FirmwareRegionKind.FirmwareConfig } sourceRegion ||
-            subVersionChain[^1] is not { Owner: FirmwareRegionOwner.Tp, Kind: FirmwareRegionKind.FirmwareConfig } subVersionRegion ||
-            !StringComparer.Ordinal.Equals(sourceRegion.RegionId, subVersionRegion.RegionId) ||
-            !TryResolveFirmwareVersionBackupWrites(
-                resolvedMap,
-                shape.ReferenceSlot.SlotId,
-                sourceRegion,
-                edit,
-                out ByteRange[] postbuildWriteRanges))
-        {
-            issues.Add(new CompositionIssue(RuntimeReferenceFirmwareVersionEditInvalid,
-                "CtrlRAM TP-version edits must bind exact source fields in one canonical firmware-config region.", "firmware-version"));
-            return RuntimeFirmwareVersionEditLowering.Empty;
-        }
-
-        CompositionOperation Patch(string id, int sequence, ByteRange range, byte[] bytes)
-        {
-            return CompositionOperation.PatchScalar(id, sequence, shape.Output.SpaceId, range, bytes, OverlapPolicy.Reject,
-                "Apply the owner-confirmed TP FW version before postbuild.");
-        }
-
-        return new RuntimeFirmwareVersionEditLowering(
-            [
-                Patch("patch-fw-version-and-bar", 10, edit.SourceFirmwareVersionAndBarRange,
-                    [edit.FirmwareVersion, unchecked((byte)~edit.FirmwareVersion)]),
-                Patch("patch-fw-sub-version", 20, edit.SourceFirmwareSubVersionRange, [edit.FirmwareSubVersion]),
-            ],
-            postbuildWriteRanges);
-    }
-
-    private static bool TryResolveFirmwareVersionBackupWrites(
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap,
-        string referenceSlotId,
-        FirmwareRegion sourceRegion,
-        V2RuntimeReferenceReplaceFirmwareVersionEdit edit,
-        out ByteRange[] postbuildWriteRanges)
-    {
-        postbuildWriteRanges = [];
-        long versionOffset = checked(edit.SourceFirmwareVersionAndBarRange.Start - sourceRegion.Range.Start);
-        long subVersionOffset = checked(edit.SourceFirmwareSubVersionRange.Start - sourceRegion.Range.Start);
-        ByteRange[] candidates =
-        [
-            .. resolvedMap.ResolvedMetadataStructures
-                .Where(structure => StringComparer.Ordinal.Equals(
-                    structure.DecodedStructure.ArtifactBindingId,
-                    referenceSlotId))
-                .SelectMany(structure =>
-                {
-                    ByteRange envelope = structure.LocatorOutcome.ResolvedRange.Range;
-                    ByteRange version = new(checked(envelope.Start + versionOffset), edit.SourceFirmwareVersionAndBarRange.Length);
-                    ByteRange subVersion = new(checked(envelope.Start + subVersionOffset), edit.SourceFirmwareSubVersionRange.Length);
-                    return envelope.Contains(version) && envelope.Contains(subVersion)
-                        ? [version, subVersion]
-                        : Array.Empty<ByteRange>();
-                }),
-        ];
-        if (candidates.Length != 2)
-        {
-            return false;
-        }
-
-        postbuildWriteRanges = candidates;
-        return true;
-    }
-
 
     internal static bool TryGetRuntimeReferenceReplaceSelectionShape(
         CompositionProfileDefinition profile,
@@ -485,13 +399,7 @@ internal static partial class V2CompositionPlanCompiler
 
         int sourceBindingCount = bindings.Values.Count(binding =>
             StringComparer.Ordinal.Equals(binding.SlotId, shape.SourceSlot.SlotId));
-        if (request.Mappings.Count == 0 || referencedSourceBindingIds.Count != sourceBindingCount)
-        {
-            issues.Add(new CompositionIssue(
-                RuntimeReferenceMappingInvalid,
-                "Runtime reference-replace compilation requires mappings for every concrete auxiliary source binding.",
-                "mappings"));
-        }
+        ValidateRuntimeReferenceMappingCoverage(request.Mappings.Count, referencedSourceBindingIds.Count, sourceBindingCount, issues);
 
         if (touchesTp && shape.ProcessorOperation is null)
         {
@@ -500,13 +408,9 @@ internal static partial class V2CompositionPlanCompiler
                 "A runtime reference Replace mapping touches a TP-owned canonical region, but the selected profile has no approved Legacy Combiner refresh stage.",
                 "mappings"));
         }
-        else if (touchesTp && request.Mappings.Any(mapping =>
-                     mapping is not null && mapping.Sequence >= shape.ProcessorOperation!.Sequence))
+        else if (touchesTp && shape.ProcessorOperation is { } processor)
         {
-            issues.Add(new CompositionIssue(
-                RuntimeReferenceProcessorOrderInvalid,
-                "Every runtime reference Replace mapping must run before the profile-owned Legacy Combiner refresh stage.",
-                shape.ProcessorOperation!.OperationId));
+            ValidateRuntimeReferenceProcessorOrder(request.Mappings, processor.Sequence, processor.OperationId, issues);
         }
 
         return touchesTp;
@@ -517,11 +421,4 @@ internal static partial class V2CompositionPlanCompiler
         CompositionInputSlotDefinition SourceSlot,
         MutableCompositionProfileSpace Output,
         CompositionOperationDefinition? ProcessorOperation);
-
-    private sealed record RuntimeFirmwareVersionEditLowering(
-        CompositionOperation[] Operations,
-        ByteRange[] PostbuildWriteRanges)
-    {
-        internal static RuntimeFirmwareVersionEditLowering Empty { get; } = new([], []);
-    }
 }
