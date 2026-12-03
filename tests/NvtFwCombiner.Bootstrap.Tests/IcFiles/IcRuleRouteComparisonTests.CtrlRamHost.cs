@@ -1,0 +1,202 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Text.Json;
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Infrastructure.ExternalTools;
+using NvtFwCombiner.TestSupport;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>Runs CtrlRAM through the public host authoring, readiness and execution entry points.</summary>
+public sealed partial class IcRuleRouteComparisonTests
+{
+    /// <summary>Both sources must build identical complete outputs from exact full-flash and TP-work references.</summary>
+    [Theory]
+    [InlineData("NT51923", "single", "nt51923-fw141-single-auto-prj-662-20260717", 0x40000)]
+    [InlineData("NT51923", "single", "nt51923-fw141-single-auto-prj-662-20260717", 0x3C000)]
+    [InlineData("NT51923", "cascade", "nt51923-fw141-cascade3-auto-prj-734-20260717", 0x40000)]
+    [InlineData("NT51923", "cascade", "nt51923-fw141-cascade3-auto-prj-734-20260717", 0x3C000)]
+    [InlineData("NT51926", "single", "nt51926-fw200-single-auto-prj-597-20260718", 0x40000)]
+    [InlineData("NT51926", "single", "nt51926-fw200-single-auto-prj-597-20260718", 0x3C000)]
+    [InlineData("NT51926", "cascade", "nt51926-fw200-cascade3-auto-prj-597-20260718", 0x40000)]
+    [InlineData("NT51926", "cascade", "nt51926-fw200-cascade3-auto-prj-597-20260718", 0x3C000)]
+    [InlineData("NT51929", "single", "nt51929-fw200-single-auto-prj-594-20260717", 0x40000)]
+    [InlineData("NT51932", "cascade_2to8", "nt51932-fw200-cascade3-auto-prj-525-20260718", 0x40000)]
+    [InlineData("NT51950", "single", "nt51950-fw200-single-auto-prj-676-20260717", 0x40000)]
+    [InlineData("NT51950", "single", "nt51950-fw200-single-auto-prj-676-20260717", 0x37000)]
+    [InlineData("NT51951", "single", "nt51951-fw200-single-auto-prj-695-20260718", 0x80000)]
+    [InlineData("NT51951", "single", "nt51951-fw200-single-auto-prj-695-20260718", 0x37000)]
+    [InlineData("NT51951", "cascade", "nt51951-fw200-cascade2-auto-prj-599-20260731", 0x80000)]
+    [InlineData("NT51951", "cascade", "nt51951-fw200-cascade2-auto-prj-599-20260731", 0x37000)]
+    public async Task CtrlRamPublicHostBuildsMatchV2(string ic, string number, string caseId, int referenceLength)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ctrlram-source-host");
+        Dictionary<string, byte[]> inputs = CtrlRamHostInputs(caseId, referenceLength);
+
+        await AssertCtrlRamHostRunsEqualAsync(ic, number, inputs, null, workspace);
+    }
+
+    /// <summary>A source-owned runtime plan pin cannot be bypassed for a longer reference.</summary>
+    [Theory]
+    [InlineData("NT51950", "nt51950-fw200-single-auto-prj-676-20260717", 0x40001)]
+    [InlineData("NT51951", "nt51951-fw200-single-auto-prj-695-20260718", 0x80001)]
+    public async Task CtrlRamPublicHostKeepsUnpublishedEnvelopeRefused(string ic, string caseId, int length)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ctrlram-envelope-host");
+        Dictionary<string, byte[]> inputs = CtrlRamHostInputs(caseId, length);
+        Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, inputs);
+        CompositionHostServices v2 = await CtrlRamHostAsync(false);
+        CompositionHostServices current = await CtrlRamHostAsync(true);
+
+        CtrlRamAuthoringSessionPreparation expected = v2.CtrlRamAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.CtrlRamReplace), ic, "single", paths, inputs);
+        CtrlRamAuthoringSessionPreparation actual = current.CtrlRamAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.CtrlRamReplace), ic, "single", paths, inputs);
+
+        Assert.True(expected.Succeeded, CompositionExecutionTestSupport.FormatIssues(expected.Issues));
+        Assert.False(actual.Succeeded);
+        Assert.Contains(actual.Issues, static issue => issue.Code == CapabilityCatalogIssueCodes.RouteUnavailable &&
+            issue.Message.Contains("Dynamic.CanonicalPlanBinding", StringComparison.Ordinal));
+        Assert.DoesNotContain(actual.Issues, static issue => issue.Code == CanonicalCapabilityCompilationContract.SourceMismatchIssueCode);
+    }
+
+    private Task<CompositionHostServices> CtrlRamHostAsync(bool useIc)
+    {
+        return products.GetOrCompile("ctrlram-public-host", useIc, () => CreateCtrlRamHostAsync(useIc));
+    }
+
+    private async Task<CompositionHostServices> CreateCtrlRamHostAsync(bool useIc)
+    {
+        ExternalProcessorEnvironmentLoader environment = new(RepositoryPaths.FromRepositoryRoot("external-tools"));
+        string state = IsolatedLocalState.CreateDirectory("ctrlram-host");
+        CompositionHostServices host;
+        if (useIc)
+        {
+            // The real factory and unchanged policy select IC; no diagnostic IC pin is supplied.
+            host = CompositionHostServices.Create(environment, state);
+        }
+        else
+        {
+            V2BuiltInFirmwareSource source = new();
+            BuiltInFirmwareCatalogBindings bindings = source.CreateCatalogBindings().Require();
+            Func<CapabilityRouteIdentity, CanonicalDynamicRoute> resolveDynamic = bindings.CreateDynamicRouteResolver();
+            CanonicalCapabilityPolicySnapshot policy = products.Policy with
+            {
+                Routes = [.. products.Policy.Routes.Select(row =>
+                {
+                    string fingerprint = bindings.IsDynamicRoute(row.Identity)
+                        ? resolveDynamic(row.Identity).CapabilityFingerprint : bindings.ResolveCompiledRoute(row.Identity).CapabilityFingerprint;
+                    return row with
+                    {
+                        CapabilityFingerprint = fingerprint,
+                        Authoring = CanonicalCapabilityCatalogMigrationTests.Rebind(row.Authoring, fingerprint),
+                        Publication = CanonicalCapabilityCatalogMigrationTests.Rebind(row.Publication, fingerprint),
+                        Evidence = CanonicalCapabilityCatalogMigrationTests.Rebind(row.Evidence, fingerprint),
+                    };
+                })],
+            };
+            host = CompositionHostServices.Create(environment, () => policy, state, builtInFirmwareSource: source);
+        }
+        CapabilityCatalogReloadResult reload = host.Catalog.Reload(TestContext.Current.CancellationToken);
+        Assert.True(reload.Succeeded, string.Join("; ", reload.Issues.Select(static issue => $"{issue.Code}: {issue.Message}")));
+        Assert.True((await host.ExternalEnvironmentLoader.LoadToCompletionAsync(null, TestContext.Current.CancellationToken)).Succeeded);
+        return host;
+    }
+
+    private static Dictionary<string, byte[]> CtrlRamHostInputs(string caseId, int referenceLength)
+    {
+        JsonElement golden = CanonicalGoldenTestData.LoadDirectCase(ExperienceIds.CtrlRamReplace, caseId);
+        JsonElement reference = Assert.Single(golden.GetProperty("artifacts").EnumerateArray(),
+            static artifact => artifact.GetProperty("artifactId").GetString() == "expected-output");
+        JsonElement[] normal = [.. golden.GetProperty("artifacts").EnumerateArray()
+            .Where(static artifact => artifact.GetProperty("artifactId").GetString() == "normal-ctrlram-input")];
+        byte[] original = IcMetadataComparisonFixture.ReadArtifact(reference, caseId);
+        byte[] bytes = new byte[referenceLength];
+        original.AsSpan(0, Math.Min(original.Length, referenceLength)).CopyTo(bytes);
+        Dictionary<string, byte[]> inputs = new(StringComparer.Ordinal)
+        {
+            [CompositionSlotIds.ReplaceBase] = bytes,
+        };
+        if (normal.Length != 0)
+        {
+            inputs.Add("replace-ctrlram-normal", IcMetadataComparisonFixture.ReadArtifact(Assert.Single(normal), caseId));
+        }
+        else
+        {
+            foreach ((string slot, string path) in IcRuleGoldenExecutionTests.ReplacementPaths(golden))
+            {
+                inputs.Add(slot, IcRuleGoldenExecutionTests.ReadPath(path));
+            }
+        }
+        return inputs;
+    }
+
+    private async Task AssertCtrlRamHostRunsEqualAsync(string ic, string number, Dictionary<string, byte[]> inputs,
+        CtrlRamAuthoringDraftState? draft, TempWorkspace workspace)
+    {
+        Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, inputs);
+        Dictionary<string, string> hashes = inputs.ToDictionary(static pair => pair.Key,
+            static pair => IcRuleComparisonProducts.HashBytes(pair.Value), StringComparer.Ordinal);
+        CompositionHostServices v2 = await CtrlRamHostAsync(false);
+        CompositionHostServices current = await CtrlRamHostAsync(true);
+        ActiveSessionSnapshot expected = PrepareCtrlRamHost(v2, ic, number, paths, inputs, draft);
+        ActiveSessionSnapshot actual = PrepareCtrlRamHost(current, ic, number, paths, inputs, draft);
+        ResolvedCapability expectedCapability = Assert.IsType<ResolvedCapability>(expected.ExactCapability);
+        ResolvedCapability actualCapability = Assert.IsType<ResolvedCapability>(actual.ExactCapability);
+        Assert.Equal(expectedCapability.CapabilityFingerprint, expectedCapability.CompiledComposition.CapabilityFingerprint);
+        Assert.Equal(actualCapability.CapabilityFingerprint, actualCapability.CompiledComposition.CapabilityFingerprint);
+        Assert.Equal(expectedCapability.CompiledComposition.Eligibility, actualCapability.CompiledComposition.Eligibility);
+        // Publication binding is checked above. The existing complete comparison consumes unbound compiler products.
+        Assert.Empty(CompositionDifferences(
+            CompiledComposition.CreateV2(expectedCapability.CompiledComposition.Plan, expectedCapability.CompiledComposition.V2Details),
+            CompiledComposition.CreateV2(actualCapability.CompiledComposition.Plan, actualCapability.CompiledComposition.V2Details)));
+
+        CompositionRunResult expectedPreview = await ExecuteCtrlRamHostAsync(v2, expected, ic, number, paths, false, workspace.PathFor("preview.bin"));
+        CompositionRunResult actualPreview = await ExecuteCtrlRamHostAsync(current, actual, ic, number, paths, false, workspace.PathFor("preview.bin"));
+        AssertCtrlRamHostOutputsEqual(expectedPreview, actualPreview);
+        CompositionRunResult expectedBuild = await ExecuteCtrlRamHostAsync(v2, expected, ic, number, paths, true, workspace.PathFor("v2/result.bin"));
+        CompositionRunResult actualBuild = await ExecuteCtrlRamHostAsync(current, actual, ic, number, paths, true, workspace.PathFor("ic/result.bin"));
+        AssertCtrlRamHostOutputsEqual(expectedBuild, actualBuild);
+        Assert.Equal(actualPreview.OutputBytes.ToArray(), actualBuild.OutputBytes.ToArray());
+        Assert.All(inputs, pair => Assert.Equal(hashes[pair.Key], IcRuleComparisonProducts.HashBytes(pair.Value)));
+    }
+
+    private static ActiveSessionSnapshot PrepareCtrlRamHost(CompositionHostServices host, string ic, string number,
+        Dictionary<string, string> paths, Dictionary<string, byte[]> inputs, CtrlRamAuthoringDraftState? draft)
+    {
+        CtrlRamAuthoringSessionPreparation prepared = host.CtrlRamAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.CtrlRamReplace), ic, number, paths, inputs, draft);
+        Assert.True(prepared.Succeeded, CompositionExecutionTestSupport.FormatIssues(prepared.Issues));
+        return Assert.IsType<ActiveSessionSnapshot>(prepared.AcceptedSession);
+    }
+
+    private static async Task<CompositionRunResult> ExecuteCtrlRamHostAsync(CompositionHostServices host,
+        ActiveSessionSnapshot session, string ic, string number, Dictionary<string, string> paths, bool build, string outputPath)
+    {
+        CapabilityActionReadinessSnapshot readiness = Assert.IsType<CapabilityActionReadinessSnapshot>(
+            await host.CtrlRamAuthoring.GetActionReadinessAsync(ic, number, paths, session, TestContext.Current.CancellationToken));
+        Assert.Empty(readiness.Preview.Blockers);
+        Assert.Empty(readiness.Build.Blockers);
+        return await host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, paths, build,
+            outputPath: build ? outputPath : null, actionReadiness: readiness), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+    }
+
+    private static void AssertCtrlRamHostOutputsEqual(CompositionRunResult expected, CompositionRunResult actual)
+    {
+        Assert.Equal(CompositionExecutionStatus.Succeeded, expected.Status);
+        Assert.Equal(expected.Status, actual.Status);
+        Assert.Equal(expected.OutputBytes.ToArray(), actual.OutputBytes.ToArray());
+        Assert.Equal(expected.OutputFileName, actual.OutputFileName);
+        Assert.Equal(expected.OutputSha256, actual.OutputSha256);
+        Assert.Equal(expected.OutcomeStatus, actual.OutcomeStatus);
+        Assert.All(actual.Report.Operations.Where(static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor),
+            static operation => Assert.NotEmpty(operation.ExecutedCommands));
+        Assert.Empty(IcContractStructuralComparer.AllDifferences(expected.Report.Validations, actual.Report.Validations, "Validations"));
+        Assert.Empty(IcContractStructuralComparer.AllDifferences(expected.Report.ImageInitialization, actual.Report.ImageInitialization, "Initializer"));
+        Assert.Empty(IcContractStructuralComparer.AllDifferences(expected.Report.SourceEnvelope, actual.Report.SourceEnvelope, "SourceEnvelope"));
+        Assert.Equal(expected.Report.Issues.Select(static issue => (issue.Code, issue.Severity)),
+            actual.Report.Issues.Select(static issue => (issue.Code, issue.Severity)));
+    }
+}
