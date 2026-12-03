@@ -384,7 +384,16 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         Assert.EndsWith("-authoring-v1", bankPolicy.Authoring.DecisionId, StringComparison.Ordinal);
         Assert.EndsWith("-publication-v1", bankPolicy.Publication.DecisionId, StringComparison.Ordinal);
         Assert.EndsWith("-evidence-v1", bankPolicy.Evidence.DecisionId, StringComparison.Ordinal);
-        Assert.Equal(3, bankRoute.CompilationContract.SemanticBindingIds.Count);
+        Assert.Equal(4, bankRoute.CompilationContract.SemanticBindingIds.Count);
+        Assert.Contains(
+            CanonicalCapabilityCompilationContract.RuntimeSourceTreeBinding(
+                Assert.IsType<IcTreeSourceIdentity>(bankRoute.CompilationContract.IcSourceTree)),
+            bankRoute.CompilationContract.SemanticBindingIds, StringComparer.Ordinal);
+        CanonicalDynamicRoute v2Bank = CanonicalDynamicRouteInventory.Resolve(bankRoute.Identity);
+        Assert.Equal(v2Bank.CompilationContract.SemanticBindingIds.Append(
+                CanonicalCapabilityCompilationContract.RuntimeSourceTreeBinding(
+                    Assert.IsType<IcTreeSourceIdentity>(bankRoute.CompilationContract.IcSourceTree))).Order(StringComparer.Ordinal),
+            bankRoute.CompilationContract.SemanticBindingIds.Order(StringComparer.Ordinal));
         Assert.Contains(bankRoute.CompilationContract.SemanticBindingIds,
             static binding => binding.StartsWith("bank-definition:", StringComparison.Ordinal));
         Assert.Contains(bankRoute.CompilationContract.SemanticBindingIds,
@@ -468,9 +477,10 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
     public void DynamicCompilationContractRejectsExactSemanticDrift()
     {
         var catalog = new CanonicalCapabilityCatalog(
-            CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
+            CreateV2CatalogSource());
         CapabilityCatalogReloadResult reload = catalog.Reload(
             TestContext.Current.CancellationToken);
+        Assert.True(reload.Succeeded);
         ResolvedCapabilityRoute route = reload.Snapshot!.DynamicRoutes.Single(
             candidate =>
                 candidate.Identity.IcId == "NT51928" &&
@@ -508,7 +518,6 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
             expected.CompilerSemanticId,
             ["different-selection-member"]);
 
-        Assert.True(reload.Succeeded);
         Assert.Empty(issues);
         MetadataPlanDefinition metadataPlan = registration.CreateMetadataPlan(compiled!);
         _ = route.BindCompilation(compiled!, metadataPlan);
@@ -534,9 +543,10 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
     public void DynamicCompilationContractRejectsMissingCompiledSelectionGroup()
     {
         var catalog = new CanonicalCapabilityCatalog(
-            CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
+            CreateV2CatalogSource());
         CapabilityCatalogReloadResult reload = catalog.Reload(
             TestContext.Current.CancellationToken);
+        Assert.True(reload.Succeeded);
         ResolvedCapabilityRoute route = reload.Snapshot!.DynamicRoutes.Single(
             candidate =>
                 candidate.Identity.IcId == "NT51928" &&
@@ -552,7 +562,6 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         CompiledComposition withoutSelectionGroup = WithoutSelectionGroups(
             compiled!);
 
-        Assert.True(reload.Succeeded);
         Assert.Empty(issues);
         MetadataPlanDefinition metadataPlan = registration.CreateMetadataPlan(compiled!);
         _ = route.BindCompilation(compiled!, metadataPlan);
@@ -567,9 +576,10 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
     public void DynamicCompilationContractRejectsLogicalFamilyDrift()
     {
         var catalog = new CanonicalCapabilityCatalog(
-            CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
+            CreateV2CatalogSource());
         CapabilityCatalogReloadResult reload = catalog.Reload(
             TestContext.Current.CancellationToken);
+        Assert.True(reload.Succeeded);
         ResolvedCapabilityRoute route = reload.Snapshot!.DynamicRoutes.Single(
             candidate =>
                 candidate.Identity.IcId == "NT51928" &&
@@ -600,7 +610,6 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
             composition,
             "different-logical-family");
 
-        Assert.True(reload.Succeeded);
         Assert.True(compile.IsCompiled);
         _ = route.BindCompilation(composition);
         _ = Assert.Throws<ArgumentException>(() =>

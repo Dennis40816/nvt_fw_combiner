@@ -52,21 +52,18 @@ public sealed partial class IcContextReviewRegressionTests
         Assert.Equal("compilation.context.family-required", resolved.Code);
     }
 
-    /// <summary>An IC bank exposes geometry but refuses a fabricated family map.</summary>
+    /// <summary>An IC bank without a resolver result exposes geometry and publishes no fabricated map.</summary>
     [Fact]
-    public void IcLocalBankFamilyReadRefusesWithFamilyRequiredCode()
+    public void IcLocalBankWithoutResolverMapPublishesNoFabricatedMap()
     {
-        CompiledComposition source = CompositionRunRequestV2TestSupport.CreateRuntimeReferenceCandidate(useNestedCtrlRamMap: true);
-        IPhysicalCompilationContext legacy = source.V2Details.Provenance.PhysicalContext;
-        IcPhysicalMapCompilationContext physical = new(IcCompilationContractTestFixture.Identity(),
-            ExperienceIds.CtrlRamReplace, legacy.MapId, legacy.Geometry, []);
-        FirmwareRegion region = legacy.Geometry.Regions.Single(static candidate => candidate.Kind == FirmwareRegionKind.CtrlRam);
-        MemoryLayoutBankRegion bank = new(new MemoryLayoutBankLocator("b-bank", "flash", new ByteRange(4, 4)), physical, region);
+        CompiledComposition bank = IcCompilationContractTestFixture.Bank();
+        CompiledComposition local = bank.V2Details.Provenance.PhysicalContext.BankReference!.Banks[0].LocalComposition;
 
-        CompilationContextRefusalException refusal = Assert.Throws<CompilationContextRefusalException>(() => bank.LocalMap);
+        InvalidOperationException refusal = Assert.Throws<InvalidOperationException>(() =>
+            local.V2Details.Provenance.ResolvedMap);
 
-        Assert.Equal("compilation.context.family-required", refusal.Code);
-        Assert.Same(physical.Geometry, bank.LocalGeometry);
+        Assert.Equal("Logical-output provenance does not contain a resolved firmware image map.", refusal.Message);
+        Assert.NotEmpty(local.V2Details.Provenance.PhysicalContext.Geometry.Regions);
     }
 
     /// <summary>V2 classification accepts equivalent resolver fingerprints while naming keeps exact identity.</summary>

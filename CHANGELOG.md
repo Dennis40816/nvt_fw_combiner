@@ -21,6 +21,10 @@ Later changes remain assigned by the canonical roadmap.
 - AB Merge and CtrlRAM Replace now use the bundled Windows x64 Combiner 1.14.0 instead of 1.13.0. The output bytes stay the same. Saved Rules made with 1.2.1 stay usable.
 - The date in automatic output names and bundle folder names is now the local date of the computer that runs the build. Before, it was the UTC date, so an output made between midnight and 08:00 in Taiwan showed the previous day. Firmware bytes are unchanged. Reports name the date source as the local run date.
 
+### Removed
+
+- The CLI no longer has the `general-replace` command. The CLI now treats it as an unknown command.
+
 ### Fixed
 
 - Keep 1.3.0 release manifests readable by installed 1.2.x verifiers: store the embedded IC receipt digest in the existing provenance asset, while preserving the required profile and schema bundle digests. Packaging and standalone smoke still compare the persisted digest with the built executable. Frozen 1.2.0/1.2.1 closed schemas cover both manifest shapes; actual legacy-verifier package validation remains a host release gate.

@@ -64,11 +64,12 @@ internal static partial class SavedRuleBinder
         List<SavedRuleDiagnostic> diagnostics = [];
         Settings(document, plans, scope, diagnostics);
         Inputs(document, layout, scope, diagnostics);
-        Steps(document, catalog, layout, scope, diagnostics);
-        LayoutDiagnostics(layout, scope, diagnostics);
+        (IcLayout Layout, ImmutableHashSet<string> Preserved) effective = SharedRuleIntegrity(catalog, ic, icId, baseId, layout, scope, diagnostics);
+        Steps(document, catalog, effective.Layout, effective.Preserved, scope, diagnostics);
+        LayoutDiagnostics(effective.Layout, scope, diagnostics);
         HashNotice(document, icId, observedContentHashes, scope, diagnostics);
         BoundSavedRule? result = diagnostics.Any(static diagnostic => diagnostic.Severity == SavedRuleDiagnosticSeverity.Error)
-            ? null : new BoundSavedRule(document, icId, baseId, ic, layout);
+            ? null : new BoundSavedRule(document, icId, baseId, ic, effective.Layout);
         return new SavedRuleResult<BoundSavedRule>(result, [.. diagnostics]);
     }
 
@@ -121,7 +122,8 @@ internal static partial class SavedRuleBinder
     }
 
     private static void Steps(
-        SavedRuleDocument document, IcRuleCatalog catalog, IcLayout layout, SavedRuleScope scope, List<SavedRuleDiagnostic> diagnostics)
+        SavedRuleDocument document, IcRuleCatalog catalog, IcLayout layout, ImmutableHashSet<string> preserved,
+        SavedRuleScope scope, List<SavedRuleDiagnostic> diagnostics)
     {
         foreach (SavedRuleStep.BuiltIn step in document.Pre.Concat(document.Steps).Concat(document.Post).OfType<SavedRuleStep.BuiltIn>())
         {
@@ -150,8 +152,9 @@ internal static partial class SavedRuleBinder
             }
         }
 
-        // Unknown integrity is never interpreted as an empty integrity contract.
-        foreach (IcIntegrity integrity in layout.Integrity.Where(static integrity => integrity.Kind == "unknown"))
+        // Only a matching shared rule can supply preservation authority.
+        foreach (IcIntegrity integrity in layout.Integrity.Where(integrity => integrity.Kind == "unknown" ||
+            (integrity.Kind == "preserve" && !preserved.Contains(integrity.Id))))
         {
             diagnostics.Add(new SavedRuleDiagnostic(SavedRuleDiagnosticCode.UnknownIntegrity, integrity.Id, layout.Mark, scope, integrity.Reason));
         }
