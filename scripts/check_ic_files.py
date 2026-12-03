@@ -15,14 +15,29 @@ import itertools
 import json
 import re
 import sys
+
+if __package__:
+    from . import ic_files_integrity as integrity_checks
+    from . import ic_files_route_declarations as route_checks
+    from . import ic_files_metadata_envelopes as metadata_checks
+    from . import ic_files_disclosure as disclosure_checks
+    from . import ic_files_version_info as version_checks
+    from .ic_files_version_info import hx
+else:
+    import ic_files_integrity as integrity_checks
+    import ic_files_route_declarations as route_checks
+    import ic_files_metadata_envelopes as metadata_checks
+    import ic_files_disclosure as disclosure_checks
+    import ic_files_version_info as version_checks
+    from ic_files_version_info import hx
 from pathlib import Path
 
 if __package__:
     from . import ic_files_profile_checks as profile_checks
-    from .ic_files import YamlDocument, unique_pairs
+    from .ic_files import Schemas, YamlDocument, unique_pairs
 else:
     import ic_files_profile_checks as profile_checks
-    from ic_files import YamlDocument, unique_pairs
+    from ic_files import Schemas, YamlDocument, unique_pairs
 
 ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT / "profiles/ic-files"
@@ -79,7 +94,7 @@ def fallback_schema_check(document, schema):
     """Small schema-subset evaluator, used only if jsonschema cannot import."""
 
     supported = {
-        "$schema", "$defs", "$ref", "schema-version", "title", "description",
+        "$schema", "$defs", "$ref", "schema-version", "title", "description", "default",
         "type", "const", "enum", "oneOf", "allOf", "not", "if", "then",
         "properties", "required", "additionalProperties", "minProperties",
         "items", "minItems", "maxItems", "uniqueItems", "contains",
@@ -188,10 +203,6 @@ def fallback_schema_check(document, schema):
         return True
 
     require(valid(document, schema), "Hand-written structural schema check failed")
-
-
-def hx(n):
-    return f"0x{n:X}"
 
 
 def key(v):
@@ -456,8 +467,13 @@ class Tree:
             ("ic", "ic"),
             ("rule", "rules"),
             ("tool", "tools"),
+            ("routes", "catalog"),
         ]:
             schema = read(base / "schema" / f"{typ}.schema.json")
+            resolver = Schemas(base / "schema")
+            for name, definition in list(schema.get("$defs", {}).items()):
+                if "$ref" in definition and not definition["$ref"].startswith("#"):
+                    schema["$defs"][name] = resolver.resolve(definition, base / "schema" / f"{typ}.schema.json")[0]
             document_policy("schema/" + typ + ".schema.json", schema)
             for branch in schema.get("oneOf", [schema]):
                 require(
@@ -545,6 +561,8 @@ class Tree:
                 )
                 self.parts[path] = data
             elif path.startswith("ic/"):
+                for source in data.get("version-info", {}).get("dp", {}).values():
+                    version_checks.version_format(self.defs, source["format"])
                 for ic in data["ic"]:
                     require(ic not in self.ics, "Duplicate IC " + ic)
                     self.ics[ic] = path
@@ -625,7 +643,11 @@ class Tree:
                     set(command.get("artifact-order", [])) <= artifacts,
                     "Dangling staged artifact argument",
                 )
-        self.routes = read(ROUTES_PATH)
+        metadata_checks.validate(self.documents, ROOT)
+        route_checks.dynamic_checks.validate_documents(self.documents, ROOT)
+        disclosure_checks.validate(self.documents, ROOT, resolve_view_contracts(self.rules))
+        self.routes = route_checks.admit(self.documents, read(ROUTES_PATH),
+            read(ROOT / "docs/contracts/canonical-capability-policy-v1.json")["routes"], builtin_documents(), dynamic_registrations())
         self.cases = [reference_inventory()["rejectionCase"]]
         document_policy("routes.json", self.routes)
         self.layout_cache = {}
@@ -716,6 +738,8 @@ class Tree:
                 "Check order must name every check once",
             )
             lay["checks"] = [{"id": n, **checks[n]} for n in lay["check-order"]]
+        lay = version_checks.expand_layout(lay, doc, self.defs)
+        profile_checks.check_ab_layout(lay, file + ":" + lid)
         self.layout_cache[k] = lay
         return lay
 
@@ -723,7 +747,7 @@ class Tree:
         name = placement["id"]
         did = placement["definition"]
         require(did in self.defs, "Dangling definition " + did)
-        f = copy.deepcopy(self.defs[did])
+        f = copy.deepcopy(version_checks.expand_format(self.defs[did], self.defs))
         f.pop("definition")
         f.pop("schema-version")
         f.pop("aliases", None)
@@ -895,7 +919,8 @@ class Tree:
             "fields": {x["id"]: expand(self.located(x)) for x in lay["fields"]},
             "inputs": index(lay["inputs"]),
             "checks": expand(lay["checks"]),
-            "banks": copy.deepcopy(lay["banks"]),
+            "banks": [{k: copy.deepcopy(v) for k, v in bank.items() if k != "tp-code-region"}
+                      for bank in lay["banks"]],
             "settings": plan["settings"],
             "user-mappings": plan["user-mappings"],
             "option-defaults": plan["option-defaults"],
@@ -1010,7 +1035,7 @@ class Tree:
                     inputs = index(lay["inputs"])
                     fs = {x["id"]: self.located(x) for x in lay["fields"]}
                     plan = plans[link["plan"]]
-                    self.check_integrity(lay, plan, file + ":" + lay["id"])
+                    self.check_integrity(lay, plan, file + ":" + lay["id"], file, {**b, "id": bid}, link)
                     checked += 1
                     require(
                         set(plan["uses-inputs"]) <= set(inputs),
@@ -1217,13 +1242,17 @@ class Tree:
                             )
                     for bk in lay["banks"]:
                         require(
-                            bk["id"] in rs and rs[bk["id"]]["start"] == bk["start"],
+                            bk["id"] in rs
+                            and int(rs[bk["id"]]["start"], 16) == int(bk["start"], 16),
                             "Bank origin differs from region " + bk["id"],
                         )
                 self.check_variant_overlap(bid, b["variants"][0]["cases"])
         return checked
 
-    def check_integrity(self, layout, plan, context):
+    def check_integrity(self, layout, plan, context, file=None, binding=None, link=None):
+        if link is None:
+            require(all(i.get("kind") != "preserve" for i in layout["integrity"]),
+                    context + ": Preservation requires accepted rule/layout/plan proof")
         integrity = layout["integrity"]
         for item in integrity:
             if "run" in item:
@@ -1235,7 +1264,7 @@ class Tree:
             )
             require(
                 any(
-                    (item.get("kind") == "unknown" and item.get("reason"))
+                    (item.get("kind") in {"unknown", "preserve"} and item.get("reason"))
                     or ("run" in item
                         and self.invocations[item["run"]]["kind"] != "vendor-footer")
                     for item in integrity
@@ -1287,6 +1316,9 @@ class Tree:
                     0 <= start < end <= int(capacity, 16),
                     context + ": Integrity write outside address space " + space,
                 )
+        if link is not None:
+            integrity_checks.effective_layout(IntegrityCheckerApi, self, file, binding, link)
+
 
     @staticmethod
     def check_metadata(f, inputs, transforms):
@@ -1469,10 +1501,10 @@ class Tree:
         return len(canonical), len(expected_ids)
 
 
-def view_contract_checks(tree):
-    """Check declaration references; firmware policy remains with Profiles/Domain."""
+def resolve_view_contracts(rules):
+    """Resolve and validate the IC-owned view contracts for all offline consumers."""
     contracts = {}
-    for rid, rule in tree.rules.items():
+    for rid, rule in rules.items():
         resolved = {}
         declarations = index(rule.get("contracts", []))
         for cid, declared in declarations.items():
@@ -1494,6 +1526,9 @@ def view_contract_checks(tree):
                         "Invalid accepted extension " + cid)
             for item in declared["bindings"]:
                 require(item["input"] in inputs, "Dangling contract input " + item["input"])
+            bound_inputs = {item["input"] for item in declared["bindings"]}
+            for input_id in inputs:
+                require(input_id in bound_inputs, "Unbound contract input " + cid + ":" + input_id)
             for group in declared["groups"]:
                 require(set(group["inputs"]) <= set(inputs) and
                         set(group["applicable"]) <= set(group["inputs"]),
@@ -1506,6 +1541,12 @@ def view_contract_checks(tree):
         require(rule.get("default-contract") is None or rule["default-contract"] in resolved,
                 "Dangling default contract " + rid)
         contracts[rid] = resolved
+    return contracts
+
+
+def view_contract_checks(tree):
+    """Check declaration references; firmware policy remains with Profiles/Domain."""
+    contracts = resolve_view_contracts(tree.rules)
     for file, doc in tree.documents.items():
         if not file.startswith("ic/"):
             continue
@@ -1531,7 +1572,7 @@ def view_contract_checks(tree):
             contract = contracts[binding["rule"]][cid]
             for link in binding["plan-bindings"]:
                 layout = tree.layout(file, link["layout"])
-                regions = index(physical[layout["physical-map"]]["regions"] if "physical-map" in layout
+                regions = index(version_checks.expand_regions(physical[layout["physical-map"]], layout, doc, tree.defs)["regions"] if "physical-map" in layout
                                 else layout.get("regions", []))
                 for access in contract["access"]:
                     require(access["region"] in regions, "Unknown access region " + access["region"])
@@ -1607,7 +1648,11 @@ def general_merge_checks(tree):
             )
         result, _ = tree.resolve(file, "general-merge", facts)
         source_bound = profile["inputSlots"][0]["acceptance"]["lengthRule"]
-        setting = result["settings"][0]
+        lengths = [
+            item for item in result["settings"] if item["id"] == "requested-output-length"
+        ]
+        require(len(lengths) == 1, "General Merge declares one output length setting")
+        setting = lengths[0]
         require(
             (int(setting["min-length"], 16), int(setting["max-length"], 16))
             == (source_bound["minimumBytes"], source_bound["maximumBytes"]),
@@ -1663,6 +1708,12 @@ def general_merge_checks(tree):
         "General Merge approval status drift",
     )
     return checked
+
+
+@functools.lru_cache(maxsize=1)
+def dynamic_registrations():
+    return [registration for bundle in read(ROOT / "profiles/built-in/package-trust-index.json")["bundles"]
+            for registration in bundle.get("runtimeRegistrations", [])]
 
 
 @functools.lru_cache(maxsize=1)
@@ -1755,7 +1806,9 @@ def builtin_regions(profile, layout):
     # Same-capacity maps must agree on every region consumed by these contracts.
     results = []
     for image in maps:
-        results.append({r["regionId"]: {**r["range"], "space": s["addressSpaceId"]} for s in family["regionSets"] if s["regionSetId"] in image["regionSetIds"] for r in s["regions"]})
+        aliases = {a["targetRegionSetId"]: a["sourceRegionSetId"] for a in family.get("factAliases", []) if a["factKind"] == "region-set" and a["targetMapId"] == image["mapId"]}
+        sets = {aliases.get(name, name) for name in image["regionSetIds"]}
+        results.append({name: bounds for s in family["regionSets"] if s["regionSetId"] in sets for name, bounds in profile_checks.builtin_region_set(s).items()})
     return results
 
 
@@ -1809,6 +1862,14 @@ def check_stage_contract(tree, profile, layout, document, file, stage_ids=None):
                     actual_ranges = [reference_range(r, layout_regions, context) for r in run[field]]
                     require(sorted(actual_ranges) == sorted(expected_ranges), "Processor " + field + " ranges differ from built-in profile: " + context + "; expected=" + repr(sorted(expected_ranges)) + "; actual=" + repr(sorted(actual_ranges)))
 
+
+
+class IntegrityCheckerApi:
+    check_bank_instances = staticmethod(check_bank_instances)
+    builtin_documents = staticmethod(builtin_documents)
+    builtin_regions = staticmethod(builtin_regions)
+    builtin_view_range = staticmethod(builtin_view_range)
+    check_stage_contract = staticmethod(check_stage_contract)
 
 def registered_profile_ics():
     index = read(ROOT / "profiles/built-in/package-trust-index.json")
@@ -2435,7 +2496,19 @@ def rejection_cases(tree):
         differences(expected, actual), "Equivalence accepted a changed naming template"
     )
     rejected.append("equivalence detects changed naming template")
+    version_checks.add_rejections(reject)
     return rejected
+
+
+def check_runtime_census_reads():
+    """Ratchet dynamic-read sites after consolidating three competing census loops."""
+    folder = ROOT / "tests/NvtFwCombiner.Bootstrap.Tests/IcFiles"
+    paths = {path for stem in ("IcRuntimeSourceTests", "IcRuntimePhysicalContextTests",
+                              "IcRouteDeclarationTests") for path in folder.glob(stem + "*.cs")}
+    reads = sum(len(re.findall(r"\.ReadDynamicRoute\s*\(", path.read_text(encoding="utf-8")))
+                for path in paths)
+    require(reads <= 3, "Runtime census dynamic-read sites increased: " + str(reads))
+    return reads
 
 
 def main(argv=None):
@@ -2443,9 +2516,10 @@ def main(argv=None):
     parser.add_argument("--root", type=Path, default=HERE)
     parser.add_argument("--force-fallback", action="store_true")
     args = parser.parse_args(argv)
+    print("PASS runtime census read-site ratchet:", check_runtime_census_reads(), "<= 3")
     tree = Tree(args.root.resolve(), args.force_fallback)
     print("Engine:", tree.engine, "; restricted offline YAML reader")
-    print("PASS schemas:", len(tree.documents), "documents / 5 document types")
+    print("PASS schemas:", len(tree.documents), "documents / 6 document types")
     links = tree.validate_links()
     print(
         "PASS ID index, references, region use, metadata, bank/recompute bindings:",
@@ -2478,7 +2552,11 @@ def main(argv=None):
     for binding in not_compared:
         print("  NOT COMPARED:", binding)
     rejected = rejection_cases(tree)
-    print("PASS negative controls:", len(rejected), "; ".join(rejected))
+    rejected += route_checks.rejection_cases(tree.documents, read(ROUTES_PATH),
+        read(ROOT / "docs/contracts/canonical-capability-policy-v1.json")["routes"], builtin_documents(), dynamic_registrations())
+    print("PASS negative controls:", len(rejected),
+          "; ".join(case for case in rejected if not case.startswith("dynamic ")))
+    print("PASS dynamic negative controls:", sum(case.startswith("dynamic ") for case in rejected))
     print(
         "RESULT: PASS (IC source structure/data only; no firmware execution or A/C conversion comparison)"
     )
