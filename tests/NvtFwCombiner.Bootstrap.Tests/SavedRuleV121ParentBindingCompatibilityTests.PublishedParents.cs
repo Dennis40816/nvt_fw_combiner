@@ -188,7 +188,7 @@ public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
     private static GeneralReplaceV2Registration ReplaceRegistration =>
         BuiltInV2RegistrationRegistry.GeneralReplaceByIc["NT51926"];
 
-    private static JsonObject EarlierReplaceRule()
+    internal static JsonObject EarlierReplaceRule()
     {
         JsonObject rule = ReplaceCliCommandTests.ValidGeneralReplaceV2RuleObject();
         rule["parentBinding"] = JsonNode.Parse(Nt51926GeneralReplaceParent);

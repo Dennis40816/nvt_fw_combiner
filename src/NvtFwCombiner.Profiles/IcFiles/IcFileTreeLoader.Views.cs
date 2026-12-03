@@ -22,15 +22,19 @@ internal static partial class IcFileTreeLoader
     }
 
     private static IcLayout BindViewLayout(YamlNode node,
-        ImmutableDictionary<string, YamlMapping> definitions, YamlNode document)
+        ImmutableDictionary<string, YamlMapping> definitions, YamlNode document, ImmutableDictionary<string, YamlMapping> documents)
     {
         IcLayout layout = BindLayout(node, definitions);
+        if (OptionalText(document, "region-containment") is { } containment)
+        {
+            layout = layout with { RegionContainment = containment };
+        }
         if (OptionalText(node, "physical-map") is not { } id)
         {
             return layout;
         }
         YamlNode source = Find(Index(Items(document, "physical-maps")), id, node);
-        return layout with { PhysicalRegions = [.. Items(source, "regions").Select(IcRuleBinder.Region)] };
+        return layout with { PhysicalRegions = [.. Items(ExpandVersionRegions(Map(source), node, document, documents), "regions").Select(IcRuleBinder.Region)] };
     }
 
     private static ImmutableDictionary<string, IcReadView> ReadViews(YamlNode document)
@@ -68,7 +72,7 @@ internal static partial class IcFileTreeLoader
         }
     }
 
-    private static FirmwareMetadataReferenceTarget ReadTarget(YamlNode node)
+    internal static FirmwareMetadataReferenceTarget ReadTarget(YamlNode node)
     {
         try
         {
@@ -192,6 +196,11 @@ internal static partial class IcFileTreeLoader
             .Concat(contract.Groups.SelectMany(static group => group.Definition.MemberSlotIds)))
         {
             RequireRegion(inputs, input, mark);
+        }
+        HashSet<string> boundInputs = [.. contract.Bindings.Select(static binding => binding.Definition.SlotId)];
+        foreach (string input in inputs)
+        {
+            RequireRegion(boundInputs, input, mark);
         }
     }
 

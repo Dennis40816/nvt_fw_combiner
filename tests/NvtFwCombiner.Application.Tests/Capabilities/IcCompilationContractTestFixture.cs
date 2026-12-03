@@ -45,7 +45,8 @@ internal static partial class IcCompilationContractTestFixture
     }
 
     internal static CompiledComposition Recontextualize(CompiledComposition source, V2CompilationContext context,
-        CompositionPlan? plan = null, CompiledProfilePromotion? promotion = null)
+        CompositionPlan? plan = null, CompiledProfilePromotion? promotion = null,
+        CompiledRegionAccessContract? regionAccessContract = null)
     {
         V2CompiledCompositionDetails details = source.V2Details;
         V2CompilationProvenance provenance = new(context.IcIdentity!, context,
@@ -53,7 +54,7 @@ internal static partial class IcCompilationContractTestFixture
             details.Provenance.ValidationRequirements, []);
         return CompiledComposition.CreateV2(plan ?? source.Plan, new V2CompiledCompositionDetails(
             details.ProfileId, details.ProfileVersion, context.ModeId, details.CompositionKind,
-            provenance, details.InputContract, details.RegionAccessContract, details.OutputNamingRequirement,
+            provenance, details.InputContract, regionAccessContract ?? details.RegionAccessContract, details.OutputNamingRequirement,
             details.IcNumberInputMode, details.AdditionalDeliveries, details.Ab));
     }
 
@@ -126,7 +127,10 @@ internal static partial class IcCompilationContractTestFixture
         CapabilityRouteIdentity identity = new("NT-SYNTHETIC", workflow, countVariant, mapId ?? physical?.MapId ?? "generic");
         CanonicalCapabilityCompilationContract contract = new(composition.V2Details.ProfileId,
             composition.V2Details.ProfileVersion, composition.V2Details.Provenance.DefinitionContentHash,
-            [identity.MapVariant], semantic, bindings, logical, declaredLogicalFamilyId);
+            [identity.MapVariant], semantic, bindings, logical, declaredLogicalFamilyId)
+        {
+            IcSourceTree = composition.V2Details.Provenance.IcIdentity?.Tree,
+        };
         string fingerprint = CapabilityDefinitionFingerprint.Compute(identity, contract.ProfileId, contract.ProfileVersion,
             contract.TrustedDefinitionSha256, contract.AllowedMapVariantIds, contract.CompilerSemanticId, contract.SemanticBindingIds);
         return new(new CanonicalDynamicCapabilityDefinition(identity, fingerprint, contract,
