@@ -302,9 +302,16 @@ class CatalogOutputLifecycleTests(unittest.TestCase):
             def run(*args):
                 return run_command(["dotnet", *map(str, args)], cwd=root, folder=root, timeout=240)
 
+            # The copied tree has no NuGet.config, and this job restores nothing first.
+            fetched = run_command(
+                [sys.executable, "-B", str(ROOT / "scripts/fetch_core_packages.py"),
+                 "--manifest", str(ROOT / "core-packages.json")], cwd=ROOT, folder=root, timeout=240)
+            self.assertEqual(0, fetched.returncode, fetched.stdout + fetched.stderr)
+            core = f"-p:RestoreAdditionalProjectSources={ROOT / 'artifacts/core-packages'}"
+
             # Restore the tested Desktop graph once, including Bootstrap's build-only tool.
             # Directory.Build.props supplies each project's locked RID projection during restore.
-            restored = run("restore", desktop, "--locked-mode", *sources, "-p:NuGetAudit=false")
+            restored = run("restore", desktop, "--locked-mode", *sources, core, "-p:NuGetAudit=false")
             self.assertEqual(0, restored.returncode, restored.stdout + restored.stderr)
             pack = project.parent / "bin/Debug/net10.0/profiles/built-in/prebuilt-profile-catalog.pack"
             for attempt in range(2):
