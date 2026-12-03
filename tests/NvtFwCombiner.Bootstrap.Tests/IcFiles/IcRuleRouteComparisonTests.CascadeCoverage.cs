@@ -148,7 +148,7 @@ public sealed partial class IcRuleRouteComparisonTests
         string routeId, string binding, int? count = null, string? banks = null)
     {
         IcRuleInventoryRoute route = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes(), route => route.RouteId == routeId);
-        IcRuleInventorySelection seed = Assert.Single(route.Selections, selection => selection.Binding == binding);
+        IcRuleInventorySelection seed = SeedSelection(route, binding);
         IcRuleCatalog catalog = products.Catalog;
         System.Collections.Immutable.ImmutableDictionary<string, IcFactValue> facts = seed.Facts;
         facts = count is { } selectedCount ? facts.SetItem("ic-count", IcFactValue.Integer(selectedCount)) : facts;
