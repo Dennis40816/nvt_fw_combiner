@@ -1,6 +1,7 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
 using System.Collections.Immutable;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.IcReload;
 
