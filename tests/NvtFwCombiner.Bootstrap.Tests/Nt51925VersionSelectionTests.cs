@@ -31,6 +31,7 @@ public sealed class Nt51925VersionSelectionTests
         Assert.True(CommonFirmwareVersionMetadata.TryRead(read.Resolved!.DecodedStructure, out CommonFirmwareVersion version));
         CanonicalCapabilityCatalog catalog = ProductionCatalog(authorable: true);
         Assert.True(BuiltInFirmwareInspection.TryReadFirmwareConfigBackupMetadata(
+            CompositionHostServices.CreateBuiltInFirmwareSource(),
             new CanonicalCapabilityExperience(catalog, catalog), "NT51925", tp, out FirmwareConfigMetadata backup));
         Assert.Equal(backup.CommonFwVersion, version.ToString());
         Assert.Equal(expectedMap, CompileStandard(tp).V2Details.Provenance.ResolvedMap.ImageMap.MapId);

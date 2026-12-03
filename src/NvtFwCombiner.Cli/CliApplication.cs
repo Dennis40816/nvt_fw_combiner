@@ -108,10 +108,9 @@ public static partial class CliApplication
                 "saved-rule" => await SavedRuleCliCommandHandler.RunAsync(
                     services.SavedRuleAuthoring, args[1..], output, error, cancellationToken)
                     .ConfigureAwait(false),
-                ExperienceIds.CtrlRamReplace or ExperienceIds.GeneralReplace =>
-                    await ReplaceCliCommandHandler.RunAsync(
-                            services, host.LocalFiles, args[0], args[1..], output, error, cancellationToken)
-                        .ConfigureAwait(false),
+                ExperienceIds.CtrlRamReplace => await ReplaceCliCommandHandler.RunAsync(
+                    services, host.LocalFiles, args[1..], output, error, cancellationToken)
+                    .ConfigureAwait(false),
                 _ => await UnknownCommandAsync(args[0], error).ConfigureAwait(false),
             };
         }
