@@ -343,6 +343,7 @@ public sealed class CtrlRamReportMetadataPlanTests
             StringComparison.OrdinalIgnoreCase);
 
         var adapter = new BuiltInCtrlRamAuthoringAdapter(
+     CompositionHostServices.CreateBuiltInFirmwareSource(),
             BootstrapTestHost.Canonical.Catalog,
             BootstrapTestHost.Canonical.Projection);
         CtrlRamAuthoringCompilation routeAdmission = adapter.Resolve(

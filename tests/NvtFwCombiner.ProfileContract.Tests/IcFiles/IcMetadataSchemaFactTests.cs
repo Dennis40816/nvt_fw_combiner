@@ -50,7 +50,8 @@ public sealed class IcMetadataSchemaFactTests
             _ => throw new InvalidOperationException("Unexpected test source kind."),
         };
         IcFileSource schemaSource = Assert.Single(sources, source => source.Path == $"schema/{schemaName}.schema.json");
-        using JsonDocument schema = JsonDocument.Parse(schemaSource.Text);
+        using JsonDocument schema = IcFileTreeLoader.ReadSourceSchema(schemaSource.Text,
+            sources.ToDictionary(static source => source.Path, static source => source.Text, StringComparer.Ordinal));
         YamlNode original = IcFileAssertions.Success(RestrictedYamlReader.Read(source.Text));
         IcSchemaValidator.Validate(original, schema.RootElement);
         YamlNode invalid = ReplaceAt(original, location.Split('/'), new YamlScalar(YamlScalarKind.Boolean, "false", original.Mark));
