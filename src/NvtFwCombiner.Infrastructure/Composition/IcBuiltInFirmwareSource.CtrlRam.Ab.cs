@@ -1,0 +1,173 @@
+// Copyright (c) 2026. All rights reserved.
+
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.IcFiles;
+
+namespace NvtFwCombiner.Infrastructure.Composition;
+
+internal sealed partial class IcBuiltInFirmwareSource
+{
+    public BuiltInFirmwareSourceResult<CapabilityRouteIdentity> ResolveAbReferenceRoute(string icId, string number)
+    {
+        if (_catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused)
+        {
+            return new BuiltInFirmwareSourceResult<CapabilityRouteIdentity>.Refused(refused.Refusal);
+        }
+        List<CapabilityRouteIdentity> matches = [];
+        foreach (IcPublishedRoute row in _catalog.Value.Require().PublishedRoutes.Where(row =>
+            row.Publication.Axes.IcId == icId && row.Publication.Axes.WorkflowId == ExperienceIds.CtrlRamReplace &&
+            row.Profiles.Length == 2))
+        {
+            CapabilityRouteIdentity identity = new(icId, ExperienceIds.CtrlRamReplace,
+                row.Publication.Axes.IcCountVariant, row.Publication.Axes.MapVariant);
+            BuiltInFirmwareSourceResult<CanonicalDynamicRoute> publication = ReadDynamicRoute(identity);
+            if (publication is BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused publicationRefused)
+            {
+                return new BuiltInFirmwareSourceResult<CapabilityRouteIdentity>.Refused(publicationRefused.Refusal);
+            }
+            IcCatalogSelectionDeclaration declaration = row.Publication.Selections[0];
+            BuiltInFirmwareSourceResult<IcRuleSelection> selected = _compilation.SelectDynamicDeclaration(identity, declaration, declaration.Facts);
+            if (selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused selectionRefused)
+            {
+                return new BuiltInFirmwareSourceResult<CapabilityRouteIdentity>.Refused(selectionRefused.Refusal);
+            }
+            IcRuleSelection local = IcRuleCompiler.SelectBankLocal(_catalog.Value.Require(), selected.Require(), "a-bank",
+                IcNumberSelectionTokens.NumberSelectorTopology(checked((int)IcRuleSelector.ParseInteger(selected.Require().Facts["ic-count"]))));
+            BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan> postbuild = ReadDynamicPostbuild(local, icId);
+            if (postbuild is BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan>.Refused postbuildRefused)
+            {
+                return new BuiltInFirmwareSourceResult<CapabilityRouteIdentity>.Refused(postbuildRefused.Refusal);
+            }
+            if (postbuild.Require().Selector.Token == number)
+            {
+                matches.Add(identity);
+            }
+        }
+        return matches is [CapabilityRouteIdentity match]
+            ? new BuiltInFirmwareSourceResult<CapabilityRouteIdentity>.Available(match)
+            : Missing<CapabilityRouteIdentity>("Dynamic.ReferenceBanks.ExactNumberRoute");
+    }
+
+    public BuiltInFirmwareSourceResult<BuiltInAbCtrlRamRoute> ReadAbCtrlRamRoute(
+        CapabilityRouteIdentity identity, FirmwareArtifactPayload reference)
+    {
+        if (_catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused)
+        {
+            return new BuiltInFirmwareSourceResult<BuiltInAbCtrlRamRoute>.Refused(refused.Refusal);
+        }
+        IcPublishedRoute? row = FindDynamicPublication(identity);
+        if (row is null || row.Profiles.Length != 2)
+        {
+            return Missing<BuiltInAbCtrlRamRoute>("Dynamic.ReferenceBanks.ExactRoute");
+        }
+        // Native count is a reference fact, independent of the requested Single/Cascade route.
+        // Inspect only already-published same-IC, same-map associations; execution still uses the requested row.
+        foreach (IcPublishedRoute referenceRow in _catalog.Value.Require().PublishedRoutes.Where(candidate =>
+            candidate.Publication.Axes.IcId == identity.IcId && candidate.Publication.Axes.WorkflowId == ExperienceIds.CtrlRamReplace &&
+            candidate.Publication.Axes.MapVariant == identity.MapVariant && candidate.Profiles.Length == 2))
+        {
+            CapabilityRouteIdentity referenceIdentity = new(identity.IcId, ExperienceIds.CtrlRamReplace,
+                referenceRow.Publication.Axes.IcCountVariant, referenceRow.Publication.Axes.MapVariant);
+            foreach (IcCatalogSelectionDeclaration declaration in referenceRow.Publication.Selections)
+            {
+                BuiltInFirmwareSourceResult<IcRuleSelection> selected = _compilation.SelectDynamicDeclaration(referenceIdentity, declaration, declaration.Facts);
+                if (selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused selectionRefused)
+                {
+                    return new BuiltInFirmwareSourceResult<BuiltInAbCtrlRamRoute>.Refused(selectionRefused.Refusal);
+                }
+                IcRuleSelection selection = selected.Require();
+                IcFileResult<int> inspection = IcRuleCompiler.InspectBankReplaceReference(_catalog.Value.Require(), selection, reference, out _);
+                if (inspection is IcFileResult<int>.Failure { Error.Code: IcFileErrorCode.RegionOutsideLayout })
+                {
+                    return new BuiltInFirmwareSourceResult<BuiltInAbCtrlRamRoute>.Refused(new(
+                        BuiltInFirmwareSourceRefusalKind.CompilationRejected, "Dynamic.ReferenceBanks.ReferenceLength")
+                    {
+                        CompilationIssues = [new CompositionIssue(CompositionIssueCodes.InputAddressSpaceLengthMismatch,
+                            "AB Reference is shorter than its declared bank layout.", CompositionSlotIds.ReplaceBase)],
+                    });
+                }
+                if (inspection is not IcFileResult<int>.Success native)
+                {
+                    continue;
+                }
+                return MaterializeAbCtrlRamRoute(identity, row, reference, selection, native.Value);
+            }
+        }
+        return new BuiltInFirmwareSourceResult<BuiltInAbCtrlRamRoute>.Refused(new(
+            BuiltInFirmwareSourceRefusalKind.CompilationRejected, "Dynamic.ReferenceBanks.NativeReference")
+        {
+            CompilationIssues = [new CompositionIssue("input.bank-reference.invalid",
+                "AB Reference does not satisfy its declared bank geometry and native count.", CompositionSlotIds.ReplaceBase)],
+        });
+    }
+
+    private BuiltInFirmwareSourceResult<BuiltInAbCtrlRamRoute> MaterializeAbCtrlRamRoute(
+        CapabilityRouteIdentity identity, IcPublishedRoute row, FirmwareArtifactPayload reference,
+        IcRuleSelection selection, int nativeCount)
+    {
+        IcPublishedRoute[] layouts = FindDynamicBankLayouts(identity, row);
+        if (layouts is not [IcPublishedRoute layoutRow])
+        {
+            return Missing<BuiltInAbCtrlRamRoute>("Dynamic.ReferenceBanks.DeclaredLayoutAssociation");
+        }
+        CapabilityRouteIdentity layoutIdentity = new(identity.IcId, ExperienceIds.AbMerge,
+            layoutRow.Publication.Axes.IcCountVariant, layoutRow.Publication.Axes.MapVariant);
+        BuiltInFirmwareSourceResult<CanonicalCompiledRoute> layout = _compilation.CompileMapBoundPublication(layoutIdentity,
+            reference.LengthBytes, [new FirmwareArtifactPayload("dp-ab-input", reference.Bytes)], ["dp-ab-input"],
+            identity.MapVariant, null, declarationOnly: true);
+        if (layout is BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused layoutRefused)
+        {
+            return new BuiltInFirmwareSourceResult<BuiltInAbCtrlRamRoute>.Refused(layoutRefused.Refusal);
+        }
+        IcRuleSelection local = IcRuleCompiler.SelectBankLocal(_catalog.Value.Require(), selection, "a-bank",
+            IcNumberSelectionTokens.NumberSelectorTopology(nativeCount));
+        return local.Layout.Size.Length is not { } capacity
+            ? Missing<BuiltInAbCtrlRamRoute>("Dynamic.ReferenceBanks.LocalPrefixLength")
+            : new BuiltInFirmwareSourceResult<BuiltInAbCtrlRamRoute>.Available(new(layout.Require().Composition,
+                new ByteRange(0, capacity), nativeCount,
+                requests => _compilation.CompileCtrlRamBanks(identity, row, reference, nativeCount, requests, layout.Require().Composition)));
+    }
+
+    public AbReferenceValidation ValidateAbReference(CompiledComposition layout, ReadOnlyMemory<byte> reference)
+    {
+        if (layout.V2Details.Provenance.IcIdentity is not { } source || source.Tree != _capture.Value.Capture?.Identity)
+        {
+            return new(false, [new CompositionIssue(CanonicalCapabilityCompilationContract.SourceMismatchIssueCode,
+                "AB detection requires a bank association from the same firmware source.")]);
+        }
+        bool hasTrustedShape = false;
+        foreach (IcPublishedRoute row in _catalog.Value.Require().PublishedRoutes.Where(row =>
+            row.Publication.Axes.IcId == source.MemberId && row.Publication.Axes.WorkflowId == ExperienceIds.CtrlRamReplace &&
+            row.Publication.Axes.MapVariant == layout.V2Details.Provenance.PhysicalContext.MapId && row.Profiles.Length == 2))
+        {
+            CapabilityRouteIdentity identity = new(source.MemberId, ExperienceIds.CtrlRamReplace,
+                row.Publication.Axes.IcCountVariant, row.Publication.Axes.MapVariant);
+            if (!FindDynamicBankLayouts(identity, row).Any(candidate =>
+                candidate.Profiles[0].ProfileId == layout.V2Details.ProfileId && candidate.Profiles[0].ProfileVersion == layout.V2Details.ProfileVersion))
+            {
+                continue;
+            }
+            foreach (IcCatalogSelectionDeclaration declaration in row.Publication.Selections)
+            {
+                BuiltInFirmwareSourceResult<IcRuleSelection> selected = _compilation.SelectDynamicDeclaration(identity, declaration, declaration.Facts);
+                if (selected is not BuiltInFirmwareSourceResult<IcRuleSelection>.Available available)
+                {
+                    continue;
+                }
+                IcFileResult<int> inspected = IcRuleCompiler.InspectBankReplaceReference(_catalog.Value.Require(), available.Value,
+                    new FirmwareArtifactPayload(CompositionAddressSpaceIds.ReferenceBase, reference.Span), out bool shape);
+                hasTrustedShape |= shape;
+                if (inspected is IcFileResult<int>.Success)
+                {
+                    return new(true, []);
+                }
+            }
+        }
+        return new(hasTrustedShape, [new CompositionIssue("input.bank-reference.invalid",
+            "AB detection requires the exact declared layout and valid native bank inputs.", CompositionSlotIds.ReplaceBase)]);
+    }
+}

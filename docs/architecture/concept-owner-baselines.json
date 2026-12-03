@@ -140,7 +140,6 @@
         "src/NvtFwCombiner.Cli/MergeCliCommandHandler.ManualMappings.cs": 1,
         "src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.CtrlRam.cs": 1,
         "src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.CtrlRam.Slots.cs": 2,
-        "src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.General.cs": 5,
         "src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.RunSupport.cs": 1,
         "src/NvtFwCombiner.Cli/SavedRuleCliSupport.cs": 1,
         "src/NvtFwCombiner.Desktop/Program.cs": 3,
