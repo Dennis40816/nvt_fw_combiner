@@ -1,3 +1,4 @@
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
 
@@ -5,14 +6,26 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 
 internal static class CliTestHarness
 {
-    internal static async Task<CliRunResult> RunAbAsync(CompositionHostServices host, string[] args, CancellationToken cancellationToken)
+    internal static Task<CliRunResult> RunAbAsync(CompositionHostServices host, string[] args, CancellationToken cancellationToken)
     {
-        var services = new CliCompositionServices(host.CompositionCapabilityExperience, host.SavedRuleAuthoring,
+        return RunAsync(host, ExperienceIds.AbMerge, args, cancellationToken);
+    }
+
+    internal static async Task<CliRunResult> RunAsync(CompositionHostServices host, string workflow, string[] args, CancellationToken cancellationToken)
+    {
+        CliCompositionServices services = new(host.CompositionCapabilityExperience, host.SavedRuleAuthoring,
             host.StandardMergeAuthoring, host.AbMergeAuthoring, host.CtrlRamAuthoring,
             host.GeneralAuthoring, host.CompositionOutputNaming, host.CompositionExecution);
-        using var output = new StringWriter();
-        using var error = new StringWriter();
-        int exitCode = await AbMergeCliCommandHandler.RunAsync(services, host.LocalFiles, args, output, error, cancellationToken);
+        using StringWriter output = new();
+        using StringWriter error = new();
+        int exitCode = workflow switch
+        {
+            ExperienceIds.StandardMerge => await CliApplication.RunStandardMergeAsync(services, host.LocalFiles, args, output, error, cancellationToken),
+            ExperienceIds.AbMerge => await AbMergeCliCommandHandler.RunAsync(services, host.LocalFiles, args, output, error, cancellationToken),
+            ExperienceIds.GeneralMerge => await MergeCliCommandHandler.RunAsync(services, args, output, error, cancellationToken),
+            ExperienceIds.CtrlRamReplace => await ReplaceCliCommandHandler.RunAsync(services, host.LocalFiles, args, output, error, cancellationToken),
+            _ => throw new ArgumentOutOfRangeException(nameof(workflow)),
+        };
         return new(exitCode, output.ToString(), error.ToString());
     }
 

@@ -5,7 +5,7 @@ namespace NvtFwCombiner.Cli;
 
 public static partial class CliApplication
 {
-    private static async Task<int> RunProfilesAsync(
+    internal static async Task<int> RunProfilesAsync(
         ICompositionCapabilityExperience capabilities,
         string[] args,
         TextWriter output,
