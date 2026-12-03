@@ -16,13 +16,35 @@ internal static partial class RepositoryBoundaryTestSupport
             string.Equals(path, RuleCompilerAdapterPath, StringComparison.Ordinal);
     }
 
-    /// <summary>The wider loader and selector seam: the run adapter, the embedded tree reader and the Saved Rule binder.</summary>
+    /// <summary>
+    /// The wider loader and selector seam: the run adapter, the embedded tree reader, the Saved Rule binder and the
+    /// unselected IC firmware source.
+    /// </summary>
     internal static bool IsAllowedRuleSeamCaller(string relativePath)
     {
         return IsAllowedRuleCompilerCaller(relativePath) || relativePath.Replace('\\', '/') is
             SavedRuleAdapterPath or
             "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.Selection.cs" or
             "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeCapture.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.CtrlRam.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.CtrlRam.Ab.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.CtrlRam.Ab.Counts.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareRouteCompilation.CtrlRam.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareRouteCompilation.CtrlRam.Ab.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareRouteCompilation.BankFirmwareVersion.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareRouteCompilation.PublishedPlan.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Disclosure.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Dynamic.BankPublication.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Dynamic.Banks.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Dynamic.Compilation.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Dynamic.Publication.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Dynamic.Routes.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Tools.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Runtime.Compiler.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Runtime.MapCompilation.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Static.cs" or
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Static.Publication.cs" or
             "src/NvtFwCombiner.Profiles/SavedRules/SavedRuleBinder.cs";
     }
 
