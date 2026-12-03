@@ -210,7 +210,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
     public void DynamicRouteRejectsDifferentTrustedBundleDefinition()
     {
         var catalog = new CanonicalCapabilityCatalog(
-            CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
+            CompositionHostServices.CreateCanonicalCapabilityCatalogSource(new V2BuiltInFirmwareSource(), loadPolicy: null));
         CapabilityCatalogReloadResult reload = catalog.Reload(
             TestContext.Current.CancellationToken);
         ResolvedCapabilityRoute route = reload.Snapshot!.DynamicRoutes.Single(
@@ -567,7 +567,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         Assert.Empty(standardIssues);
     }
 
-    private static PinnedCapabilityDecision<TValue> Rebind<TValue>(
+    internal static PinnedCapabilityDecision<TValue> Rebind<TValue>(
         PinnedCapabilityDecision<TValue> decision,
         string fingerprint)
         where TValue : struct, Enum
