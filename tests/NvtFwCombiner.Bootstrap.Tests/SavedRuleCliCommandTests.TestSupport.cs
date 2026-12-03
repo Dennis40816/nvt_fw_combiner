@@ -106,7 +106,7 @@ public sealed partial class SavedRuleCliCommandTests
             """)!.AsObject();
     }
 
-    private static async Task<string> WriteRuleAsync(
+    internal static async Task<string> WriteRuleAsync(
         TempWorkspace workspace,
         JsonObject json,
         string fileName = "rule.json")
