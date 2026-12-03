@@ -1,0 +1,878 @@
+schema-version: 1
+routes:
+  -
+    route-id: "route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k"
+    ic: "NT51929"
+    workflow: "ab-merge"
+    ic-count-variant: "selector-free"
+    map-variant: "nt51929-ab-merge-512k"
+    request-facts: []
+    discriminator-facts: ["dp-ab-input"]
+    profiles:
+      -
+        profile-id: "nt51929-ab-merge"
+        profile-version: "0.4.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["uploaded-ab-combiner-51929"]
+        source-envelope-scope: "none"
+        ab:
+          fully-symmetric: true
+        metadata-plan:
+          -
+            binding-id: "type-ab-tpa-tp-flash-header-read-model"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "span"
+                target-id: "complete-header"
+              -
+                target-kind: "series"
+                target-id: "dlm-crc-series"
+              -
+                target-kind: "group"
+                target-id: "header-integrity-values"
+              -
+                target-kind: "group"
+                target-id: "tp-bank-relative-start-addresses"
+            evidence-refs: ["uploaded-ab-combiner-51929", "tddi-flash-header-workbook-932-owner-classification-2026-07-24"]
+            space-id: "tp-a-input"
+            structure-id: "type-ab-tpa-tp-flash-header"
+            purposes: ["inspection", "formatting", "memory-projection", "report-classification"]
+          -
+            binding-id: "type-ab-tpb-tp-flash-header-read-model"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "span"
+                target-id: "complete-header"
+              -
+                target-kind: "series"
+                target-id: "dlm-crc-series"
+              -
+                target-kind: "group"
+                target-id: "header-integrity-values"
+              -
+                target-kind: "group"
+                target-id: "tp-bank-relative-start-addresses"
+            evidence-refs: ["uploaded-ab-combiner-51929", "tddi-flash-header-workbook-932-owner-classification-2026-07-24"]
+            space-id: "tp-b-input"
+            structure-id: "type-ab-tpb-tp-flash-header"
+            purposes: ["inspection", "formatting", "memory-projection", "report-classification"]
+          -
+            binding-id: "type-ab-tpa-header-copy-reference"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "span"
+                target-id: "complete-header"
+            evidence-refs: ["uploaded-ab-combiner-51929", "tddi-flash-header-workbook-932-owner-classification-2026-07-24"]
+            space-id: "tp-a-input"
+            structure-id: "type-ab-tpa-tp-flash-header"
+            purposes: ["copy"]
+          -
+            binding-id: "type-ab-tpb-header-copy-reference"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "span"
+                target-id: "complete-header"
+            evidence-refs: ["uploaded-ab-combiner-51929", "tddi-flash-header-workbook-932-owner-classification-2026-07-24"]
+            space-id: "tp-b-input"
+            structure-id: "type-ab-tpb-tp-flash-header"
+            purposes: ["copy"]
+          -
+            binding-id: "type-ab-tpb-header-relocation-reference"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "group"
+                target-id: "tp-bank-relative-start-addresses"
+            evidence-refs: ["uploaded-ab-combiner-51929", "tddi-flash-header-workbook-932-owner-classification-2026-07-24"]
+            space-id: "tp-b-input"
+            structure-id: "type-ab-tpb-tp-flash-header"
+            purposes: ["relocation"]
+          -
+            binding-id: "tp-a-svn-display"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "svn-flags"
+              -
+                target-kind: "field"
+                target-id: "svn-revision"
+            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
+            space-id: "tp-a-input"
+            structure-id: "tp-a-svn"
+            purposes: ["display"]
+          -
+            binding-id: "tp-b-svn-display"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "svn-flags"
+              -
+                target-kind: "field"
+                target-id: "svn-revision"
+            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
+            space-id: "tp-b-input"
+            structure-id: "tp-b-svn"
+            purposes: ["display"]
+        static-trace:
+          operations:
+            -
+              operation-id: "copy-dp-ab-image"
+              sequence: 100
+              reason: "Copy the exact 512 KiB DP AB image into the output image."
+            -
+              operation-id: "copy-tpa"
+              sequence: 200
+              reason: "Overlay TPA after the DP AB image."
+            -
+              operation-id: "relocate-tpb-ilm"
+              sequence: 300
+              reason: "Relocate the TPB ILM address by the resolved A-to-B bank instance delta."
+            -
+              operation-id: "relocate-tpb-dlm"
+              sequence: 400
+              reason: "Relocate the TPB DLM address by the resolved A-to-B bank instance delta."
+            -
+              operation-id: "relocate-tpb-diff"
+              sequence: 500
+              reason: "Relocate the TPB difference address by the resolved A-to-B bank instance delta."
+            -
+              operation-id: "copy-tpb"
+              sequence: 600
+              reason: "Overlay relocated TPB after the DP AB image."
+          validations: []
+    selections:
+      -
+        file: "ic/nt51929.yaml"
+        binding: "nt51929-ab-merge@nt51929-ab-merge-512k"
+        layout: "nt51929-ab-merge-512k-ab-merge-ic-count1"
+        rule: "ab-merge.nt51929"
+        plan: "ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1"
+        facts:
+          ic-count: 1
+          reference-base.length: 524288
+          dp-ab-input: "present"
+          tp-a-input: "present"
+          tp-b-input: "present"
+        v2-plan-fingerprint: "3146fb0af503c0d6e52cdbcabeba3d97691fe2d6fa399bf9f3faf5ded391129b"
+      -
+        file: "ic/nt51929.yaml"
+        binding: "nt51929-ab-merge@nt51929-ab-merge-512k"
+        layout: "nt51929-ab-merge-512k-ab-merge-ic-count1"
+        rule: "ab-merge.nt51929"
+        plan: "ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1"
+        facts:
+          ic-count: 1
+          reference-base.length: 524288
+          tp-a-input: "present"
+          tp-b-input: "present"
+        v2-plan-fingerprint: "f865d9111ce4d50230da0be1d52cadddacb63cfe8b99382ad451da0dd0dfdc62"
+  -
+    route-id: "route-7-nt51929-15-ctrlram-replace-4-1-ic-21-nt51929-ab-merge-512k"
+    ic: "NT51929"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "1-ic"
+    map-variant: "nt51929-ab-merge-512k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51929-ab-merge"
+        profile-version: "0.4.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["uploaded-ab-combiner-51929"]
+        source-envelope-scope: "none"
+        ab:
+          fully-symmetric: true
+        metadata-plan:
+          -
+            binding-id: "type-ab-tpa-tp-flash-header-read-model"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "span"
+                target-id: "complete-header"
+              -
+                target-kind: "series"
+                target-id: "dlm-crc-series"
+              -
+                target-kind: "group"
+                target-id: "header-integrity-values"
+              -
+                target-kind: "group"
+                target-id: "tp-bank-relative-start-addresses"
+            evidence-refs: ["uploaded-ab-combiner-51929", "tddi-flash-header-workbook-932-owner-classification-2026-07-24"]
+            space-id: "tp-a-input"
+            structure-id: "type-ab-tpa-tp-flash-header"
+            purposes: ["inspection", "formatting", "memory-projection", "report-classification"]
+          -
+            binding-id: "type-ab-tpb-tp-flash-header-read-model"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "span"
+                target-id: "complete-header"
+              -
+                target-kind: "series"
+                target-id: "dlm-crc-series"
+              -
+                target-kind: "group"
+                target-id: "header-integrity-values"
+              -
+                target-kind: "group"
+                target-id: "tp-bank-relative-start-addresses"
+            evidence-refs: ["uploaded-ab-combiner-51929", "tddi-flash-header-workbook-932-owner-classification-2026-07-24"]
+            space-id: "tp-b-input"
+            structure-id: "type-ab-tpb-tp-flash-header"
+            purposes: ["inspection", "formatting", "memory-projection", "report-classification"]
+          -
+            binding-id: "type-ab-tpa-header-copy-reference"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "span"
+                target-id: "complete-header"
+            evidence-refs: ["uploaded-ab-combiner-51929", "tddi-flash-header-workbook-932-owner-classification-2026-07-24"]
+            space-id: "tp-a-input"
+            structure-id: "type-ab-tpa-tp-flash-header"
+            purposes: ["copy"]
+          -
+            binding-id: "type-ab-tpb-header-copy-reference"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "span"
+                target-id: "complete-header"
+            evidence-refs: ["uploaded-ab-combiner-51929", "tddi-flash-header-workbook-932-owner-classification-2026-07-24"]
+            space-id: "tp-b-input"
+            structure-id: "type-ab-tpb-tp-flash-header"
+            purposes: ["copy"]
+          -
+            binding-id: "type-ab-tpb-header-relocation-reference"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "group"
+                target-id: "tp-bank-relative-start-addresses"
+            evidence-refs: ["uploaded-ab-combiner-51929", "tddi-flash-header-workbook-932-owner-classification-2026-07-24"]
+            space-id: "tp-b-input"
+            structure-id: "type-ab-tpb-tp-flash-header"
+            purposes: ["relocation"]
+          -
+            binding-id: "tp-a-svn-display"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "svn-flags"
+              -
+                target-kind: "field"
+                target-id: "svn-revision"
+            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
+            space-id: "tp-a-input"
+            structure-id: "tp-a-svn"
+            purposes: ["display"]
+          -
+            binding-id: "tp-b-svn-display"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "svn-flags"
+              -
+                target-kind: "field"
+                target-id: "svn-revision"
+            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
+            space-id: "tp-b-input"
+            structure-id: "tp-b-svn"
+            purposes: ["display"]
+      -
+        profile-id: "nt51929-ctrlram-replace-fw200-single"
+        profile-version: "0.3.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51929-fw200-single-auto-prj-594-owner-golden-20260717"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "single-selector"
+    selections:
+      -
+        file: "ic/nt51929.yaml"
+        binding: "ab-replace@nt51929-ab-merge-512k@1-ic"
+        layout: "nt51929-ab-merge-512k-ab-replace-ic-count1"
+        rule: "ab-replace.nt51929"
+        plan: "ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 1
+          reference-base.length: 524288
+          fields.common-fw-version: "1.0.0"
+          setting.banks: "both"
+        v2-plan-fingerprint: "f104ad20a2854f946856f3eacf2166c5f9304271b7e6d485a49c89c17fb926f6"
+    dynamic-publication:
+      report-metadata-routes: []
+      memory-layout-routes: []
+      composite-profile-id: "nt51929-ab-ctrlram-replace-fw200-single"
+      composite-profile-version: "1.0.0"
+  -
+    route-id: "route-7-nt51929-15-ctrlram-replace-4-1-ic-39-nt51929-ctrlram-fw200-single-full-flash"
+    ic: "NT51929"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "1-ic"
+    map-variant: "nt51929-ctrlram-fw200-single-full-flash"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51929-ctrlram-replace-fw200-single"
+        profile-version: "0.3.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51929-fw200-single-auto-prj-594-owner-golden-20260717"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "single-selector"
+    selections:
+      -
+        file: "ic/nt51929.yaml"
+        binding: "nt51929-ctrlram-replace-fw200-single@nt51929-ctrlram-fw200-single-full-flash"
+        layout: "nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51929"
+        rule: "ctrlram-replace.nt51929"
+        plan: "ctrlram-replace-for-nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51929"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 1
+          reference-base.length: 262144
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "9716ed016d85a3775e819295ec6764c383a2fb84b207dd6ba274bec8b4a22cf4"
+    dynamic-publication:
+      report-metadata-routes:
+        -
+          route-id: "route-7-nt51929-14-standard-merge-13-selector-free-27-nt51929-standard-merge-256k"
+          map-id: "nt51929-standard-merge-256k"
+      memory-layout-routes: []
+  -
+    route-id: "route-7-nt51929-15-ctrlram-replace-6-2-8-ic-39-nt51929-ctrlram-fw1x-cascade-full-flash"
+    ic: "NT51929"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "2-8-ic"
+    map-variant: "nt51929-ctrlram-fw1x-cascade-full-flash"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51929-ctrlram-replace-fw1x-cascade"
+        profile-version: "0.5.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51929-fw200-single-auto-prj-594-owner-golden-20260717"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "cascade-selector"
+    selections:
+      -
+        file: "ic/nt51929.yaml"
+        binding: "nt51929-ctrlram-replace-fw1x-cascade@nt51929-ctrlram-fw1x-cascade-full-flash"
+        layout: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count2"
+        rule: "ctrlram-replace.nt51929"
+        plan: "ctrlram-replace-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count2"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 2
+          reference-base.length: 262144
+          fields.common-fw-version: "1.0.0"
+        v2-plan-fingerprint: "8fde3d6939f72b9449e74be012d07aabcf5f4d4f6c93b9e3e1ddb8c0d1588506"
+    dynamic-publication:
+      report-metadata-routes:
+        -
+          route-id: "route-7-nt51929-14-standard-merge-13-selector-free-27-nt51929-standard-merge-256k"
+          map-id: "nt51929-standard-merge-256k"
+      memory-layout-routes: []
+  -
+    route-id: "route-7-nt51929-13-general-merge-14-not-applicable-7-generic"
+    ic: "NT51929"
+    workflow: "general-merge"
+    ic-count-variant: "not-applicable"
+    map-variant: "generic"
+    request-facts: ["setting.requested-output-length"]
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51929-general-merge-logical-candidate"
+        profile-version: "0.1.0"
+        promotion:
+          stage: "executable-candidate"
+          blockers:
+            -
+              blocker-id: "legacy-parity-review"
+              kind: "golden"
+              reason: "Direct General Merge legacy parity must be retained before this candidate can replace the default runtime route."
+              evidence-refs: ["general-merge-v2-candidate-parity"]
+            -
+              blocker-id: "support-decision"
+              kind: "human-review"
+              reason: "This logical-output candidate makes no firmware support or physical-map claim."
+              evidence-refs: ["general-merge-v2-candidate-parity"]
+        evidence-refs: ["general-merge-v2-candidate-parity"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+    selections:
+      -
+        file: "ic/nt51929.yaml"
+        binding: "general-merge"
+        layout: "logical-output"
+        rule: "general-merge"
+        plan: "general-merge-for-logical-output"
+        facts:
+          ic-count: 1
+          setting.requested-output-length: "0x4"
+        v2-plan-fingerprint: "e5510ab1d21bfe907a61451e38209406ecd41b7c64b4eeaa196999d6911858ca"
+    dynamic-publication:
+      logical-family-id: "nt51929-nt51932"
+  -
+    route-id: "route-7-nt51929-14-standard-merge-13-selector-free-27-nt51929-standard-merge-256k"
+    ic: "NT51929"
+    workflow: "standard-merge"
+    ic-count-variant: "selector-free"
+    map-variant: "nt51929-standard-merge-256k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51929-standard-merge-gen-flash"
+        profile-version: "0.7.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["gen-flash-bin-v2-51929-golden"]
+        source-envelope-scope: "none"
+        metadata-plan:
+          -
+            binding-id: "firmware-config-general-parameters-inspection"
+            map-source:
+              family: "nt51929-nt51932"
+              version: "1.2.2"
+              content-hash: "19fca2abf928a5d2ab576cc699ca5a186ba68c8a358cfc2d61c584091c2a2e0c"
+              map: "nt51929-standard-merge-256k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version-complement"
+              -
+                target-kind: "field"
+                target-id: "sensor-count-x"
+              -
+                target-kind: "field"
+                target-id: "sensor-count-y"
+              -
+                target-kind: "field"
+                target-id: "display-resolution-x"
+              -
+                target-kind: "field"
+                target-id: "display-resolution-y"
+              -
+                target-kind: "field"
+                target-id: "maximum-operable-fingers"
+              -
+                target-kind: "field"
+                target-id: "report-irq-type"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-subversion"
+              -
+                target-kind: "field"
+                target-id: "tp-resolution-x"
+              -
+                target-kind: "field"
+                target-id: "tp-resolution-y"
+              -
+                target-kind: "field"
+                target-id: "observed-ic-count"
+              -
+                target-kind: "field"
+                target-id: "outermost-ic-master-enable"
+              -
+                target-kind: "field"
+                target-id: "common-firmware-major-version"
+              -
+                target-kind: "field"
+                target-id: "common-firmware-minor-version"
+              -
+                target-kind: "field"
+                target-id: "common-firmware-additional-version"
+              -
+                target-kind: "field"
+                target-id: "cascade-enable"
+              -
+                target-kind: "field"
+                target-id: "pid"
+            evidence-refs: []
+            space-id: "tp-input"
+            structure-id: "firmware-config-general-parameters"
+            purposes: ["validation", "output-naming", "display", "version"]
+          -
+            binding-id: "dpcmi-inspection"
+            map-source:
+              family: "nt51929-nt51932"
+              version: "1.2.2"
+              content-hash: "19fca2abf928a5d2ab576cc699ca5a186ba68c8a358cfc2d61c584091c2a2e0c"
+              map: "nt51929-standard-merge-256k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "jira-low"
+              -
+                target-kind: "field"
+                target-id: "dp-major"
+              -
+                target-kind: "field"
+                target-id: "dp-minor"
+              -
+                target-kind: "field"
+                target-id: "jira-high"
+            evidence-refs: []
+            space-id: "dp-input"
+            structure-id: "dpcmi"
+            purposes: ["validation", "output-naming", "display", "version"]
+          -
+            binding-id: "type-ab-tp-flash-header-read-model"
+            map-source:
+              family: "nt51929-nt51932"
+              version: "1.2.2"
+              content-hash: "19fca2abf928a5d2ab576cc699ca5a186ba68c8a358cfc2d61c584091c2a2e0c"
+              map: "nt51929-standard-merge-256k"
+            target-references:
+              -
+                target-kind: "span"
+                target-id: "complete-header"
+              -
+                target-kind: "series"
+                target-id: "dlm-crc-series"
+              -
+                target-kind: "group"
+                target-id: "header-integrity-values"
+              -
+                target-kind: "group"
+                target-id: "tp-bank-relative-start-addresses"
+            evidence-refs: ["gen-flash-bin-v2-51929-golden", "tddi-flash-header-workbook-932-owner-classification-2026-07-24"]
+            space-id: "tp-input"
+            structure-id: "type-ab-tp-flash-header"
+            purposes: ["inspection", "formatting", "memory-projection", "report-classification"]
+          -
+            binding-id: "type-ab-tp-flash-header-copy-reference"
+            map-source:
+              family: "nt51929-nt51932"
+              version: "1.2.2"
+              content-hash: "19fca2abf928a5d2ab576cc699ca5a186ba68c8a358cfc2d61c584091c2a2e0c"
+              map: "nt51929-standard-merge-256k"
+            target-references:
+              -
+                target-kind: "span"
+                target-id: "complete-header"
+            evidence-refs: ["gen-flash-bin-v2-51929-golden", "tddi-flash-header-workbook-932-owner-classification-2026-07-24"]
+            space-id: "tp-input"
+            structure-id: "type-ab-tp-flash-header"
+            purposes: ["copy"]
+          -
+            binding-id: "tp-svn-display"
+            map-source:
+              family: "nt51929-nt51932"
+              version: "1.2.2"
+              content-hash: "19fca2abf928a5d2ab576cc699ca5a186ba68c8a358cfc2d61c584091c2a2e0c"
+              map: "nt51929-standard-merge-256k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "svn-flags"
+              -
+                target-kind: "field"
+                target-id: "svn-revision"
+            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
+            space-id: "tp-input"
+            structure-id: "tp-svn"
+            purposes: ["display"]
+        static-trace:
+          operations:
+            -
+              operation-id: "copy-tp"
+              sequence: 100
+              reason: "Copy the reviewed NT51929 TP range."
+            -
+              operation-id: "copy-dp"
+              sequence: 200
+              reason: "Copy the reviewed NT51929 DP range."
+          validations:
+            -
+              rule-id: "dp-content-plausibility"
+              issue-code: "DP_UNIFORM_CONTENT_WARNING"
+              view-id: "dp-source"
+            -
+              rule-id: "tp-content-plausibility"
+              issue-code: "TP_UNIFORM_CONTENT_WARNING"
+              view-id: "tp-source"
+    selections:
+      -
+        file: "ic/nt51929.yaml"
+        binding: "nt51929-standard-merge-gen-flash@nt51929-standard-merge-256k"
+        layout: "nt51929-standard-merge-256k"
+        rule: "standard-merge"
+        plan: "standard-merge-for-nt51919-standard-merge-256k"
+        facts:
+          ic-count: 1
+          reference-base.length: 262144
+          tp-input: "present"
+          dp-input: "present"
+        v2-plan-fingerprint: "f46d18fc383bc34c45c2b8a8a3631eeb4c8450f397f1804f7d8438220b43947a"
+  -
+    route-id: "route-7-nt51929-15-ctrlram-replace-6-2-8-ic-21-nt51929-ab-merge-512k"
+    ic: "NT51929"
+    workflow: "ctrlram-replace"
+    ic-count-variant: "2-8-ic"
+    map-variant: "nt51929-ab-merge-512k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51929-ab-merge"
+        profile-version: "0.4.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["uploaded-ab-combiner-51929"]
+        source-envelope-scope: "none"
+        ab:
+          fully-symmetric: true
+        metadata-plan:
+          -
+            binding-id: "type-ab-tpa-tp-flash-header-read-model"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "span"
+                target-id: "complete-header"
+              -
+                target-kind: "series"
+                target-id: "dlm-crc-series"
+              -
+                target-kind: "group"
+                target-id: "header-integrity-values"
+              -
+                target-kind: "group"
+                target-id: "tp-bank-relative-start-addresses"
+            evidence-refs: ["uploaded-ab-combiner-51929", "tddi-flash-header-workbook-932-owner-classification-2026-07-24"]
+            space-id: "tp-a-input"
+            structure-id: "type-ab-tpa-tp-flash-header"
+            purposes: ["inspection", "formatting", "memory-projection", "report-classification"]
+          -
+            binding-id: "type-ab-tpb-tp-flash-header-read-model"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "span"
+                target-id: "complete-header"
+              -
+                target-kind: "series"
+                target-id: "dlm-crc-series"
+              -
+                target-kind: "group"
+                target-id: "header-integrity-values"
+              -
+                target-kind: "group"
+                target-id: "tp-bank-relative-start-addresses"
+            evidence-refs: ["uploaded-ab-combiner-51929", "tddi-flash-header-workbook-932-owner-classification-2026-07-24"]
+            space-id: "tp-b-input"
+            structure-id: "type-ab-tpb-tp-flash-header"
+            purposes: ["inspection", "formatting", "memory-projection", "report-classification"]
+          -
+            binding-id: "type-ab-tpa-header-copy-reference"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "span"
+                target-id: "complete-header"
+            evidence-refs: ["uploaded-ab-combiner-51929", "tddi-flash-header-workbook-932-owner-classification-2026-07-24"]
+            space-id: "tp-a-input"
+            structure-id: "type-ab-tpa-tp-flash-header"
+            purposes: ["copy"]
+          -
+            binding-id: "type-ab-tpb-header-copy-reference"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "span"
+                target-id: "complete-header"
+            evidence-refs: ["uploaded-ab-combiner-51929", "tddi-flash-header-workbook-932-owner-classification-2026-07-24"]
+            space-id: "tp-b-input"
+            structure-id: "type-ab-tpb-tp-flash-header"
+            purposes: ["copy"]
+          -
+            binding-id: "type-ab-tpb-header-relocation-reference"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "group"
+                target-id: "tp-bank-relative-start-addresses"
+            evidence-refs: ["uploaded-ab-combiner-51929", "tddi-flash-header-workbook-932-owner-classification-2026-07-24"]
+            space-id: "tp-b-input"
+            structure-id: "type-ab-tpb-tp-flash-header"
+            purposes: ["relocation"]
+          -
+            binding-id: "tp-a-svn-display"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "svn-flags"
+              -
+                target-kind: "field"
+                target-id: "svn-revision"
+            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
+            space-id: "tp-a-input"
+            structure-id: "tp-a-svn"
+            purposes: ["display"]
+          -
+            binding-id: "tp-b-svn-display"
+            map-source:
+              family: "nt51919-nt51929-nt51932-ab-merge"
+              version: "0.3.1"
+              content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+              map: "nt51929-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "svn-flags"
+              -
+                target-kind: "field"
+                target-id: "svn-revision"
+            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
+            space-id: "tp-b-input"
+            structure-id: "tp-b-svn"
+            purposes: ["display"]
+      -
+        profile-id: "nt51929-ctrlram-replace-fw1x-cascade"
+        profile-version: "0.5.0"
+        promotion:
+          stage: "supported"
+          blockers: []
+        evidence-refs: ["nt51929-fw200-single-auto-prj-594-owner-golden-20260717"]
+        source-envelope-scope: "none"
+        metadata-plan: []
+        ic-number-input-mode: "cascade-selector"
+    selections:
+      -
+        file: "ic/nt51929.yaml"
+        binding: "ab-replace@nt51929-ab-merge-512k@ic-count2-through8"
+        layout: "nt51929-ab-merge-512k-ab-replace-ic-count2"
+        rule: "ab-replace.nt51929"
+        plan: "ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1"
+        facts:
+          reference-base: "present"
+          ctrlram-source: "present"
+          ic-count: 2
+          reference-base.length: 524288
+          fields.common-fw-version: "1.0.0"
+          setting.banks: "both"
+        v2-plan-fingerprint: "8630908920fc152ee3e6bbcef22600517f3b8190aa1330cd42c9e979aa7ba103"
+    dynamic-publication:
+      report-metadata-routes: []
+      memory-layout-routes: []
+      composite-profile-id: "nt51929-ab-ctrlram-replace-fw1x-cascade"
+      composite-profile-version: "1.0.0"
