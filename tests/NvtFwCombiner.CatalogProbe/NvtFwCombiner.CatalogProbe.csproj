@@ -4,10 +4,16 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="..\NvtFwCombiner.Bootstrap.Tests\CanonicalCapabilityPolicy.v2-baseline.json"
+                      LogicalName="CanonicalCapabilityPolicy.v2-baseline.json" />
     <ProjectReference Include="..\..\src\NvtFwCombiner.Bootstrap\NvtFwCombiner.Bootstrap.csproj" />
     <ProjectReference Include="..\..\src\NvtFwCombiner.Infrastructure\NvtFwCombiner.Infrastructure.csproj" />
     <ProjectReference Include="..\..\eng\prebuilt-profile-catalog\NvtFwCombiner.PrebuiltProfileCatalogGenerator.csproj" />
     <Compile Include="..\NvtFwCombiner.Bootstrap.Tests\CanonicalCatalogSnapshotDigest.cs" Link="CanonicalCatalogSnapshotDigest.cs" />
+    <Compile Include="..\NvtFwCombiner.Bootstrap.Tests\CanonicalCapabilityCatalogMigrationTests.PolicyRebinding.cs"
+             Link="CanonicalCapabilityCatalogMigrationTests.PolicyRebinding.cs" />
+    <Compile Include="..\NvtFwCombiner.TestSupport\BuiltInFirmwareComparisonTestSupport.Rebinding.cs"
+             Link="BuiltInFirmwareComparisonTestSupport.Rebinding.cs" />
     <RuntimeHostConfigurationOption Include="NvtFwCombiner.LocalState.CurrentUserFolderForbidden" Value="true" />
   </ItemGroup>
 </Project>

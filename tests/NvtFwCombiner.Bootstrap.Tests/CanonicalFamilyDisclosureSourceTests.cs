@@ -2,7 +2,7 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Bundles;
-using NvtFwCombiner.Infrastructure.Capabilities;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -16,25 +16,28 @@ public sealed class CanonicalFamilyDisclosureSourceTests
     [Fact]
     public void ExplicitDisclosurePreservesPerfectWithoutDpDefinitions()
     {
+        BuiltInFirmwareCatalogBindings bindings = CompositionHostServices.CreateBuiltInFirmwareSource()
+            .CreateCatalogBindings().Require();
         CanonicalCapabilityDisclosure? baseline = null;
-        CanonicalCapabilityCatalogSource source = CreateSource((definitions, dynamicDefinitions) =>
-        {
-            Assert.DoesNotContain(definitions, definition => definition.Identity.WorkflowId == ExperienceIds.DpReplace);
-            baseline = CanonicalCapabilityDisclosureInventory.Create(definitions, dynamicDefinitions);
-            CanonicalCapabilityDefinition[] withoutDp = [.. definitions.Where(definition => definition.Identity.WorkflowId != ExperienceIds.DpReplace)];
-            CanonicalCapabilityDisclosure actual = CanonicalCapabilityDisclosureInventory.Create(withoutDp, dynamicDefinitions);
-            foreach (string ic in PerfectMembers)
+        CanonicalCapabilityCatalogSource source = new(bindings.LoadPolicy, bindings.IsDynamicRoute,
+            bindings.ResolveCompiledRoute, bindings.CreateDynamicRouteResolver, (definitions, dynamicDefinitions) =>
             {
-                Assert.Equal(CapabilityFamilyRelationship.PerfectAlias, actual.GetFamilySummary(ic).Relationship);
-                Assert.Equal(baseline.GetFamilySummary(ic), actual.GetFamilySummary(ic));
-            }
-            foreach (string workflow in new[] { ExperienceIds.StandardMerge, ExperienceIds.AbMerge, ExperienceIds.DpReplace })
-            {
-                Assert.Equivalent(baseline.GetProfileSummaries(workflow), actual.GetProfileSummaries(workflow), strict: true);
-            }
-            Assert.Equal(CapabilityFamilyRelationship.Standalone, actual.GetFamilySummary("NT99999").Relationship);
-            return actual;
-        });
+                Assert.DoesNotContain(definitions, definition => definition.Identity.WorkflowId == ExperienceIds.DpReplace);
+                baseline = bindings.LoadDisclosure(definitions, dynamicDefinitions);
+                CanonicalCapabilityDefinition[] withoutDp = [.. definitions.Where(definition => definition.Identity.WorkflowId != ExperienceIds.DpReplace)];
+                CanonicalCapabilityDisclosure actual = bindings.LoadDisclosure(withoutDp, dynamicDefinitions);
+                foreach (string ic in PerfectMembers)
+                {
+                    Assert.Equal(CapabilityFamilyRelationship.PerfectAlias, actual.GetFamilySummary(ic).Relationship);
+                    Assert.Equal(baseline.GetFamilySummary(ic), actual.GetFamilySummary(ic));
+                }
+                foreach (string workflow in new[] { ExperienceIds.StandardMerge, ExperienceIds.AbMerge, ExperienceIds.DpReplace })
+                {
+                    Assert.Equivalent(baseline.GetProfileSummaries(workflow), actual.GetProfileSummaries(workflow), strict: true);
+                }
+                Assert.Equal(CapabilityFamilyRelationship.Standalone, actual.GetFamilySummary("NT99999").Relationship);
+                return actual;
+            }, bindings.LoadFullImageMetadataPlans, bindings.PreloadDependencies);
         CapabilityCatalogLoadResult loaded = source.Load(TestContext.Current.CancellationToken);
         Assert.True(loaded.Succeeded);
         Assert.NotNull(baseline);
@@ -60,7 +63,7 @@ public sealed class CanonicalFamilyDisclosureSourceTests
         IReadOnlyList<FirmwareFamilyResolutionDefinition> absent = CanonicalCapabilityDisclosureInventory.ResolveDisclosureFamilies(
             [provider with { FamilyDisclosureFamilies = [] }]);
         Assert.Empty(absent);
-        CanonicalCapabilityCatalogSource source = CreateSource((definitions, dynamicDefinitions) =>
+        CanonicalCapabilityCatalogSource source = CreateV2Source((definitions, dynamicDefinitions) =>
         {
             CanonicalCapabilityDefinition[] withoutDp = [.. definitions.Where(definition => definition.Identity.WorkflowId != ExperienceIds.DpReplace)];
             CanonicalCapabilityDisclosure actual = CanonicalCapabilityDisclosureInventory.Create(withoutDp, dynamicDefinitions, absent);
@@ -84,8 +87,9 @@ public sealed class CanonicalFamilyDisclosureSourceTests
     [InlineData("overlapping-perfect")]
     public void InvalidDisclosureCandidateRetainsPublishedCatalog(string mutation)
     {
+        ArgumentNullException.ThrowIfNull(mutation);
         bool reject = false;
-        CanonicalCapabilityCatalogSource source = CreateSource((definitions, dynamicDefinitions) =>
+        CanonicalCapabilityCatalogSource source = CreateV2Source((definitions, dynamicDefinitions) =>
         {
             if (!reject)
             {
@@ -129,11 +133,14 @@ public sealed class CanonicalFamilyDisclosureSourceTests
         Assert.NotSame(published, catalog.GetCurrentSnapshot());
     }
 
-    private static CanonicalCapabilityCatalogSource CreateSource(Func<IReadOnlyList<CanonicalCapabilityDefinition>,
+    private static CanonicalCapabilityCatalogSource CreateV2Source(Func<IReadOnlyList<CanonicalCapabilityDefinition>,
         IReadOnlyList<CanonicalDynamicCapabilityDefinition>, CanonicalCapabilityDisclosure> disclosure)
     {
-        return new CanonicalCapabilityCatalogSource(BuiltInCanonicalCapabilityPolicy.Load,
-            CanonicalDynamicRouteInventory.IsDynamic, CanonicalCompiledRouteInventory.Resolve,
-            CanonicalDynamicRouteInventory.CreateResolver, disclosure, CanonicalFullImageMetadataInventory.Create);
+        V2BuiltInFirmwareSource source = new();
+        BuiltInFirmwareCatalogBindings bindings = source.CreateCatalogBindings().Require();
+        return new CanonicalCapabilityCatalogSource(
+            () => BuiltInFirmwareComparisonTestSupport.RebindV2Policy(bindings.LoadPolicy(), source),
+            bindings.IsDynamicRoute, bindings.ResolveCompiledRoute, bindings.CreateDynamicRouteResolver,
+            disclosure, bindings.LoadFullImageMetadataPlans, bindings.PreloadDependencies);
     }
 }

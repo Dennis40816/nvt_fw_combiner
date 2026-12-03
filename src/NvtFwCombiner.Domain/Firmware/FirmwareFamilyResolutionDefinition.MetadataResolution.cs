@@ -36,7 +36,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
                 : throw new KeyNotFoundException(
                     $"Image map '{mapId}' does not select metadata structure '{metadataStructureId}'.");
 
-        return ResolveMetadataStructureCore(map, structure, inputs.Artifacts, inputs.RequestedTopology);
+        return ResolveMetadataStructureCore(map, structure, inputs);
     }
 
     /// <summary>Reads an exact declared view from one captured full image without resolving an execution map.</summary>
@@ -71,7 +71,12 @@ public sealed partial class FirmwareFamilyResolutionDefinition
         FirmwareMetadataStructure structure,
         FirmwareMapResolutionInputs inputs)
     {
-        return ResolveMetadataStructureCore(map, structure, inputs.Artifacts, inputs.RequestedTopology);
+        FirmwareMetadataStructureResolution result = ResolveMetadataStructureCore(
+            map, structure, inputs.Artifacts, inputs.RequestedTopology);
+        return result.Resolved is not { } resolved ? result : FirmwareMetadataStructureResolution.Success(
+            MetadataResolutionConstructionToken, new FirmwareResolvedMetadataStructure(MetadataResolutionConstructionToken,
+                map.MapId, resolved.ArtifactIdentity, structure, inputs.RequestedTopology,
+                resolved.LocatorOutcome, resolved.DecodedStructure, inputs));
     }
 
     private static FirmwareMetadataStructureResolution ResolveMetadataStructureCore(
