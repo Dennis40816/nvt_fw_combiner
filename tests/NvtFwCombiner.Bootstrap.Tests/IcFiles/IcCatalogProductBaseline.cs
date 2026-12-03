@@ -76,13 +76,20 @@ public sealed class IcCatalogBaselineFixture
     /// <summary>Loads the existing canonical owner once for the comparison tests.</summary>
     public IcCatalogBaselineFixture()
     {
-        CanonicalCapabilityCatalog catalog = new(CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
+        CanonicalCapabilityPolicySnapshot policy = BuiltInCanonicalCapabilityPolicy.Load();
+        V2BuiltInFirmwareSource source = new();
+        CanonicalCapabilityPolicySnapshot baselinePolicy = IcRuleRouteComparisonTests.RebindV2Policy(policy, source);
+        CanonicalCapabilityCatalog catalog = new(CompositionHostServices.CreateCanonicalCapabilityCatalogSource(
+            source, loadPolicy: () => baselinePolicy));
+        CapabilityCatalogReloadResult reload = catalog.Reload(TestContext.Current.CancellationToken);
+        Assert.True(reload.Succeeded, string.Join("; ", reload.Issues.Select(static issue =>
+            $"{issue.Code}: {issue.Message} (Subject: {issue.Subject})")));
         CanonicalCapabilityCatalogSnapshot snapshot = catalog.GetCurrentSnapshot();
         CanonicalSupportMatrixSnapshot matrix = Assert.IsType<CanonicalSupportMatrixSnapshot>(
             catalog.Query().Matrix);
         CanonicalCapabilityCompilerAdapter compiler = new(catalog, new BuiltInV2DynamicCompilationAdapter());
         CanonicalCapabilityExperience experience = new(catalog, catalog);
-        BuiltInGeneralAuthoringPlanner general = new(catalog, compiler, experience);
+        BuiltInGeneralAuthoringPlanner general = new(new V2BuiltInFirmwareSource(), catalog, compiler, experience);
         TrustedProfileBundleCatalog[] bundles = [.. BuiltInV2BundleRegistry.All.Values
             .Select(static bundle => bundle.GetLoadedEvidence().Catalog)];
         TrustedCompositionProfileCatalogEntry[] profiles = [.. bundles.SelectMany(static bundle => bundle.Profiles)];
@@ -95,7 +102,6 @@ public sealed class IcCatalogBaselineFixture
             contracts.Add(route.Identity.RouteId, route.CompilationContract);
         }
 
-        CanonicalCapabilityPolicySnapshot policy = BuiltInCanonicalCapabilityPolicy.Load();
         Baseline = new IcCatalogProductBaseline(snapshot.CatalogId, snapshot.CatalogVersion, snapshot.SourceSha256,
             [.. matrix.Rows.Select(row => CaptureRoute(row, contracts[row.Identity.RouteId], profiles, bundles, banks, snapshot))],
             [.. snapshot.SelectorPublication.IcIds.Select(icId => CaptureIc(icId, snapshot, experience, general))],
