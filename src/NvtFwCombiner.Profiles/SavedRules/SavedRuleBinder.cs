@@ -150,8 +150,8 @@ internal static partial class SavedRuleBinder
             }
         }
 
-        // Unknown integrity is never interpreted as an empty integrity contract.
-        foreach (IcIntegrity integrity in layout.Integrity.Where(static integrity => integrity.Kind == "unknown"))
+        // A saved plan has no accepted preservation proof; both facts remain fatal.
+        foreach (IcIntegrity integrity in layout.Integrity.Where(static integrity => integrity.Kind is "unknown" or "preserve"))
         {
             diagnostics.Add(new SavedRuleDiagnostic(SavedRuleDiagnosticCode.UnknownIntegrity, integrity.Id, layout.Mark, scope, integrity.Reason));
         }
