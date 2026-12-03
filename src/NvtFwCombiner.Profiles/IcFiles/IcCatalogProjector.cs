@@ -73,18 +73,9 @@ internal static class IcCatalogProjector
 
         IcRuleSelection selection = ((IcFileResult<IcRuleSelection>.Success)result).Value;
         IcRule rule = catalog.Rules[selection.Binding.RuleId];
-        if (selection.Ic.SourcePath != declaration.SourcePath || selection.Layout.Id != declaration.LayoutId ||
-            selection.Plan.Id != declaration.PlanId || !rule.IcRefs.Contains(axes.IcId, StringComparer.Ordinal))
+        if (SelectionIdentityIssue(catalog, axes, declaration, selection) is { } identityIssue)
         {
-            issues.Add(new IcCatalogIssue(IcCatalogIssueCode.SelectionIdentityMismatch,
-                axes, declaration.SourcePath, declaration.BindingId));
-            return;
-        }
-
-        if (selection.Plan.Kind != axes.WorkflowId)
-        {
-            issues.Add(new IcCatalogIssue(IcCatalogIssueCode.WorkflowMismatch,
-                axes, declaration.SourcePath, selection.Plan.Kind));
+            issues.Add(identityIssue);
             return;
         }
 
@@ -104,12 +95,27 @@ internal static class IcCatalogProjector
             new IcCatalogDeclarationIdentity(document, axes.IcId, selection.Binding.Id,
                 selection.Binding.RuleId, selection.Layout.Id, selection.Plan.Id, link.NamingId),
             selection.Ic.Topology, selection.Binding, rule.IcRefs, selection.Layout, selection.Plan, selection.Naming,
-            [.. selection.Plan.UsesInputs.Select(id => selection.Layout.Inputs[id])],
+            [.. selection.Plan.UsesInputs
+                .Where(id => !IcContractProjector.IsNotAnInput(selection, id))
+                .Select(id => selection.Layout.Inputs[id])],
             [.. ProjectOptions(selection.Plan.Settings, IcCatalogOptionScope.Setting),
                 .. ProjectOptions(selection.Plan.OptionDefaults, IcCatalogOptionScope.Option)],
             selection.Facts,
             [.. selection.Binding.Variants.SelectMany(static variant => variant.Cases)
-                .Where(item => item.LayoutId == selection.Layout.Id).Select(static item => item.When)]));
+                .Where(item => item.LayoutId == selection.Layout.Id).Select(static item => item.When)])
+        {
+            SourceCatalog = catalog,
+        });
+    }
+
+    internal static IcCatalogIssue? SelectionIdentityIssue(
+        IcRuleCatalog catalog, IcCatalogRouteAxes axes, IcCatalogSelectionDeclaration declaration, IcRuleSelection selection)
+    {
+        return selection.Ic.SourcePath != declaration.SourcePath || selection.Layout.Id != declaration.LayoutId ||
+            selection.Plan.Id != declaration.PlanId || !catalog.Rules[selection.Binding.RuleId].IcRefs.Contains(axes.IcId, StringComparer.Ordinal)
+            ? new IcCatalogIssue(IcCatalogIssueCode.SelectionIdentityMismatch, axes, declaration.SourcePath, declaration.BindingId)
+            : selection.Plan.Kind != axes.WorkflowId
+            ? new IcCatalogIssue(IcCatalogIssueCode.WorkflowMismatch, axes, declaration.SourcePath, selection.Plan.Kind) : null;
     }
 
     private static ImmutableArray<IcCatalogOption> ProjectOptions(
