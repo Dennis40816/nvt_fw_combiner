@@ -10,7 +10,7 @@ using ResolvedFirmwareImageMap =
 namespace NvtFwCombiner.Application.Tests.Metadata;
 
 /// <summary>Tests the read-only TP SVN projection independently from built-in profile loading.</summary>
-public sealed class TpSvnMetadataProjectorTests
+public sealed partial class TpSvnMetadataProjectorTests
 {
     private const int CapacityBytes = 0x40;
     private const string SpaceId = "tp-input";
