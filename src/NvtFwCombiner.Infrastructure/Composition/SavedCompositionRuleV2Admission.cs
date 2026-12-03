@@ -6,7 +6,7 @@ using NvtFwCombiner.Infrastructure.Contracts;
 namespace NvtFwCombiner.Infrastructure.Composition;
 
 /// <summary>One trusted parent input policy available to Saved Rule v2 narrowing.</summary>
-internal sealed record SavedRuleV2ParentInputPolicy(
+internal sealed partial record SavedRuleV2ParentInputPolicy(
     string SlotId,
     string Role,
     CompiledInputSlotCardinality Cardinality,

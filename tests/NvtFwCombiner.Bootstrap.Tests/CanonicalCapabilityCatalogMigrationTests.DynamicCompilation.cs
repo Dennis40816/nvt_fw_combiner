@@ -468,7 +468,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
     public void DynamicCompilationContractRejectsExactSemanticDrift()
     {
         var catalog = new CanonicalCapabilityCatalog(
-            CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
+            CompositionHostServices.CreateCanonicalCapabilityCatalogSource(new V2BuiltInFirmwareSource(), loadPolicy: null));
         CapabilityCatalogReloadResult reload = catalog.Reload(
             TestContext.Current.CancellationToken);
         ResolvedCapabilityRoute route = reload.Snapshot!.DynamicRoutes.Single(
