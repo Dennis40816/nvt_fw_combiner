@@ -1539,12 +1539,6 @@ fact-sets:
             uses: ["validation", "output-naming", "display", "version"]
       -
         id: "dpcmi"
-        definition: "dpcmi"
-        at:
-          space: "dp-input"
-          region: "dp-code"
-          offset: "0x14"
-          length: "0x3"
         required: false
         bindings:
           -
@@ -1560,6 +1554,8 @@ fact-sets:
               -
                 field: "jira-high"
             uses: ["validation", "output-naming", "display", "version"]
+        version: "dp.initial-code.single"
+        space: "dp-input"
       -
         id: "tp-svn"
         definition: "tp-svn"

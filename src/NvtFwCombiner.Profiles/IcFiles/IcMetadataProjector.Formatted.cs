@@ -9,7 +9,7 @@ internal static partial class IcMetadataProjector
 {
     // CommonFirmwareVersion owns the three ordered components and formatting.
     // This preparation contract retains checked references, never a decoder.
-    private static IcMetadataProjection ProjectFormatted(Reader source, string id)
+    private static IcMetadataProjection ProjectFormatted(Reader source, string id, bool required)
     {
         if (source.String("target") != "common-firmware-version" || source.String("decoder") != "common-fw-version")
         {
@@ -33,6 +33,7 @@ internal static partial class IcMetadataProjector
         return new IcMetadataProjection([], [], [], [])
         {
             FormattedProjections = [new IcCommonFirmwareVersionProjection(id, targets[0], targets[1], targets[2])],
+            RequiredStructureIds = required ? [.. targets.Select(static target => target.StructureId).Distinct(StringComparer.Ordinal)] : [],
         };
     }
 
