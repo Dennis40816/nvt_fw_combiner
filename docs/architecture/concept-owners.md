@@ -25,11 +25,21 @@ The test sees pasted and inline uses. It does not see a second implementation wr
 | Concept | Owner today | Inline uses today | What to do |
 |---|---|---|---|
 | SHA-256 of bytes | none yet | 81 in 52 files | Put one owner in `NvtFwCombiner.Domain`. Adopt it in the PR that needs a hash, and lower the counts you remove. |
+| Lowercase SHA-256 digest predicate | `CanonicalSha256` (Domain) | 18 in 18 files, including distinct case/length variants | Reuse `IsValid` for lowercase ASCII digests; preserve boundary null handling and failures. `FileStamp`, excluded catalog/IC-tree sites and VersionManagement remain for later work. |
 | Hex text of bytes | none yet | 85 in 55 files | Same owner as SHA-256 when the text is a digest. `Convert.ToHexStringLower` is the platform call. |
 | Full path before a guard check | `FileSystemPathGuard`, `ProtectedPathGuard` (Infrastructure); `ManagedPathSafety` (version management) | 177 in 86 files | Call a guard. Do not call `Path.GetFullPath` in new code. |
 | Region-kind string to `FirmwareRegionKind` | none yet. Two private switches. | 24 arms in 2 files | `FirmwareFamilyResolutionNormalizer.Scalars.cs` and `IcContractProjector.Memory.cs` hold identical copies. One Domain parser replaces both in a separate change. |
 
 "Inline uses" are matches of the pattern in `concept-owner-baselines.json`, measured on `1.3.0` at ca0968807.
+
+The digest predicate row was measured after slice a4a. Its ratchet also recognizes case-insensitive and
+length-parameterized hex checks so a composed or inline copy cannot bypass the count. Those input sets
+stay distinct. The exact remaining files, including excluded and VersionManagement sites, are named
+in the baseline; their allowances may only shrink.
+`CanonicalSha256.IsValid(ReadOnlySpan<char>)` is public for Application and Infrastructure consumers
+through their existing Domain references. Null text converts to an empty span and returns false;
+the route boundary reads the original string length first to retain its `NullReferenceException`.
+`Require` stays internal and retains its argument validation contract.
 
 ## Search before you add a helper
 

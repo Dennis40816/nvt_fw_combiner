@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using System.Text.Json;
 using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Domain;
 
 namespace NvtFwCombiner.Infrastructure.UserScripts;
 
@@ -27,8 +28,7 @@ internal sealed partial class UserScriptCatalog
             ImmutableArray<UserScriptGlobalEntry>.Builder entries = ImmutableArray.CreateBuilder<UserScriptGlobalEntry>();
             foreach (UserScriptGlobalDocument entry in document.Entries)
             {
-                if (entry is null || !UserScriptIdentity.IsValidName(entry.Name) ||
-                    !UserScriptIdentity.IsValidSha256(entry.Sha256) || entry.Sha256.Any(char.IsAsciiLetterUpper))
+                if (entry is null || !UserScriptIdentity.IsValidName(entry.Name) || !CanonicalSha256.IsValid(entry.Sha256))
                 {
                     throw new JsonException();
                 }

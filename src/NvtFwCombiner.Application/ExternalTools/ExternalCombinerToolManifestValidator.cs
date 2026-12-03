@@ -1,4 +1,5 @@
 using NvtFwCombiner.Contracts.ExternalTools;
+using NvtFwCombiner.Domain;
 
 namespace NvtFwCombiner.Application.ExternalTools;
 
@@ -18,7 +19,11 @@ public sealed class ExternalCombinerToolManifestValidator
         RequireNotBlank(manifest.DisplayName, nameof(manifest.DisplayName), errors);
         RequireOneOf(manifest.Platform, ["win-x64", "win-arm64"], nameof(manifest.Platform), errors);
         ValidateExecutableName(manifest.ExecutableName, errors);
-        ValidateSha256(manifest.Sha256, errors);
+        if (manifest.Sha256 is null || !CanonicalSha256.IsValid(manifest.Sha256))
+        {
+            errors.Add("Sha256 must be 64 lowercase hexadecimal characters.");
+        }
+
         RequireNotBlank(manifest.AdapterId, nameof(manifest.AdapterId), errors);
         RequireOneOf(manifest.InputMode, ["in-place", "input-output-file"], nameof(manifest.InputMode), errors);
         RequireExact(manifest.WorkingDirectoryPolicy, "staging-directory", nameof(manifest.WorkingDirectoryPolicy), errors);
@@ -81,14 +86,6 @@ public sealed class ExternalCombinerToolManifestValidator
         if (!IsPlainFileName(executableName) || !executableName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
         {
             errors.Add("ExecutableName must be a plain .exe filename.");
-        }
-    }
-
-    private static void ValidateSha256(string value, List<string> errors)
-    {
-        if (string.IsNullOrWhiteSpace(value) || value.Length != 64 || value.Any(character => !Uri.IsHexDigit(character) || char.IsUpper(character)))
-        {
-            errors.Add("Sha256 must be 64 lowercase hexadecimal characters.");
         }
     }
 
