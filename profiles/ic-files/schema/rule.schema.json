@@ -941,6 +941,7 @@
           },
           "required": [
             "kind",
+            "id",
             "from",
             "diagnostic"
           ],
