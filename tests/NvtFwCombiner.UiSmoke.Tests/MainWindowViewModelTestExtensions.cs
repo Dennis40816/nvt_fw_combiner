@@ -33,5 +33,9 @@ internal static class MainWindowViewModelTestExtensions
         }
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         viewModel.WorkflowSession.SetSlotFileAsync(slotId, path, cancellationToken).GetAwaiter().GetResult();
+        if (replaceSlot)
+        {
+            ReplaceReadinessDiagnostics.Write(viewModel);
+        }
     }
 }

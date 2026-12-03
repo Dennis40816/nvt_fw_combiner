@@ -195,6 +195,7 @@ public sealed partial class FirmwareInspectionSlotTests
         await viewModel.WorkflowSession.SetSlotFileAsync(
             mappingId, replacementPath, TestContext.Current.CancellationToken);
         await viewModel.Replace.Inspection.ActiveTask;
+        ReplaceReadinessDiagnostics.Write(viewModel);
         Assert.True(viewModel.Replace.CanBuildReplace, viewModel.Replace.ReplaceReadinessStatus);
         _ = Assert.NotNull(mapping.AcceptedFileStamp);
         await viewModel.Replace.PreviewReplaceCommand.ExecuteAsync(null);

@@ -128,6 +128,7 @@ internal sealed class ReplaceOutputLayoutTestHost(MainWindow window) : IAsyncDis
     {
         await Shell.Replace.Inspection.ActiveTask.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Render();
+        ReplaceReadinessDiagnostics.Write(Shell);
     }
 
     /// <summary>Finds a row containing an original or coalesced coverage member.</summary>
