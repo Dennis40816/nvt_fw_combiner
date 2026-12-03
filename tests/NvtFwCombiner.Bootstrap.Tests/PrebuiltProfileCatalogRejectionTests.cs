@@ -138,7 +138,8 @@ public sealed class PrebuiltProfileCatalogRejectionTests
     [InlineData("corrupt")]
     public async Task M3M6SavedRuleParentUsesSelectedManifestIdentity(string pack)
     {
-        using var copy = new CatalogProbeCopy();
+        ArgumentNullException.ThrowIfNull(pack);
+        using CatalogProbeCopy copy = new();
         string path = Path.Combine(copy.Root, "profiles", "built-in", "nt51923-nt51926-general-merge-logical-candidate", "profile-bundle.json");
         JsonNode manifest = JsonNode.Parse(File.ReadAllText(path))!;
         string original = manifest["bundleId"]!.GetValue<string>();
@@ -147,6 +148,7 @@ public sealed class PrebuiltProfileCatalogRejectionTests
         SetPack(copy, pack);
         JsonNode result = await copy.RunAsync();
         AssertSource(result, pack == "intact" ? "prebuilt" : "json", pack == "intact" ? 0 : 1);
+        Assert.True(result["parents"] is JsonArray, result.ToJsonString());
         JsonNode[] parents = [.. result["parents"]!.AsArray().Where(p =>
             p!["ProfileId"]!.GetValue<string>() is "nt51923-general-merge-logical-candidate" or "nt51926-general-merge-logical-candidate").Select(p => p!)];
         Assert.Equal(2, parents.Length);
