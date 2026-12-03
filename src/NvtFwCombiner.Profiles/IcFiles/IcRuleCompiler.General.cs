@@ -21,7 +21,7 @@ internal static partial class IcRuleCompiler
             return new IcFileResult<IcCompiledRulePlan>.Failure(selection.Layout.RegionIssues[0]);
         }
 
-        Compilation state = new(catalog, selection, request);
+        Compilation state = new(catalog, selection, request, V2CompositionPlanCompiler.RuntimeFirmwareVersionEditLowering.Empty);
         CompositionPlan plan = state.LowerGeneral();
         return new IcFileResult<IcCompiledRulePlan>.Success(new IcCompiledRulePlan(plan, selection.Naming));
     }

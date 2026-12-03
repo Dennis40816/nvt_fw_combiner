@@ -177,7 +177,9 @@ public sealed partial class BootstrapCliBoundaryTests
     public void CtrlRamReplaceV2RuntimeRoutesStayPreciselyScoped()
     {
         string ctrlRamRuntime = ReadText("src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
-        string ctrlRamV2 = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.V2.cs");
+        string ctrlRamV2 = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.V2.cs") +
+            ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.Ic.cs") +
+            ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.Source.cs");
         string ctrlRamRoutes = ReadText("src/NvtFwCombiner.Infrastructure/Composition/CtrlRamV2RouteRegistry.cs");
         string ctrlRamVersionAdapter = ReadText("src/NvtFwCombiner.Infrastructure/Composition/CtrlRamV2FirmwareVersionAdapter.cs");
         string generalRuntime = ReadText("src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs") +
