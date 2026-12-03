@@ -28,22 +28,8 @@ public sealed partial class ReplaceCliCommandTests
             string referencePath,
             string? sourcePath)
     {
-        var bindings = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            [BuiltInV2RegistrationRegistry.GeneralReplaceByIc["NT51926"].ReferenceSlotId] =
-                referencePath,
-        };
-        if (sourcePath is not null)
-        {
-            bindings["source-bin"] = sourcePath;
-        }
-
         SavedRuleV2DraftLoadResult<GeneralMappingDraftState> load =
-            SavedRuleV2GeneralMergeDraftLoader.LoadGeneralReplace(
-                rulePath,
-                bindings,
-                BuiltInV2RegistrationRegistry.GeneralReplaceByIc["NT51926"]
-                    .SavedRuleAdmissionContext);
+            LoadGeneralReplaceRule(rulePath, referencePath, sourcePath);
         Assert.True(
             load.IsValid,
             string.Join(
@@ -61,5 +47,27 @@ public sealed partial class ReplaceCliCommandTests
             new GeneralSavedRuleResourcePolicy(
                 lifecycle,
                 load.ResourcePolicy!.Limits));
+    }
+
+    private static SavedRuleV2DraftLoadResult<GeneralMappingDraftState> LoadGeneralReplaceRule(
+        string rulePath,
+        string referencePath,
+        string? sourcePath)
+    {
+        var bindings = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [BuiltInV2RegistrationRegistry.GeneralReplaceByIc["NT51926"].ReferenceSlotId] =
+                referencePath,
+        };
+        if (sourcePath is not null)
+        {
+            bindings["source-bin"] = sourcePath;
+        }
+
+        return SavedRuleV2GeneralMergeDraftLoader.LoadGeneralReplace(
+            rulePath,
+            bindings,
+            BuiltInV2RegistrationRegistry.GeneralReplaceByIc["NT51926"]
+                .SavedRuleAdmissionContext);
     }
 }

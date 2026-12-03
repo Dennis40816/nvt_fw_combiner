@@ -57,7 +57,7 @@ internal static partial class IcRuleCompiler
 
                 parent = local;
                 IcCompiledRulePlan compiled = CompileBankLocal(catalog, selection, local, request, bank, capacity);
-                ValidateBankReplaceReference(selection, local, request.Reference, request.Topology.ChipCount, views);
+                ValidateBankReplaceReference(selection, local, request.Reference, request.Topology.ChipCount, views, out _);
                 V2BankReferenceAdmission.ValidateLocalBankPlan(compiled.Plan, capacity);
                 validations.Add(bank.BankInstanceId, compiled.Validations);
                 banks.Add(new BankReferencePlanBinding(bank.BankInstanceId, $"ab-replace/{bank.BankInstanceId}/work",
@@ -88,6 +88,12 @@ internal static partial class IcRuleCompiler
 
     private static void AdmitBankReplaceRequest(IcRuleSelection selection, IcBankReplaceCompileRequest request)
     {
+        if (request.BaseRequest.FirmwareVersionEdit is not null)
+        {
+            throw BankError(selection, IcFileErrorCode.InvalidCompilation,
+                "profile.v2.runtime-reference-replace.firmware-version-edit-invalid");
+        }
+
         if (selection.Plan.Kind != ExperienceIds.CtrlRamReplace || selection.Plan.Initial.Kind != IcInitialKind.Clone ||
             selection.Plan.Initial.Input != CompositionAddressSpaceIds.ReferenceBase || selection.Layout.BankProcessing.IsEmpty ||
             selection.Layout.Recompute is not null || !selection.Plan.UserMappings.IsEmpty ||
