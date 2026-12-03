@@ -105,6 +105,7 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         AssertReplacementBytes(map, inputs, actual);
         Assert.All(inputs, pair => Assert.Equal(pair.Value, ReadBytes(paths[pair.Key])));
         Assert.True(BuiltInFirmwareInspection.TryReadFirmwareConfigBackupMetadata(
+            CompositionHostServices.CreateBuiltInFirmwareSource(),
             BootstrapTestHost.Canonical.Projection, "NT51925", actual, out FirmwareConfigMetadata config));
         Assert.Equal(1, config.ChipNumber);
         Assert.Equal(major == 1 ? "1.4.1" : "2.0.0", config.CommonFwVersion);
@@ -207,6 +208,7 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         SetHeaderRegion(reference, map, "mp-ctrlram", 0x58, null);
         SetHeaderRegion(reference, map, "fw-header", 0xF8, 0xF4);
         Assert.True(BuiltInFirmwareInspection.TryReadFirmwareConfigBackupMetadata(
+            CompositionHostServices.CreateBuiltInFirmwareSource(),
             BootstrapTestHost.Canonical.Projection, "NT51925", reference, out FirmwareConfigMetadata config));
         Assert.True(config.IsFirmwareVersionBarValid);
         Assert.Equal(1, config.ChipNumber);
