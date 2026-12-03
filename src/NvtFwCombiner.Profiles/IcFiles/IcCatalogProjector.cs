@@ -104,12 +104,17 @@ internal static class IcCatalogProjector
             new IcCatalogDeclarationIdentity(document, axes.IcId, selection.Binding.Id,
                 selection.Binding.RuleId, selection.Layout.Id, selection.Plan.Id, link.NamingId),
             selection.Ic.Topology, selection.Binding, rule.IcRefs, selection.Layout, selection.Plan, selection.Naming,
-            [.. selection.Plan.UsesInputs.Select(id => selection.Layout.Inputs[id])],
+            [.. selection.Plan.UsesInputs
+                .Where(id => !IcContractProjector.IsNotAnInput(selection, id))
+                .Select(id => selection.Layout.Inputs[id])],
             [.. ProjectOptions(selection.Plan.Settings, IcCatalogOptionScope.Setting),
                 .. ProjectOptions(selection.Plan.OptionDefaults, IcCatalogOptionScope.Option)],
             selection.Facts,
             [.. selection.Binding.Variants.SelectMany(static variant => variant.Cases)
-                .Where(item => item.LayoutId == selection.Layout.Id).Select(static item => item.When)]));
+                .Where(item => item.LayoutId == selection.Layout.Id).Select(static item => item.When)])
+        {
+            SourceCatalog = catalog,
+        });
     }
 
     private static ImmutableArray<IcCatalogOption> ProjectOptions(
