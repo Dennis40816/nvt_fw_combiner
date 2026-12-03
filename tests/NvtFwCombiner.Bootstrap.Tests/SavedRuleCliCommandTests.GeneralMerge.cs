@@ -12,8 +12,8 @@ public sealed partial class SavedRuleCliCommandTests
     [Fact]
     public async Task SavedRuleValidateV2ReportsCanonicalUntrustedDraftIdentity()
     {
-        using var workspace = TempWorkspace.Create();
-        JsonObject json = ValidGeneralMergeV2RuleObject();
+        using TempWorkspace workspace = TempWorkspace.Create();
+        JsonObject json = WithCurrentGeneralMergeParent(ValidGeneralMergeV2RuleObject());
         string expectedHash = SavedCompositionRuleV2ContentHasher.Calculate(
             JsonSerializer.SerializeToElement(json));
         string rule = await WriteRuleAsync(workspace, json);
@@ -26,7 +26,7 @@ public sealed partial class SavedRuleCliCommandTests
         Assert.Contains("Lifecycle: Draft", result.Output, StringComparison.Ordinal);
         Assert.Contains("Trusted: False", result.Output, StringComparison.Ordinal);
         Assert.Contains(
-            "Parent: nt51950-nt51951-general-merge-logical-candidate / nt51950-general-merge-logical-candidate",
+            $"Parent: {json["parentBinding"]!["bundleId"]!.GetValue<string>()} / {json["parentBinding"]!["profileId"]!.GetValue<string>()}",
             result.Output,
             StringComparison.Ordinal);
     }
@@ -35,8 +35,8 @@ public sealed partial class SavedRuleCliCommandTests
     [Fact]
     public async Task SavedRuleMappingsV2PrintsCanonicalGeneralMergeFragment()
     {
-        using var workspace = TempWorkspace.Create();
-        string rule = await WriteRuleAsync(workspace, ValidGeneralMergeV2RuleObject());
+        using TempWorkspace workspace = TempWorkspace.Create();
+        string rule = await WriteRuleAsync(workspace, WithCurrentGeneralMergeParent(ValidGeneralMergeV2RuleObject()));
 
         CliRunResult result = await RunCliAsync(["saved-rule", "mappings", rule]);
 
@@ -314,8 +314,8 @@ public sealed partial class SavedRuleCliCommandTests
     [Fact]
     public async Task GeneralMergePreviewRejectsSavedRuleResourceEnvelopeThatBroadensParent()
     {
-        using var workspace = TempWorkspace.Create();
-        JsonObject json = ValidGeneralMergeV2RuleObject();
+        using TempWorkspace workspace = TempWorkspace.Create();
+        JsonObject json = WithCurrentGeneralMergeParent(ValidGeneralMergeV2RuleObject());
         json["accessEnvelope"]!["maximumMappingCount"] = 4097;
         string rule = await WriteRuleAsync(workspace, json);
         string source = workspace.Write("source.bin", [0x10]);
@@ -429,10 +429,10 @@ public sealed partial class SavedRuleCliCommandTests
     [Fact]
     public async Task GeneralMergePreviewRejectsImportedDraftRuleExecution()
     {
-        using var workspace = TempWorkspace.Create();
+        using TempWorkspace workspace = TempWorkspace.Create();
         string rule = await WriteRuleAsync(
             workspace,
-            ValidGeneralMergeV2RuleObject());
+            WithCurrentGeneralMergeParent(ValidGeneralMergeV2RuleObject()));
         string source = workspace.Write("source.bin", [0x10]);
 
         CliRunResult result = await RunCliAsync([
@@ -457,8 +457,8 @@ public sealed partial class SavedRuleCliCommandTests
     [Fact]
     public async Task GeneralMergeBuildConsumesV2InitializerAndPreservesPreviewIdentity()
     {
-        using var workspace = TempWorkspace.Create();
-        JsonObject json = ValidGeneralMergeV2RuleObject(capacity: 4, fillByte: 0xA5);
+        using TempWorkspace workspace = TempWorkspace.Create();
+        JsonObject json = WithCurrentGeneralMergeParent(ValidGeneralMergeV2RuleObject(capacity: 4, fillByte: 0xA5));
         string expectedRuleHash = SavedCompositionRuleV2ContentHasher.Calculate(
             JsonSerializer.SerializeToElement(json));
         string rule = await WriteRuleAsync(workspace, json);
@@ -488,8 +488,8 @@ public sealed partial class SavedRuleCliCommandTests
         byte[] outputBytes = await File.ReadAllBytesAsync(output, TestContext.Current.CancellationToken);
         Assert.Equal([0xA5, 0x10, 0xA5, 0xA5], outputBytes);
 
-        using var previewDocument = JsonDocument.Parse(CompositionRunReportJson.Serialize(preview));
-        using var buildDocument = JsonDocument.Parse(CompositionRunReportJson.Serialize(build));
+        using JsonDocument previewDocument = JsonDocument.Parse(CompositionRunReportJson.Serialize(preview));
+        using JsonDocument buildDocument = JsonDocument.Parse(CompositionRunReportJson.Serialize(build));
         JsonElement previewRoot = previewDocument.RootElement;
         JsonElement buildRoot = buildDocument.RootElement;
         Assert.Equal(
@@ -518,7 +518,7 @@ public sealed partial class SavedRuleCliCommandTests
         Assert.Equal(expectedRuleHash, savedRule.GetProperty("ContentHash").GetString());
         JsonElement parent = savedRule.GetProperty("Parent");
         Assert.Equal(
-            "nt51950-nt51951-general-merge-logical-candidate",
+            json["parentBinding"]!["bundleId"]!.GetValue<string>(),
             parent.GetProperty("BundleId").GetString());
         Assert.Equal(
             "nt51950-general-merge-logical-candidate",
@@ -549,8 +549,8 @@ public sealed partial class SavedRuleCliCommandTests
     [Fact]
     public async Task GeneralMergeSavedRuleDefaultsOmittedFillToZero()
     {
-        using var workspace = TempWorkspace.Create();
-        JsonObject json = ValidGeneralMergeV2RuleObject(capacity: 3);
+        using TempWorkspace workspace = TempWorkspace.Create();
+        JsonObject json = WithCurrentGeneralMergeParent(ValidGeneralMergeV2RuleObject(capacity: 3));
         _ = json["imageInitialization"]!.AsObject().Remove("fillByte");
         string rule = await WriteRuleAsync(workspace, json);
         string source = workspace.Write("source.bin", [0x10]);
@@ -579,8 +579,8 @@ public sealed partial class SavedRuleCliCommandTests
     [Fact]
     public async Task GeneralMergePreviewRejectsReportPathAliasingSavedRule()
     {
-        using var workspace = TempWorkspace.Create();
-        string rule = await WriteRuleAsync(workspace, ValidGeneralMergeV2RuleObject());
+        using TempWorkspace workspace = TempWorkspace.Create();
+        string rule = await WriteRuleAsync(workspace, WithCurrentGeneralMergeParent(ValidGeneralMergeV2RuleObject()));
         string source = workspace.Write("source.bin", [0x10]);
 
         CliRunResult result = await RunCliAsync([
@@ -607,9 +607,9 @@ public sealed partial class SavedRuleCliCommandTests
     [Fact]
     public async Task GeneralMergeReportSavedRuleHashChangesWhenRuleSemanticHashChanges()
     {
-        using var workspace = TempWorkspace.Create();
-        JsonObject firstJson = ValidGeneralMergeV2RuleObject();
-        JsonObject secondJson = ValidGeneralMergeV2RuleObject();
+        using TempWorkspace workspace = TempWorkspace.Create();
+        JsonObject firstJson = WithCurrentGeneralMergeParent(ValidGeneralMergeV2RuleObject());
+        JsonObject secondJson = WithCurrentGeneralMergeParent(ValidGeneralMergeV2RuleObject());
         firstJson["description"] = "First reviewed meaning.";
         secondJson["description"] = "Changed reviewed meaning.";
         string firstRule = await WriteRuleAsync(workspace, firstJson, "first-rule.json");
@@ -649,23 +649,20 @@ public sealed partial class SavedRuleCliCommandTests
             string rulePath,
             string sourcePath)
     {
-        GeneralMergeV2CandidateRegistration registration =
-            BuiltInV2RegistrationRegistry.GeneralMergeByIc["NT51950"];
         SavedRuleV2DraftLoadResult<GeneralMergeDraftState> load =
-            SavedRuleV2GeneralMergeDraftLoader.Load(
+            BootstrapTestHost.Services.SavedRuleAuthoring.LoadGeneralMergeSavedRule(
+                "NT51950",
                 rulePath,
                 new Dictionary<string, string>(StringComparer.Ordinal)
                 {
                     ["source-bin"] = sourcePath,
-                },
-                registration.Bundle.GetGeneralMergeSavedRuleAdmissionContext(
-                    registration.ProfileId));
+                });
         Assert.True(
             load.IsValid,
             string.Join(
                 Environment.NewLine,
                 load.Issues.Select(static issue => issue.Message)));
-        var lifecycle = new SavedRuleLifecycleSnapshot(
+        SavedRuleLifecycleSnapshot lifecycle = new(
             load.ExecutionIdentity!,
             SavedRuleStorageKind.TrustedCatalog,
             SavedRuleLifecycleState.Published,
