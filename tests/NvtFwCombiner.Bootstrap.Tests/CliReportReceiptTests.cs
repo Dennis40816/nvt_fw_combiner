@@ -8,14 +8,13 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>CLI regressions proving that a requested report never hides a committed Build receipt.</summary>
 public sealed class CliReportReceiptTests
 {
-    /// <summary>Every live CLI route that can commit one composition output; General Replace leaves in step 2.</summary>
+    /// <summary>Every live CLI route that can commit one composition output.</summary>
     public static TheoryData<string> BuildCommands =>
     [
         "standard-merge",
         "ab-merge",
         "general-merge",
         "ctrlram-replace",
-        "general-replace",
     ];
 
     /// <summary>A successful committed Build writes the same report after its complete receipt.</summary>
@@ -136,7 +135,6 @@ public sealed class CliReportReceiptTests
     [Theory]
     [InlineData("general-merge", "nt51950-general-merge.bin")]
     [InlineData("ctrlram-replace", "nt51926-ctrlram-replace.bin")]
-    [InlineData("general-replace", "nt51926-general-replace.bin")]
     public async Task ReportNamingAutomaticCommittedOutputDoesNotOverwriteIt(
         string command,
         string automaticFileName)
@@ -280,14 +278,6 @@ public sealed class CliReportReceiptTests
                 "--mapping", $"0x0+0x1+0x2={workspace.Write("source.bin", [0x10, 0x11])}",
             ],
             "ctrlram-replace" => CreateCtrlRamArguments(action),
-            "general-replace" =>
-            [
-                command, action, "--profile", "NT51926", "--ic-num", "single",
-                "--base", workspace.Write(
-                    "reference.bin",
-                    File.ReadAllBytes(BootstrapTestData.GoldenArtifactPath("51926", "expected-output"))),
-                "--mapping", $"0x3E020+0x2={workspace.Write("source.bin", [0xBE, 0xEF])}",
-            ],
             _ => throw new ArgumentOutOfRangeException(nameof(command), command, "Unknown build command."),
         };
     }

@@ -13,7 +13,7 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 /// loaded. Bootstrap registers this adapter; published clients never consult
 /// the profile registries again.
 /// </summary>
-internal static class CanonicalCapabilityDisclosureInventory
+internal static partial class CanonicalCapabilityDisclosureInventory
 {
     internal static CanonicalCapabilityDisclosure Create(
         IReadOnlyList<CanonicalCapabilityDefinition> definitions,
@@ -176,60 +176,7 @@ internal static class CanonicalCapabilityDisclosureInventory
             .Where(relationship => relationship.MemberIds.Contains(icId, StringComparer.Ordinal))
             .Select(relationship => new FamilyBinding(family.FamilyId, family.FamilyVersion,
                 family.FamilyContentHash, relationship))));
-        var unique = new Dictionary<(string FamilyId, string RelationshipId), FamilyBinding>();
-        foreach (FamilyBinding binding in discovered)
-        {
-            (string FamilyId, string RelationshipId) key = (binding.FamilyId, binding.Relationship.RelationshipId);
-            if (unique.TryGetValue(key, out FamilyBinding? previous))
-            {
-                if (!SameBinding(previous, binding))
-                {
-                    throw new InvalidDataException($"Conflicting canonical family disclosure for '{icId}'.");
-                }
-            }
-            else
-            {
-                unique.Add(key, binding);
-            }
-        }
-        FamilyBinding[] bindings = [.. unique.Values];
-        if (bindings.Count(static binding => binding.Relationship is PerfectFamilyRelationship) > 1)
-        {
-            throw new InvalidDataException($"Overlapping Perfect-family disclosure for '{icId}'.");
-        }
-        IEnumerable<FamilyBinding>
-            selectedSource = bindings.Any(static binding =>
-                binding.Relationship is PerfectFamilyRelationship)
-                    ? bindings.Where(static binding =>
-                        binding.Relationship is PerfectFamilyRelationship)
-                    : bindings.Where(static binding =>
-                        binding.Relationship is SharedFactRelationship);
-        FamilyBinding[] selected =
-            [.. selectedSource];
-        string[] familyIds =
-        [
-            .. selected.Select(static binding => binding.FamilyId)
-                .Distinct(StringComparer.Ordinal),
-        ];
-        return selected.Length == 0
-            ? new CapabilityFamilySummary(
-                null,
-                CapabilityFamilyRelationship.Standalone,
-                null)
-            : familyIds.Length != 1
-                ? throw new InvalidDataException(
-                    $"Canonical family facts for '{icId}' resolve to multiple families: " +
-                    string.Join(", ", familyIds.Order(StringComparer.Ordinal)))
-                : new CapabilityFamilySummary(
-                    familyIds[0],
-                    selected[0].Relationship is PerfectFamilyRelationship
-                        ? CapabilityFamilyRelationship.PerfectAlias
-                        : CapabilityFamilyRelationship.PartialAlias,
-                    string.Join(
-                        " ",
-                        selected.Select(static binding => binding.Relationship.Reason)
-                            .Distinct(StringComparer.Ordinal)
-                            .Order(StringComparer.Ordinal)));
+        return CreateFamilySummary(icId, discovered);
     }
 
     private static bool SameBinding(FamilyBinding left, FamilyBinding right)

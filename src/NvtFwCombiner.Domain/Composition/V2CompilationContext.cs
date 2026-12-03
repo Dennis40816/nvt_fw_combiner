@@ -183,7 +183,7 @@ public sealed class SourceEnvelopeExtent
 }
 
 /// <summary>Context for the closed map-bound runtime reference-replace candidate shape.</summary>
-public sealed class RuntimeReferenceReplaceV2CompilationContext : MapBoundV2CompilationContext
+public sealed partial class RuntimeReferenceReplaceV2CompilationContext : MapBoundV2CompilationContext
 {
     internal RuntimeReferenceReplaceV2CompilationContext(
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap,
