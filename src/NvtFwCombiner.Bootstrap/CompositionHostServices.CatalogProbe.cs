@@ -3,7 +3,6 @@ using System.Text.Json.Serialization;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.Ports;
-using NvtFwCombiner.Infrastructure.Diagnostics;
 using NvtFwCombiner.Infrastructure.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap;
@@ -13,22 +12,30 @@ public sealed partial class CompositionHostServices
     /// <summary>Handles the closed catalog probe before UI, managed startup, or user-state resolution.</summary>
     public static bool TryHandleProfileCatalogProbe(string[] arguments, TextWriter output, out int exitCode)
     {
-        return EmbeddedIcReceiptProbe.TryHandle(arguments, output, out exitCode) || TryHandleProfileCatalogProbe(arguments, output, static () =>
+        CompositionHostServices? host = null;
+        return EmbeddedIcReceiptProbe.TryHandle(arguments, output, out exitCode) || TryHandleProfileCatalogProbe(arguments, output, () =>
         {
             // Explicit, never-created placeholder. Only the normal catalog loader is invoked.
-            CompositionHostServices host = Create(Path.Combine(AppContext.BaseDirectory, ".catalog-probe-unused-state"));
+            host = Create(Path.Combine(AppContext.BaseDirectory, ".catalog-probe-unused-state"));
             return (host.CanonicalCatalogLoader, host.CanonicalSupportMatrixQuery);
-        }, BuiltInProfileAdmissionStatus.Instance, out exitCode);
+        }, () => host?.FirmwareAdmissionStatus.Current, out exitCode);
     }
 
     internal static bool TryHandleProfileCatalogProbe(string[] arguments, TextWriter output,
         Func<(ICanonicalCapabilityCatalogLoader Loader, ICanonicalSupportMatrixQuery Query)> createCatalog,
         IBuiltInProfileAdmissionStatus status, out int exitCode)
     {
+        ArgumentNullException.ThrowIfNull(status);
+        return TryHandleProfileCatalogProbe(arguments, output, createCatalog, () => status.Current, out exitCode);
+    }
+
+    private static bool TryHandleProfileCatalogProbe(string[] arguments, TextWriter output,
+        Func<(ICanonicalCapabilityCatalogLoader Loader, ICanonicalSupportMatrixQuery Query)> createCatalog,
+        Func<BuiltInProfileAdmission?> readAdmission, out int exitCode)
+    {
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(createCatalog);
-        ArgumentNullException.ThrowIfNull(status);
         const string command = "--profile-catalog-probe-v1";
         exitCode = 0;
         if (!arguments.Contains(command, StringComparer.Ordinal))
@@ -52,7 +59,7 @@ public sealed partial class CompositionHostServices
             // The executable boundary reports a closed failure; private exception text never reaches stdout.
             loaded = false;
         }
-        BuiltInProfileAdmission? admission = status.Current;
+        BuiltInProfileAdmission? admission = readAdmission();
         output.WriteLine(JsonSerializer.Serialize(new ProfileCatalogProbeResponse(
             "nfc-profile-catalog-probe-v1", admission?.SourceToken, admission?.RejectionCode, loaded),
             ProfileCatalogProbeJson.Default.ProfileCatalogProbeResponse));
