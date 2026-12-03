@@ -2,6 +2,7 @@
 
 using System.Collections.Immutable;
 using System.Text.Json;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.IcOverrides;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
