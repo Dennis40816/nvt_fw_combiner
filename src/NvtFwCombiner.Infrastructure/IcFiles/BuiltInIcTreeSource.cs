@@ -5,9 +5,9 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Bundles;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.IcReload;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Infrastructure.IcFiles;
@@ -121,6 +121,7 @@ internal sealed partial class BuiltInIcTreeSource
     private (BuiltInIcTreeReceipt Receipt, string Sha256) ReadReceipt()
     {
         byte[] raw = ReadResource(ReceiptName);
+        _ = Decode(raw, ReceiptName);
         using JsonDocument document = StrictJsonDocumentReader.ParseOwnedSnapshot(
             raw, MaximumFileBytes, 16);
         BuiltInIcTreeReceipt receipt = document.RootElement.Deserialize(BuiltInIcTreeJsonContext.Default.BuiltInIcTreeReceipt)
@@ -177,6 +178,7 @@ internal sealed partial class BuiltInIcTreeSource
         [
             "schema/ic.schema.json", "schema/part.schema.json", "schema/rule.schema.json",
             "schema/definition.schema.json", "schema/tool.schema.json", "schema/override.schema.json",
+            "schema/routes.schema.json",
         ]);
 
     private static void VerifyInventory(string[] names, Dictionary<string, BuiltInIcTreeReceiptFile> expected)
@@ -277,7 +279,7 @@ internal sealed partial class BuiltInIcTreeSource
     private static bool ValidSourcePath(string path)
     {
         string folder = path.Split('/')[0];
-        return (folder is "ic" or "parts" or "definitions" or "rules" or "tools") &&
+        return (folder is "ic" or "parts" or "definitions" or "rules" or "tools" or "catalog") &&
             (path.EndsWith(".yaml", StringComparison.Ordinal) || path.EndsWith(".yml", StringComparison.Ordinal));
     }
 

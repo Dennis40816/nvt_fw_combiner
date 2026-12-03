@@ -57,7 +57,7 @@ internal static partial class IcRuleCompiler
 
                 parent = local;
                 IcCompiledRulePlan compiled = CompileBankLocal(catalog, selection, local, request, bank, capacity);
-                ValidateBankReplaceReference(selection, local, request.Reference, request.Topology.ChipCount, views);
+                ValidateBankReplaceReference(selection, local, request.Reference, request.Topology.ChipCount, views, out _);
                 V2BankReferenceAdmission.ValidateLocalBankPlan(compiled.Plan, capacity);
                 validations.Add(bank.BankInstanceId, compiled.Validations);
                 banks.Add(new BankReferencePlanBinding(bank.BankInstanceId, $"ab-replace/{bank.BankInstanceId}/work",
