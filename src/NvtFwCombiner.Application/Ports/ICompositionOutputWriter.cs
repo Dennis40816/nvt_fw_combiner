@@ -1,3 +1,5 @@
+using NvtFwCombiner.Domain;
+
 namespace NvtFwCombiner.Application.Ports;
 
 /// <summary>Commits successful build output bytes through an infrastructure adapter.</summary>
@@ -106,8 +108,7 @@ public sealed class CompositionOutputCommitReceipt
     internal static void RequireSha256(string value, string parameterName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value, parameterName);
-        if (value.Length != 64 || value.Any(static character =>
-                character is not ((>= '0' and <= '9') or (>= 'a' and <= 'f'))))
+        if (!CanonicalSha256.IsValid(value))
         {
             throw new ArgumentException(
                 "SHA-256 must be one lowercase hexadecimal digest.",

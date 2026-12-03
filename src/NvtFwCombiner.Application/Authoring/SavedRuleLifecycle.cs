@@ -1,3 +1,5 @@
+using NvtFwCombiner.Domain;
+
 namespace NvtFwCombiner.Application.Authoring;
 
 /// <summary>Exact separately installed Trusted Parent referenced by one Saved Rule.</summary>
@@ -67,9 +69,7 @@ public sealed record SavedRuleParentIdentity
     private static string RequireSha256(string value, string parameterName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value, parameterName);
-        return value.Length == 64 && value.All(static character =>
-                character is (>= '0' and <= '9') or
-                (>= 'a' and <= 'f'))
+        return CanonicalSha256.IsValid(value)
             ? value
             : throw new ArgumentException(
                 "Content hash must be 64 lowercase hexadecimal characters.",
@@ -91,10 +91,7 @@ public sealed record SavedRuleExecutionIdentity
         ArgumentException.ThrowIfNullOrWhiteSpace(ruleVersion);
         ArgumentException.ThrowIfNullOrWhiteSpace(contentHash);
         ArgumentNullException.ThrowIfNull(parent);
-        ContentHash = contentHash.Length == 64 &&
-            contentHash.All(static character =>
-                character is (>= '0' and <= '9') or
-                (>= 'a' and <= 'f'))
+        ContentHash = CanonicalSha256.IsValid(contentHash)
             ? contentHash
             : throw new ArgumentException(
                 "Saved Rule content hash must be 64 lowercase hexadecimal characters.",
