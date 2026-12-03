@@ -4,6 +4,8 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed partial class MainWindowViewModel : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 {
     public IcFileStatePresentationViewModel IcFiles { get; }
+    public IcFileEditorViewModel? IcFileEditor { get; }
+    public bool CanEditIcFiles => IcFileEditor is not null;
 }
 
 internal enum ShellPage

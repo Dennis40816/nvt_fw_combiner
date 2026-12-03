@@ -174,14 +174,14 @@ public sealed partial class MainWindow : Window, IDisposable
             _closeAfterFailedHandoff = !_restartThroughStableLauncher;
         }
 
-        if (!_isExitConfirmed && !_restartThroughStableLauncher &&
-            DataContext is MainWindowViewModel selectedViewModel && selectedViewModel.HasSelectedFiles)
+        if (!_isExitConfirmed && !_restartThroughStableLauncher && DataContext is MainWindowViewModel selectedViewModel &&
+            (selectedViewModel.HasSelectedFiles || selectedViewModel.IcFileEditor?.HasEdits == true))
         {
             selectedViewModel.Navigation.RequestExitConfirmation(() =>
             {
                 _isExitConfirmed = true;
                 Close();
-            });
+            }, selectedViewModel.IcFileEditor is { HasEdits: true } editor ? () => editor.Text.ExitDetail : null);
             base.OnClosing(e);
             return;
         }

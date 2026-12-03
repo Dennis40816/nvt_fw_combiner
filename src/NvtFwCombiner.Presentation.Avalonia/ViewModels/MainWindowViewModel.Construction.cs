@@ -55,6 +55,8 @@ internal sealed partial class MainWindowViewModel
         _systemInformationService = systemInformationService ?? hostServices.SystemInformation;
         ShellVersion = shellVersion;
         AppVersion = appVersion;
+        IcFileEditor = hostServices.IcFileStateSession is { } state && hostServices.IcFileEditor is { } editor
+            ? new IcFileEditorViewModel(state, editor, new IcEditorText(language == ShellLanguage.ChineseTraditional)) : null;
         Settings = new SettingsViewModel(
             appVersion,
             supportMatrixQuery ?? hostServices.SupportMatrix,

@@ -85,9 +85,11 @@ public static class AuthoringByteRangeCodec
     }
 
     /// <summary>Formats one accepted non-negative value as invariant hexadecimal text.</summary>
-    public static string FormatHex(long value)
+    /// <param name="value">The value to format.</param>
+    /// <param name="minimumDigits">Zero padding, for columns of addresses.</param>
+    public static string FormatHex(long value, int minimumDigits = 1)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(value);
-        return string.Create(CultureInfo.InvariantCulture, $"0x{value:X}");
+        return "0x" + value.ToString("X" + minimumDigits.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
     }
 }
