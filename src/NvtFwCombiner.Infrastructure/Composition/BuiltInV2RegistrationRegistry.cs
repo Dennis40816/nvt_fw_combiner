@@ -561,23 +561,15 @@ internal sealed class BuiltInV2Registration
         {
             TrustedMapBoundProfileDeclaration declaration = GetMapBoundDeclaration(declarationMap);
             CompositionProfileDefinition profile = declaration.ProfileEntry.Profile;
-            string[] requiredSpaces =
-            [
-                .. profile.Spaces.OfType<InputArtifactProfileSpace>()
-                    .Where(space => profile.InputSlots.Single(slot =>
-                        StringComparer.Ordinal.Equals(slot.SlotId, space.SlotId)).Required)
-                    .Select(static space => space.SpaceId)
-                    .Order(StringComparer.Ordinal),
-            ];
-            return new CapabilityProfileSummary(
-                ProfileId, IcId, CompositionKind, Array.AsReadOnly(requiredSpaces),
-                profile.Output.FileNameTemplate, profile.IcNumberInputMode,
-                CompileSucceeded: false, [], DeclarationReady: true);
+            return CapabilityProfileSummaryProjection.FromDeclaration(
+                ProfileId, IcId, CompositionKind, profile.InputSlots,
+                profile.Spaces.OfType<InputArtifactProfileSpace>().Select(static space => (space.SpaceId, space.SlotId)),
+                profile.Output.FileNameTemplate, profile.IcNumberInputMode);
         }
 
         V2CompositionPlanCompileResult compilation = _summaryCompilation.Value;
         return compilation.CompiledComposition is { } composition
-            ? CapabilityProfileSummary.FromCompiled(composition)
+            ? CapabilityProfileSummaryProjection.FromCompiled(composition, ProfileId, IcId, CompositionKind)
             : new CapabilityProfileSummary(
                 ProfileId,
                 IcId,

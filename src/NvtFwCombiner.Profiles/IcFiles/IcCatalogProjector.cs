@@ -109,7 +109,10 @@ internal static class IcCatalogProjector
                 .. ProjectOptions(selection.Plan.OptionDefaults, IcCatalogOptionScope.Option)],
             selection.Facts,
             [.. selection.Binding.Variants.SelectMany(static variant => variant.Cases)
-                .Where(item => item.LayoutId == selection.Layout.Id).Select(static item => item.When)]));
+                .Where(item => item.LayoutId == selection.Layout.Id).Select(static item => item.When)])
+        {
+            SourceCatalog = catalog,
+        });
     }
 
     private static ImmutableArray<IcCatalogOption> ProjectOptions(
