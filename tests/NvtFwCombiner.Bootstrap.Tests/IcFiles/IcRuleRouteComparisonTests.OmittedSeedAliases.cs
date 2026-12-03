@@ -24,7 +24,7 @@ public sealed partial class IcRuleRouteComparisonTests
             : inventory.Facts.Remove("dp-ab-input");
         IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
             IcRuleSelector.Select(catalog, route.IcId, inventory.Binding, facts)).Value;
-        CompiledComposition product = CompileSelectedAb(RouteIdentity(route.RouteId), rule, includeDp: includeDp);
+        CompiledComposition product = CompileSelectedAb(RouteIdentity(route.RouteId), rule);
         IcRuleCompileRequest request = AliasSeedRequest(catalog, rule, includeDp);
 
         IcRuleRouteComparisonResult comparison = CompareCompiled(product, rule, IcRuleCompiler.Compile(catalog, rule, request), inputs: request.Inputs);
