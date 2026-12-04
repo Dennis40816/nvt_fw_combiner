@@ -70,7 +70,12 @@ public sealed partial class IcRuleRouteComparisonTests
             inputs.Add(space.AddressSpaceId, bytes);
         }
 
-        CompositionExecutionInput input = new(inputs);
+        return CompareNeutralExecution(existing, candidate, new CompositionExecutionInput(inputs));
+    }
+
+    private static ImmutableArray<PlanDifference> CompareNeutralExecution(CompositionPlan existing, CompositionPlan candidate,
+        CompositionExecutionInput input)
+    {
         CompositionExecutionResult before = CompositionEngine.Execute(existing, input);
         CompositionExecutionResult after = CompositionEngine.Execute(candidate, input);
         List<PlanDifference> differences = [];

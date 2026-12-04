@@ -185,7 +185,7 @@ public sealed partial class RetirementBoundaryTests
         // IcRuleInputGeometry is the temporary IC declaration path parallel to V2
         // input geometry; delete the V2 path when its last declaration caller retires.
         Assert.Equal(
-            ["IcRuleCompiler", "LegacyCombinerPostbuildPlanCompiler", "V2CompositionPlanCompiler"],
+            ["AbAdditionalDeliveryCompiler", "IcRuleCompiler", "LegacyCombinerPostbuildPlanCompiler", "V2CompositionPlanCompiler"],
             compilerTypes);
 
         Assert.Empty(WorkflowSpecificExecutionTypeRegex().Matches(production));

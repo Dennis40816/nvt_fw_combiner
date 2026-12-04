@@ -12,6 +12,62 @@ public sealed class ConceptOwnerRatchetTests
 {
     private const string BaselinePath = "docs/architecture/concept-owner-baselines.json";
 
+    /// <summary>Runtime mapping order retains one admission diagnostic and cannot restore the IC special case.</summary>
+    [Fact]
+    public void RuntimeProcessorOrderingKeepsOneAdmissionRule()
+    {
+        string profiles = ReadProfileSources();
+        const string diagnostic = "profile.v2.runtime-reference-replace.processor-order-invalid";
+        Assert.Equal(1, CountOccurrences(profiles, diagnostic));
+        Assert.Equal(2, CountOccurrences(profiles + diagnostic, diagnostic));
+        Assert.DoesNotContain("mapping.Sequence == int.MaxValue", profiles, StringComparison.Ordinal);
+    }
+
+    /// <summary>Bank attribution cannot restore a second constructor or physical-context state.</summary>
+    [Fact]
+    public void BankAttributionKeepsOneResolvedMapConstructionPath()
+    {
+        string source = ReadText("src/NvtFwCombiner.Application/MemoryLayout/MemoryLayoutModels.cs") +
+            ReadText("src/NvtFwCombiner.Application/MemoryLayout/MemoryLayoutBankRegion.PhysicalContext.cs");
+        const string constructor = "internal MemoryLayoutBankRegion(";
+        Assert.Equal(1, CountOccurrences(source, constructor));
+        Assert.Equal(2, CountOccurrences(source + constructor, constructor));
+        Assert.DoesNotContain("LocalPhysicalContext", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("IPhysicalCompilationContext local", source, StringComparison.Ordinal);
+    }
+
+    /// <summary>Bank lowering cannot restore copies of the shared admission checks.</summary>
+    [Theory]
+    [InlineData("Selected banks must share the same source bindings.")]
+    [InlineData("Unsupported bank-local validation obligation.")]
+    public void BankLoweringReusesItsAdmissionOwner(string diagnostic)
+    {
+        ArgumentNullException.ThrowIfNull(diagnostic);
+        string profiles = ReadProfileSources();
+        Assert.DoesNotContain(diagnostic, ReadText(
+            "src/NvtFwCombiner.Profiles/V2/V2CompositionPlanCompiler.RuntimeReferenceReplace.Banks.cs"),
+            StringComparison.Ordinal);
+        Assert.Equal(1, CountOccurrences(profiles, diagnostic));
+        Assert.Equal(2, CountOccurrences(profiles + diagnostic, diagnostic));
+    }
+
+    /// <summary>The catalog cannot restore the input-selection policy moved to the shared Profiles owner.</summary>
+    [Fact]
+    public void CatalogCannotRestoreItsPrivateInputSelectionPolicy()
+    {
+        Assert.DoesNotContain("bool IsNotAnInput(", ReadText("src/NvtFwCombiner.Profiles/IcFiles/IcCatalogProjector.cs"),
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>AB declarations cannot restore a second classifier or a first-selection contract policy.</summary>
+    [Fact]
+    public void AbDeclarationsReuseMapBoundSelectionAndAuxiliaryOwners()
+    {
+        string source = ReadText("src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwarePublication.MapBound.cs");
+        Assert.DoesNotContain("CompiledInputArtifactClass.Auxiliary", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("row.Publication.Selections[0]", source, StringComparison.Ordinal);
+    }
+
     /// <summary>The ratchet covers the measured concepts, so nobody can drop one without editing this test.</summary>
     [Fact]
     public void BaselineNamesTheMeasuredConcepts()
