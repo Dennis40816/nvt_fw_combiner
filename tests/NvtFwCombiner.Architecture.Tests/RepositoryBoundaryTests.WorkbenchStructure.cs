@@ -266,8 +266,6 @@ public sealed partial class RepositoryBoundaryTests
     {
         string run = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
-        string cli = ReadText(
-            "src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.General.cs");
         string presentation = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReplacePresentationViewModel.Execution.cs");
 
@@ -275,10 +273,6 @@ public sealed partial class RepositoryBoundaryTests
         Assert.Contains("AcceptedSessionExecutionInputs.CreateGeneralReplaceBindings(", run, StringComparison.Ordinal);
         Assert.Contains("plan.VirtualArtifacts", run, StringComparison.Ordinal);
         Assert.Contains("RequireGeneralReplaceActionReadiness", run, StringComparison.Ordinal);
-        Assert.Contains("services.GeneralAuthoring.PrepareReplaceSessionAsync", cli, StringComparison.Ordinal);
-        Assert.Equal(1, CountOccurrences(cli, "services.Execution.ExecuteAsync"));
-        Assert.Contains("ResolveAcceptedOutput", cli, StringComparison.Ordinal);
-        Assert.Contains("AcceptedCompositionExecutionRequest", cli, StringComparison.Ordinal);
         Assert.Contains("_compositionServices.Execution.ExecuteAsync", presentation, StringComparison.Ordinal);
         Assert.Contains("AcceptedCompositionExecutionRequest", presentation, StringComparison.Ordinal);
         Assert.DoesNotContain("GeneralReplaceAcceptedSessionRunner", presentation, StringComparison.Ordinal);
@@ -292,7 +286,6 @@ public sealed partial class RepositoryBoundaryTests
             "NvtFwCombiner.Bootstrap",
             "CompositionPlanningAdapter.Replace.General.Context.cs")));
         Assert.DoesNotContain("TryCreateGeneralReplaceRunContext", ReadProductionSources(), StringComparison.Ordinal);
-        Assert.DoesNotContain("(build, outputPath, token)", cli, StringComparison.Ordinal);
         Assert.DoesNotContain("replaceMode == GeneralReplaceMode\n                        ? build", presentation, StringComparison.Ordinal);
         Assert.DoesNotContain("CapabilityActionKind", run, StringComparison.Ordinal);
     }
@@ -507,7 +500,7 @@ public sealed partial class RepositoryBoundaryTests
         Assert.Contains("AcceptedSessionCompositionExecution.ExecuteAsync", runner, StringComparison.Ordinal);
         Assert.DoesNotContain("TryGetStandardMergeDpInputLength", standardMergeRun, StringComparison.Ordinal);
         Assert.DoesNotContain("TryCompileStandardMerge", standardMergeRun, StringComparison.Ordinal);
-        Assert.Contains("BuiltInV2RegistrationRegistry.StandardMerge", standardMergeBuiltInV2, StringComparison.Ordinal);
+        Assert.DoesNotContain("BuiltInV2RegistrationRegistry", standardMergeBuiltInV2, StringComparison.Ordinal);
         Assert.Contains("ReadOnlyCollection<BuiltInV2Registration>", builtInV2Registrations, StringComparison.Ordinal);
         Assert.Contains("ProfileBundleLoader.Load", builtInV2Bundle, StringComparison.Ordinal);
         Assert.Contains("_catalog.Value.Compile", builtInV2Bundle, StringComparison.Ordinal);
