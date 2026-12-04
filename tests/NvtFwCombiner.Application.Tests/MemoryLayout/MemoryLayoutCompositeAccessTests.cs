@@ -8,7 +8,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Application.Tests.MemoryLayout;
 
 /// <summary>Layout-only AB authority cannot supply the active composite Replace access policy.</summary>
-public sealed class MemoryLayoutCompositeAccessTests
+public sealed partial class MemoryLayoutCompositeAccessTests
 {
     /// <summary>Selected obligations never turn AB Merge access into a complete Replace authoring policy.</summary>
     [Theory]
@@ -78,22 +78,29 @@ public sealed class MemoryLayoutCompositeAccessTests
             [new CompiledInputSpaceBinding("reference-base", "reference-base", CompiledInputInstancePolicy.Singleton)]);
     }
 
-    private static CompiledComposition Parent(long capacity, bool runtime, int carrierLength = 3)
+    private static CompiledComposition Parent(long capacity, bool runtime, int carrierLength = 3,
+        bool ctrlRam = false)
     {
         string mode = runtime ? ExperienceIds.CtrlRamReplace : ExperienceIds.AbMerge;
         FirmwareRegion root = new("root", null, FirmwareRegionOwner.System, FirmwareRegionKind.Image,
             new ByteRange(0, capacity), FirmwareWriteConstraint.ExplicitRange);
-        FirmwareRegion[] regions = runtime ? [root] :
+        long bankLength = capacity / 2;
+        FirmwareRegion[] regions = runtime ? ctrlRam ?
         [
             root,
-            new("a-bank", "root", FirmwareRegionOwner.Dp, FirmwareRegionKind.Code, new ByteRange(0, 8), FirmwareWriteConstraint.ExplicitRange),
+            new("local-before", "root", FirmwareRegionOwner.Dp, FirmwareRegionKind.Code, new ByteRange(0, 4), FirmwareWriteConstraint.ExplicitRange),
+            new("ctrlram", "root", FirmwareRegionOwner.Tp, FirmwareRegionKind.CtrlRam, new ByteRange(4, 4), FirmwareWriteConstraint.WholeRegion),
+        ] : [root] :
+        [
+            root,
+            new("a-bank", "root", FirmwareRegionOwner.Dp, FirmwareRegionKind.Code, new ByteRange(0, bankLength), FirmwareWriteConstraint.ExplicitRange),
             new("a-before", "a-bank", FirmwareRegionOwner.Dp, FirmwareRegionKind.Code, new ByteRange(0, 1), FirmwareWriteConstraint.ExplicitRange),
             new("a-cmi-dp-version", "a-bank", FirmwareRegionOwner.Dp, FirmwareRegionKind.Command, new ByteRange(1, carrierLength), FirmwareWriteConstraint.ExplicitRange),
-            new("a-after", "a-bank", FirmwareRegionOwner.Dp, FirmwareRegionKind.Code, new ByteRange(1 + carrierLength, 7 - carrierLength), FirmwareWriteConstraint.ExplicitRange),
-            new("b-bank", "root", FirmwareRegionOwner.Dp, FirmwareRegionKind.Code, new ByteRange(8, 8), FirmwareWriteConstraint.ExplicitRange),
-            new("b-before", "b-bank", FirmwareRegionOwner.Dp, FirmwareRegionKind.Code, new ByteRange(8, 1), FirmwareWriteConstraint.ExplicitRange),
-            new("b-cmi-dp-version", "b-bank", FirmwareRegionOwner.Dp, FirmwareRegionKind.Command, new ByteRange(9, carrierLength), FirmwareWriteConstraint.ExplicitRange),
-            new("b-after", "b-bank", FirmwareRegionOwner.Dp, FirmwareRegionKind.Code, new ByteRange(9 + carrierLength, 7 - carrierLength), FirmwareWriteConstraint.ExplicitRange),
+            new("a-after", "a-bank", FirmwareRegionOwner.Dp, FirmwareRegionKind.Code, new ByteRange(1 + carrierLength, bankLength - 1 - carrierLength), FirmwareWriteConstraint.ExplicitRange),
+            new("b-bank", "root", FirmwareRegionOwner.Dp, FirmwareRegionKind.Code, new ByteRange(bankLength, bankLength), FirmwareWriteConstraint.ExplicitRange),
+            new("b-before", "b-bank", FirmwareRegionOwner.Dp, FirmwareRegionKind.Code, new ByteRange(bankLength, 1), FirmwareWriteConstraint.ExplicitRange),
+            new("b-cmi-dp-version", "b-bank", FirmwareRegionOwner.Dp, FirmwareRegionKind.Command, new ByteRange(bankLength + 1, carrierLength), FirmwareWriteConstraint.ExplicitRange),
+            new("b-after", "b-bank", FirmwareRegionOwner.Dp, FirmwareRegionKind.Code, new ByteRange(bankLength + 1 + carrierLength, bankLength - 1 - carrierLength), FirmwareWriteConstraint.ExplicitRange),
         ];
         FirmwareImageMap map = FirmwareImageMapTestFactory.CreateDirect($"synthetic-{mode}", "flash",
             new FirmwareMapApplicability(["NT-SYNTHETIC"], [mode], TopologyRequirement.NoTopologyConstraint(), capacity),
