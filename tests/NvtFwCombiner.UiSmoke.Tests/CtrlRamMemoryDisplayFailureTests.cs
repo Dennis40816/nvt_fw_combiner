@@ -31,7 +31,7 @@ public sealed class CtrlRamMemoryDisplayFailureTests
             displayProjector: display => !failDisplay ? display : display with
             {
                 Regions = [.. display.Regions.Select((region, index) => region.Role == CtrlRamRegionRole.DiffDlm || (failFirstRegion && index == 0)
-                    ? region with { Length = region.Length - 1 } : region)],
+                    ? region with { Start = region.Start + 1 } : region)],
             });
         var services = new PresentationHostServices(original.Composition.WithFirmwareInspection(inspection),
             original.FileReveal, original.SupportMatrix, original.SystemInformation,

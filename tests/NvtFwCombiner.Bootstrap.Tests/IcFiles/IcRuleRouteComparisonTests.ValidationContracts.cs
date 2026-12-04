@@ -10,42 +10,46 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Checks independent input-load and per-bank validation obligations.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    /// <summary>Deleting a check from the IC plan leaves the product obligation visible.</summary>
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void IcNonuniformMutationIsDetectedAgainstProduct(bool changeRange)
+    /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
+    public sealed partial class Group07
     {
-        (IcRuleInventoryRoute route, IcRuleInventorySelection seed) = InventorySelection("NT51929", "nt51929-standard-merge-256k");
-        IcRuleCatalog catalog = products.Catalog;
-        IcRuleSelection rule = SelectInventoryRule(catalog, route, seed);
-        CompiledComposition product = CompileSelectedStandard(RouteIdentity(route.RouteId), rule);
-        IcStep check = rule.Plan.Pre.Concat(rule.Plan.Steps).Concat(rule.Plan.Post)
-            .First(static step => step.Kind == IcStepKind.CheckNonUniform);
-        IcAddressedRange original = IcRuleRanges.Resolve(rule.Layout, check.From!);
-        IcStep changed = check with
+        /// <summary>Deleting a check from the IC plan leaves the product obligation visible.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void IcNonuniformMutationIsDetectedAgainstProduct(bool changeRange)
         {
-            From = new IcEndpoint.Absolute(original.Space, new ByteRange(original.Range.Start, original.Range.Length - 1), check.Mark),
-        };
-        rule = rule with
-        {
-            Plan = rule.Plan with
+            (IcRuleInventoryRoute route, IcRuleInventorySelection seed) = InventorySelection("NT51929", "nt51929-standard-merge-256k");
+            IcRuleCatalog catalog = Comparison.Products.Catalog;
+            IcRuleSelection rule = SelectInventoryRule(catalog, route, seed);
+            CompiledComposition product = Comparison.CompileSelectedStandard(Comparison.RouteIdentity(route.RouteId), rule);
+            IcStep check = rule.Plan.Pre.Concat(rule.Plan.Steps).Concat(rule.Plan.Post)
+                .First(static step => step.Kind == IcStepKind.CheckNonUniform);
+            IcAddressedRange original = IcRuleRanges.Resolve(rule.Layout, check.From!);
+            IcStep changed = check with
             {
-                Pre = Mutate(rule.Plan.Pre),
-                Steps = Mutate(rule.Plan.Steps),
-                Post = Mutate(rule.Plan.Post),
-            },
-        };
-        IcRuleCompileRequest request = new([.. product.Plan.AddressSpaces
-            .Where(static space => space.Mutability == AddressSpaceMutability.Immutable)
-            .Select(static space => new IcResolvedInput(space.AddressSpaceId, space.AddressSpaceId, space.Length))], [], []);
-        IcCompiledRulePlan candidate = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(IcRuleCompiler.Compile(catalog, rule, request)).Value;
+                From = new IcEndpoint.Absolute(original.Space, new ByteRange(original.Range.Start, original.Range.Length - 1), check.Mark),
+            };
+            rule = rule with
+            {
+                Plan = rule.Plan with
+                {
+                    Pre = Mutate(rule.Plan.Pre),
+                    Steps = Mutate(rule.Plan.Steps),
+                    Post = Mutate(rule.Plan.Post),
+                },
+            };
+            IcRuleCompileRequest request = new([.. product.Plan.AddressSpaces
+                .Where(static space => space.Mutability == AddressSpaceMutability.Immutable)
+                .Select(static space => new IcResolvedInput(space.AddressSpaceId, space.AddressSpaceId, space.Length))], [], []);
+            IcCompiledRulePlan candidate = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(IcRuleCompiler.Compile(catalog, rule, request)).Value;
 
-        Assert.NotEmpty(NeutralPlanComparison.CompareValidations(product.V2Details.Provenance.ValidationRequirements, candidate.Validations));
+            Assert.NotEmpty(NeutralPlanComparison.CompareValidations(product.V2Details.Provenance.ValidationRequirements, candidate.Validations));
 
-        ImmutableArray<IcStep> Mutate(ImmutableArray<IcStep> steps)
-        {
-            return changeRange ? [.. steps.Select(step => step == check ? changed : step)] : [.. steps.Where(step => step != check)];
+            ImmutableArray<IcStep> Mutate(ImmutableArray<IcStep> steps)
+            {
+                return changeRange ? [.. steps.Select(step => step == check ? changed : step)] : [.. steps.Where(step => step != check)];
+            }
         }
     }
 
