@@ -289,9 +289,9 @@ public sealed partial class CanonicalCatalogBoundaryTests
         Assert.Equal(
             planConstructionCount,
             CompositionPlanConstructionRegex().Count(profileSources));
-        Assert.Equal(
-            detailsConstructionCount,
-            CompiledDetailsConstructionRegex().Count(profileSources));
+        string icBankMaterializer = ReadText("src/NvtFwCombiner.Profiles/IcFiles/IcContractProjector.Dynamic.Banks.cs");
+        Assert.Equal(1, CompiledDetailsConstructionRegex().Count(icBankMaterializer));
+        Assert.Equal(detailsConstructionCount + 1, CompiledDetailsConstructionRegex().Count(profileSources));
 
         string contractLowering = ReadText(
             "src/NvtFwCombiner.Profiles/V2/V2CompositionPlanCompiler.ContractLowering.cs");
