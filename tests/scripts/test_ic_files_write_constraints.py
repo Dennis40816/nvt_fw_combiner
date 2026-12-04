@@ -6,6 +6,7 @@ import json
 import pytest
 
 from scripts.check_ic_files import HERE, ROOT, Tree, fallback_schema_check, load_yaml
+from scripts.ic_files import Schemas
 
 
 def _canonical_key(region, space):
@@ -65,13 +66,17 @@ def test_ic_files_physical_constraints_match_complete_family_geometry():
 
 @pytest.mark.parametrize("schema", ["ic", "part"])
 def test_ic_files_physical_constraint_schema_refuses_unknown_values(schema):
-    document = json.loads((HERE / "schema" / f"{schema}.schema.json").read_text())
-    region_schema = document["$defs"]["region"]
+    path = HERE / "schema" / f"{schema}.schema.json"
+    region_schema = json.loads(path.read_text())["$defs"]["region"]
+    if not region_schema.get("$ref", "#").startswith("#"):
+        # The part schema shares this definition with the IC schema. The checker resolves it the same way.
+        region_schema = Schemas(path.parent).resolve(region_schema, path)[0]
     region = {"id": "header", "space": "flash", "start": "0x0", "end": "0x4",
-              "access": "hidden", "write-constraint": "unknown"}
+              "access": "hidden", "write-constraint": "forbidden"}
 
+    fallback_schema_check(region, region_schema)
     with pytest.raises(ValueError, match="structural schema check failed"):
-        fallback_schema_check(region, region_schema)
+        fallback_schema_check({**region, "write-constraint": "unknown"}, region_schema)
 
 
 @pytest.mark.parametrize("ic,contract", [
