@@ -32,6 +32,7 @@ public sealed record CanonicalCapabilityDefinition
         ArgumentNullException.ThrowIfNull(evidence);
         MetadataPlanDefinition effectiveMetadataPlan =
             metadataPlan ?? MetadataPlanDefinition.Empty;
+        compilationContract?.ValidateCompilationSource(compiledComposition.V2Details.Provenance);
         CompiledComposition boundComposition = compiledComposition
             .BindCapabilityFingerprint(capabilityFingerprint);
         CanonicalCapabilityCompilationContract effectiveCompilationContract =
@@ -210,6 +211,7 @@ public sealed record ResolvedCapability
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(compiledComposition);
+        compilationContract?.ValidateCompilationSource(compiledComposition.V2Details.Provenance);
         CompiledComposition boundComposition = compiledComposition
             .BindCapabilityFingerprint(capabilityFingerprint);
         CanonicalCapabilityCompilationContract effectiveCompilationContract =

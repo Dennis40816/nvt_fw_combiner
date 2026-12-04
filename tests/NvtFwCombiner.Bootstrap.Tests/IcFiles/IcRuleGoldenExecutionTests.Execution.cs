@@ -41,23 +41,29 @@ public sealed partial class IcRuleGoldenExecutionTests
         Assert.Contains("output-image offset=0x2, length=0x1", error.Message, StringComparison.Ordinal);
     }
 
-    private static async Task<CompositionExecutionResult> ExecutePlanAsync(
+    private static Task<CompositionExecutionResult> ExecutePlanAsync(
         CompositionPlan plan, Dictionary<string, byte[]> inputs, JsonElement goldenCase, string runId)
+    {
+        int? count = goldenCase.TryGetProperty("icCount", out JsonElement declaredCount)
+            ? declaredCount.GetInt32() : null;
+        return ExecutePlanAsync(plan, new CompositionExecutionInput(inputs), count, runId);
+    }
+
+    internal static async Task<CompositionExecutionResult> ExecutePlanAsync(
+        CompositionPlan plan, CompositionExecutionInput input, int? count, string runId)
     {
         if (!plan.OrderedOperations.Any(static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor))
         {
-            return CompositionEngine.Execute(plan, new CompositionExecutionInput(inputs));
+            return CompositionEngine.Execute(plan, input);
         }
 
         ExternalProcessorEnvironmentLease lease = ExternalProcessorEnvironmentTestSupport.AcquireCurrent();
         IExternalProcessor processor = Assert.IsType<IExternalProcessor>(lease.Processor, exactMatch: false);
-        return await CompositionEngine.ExecuteAsync(plan, new CompositionExecutionInput(inputs),
+        return await CompositionEngine.ExecuteAsync(plan, input,
             async (operation, bytes, stagedSources, stagedArtifacts, cancellationToken) =>
             {
                 Assert.True(ExternalProcessorEnvironmentTestSupport.IsCurrent(lease.Generation));
                 ExternalProcessorInvocation invocation = Assert.IsType<ExternalProcessorInvocation>(operation.ExternalProcessorInvocation);
-                int? count = goldenCase.TryGetProperty("icCount", out JsonElement declaredCount)
-                    ? declaredCount.GetInt32() : null;
                 ExternalProcessorResult result = await processor.TransformAsync(new ExternalProcessorRequest(
                     runId, invocation.ProcessorId, invocation.ToolBindingId, bytes,
                     invocation.AllowedWriteRanges, stagedSources: stagedSources, stagedArtifacts: stagedArtifacts,
