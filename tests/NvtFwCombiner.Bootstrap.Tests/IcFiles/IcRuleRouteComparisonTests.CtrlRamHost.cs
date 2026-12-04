@@ -143,9 +143,11 @@ public sealed partial class IcRuleRouteComparisonTests
             AssertCtrlRamHostReportFactsEqual(expectedBuild.Report, actualBuild.Report);
         }
         AssertReportProjectionEqual(JsonNode.Parse(CompositionRunReportJson.Serialize(expectedPreview))!.AsObject(),
-            JsonNode.Parse(CompositionRunReportJson.Serialize(actualPreview))!.AsObject());
+            JsonNode.Parse(CompositionRunReportJson.Serialize(actualPreview))!.AsObject(),
+            Assert.IsType<ResolvedCapability>(expectedPreview.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualPreview.ResolvedCapability));
         AssertReportProjectionEqual(JsonNode.Parse(CompositionRunReportJson.Serialize(expectedBuild))!.AsObject(),
-            JsonNode.Parse(CompositionRunReportJson.Serialize(actualBuild))!.AsObject());
+            JsonNode.Parse(CompositionRunReportJson.Serialize(actualBuild))!.AsObject(),
+            Assert.IsType<ResolvedCapability>(expectedBuild.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualBuild.ResolvedCapability));
         Assert.All(inputs, pair => Assert.Equal(hashes[pair.Key], IcRuleComparisonProducts.HashBytes(pair.Value)));
     }
 

@@ -666,7 +666,7 @@ routes:
           reference-base.length: 524288
           fields.common-fw-version: "1.0.0"
           setting.banks: "both"
-        v2-plan-fingerprint: "bad5524726b51c27ca03ccdc427f47e3eacdf0517294eca88e4104271de5fa27"
+        v2-plan-fingerprint: "2e700277a3a317f8aa59a8c4984fa40de3925f615315b27c1c8ea90c2c30dd40"
     dynamic-publication:
       report-metadata-routes: []
       memory-layout-routes:
@@ -848,7 +848,7 @@ routes:
           reference-base.length: 524288
           fields.common-fw-version: "1.0.0"
           setting.banks: "both"
-        v2-plan-fingerprint: "b969e82067cedd3a044f46c794d22517e7cd5d44e160a1004d097c17e2de3f43"
+        v2-plan-fingerprint: "4d1579877db43d6eaa858b374db9a6015fa04b24782c6c6a716900f715ef6b0f"
     dynamic-publication:
       report-metadata-routes: []
       memory-layout-routes:

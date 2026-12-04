@@ -108,7 +108,8 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.DoesNotContain('{', actualRun.OutputFileName);
             Assert.Empty(IcContractStructuralComparer.AllDifferences(expectedRun.Report.Issues, actualRun.Report.Issues, "Issues"));
             Comparison.AssertReportProjectionEqual(JsonNode.Parse(CompositionRunReportJson.Serialize(expectedRun))!.AsObject(),
-                JsonNode.Parse(CompositionRunReportJson.Serialize(actualRun))!.AsObject());
+                JsonNode.Parse(CompositionRunReportJson.Serialize(actualRun))!.AsObject(),
+                Assert.IsType<ResolvedCapability>(expectedRun.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualRun.ResolvedCapability));
             Comparison.CapturedOutput.WriteLine($"{ic}: DP length 0x{length:X} (reference DP 0x{original.Length:X}); output 0x{actualRun.OutputBytes.Length:X}; " +
                 $"V2 SHA256 {expectedRun.OutputSha256}; IC SHA256 {actualRun.OutputSha256}; {actualRun.OutputFileName}; " +
                 "complete V2 output/report comparison; resized inputs are not Golden.");

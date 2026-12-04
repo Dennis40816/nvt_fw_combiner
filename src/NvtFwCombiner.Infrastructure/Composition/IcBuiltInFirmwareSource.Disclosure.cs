@@ -1,13 +1,11 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Collections.Immutable;
-using System.Text;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Profiles.IcFiles;
 
@@ -23,25 +21,13 @@ internal sealed partial class IcBuiltInFirmwareSource
             return new BuiltInFirmwareSourceResult<IReadOnlyDictionary<string, IReadOnlyList<CapabilityNumberChoice>>>
                 .Refused(refused.Refusal);
         }
-        IcRuleCatalog catalog = _catalog.Value.Require();
-        IcDisclosurePostbuildEnvelope[] envelopes = [.. catalog.Ics.Values
-            .Select(static ic => ic.DisclosurePostbuild).OfType<IcDisclosurePostbuildEnvelope>()];
-        if (envelopes.Length != 1)
+        BuiltInFirmwareSourceResult<IReadOnlyList<LegacyCombinerPostbuildProfile>> projected = Publication.ReadPostbuildProfiles();
+        if (projected is BuiltInFirmwareSourceResult<IReadOnlyList<LegacyCombinerPostbuildProfile>>.Refused)
         {
             return Missing<IReadOnlyDictionary<string, IReadOnlyList<CapabilityNumberChoice>>>(
                 "Disclosure.NumberChoiceDeclarations.PostbuildEnvelope");
         }
-        IReadOnlyList<LegacyCombinerPostbuildProfile> profiles;
-        try
-        {
-            profiles = BuiltInPostbuildProfileCatalog.Load(Encoding.UTF8.GetBytes(envelopes[0].DocumentJson),
-                envelopes[0].SourceContentHash);
-        }
-        catch (InvalidDataException)
-        {
-            return Missing<IReadOnlyDictionary<string, IReadOnlyList<CapabilityNumberChoice>>>(
-                "Disclosure.NumberChoiceDeclarations.PostbuildEnvelope");
-        }
+        IReadOnlyList<LegacyCombinerPostbuildProfile> profiles = projected.Require();
         Dictionary<string, IReadOnlyList<CapabilityNumberChoice>> choices = new(StringComparer.Ordinal);
         foreach (string icId in DisclosureIcIds())
         {

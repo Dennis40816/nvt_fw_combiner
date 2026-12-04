@@ -72,15 +72,19 @@ public sealed partial class IcRuleRouteComparisonTests
                 Assert.IsType<string>(witness.SelectionToken), paths),
                 "--bundle-parent", parent, "--report", reportPath, .. naming];
 
-            CliRunResult expected = await CliTestHarness.RunReplaceAsync(v2, arguments, TestContext.Current.CancellationToken);
+            CliChoiceRecordingExecution expectedExecution = new(v2.CompositionExecution);
+            CliChoiceRecordingExecution actualExecution = new(current.CompositionExecution);
+            CliRunResult expected = await CliTestHarness.RunReplaceAsync(v2, arguments, TestContext.Current.CancellationToken, expectedExecution);
             JsonObject expectedReport = JsonNode.Parse(File.ReadAllText(reportPath))!.AsObject();
-            CliRunResult actual = await CliTestHarness.RunReplaceAsync(current, arguments, TestContext.Current.CancellationToken);
+            CliRunResult actual = await CliTestHarness.RunReplaceAsync(current, arguments, TestContext.Current.CancellationToken, actualExecution);
             JsonObject actualReport = JsonNode.Parse(File.ReadAllText(reportPath))!.AsObject();
 
             Assert.Equal(1, expected.ExitCode);
             Assert.Contains("external-tool.write-range.violation", expected.Error, StringComparison.Ordinal);
             Assert.Equal(expected, actual);
-            Comparison.AssertReportProjectionEqual(expectedReport, actualReport);
+            Comparison.AssertReportProjectionEqual(expectedReport, actualReport,
+                Assert.IsType<ResolvedCapability>(Assert.Single(expectedExecution.Requests).AcceptedSession.ExactCapability),
+                Assert.IsType<ResolvedCapability>(Assert.Single(actualExecution.Requests).AcceptedSession.ExactCapability));
             Assert.Null(expectedReport["BundleDelivery"]);
             Assert.Null(actualReport["BundleDelivery"]);
             Assert.Empty(Directory.EnumerateFileSystemEntries(parent));

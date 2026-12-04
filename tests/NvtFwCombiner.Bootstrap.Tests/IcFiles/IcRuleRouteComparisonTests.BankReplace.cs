@@ -223,7 +223,7 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         if (route.Definition.FinalizationKind != BankReferenceFinalizationKind.RunAbHeaderProcessor)
         {
-            // Execution case: retain valid ILM/CRC; the historical fingerprint-only case is separate.
+            // Reuse the count-aware AB reference builder so unchanged ILM bytes retain their valid CRC.
             reference = CanonicalFormalRouteRuntimeFixtureCatalog.ReadCtrlRamCanonicalBase(route.Identity, count).Bytes;
             blocker = string.Empty;
             return true;

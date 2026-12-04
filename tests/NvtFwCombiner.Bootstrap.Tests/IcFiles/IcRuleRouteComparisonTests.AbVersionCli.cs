@@ -37,15 +37,15 @@ public sealed partial class IcRuleRouteComparisonTests
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
 
-            (CliRunResult expected, JsonObject expectedReport) = await BuildAbVersionCliDeliveryAsync(v2, workspace, "v2", arguments);
-            (CliRunResult actual, JsonObject actualReport) = await BuildAbVersionCliDeliveryAsync(current, workspace, "ic", arguments);
+            (CliRunResult expected, JsonObject expectedReport, ResolvedCapability expectedPublication) = await BuildAbVersionCliDeliveryAsync(v2, workspace, "v2", arguments);
+            (CliRunResult actual, JsonObject actualReport, ResolvedCapability actualPublication) = await BuildAbVersionCliDeliveryAsync(current, workspace, "ic", arguments);
 
             string expectedDirectory = expectedReport["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>();
             string actualDirectory = actualReport["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>();
             // ResolvedDirectory is already excluded by NormalizeDeliveredReport; every other stdout character remains exact.
             Assert.Equal(expected with { Output = expected.Output.Replace(expectedDirectory, "<delivery>", StringComparison.Ordinal) },
                 actual with { Output = actual.Output.Replace(actualDirectory, "<delivery>", StringComparison.Ordinal) });
-            Comparison.AssertReportProjectionEqual(expectedReport, actualReport);
+            Comparison.AssertReportProjectionEqual(expectedReport, actualReport, expectedPublication, actualPublication);
             AssertDeliveredBundlesEqual(expectedReport, actualReport);
             string[] editedBanks = edits == "both" ? ["a-bank", "b-bank"] : [edits];
             Assert.All(editedBanks, bank =>
@@ -183,19 +183,21 @@ public sealed partial class IcRuleRouteComparisonTests
         return ["--bank", banks, .. a, .. b];
     }
 
-    private static async Task<(CliRunResult Run, JsonObject Report)> BuildAbVersionCliDeliveryAsync(
+    private static async Task<(CliRunResult Run, JsonObject Report, ResolvedCapability Publication)> BuildAbVersionCliDeliveryAsync(
         CompositionHostServices host, TempWorkspace workspace, string side, string[] arguments)
     {
         string parent = workspace.PathFor(side);
         _ = Directory.CreateDirectory(parent);
         // The common report path keeps its printed destination identical without another normalization rule.
         string reportPath = workspace.PathFor("report.json");
+        CliChoiceRecordingExecution execution = new(host.CompositionExecution);
         CliRunResult result = await CliTestHarness.RunReplaceAsync(host,
             [.. arguments, "--bundle-parent", parent, "--bundle-name", "delivery", "--report", reportPath],
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken, execution);
         Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
         using FileStream stream = File.OpenRead(reportPath);
-        return (result, JsonNode.Parse(stream)!.AsObject());
+        return (result, JsonNode.Parse(stream)!.AsObject(),
+            Assert.IsType<ResolvedCapability>(Assert.Single(execution.Requests).AcceptedSession.ExactCapability));
     }
 
     private async Task AssertAbVersionCliRefusalAsync(TempWorkspace workspace, string[] arguments, int exitCode, string message)

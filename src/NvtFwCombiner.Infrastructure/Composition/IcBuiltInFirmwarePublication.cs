@@ -2,6 +2,7 @@
 
 using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Profiles.IcFiles;
@@ -15,6 +16,9 @@ internal sealed partial class IcBuiltInFirmwarePublication
     private readonly IcRuleCatalog _catalog;
     private readonly BuiltInIcTreeCapture _capture;
     private readonly Lazy<CanonicalCapabilityPolicySnapshot> _policy;
+    // Both results depend only on this publication's immutable catalog and policy.
+    private readonly Lazy<BuiltInFirmwareSourceRefusal?> _declaredAssociation;
+    private readonly Lazy<BuiltInFirmwareSourceResult<IReadOnlyList<LegacyCombinerPostbuildProfile>>> _postbuildProfiles;
 
     // One immutable normalization snapshot preserves Domain map/metadata identity.
     private readonly Lazy<BuiltInFirmwareSourceResult<ImmutableArray<IcProjectedMetadataFamily>>> _metadataFamilies;
@@ -27,6 +31,8 @@ internal sealed partial class IcBuiltInFirmwarePublication
         _capture = capture;
         _policy = policy;
         RuntimePublications = runtimePublications;
+        _declaredAssociation = new(ValidateDeclaredAssociationCore, LazyThreadSafetyMode.ExecutionAndPublication);
+        _postbuildProfiles = new(ProjectPostbuildProfiles, LazyThreadSafetyMode.ExecutionAndPublication);
         _metadataFamilies = new(ProjectMetadataFamilies, LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
@@ -89,6 +95,11 @@ internal sealed partial class IcBuiltInFirmwarePublication
 
     /// <summary>Checks the exact captured catalog and canonical policy association.</summary>
     internal BuiltInFirmwareSourceRefusal? ValidateDeclaredAssociation()
+    {
+        return _declaredAssociation.Value;
+    }
+
+    private BuiltInFirmwareSourceRefusal? ValidateDeclaredAssociationCore()
     {
         if (!RuntimePublications.IsDefault)
         {

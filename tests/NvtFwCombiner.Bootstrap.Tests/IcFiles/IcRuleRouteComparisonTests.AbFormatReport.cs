@@ -52,7 +52,8 @@ public sealed partial class IcRuleRouteComparisonTests
             AssertCtrlRamHostOutputsEqual(expected, actual);
             Comparison.AssertReportProjectionEqual(
                 Assert.IsType<JsonObject>(JsonNode.Parse(CompositionRunReportJson.Serialize(expected))),
-                Assert.IsType<JsonObject>(JsonNode.Parse(CompositionRunReportJson.Serialize(actual))));
+                Assert.IsType<JsonObject>(JsonNode.Parse(CompositionRunReportJson.Serialize(actual))),
+                Assert.IsType<ResolvedCapability>(expected.ResolvedCapability), Assert.IsType<ResolvedCapability>(actual.ResolvedCapability));
             AbMergeFormatRunSummary expectedSummary = Assert.IsType<AbMergeFormatRunSummary>(expected.Report.AbMergeFormat);
             AbMergeFormatRunSummary actualSummary = Assert.IsType<AbMergeFormatRunSummary>(actual.Report.AbMergeFormat);
             JsonObject expectedJson = Comparison.ExpectedAbFormatSummary(

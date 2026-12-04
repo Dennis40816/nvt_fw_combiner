@@ -1,6 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain.Composition;
 using System.Collections.Immutable;
 using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Infrastructure.IcFiles;
@@ -83,6 +84,33 @@ public sealed class IcRouteDeclarationTests(IcCatalogBaselineFixture fixture) : 
         Assert.Equal(94, fixture.Policy.Routes.Count - refusals.Length);
         Assert.DoesNotContain(refusals, static refusal => refusal.CatalogIssue?.Code == IcCatalogIssueCode.UnknownIntegrity);
         Assert.All(refusals, static refusal => Assert.Null(refusal.CatalogIssue));
+    }
+
+    /// <summary>Allowing unknown integrity diagnostically cannot publish a product missing its metadata source.</summary>
+    [Fact]
+    public void DiagnosticIntegrityAllowanceStillRefusesAnIncompleteRuntimeProduct()
+    {
+        CapabilityRouteIdentity identity = new("NT51950", ExperienceIds.StandardMerge, "selector-free", "nt51950-standard-merge-512k");
+        IcBuiltInFirmwareSource production = new(BuiltInIcTreeSource.Instance);
+        IcBuiltInFirmwareSource diagnostic = new(BuiltInIcTreeSource.Instance, diagnosticPolicy: DiagnosticPolicy());
+        IcPublishedRoute row = Assert.Single(fixture.Catalog.PublishedRoutes, route => route.RouteId == identity.RouteId);
+        IcPublishedProfile profile = Assert.Single(row.Profiles);
+        IcPublishedRoute incomplete = row with { Profiles = [profile with { MetadataPlan = [] }] };
+
+        BuiltInFirmwareSourceRefusal integrityRefusal = Assert.IsType<BuiltInFirmwareSourceResult<IcCatalogRouteFacts>.Refused>(
+            production.ReadRuntimeSelections(identity)).Refusal;
+        IcCatalogRouteFacts allowed = diagnostic.ReadRuntimeSelections(identity).Require();
+        _ = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Available>(
+            diagnostic.Publication.ReadMapBoundDynamicPublication(identity, row));
+        BuiltInFirmwareSourceResult<CanonicalDynamicRoute> result =
+            diagnostic.Publication.ReadMapBoundDynamicPublication(identity, incomplete);
+
+        Assert.Equal(IcCatalogIssueCode.UnknownIntegrity, integrityRefusal.CatalogIssue?.Code);
+        Assert.Contains(allowed.Selections, static selection =>
+            selection.Layout.Integrity.Any(static integrity => integrity.Kind == "unknown"));
+        BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused>(result).Refusal;
+        Assert.Equal(new BuiltInFirmwareSourceRefusal(BuiltInFirmwareSourceRefusalKind.MissingFact,
+            "Dynamic.MapBound.ExactProfileAndSource"), refusal);
     }
 
     private CanonicalCapabilityPolicySnapshot DiagnosticPolicy()

@@ -6,21 +6,24 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 
 internal static class CliTestHarness
 {
-    internal static Task<CliRunResult> RunAbAsync(CompositionHostServices host, string[] args, CancellationToken cancellationToken)
+    internal static Task<CliRunResult> RunAbAsync(CompositionHostServices host, string[] args, CancellationToken cancellationToken,
+        CliChoiceRecordingExecution? execution = null)
     {
-        return RunAsync(host, ExperienceIds.AbMerge, args, cancellationToken);
+        return RunAsync(host, ExperienceIds.AbMerge, args, cancellationToken, execution);
     }
 
-    internal static Task<CliRunResult> RunReplaceAsync(CompositionHostServices host, string[] args, CancellationToken cancellationToken)
+    internal static Task<CliRunResult> RunReplaceAsync(CompositionHostServices host, string[] args, CancellationToken cancellationToken,
+        CliChoiceRecordingExecution? execution = null)
     {
-        return RunAsync(host, ExperienceIds.CtrlRamReplace, args, cancellationToken);
+        return RunAsync(host, ExperienceIds.CtrlRamReplace, args, cancellationToken, execution);
     }
 
-    internal static async Task<CliRunResult> RunAsync(CompositionHostServices host, string workflow, string[] args, CancellationToken cancellationToken)
+    internal static async Task<CliRunResult> RunAsync(CompositionHostServices host, string workflow, string[] args, CancellationToken cancellationToken,
+        CliChoiceRecordingExecution? execution = null)
     {
         CliCompositionServices services = new(host.CompositionCapabilityExperience, host.SavedRuleAuthoring,
             host.StandardMergeAuthoring, host.AbMergeAuthoring, host.CtrlRamAuthoring,
-            host.GeneralAuthoring, host.CompositionOutputNaming, host.CompositionExecution);
+            host.GeneralAuthoring, host.CompositionOutputNaming, execution ?? host.CompositionExecution);
         using StringWriter output = new();
         using StringWriter error = new();
         int exitCode = workflow switch

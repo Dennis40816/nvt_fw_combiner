@@ -53,20 +53,20 @@ public sealed partial class IcRuleRouteComparisonTests
             v2, expectedSession, current, actualSession, paths, workspace, expectedReadiness, actualReadiness);
         string workflow = Assert.IsType<ResolvedCapability>(expectedSession.ExactCapability).Identity.WorkflowId;
 
-        (CliRunResult expectedPreview, JsonObject expectedPreviewReport) = await RunPublishedCliAsync(
+        (CliRunResult expectedPreview, JsonObject expectedPreviewReport, ResolvedCapability expectedPreviewPublication) = await RunPublishedCliAsync(
             v2, workflow, options, workspace, "cli-v2", false);
-        (CliRunResult actualPreview, JsonObject actualPreviewReport) = await RunPublishedCliAsync(
+        (CliRunResult actualPreview, JsonObject actualPreviewReport, ResolvedCapability actualPreviewPublication) = await RunPublishedCliAsync(
             current, workflow, options, workspace, "cli-ic", false);
         Assert.Equal(expectedPreview, actualPreview);
-        AssertReportProjectionEqual(expectedPreviewReport, actualPreviewReport);
+        AssertReportProjectionEqual(expectedPreviewReport, actualPreviewReport, expectedPreviewPublication, actualPreviewPublication);
         AssertPublishedCliOutputMatchesService(preview, actualPreviewReport);
 
-        (CliRunResult expectedBuild, JsonObject expectedBuildReport) = await RunPublishedCliAsync(
+        (CliRunResult expectedBuild, JsonObject expectedBuildReport, ResolvedCapability expectedBuildPublication) = await RunPublishedCliAsync(
             v2, workflow, options, workspace, "cli-v2", true);
-        (CliRunResult actualBuild, JsonObject actualBuildReport) = await RunPublishedCliAsync(
+        (CliRunResult actualBuild, JsonObject actualBuildReport, ResolvedCapability actualBuildPublication) = await RunPublishedCliAsync(
             current, workflow, options, workspace, "cli-ic", true);
         Assert.Equal(expectedBuild.Error, actualBuild.Error);
-        AssertReportProjectionEqual(expectedBuildReport, actualBuildReport);
+        AssertReportProjectionEqual(expectedBuildReport, actualBuildReport, expectedBuildPublication, actualBuildPublication);
         AssertDeliveredBundlesEqual(expectedBuildReport, actualBuildReport);
         AssertPublishedCliOutputMatchesService(build, actualBuildReport);
         string directory = actualBuildReport["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>();
@@ -74,7 +74,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Path.Combine(directory, build.OutputFileName)));
     }
 
-    private static async Task<(CliRunResult Run, JsonObject Report)> RunPublishedCliAsync(
+    private static async Task<(CliRunResult Run, JsonObject Report, ResolvedCapability Publication)> RunPublishedCliAsync(
         CompositionHostServices host, string workflow, string[] options,
         TempWorkspace workspace, string side, bool build)
     {
@@ -83,12 +83,14 @@ public sealed partial class IcRuleRouteComparisonTests
         // Both sources print the same report path; read each projection before the next run replaces it.
         string reportPath = workspace.PathFor("cli-report.json");
         string[] delivery = build ? ["--bundle-parent", parent, "--bundle-name", "delivery"] : [];
+        CliChoiceRecordingExecution execution = new(host.CompositionExecution);
         CliRunResult result = await CliTestHarness.RunAsync(host, workflow,
             [build ? "build" : "preview", .. options, .. delivery, "--report", reportPath],
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken, execution);
         Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
         using FileStream stream = File.OpenRead(reportPath);
-        return (result, Assert.IsType<JsonObject>(JsonNode.Parse(stream)));
+        return (result, Assert.IsType<JsonObject>(JsonNode.Parse(stream)),
+            Assert.IsType<ResolvedCapability>(Assert.Single(execution.Requests).AcceptedSession.ExactCapability));
     }
 
     private static void AssertPublishedCliOutputMatchesService(CompositionRunResult service, JsonObject report)

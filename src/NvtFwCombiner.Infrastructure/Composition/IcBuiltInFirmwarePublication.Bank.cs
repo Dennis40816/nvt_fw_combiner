@@ -128,10 +128,8 @@ internal sealed partial class IcBuiltInFirmwarePublication
         IcRuleSelection selection, string icId)
     {
         IcRuleCatalog catalog = _catalog;
-        IcDisclosurePostbuildEnvelope[] envelopes = [.. catalog.Ics.Values
-            .Select(static ic => ic.DisclosurePostbuild).OfType<IcDisclosurePostbuildEnvelope>()];
         IcStep[] active = [.. IcBuiltInFirmwareRouteCompilation.ActiveIntegritySteps(selection)];
-        if (envelopes is not [IcDisclosurePostbuildEnvelope envelope] || active is not [IcStep { Run: { } run }] ||
+        if (active is not [IcStep { Run: { } run }] ||
             !catalog.Invocations.TryGetValue(run, out IcInvocation? invocation) || invocation is not IcExternalInvocation external ||
             !selection.Facts.TryGetValue("ic-count", out IcFactValue? countFact))
         {
@@ -139,8 +137,12 @@ internal sealed partial class IcBuiltInFirmwarePublication
         }
         try
         {
-            IReadOnlyList<LegacyCombinerPostbuildProfile> profiles = BuiltInPostbuildProfileCatalog.Load(
-                Encoding.UTF8.GetBytes(envelope.DocumentJson), envelope.SourceContentHash);
+            BuiltInFirmwareSourceResult<IReadOnlyList<LegacyCombinerPostbuildProfile>> projected = ReadPostbuildProfiles();
+            if (projected is BuiltInFirmwareSourceResult<IReadOnlyList<LegacyCombinerPostbuildProfile>>.Refused refused)
+            {
+                return new BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan>.Refused(refused.Refusal);
+            }
+            IReadOnlyList<LegacyCombinerPostbuildProfile> profiles = projected.Require();
             LegacyCombinerPostbuildProfile[] matches = [.. profiles.Where(profile =>
                 profile.IcId == icId && profile.ProcessorId == external.InvocationId)];
             long count = IcRuleSelector.ParseInteger(countFact);
@@ -153,6 +155,31 @@ internal sealed partial class IcBuiltInFirmwarePublication
         catch (InvalidDataException)
         {
             return Missing<LegacyCombinerPostbuildCommandPlan>("Dynamic.Publication.PostbuildEnvelope");
+        }
+    }
+
+    /// <summary>Shares the admitted postbuild envelope only within this captured publication.</summary>
+    internal BuiltInFirmwareSourceResult<IReadOnlyList<LegacyCombinerPostbuildProfile>> ReadPostbuildProfiles()
+    {
+        return _postbuildProfiles.Value;
+    }
+
+    private BuiltInFirmwareSourceResult<IReadOnlyList<LegacyCombinerPostbuildProfile>> ProjectPostbuildProfiles()
+    {
+        IcDisclosurePostbuildEnvelope[] envelopes = [.. _catalog.Ics.Values
+            .Select(static ic => ic.DisclosurePostbuild).OfType<IcDisclosurePostbuildEnvelope>()];
+        if (envelopes is not [IcDisclosurePostbuildEnvelope envelope])
+        {
+            return Missing<IReadOnlyList<LegacyCombinerPostbuildProfile>>("Dynamic.Publication.PostbuildDeclaration");
+        }
+        try
+        {
+            return new BuiltInFirmwareSourceResult<IReadOnlyList<LegacyCombinerPostbuildProfile>>.Available(
+                BuiltInPostbuildProfileCatalog.Load(Encoding.UTF8.GetBytes(envelope.DocumentJson), envelope.SourceContentHash));
+        }
+        catch (InvalidDataException)
+        {
+            return Missing<IReadOnlyList<LegacyCombinerPostbuildProfile>>("Dynamic.Publication.PostbuildEnvelope");
         }
     }
 }

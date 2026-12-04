@@ -2,6 +2,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
@@ -26,8 +27,8 @@ public sealed partial class IcRuleRouteComparisonTests
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
 
-            JsonObject expected = await BuildDeliveryAsync(v2, workspace, "v2", ic, topology, tp, tp, includeA);
-            JsonObject actual = await BuildDeliveryAsync(current, workspace, "ic", ic, topology, tp, tp, includeA);
+            (JsonObject expected, ResolvedCapability expectedPublication) = await BuildDeliveryAsync(v2, workspace, "v2", ic, topology, tp, tp, includeA);
+            (JsonObject actual, ResolvedCapability actualPublication) = await BuildDeliveryAsync(current, workspace, "ic", ic, topology, tp, tp, includeA);
 
             using JsonDocument expectedRead = JsonDocument.Parse(expected.ToJsonString());
             using JsonDocument actualRead = JsonDocument.Parse(actual.ToJsonString());
@@ -35,9 +36,9 @@ public sealed partial class IcRuleRouteComparisonTests
                 CompositionRunReportJson.AssessReadCompleteness(expectedRead.RootElement, TestContext.Current.CancellationToken));
             Assert.Equal(CompositionRunReportJson.ReadCompleteness.Recognized,
                 CompositionRunReportJson.AssessReadCompleteness(actualRead.RootElement, TestContext.Current.CancellationToken));
-            Comparison.AssertReportProjectionEqual(expected, actual);
+            Comparison.AssertReportProjectionEqual(expected, actual, expectedPublication, actualPublication);
             Comparison.AssertReportProjectionEqual(JsonNode.Parse(File.ReadAllText(workspace.PathFor("v2/report.json")))!.AsObject(),
-                JsonNode.Parse(File.ReadAllText(workspace.PathFor("ic/report.json")))!.AsObject());
+                JsonNode.Parse(File.ReadAllText(workspace.PathFor("ic/report.json")))!.AsObject(), expectedPublication, actualPublication);
         }
 
         /// <summary>Preview reports keep the full V2 projection independently of bundle Build reports.</summary>
@@ -55,16 +56,20 @@ public sealed partial class IcRuleRouteComparisonTests
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
 
             string reportPath = workspace.PathFor("preview.json");
+            CliChoiceRecordingExecution expectedExecution = new(v2.CompositionExecution);
+            CliChoiceRecordingExecution actualExecution = new(current.CompositionExecution);
             CliRunResult expected = await CliTestHarness.RunAbAsync(v2,
-                ["preview", .. options, "--report", reportPath], TestContext.Current.CancellationToken);
+                ["preview", .. options, "--report", reportPath], TestContext.Current.CancellationToken, expectedExecution);
             JsonObject expectedReport = JsonNode.Parse(File.ReadAllText(reportPath))!.AsObject();
             CliRunResult actual = await CliTestHarness.RunAbAsync(current,
-                ["preview", .. options, "--report", reportPath], TestContext.Current.CancellationToken);
+                ["preview", .. options, "--report", reportPath], TestContext.Current.CancellationToken, actualExecution);
 
             Assert.True(expected.ExitCode == 0, expected.Error + expected.Output);
             Assert.True(actual.ExitCode == 0, actual.Error + actual.Output);
             Assert.Equal(expected, actual);
-            Comparison.AssertReportProjectionEqual(expectedReport, JsonNode.Parse(File.ReadAllText(reportPath))!.AsObject());
+            Comparison.AssertReportProjectionEqual(expectedReport, JsonNode.Parse(File.ReadAllText(reportPath))!.AsObject(),
+                Assert.IsType<ResolvedCapability>(Assert.Single(expectedExecution.Requests).AcceptedSession.ExactCapability),
+                Assert.IsType<ResolvedCapability>(Assert.Single(actualExecution.Requests).AcceptedSession.ExactCapability));
             Assert.Empty(Directory.EnumerateDirectories(workspace.Root));
         }
 
@@ -104,10 +109,11 @@ public sealed partial class IcRuleRouteComparisonTests
         }
     }
 
-    private void AssertReportProjectionEqual(JsonObject expected, JsonObject actual)
+    private void AssertReportProjectionEqual(JsonObject expected, JsonObject actual,
+        ResolvedCapability expectedPublication, ResolvedCapability actualPublication)
     {
-        JsonObject left = DeliveredReportComparison.NormalizeDeliveredReport(expected);
-        JsonObject right = DeliveredReportComparison.NormalizeDeliveredReport(actual);
+        JsonObject left = DeliveredReportComparison.NormalizeDeliveredReport(expected, expectedPublication);
+        JsonObject right = DeliveredReportComparison.NormalizeDeliveredReport(actual, actualPublication);
         if (left["AbMergeFormat"] is JsonObject summary)
         {
             left["AbMergeFormat"] = ExpectedAbFormatSummary(summary, Assert.IsType<JsonObject>(right["AbMergeFormat"]));

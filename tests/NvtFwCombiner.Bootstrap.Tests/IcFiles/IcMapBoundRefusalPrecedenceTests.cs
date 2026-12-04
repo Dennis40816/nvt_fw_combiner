@@ -8,7 +8,6 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Preserves request refusals after a map resolves among multiple declarations.</summary>
 public sealed class IcMapBoundRefusalPrecedenceTests(IcRuleComparisonProducts products)
-    : IClassFixture<IcRuleComparisonProducts>
 {
     /// <summary>A version-excluded declaration cannot hide the selected map's complete unknown-slot issue.</summary>
     [Theory]

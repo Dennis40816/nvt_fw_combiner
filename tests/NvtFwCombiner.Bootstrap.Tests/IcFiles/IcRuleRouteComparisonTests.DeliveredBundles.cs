@@ -2,6 +2,7 @@
 
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
+using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
@@ -29,8 +30,8 @@ public sealed partial class IcRuleRouteComparisonTests
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
 
-            JsonObject expected = await BuildDeliveryAsync(v2, workspace, "v2", ic, topology, a, b, includeA);
-            JsonObject actual = await BuildDeliveryAsync(current, workspace, "ic", ic, topology, a, b, includeA);
+            (JsonObject expected, ResolvedCapability _) = await BuildDeliveryAsync(v2, workspace, "v2", ic, topology, a, b, includeA);
+            (JsonObject actual, ResolvedCapability _) = await BuildDeliveryAsync(current, workspace, "ic", ic, topology, a, b, includeA);
 
             AssertDeliveredBundlesEqual(expected, actual);
             Assert.Equal(tp, File.ReadAllBytes(a));
@@ -83,8 +84,8 @@ public sealed partial class IcRuleRouteComparisonTests
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
 
-            JsonObject expected = await BuildAutomaticDeliveryAsync(v2, workspace, "v2", ic, topology, tp, includeA);
-            JsonObject actual = await BuildAutomaticDeliveryAsync(current, workspace, "ic", ic, topology, tp, includeA);
+            (JsonObject expected, ResolvedCapability _) = await BuildAutomaticDeliveryAsync(v2, workspace, "v2", ic, topology, tp, includeA);
+            (JsonObject actual, ResolvedCapability _) = await BuildAutomaticDeliveryAsync(current, workspace, "ic", ic, topology, tp, includeA);
 
             Assert.Equal(Path.GetFileName(expected["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>()),
                 Path.GetFileName(actual["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>()));
@@ -108,7 +109,7 @@ public sealed partial class IcRuleRouteComparisonTests
             "--tp-a", a, "--tp-b", b, .. selection, .. additional];
     }
 
-    private static async Task<JsonObject> BuildWorkflowDeliveryAsync(CompositionHostServices host, TempWorkspace workspace,
+    private static async Task<(JsonObject Report, ResolvedCapability Publication)> BuildWorkflowDeliveryAsync(CompositionHostServices host, TempWorkspace workspace,
         string side, string workflow, string[] options)
     {
         string parent = workspace.PathFor(side);
@@ -116,39 +117,41 @@ public sealed partial class IcRuleRouteComparisonTests
         _ = Directory.CreateDirectory(occupied);
         string sentinel = workspace.Write(side + "/delivery/occupied.txt", [0x2A]);
         string reportPath = workspace.PathFor(side + "/report.json");
-        JsonObject report = await CommitDeliveryAsync(host,
+        (JsonObject report, ResolvedCapability publication) = await CommitDeliveryAsync(host,
             ["build", .. options, "--bundle-parent", parent,
                 "--bundle-name", "delivery"], reportPath, workflow);
         Assert.Equal(occupied + " (2)", report["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>());
         Assert.Equal<byte>([0x2A], File.ReadAllBytes(sentinel));
         Assert.Equal(2, Directory.EnumerateDirectories(parent).Count());
-        return report;
+        return (report, publication);
     }
 
-    private static async Task<JsonObject> BuildAutomaticWorkflowDeliveryAsync(CompositionHostServices host, TempWorkspace workspace,
+    private static async Task<(JsonObject Report, ResolvedCapability Publication)> BuildAutomaticWorkflowDeliveryAsync(CompositionHostServices host, TempWorkspace workspace,
         string side, string workflow, string[] options)
     {
         string parent = workspace.PathFor(side);
         _ = Directory.CreateDirectory(parent);
         string[] arguments = ["build", .. options, "--bundle-parent", parent];
-        JsonObject first = await CommitDeliveryAsync(host, arguments, workspace.PathFor(side + "/first.json"), workflow);
-        JsonObject second = await CommitDeliveryAsync(host, arguments, workspace.PathFor(side + "/second.json"), workflow);
+        (JsonObject first, ResolvedCapability _) = await CommitDeliveryAsync(host, arguments, workspace.PathFor(side + "/first.json"), workflow);
+        (JsonObject second, ResolvedCapability publication) = await CommitDeliveryAsync(host, arguments, workspace.PathFor(side + "/second.json"), workflow);
         string firstDirectory = first["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>();
         Assert.Equal(firstDirectory + " (2)", second["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>());
         Assert.Equal(2, Directory.EnumerateDirectories(parent).Count());
         AssertDeliveredBundlesEqual(first, second);
-        return second;
+        return (second, publication);
     }
 
-    private static async Task<JsonObject> CommitDeliveryAsync(CompositionHostServices host, string[] arguments, string reportPath,
+    private static async Task<(JsonObject Report, ResolvedCapability Publication)> CommitDeliveryAsync(CompositionHostServices host, string[] arguments, string reportPath,
         string workflow = ExperienceIds.AbMerge)
     {
+        CliChoiceRecordingExecution execution = new(host.CompositionExecution);
         CliRunResult result = await CliTestHarness.RunAsync(host, workflow,
-            [.. arguments, "--report", reportPath], TestContext.Current.CancellationToken);
+            [.. arguments, "--report", reportPath], TestContext.Current.CancellationToken, execution);
         Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
         JsonObject report = JsonNode.Parse(File.ReadAllText(reportPath))!.AsObject();
         await AssertDeliveryDiagnosticsAsync(report, result.Error);
-        return report;
+        ResolvedCapability publication = Assert.IsType<ResolvedCapability>(Assert.Single(execution.Requests).AcceptedSession.ExactCapability);
+        return (report, publication);
     }
 
     private static void AssertDeliveredBundlesEqual(JsonObject expectedReport, JsonObject actualReport)

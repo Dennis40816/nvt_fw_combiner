@@ -297,7 +297,7 @@ public sealed partial class IcRuleRouteComparisonTests
     internal (V2RuntimeReferenceBankReplacePlan Existing, IcBankReplaceCompileRequest Request,
         ImmutableArray<PlanDifference> CommandDifferences)? PrepareCanonicalBankComparison(
         IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleSelection rule, int extraLength, bool differentSources,
-        out string blocker, string? mappingRegionId = null, byte[]? fingerprintOnlyReference = null)
+        out string blocker, string? mappingRegionId = null)
     {
         BankReplaceRouteBinding? route = products.FindBankDefinition(identity.RouteId);
         if (route is null)
@@ -312,13 +312,7 @@ public sealed partial class IcRuleRouteComparisonTests
         BuiltInV2Bundle localBundle = BuiltInV2BundleRegistry.All[route.Local.Route.BundleId];
         FirmwareFamilyResolutionDefinition family = localBundle.GetFirmwareFamily(
             route.Local.Route.ProfileId, route.Local.Route.ProfileVersion);
-        byte[] bytes;
-        if (fingerprintOnlyReference is not null)
-        {
-            bytes = fingerprintOnlyReference;
-            blocker = string.Empty;
-        }
-        else if (!TryBuildBankReference(route, family, rule, count, out bytes, out blocker))
+        if (!TryBuildBankReference(route, family, rule, count, out byte[] bytes, out blocker))
         {
             return null;
         }

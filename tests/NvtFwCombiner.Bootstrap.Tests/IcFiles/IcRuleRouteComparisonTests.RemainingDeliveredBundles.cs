@@ -2,6 +2,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
@@ -38,11 +39,11 @@ public sealed partial class IcRuleRouteComparisonTests
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
 
-            JsonObject expected = await BuildWorkflowDeliveryAsync(v2, workspace, "v2", workflow, options);
-            JsonObject actual = await BuildWorkflowDeliveryAsync(current, workspace, "ic", workflow, options);
+            (JsonObject expected, ResolvedCapability expectedPublication) = await BuildWorkflowDeliveryAsync(v2, workspace, "v2", workflow, options);
+            (JsonObject actual, ResolvedCapability actualPublication) = await BuildWorkflowDeliveryAsync(current, workspace, "ic", workflow, options);
 
-            DeliveredReportComparison.AssertEqual(DeliveredReportComparison.NormalizeDeliveredReport(expected),
-                DeliveredReportComparison.NormalizeDeliveredReport(actual), "Report");
+            DeliveredReportComparison.AssertEqual(DeliveredReportComparison.NormalizeDeliveredReport(expected, expectedPublication),
+                DeliveredReportComparison.NormalizeDeliveredReport(actual, actualPublication), "Report");
             AssertDeliveredBundlesEqual(expected, actual);
         }
 
@@ -58,13 +59,13 @@ public sealed partial class IcRuleRouteComparisonTests
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
 
-            JsonObject expected = await BuildAutomaticWorkflowDeliveryAsync(v2, workspace, "v2", workflow, options);
-            JsonObject actual = await BuildAutomaticWorkflowDeliveryAsync(current, workspace, "ic", workflow, options);
+            (JsonObject expected, ResolvedCapability expectedPublication) = await BuildAutomaticWorkflowDeliveryAsync(v2, workspace, "v2", workflow, options);
+            (JsonObject actual, ResolvedCapability actualPublication) = await BuildAutomaticWorkflowDeliveryAsync(current, workspace, "ic", workflow, options);
 
             Assert.Equal(Path.GetFileName(expected["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>()),
                 Path.GetFileName(actual["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>()));
-            DeliveredReportComparison.AssertEqual(DeliveredReportComparison.NormalizeDeliveredReport(expected),
-                DeliveredReportComparison.NormalizeDeliveredReport(actual), "Report");
+            DeliveredReportComparison.AssertEqual(DeliveredReportComparison.NormalizeDeliveredReport(expected, expectedPublication),
+                DeliveredReportComparison.NormalizeDeliveredReport(actual, actualPublication), "Report");
             AssertDeliveredBundlesEqual(expected, actual);
         }
 
@@ -131,14 +132,14 @@ public sealed partial class IcRuleRouteComparisonTests
         }
     }
 
-    private static Task<JsonObject> BuildDeliveryAsync(CompositionHostServices host, TempWorkspace workspace,
+    private static Task<(JsonObject Report, ResolvedCapability Publication)> BuildDeliveryAsync(CompositionHostServices host, TempWorkspace workspace,
         string side, string ic, string? topology, string a, string b, bool includeA)
     {
         return BuildWorkflowDeliveryAsync(host, workspace, side, ExperienceIds.AbMerge,
             DeliveryArguments(ic, topology, a, b, includeA));
     }
 
-    private static Task<JsonObject> BuildAutomaticDeliveryAsync(CompositionHostServices host, TempWorkspace workspace,
+    private static Task<(JsonObject Report, ResolvedCapability Publication)> BuildAutomaticDeliveryAsync(CompositionHostServices host, TempWorkspace workspace,
         string side, string ic, string? topology, string tp, bool includeA)
     {
         return BuildAutomaticWorkflowDeliveryAsync(host, workspace, side, ExperienceIds.AbMerge,
