@@ -10,6 +10,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -323,7 +324,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.True(File.Exists(outputPath));
         Assert.True(BuildOutcomeTests.HasCompletionToast(viewModel));
         FirmwareConfigMetadataSnapshot? outputMetadata =
-            BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(TestProjection, "NT51926", outputPath);
+            BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(CompositionHostServices.CreateBuiltInFirmwareSource(), TestProjection, "NT51926", outputPath);
         Assert.NotNull(outputMetadata);
         Assert.Equal(0x2A, outputMetadata.FirmwareVersion);
         Assert.Equal(0xD5, outputMetadata.FirmwareVersionBar);
@@ -516,6 +517,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         FirmwareConfigMetadataSnapshot outputMetadata = Assert.IsType<FirmwareConfigMetadataSnapshot>(
             BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(
+                CompositionHostServices.CreateBuiltInFirmwareSource(),
                 TestProjection,
                 "NT51926",
                 outputPath));

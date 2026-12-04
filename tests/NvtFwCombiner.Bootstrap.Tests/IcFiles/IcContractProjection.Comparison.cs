@@ -19,7 +19,7 @@ internal sealed record IcContractProjectionComparisonResult(
 
 // Compares complete public values, including concrete discriminators and every
 // sequence element. Collection implementation types do not change a contract.
-internal static class IcContractStructuralComparer
+internal static partial class IcContractStructuralComparer
 {
     internal static PlanDifference? FirstDifference(object? expected, object? actual, string path)
     {
@@ -60,11 +60,15 @@ internal static class IcContractStructuralComparer
         {
             return Difference(path + ".$type", expectedType.Name, actual.GetType().Name);
         }
+        if (expected is CompiledComposition left && actual is CompiledComposition right)
+        {
+            return AllDifferences(left, right, path).FirstOrDefault();
+        }
         foreach (PropertyInfo property in expectedType.GetProperties(BindingFlags.Instance | BindingFlags.Public)
             .Where(static property => property.GetIndexParameters().Length == 0 && property.CanRead)
             .OrderBy(static property => property.Name, StringComparer.Ordinal))
         {
-            PlanDifference? difference = FirstDifference(property.GetValue(expected), property.GetValue(actual), path + "." + property.Name);
+            PlanDifference? difference = FirstDifference(Read(property, expected), Read(property, actual), path + "." + property.Name);
             if (difference is not null)
             {
                 return difference;
@@ -72,6 +76,32 @@ internal static class IcContractStructuralComparer
         }
         return null;
     }
+
+    // A property that refuses its value must refuse on both sides for the same reason.
+    private static object? Read(PropertyInfo property, object owner)
+    {
+        // Reflection cannot box a span. Read the same public member through
+        // its memory owner and retain every byte in the structural comparison.
+        if (property.Name == nameof(ReadOnlyMemory<>.Span) &&
+            property.PropertyType == typeof(ReadOnlySpan<byte>) && owner is ReadOnlyMemory<byte> memory)
+        {
+            return memory.Span.ToArray();
+        }
+        try
+        {
+            return property.GetValue(owner);
+        }
+        catch (TargetInvocationException error) when (error.InnerException is InvalidOperationException refusal)
+        {
+            return new RefusedValue(refusal.Message);
+        }
+        catch (TargetInvocationException error) when (error.InnerException is CompilationContextRefusalException refusal)
+        {
+            return new RefusedValue(refusal.Message, refusal.Code, refusal.ParamName);
+        }
+    }
+
+    private sealed record RefusedValue(string Message, string? Code = null, string? ParameterName = null);
 
     private static PlanDifference? CompareDictionaries(IDictionary expected, IDictionary actual, string path)
     {
@@ -130,10 +160,9 @@ public sealed partial class IcRuleRouteComparisonTests
 
     private static void CompareProjected<T>(string path, T expected, IcFileResult<T> projected, List<PlanDifference> differences)
     {
-        if (projected is IcFileResult<T>.Success success &&
-            IcContractStructuralComparer.FirstDifference(expected, success.Value, path) is { } difference)
+        if (projected is IcFileResult<T>.Success success)
         {
-            differences.Add(difference);
+            differences.AddRange(IcContractStructuralComparer.AllDifferences(expected, success.Value, path));
         }
     }
 }
