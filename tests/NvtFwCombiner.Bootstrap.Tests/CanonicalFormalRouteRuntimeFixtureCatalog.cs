@@ -447,7 +447,7 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
             bankRoute ? null : chipCount);
     }
 
-    private static CanonicalFormalRuntimeSource ReadCtrlRamCanonicalBase(
+    internal static CanonicalFormalRuntimeSource ReadCtrlRamCanonicalBase(
         CapabilityRouteIdentity identity, int chipCount)
     {
         string map = identity.MapVariant;
@@ -701,7 +701,7 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
         return resized;
     }
 
-    private static byte[] CreatePattern(int length, byte salt)
+    internal static byte[] CreatePattern(int length, byte salt)
     {
         byte[] bytes = new byte[length];
         for (int index = 0; index < bytes.Length; index++)
@@ -739,7 +739,7 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
         bytes[checked((int)metadata.StructureStart + FirmwareConfigLayout.ChipNumberOffset)] = chipCount;
     }
 
-    private static void PlaceFirmwareConfigBackupForTopology(
+    internal static void PlaceFirmwareConfigBackupForTopology(
         byte[] bytes,
         CapabilityRouteIdentity identity,
         byte chipCount)
@@ -814,7 +814,7 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
         return new InvalidOperationException($"No runtime fixture recipe exists for '{identity.RouteId}'.");
     }
 
-    private sealed record CanonicalFormalRuntimeSource(
+    internal sealed record CanonicalFormalRuntimeSource(
         byte[] Bytes,
         string SourceWorkflowId,
         string SourceIcId,
