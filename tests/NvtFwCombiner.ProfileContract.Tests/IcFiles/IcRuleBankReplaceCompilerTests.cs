@@ -5,12 +5,33 @@ using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.IcFiles;
+using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
 /// <summary>Exercises captured-reference AB Replace admission through the IC compiler.</summary>
 public sealed partial class IcRuleBankReplaceCompilerTests
 {
+    /// <summary>A bank request cannot silently discard a firmware-version edit.</summary>
+    [Fact]
+    public void BankFirmwareVersionEditFailsClosed()
+    {
+        IcRuleCatalog catalog = IcRuleBankTestSupport.Catalog();
+        IcRuleSelection selection = Selection(catalog);
+        IcBankReplaceCompileRequest request = Request(catalog, selection);
+        request = request with
+        {
+            BaseRequest = request.BaseRequest with
+            {
+                FirmwareVersionEdit = new V2RuntimeReferenceReplaceFirmwareVersionEdit(
+                    new ByteRange(0x1F200, 2), new ByteRange(0x1F211, 1), 0x27, 0x04, "invalid-output", "mismatch-output"),
+            },
+        };
+
+        IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection, request), IcFileErrorCode.InvalidCompilation);
+        Assert.Equal("profile.v2.runtime-reference-replace.firmware-version-edit-invalid", error.Subject);
+    }
+
     /// <summary>Both bank plans use independent captured slices and retain canonical seed/normalize/publish order.</summary>
     [Fact]
     public void BothBanksCompileFromCapturedReference()
