@@ -10,7 +10,7 @@ public sealed class CanonicalAbAuthoringDefinition
     public CanonicalAbAuthoringDefinition(string profileId, string profileVersion, string bundleContentHash,
         FirmwareFamilyResolutionDefinition family, IEnumerable<CompiledAuthoringInputBinding> inputBindings,
         CompiledAuthoringInputBinding? tpAInputBinding, CompiledAuthoringInputBinding? tpBInputBinding,
-        IEnumerable<string> selectionGroupMemberSlotIds)
+        IEnumerable<string> selectionGroupMemberSlotIds, IEnumerable<string>? unofferedAuxiliaryGroupMemberSlotIds = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(profileId);
         ArgumentException.ThrowIfNullOrWhiteSpace(profileVersion);
@@ -20,14 +20,18 @@ public sealed class CanonicalAbAuthoringDefinition
         ArgumentNullException.ThrowIfNull(selectionGroupMemberSlotIds);
         CompiledAuthoringInputBinding[] bindings = [.. inputBindings];
         string[] members = [.. selectionGroupMemberSlotIds];
+        string[] unofferedMembers = [.. unofferedAuxiliaryGroupMemberSlotIds ?? []];
+        string[] allMembers = [.. members, .. unofferedMembers];
         if (!CapabilityRouteIdentity.IsSha256(bundleContentHash) || bindings.Length == 0 ||
             bindings.Any(static binding => binding is null || string.IsNullOrWhiteSpace(binding.SlotId) ||
                 string.IsNullOrWhiteSpace(binding.AddressSpaceId) || binding.RequiredEndExclusive is not null ||
                 binding.ExpectedOuterLengths is not null) ||
             bindings.Select(static binding => binding.SlotId).Distinct(StringComparer.Ordinal).Count() != bindings.Length ||
             bindings.Select(static binding => binding.AddressSpaceId).Distinct(StringComparer.Ordinal).Count() != bindings.Length ||
-            members.Any(member => string.IsNullOrWhiteSpace(member) || !bindings.Any(binding => binding.SlotId == member)) ||
-            members.Distinct(StringComparer.Ordinal).Count() != members.Length)
+            allMembers.Any(string.IsNullOrWhiteSpace) ||
+            members.Any(member => !bindings.Any(binding => binding.SlotId == member)) ||
+            unofferedMembers.Any(member => bindings.Any(binding => binding.SlotId == member)) ||
+            allMembers.Distinct(StringComparer.Ordinal).Count() != allMembers.Length)
         {
             throw new ArgumentException("AB declarations require unique unresolved input bindings and valid group membership.");
         }
@@ -52,6 +56,8 @@ public sealed class CanonicalAbAuthoringDefinition
         TpBInputBinding = tpBInputBinding;
         Array.Sort(members, StringComparer.Ordinal);
         SelectionGroupMemberSlotIds = Array.AsReadOnly(members);
+        Array.Sort(unofferedMembers, StringComparer.Ordinal);
+        UnofferedAuxiliaryGroupMemberSlotIds = Array.AsReadOnly(unofferedMembers);
     }
 
     /// <summary>Actual source profile identity.</summary>
@@ -68,15 +74,18 @@ public sealed class CanonicalAbAuthoringDefinition
     public CompiledAuthoringInputBinding? TpAInputBinding { get; }
     /// <summary>TP-B primary's profile input binding; null only when no format policy exists.</summary>
     public CompiledAuthoringInputBinding? TpBInputBinding { get; }
-    /// <summary>Profile selection-group membership, not inferred from slot names or roles.</summary>
+    /// <summary>DP mode group members; auxiliary members are declared separately.</summary>
     public IReadOnlyList<string> SelectionGroupMemberSlotIds { get; }
+    /// <summary>Unoffered auxiliary member ids retained only for publication matching and declaration equivalence.</summary>
+    public IReadOnlyList<string> UnofferedAuxiliaryGroupMemberSlotIds { get; }
 
     internal bool Matches(ResolvedCapabilityRoute route)
     {
         CanonicalCapabilityCompilationContract contract = route.CompilationContract;
         return ProfileId == contract.ProfileId && ProfileVersion == contract.ProfileVersion &&
             BundleContentHash == contract.TrustedDefinitionSha256 &&
-            SelectionGroupMemberSlotIds.SequenceEqual(contract.SemanticBindingIds, StringComparer.Ordinal) &&
+            SelectionGroupMemberSlotIds.Concat(UnofferedAuxiliaryGroupMemberSlotIds).Order(StringComparer.Ordinal)
+                .SequenceEqual(contract.SemanticBindingIds, StringComparer.Ordinal) &&
             contract.AllowedMapVariantIds.All(mapId => Family.ImageMaps.Any(map => map.MapId == mapId &&
                 map.Applicability.MemberIds.Contains(route.Identity.IcId, StringComparer.Ordinal))) &&
             (Family.AbFormatPolicy is null || Family.AbFormatPolicy.Variants.Any(variant => variant.MemberId == route.Identity.IcId));
