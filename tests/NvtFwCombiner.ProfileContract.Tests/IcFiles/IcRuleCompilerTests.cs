@@ -34,6 +34,7 @@ public sealed partial class IcRuleCompilerTests
                 Assert.Equal(CompositionOperationKind.ReplaceRange, operation.Kind);
                 Assert.Equal("source-a", operation.SourceSpaceId);
                 Assert.Equal(mapping.TargetRange, operation.TargetRange);
+                Assert.Same(mapping.Provenance, operation.Provenance);
             },
             operation =>
             {
@@ -68,9 +69,9 @@ public sealed partial class IcRuleCompilerTests
             range => range.Contains(new ByteRange(selection.Layout.Regions["mp-ctrlram"].Range.Start, 1)));
     }
 
-    /// <summary>Verifies Domain plan validation rejects a source range beyond the bound input.</summary>
+    /// <summary>Verifies V2 mapping admission rejects a source range beyond the bound immutable input.</summary>
     [Fact]
-    public void SourceRangeBeyondBoundInputFailsDomainPlanValidation()
+    public void SourceRangeBeyondBoundInputFailsV2MappingAdmission()
     {
         (IcRuleCatalog catalog, IcRuleSelection selection) = FullFlash();
         ExplicitMapping mapping = NormalMapping(selection, new ByteRange(2, 4), "map-source-past-end");
@@ -78,32 +79,36 @@ public sealed partial class IcRuleCompilerTests
         IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(
             catalog, selection, Request(selection, [mapping])), IcFileErrorCode.InvalidCompilation);
 
-        Assert.Contains("source range is outside address space", error.Subject ?? string.Empty, StringComparison.Ordinal);
+        CompositionIssue issue = Assert.Single(error.CompilationIssues);
+        Assert.Equal("profile.v2.runtime-reference-replace.source-out-of-bounds", error.Subject);
+        Assert.Equal(error.Subject, issue.Code);
+        Assert.Equal("Runtime reference-replace mapping source range escapes its concrete immutable binding.", issue.Message);
+        Assert.Equal(mapping.MappingId, issue.OperationId);
+        Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
     }
 
-    /// <summary>Verifies mapping admission rejects a target range beyond output capacity before the Domain plan exists.</summary>
+    /// <summary>Verifies V2 rejects a target beyond output capacity while the physical map stays valid.</summary>
     [Fact]
     public void TargetRangeBeyondOutputFailsMappingAdmission()
     {
         (IcRuleCatalog catalog, IcRuleSelection selection) = FullFlash();
-        IcRegion normal = selection.Layout.Regions["normal-ctrlram"];
-        IcLayout syntheticLayout = selection.Layout with
-        {
-            Regions = selection.Layout.Regions.SetItem(normal.Id,
-                normal with { Range = new ByteRange(selection.Layout.Size.Length!.Value, 4) }),
-        };
-        IcRuleSelection syntheticSelection = selection with { Layout = syntheticLayout };
-        ExplicitMapping mapping = NormalMapping(syntheticSelection, new ByteRange(0, 4), "map-target-past-end");
+        ExplicitMapping mapping = Mapping("map-target-past-end", new ByteRange(0, 4),
+            new ByteRange(selection.Layout.Size.Length!.Value, 4));
 
         IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(
-            catalog, syntheticSelection, Request(syntheticSelection, [mapping])), IcFileErrorCode.InvalidField);
+            catalog, selection, Request(selection, [mapping])), IcFileErrorCode.InvalidCompilation);
 
-        Assert.Equal("map-target-past-end", error.Subject);
+        CompositionIssue issue = Assert.Single(error.CompilationIssues);
+        Assert.Equal("profile.v2.runtime-reference-replace.target-out-of-bounds", error.Subject);
+        Assert.Equal(error.Subject, issue.Code);
+        Assert.Equal("Runtime reference-replace mapping target range escapes the resolved physical image map.", issue.Message);
+        Assert.Equal(mapping.MappingId, issue.OperationId);
+        Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
     }
 
-    /// <summary>Verifies Domain plan validation rejects overlapping mappings.</summary>
+    /// <summary>Verifies V2 operation admission rejects overlapping mappings.</summary>
     [Fact]
-    public void OverlappingMappingsFailDomainPlanValidation()
+    public void OverlappingMappingsFailV2OperationAdmission()
     {
         (IcRuleCatalog catalog, IcRuleSelection selection) = FullFlash();
         ByteRange normal = selection.Layout.Regions["normal-ctrlram"].Range;
@@ -113,18 +118,22 @@ public sealed partial class IcRuleCompilerTests
         IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(
             catalog, selection, Request(selection, [first, second])), IcFileErrorCode.InvalidCompilation);
 
-        Assert.Contains("overlaps earlier operation", error.Subject ?? string.Empty, StringComparison.Ordinal);
+        CompositionIssue issue = Assert.Single(error.CompilationIssues);
+        Assert.Equal("profile.v2.plan.operation-overlap", error.Subject);
+        Assert.Equal(error.Subject, issue.Code);
+        Assert.Equal($"Operation '{second.MappingId}' overlaps earlier operation '{first.MappingId}' in target space '{CompositionAddressSpaceIds.OutputImage}'.", issue.Message);
+        Assert.Equal(second.MappingId, issue.OperationId);
+        Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
     }
 
-    /// <summary>Verifies rule policy rejects a mapping into a protected header.</summary>
+    /// <summary>Verifies V2 rejects a header target because it is not canonical TP CtrlRAM.</summary>
     [Fact]
-    public void ProtectedHeaderTargetFailsRulePolicy()
+    public void HeaderTargetFailsV2CtrlRamMembershipAdmission()
     {
         (IcRuleCatalog catalog, IcRuleSelection selection) = FullFlash();
         ExplicitMapping mapping = Mapping("header", new ByteRange(0, 4), new ByteRange(0x18, 4));
 
-        _ = IcFileAssertions.Failure(IcRuleCompiler.Compile(
-            catalog, selection, Request(selection, [mapping])), IcFileErrorCode.InvalidField);
+        AssertCtrlRamTargetRefusal(IcRuleCompiler.Compile(catalog, selection, Request(selection, [mapping])), mapping.MappingId);
     }
 
     /// <summary>Verifies rule policy rejects a mapping into a non-CtrlRAM gap.</summary>
@@ -135,11 +144,10 @@ public sealed partial class IcRuleCompilerTests
         IcRegion gap = selection.Layout.Regions["gap-prefix-offset00"];
         ExplicitMapping mapping = Mapping("gap", new ByteRange(0, 4), new ByteRange(gap.Range.Start, 4));
 
-        _ = IcFileAssertions.Failure(IcRuleCompiler.Compile(
-            catalog, selection, Request(selection, [mapping])), IcFileErrorCode.InvalidField);
+        AssertCtrlRamTargetRefusal(IcRuleCompiler.Compile(catalog, selection, Request(selection, [mapping])), mapping.MappingId);
     }
 
-    /// <summary>Verifies mapping alignment must match the declared region alignment contract.</summary>
+    /// <summary>Verifies V2 admits caller alignment one when the actual range meets the region alignment.</summary>
     [Fact]
     public void MappingUsesTheDeclaredRegionAlignmentContract()
     {
@@ -149,17 +157,13 @@ public sealed partial class IcRuleCompilerTests
         {
             Layout = selection.Layout with { Regions = selection.Layout.Regions.SetItem(normal.Id, normal with { Alignment = 4 }) },
         };
-        ExplicitMapping undeclaredAlignment = NormalMapping(selection, new ByteRange(0, 4), "unaligned-contract");
-        _ = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection,
-            Request(selection, [undeclaredAlignment])), IcFileErrorCode.InvalidField);
-        ExplicitMapping declaredAlignment = new("aligned-contract", 0, ExplicitMappingOperationKind.ReplaceRange,
-            "source-a", new ByteRange(0, 4), "output-image", new ByteRange(normal.Range.Start, 4),
-            OverlapPolicy.Reject, 4, "Use the declared alignment");
+        ExplicitMapping mapping = NormalMapping(selection, new ByteRange(0, 4), "aligned-range");
 
         IcCompiledRulePlan compiled = IcFileAssertions.Success(IcRuleCompiler.Compile(catalog, selection,
-            Request(selection, [declaredAlignment])));
+            Request(selection, [mapping])));
 
-        Assert.Equal(declaredAlignment.TargetRange, compiled.Plan.OrderedOperations[0].TargetRange);
+        Assert.Equal(1, mapping.Alignment);
+        Assert.Equal(mapping.TargetRange, compiled.Plan.OrderedOperations[0].TargetRange);
     }
 
     /// <summary>Verifies compilation rejects a missing processor resolution.</summary>
@@ -176,7 +180,7 @@ public sealed partial class IcRuleCompilerTests
         _ = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection, request), IcFileErrorCode.MissingFact);
     }
 
-    /// <summary>Verifies placed writes are rejected before authority narrowing whether or not placement is declared.</summary>
+    /// <summary>Verifies V2 postbuild admission rejects stale placement before IC placement cross-checks or narrowing.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -206,9 +210,14 @@ public sealed partial class IcRuleCompilerTests
         }
 
         IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection,
-            request with { Processors = request.Processors.SetItem(run, resolution) }), IcFileErrorCode.UnsupportedPlan);
+            request with { Processors = request.Processors.SetItem(run, resolution) }), IcFileErrorCode.InvalidCompilation);
 
-        Assert.Equal("placed-write", error.Subject);
+        CompositionIssue issue = Assert.Single(error.CompilationIssues);
+        Assert.Equal("profile.v2.runtime-reference-replace.processor-required", error.Subject);
+        Assert.Equal(error.Subject, issue.Code);
+        Assert.Equal("Postbuild policy 'synthetic-policy' has stale, overlapping, or undeclared processor authority.", issue.Message);
+        Assert.Equal("synthetic-policy", issue.OperationId);
+        Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
     }
 
     /// <summary>Verifies compilation rejects a reference length that differs from the TP work layout length.</summary>
@@ -217,7 +226,7 @@ public sealed partial class IcRuleCompilerTests
     {
         IcRuleCatalog catalog = LoadCatalog();
         IcRuleSelection selection = Select(catalog, TpWorkBinding, RuntimeFacts());
-        IcRuleCompileRequest request = Request(selection, []);
+        IcRuleCompileRequest request = Request(selection, [NormalMapping(selection, new ByteRange(0, 4), "mapping")]);
         IcResolvedInput reference = Assert.Single(request.Inputs, static input => input.SlotId == "reference-base");
         request = request with { Inputs = request.Inputs.Replace(reference, reference with { Length = 0x40000 }) };
 
