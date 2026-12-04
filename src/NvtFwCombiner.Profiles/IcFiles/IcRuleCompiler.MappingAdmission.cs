@@ -11,6 +11,12 @@ internal static partial class IcRuleCompiler
     {
         internal void AppendMappings()
         {
+            // The V2 owner reports the complete typed refusal list first. The IC declaration checks below stay in force.
+            if (selection.Plan.Kind == ExperienceIds.CtrlRamReplace && !selection.Plan.UserMappings.IsEmpty)
+            {
+                AdmitRuntimeMappings();
+            }
+
             if (request.Mappings.Select(static mapping => mapping.Sequence).Distinct().Count() != request.Mappings.Length)
             {
                 throw Error(IcFileErrorCode.DuplicateId, "user-mappings.sequence");
@@ -34,7 +40,7 @@ internal static partial class IcRuleCompiler
                 IcRegion[] targets = ValidateGeneralReplaceTarget(policy, AdmitMappingPolicyRoot(policy), mapping);
                 IcRegion? target = targets.OrderBy(static region => region.Range.Length).FirstOrDefault();
                 if (target is null || target.Access is not ("explicit" or "whole") ||
-                    mapping.Alignment != (target.Alignment ?? 1) ||
+                    (selection.Plan.Kind != ExperienceIds.CtrlRamReplace && mapping.Alignment != (target.Alignment ?? 1)) ||
                     (target.Access == "whole" && target.Range != mapping.TargetRange) ||
                     (selection.Plan.Kind == ExperienceIds.CtrlRamReplace && (target.Kind != "ctrlram" || target.Owner != "tp")))
                 {
@@ -47,13 +53,16 @@ internal static partial class IcRuleCompiler
                     ExplicitMappingOperationKind.ReplaceRange => CompositionOperationKind.ReplaceRange,
                     _ => throw Error(IcFileErrorCode.UnsupportedStepKind, mapping.MappingId),
                 };
-                Operations.Add(Value(StepLowering.Lower(new ResolvedStep(mapping.MappingId, Operations.Count, kind,
+                Operations.Add(Value(StepLowering.Lower(new ResolvedStep(mapping.MappingId,
+                    mapping.Sequence, kind,
                     mapping.TargetSpaceId, mapping.TargetRange, mapping.OverlapPolicy, mapping.Reason, selection.Plan.Mark)
                 {
                     SourceSpaceId = input.BindingId,
                     SourceRange = mapping.SourceRange,
+                    Provenance = mapping.Provenance,
                 })));
             }
+            ValidateMappingProcessorOrder();
         }
 
         private void ValidateGeneralReplaceTargets(IcMappingPolicy policy)
