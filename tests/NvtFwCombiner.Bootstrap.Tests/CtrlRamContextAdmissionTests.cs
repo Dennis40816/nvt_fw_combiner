@@ -2,7 +2,6 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Bundles;
-using NvtFwCombiner.Infrastructure.Capabilities;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -57,7 +56,7 @@ public sealed class CtrlRamContextAdmissionTests
     [Fact]
     public void ContextFingerprintsMatchPinnedPolicy()
     {
-        CanonicalCapabilityPolicyRoute[] policies = [.. BuiltInCanonicalCapabilityPolicy.Load().Routes.Where(row =>
+        CanonicalCapabilityPolicyRoute[] policies = [.. CanonicalCapabilityCatalogMigrationTests.LoadV2Policy().Routes.Where(row =>
             row.Identity.WorkflowId == ExperienceIds.CtrlRamReplace &&
             (row.Identity.IcId is "NT51919" or "NT51950" or "NT51951") &&
             !row.Identity.MapVariant.Contains("-ab-merge-", StringComparison.Ordinal))];

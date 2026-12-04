@@ -422,7 +422,7 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
         Assert.Equal(policy.Identity.RouteId, capability.Evidence.RouteId);
         Assert.Equal(policy.CapabilityFingerprint, capability.Evidence.CapabilityFingerprint);
         Assert.Equal(runtimeCase.ExpectedMapId,
-            capability.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
+            capability.CompiledComposition.V2Details.Provenance.PhysicalContext.MapId);
         Assert.False(string.IsNullOrWhiteSpace(
             capability.CompiledComposition.CompilationFingerprint));
         Assert.Equal(capability.CompiledComposition.CompilationFingerprint,

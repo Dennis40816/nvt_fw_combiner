@@ -10,22 +10,26 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Exercises complete source envelopes through both independent declaration paths.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    /// <summary>Exact maps and shorter/longer template envelopes retain equal plans and warning behavior.</summary>
-    [Theory]
-    [InlineData("NT51950", 0x40000, "nt51950-standard-merge-256k")]
-    [InlineData("NT51950", 0x80000, "nt51950-standard-merge-512k")]
-    [InlineData("NT51950", 0x100000, "nt51950-standard-merge-1024k")]
-    [InlineData("NT51950", 0x37000, "nt51950-standard-merge-256k")]
-    [InlineData("NT51950", 0x40001, "nt51950-standard-merge-256k")]
-    [InlineData("NT51950", 0x100001, "nt51950-standard-merge-256k")]
-    [InlineData("NT51951", 0x40000, "nt51951-standard-merge-256k")]
-    [InlineData("NT51951", 0x80000, "nt51951-standard-merge-512k")]
-    [InlineData("NT51951", 0x100000, "nt51951-standard-merge-1024k")]
-    [InlineData("NT51951", 0x37000, "nt51951-standard-merge-256k")]
-    [InlineData("NT51951", 0x40001, "nt51951-standard-merge-256k")]
-    public void StandardSourceEnvelopeMatchesProductPlanAndWarnings(string ic, int length, string layout)
+    /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
+    public sealed partial class Group04
     {
-        CompareStandardEnvelope(ic, length, layout);
+        /// <summary>Exact maps and shorter/longer template envelopes retain equal plans and warning behavior.</summary>
+        [Theory]
+        [InlineData("NT51950", 0x40000, "nt51950-standard-merge-256k")]
+        [InlineData("NT51950", 0x80000, "nt51950-standard-merge-512k")]
+        [InlineData("NT51950", 0x100000, "nt51950-standard-merge-1024k")]
+        [InlineData("NT51950", 0x37000, "nt51950-standard-merge-256k")]
+        [InlineData("NT51950", 0x40001, "nt51950-standard-merge-256k")]
+        [InlineData("NT51950", 0x100001, "nt51950-standard-merge-256k")]
+        [InlineData("NT51951", 0x40000, "nt51951-standard-merge-256k")]
+        [InlineData("NT51951", 0x80000, "nt51951-standard-merge-512k")]
+        [InlineData("NT51951", 0x100000, "nt51951-standard-merge-1024k")]
+        [InlineData("NT51951", 0x37000, "nt51951-standard-merge-256k")]
+        [InlineData("NT51951", 0x40001, "nt51951-standard-merge-256k")]
+        public void StandardSourceEnvelopeMatchesProductPlanAndWarnings(string ic, int length, string layout)
+        {
+            Comparison.CompareStandardEnvelope(ic, length, layout);
+        }
     }
 
     private void CompareStandardEnvelope(string ic, int length, string layout)
@@ -59,24 +63,28 @@ public sealed partial class IcRuleRouteComparisonTests
             icOutput.Issues.Select(static issue => (issue.Code, issue.Severity)));
     }
 
-    /// <summary>Both compilers refuse the first byte below the required TP write coverage.</summary>
-    [Theory]
-    [InlineData("NT51950", "nt51950-standard-merge-256k")]
-    [InlineData("NT51951", "nt51951-standard-merge-256k")]
-    public void StandardSourceEnvelopeRefusalMatchesProduct(string ic, string layout)
+    /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
+    public sealed partial class Group04
     {
-        (IcRuleCatalog catalog, IcRuleSelection rule) = EnvelopeSelection(ic, layout);
-        BuiltInV2Registration registration = BuiltInV2RegistrationRegistry.StandardMergeByIc[ic];
-        (CompiledComposition? existing, IReadOnlyList<CompositionIssue> issues) = CompileRegisteredProduct(
-            registration, 0x36FFF, null, ["dp-input", "tp-input"], [new FirmwareArtifactPayload("dp-input", new byte[0x36FFF])]);
+        /// <summary>Both compilers refuse the first byte below the required TP write coverage.</summary>
+        [Theory]
+        [InlineData("NT51950", "nt51950-standard-merge-256k")]
+        [InlineData("NT51951", "nt51951-standard-merge-256k")]
+        public void StandardSourceEnvelopeRefusalMatchesProduct(string ic, string layout)
+        {
+            (IcRuleCatalog catalog, IcRuleSelection rule) = Comparison.EnvelopeSelection(ic, layout);
+            BuiltInV2Registration registration = BuiltInV2RegistrationRegistry.StandardMergeByIc[ic];
+            (CompiledComposition? existing, IReadOnlyList<CompositionIssue> issues) = Comparison.CompileRegisteredProduct(
+                registration, 0x36FFF, null, ["dp-input", "tp-input"], [new FirmwareArtifactPayload("dp-input", new byte[0x36FFF])]);
 
-        IcFileResult<IcCompiledRulePlan> candidate = IcRuleCompiler.Compile(catalog, rule,
-            new IcRuleCompileRequest([new IcResolvedInput("dp-input", "dp-input", 0x36FFF),
-                new IcResolvedInput("tp-input", "tp-input", 0x37000)], [], []));
+            IcFileResult<IcCompiledRulePlan> candidate = IcRuleCompiler.Compile(catalog, rule,
+                new IcRuleCompileRequest([new IcResolvedInput("dp-input", "dp-input", 0x36FFF),
+                    new IcResolvedInput("tp-input", "tp-input", 0x37000)], [], []));
 
-        Assert.Null(existing);
-        IcFileError refusal = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(candidate).Error;
-        Assert.Contains(issues, issue => issue.Code == refusal.Subject);
+            Assert.Null(existing);
+            IcFileError refusal = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(candidate).Error;
+            Assert.Contains(issues, issue => issue.Code == refusal.Subject);
+        }
     }
 
     private static void AssertEnvelopeMetadata(CompiledComposition product, IcCompiledRulePlan candidate)
