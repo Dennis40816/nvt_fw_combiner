@@ -55,7 +55,8 @@ internal sealed partial class AbMergeAuthoringExperience
         return first.Family.FamilyId == next.Family.FamilyId && first.Family.FamilyVersion == next.Family.FamilyVersion &&
             first.Family.FamilyContentHash == next.Family.FamilyContentHash && first.InputBindings.SequenceEqual(next.InputBindings) &&
             first.TpAInputBinding == next.TpAInputBinding && first.TpBInputBinding == next.TpBInputBinding &&
-            first.SelectionGroupMemberSlotIds.SequenceEqual(next.SelectionGroupMemberSlotIds, StringComparer.Ordinal);
+            first.SelectionGroupMemberSlotIds.SequenceEqual(next.SelectionGroupMemberSlotIds, StringComparer.Ordinal) &&
+            first.UnofferedAuxiliaryGroupMemberSlotIds.SequenceEqual(next.UnofferedAuxiliaryGroupMemberSlotIds, StringComparer.Ordinal);
     }
 
     private async ValueTask<FormatResolution> ResolveAbFormatAsync(string icId, TopologySelection? topology,
@@ -100,6 +101,7 @@ internal sealed partial class AbMergeAuthoringExperience
         }
         AbMergeFormatSelection? format = null;
         ResolvedCapabilityRoute route = declarationRoute;
+        IReadOnlyCollection<string> selectedSlots = dpMode == AbMergeDpMode.Dummy ? [] : definition.SelectionGroupMemberSlotIds;
         if (definition.Family.AbFormatPolicy is not null)
         {
             var candidates = new List<CompiledComposition>();
@@ -112,7 +114,7 @@ internal sealed partial class AbMergeAuthoringExperience
                     return StaleAbPublication(declarationRoute, definition);
                 }
                 if (!_compiler.TryCompilePublishedDynamicCapability(candidate.Identity, null,
-                        dpMode == AbMergeDpMode.Dummy ? [] : definition.SelectionGroupMemberSlotIds,
+                        selectedSlots,
                         out CompiledComposition? candidateComposition, out _, out IReadOnlyList<CompositionIssue> candidateIssues, topology))
                 {
                     return new(declarationRoute, definition, null, null, candidateIssues);
@@ -148,8 +150,6 @@ internal sealed partial class AbMergeAuthoringExperience
         {
             return StaleAbPublication(declarationRoute, definition);
         }
-        IReadOnlyCollection<string> selectedSlots = dpMode == AbMergeDpMode.Dummy
-            ? [] : definition.SelectionGroupMemberSlotIds;
         _ = _compiler.TryCompilePublishedDynamicCapability(route.Identity, null,
             selectedSlots, out _, out ResolvedCapability? capability,
             out IReadOnlyList<CompositionIssue> issues, topology);

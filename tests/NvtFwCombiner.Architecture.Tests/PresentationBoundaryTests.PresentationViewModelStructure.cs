@@ -493,6 +493,9 @@ public sealed partial class PresentationBoundaryTests
         Assert.DoesNotContain("ReportHexDiffViewModel", binAdapter, StringComparison.Ordinal);
         Assert.DoesNotContain("Overwrite", reportAdapter, StringComparison.Ordinal);
         Assert.DoesNotContain("Overwrite", binAdapter, StringComparison.Ordinal);
+        Assert.DoesNotContain("new HexViewportCell", binAdapter, StringComparison.Ordinal);
+        Assert.DoesNotContain("new HexViewportCell", ReadText(
+            "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/IssueRangeViewModel.cs"), StringComparison.Ordinal);
         Assert.DoesNotContain("HexEditorWorkspaceViewModel", viewport, StringComparison.Ordinal);
         Assert.DoesNotContain("IRelayCommand", viewport, StringComparison.Ordinal);
         Assert.DoesNotContain("RawBinaryEditorSession", viewport, StringComparison.Ordinal);
