@@ -5,7 +5,6 @@ using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
 
@@ -132,7 +131,7 @@ public sealed class AbMergeDpOuterLengthWarningTests
     [Fact]
     public void AffectedBundleRoutePinsMatchCanonicalSource()
     {
-        CanonicalCapabilityPolicyRoute[] routes = [.. BuiltInCanonicalCapabilityPolicy.Load().Routes.Where(route =>
+        CanonicalCapabilityPolicyRoute[] routes = [.. CanonicalCapabilityCatalogMigrationTests.LoadV2Policy().Routes.Where(route =>
             (route.Identity.WorkflowId is ExperienceIds.AbMerge or ExperienceIds.StandardMerge or ExperienceIds.CtrlRamReplace) &&
             (route.Identity.IcId is "NT51950" or "NT51951"))];
         Assert.NotEmpty(routes);

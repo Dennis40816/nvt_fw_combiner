@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -29,9 +30,11 @@ internal sealed class ReplaceOutputLayoutTestHost(MainWindow window) : IAsyncDis
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope",
         Justification = "The returned host closes and disposes the window in DisposeAsync.")]
     internal static async Task<ReplaceOutputLayoutTestHost> CreateAsync(TempWorkspace workspace,
-        int width = 1280, int height = 1000, bool dark = false, bool chinese = false)
+        int width = 1280, int height = 1000, bool dark = false, bool chinese = false,
+        CompositionHostServices? compositionHost = null)
     {
-        PresentationHostServices services = await ReportControlTestHost.CreateServicesAsync(workspace);
+        PresentationHostServices services = await ReportControlTestHost.CreateServicesAsync(
+            workspace, compositionHost: compositionHost);
         MainWindow? window = null;
         try
         {

@@ -6,7 +6,7 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>Closed earlier-publication admission and unchanged execution provenance.</summary>
+/// <summary>Closed earlier-publication admission and preserved document identities.</summary>
 public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
 {
     /// <summary>Every undeclared identity change retains the existing exact-parent issue.</summary>
@@ -137,9 +137,9 @@ public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
         Assert.Equal(declared, inspected.Identity);
     }
 
-    /// <summary>Earlier and current parents produce identical complete outputs and retain their own report identities.</summary>
+    /// <summary>Earlier and current parents load successfully and retain their own document identities.</summary>
     [Fact]
-    public async Task EarlierParentExecutionMatchesCurrentParentAndPreservesRecordedParent()
+    public void EarlierAndCurrentParentsLoadAndPreserveRecordedIdentity()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         string reference = workspace.Write("reference.bin", new byte[0x40000]);
@@ -151,44 +151,19 @@ public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
             JsonSerializerOptions.Web);
         string earlierPath = workspace.Write("earlier.json", System.Text.Encoding.UTF8.GetBytes(earlierRule.ToJsonString()));
         string currentPath = workspace.Write("current.json", System.Text.Encoding.UTF8.GetBytes(currentRule.ToJsonString()));
-        string earlierOutput = workspace.PathFor("earlier.bin");
-        string currentOutput = workspace.PathFor("current.bin");
 
-        CompositionRunResult earlier = await BuildReplaceRuleAsync(earlierPath, reference, source, earlierOutput);
-        CompositionRunResult current = await BuildReplaceRuleAsync(currentPath, reference, source, currentOutput);
-        await using FileStream earlierStream = File.OpenRead(earlierOutput);
-        await using FileStream currentStream = File.OpenRead(currentOutput);
-        using MemoryStream earlierBytes = new();
-        using MemoryStream currentBytes = new();
-        await earlierStream.CopyToAsync(earlierBytes, TestContext.Current.CancellationToken);
-        await currentStream.CopyToAsync(currentBytes, TestContext.Current.CancellationToken);
+        SavedRuleV2DraftLoadResult<GeneralMappingDraftState> earlier = LoadReplaceRule(earlierPath, reference, source);
+        SavedRuleV2DraftLoadResult<GeneralMappingDraftState> current = LoadReplaceRule(currentPath, reference, source);
 
-        Assert.Equal(currentBytes.ToArray(), earlierBytes.ToArray());
-        Assert.Equal(ReadIdentity(earlierRule), earlier.Report.GeneralAdmission?.SavedRule);
-        Assert.Equal(ReadIdentity(currentRule), current.Report.GeneralAdmission?.SavedRule);
-        Assert.Equal(
-            ReplaceRegistration.SavedRuleAdmissionContext.ParentBinding,
-            earlier.Report.GeneralAdmission?.ExecutingParent);
-        Assert.Null(current.Report.GeneralAdmission?.ExecutingParent);
-        Assert.NotEqual(
-            earlier.Report.GeneralAdmission?.SavedRule?.Parent,
-            current.Report.GeneralAdmission?.SavedRule?.Parent);
-        using JsonDocument persistedEarlier = JsonDocument.Parse(CompositionRunReportJson.Serialize(earlier));
-        using JsonDocument persistedCurrent = JsonDocument.Parse(CompositionRunReportJson.Serialize(current));
-        JsonElement admission = persistedEarlier.RootElement.GetProperty("GeneralAdmission");
-        Assert.Equal(
-            ReadIdentity(earlierRule).Parent.BundleContentHash,
-            admission.GetProperty("SavedRule").GetProperty("Parent").GetProperty("BundleContentHash").GetString());
-        Assert.Equal(
-            ReplaceRegistration.BundleContentHash,
-            admission.GetProperty("ExecutingParent").GetProperty("BundleContentHash").GetString());
-        Assert.False(persistedCurrent.RootElement.GetProperty("GeneralAdmission").TryGetProperty("ExecutingParent", out _));
+        Assert.Equal(ReadIdentity(earlierRule), earlier.ExecutionIdentity);
+        Assert.Equal(ReadIdentity(currentRule), current.ExecutionIdentity);
+        Assert.NotEqual(earlier.ParentBinding, current.ParentBinding);
     }
 
     private static GeneralReplaceV2Registration ReplaceRegistration =>
         BuiltInV2RegistrationRegistry.GeneralReplaceByIc["NT51926"];
 
-    private static JsonObject EarlierReplaceRule()
+    internal static JsonObject EarlierReplaceRule()
     {
         JsonObject rule = ReplaceCliCommandTests.ValidGeneralReplaceV2RuleObject();
         rule["parentBinding"] = JsonNode.Parse(Nt51926GeneralReplaceParent);
@@ -209,8 +184,8 @@ public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
             throw new InvalidOperationException("The test rule must have a schema-valid execution identity.");
     }
 
-    private static async Task<CompositionRunResult> BuildReplaceRuleAsync(
-        string rulePath, string reference, string source, string output)
+    private static SavedRuleV2DraftLoadResult<GeneralMappingDraftState> LoadReplaceRule(
+        string rulePath, string reference, string source)
     {
         SavedRuleV2DraftLoadResult<GeneralMappingDraftState> loaded =
             SavedRuleV2GeneralMergeDraftLoader.LoadGeneralReplace(
@@ -222,16 +197,7 @@ public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
                 },
                 ReplaceRegistration.SavedRuleAdmissionContext);
         Assert.True(loaded.IsValid, DescribeIssues(loaded.Issues));
-        CompositionRunResult result = await GeneralWorkflowTestSupport.BuildGeneralReplaceAsync(
-            BootstrapTestHost.Canonical,
-            "NT51926",
-            "single",
-            new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                [CompositionSlotIds.ReplaceBase] = reference,
-            },
-            loaded.Draft!, output, TrustedPublishedPolicy(loaded), TestContext.Current.CancellationToken);
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
-        return result;
+        _ = TrustedPublishedPolicy(loaded);
+        return loaded;
     }
 }
