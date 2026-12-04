@@ -172,6 +172,7 @@ public sealed partial class ShellNavigationSystemTests
         viewModel.WorkflowSession.SelectedIc = retainedIc;
         OpenReplace(viewModel, withdrawnMode);
         Assert.Equal(withdrawnMode, viewModel.Replace.SelectedReplaceMode);
+        Assert.DoesNotContain(ExperienceIds.GeneralReplace, viewModel.Replace.VisibleReplaceModeChoices);
 
         policy.DisableWorkflowFor(withdrawnMode, retainedIc);
         sentinel.Arm();
@@ -188,6 +189,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.True(refreshed.IsWorkflowAuthorable(retainedIc, fallbackMode));
         Assert.Equal(fallbackMode, viewModel.Replace.SelectedReplaceMode);
         Assert.Contains(fallbackMode, viewModel.Replace.ReplaceModeChoices);
+        Assert.DoesNotContain(ExperienceIds.GeneralReplace, viewModel.Replace.VisibleReplaceModeChoices);
         Assert.Equal(0, sentinel.ArmedCallCounts[ReplaceAuthoringPortIndex(withdrawnMode)]);
     }
 

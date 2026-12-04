@@ -50,7 +50,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
     public void SourceEvaluatesEachRouteOnceBeforeOneDisclosure()
     {
         CanonicalCapabilityPolicySnapshot policy =
-            BuiltInCanonicalCapabilityPolicy.Load();
+            RebindV2Policy(LoadV2Policy(), new V2BuiltInFirmwareSource());
         var classifications = new Dictionary<string, int>(StringComparer.Ordinal);
         var resolutions = new Dictionary<string, int>(StringComparer.Ordinal);
         int policyLoads = 0;
@@ -171,7 +171,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
             {
                 currentAttempt = Interlocked.Increment(ref attempt);
                 materializedRoutes = 0;
-                return BuiltInCanonicalCapabilityPolicy.Load();
+                return RebindV2Policy(LoadV2Policy(), new V2BuiltInFirmwareSource());
             },
             CanonicalDynamicRouteInventory.IsDynamic,
             identity =>
@@ -228,7 +228,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
             {
                 currentAttempt = Interlocked.Increment(ref attempt);
                 materializedRoutes = 0;
-                return BuiltInCanonicalCapabilityPolicy.Load();
+                return RebindV2Policy(LoadV2Policy(), new V2BuiltInFirmwareSource());
             },
             CanonicalDynamicRouteInventory.IsDynamic,
             identity => currentAttempt == 2 && Interlocked.Increment(ref materializedRoutes) == 3

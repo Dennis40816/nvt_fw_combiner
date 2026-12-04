@@ -95,11 +95,13 @@ public sealed partial class IcContextReviewRegressionTests
         Assert.Equal("imageMap", refusal.ParamName);
     }
 
-    /// <summary>Local implementation state is absent from the public Application surface.</summary>
+    /// <summary>Local physical implementation context is absent from the public Application surface.</summary>
     [Fact]
     public void LocalPhysicalStateIsInternal()
     {
-        Assert.Null(typeof(MemoryLayoutBankRegion).GetProperty(nameof(MemoryLayoutBankRegion.LocalPhysicalContext)));
+        Assert.Empty(typeof(MemoryLayoutBankRegion).GetMember("LocalPhysicalContext"));
+        Assert.DoesNotContain(typeof(MemoryLayoutBankRegion).GetProperties(),
+            static property => typeof(IPhysicalCompilationContext).IsAssignableFrom(property.PropertyType));
     }
 
     /// <summary>Metadata plan admission compares the context's member, workflow and topology requirement.</summary>

@@ -2,7 +2,6 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -19,7 +18,7 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
     {
         var identity = new CapabilityRouteIdentity(icId, ExperienceIds.CtrlRamReplace, count, mapId);
         CanonicalDynamicRoute actual = CanonicalDynamicRouteInventory.Resolve(identity);
-        CanonicalCapabilityPolicyRoute expected = Assert.Single(BuiltInCanonicalCapabilityPolicy.Load().Routes,
+        CanonicalCapabilityPolicyRoute expected = Assert.Single(CanonicalCapabilityCatalogMigrationTests.LoadV2Policy().Routes,
             route => route.Identity == identity);
         TestContext.Current.TestOutputHelper!.WriteLine($"{identity.RouteId}: {actual.CapabilityFingerprint}");
         Assert.Equal(expected.CapabilityFingerprint, actual.CapabilityFingerprint);

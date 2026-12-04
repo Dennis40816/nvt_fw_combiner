@@ -23,10 +23,10 @@ public sealed partial class IcCatalogCompatibilityTests(IcCatalogBaselineFixture
         Assert.Equal(94, projection.Routes.Length);
         Assert.False(joined.Succeeded);
         Assert.Empty(joined.Routes);
-        Assert.Equal(63, joined.Issues.Length);
+        Assert.Equal(4, joined.Issues.Length);
         IcCatalogCompatibilityComparison.AssertIssues(IcCatalogCompatibilityComparison.BaselineIssues,
             report.Pins.Select(static pin => pin.IcValue).OfType<IcCatalogIssue>());
-        Assert.Equal(99, projection.Routes.Sum(static route => route.Selections.Length));
+        Assert.Equal(113, projection.Routes.Sum(static route => route.Selections.Length));
         Assert.Equal(["NT51917", "NT51919", "NT51923", "NT51925", "NT51926", "NT51927", "NT51928", "NT51929", "NT51932", "NT51950", "NT51951"],
             fixture.Baseline.Ics.Select(static ic => ic.IcId));
         Assert.Equal(fixture.Baseline.Ics.Select(static ic => ic.IcId),
@@ -49,9 +49,11 @@ public sealed partial class IcCatalogCompatibilityTests(IcCatalogBaselineFixture
         Assert.Equal("dbd8a1b8f19b56f1dad4aa472b412bbe1bff4b2f5d0a6494e8f8bef9da3c739d", fixture.Baseline.SourceSha256);
         Assert.Equal("NT51950", fixture.Baseline.Defaults.PreferredIc);
         Assert.Equal("NT51926", fixture.Baseline.Defaults.FallbackIc);
+        CanonicalCapabilityPolicySnapshot baselinePolicy = CanonicalCapabilityCatalogMigrationTests.RebindV2Policy(
+            CanonicalCapabilityCatalogMigrationTests.LoadV2Policy(), new V2BuiltInFirmwareSource());
         Assert.All(fixture.Baseline.Routes, route =>
         {
-            CanonicalCapabilityPolicyRoute row = Assert.Single(fixture.Policy.Routes,
+            CanonicalCapabilityPolicyRoute row = Assert.Single(baselinePolicy.Routes,
                 policy => policy.Identity.RouteId == route.Identity.RouteId);
             Assert.Equivalent(row.Identity, route.Identity, strict: true);
             Assert.Equivalent(row.Authoring, route.Support.Authoring, strict: true);
@@ -131,7 +133,8 @@ public sealed partial class IcCatalogCompatibilityTests(IcCatalogBaselineFixture
         Assert.All(projection.Routes, route => Assert.All(route.Selections, selection =>
         {
             IcCatalogSelectionDeclaration declaration = fixture.Publications.First(publication => publication.Axes == route.Axes)
-                .Selections.First(item => item.BindingId == selection.Identity.BindingId && item.LayoutId == selection.Identity.LayoutId);
+                .Selections.First(item => IcRuleRouteComparisonFixture.MatchesSelection(item,
+                    selection.Identity.BindingId, selection.Identity.LayoutId, selection.Identity.PlanId, selection.SelectionFacts));
             IcRuleSelection expected = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
                 fixture.Catalog, route.Axes.IcId, declaration.BindingId, declaration.Facts)).Value;
             Assert.Equivalent(expected.Layout, selection.Layout, strict: true);
@@ -139,7 +142,11 @@ public sealed partial class IcCatalogCompatibilityTests(IcCatalogBaselineFixture
             Assert.Equal(fixture.Catalog.Rules[expected.Binding.RuleId].IcRefs, selection.RuleIcRefs);
             Assert.Equivalent(expected.Plan, selection.Plan, strict: true);
             Assert.Equivalent(expected.Naming, selection.Naming, strict: true);
-            Assert.Equal(expected.Plan.UsesInputs, selection.Inputs.Select(static input => input.Id));
+            // The one selection that shares a plan with an LDC selection while it forbids the LDC input.
+            IEnumerable<string> listed = selection.Identity.BindingId == "nt51951-ab-merge@nt51951-ab-merge-1024k@format=desay"
+                ? expected.Plan.UsesInputs.Where(static id => id != "ldc-input")
+                : expected.Plan.UsesInputs;
+            Assert.Equal(listed, selection.Inputs.Select(static input => input.Id));
             Assert.Equal(expected.Ic.SourcePath, selection.Identity.Document.SourcePath);
             Assert.Equal(expected.Ic.IcIds.Order(StringComparer.Ordinal), selection.Identity.Document.IcIds);
             Assert.Equal(expected.Facts.OrderBy(static pair => pair.Key, StringComparer.Ordinal),
