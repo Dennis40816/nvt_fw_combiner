@@ -27,7 +27,11 @@ internal sealed record IcResolvedProcessor(
 internal sealed record IcRuleCompileRequest(
     ImmutableArray<IcResolvedInput> Inputs,
     ImmutableArray<ExplicitMapping> Mappings,
-    ImmutableDictionary<string, IcResolvedProcessor> Processors);
+    ImmutableDictionary<string, IcResolvedProcessor> Processors)
+{
+    internal V2RuntimeReferenceReplaceFirmwareVersionEdit? FirmwareVersionEdit { get; init; }
+    internal FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? FirmwareVersionMap { get; init; }
+}
 
 // A pre-integration artifact. It deliberately has no supported/runtime-eligible
 // status and no fabricated V2 bundle provenance or source identity/hash.
@@ -46,8 +50,11 @@ internal static partial class IcRuleCompiler
     {
         try
         {
+            List<CompositionIssue> requestIssues = [];
             if (selection.Plan.Kind is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace)
             {
+                // Any version edit on a General plan throws inside this call, so no issue can be left in the list.
+                _ = LowerFirmwareVersionEdit(selection, request, requestIssues);
                 return CompileGeneral(catalog, selection, request);
             }
 
@@ -57,23 +64,28 @@ internal static partial class IcRuleCompiler
             state.Initialize();
             state.Append(selection.Plan.Pre);
             state.AppendMappings();
+            state.FirmwareVersionEdit = LowerFirmwareVersionEdit(selection, request, requestIssues);
+            state.Operations.AddRange(state.FirmwareVersionEdit.Operations);
+            state.Validations.AddRange(V2CompositionPlanCompiler.CreateRuntimeFirmwareVersionValidations(request.FirmwareVersionEdit));
+            // V2 reports version edit and overlap issues of a runtime mapping request together, before the processor.
+            if (selection.Plan.Kind == ExperienceIds.CtrlRamReplace && !selection.Plan.UserMappings.IsEmpty)
+            {
+                requestIssues.AddRange(state.OperationOverlapIssues());
+            }
+            if (requestIssues.Count != 0)
+            {
+                throw state.Refusal(requestIssues);
+            }
             state.Append(selection.Plan.Steps);
             state.Append(selection.Plan.Post);
-            List<CompositionIssue> overlapIssues = [];
-            // A rule with user mappings edits a cloned reference: its processors rewrite reference bytes that no earlier
-            // step wrote, so the overlap rule covers the mapping steps only (the same scope as the product compiler).
-            if (!selection.LaterWriteWins)
-            {
-                V2CompositionPlanCompiler.ValidateOperationOverlaps(selection.Plan.UserMappings.IsEmpty ? state.Operations
-                    : [.. state.Operations.Where(static operation => operation.Kind != CompositionOperationKind.RunExternalProcessor)],
-                    overlapIssues);
-            }
+            state.LowerSourceChecks();
+            List<CompositionIssue> overlapIssues = state.OperationOverlapIssues();
             if (overlapIssues.Count != 0)
             {
                 return Failure(selection, IcFileErrorCode.InvalidCompilation, overlapIssues[0].Message);
             }
             CompositionPlan plan = new(state.Initializations, CompositionAddressSpaceIds.OutputImage,
-                state.Spaces.Values, state.Operations);
+                state.OrderedSpaces(), state.Operations);
             return new IcFileResult<IcCompiledRulePlan>.Success(new IcCompiledRulePlan(plan, selection.Naming)
             {
                 Validations = [.. state.Validations],
@@ -108,15 +120,32 @@ internal static partial class IcRuleCompiler
         internal List<ImageInitialization> Initializations { get; } = [];
         internal List<CompositionOperation> Operations { get; } = [];
         internal List<CompiledValidationRequirement> Validations { get; } = [];
+        internal V2CompositionPlanCompiler.RuntimeFirmwareVersionEditLowering FirmwareVersionEdit { get; set; } =
+            V2CompositionPlanCompiler.RuntimeFirmwareVersionEditLowering.Empty;
 
         internal void Initialize()
         {
+            if (selection.Plan.Kind == ExperienceIds.CtrlRamReplace && !selection.Plan.UserMappings.IsEmpty)
+            {
+                AdmitRuntimeReferenceInputs();
+            }
+            else
+            {
+                _ = Value(IcFileIdIndex.Create(request.Inputs.Select(input => new IdDeclaration("binding", input.BindingId, selection.Plan.Mark))));
+            }
             AdmitSourceContracts();
-            _ = Value(IcFileIdIndex.Create(request.Inputs.Select(input => new IdDeclaration("binding", input.BindingId, selection.Plan.Mark))));
+            HashSet<string> wholeInputs = [.. selection.Plan.UsesInputs.Where(source =>
+                IcRuleInputGeometry.WholeInputTemplateLength(selection, source) is not null)];
+            HashSet<string> activeSlots = selection.Contract is { } contract
+                ? IcContractProjector.ProjectActiveInputSlotIds(selection, contract) : [];
+            HashSet<string> activeWholeInputs = selection.Contract is { } selectedContract
+                ? [.. selectedContract.Bindings.Where(binding => wholeInputs.Contains(binding.SourceInput) &&
+                    activeSlots.Contains(binding.Definition.SlotId)).Select(static binding => binding.SourceInput)] : [];
             foreach (IcResolvedInput input in request.Inputs)
             {
                 if (!selection.Plan.UsesInputs.Contains(input.SlotId, StringComparer.Ordinal) ||
-                    !selection.Layout.Inputs.TryGetValue(input.SlotId, out IcInput? declaration))
+                    !selection.Layout.Inputs.TryGetValue(input.SlotId, out IcInput? declaration) ||
+                    (selection.Contract is not null && wholeInputs.Contains(input.SlotId) && !activeWholeInputs.Contains(input.SlotId)))
                 {
                     throw Error(IcFileErrorCode.DanglingReference, input.SlotId);
                 }
@@ -135,7 +164,8 @@ internal static partial class IcRuleCompiler
             {
                 IcInput declaration = selection.Layout.Inputs[slot];
                 int count = request.Inputs.Count(input => input.SlotId == slot);
-                if (((declaration.Required || count > 0) && count < declaration.MinimumCount) ||
+                long minimum = activeWholeInputs.Contains(slot) ? Math.Max(1, declaration.MinimumCount) : declaration.MinimumCount;
+                if (((declaration.Required || count > 0 || activeWholeInputs.Contains(slot)) && count < minimum) ||
                     (declaration.MaximumCount is { } maximum && count > maximum))
                 {
                     throw Error(IcFileErrorCode.MissingFact, slot);
@@ -143,7 +173,10 @@ internal static partial class IcRuleCompiler
             }
 
             AddInitialization(CompositionAddressSpaceIds.OutputImage, selection.Plan.Initial);
-            LowerSourceChecks();
+            if (selection.Plan.Kind != ExperienceIds.CtrlRamReplace || selection.Plan.UserMappings.IsEmpty)
+            {
+                LowerSourceChecks();
+            }
         }
 
         internal void Append(ImmutableArray<IcStep> steps)
@@ -163,9 +196,20 @@ internal static partial class IcRuleCompiler
                 {
                     AppendProcessor(step);
                 }
+                else if (step.Kind == IcStepKind.Overlay)
+                {
+                    AppendWholeInputOverlay(step);
+                }
                 else if (step.Kind == IcStepKind.CheckNonUniform)
                 {
-                    IcAddressedRange source = Range(step.From!);
+                    IcEndpoint endpoint = step.From!;
+                    // An omitted optional input has no source view to inspect.
+                    if (selection.Layout.Inputs.ContainsKey(endpoint.Space) &&
+                        !request.Inputs.Any(binding => binding.SlotId == endpoint.Space))
+                    {
+                        continue;
+                    }
+                    IcAddressedRange source = Range(endpoint);
                     if (Spaces[source.Space].Mutability != AddressSpaceMutability.Immutable ||
                         !Spaces[source.Space].Contains(source.Range))
                     {
@@ -229,8 +273,8 @@ internal static partial class IcRuleCompiler
             };
             (ScalarTransformWidth width, ScalarTransformByteOrder order) = step.Kind is IcStepKind.Patch or IcStepKind.Transform
                 ? Encoding(step.Encoding!) : (ScalarTransformWidth.OneByte, ScalarTransformByteOrder.LittleEndian);
-            ResolvedStep resolved = new(step.Id ?? $"step-{Operations.Count.ToString(CultureInfo.InvariantCulture)}", Operations.Count,
-                kind, target.Space, target.Range, step.Overlap!.Value, selection.Plan.Id, step.Mark)
+            ResolvedStep resolved = new(step.Id ?? $"step-{Operations.Count.ToString(CultureInfo.InvariantCulture)}", step.Sequence ?? NextOperationSequence(),
+                kind, target.Space, target.Range, step.Overlap!.Value, step.Reason ?? selection.Plan.Id, step.Mark)
             {
                 SourceSpaceId = source?.Space,
                 SourceRange = source?.Range,

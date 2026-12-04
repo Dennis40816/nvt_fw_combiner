@@ -172,8 +172,8 @@ public sealed class IcFileTreeLoaderAdmissionTests
     [Fact]
     public void UnknownGroupLocationMemberIsRejected()
     {
-        IcFileError error = Reject("ic/nt51950.yaml", "definition: \"field-version-info-dp-tp\"",
-            "id: \"dp-a\"", "id: \"missing-member\"", IcFileErrorCode.DanglingReference);
+        IcFileError error = Reject("ic/nt51950.yaml", "id: \"version-info\"", VersionReference,
+            ExplicitVersionGroup("missing-member"), IcFileErrorCode.DanglingReference);
 
         Assert.Equal("missing-member", error.Subject);
     }
@@ -195,12 +195,8 @@ public sealed class IcFileTreeLoaderAdmissionTests
     [Fact]
     public void WrongGroupLocatorKindIsRejected()
     {
-        IcFileError error = Reject("ic/nt51950.yaml", "definition: \"field-version-info-dp-tp\"",
-            "        at:\n          kind: \"group\"\n          locations:\n" +
-            "            -\n              id: \"dp-a\"\n              at:\n" +
-            "                space: \"dp-ab-input\"\n                start: \"0x5016\"\n                end: \"0x5019\"\n" +
-            "            -\n              id: \"dp-b\"\n              at:\n" +
-            "                space: \"dp-ab-input\"\n                start: \"0x84016\"\n                end: \"0x84019\"",
+        IcFileError error = Reject("ic/nt51950.yaml", "id: \"version-info\"", VersionReference,
+            "        definition: \"field-version-info-dp-tp\"\n" +
             "        at:\n          space: \"dp-ab-input\"\n          start: \"0x5016\"\n          end: \"0x5019\"",
             IcFileErrorCode.InvalidField);
 
@@ -357,6 +353,20 @@ public sealed class IcFileTreeLoaderAdmissionTests
     {
         _ = Reject("ic/nt51917.yaml", "kind: \"equals\"",
             "                equals: 2\n", "", IcFileErrorCode.InvalidCondition);
+    }
+
+    // The authored files refer to the shared version declaration. The expanded
+    // form stays admissible input, so these refusals write it out.
+    private const string VersionReference = "        version: \"dp.initial-code\"\n        space: \"dp-ab-input\"";
+
+    private static string ExplicitVersionGroup(string firstMember)
+    {
+        return "        definition: \"field-version-info-dp-tp\"\n" +
+            "        at:\n          kind: \"group\"\n          locations:\n" +
+            $"            -\n              id: \"{firstMember}\"\n              at:\n" +
+            "                space: \"dp-ab-input\"\n                start: \"0x5016\"\n                end: \"0x5019\"\n" +
+            "            -\n              id: \"dp-b\"\n              at:\n" +
+            "                space: \"dp-ab-input\"\n                start: \"0x84016\"\n                end: \"0x84019\"";
     }
 
     private static IcFileError Reject(

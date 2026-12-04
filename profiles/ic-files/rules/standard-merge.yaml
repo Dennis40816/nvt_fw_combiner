@@ -58,12 +58,14 @@ plans:
     pre:
       -
         kind: "check-non-uniform"
+        id: "dp-content-plausibility"
         from:
           space: "dp-input"
           region: "slice-pre-check-non-uniform-dp-input-from-dp-input"
         diagnostic: "DP_UNIFORM_CONTENT_WARNING"
       -
         kind: "check-non-uniform"
+        id: "tp-content-plausibility"
         from:
           space: "tp-input"
           region: "slice-pre-check-non-uniform-tp-input-from-tp-input"
@@ -116,12 +118,14 @@ plans:
     pre:
       -
         kind: "check-non-uniform"
+        id: "dp-content-plausibility"
         from:
           space: "dp-input"
           region: "slice-pre-check-non-uniform-dp-input-from-dp-input"
         diagnostic: "DP_UNIFORM_CONTENT_WARNING"
       -
         kind: "check-non-uniform"
+        id: "tp-content-plausibility"
         from:
           space: "tp-input"
           region: "slice-pre-check-non-uniform-tp-input-from-tp-input"
@@ -174,18 +178,21 @@ plans:
     pre:
       -
         kind: "check-non-uniform"
+        id: "dp-content-plausibility"
         from:
           space: "dp-input"
           region: "slice-pre-check-non-uniform-dp-input-from-dp-input"
         diagnostic: "DP_UNIFORM_CONTENT_WARNING"
       -
         kind: "check-non-uniform"
+        id: "tp-content-plausibility"
         from:
           space: "tp-input"
           region: "slice-pre-check-non-uniform-tp-input-from-tp-input"
         diagnostic: "TP_UNIFORM_CONTENT_WARNING"
       -
         kind: "check-non-uniform"
+        id: "ldc-content-plausibility"
         from:
           space: "ldc-input"
           region: "slice-pre-check-non-uniform-ldc-input-from-ldc-input"
@@ -255,12 +262,14 @@ plans:
     pre:
       -
         kind: "check-non-uniform"
+        id: "dp-content-plausibility"
         from:
           space: "dp-input"
           region: "slice-pre-check-non-uniform-dp-input-from-dp-input"
         diagnostic: "DP_UNIFORM_CONTENT_WARNING"
       -
         kind: "check-non-uniform"
+        id: "tp-content-plausibility"
         from:
           space: "tp-input"
           region: "slice-pre-check-non-uniform-tp-input-from-tp-input"
@@ -286,6 +295,85 @@ plans:
         to:
           space: "output-image"
           region: "slice-steps-overlay-tp-to-output-image"
+    post:
+      -
+        kind: "integrity"
+        when:
+          fact: "setting.vendor-footer"
+          kind: "equals"
+          equals: true
+        run: "vendor-footer-for-nt51951-ab-desay-1024k"
+  -
+    id: "standard-merge-for-nt51951-with-ldc"
+    kind: "standard-merge"
+    uses-inputs: ["dp-input", "tp-input", "ldc-input"]
+    initial:
+      kind: "blank"
+      fill: "0x0"
+      length:
+        extent: "output"
+      input: "dp-input"
+      root: "dp-container"
+      size-without-source:
+        extent: "output"
+    settings:
+      -
+        id: "vendor-footer"
+        type: "boolean"
+        default: false
+    user-mappings: []
+    option-defaults: []
+    pre:
+      -
+        kind: "check-non-uniform"
+        id: "dp-content-plausibility"
+        from:
+          space: "dp-input"
+          region: "slice-pre-check-non-uniform-dp-input-from-dp-input"
+        diagnostic: "DP_UNIFORM_CONTENT_WARNING"
+      -
+        kind: "check-non-uniform"
+        id: "tp-content-plausibility"
+        from:
+          space: "tp-input"
+          region: "slice-pre-check-non-uniform-tp-input-from-tp-input"
+        diagnostic: "TP_UNIFORM_CONTENT_WARNING"
+    steps:
+      -
+        kind: "copy"
+        id: "copy-dp-container"
+        overlap: "reject"
+        from:
+          space: "dp-input"
+          region: "dp-container"
+        to:
+          space: "output-image"
+          region: "dp-container"
+      -
+        kind: "copy"
+        id: "overlay-tp"
+        overlap: "replace-existing"
+        from:
+          space: "tp-input"
+          region: "slice-steps-overlay-tp-from-tp-input"
+        to:
+          space: "output-image"
+          region: "slice-steps-overlay-tp-to-output-image"
+      -
+        kind: "overlay"
+        id: "overlay-ldc"
+        when:
+          fact: "ldc-input"
+          kind: "present"
+        overlap: "replace-existing"
+        from:
+          -
+            space: "ldc-input"
+            whole-file: true
+        to:
+          space: "output-image"
+          region: "dp-container"
+        from-fields: []
     post:
       -
         kind: "integrity"
@@ -673,4 +761,83 @@ contracts:
         space: "output-image"
         region: "tp-overlay"
     extends: "nt51917-standard-merge-gen-flash-alias"
+  -
+    id: "nt51951-standard-merge-with-ldc"
+    inputs:
+      -
+        slot-id: "dp-input"
+        role: "dp"
+        artifact-class: "dp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slot-id: "tp-input"
+        role: "tp"
+        artifact-class: "tp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+      -
+        slot-id: "ldc-input"
+        role: "ldc"
+        artifact-class: "auxiliary"
+        required: false
+        cardinality: "zero-or-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+    bindings:
+      -
+        space: "dp-input"
+        input: "dp-input"
+        policy: "singleton"
+      -
+        space: "tp-input"
+        input: "tp-input"
+        policy: "singleton"
+      -
+        space: "ldc-input"
+        input: "ldc-input"
+        policy: "singleton"
+    access:
+      -
+        region: "dp-container"
+        access: "explicit-range"
+        reason: "Owner-approved DP Perspective merge writes the full DP container, then the declared TP overlay only."
+    views:
+      -
+        id: "dp-container-source"
+        space: "dp-input"
+        region: "dp-container"
+      -
+        id: "dp-container-output"
+        space: "output-image"
+        region: "dp-container"
+      -
+        id: "dp-identity-source"
+        space: "dp-input"
+        region: "unmapped-prefix"
+      -
+        id: "tp-overlay-source"
+        space: "tp-input"
+        region: "tp-overlay"
+      -
+        id: "tp-overlay-output"
+        space: "output-image"
+        region: "tp-overlay"
+    extends: "nt51928-standard-merge-gen-flash-nt51928-standard-merge-512k"
 default-contract: "nt51950-standard-merge-dp-perspective"
