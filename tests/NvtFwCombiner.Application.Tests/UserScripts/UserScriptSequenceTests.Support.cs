@@ -123,7 +123,9 @@ public sealed partial class UserScriptSequenceTests
 
             long start = Clock.GetTimestamp();
             Clock.Advance(TimeSpan.FromTicks(7));
-            byte[] output = OutputOverride ?? [.. request.WorkBytes.ToArray(), checked((byte)(request.StepNumber + 1))];
+            byte[] output = OutputOverride ?? (request.Phase == UserScriptPhase.Global
+                ? [.. request.WorkBytes.Span[..^1], checked((byte)(request.StepNumber + 1))]
+                : [.. request.WorkBytes.Span, checked((byte)(request.StepNumber + 1))]);
             UserScriptExecutionAudit execution = new(request.Script, request.Phase, request.StepNumber, request.Parameters,
                 new ExternalProcessInvocation("synthetic-interpreter", "synthetic-staging", ["script", "request.json"]),
                 "synthetic-version", FailName == request.Script.Name ? 7 : 0, Clock.GetElapsedTime(start), "stderr",

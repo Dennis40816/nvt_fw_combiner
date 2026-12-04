@@ -598,11 +598,28 @@ The current Python worker is a constrained pure CRC calculation prototype. It is
 - Schema：JSON Schema Draft 2020-12。
 - Human authoring：第一階段直接編輯 JSON；後續可加入 Excel importer/compiler。
 - Automated IC intake（規劃於 0.9.4）：輸入必須是宣告完整的 IC intake manifest 與其檔案；輸出只能是 candidate bundle、materialization/validation report 與待補 evidence 清單。它不得成為 runtime source of truth，不得掃描未宣告的目錄、網路或使用者 BIN，也不得直接變更已核准 profile、support catalog 或 promotion。
-- General Merge / General Replace：UI 或 CLI 產生 typed mapping overlay，可保存成 versioned saved rule/profile fragment；不得產生 script、shell command 或 executable path。Saved-rule validation and consumption compile back to the same normal explicit mappings. A rule references one exact separately installed Trusted Parent rather than embedding trust. Local authoring files may be edited and saved in place, but semantic change creates a new hash and Draft; installed Catalog versions stay read-only/immutable and republication requires a new rule version.
+- General Merge / General Replace：UI 或 CLI（CLI 只提供 General Merge）產生 typed mapping overlay，可保存成 versioned saved rule/profile fragment；不得產生 script、shell command 或 executable path。Saved-rule validation and consumption compile back to the same normal explicit mappings. A rule references one exact separately installed Trusted Parent rather than embedding trust. Local authoring files may be edited and saved in place, but semantic change creates a new hash and Draft; installed Catalog versions stay read-only/immutable and republication requires a new rule version.
 - Processor/tool recipe：JSON/typed declaration，與 memory mapping 分離但由 profile 明確引用。
 - Reports：JSON；UI 顯示由 typed report 轉換。
 - Spec/ADR/guide：Markdown。
 - CSV/Excel：只作 import/export，不作 runtime source of truth。
+
+### 5.3.1 Experimental user scripts
+
+Owner decision, 2026-12-04: 1.3.0 offers global scripts only on the Customized
+Merge page for user Saved Rules. The feature is experimental. Standard, AB,
+CtrlRAM and other pages do not receive globals. Synthetic execution evidence
+does not claim firmware acceptance. CLI `run <rule-file>` remains later work,
+with no assigned version. It is not cancelled and is outside 1.3.0.
+
+Imported Python or PowerShell scripts use exact name/hash approval and the
+[staged protocol](docs/user-scripts/README.md). IC bundles, presets and built-in
+rules cannot supply them. Writes outside allowed ranges are refused; nothing
+from that outcome is adopted or published. Globals must preserve output length.
+The same planner, executor and atomic publisher remain the only execution model.
+[ADR 0086](docs/adr/0086-user-scripts-in-saved-rules.md#remaining-implementation-gaps)
+remains Proposed and names the base's implementation gaps. This decision does
+not claim that page wiring or every refusal path is complete.
 
 ## 6. 架構風格
 

@@ -19,7 +19,7 @@ public sealed class Nt51925EndFlagSelectionTests
     {
         byte[] image = CreateBase(0x2FFFC, major, minor, additional);
         bool readable = FirmwareConfigMetadataReader.TryReadBackup(image,
-            BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag("NT51925"), out FirmwareConfigMetadata metadata, out _);
+            BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(CompositionHostServices.CreateBuiltInFirmwareSource(), "NT51925"), out FirmwareConfigMetadata metadata, out _);
         Assert.True(readable);
         Assert.True(BuiltInCommonFwSelector.TrySelect("NT51925", readable, metadata.CommonFwVersion,
             out BuiltInCommonFwSelection? selection, out CompositionIssue? issue));
@@ -35,7 +35,7 @@ public sealed class Nt51925EndFlagSelectionTests
     {
         byte[] image = CreateBase(markerStart, 1, 9, 9);
         bool readable = FirmwareConfigMetadataReader.TryReadBackup(image,
-            BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag("NT51925"), out _, out _);
+            BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(CompositionHostServices.CreateBuiltInFirmwareSource(), "NT51925"), out _, out _);
         Assert.False(readable);
         Assert.False(BuiltInCommonFwSelector.TrySelect("NT51925", readable, null,
             out BuiltInCommonFwSelection? selection, out CompositionIssue? issue));
@@ -50,7 +50,7 @@ public sealed class Nt51925EndFlagSelectionTests
         byte[] image = CreateBase(0x2FFFC, 2, 0, 0);
         FirmwareNvtEndFlag.MarkerBytes.CopyTo(image.AsSpan(0x3BFFC));
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(image,
-            BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag("NT51925"), out FirmwareConfigMetadata metadata, out _));
+            BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(CompositionHostServices.CreateBuiltInFirmwareSource(), "NT51925"), out FirmwareConfigMetadata metadata, out _));
         Assert.Equal("2.0.0", metadata.CommonFwVersion);
     }
 

@@ -16,7 +16,11 @@ internal sealed record IcBankReplaceCompileRequest(
 
 internal sealed record IcBankReplaceRequest(
     string BankInstanceId, ImmutableArray<ExplicitMapping> Mappings,
-    ImmutableArray<IcResolvedInput> TpSources, IcResolvedProcessor Processor);
+    ImmutableArray<IcResolvedInput> TpSources, IcResolvedProcessor Processor)
+{
+    internal V2RuntimeReferenceReplaceFirmwareVersionEdit? FirmwareVersionEdit { get; init; }
+    internal FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? FirmwareVersionMap { get; init; }
+}
 
 internal static partial class IcRuleCompiler
 {
@@ -27,7 +31,7 @@ internal static partial class IcRuleCompiler
         {
             Compilation sourceContracts = new(catalog, selection, request.BaseRequest);
             sourceContracts.AdmitSourceContracts();
-            AdmitBankReplaceRequest(selection, request);
+            AdmitBankReplaceRequest(selection, request, sourceContracts);
             AdmitBankReplaceSteps(selection);
             Dictionary<string, IcRegion> views = BankReplaceViews(selection, request.Reference);
             AdmitBankViews(selection, views);
@@ -56,8 +60,9 @@ internal static partial class IcRuleCompiler
                 }
 
                 parent = local;
-                IcCompiledRulePlan compiled = CompileBankLocal(catalog, selection, local, request, bank, capacity);
-                ValidateBankReplaceReference(selection, local, request.Reference, request.Topology.ChipCount, views);
+                IcCompiledRulePlan compiled = Value(Compile(catalog, local,
+                    CreateBankLocalRequest(selection, local, request, bank, capacity)));
+                ValidateBankReplaceReference(selection, local, request.Reference, request.Topology.ChipCount, views, out _);
                 V2BankReferenceAdmission.ValidateLocalBankPlan(compiled.Plan, capacity);
                 validations.Add(bank.BankInstanceId, compiled.Validations);
                 banks.Add(new BankReferencePlanBinding(bank.BankInstanceId, $"ab-replace/{bank.BankInstanceId}/work",
@@ -86,8 +91,14 @@ internal static partial class IcRuleCompiler
         }
     }
 
-    private static void AdmitBankReplaceRequest(IcRuleSelection selection, IcBankReplaceCompileRequest request)
+    private static void AdmitBankReplaceRequest(IcRuleSelection selection, IcBankReplaceCompileRequest request, Compilation sourceContracts)
     {
+        if (request.BaseRequest.FirmwareVersionEdit is not null)
+        {
+            throw BankError(selection, IcFileErrorCode.InvalidCompilation,
+                "profile.v2.runtime-reference-replace.firmware-version-edit-invalid");
+        }
+
         if (selection.Plan.Kind != ExperienceIds.CtrlRamReplace || selection.Plan.Initial.Kind != IcInitialKind.Clone ||
             selection.Plan.Initial.Input != CompositionAddressSpaceIds.ReferenceBase || selection.Layout.BankProcessing.IsEmpty ||
             selection.Layout.Recompute is not null || !selection.Plan.UserMappings.IsEmpty ||
@@ -127,7 +138,7 @@ internal static partial class IcRuleCompiler
             throw BankError(selection, IcFileErrorCode.DanglingReference, unknown.BankInstanceId);
         }
 
-        AdmitBankReplaceSources(selection, request);
+        AdmitBankReplaceSources(selection, request, sourceContracts);
 
         if (request.BaseRequest.Processors.Keys.Any(key => !selection.Layout.BankProcessing.Any(bank => bank.Finalize == key)))
         {
@@ -147,7 +158,7 @@ internal static partial class IcRuleCompiler
         }
     }
 
-    private static void AdmitBankReplaceSources(IcRuleSelection selection, IcBankReplaceCompileRequest request)
+    private static void AdmitBankReplaceSources(IcRuleSelection selection, IcBankReplaceCompileRequest request, Compilation sourceContracts)
     {
         // Extend the existing bank request owner; local Compilation retains
         // per-source geometry, envelope and mapping-policy admission.
@@ -159,15 +170,8 @@ internal static partial class IcRuleCompiler
                 throw BankError(selection, IcFileErrorCode.InvalidField, "bank-local sources required");
             }
 
-            string? duplicate = bank.TpSources.GroupBy(static source => source.BindingId, StringComparer.Ordinal)
-                .FirstOrDefault(static group => group.Count() > 1)?.Key;
-            if (duplicate is not null)
-            {
-                throw BankError(selection, IcFileErrorCode.DuplicateId, duplicate);
-            }
-
             IcResolvedInput[] sources = [.. bank.TpSources.OrderBy(static source => source.BindingId, StringComparer.Ordinal)];
-            if (sources.Any(source => source.SlotId != "ctrlram-source" || source.Length is <= 0 or > int.MaxValue ||
+            if (sources.Any(source => source.SlotId != "ctrlram-source" ||
                     !request.BaseRequest.Inputs.Contains(source)) ||
                 bank.Mappings.IsEmpty || bank.Mappings.Any(mapping => !sources.Any(source => source.BindingId == mapping.SourceBindingId)) ||
                 sources.Any(source => !bank.Mappings.Any(mapping => mapping.SourceBindingId == source.BindingId)))
@@ -175,6 +179,7 @@ internal static partial class IcRuleCompiler
                 throw BankError(selection, IcFileErrorCode.InvalidField, "bank-local source/mapping bindings");
             }
 
+            sourceContracts.AdmitBankSourceBindings(request.ReferenceBinding, bank);
             if (sharedSources is not null && !sources.SequenceEqual(sharedSources))
             {
                 throw BankError(selection, IcFileErrorCode.InvalidField, "selected banks must share source bindings");
@@ -261,22 +266,22 @@ internal static partial class IcRuleCompiler
             : local;
     }
 
-    private static IcCompiledRulePlan CompileBankLocal(IcRuleCatalog catalog, IcRuleSelection outer,
+    internal static IcRuleCompileRequest CreateBankLocalRequest(IcRuleSelection outer,
         IcRuleSelection local, IcBankReplaceCompileRequest request, IcBankReplaceRequest bank, long capacity)
     {
         IcStep[] steps = [.. local.Plan.Pre, .. local.Plan.Steps, .. local.Plan.Post];
         IcStep[] processors = [.. steps.Where(step => step.Kind == IcStepKind.Integrity &&
             IcRuleSelector.Matches(step.When, local.Facts, step.Mark))];
-        if (processors is not [IcStep { Run: { } run }] ||
+        return processors is not [IcStep { Run: { } run }] ||
             bank.Mappings.Any(mapping => mapping.TargetSpaceId != CompositionAddressSpaceIds.OutputImage ||
-                mapping.TargetRange.EndExclusive > capacity))
-        {
-            throw BankError(outer, IcFileErrorCode.InvalidField, "bank-local source/mapping boundary");
-        }
-
-        IcRuleCompileRequest localRequest = new(
-            [request.ReferenceBinding with { Length = capacity }, .. bank.TpSources], bank.Mappings,
-            ImmutableDictionary<string, IcResolvedProcessor>.Empty.Add(run, bank.Processor));
-        return Value(Compile(catalog, local, localRequest));
+                mapping.TargetRange.EndExclusive > capacity)
+            ? throw BankError(outer, IcFileErrorCode.InvalidField, "bank-local source/mapping boundary")
+            : new IcRuleCompileRequest(
+                [request.ReferenceBinding with { Length = capacity }, .. bank.TpSources], bank.Mappings,
+                ImmutableDictionary<string, IcResolvedProcessor>.Empty.Add(run, bank.Processor))
+            {
+                FirmwareVersionEdit = bank.FirmwareVersionEdit,
+                FirmwareVersionMap = bank.FirmwareVersionMap,
+            };
     }
 }
