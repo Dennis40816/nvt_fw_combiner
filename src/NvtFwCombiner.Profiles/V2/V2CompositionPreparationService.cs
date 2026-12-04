@@ -5,7 +5,7 @@ using NvtFwCombiner.Domain.Firmware;
 namespace NvtFwCombiner.Profiles.V2;
 
 /// <summary>Profiles-owned coordinator for exact trusted selection, canonical map resolution, and map admission.</summary>
-internal static class V2CompositionPreparationService
+internal static partial class V2CompositionPreparationService
 {
     private const string SelectionStale = "profile.v2.selection.stale";
 
@@ -65,13 +65,9 @@ internal static class V2CompositionPreparationService
             }
 
             var profileMapIds = selectedProfile.Profile.MapBinding.MapIds.ToHashSet(StringComparer.Ordinal);
-            var deferredInspectionStructureIds = selectedProfile.Profile.MetadataBindings
-                .Select(static binding => binding.StructureId)
-                .ToHashSet(StringComparer.Ordinal);
-            var requiredMetadataStructureIds =
-                selectedProfile.Profile.MapBinding.RequiredMetadataStructureIds
-                    .Where(structureId => !deferredInspectionStructureIds.Contains(structureId))
-                    .ToHashSet(StringComparer.Ordinal);
+            HashSet<string> requiredMetadataStructureIds = RequiredResolutionStructures(
+                selectedProfile.Profile.MapBinding.RequiredMetadataStructureIds,
+                selectedProfile.Profile.MetadataBindings.Select(static binding => binding.StructureId));
             SourceEnvelopeExtent? envelope = null;
             SourceEnvelopeProfileBinding? binding = selectedProfile.Profile.Header.SourceEnvelopeBinding;
             FirmwareArtifactPayload? boundSource = binding is null
@@ -148,18 +144,7 @@ internal static class V2CompositionPreparationService
             }
             if (mapResolution.Status != FirmwareMapResolutionStatus.Unique)
             {
-                issues = mapResolution.RejectionKind switch
-                {
-                    FirmwareMapResolutionRejectionKind.CommonFirmwareVersionRequired =>
-                        [new CompositionIssue("profile.v2.compile.common-fw-version-required",
-                            "A readable TP FWConfig Common FW version is required for map selection.")],
-                    FirmwareMapResolutionRejectionKind.CommonFirmwareVersionBelowMinimum =>
-                        [new CompositionIssue("profile.v2.compile.common-fw-version-below-minimum",
-                            "TP FWConfig Common FW version must be at least 1.0.0.")],
-                    null or FirmwareMapResolutionRejectionKind.NoMatchingMap or
-                        FirmwareMapResolutionRejectionKind.AmbiguousMaps => [],
-                    _ => [],
-                };
+                issues = MapResolutionIssues(mapResolution.RejectionKind);
                 return false;
             }
 
