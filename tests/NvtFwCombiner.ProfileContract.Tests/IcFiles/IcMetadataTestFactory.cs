@@ -51,8 +51,9 @@ internal static class IcMetadataTestFactory
     {
         YamlMapping declaration = Parse(text);
         string id = IcDocument.Text(declaration, "id");
-        return new IcLocatedField(id, id, false, new IcMetadataField(id,
-            IcDocument.Text(declaration, "kind"), false, null, [], declaration));
+        bool required = IcDocument.Optional(declaration, "required") is { } flag && IcDocument.Boolean(flag);
+        return new IcLocatedField(id, id, required, new IcMetadataField(id,
+            IcDocument.Text(declaration, "kind"), required, null, [], declaration));
     }
 
     internal static IcLayout Layout(params IcLocatedField[] fields)

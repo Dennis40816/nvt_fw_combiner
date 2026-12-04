@@ -18,6 +18,22 @@ internal static class CtrlRamV2RouteRegistry
 
     internal static IReadOnlyList<CtrlRamV2Route> All => Routes;
 
+    internal static FirmwareNvtEndFlagResolution ResolveBaseNvtEndFlag(string icId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(icId);
+        string ic = IcIdentifier.Normalize(icId);
+        return FirmwareNvtEndFlagResolution.Common(All
+            .Where(route => StringComparer.Ordinal.Equals(route.Key.IcId, ic))
+            .SelectMany(route =>
+            {
+                BuiltInV2Bundle bundle = BuiltInV2BundleRegistry.All[route.BundleId];
+                FirmwareFamilyResolutionDefinition family = bundle.GetFirmwareFamily(route.ProfileId, route.ProfileVersion);
+                return bundle.GetMapVariants(route.ProfileId, route.ProfileVersion, ic,
+                        ExperienceIds.CtrlRamReplace, out _)
+                    .Select(map => family.ResolveNvtEndFlag(map.MapId));
+            }));
+    }
+
     internal static bool TryResolve(
         LegacyCombinerPostbuildCommandPlan plan,
         [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out CtrlRamV2Route? route)
@@ -162,32 +178,7 @@ internal static class CtrlRamV2RouteRegistry
     {
         MetadataPlanDefinition sourcePlan =
             createExactMapMetadataPlan(standardRegistration, reportMetadataMapId);
-        MetadataPlanEntry[] entries =
-        [
-            .. sourcePlan.Entries
-                .Where(static entry => entry.Purposes.Contains(
-                    MetadataReferencePurpose.ReportClassification))
-                .Select(static entry => new MetadataPlanEntry(
-                    entry.BindingId,
-                    entry.SpaceId,
-                    CompositionAddressSpaceIds.ReferenceBase,
-                    entry.FamilyDefinition,
-                    entry.ResolvedMap,
-                    entry.MetadataSetBinding,
-                    entry.StructureDefinition,
-                    entry.TargetReferences,
-                    entry.Purposes,
-                    entry.EvidenceRefs)),
-        ];
-        _ = entries.Length != 0 &&
-            entries.All(entry => StringComparer.Ordinal.Equals(
-                entry.ResolvedMap.ImageMap.MapId,
-                reportMetadataMapId))
-            ? true
-            : throw new InvalidDataException(
-                $"Exact Standard Merge map '{reportMetadataMapId}' has no matching report-classification plan.");
-
-        return new MetadataPlanDefinition(entries, sourcePlan.SourceIdentity);
+        return BuiltInCtrlRamRoute.ProjectReportMetadata(sourcePlan, reportMetadataMapId);
     }
 
     private static LegacyCombinerPostbuildBranch ParseBranch(string token)
