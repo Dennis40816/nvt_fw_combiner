@@ -4,7 +4,7 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Bundles;
-using NvtFwCombiner.Infrastructure.Capabilities;
+using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -64,14 +64,16 @@ public sealed class BuiltInV2StandardMergeRoutingTests
     [Fact]
     public async Task BuiltInCatalogLoadsAfterStandardMergeNamingUpgrade()
     {
-        CanonicalCapabilityPolicySnapshot policy = BuiltInCanonicalCapabilityPolicy.Load();
+        BuiltInFirmwareCatalogBindings bindings = CompositionHostServices.CreateBuiltInFirmwareSource().CreateCatalogBindings().Require();
+        CanonicalCapabilityPolicySnapshot policy = bindings.LoadPolicy();
+        Func<CapabilityRouteIdentity, CanonicalDynamicRoute> resolveDynamic = bindings.CreateDynamicRouteResolver();
         string[] drift =
         [
             .. policy.Routes.Select(route =>
             {
-                string current = CanonicalDynamicRouteInventory.IsDynamic(route.Identity)
-                    ? CanonicalDynamicRouteInventory.Resolve(route.Identity).CapabilityFingerprint
-                    : CanonicalCompiledRouteInventory.Resolve(route.Identity).CapabilityFingerprint;
+                string current = bindings.IsDynamicRoute(route.Identity)
+                    ? resolveDynamic(route.Identity).CapabilityFingerprint
+                    : bindings.ResolveCompiledRoute(route.Identity).CapabilityFingerprint;
                 return (route, current);
             })
             .Where(static item => !StringComparer.Ordinal.Equals(
@@ -136,7 +138,7 @@ public sealed class BuiltInV2StandardMergeRoutingTests
         CompiledComposition artifact = Assert.IsType<CompiledComposition>(composition);
         Assert.Equal(CompiledCompositionEligibility.V2RuntimeExecutable, artifact.Eligibility);
         V2CompiledCompositionDetails details = Assert.IsType<V2CompiledCompositionDetails>(artifact.V2Details);
-        Assert.Equal(bundleContentHash, details.Provenance.Bundle.ContentHash);
+        AssertTrustedStandardSource(icId, bundleContentHash, artifact, null);
         Assert.Equal(profileId, artifact.V2Details.ProfileId);
         Assert.Equal(icId, artifact.V2Details.Provenance.Context.MemberId);
         Assert.Equal(
@@ -249,7 +251,8 @@ public sealed class BuiltInV2StandardMergeRoutingTests
         CompiledComposition artifact = Assert.IsType<CompiledComposition>(composition);
         Assert.Equal(CompiledCompositionEligibility.V2RuntimeExecutable, artifact.Eligibility);
         V2CompiledCompositionDetails details = Assert.IsType<V2CompiledCompositionDetails>(artifact.V2Details);
-        Assert.Equal("ecffb254e15097f64f321e806bd9c6e8eeef478b5ae7f5d9ffd5e1eac8897e1f", details.Provenance.Bundle.ContentHash);
+        AssertTrustedStandardSource(icId,
+            "ecffb254e15097f64f321e806bd9c6e8eeef478b5ae7f5d9ffd5e1eac8897e1f", artifact, dpInputLength);
         Assert.Equal(profileId, artifact.V2Details.ProfileId);
         Assert.Equal(icId, artifact.V2Details.Provenance.Context.MemberId);
         Assert.Equal(dpInputLength, artifact.Plan.OutputInitialization.Capacity);
@@ -437,6 +440,30 @@ public sealed class BuiltInV2StandardMergeRoutingTests
                 .EnumerateArray()
                 .Select(static input => input.GetProperty("OriginalFileName").GetString())
                 .Order(StringComparer.Ordinal));
+    }
+
+    private static void AssertTrustedStandardSource(
+        string icId, string bundleContentHash, CompiledComposition artifact, long? dpInputLength)
+    {
+        BuiltInV2RegistrationRegistry.StandardMergeByIc[icId].TryCompile(dpInputLength,
+            out CompiledComposition? reference, out IReadOnlyList<CompositionIssue> issues);
+        Assert.Empty(issues);
+        Assert.NotNull(reference);
+        Assert.Equal(bundleContentHash, reference.V2Details.Provenance.Bundle.ContentHash);
+        Assert.Equivalent(reference.V2Details.InputContract.Slots, artifact.V2Details.InputContract.Slots, strict: true);
+        Assert.Equivalent(reference.V2Details.InputContract.SpaceBindings, artifact.V2Details.InputContract.SpaceBindings, strict: true);
+        Assert.Equivalent(reference.V2Details.OutputNamingRequirement, artifact.V2Details.OutputNamingRequirement, strict: true);
+        Assert.Equivalent(reference.V2Details.RegionAccessContract, artifact.V2Details.RegionAccessContract, strict: true);
+        Assert.Equal(reference.V2Details.Provenance.Context.ContractFacts, artifact.V2Details.Provenance.Context.ContractFacts);
+        IcPhysicalMapCompilationContext context = Assert.IsType<IcPhysicalMapCompilationContext>(artifact.V2Details.Provenance.Context);
+        Assert.Equivalent(reference.V2Details.Provenance.PhysicalContext.Geometry, context.Geometry, strict: true);
+        BuiltInIcTreeCapture capture = Assert.IsType<BuiltInIcTreeCapture>(BuiltInIcTreeSource.Instance.Capture().Capture);
+        IcCompilationIdentity identity = Assert.IsType<IcCompilationIdentity>(artifact.V2Details.Provenance.IcIdentity);
+        Assert.Equal(capture.Identity, identity.Tree);
+        Assert.Equal(capture.ReceiptSha256, identity.ReceiptSha256);
+        Assert.Equal(capture.FileHashes[identity.SourcePath], identity.SourceH1);
+        Assert.Equal(capture.UnitHashes[icId], artifact.V2Details.Provenance.DefinitionContentHash);
+        Assert.Equal(context.IcIdentity, identity);
     }
 
     private static void StampValidSingleIcFirmwareConfig(byte[] tp)

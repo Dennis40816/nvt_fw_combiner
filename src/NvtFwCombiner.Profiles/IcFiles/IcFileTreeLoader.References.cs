@@ -16,6 +16,7 @@ internal static partial class IcFileTreeLoader
         foreach (IcLayout layout in ic.Layouts.Values)
         {
             IcSourceContracts.Validate(layout);
+            Require(layout.Integrity.All(static item => item.Kind != "preserve"), document, "integrity.preserve.binding-required");
         }
 
         foreach (IcRuleBinding binding in ic.Bindings.Values)
@@ -32,9 +33,10 @@ internal static partial class IcFileTreeLoader
             foreach (IcPlanBinding link in binding.Plans)
             {
                 IcLayout layout = Find(ic.Layouts, link.LayoutId, bindingNode);
+                _ = IcRuleBinder.IntegrityLayout(layout, link, binding.IcRefs.All(rule.IcRefs.Contains) ? rule : null, ic, invocations);
                 IcRulePlan plan = Find(rule.Plans, link.PlanId, bindingNode);
                 IcNaming naming = Find(rule.Naming, link.NamingId, bindingNode);
-                YamlNode rawLayout = ExpandLayout(Find(layouts, link.LayoutId, bindingNode), documents);
+                YamlNode rawLayout = ExpandLayout(Find(layouts, link.LayoutId, bindingNode), documents, document);
                 CheckPlanLinks(ic, layout, plan, bindingNode, rules, invocations);
                 IcSourceContracts.ValidatePlan(layout, plan);
                 ImmutableDictionary<string, YamlNode> fields = layout.Fields.ToImmutableDictionary(
@@ -112,6 +114,7 @@ internal static partial class IcFileTreeLoader
     private static void CheckPlanLinks(IcFacts ic, IcLayout layout, IcRulePlan plan, YamlNode node,
         ImmutableDictionary<string, IcRule> rules, ImmutableDictionary<string, IcInvocation> invocations)
     {
+        CheckAbPlan(layout, plan);
         Require(plan.UsesInputs.All(layout.Inputs.ContainsKey), node, "uses-inputs");
         CheckPlanSpaces(layout, plan, invocations, node);
         if (plan.Initial.Input is { } input)

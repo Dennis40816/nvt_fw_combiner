@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using static NvtFwCombiner.Domain.Firmware.FirmwareFingerprintWriter;
 
@@ -40,8 +39,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             AppendPredicateOutcomes(builder, resolvedMap.PredicateOutcomes);
             AppendFactProvenance(builder, resolvedMap.FactProvenance);
 
-            return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())))
-                .ToLowerInvariant();
+            return CanonicalSha256.Compute(Encoding.UTF8.GetBytes(builder.ToString()));
         }
 
         private static void AppendMap(StringBuilder builder, ResolvedFirmwareImageMap resolvedMap)
