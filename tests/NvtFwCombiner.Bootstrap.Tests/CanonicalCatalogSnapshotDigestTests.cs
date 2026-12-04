@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -9,7 +10,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// Pins the complete published built-in catalog snapshot, so a nondeterministic
 /// load or an unreviewed behavior change in any published section is caught.
 /// </summary>
-public sealed class CanonicalCatalogSnapshotDigestTests
+public sealed partial class CanonicalCatalogSnapshotDigestTests
 {
     // Pinned from the published snapshot of base 186036f8e (v1.1.11 product
     // behavior plus the Startup A unit 1/2 load changes, which keep results).
@@ -47,22 +48,13 @@ public sealed class CanonicalCatalogSnapshotDigestTests
     // routes, full-image plans, disclosure, selector and certification are unchanged.
     // PrebuiltProfileCatalogEquivalenceTests.AssertPinned pins the same published digest.
     // A change here is a published catalog change and needs its own review.
-    private const string PinnedSha256 =
-        "da92589a56c6c0885529dac352b9762de32a631eca8f98e7028ccd50518fced7";
-    private const int PinnedLength = 524_341;
+    private const string PinnedSha256 = CanonicalCapabilityCatalogMigrationTests.V2PublicationSha256;
+    private const int PinnedLength = CanonicalCapabilityCatalogMigrationTests.V2PublicationLength;
     private const int SequentialReloads = 5;
     private const int ConcurrentLoads = 4;
 
     private static readonly (string Name, int Length, string Sha256)[] PinnedSections =
-    [
-        ("catalog", 341, "ad08567d9a31eab374ed860e83fa5a8ecac2c84a4858587a41c5424ea8eb890b"),
-        ("static-routes", 108_496, "bd79eb2c64579f10aa1c7cbccd519d66151cbcdf0e5ab6f25f72e8727e4daf01"),
-        ("dynamic-routes", 277_471, "ff8b4eabf4c481d777854e9e0e0e0b2d8fdc509b465750183b66cd8fc3390a53"),
-        ("full-image-plans", 106_364, "3052ae411884f7c44713a18286360b2d4f1d410bf0c4bc97ab2c3f3c9dea2df9"),
-        ("disclosure", 20_003, "d950b9463bd0fe11e96a8b2ca4a650448ff9aad0bdaa16beb1a5502c978d35be"),
-        ("selector", 11_642, "5bdbc27ac9ba3b60337a34e6f204ac02ae7fbda9c82e5642ba8b6353168b0e14"),
-        ("certification", 24, "eb0edc192f3394a161de752c7d53cef86dd32bf94e352929b9f715db1efd5353"),
-    ];
+        CanonicalCapabilityCatalogMigrationTests.V2PublicationSections;
 
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(1);
 
@@ -70,8 +62,8 @@ public sealed class CanonicalCatalogSnapshotDigestTests
     [Fact]
     public void ProductionSourcePublishesThePinnedSnapshot()
     {
-        var catalog = new CanonicalCapabilityCatalog(
-            CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
+        CanonicalCapabilityCatalog catalog = new(
+            CanonicalCapabilityCatalogMigrationTests.CreateV2CatalogSource());
 
         CanonicalCapabilityCatalogSnapshot snapshot =
             ReloadSucceeded(catalog, TestContext.Current.CancellationToken);
@@ -84,18 +76,8 @@ public sealed class CanonicalCatalogSnapshotDigestTests
     public async Task SequentialAndConcurrentReloadsRepublishThePinnedSnapshot()
     {
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-        var catalog = new CanonicalCapabilityCatalog(
-            CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
-        List<CanonicalCapabilityCatalogSnapshot> published = [];
-        for (int reload = 0; reload < SequentialReloads; reload++)
-        {
-            published.Add(ReloadSucceeded(catalog, cancellationToken));
-        }
-
-        published.AddRange(await RunTogetherAsync(
-            ConcurrentLoads,
-            _ => ReloadSucceeded(catalog, cancellationToken),
-            cancellationToken));
+        List<CanonicalCapabilityCatalogSnapshot> published = await LoadRepeatedSnapshotsAsync(
+            CanonicalCapabilityCatalogMigrationTests.CreateV2CatalogSource, cancellationToken);
 
         Assert.Equal(
             published.Count,
@@ -113,16 +95,8 @@ public sealed class CanonicalCatalogSnapshotDigestTests
     public async Task IndependentCatalogsLoadedInParallelPublishThePinnedSnapshot()
     {
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-        CanonicalCapabilityCatalog[] catalogs =
-        [
-            .. Enumerable.Range(0, ConcurrentLoads).Select(static _ => new CanonicalCapabilityCatalog(
-                CompositionHostServices.CreateCanonicalCapabilityCatalogSource())),
-        ];
-
-        CanonicalCapabilityCatalogSnapshot[] snapshots = await RunTogetherAsync(
-            ConcurrentLoads,
-            participant => ReloadSucceeded(catalogs[participant], cancellationToken),
-            cancellationToken);
+        CanonicalCapabilityCatalogSnapshot[] snapshots = await LoadIndependentSnapshotsAsync(
+            CanonicalCapabilityCatalogMigrationTests.CreateV2CatalogSource, cancellationToken);
 
         for (int index = 0; index < snapshots.Length; index++)
         {
@@ -136,7 +110,49 @@ public sealed class CanonicalCatalogSnapshotDigestTests
     [Fact]
     public async Task FreshHostGraphPublishesThePinnedSnapshot()
     {
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        CompositionHostServices host = await CanonicalCapabilityCatalogMigrationTests.CreateV2HostAsync(
+            new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools")),
+            IsolatedLocalState.CreateDirectory(), TestContext.Current.CancellationToken);
+        CanonicalCapabilityCatalogSnapshot snapshot = await LoadFreshHostSnapshotAsync(host);
+        AssertPinned(CanonicalCatalogSnapshotDigest.Create(snapshot), "fresh host graph");
+    }
+
+    private static async Task<List<CanonicalCapabilityCatalogSnapshot>> LoadRepeatedSnapshotsAsync(
+        Func<ICanonicalCapabilityCatalogSource> createSource, CancellationToken cancellationToken)
+    {
+        CanonicalCapabilityCatalog catalog = new(
+            createSource());
+        List<CanonicalCapabilityCatalogSnapshot> published = [];
+        for (int reload = 0; reload < SequentialReloads; reload++)
+        {
+            published.Add(ReloadSucceeded(catalog, cancellationToken));
+        }
+
+        published.AddRange(await RunTogetherAsync(
+            ConcurrentLoads,
+            _ => ReloadSucceeded(catalog, cancellationToken),
+            cancellationToken));
+
+        return published;
+    }
+
+    private static async Task<CanonicalCapabilityCatalogSnapshot[]> LoadIndependentSnapshotsAsync(
+        Func<ICanonicalCapabilityCatalogSource> createSource, CancellationToken cancellationToken)
+    {
+        CanonicalCapabilityCatalog[] catalogs =
+        [
+            .. Enumerable.Range(0, ConcurrentLoads).Select(_ => new CanonicalCapabilityCatalog(
+                createSource())),
+        ];
+
+        return await RunTogetherAsync(
+            ConcurrentLoads,
+            participant => ReloadSucceeded(catalogs[participant], cancellationToken),
+            cancellationToken);
+    }
+
+    private static async Task<CanonicalCapabilityCatalogSnapshot> LoadFreshHostSnapshotAsync(CompositionHostServices host)
+    {
         CapabilityCatalogReloadResult? result = null;
         await foreach (CanonicalCapabilityCatalogLoadUpdate update in
                        host.CanonicalCatalogLoader.LoadAsync(TestContext.Current.CancellationToken))
@@ -149,7 +165,7 @@ public sealed class CanonicalCatalogSnapshotDigestTests
         CanonicalCapabilityCatalogSnapshot snapshot =
             Assert.IsType<CanonicalCapabilityCatalogSnapshot>(result.Snapshot);
         Assert.Same(snapshot, host.Catalog.GetCurrentSnapshot());
-        AssertPinned(CanonicalCatalogSnapshotDigest.Create(snapshot), "fresh host graph");
+        return snapshot;
     }
 
     private static CanonicalCapabilityCatalogSnapshot ReloadSucceeded(
@@ -167,7 +183,7 @@ public sealed class CanonicalCatalogSnapshotDigestTests
         Func<int, TResult> work,
         CancellationToken cancellationToken)
     {
-        using var start = new Barrier(participants);
+        using Barrier start = new(participants);
         Task<TResult>[] tasks =
         [
             .. Enumerable.Range(0, participants).Select(participant => Task.Factory.StartNew(
@@ -188,7 +204,7 @@ public sealed class CanonicalCatalogSnapshotDigestTests
             return;
         }
 
-        var message = new StringBuilder();
+        StringBuilder message = new();
         _ = message
             .AppendLine(CultureInfo.InvariantCulture, $"The published catalog snapshot changed ({context}).")
             .AppendLine(CultureInfo.InvariantCulture, $"pinned sha256 {PinnedSha256}, length {PinnedLength}")
