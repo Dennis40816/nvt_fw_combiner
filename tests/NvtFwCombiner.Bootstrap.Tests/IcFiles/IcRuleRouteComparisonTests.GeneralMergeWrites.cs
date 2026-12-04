@@ -1,0 +1,59 @@
+// Copyright (c) 2026. All rights reserved.
+
+using NvtFwCombiner.Domain.Composition;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>Audits V2 Customized Merge writes independently of the IC integrity admission gate.</summary>
+public sealed partial class IcRuleRouteComparisonTests
+{
+    /// <summary>Every admitted IC preserves user header bytes and leaves all unmapped bytes at the requested fill.</summary>
+    [Theory]
+    [MemberData(nameof(GeneralMergeFillCases))]
+    public void V2GeneralMergeWritesOnlyUserMappingsAcrossHeaders(string routeId, byte fillByte)
+    {
+        ArgumentNullException.ThrowIfNull(routeId);
+        const int capacity = 0x10000;
+        byte[] source = [.. Enumerable.Range(0, 0x800).Select(static index => checked((byte)(index % 251)))];
+        byte[] original = [.. source];
+        ExplicitMapping[] mappings =
+        [
+            new ExplicitMapping("low-header", 1, ExplicitMappingOperationKind.CopyRange,
+                "source-1", new ByteRange(0x10, 0x400), CompositionAddressSpaceIds.OutputImage,
+                new ByteRange(0, 0x400), OverlapPolicy.Reject, 1, "User header mapping"),
+            new ExplicitMapping("header-7000", 2, ExplicitMappingOperationKind.CopyRange,
+                "source-1", new ByteRange(0x420, 0x200), CompositionAddressSpaceIds.OutputImage,
+                new ByteRange(0x7000, 0x200), OverlapPolicy.Reject, 1, "User header mapping"),
+            new ExplicitMapping("header-a100", 3, ExplicitMappingOperationKind.CopyRange,
+                "source-1", new ByteRange(0x630, 0x100), CompositionAddressSpaceIds.OutputImage,
+                new ByteRange(0xA100, 0x100), OverlapPolicy.Reject, 1, "User header mapping"),
+            new ExplicitMapping("last-byte", 4, ExplicitMappingOperationKind.CopyRange,
+                "source-1", new ByteRange(0x740, 1), CompositionAddressSpaceIds.OutputImage,
+                new ByteRange(capacity - 1, 1), OverlapPolicy.Reject, 1, "User final-byte mapping"),
+        ];
+        BuiltInGeneralMergeContractRequest request = new(RouteIdentity(routeId).IcId,
+            new GeneralMergeOutputInitializer(capacity, fillByte),
+            [new AddressSpace("source-1", source.Length, AddressSpaceMutability.Immutable)], [.. mappings]);
+        byte[] expected = [.. Enumerable.Repeat(fillByte, capacity)];
+        source.AsSpan(0x10, 0x400).CopyTo(expected.AsSpan(0, 0x400));
+        source.AsSpan(0x420, 0x200).CopyTo(expected.AsSpan(0x7000, 0x200));
+        source.AsSpan(0x630, 0x100).CopyTo(expected.AsSpan(0xA100, 0x100));
+        expected[^1] = source[0x740];
+
+        CompiledComposition compiled = new V2BuiltInFirmwareSource().CompileLogicalOutput(request).Require();
+        CompositionExecutionResult actual = CompositionEngine.Execute(compiled.Plan,
+            new CompositionExecutionInput(new Dictionary<string, byte[]>(StringComparer.Ordinal) { ["source-1"] = source }));
+
+        Assert.Empty(compiled.V2Details.Provenance.ValidationRequirements);
+        Assert.Equal(4, compiled.Plan.OrderedOperations.Count);
+        Assert.All(compiled.Plan.OrderedOperations,
+            static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
+        Assert.Equal(CompositionExecutionStatus.Succeeded, actual.Status);
+        Assert.Empty(actual.Issues);
+        Assert.Equal(expected, actual.OutputBytes.ToArray());
+        Assert.Equal(IcRuleComparisonProducts.HashBytes(expected), IcRuleComparisonProducts.HashBytes(actual.OutputBytes.Span));
+        Assert.Equal(mappings.Select(static mapping => (mapping.MappingId, mapping.TargetSpaceId, mapping.TargetRange)),
+            actual.Mutations.Select(static mutation => (mutation.OperationId, mutation.TargetSpaceId, mutation.TargetRange)));
+        Assert.Equal(original, source);
+    }
+}
