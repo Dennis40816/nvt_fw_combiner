@@ -4,7 +4,6 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Bootstrap.Tests;
 using NvtFwCombiner.Infrastructure.Bundles;
 using NvtFwCombiner.Infrastructure.Composition;
@@ -42,8 +41,8 @@ internal static class CatalogEvidence
         {
             _ = Parallel.For(0, 8, _ => BuiltInV2BundleRegistry.All[BuiltInV2BundlePreload.Layers[0][0]].Preload());
         }
-        CompositionHostServices host = CompositionHostServices.Create(Path.Combine(AppContext.BaseDirectory, ".unused-state"));
-        CapabilityCatalogReloadResult? publication = Reload(host, result);
+        CanonicalCapabilityCatalog catalogHost = new(CanonicalCapabilityCatalogMigrationTests.CreateV2CatalogSource());
+        CapabilityCatalogReloadResult? publication = Reload(catalogHost, result);
         result["loaded"] = publication?.Succeeded == true;
         result["hasPublishedSnapshot"] = publication?.Snapshot is not null;
         result["issues"] = new JsonArray((publication?.Issues ?? []).Select(i => (JsonNode)new JsonObject
@@ -128,24 +127,30 @@ internal static class CatalogEvidence
         result["reason"] = admission?.RejectionCode;
         result["entryValidationCalls"] = ProfileBundleSchemaValidator.EntryValidationCalls;
         result["entryEvaluations"] = ProfileBundleSchemaValidator.EntryEvaluations;
-        var information = new SystemInformationService("test", host.CanonicalSupportMatrixQuery, new Reloader(host),
+        var information = new SystemInformationService("test", catalogHost, new Reloader(catalogHost),
             new ExternalProcessorEnvironmentLoader(static (_, _) => throw new NotSupportedException()),
             new RuntimeProbe(), new Clock(), admissionStatus: BuiltInProfileAdmissionStatus.Instance);
         _ = information.Refresh(false, CancellationToken.None);
         _ = information.Refresh(false, CancellationToken.None);
         result["warnings"] = information.Current.ActiveDiagnostics.Count(d => d.Code == SystemDiagnosticCodes.PrebuiltCatalogUnused && d.Severity == SystemDiagnosticSeverity.Warning);
-        _ = Reload(host, result);
+        _ = Reload(catalogHost, result);
         result["sameDecisionAfterReload"] = ReferenceEquals(admission, BuiltInProfileAdmissionStatus.Instance.Current);
         return result;
     }
 
-    private static CapabilityCatalogReloadResult? Reload(CompositionHostServices host, JsonObject result)
+    private static CapabilityCatalogReloadResult? Reload(CanonicalCapabilityCatalog catalog, JsonObject result)
     {
-        try { return host.Catalog.Reload(CancellationToken.None); }
+        try { return catalog.Reload(CancellationToken.None); }
         catch (ProfileBundleManifestNormalizationException error)
         {
             // Preserve the existing JSON failure boundary, including exceptions before publication.
             result["publicationException"] = error.GetType().Name + ": " + error.Message;
+            return null;
+        }
+        catch (TypeInitializationException error) when (error.GetBaseException() is ProfileBundleManifestNormalizationException)
+        {
+            Exception normalization = error.GetBaseException();
+            result["publicationException"] = normalization.GetType().Name + ": " + normalization.Message;
             return null;
         }
     }
@@ -235,9 +240,9 @@ internal static class CatalogEvidence
     {
         public SystemRuntimeFacts Probe() { return new("test", "test", "test"); }
     }
-    private sealed class Reloader(CompositionHostServices host) : ICanonicalCapabilityCatalogReloader
+    private sealed class Reloader(CanonicalCapabilityCatalog catalog) : ICanonicalCapabilityCatalogReloader
     {
-        public void Reload(CancellationToken cancellationToken) { _ = host.Catalog.Reload(cancellationToken); }
+        public void Reload(CancellationToken cancellationToken) { _ = catalog.Reload(cancellationToken); }
     }
     private sealed class Clock : ISystemClock
     {
