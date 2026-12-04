@@ -123,6 +123,17 @@ internal sealed record HexViewportCapabilityProfile
         initialRows: 12,
         maximumRows: 28);
 
+    /// <summary>One explicit current-issue range with no edit, search, or public jump authority.</summary>
+    public static HexViewportCapabilityProfile IssueRange { get; } = new(
+        "IssueRange",
+        HexViewportColumn.Address | HexViewportColumn.Hexadecimal | HexViewportColumn.Ascii,
+        HexViewportInteraction.Inspect | HexViewportInteraction.Select,
+        HexViewportComparison.None,
+        HexViewportNavigation.RangeScroll,
+        HexViewportDecorationCapability.None,
+        initialRows: 12,
+        maximumRows: 28);
+
     public string Id { get; }
 
     public HexViewportColumn Columns { get; }
@@ -241,7 +252,7 @@ internal sealed class HexViewportRow
 /// Immutable visible-window input for the shared read-only renderer. It contains no strings,
 /// brushes, commands, filesystem handles, editor state, or firmware conclusions.
 /// </summary>
-internal sealed class HexViewportSnapshot
+internal sealed partial class HexViewportSnapshot
 {
     internal const int BytesPerRow = 16;
 
@@ -310,6 +321,12 @@ internal sealed class HexViewportSnapshot
         long expectedAddress = startAddress;
         foreach (HexViewportRow row in rows)
         {
+            if (profile == HexViewportCapabilityProfile.IssueRange &&
+                row.Cells.Any(cell => cell.ComparisonValue is not null || cell.Decorations != HexViewportCellDecoration.None))
+            {
+                throw new ArgumentException("Issue ranges accept only one undecorated immutable byte plane.", nameof(rows));
+            }
+
             if (profile.Navigation.HasFlag(HexViewportNavigation.DocumentScroll) && row.Address != expectedAddress)
             {
                 throw new ArgumentException("Document-scroll rows must form one contiguous visible window.", nameof(rows));
