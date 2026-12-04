@@ -6,7 +6,7 @@ using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Profiles.V2;
 
-internal static class V2BankReferenceAdmission
+internal static partial class V2BankReferenceAdmission
 {
     internal const long PartialIlmAddress = 0xA100;
     internal const long PartialDlmAddress = 0xA110;

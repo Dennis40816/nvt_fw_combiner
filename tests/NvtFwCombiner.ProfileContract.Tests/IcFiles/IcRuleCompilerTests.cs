@@ -34,6 +34,7 @@ public sealed partial class IcRuleCompilerTests
                 Assert.Equal(CompositionOperationKind.ReplaceRange, operation.Kind);
                 Assert.Equal("source-a", operation.SourceSpaceId);
                 Assert.Equal(mapping.TargetRange, operation.TargetRange);
+                Assert.Same(mapping.Provenance, operation.Provenance);
             },
             operation =>
             {
@@ -68,7 +69,7 @@ public sealed partial class IcRuleCompilerTests
             range => range.Contains(new ByteRange(selection.Layout.Regions["mp-ctrlram"].Range.Start, 1)));
     }
 
-    /// <summary>Verifies Domain plan validation rejects a source range beyond the bound input.</summary>
+    /// <summary>Verifies V2 mapping admission rejects a source range beyond the bound immutable input.</summary>
     [Fact]
     public void SourceRangeBeyondBoundInputFailsDomainPlanValidation()
     {
@@ -78,7 +79,12 @@ public sealed partial class IcRuleCompilerTests
         IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(
             catalog, selection, Request(selection, [mapping])), IcFileErrorCode.InvalidCompilation);
 
-        Assert.Contains("source range is outside address space", error.Subject ?? string.Empty, StringComparison.Ordinal);
+        CompositionIssue issue = Assert.Single(error.CompilationIssues);
+        Assert.Equal("profile.v2.runtime-reference-replace.source-out-of-bounds", error.Subject);
+        Assert.Equal(error.Subject, issue.Code);
+        Assert.Equal("Runtime reference-replace mapping source range escapes its concrete immutable binding.", issue.Message);
+        Assert.Equal(mapping.MappingId, issue.OperationId);
+        Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
     }
 
     /// <summary>Verifies mapping admission rejects a target range beyond output capacity before the Domain plan exists.</summary>
@@ -176,7 +182,7 @@ public sealed partial class IcRuleCompilerTests
         _ = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection, request), IcFileErrorCode.MissingFact);
     }
 
-    /// <summary>Verifies placed writes are rejected before authority narrowing whether or not placement is declared.</summary>
+    /// <summary>Verifies V2 postbuild admission rejects stale placement before IC placement cross-checks or narrowing.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -206,9 +212,14 @@ public sealed partial class IcRuleCompilerTests
         }
 
         IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection,
-            request with { Processors = request.Processors.SetItem(run, resolution) }), IcFileErrorCode.UnsupportedPlan);
+            request with { Processors = request.Processors.SetItem(run, resolution) }), IcFileErrorCode.InvalidCompilation);
 
-        Assert.Equal("placed-write", error.Subject);
+        CompositionIssue issue = Assert.Single(error.CompilationIssues);
+        Assert.Equal("profile.v2.runtime-reference-replace.processor-required", error.Subject);
+        Assert.Equal(error.Subject, issue.Code);
+        Assert.Equal("Postbuild policy 'synthetic-policy' has stale, overlapping, or undeclared processor authority.", issue.Message);
+        Assert.Equal("synthetic-policy", issue.OperationId);
+        Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
     }
 
     /// <summary>Verifies compilation rejects a reference length that differs from the TP work layout length.</summary>
