@@ -22,7 +22,7 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         byte major, int sourceCapacity, string expectedMapId)
     {
         using TempWorkspace workspace = TempWorkspace.Create("nt51925-single-standard");
-        byte[] tp = CreateReference(GetSingleMap(major, sourceCapacity), major);
+        byte[] tp = CreateReference(GetMap(major, sourceCapacity, "single"), major, 1);
         CompiledComposition declared = Nt51925VersionSelectionTests.CompileStandard(tp);
         FirmwareImageMap map = declared.V2Details.Provenance.ResolvedMap.ImageMap;
         ByteRange tpRange = GetRegion(map, "tp-code");
@@ -73,8 +73,8 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
     {
         Assert.True(OperatingSystem.IsWindows(), "The registered legacy Combiner requires the Windows host gate.");
         using TempWorkspace workspace = TempWorkspace.Create("nt51925-single-replace");
-        FirmwareImageMap map = GetSingleMap(major, capacity);
-        byte[] reference = CreateReference(map, major);
+        FirmwareImageMap map = GetMap(major, capacity, "single");
+        byte[] reference = CreateReference(map, major, 1);
         Dictionary<string, byte[]> inputs = CreateReplacementInputs(map, reference);
         Dictionary<string, string> paths = inputs.ToDictionary(
             static pair => pair.Key, pair => workspace.Write(pair.Key + ".bin", pair.Value), StringComparer.Ordinal);
@@ -85,7 +85,7 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         ActiveSessionSnapshot accepted = Assert.IsType<ActiveSessionSnapshot>(prepared.AcceptedSession);
         AssertAcceptedCandidate(accepted, session);
         CompiledComposition composition = accepted.ExactCapability!.CompiledComposition;
-        Assert.Equal(ProfileId(major), composition.V2Details.ProfileId);
+        Assert.Equal(ProfileId(major, "single"), composition.V2Details.ProfileId);
         Assert.Equal(expectedMapId, composition.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
         ByteRange[] writes = AssertReplacementPlan(composition.Plan, map, major);
         CapabilityActionReadinessSnapshot readiness = Assert.IsType<CapabilityActionReadinessSnapshot>(
@@ -105,6 +105,7 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         AssertReplacementBytes(map, inputs, actual);
         Assert.All(inputs, pair => Assert.Equal(pair.Value, ReadBytes(paths[pair.Key])));
         Assert.True(BuiltInFirmwareInspection.TryReadFirmwareConfigBackupMetadata(
+            CompositionHostServices.CreateBuiltInFirmwareSource(),
             BootstrapTestHost.Canonical.Projection, "NT51925", actual, out FirmwareConfigMetadata config));
         Assert.Equal(1, config.ChipNumber);
         Assert.Equal(major == 1 ? "1.4.1" : "2.0.0", config.CommonFwVersion);
@@ -171,17 +172,17 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         Assert.All(processor.ExecutedCommands, static command => Assert.Equal("CRC_Enable", command.Arguments[0]));
     }
 
-    private static FirmwareImageMap GetSingleMap(byte major, int capacity)
+    internal static FirmwareImageMap GetMap(byte major, int capacity, string topology)
     {
         IReadOnlyList<FirmwareImageMap> maps = BuiltInV2BundleRegistry.All["nt51925-ctrlram-replace-candidate"].GetMapVariants(
-            ProfileId(major), "0.1.0", "NT51925", ExperienceIds.CtrlRamReplace, out IReadOnlyList<CompositionIssue> issues);
+            ProfileId(major, topology), "0.1.0", "NT51925", ExperienceIds.CtrlRamReplace, out IReadOnlyList<CompositionIssue> issues);
         Assert.Empty(issues);
         return Assert.Single(maps, map => map.CapacityBytes == capacity);
     }
 
-    private static string ProfileId(byte major)
+    private static string ProfileId(byte major, string topology)
     {
-        return major == 1 ? "nt51925-ctrlram-replace-fw141-runtime-single" : "nt51925-ctrlram-replace-fw200-runtime-single";
+        return $"nt51925-ctrlram-replace-fw{(major == 1 ? "141" : "200")}-runtime-{topology}";
     }
 
     private static ByteRange GetRegion(FirmwareImageMap map, string regionId)
@@ -189,9 +190,9 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         return Assert.Single(map.Regions, region => region.RegionId == regionId).Range;
     }
 
-    private static byte[] CreateReference(FirmwareImageMap map, byte major)
+    internal static byte[] CreateReference(FirmwareImageMap map, byte major, byte count)
     {
-        byte[] reference = Nt51925MapClassificationTests.CreateReference(major, checked((int)map.CapacityBytes));
+        byte[] reference = Nt51925CtrlRamCountTests.CreateReference(major, count, checked((int)map.CapacityBytes));
         foreach (FirmwareRegion region in map.Regions.Where(static region => region.Range.Start >= 0x100 &&
             region.Kind is FirmwareRegionKind.Code or FirmwareRegionKind.Unmapped or FirmwareRegionKind.CtrlRam or FirmwareRegionKind.CustomerInformation))
         {
@@ -201,20 +202,34 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         ByteRange primary = GetRegion(map, "fw-config-source");
         reference.AsSpan(checked((int)backup.Start), checked((int)backup.Length))
             .CopyTo(reference.AsSpan(checked((int)primary.Start), checked((int)primary.Length)));
-        SetHeaderRegion(reference, map, "fw-code", 0x00, 0x08);
-        SetHeaderRegion(reference, map, "fw-config-source", 0x38, null);
-        SetHeaderRegion(reference, map, "normal-ctrlram", 0x48, null);
-        SetHeaderRegion(reference, map, "mp-ctrlram", 0x58, null);
-        SetHeaderRegion(reference, map, "fw-header", 0xF8, 0xF4);
+        SetHeader(reference, map, "fw-header", "normal-ctrlram", "mp-ctrlram");
+        foreach (FirmwareRegion header in map.Regions.Where(static region => region.RegionId == "s0-fw-header"))
+        {
+            // The declared FW1 cascade S0 header has the same layout as the primary header.
+            reference.AsSpan(checked((int)header.Range.Start), checked((int)header.Range.Length)).Clear();
+            SetHeader(reference, map, header.RegionId, "normal-slave-ctrlram", "mp-slave-ctrlram");
+        }
         Assert.True(BuiltInFirmwareInspection.TryReadFirmwareConfigBackupMetadata(
+            CompositionHostServices.CreateBuiltInFirmwareSource(),
             BootstrapTestHost.Canonical.Projection, "NT51925", reference, out FirmwareConfigMetadata config));
         Assert.True(config.IsFirmwareVersionBarValid);
-        Assert.Equal(1, config.ChipNumber);
+        Assert.Equal(count, config.ChipNumber);
         Assert.Equal(major == 1 ? "1.4.1" : "2.0.0", config.CommonFwVersion);
         return reference;
     }
 
-    private static void SetHeaderRegion(byte[] reference, FirmwareImageMap map, string regionId, int startField, int? lengthField)
+    private static void SetHeader(byte[] reference, FirmwareImageMap map, string headerRegionId,
+        string normalRegionId, string mpRegionId)
+    {
+        int offset = checked((int)GetRegion(map, headerRegionId).Start);
+        SetHeaderRegion(reference, map, "fw-code", offset + 0x00, offset + 0x08);
+        SetHeaderRegion(reference, map, "fw-config-source", offset + 0x38, null);
+        SetHeaderRegion(reference, map, normalRegionId, offset + 0x48, null);
+        SetHeaderRegion(reference, map, mpRegionId, offset + 0x58, null);
+        SetHeaderRegion(reference, map, headerRegionId, offset + 0xF8, offset + 0xF4);
+    }
+
+    internal static void SetHeaderRegion(byte[] reference, FirmwareImageMap map, string regionId, int startField, int? lengthField)
     {
         ByteRange range = GetRegion(map, regionId);
         BinaryPrimitives.WriteUInt32LittleEndian(reference.AsSpan(startField, sizeof(uint)), checked((uint)range.Start));
