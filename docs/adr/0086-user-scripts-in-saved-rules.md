@@ -9,13 +9,18 @@
 
 On 2026-11-27 at 07:20 the owner accepted the recommendation to allow scripts in
 user Saved Rules: "按照建議" ("Follow the recommendation"). The same decision
-changes user-rule blocks into warnings except where no output can be produced:
+changed user-rule blocks into warnings except where no output can be produced:
 "擋都改成警告" ("Change blocks to warnings"). At 08:43 the owner chose
 "B：只套自訂規則" ("B: apply only to custom rules") for global scripts.
 
-These lanes prepare the protocol, user-data stores and dormant sequence only. Existing AGENTS.md, SPEC.md and built-in
-processing policy remain unchanged. They must be amended under their own gates
-before any production selector enables this path.
+On 2026-12-04 the owner superseded the mutation warning policy: writes outside
+allowed ranges must be refused. No refused bytes may be adopted or published.
+Global scripts must preserve output length. They are experimental and offered
+only on the Customized Merge page in 1.3.0, with no firmware acceptance claim.
+Standard, AB, CtrlRAM and other pages do not receive globals. CLI
+`run <rule-file>` remains later work, with no assigned version; it is not cancelled.
+This records accepted decisions, not production activation or acceptance of the
+whole ADR. The protocol, stores and sequence remain dormant.
 
 ## Proposed decision
 
@@ -32,9 +37,10 @@ source, resolves only Python or PowerShell from settings/platform defaults and
 launches argument lists. Inputs are never adopted from changed staged copies.
 
 Exit failure, timeout, missing interpreter, incomplete cleanup or unreadable
-output/result makes output unusable. Length changes and exact writes outside
-declared work ranges remain usable with warnings for user scripts only.
-Built-in processors retain fail-closed write authority.
+output/result makes output unusable. Writes outside declared work ranges are
+refused with `OutputMutationNotAllowed`. Global length changes are also refused.
+The host retains audit facts but returns no usable bytes. Built-in processors
+retain fail-closed write authority.
 
 `result.json` is optional, bounded to 64 KiB, strictly typed and rejects symbolic
 links/reparse points, unknown and duplicate fields. Script warning annotations
@@ -129,7 +135,7 @@ This is an R2 Application/Infrastructure contract extension, with no production
 selector, Saved Rule model dependency, firmware/profile edit or output publisher.
 The host owns compilation, behavioral execution and independent review of the
 local patch; this lane does not commit, run dotnet or start another reviewer.
-The ADR remains **Proposed**. Its policy amendments below still gate activation.
+The ADR remains **Proposed**. The applicable gates below still govern activation.
 
 Implementation admission for `feature/1.3.0/script-seq`:
 
@@ -194,13 +200,14 @@ Before any process or mapping stage starts, the sequence reads and snapshots
 every applicable source and aggregates all unique missing approval hashes in
 first-use order. Skipped/inapplicable globals need neither a source read nor
 approval. Run order is **pre → mappings → post → global**. Each stage receives
-the preceding stage's actual bytes, including an empty or resized work image.
+the preceding successful stage's bytes. Globals must preserve output length.
 The request builder cannot change admitted identity, phase, number, parameters,
 language, timeout or byte snapshots. A malformed builder request is a typed
 refusal. Each host invocation still independently checks exact-hash approval.
 
 Globals use protocol phase `global`; skip matches the exact imported name and
-hash. All globals are `NotApplicable` for built-in rules, including Standard,
+hash. The page must offer globals only for Customized Merge user rules.
+All globals are `NotApplicable` for built-in rules, including Standard,
 AB and Replace. A built-in request with local scripts is refused before any
 script or mapping. The dormant architecture assertion has a deletion condition:
 replace only the no-production-selector assertion when accepted ADR amendments
@@ -209,7 +216,7 @@ and a user-rule adapter land; retain built-in/library negative controls.
 Cancellation is checked during admission, before/after mapping and between
 scripts, and the same token reaches the host during execution. Failure or
 cancellation returns no output bytes and preserves earlier audit evidence.
-Warnings remain usable: actual work.bin is adopted; changed input copies are
+Non-refusing warnings remain usable; changed input copies are
 ignored by the existing host. No new integrity or warning classifier is added.
 
 ### Immutable audit and stable codes
@@ -235,51 +242,16 @@ refusals. At this preparation checkpoint, report projection and CLI
 `--allow-script` parsing were pending; the dormant RuleRun integration below
 now implements both without activating a production route.
 
-## Required policy amendments (quoted proposed text; not applied)
+## Policy synchronization (2026-12-04)
 
-Replace this AGENTS.md text:
-
-> General Merge/Replace compile explicit mappings into the same operation model;
-> arbitrary scripts and per-run executable paths are forbidden.
-
-with:
-
-> General Merge/Replace compile explicit mappings into the same operation model.
-> User Saved Rules may additionally reference imported Python or PowerShell
-> scripts by name and SHA-256 through the staged user-script protocol in ADR
-> 0086, after explicit approval of the exact hash. IC files, built-in profiles
-> and built-in rules cannot reference user scripts. Per-run executable paths
-> remain forbidden; interpreter paths come only from settings or platform
-> defaults. Global scripts apply only to user rules.
-
-Replace this AGENTS.md text:
-
-> The host diffs before/after bytes and rejects writes outside declared ranges.
-
-with:
-
-> The host independently diffs before/after bytes. Built-in processors reject
-> writes outside declared ranges. For user Saved Rule scripts only, exact
-> outside-range writes and length changes produce warnings and the actual
-> work.bin bytes are adopted when all usability checks pass. Input-copy changes
-> are ignored and reported. Process failures or unreadable output/result cannot
-> produce usable output.
-
-Retain SPEC.md 15.6's current exclusion:
-
-> Loading executable IC plugins, arbitrary scripts, or dynamic assemblies from
-> an IC bundle.
-
-Add this text immediately after it:
-
-> User Saved Rule scripts are a separate, explicitly approved user-data route
-> governed by ADR 0086. They cannot be supplied by IC bundles, IC file presets
-> or built-in rules. Their staged protocol, warning policy and limitations do
-> not relax built-in processor authority.
-
-Integration must also reconcile the affected Infrastructure instruction and
-other direct script exclusions in SPEC.md with the accepted exception. This
-proposal does not edit or waive any of those authorities.
+[SPEC 5.3.1](../../SPEC.md#531-experimental-user-scripts) records the product
+boundary. The [protocol](../user-scripts/README.md#resultjson-and-outcomes)
+defines refusal and audit behavior. Imported, exact-hash-approved scripts are
+the only exception to the general script exclusion. IC bundles, IC file presets
+and built-in rules cannot supply user scripts. Per-run executable paths remain
+forbidden. Interpreter paths come only from settings or platform defaults.
+These documentation changes do not activate a production selector or waive
+tests, review, range audits or applicable release gates.
 
 ## Consequences and alternatives
 
@@ -288,7 +260,7 @@ access; user confirmation must disclose this before activation. Helper access
 rules provide convenience only. Script signing, a marketplace, bundled user
 interpreters and arbitrary executable languages are excluded.
 
-Rejecting all outside-range changes would contradict the accepted warning
+Adopting outside-range changes would contradict the 2026-12-04 refusal
 decision. Launching scripts from a second host would duplicate process and audit
 ownership. Allowing scripts in trusted IC data would cross the declared trust
 boundary. All are rejected.
@@ -321,8 +293,9 @@ The [saved-rule contract](../contracts/saved-rule-v1.md) owns positional phase
 defaults. Pre scripts replace only their explicitly selected invocation-local
 input slot. Original snapshots remain immutable and are what `inputs/` copies
 describe. If a pre result changes length, the same adapter/compiler recompiles
-input geometry before the single mapping execution. Post/global scripts adopt
-the current output bytes, including length changes.
+input geometry before the single mapping execution. Post/global scripts receive
+the current output bytes. Globals must preserve length. The pre/post resize
+exception still in code is a contract gap, not accepted completion (see below).
 
 All applicable source and approval observations precede any process and the
 mapping callback. `RuleRunRequest.AllowedScriptHashes` and repeatable CLI
@@ -339,9 +312,10 @@ scalar locations use existing checked region resolution and Domain decoding.
 Unsupported/dynamic locations or decoders remain declared fields with null
 location/value; no new marker decoder or firmware algorithm is invented.
 
-Check runs after the final script. Host outside writes, changed lengths,
-ignored input-copy edits and script messages are warnings in the existing
-classifier. Known final integrity mismatches or carriers made unreadable by a length change
+Check runs after the final successful script. Outside writes and global length
+changes stop the sequence before Check or publication. Their warning-shaped
+audit entries do not grant adoption. Ignored input-copy edits and script messages
+remain warnings. Known final integrity mismatches or carriers made unreadable by a length change
 are warnings; unavailable coverage
 or unsupported calculators remain typed refusals. The existing pure calculator
 owns checksum/digest bytes. Explicit validation requirements retain their
@@ -366,8 +340,26 @@ binder's built-in cast over script steps and the CLI reserved-grant refusal.
 The obsolete reserved-grant test is replaced by actual transient-consent tests.
 Compatibility sequence callbacks still have callers and are retained.
 Production not-registered guards remain; exact adapter allowances and built-in
-negative controls are extended. No AGENTS/SPEC amendment or activation waiver
-is implied.
+negative controls are extended. This historical preparation did not activate
+production execution.
+
+### Remaining implementation gaps
+
+Measured on base `270a31c4153ea01b2f2b429d3572c35398af9d90`.
+
+- `src/NvtFwCombiner.Application/UserScripts/UserScriptOutcome.cs:187-194`
+  refuses global resize and outside writes in the shared original/result extent.
+  Pre/post resize tails outside allowance can still be adopted. This does not
+  meet the accepted outside-range refusal decision.
+- `src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.Scripts.cs:75-81`
+  forwards caller globals without a Customized Merge workflow check.
+  `src/NvtFwCombiner.Application/UserScripts/UserScriptSequence.cs:249-256`
+  distinguishes User/BuiltIn only. Neither enforces the page boundary.
+- `src/NvtFwCombiner.Desktop/Program.cs:107-136` omits the script ports;
+  `src/NvtFwCombiner.Bootstrap/CompositionHostServices.cs:129-134` creates a
+  version-probe catalog, not script execution wiring. Page activation is unfinished.
+- `src/NvtFwCombiner.Cli/CliApplication.cs:96-114` does not dispatch `run`.
+  This matches the deferred CLI decision, not a missing 1.3.0 deliverable.
 
 ## Verification and activation gates
 

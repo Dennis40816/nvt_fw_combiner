@@ -135,10 +135,6 @@ public static partial class FirmwareConfigGeneralParametersProjector
         ResolvedMetadataPlan plan, ReadOnlyMemory<byte> image, long expectedStructureStart)
     {
         ArgumentNullException.ThrowIfNull(plan);
-        if (plan.Entries.Any(static item => item.Definition.IcContext is not null))
-        {
-            return null;
-        }
         FirmwareConfigGeneralParametersFacts? facts = ReadFacts(plan, image, expectedStructureStart,
             out MetadataPlanEntry? entry, out FirmwareResolvedMetadataStructure? resolved);
         if (facts is null || entry is null || resolved is null)
@@ -155,7 +151,9 @@ public static partial class FirmwareConfigGeneralParametersProjector
         }
 
         FirmwareAddressedRange structureRange = resolved.LocatorOutcome.ResolvedRange;
-        return new(facts, new CanonicalEventBufferFieldObservation(raw, entry.FamilyDefinition.FamilyContentHash,
+        string sourceHash = entry.IcContext?.IcIdentity is { } identity
+            ? identity.Tree.TreeDigest : entry.FamilyDefinition.FamilyContentHash;
+        return new(facts, new CanonicalEventBufferFieldObservation(raw, sourceHash,
             entry.StructureDefinition.StructureId, entry.StructureDefinition.Definition.DefinitionId,
             entry.StructureDefinition.ArtifactBindingId,
             new FirmwareAddressedRange(structureRange.AddressSpaceId,

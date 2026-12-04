@@ -140,7 +140,12 @@ ordinary Git or document inspection.
 - External processors modify only host-created staging copies. The host diffs
   before/after bytes and rejects writes outside declared ranges.
 - General Merge/Replace compile explicit mappings into the same operation
-  model; arbitrary scripts and per-run executable paths are forbidden.
+  model. Imported, exact-hash-approved user scripts follow [ADR 0086](docs/adr/0086-user-scripts-in-saved-rules.md) and the
+  staged protocol; arbitrary scripts and per-run executable paths are forbidden.
+  Global scripts are experimental and offered only on the Customized Merge
+  page in 1.3.0, with no firmware acceptance claim. Global output length is fixed.
+  CLI `run <rule-file>` is deferred with no assigned version. This policy does
+  not activate a production route or change ADR 0086's Proposed status.
 - Support, family, topology/IC Count, metadata, and evidence are declared facts,
   never inferred from filename, PID, version, hash, or a golden observation.
 

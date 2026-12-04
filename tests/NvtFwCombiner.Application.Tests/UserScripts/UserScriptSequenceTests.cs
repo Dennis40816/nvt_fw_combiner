@@ -23,13 +23,14 @@ public sealed partial class UserScriptSequenceTests
         UserScriptSequenceResult result = await sequence.RunAsync(Request([a, b], [c, d], [e, f]), TestContext.Current.CancellationToken);
 
         Assert.Equal(UserScriptSequenceCode.Complete, result.Code);
-        Assert.Equal([0, 1, 2, 9, 3, 4, 5, 6], result.OutputBytes.ToArray());
+        Assert.Equal([0, 1, 2, 9, 3, 6], result.OutputBytes.ToArray());
         Assert.Equal(["pre1.py", "pre2.py", "post1.py", "post2.py", "global1.py", "global2.py"],
             host.Requests.Select(request => request.Script.Name));
         Assert.Equal([UserScriptPhase.Pre, UserScriptPhase.Pre, UserScriptPhase.Post, UserScriptPhase.Post,
             UserScriptPhase.Global, UserScriptPhase.Global], host.Requests.Select(request => request.Phase));
         Assert.Equal([0, 1, 2, 3, 4, 5], result.Audit.Select(entry => entry.StepNumber));
         Assert.Equal([0, 1, 2, 9], host.Requests[2].WorkBytes.ToArray());
+        Assert.Equal([0, 1, 2, 9, 3, 5], host.Requests[^1].WorkBytes.ToArray());
         Assert.All(result.Audit, entry => Assert.Equal(UserScriptSequenceDisposition.Ran, entry.Disposition));
     }
 

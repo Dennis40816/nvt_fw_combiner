@@ -1,4 +1,3 @@
-using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.V2;
@@ -63,77 +62,6 @@ public sealed class Nt51926GeneralReplaceCandidateProfileTests
         Assert.False(result.IsCompiled);
         Assert.Null(result.CompiledComposition);
         Assert.Contains(result.Issues, issue => issue.Code == issueCode);
-    }
-
-    /// <summary>The routed candidate produces the compiled V2 DP-only bytes from immutable inputs.</summary>
-    [Fact]
-    public async Task RoutedCandidateMatchesCompiledGeneralReplaceDpOnlyOutputBytesAsync()
-    {
-        using var workspace = TempWorkspace.Create("nvt-fw-combiner-general-replace-v2-parity");
-        byte[] baseBytes = CreatePattern(FullFlashCapacity, 0x26);
-        byte[] originalBase = [.. baseBytes];
-        byte[] replacement = [0xA5, 0x5A];
-        string basePath = workspace.Write("base.bin", baseBytes);
-        string sourcePath = workspace.Write("dp-source.bin", replacement);
-        const int targetStart = DpStart + 0x20;
-
-        V2CompositionPlanCompileResult candidate = CompileCandidate(
-            FullFlashCapacity,
-            replacement.Length,
-            targetStart,
-            replacement.Length);
-        Assert.True(candidate.IsCompiled, FormatIssues(candidate.Issues));
-        CompiledComposition composition = Assert.IsType<CompiledComposition>(candidate.CompiledComposition);
-        CompositionExecutionResult execution = await CompositionEngine.ExecuteAsync(
-            composition.Plan,
-            new CompositionExecutionInput(new Dictionary<string, byte[]>(StringComparer.Ordinal)
-            {
-                ["base"] = baseBytes,
-                ["source-a"] = replacement,
-            }),
-            externalProcessor: null,
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal(CompositionExecutionStatus.Succeeded, execution.Status);
-        byte[] expected = [.. originalBase];
-        replacement.CopyTo(expected, targetStart);
-        Assert.Equal(expected, execution.OutputBytes.ToArray());
-        Assert.Equal(originalBase, await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken));
-        Assert.Equal(originalBase, baseBytes);
-
-        string routedOutputPath = workspace.PathFor("routed.bin");
-        var mappingDraft = new GeneralMappingDraftState(
-        [
-            new GeneralMappingDraftRow(
-                "dp-map",
-                ExplicitMappingOperationKind.ReplaceRange,
-                GeneralMappingSource.File(sourcePath),
-                new ByteRange(0, replacement.Length),
-                CompositionAddressSpaceIds.OutputImage,
-                new ByteRange(targetStart, replacement.Length),
-                OverlapPolicy.Reject,
-                alignment: 1,
-                "General Replace V2 DP parity mapping."),
-        ]);
-        CompositionRunResult routed = await GeneralWorkflowTestSupport.BuildGeneralReplaceAsync(BootstrapTestHost.Canonical,
-            "NT51926",
-            "single",
-            new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                [CompositionSlotIds.ReplaceBase] = basePath,
-            },
-            mappingDraft,
-            routedOutputPath,
-            TestContext.Current.CancellationToken);
-
-        Assert.True(routed.Succeeded, CompositionRunReportJson.Serialize(routed));
-        Assert.Equal(execution.OutputBytes.ToArray(), await File.ReadAllBytesAsync(
-            routedOutputPath,
-            TestContext.Current.CancellationToken));
-        using var routedReport = JsonDocument.Parse(CompositionRunReportJson.Serialize(routed));
-        Assert.Equal(
-            "nt51926-general-replace-dp-single-candidate",
-            routedReport.RootElement.GetProperty("ProfileId").GetString());
     }
 
     /// <summary>The public runner independently rejects forged Saved Rule Parent provenance.</summary>

@@ -167,11 +167,11 @@ public sealed partial class UserScriptHostTests
         Assert.Empty(runner.Commands);
     }
 
-    /// <summary>A shortened image retains readable bytes and warns when a known final check loses its carrier.</summary>
+    /// <summary>A global cannot shorten the image, even when final integrity would otherwise only warn.</summary>
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
-    public async Task ShortenedScriptOutputWarnsForUnreadableIntegrityWithoutDiscardingBytes(int length)
+    public async Task ShortenedGlobalOutputIsRefusedBeforeFinalIntegrity(int length)
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         ScriptRunner runner = new((command, token) =>
@@ -187,14 +187,18 @@ public sealed partial class UserScriptHostTests
         catalog = catalog with { Ics = catalog.Ics.SetItem(ic.SourcePath, ic with { Layouts = ic.Layouts.SetItem(layout.Id, layout) }) };
         RuleFixture fixture = await RuleAsync(workspace, runner, localScripts: false, supplied: catalog);
         using RuleRunService service = fixture.CreateService();
+        string destination = workspace.Write("output/example.bin", [0xA5]);
 
-        RuleRunResult.Completed completed = Assert.IsType<RuleRunResult.Completed>(
+        RuleRunResult.Failed failed = Assert.IsType<RuleRunResult.Failed>(
             await service.RunAsync(fixture.Request, TestContext.Current.CancellationToken));
 
-        Assert.Equal(Enumerable.Repeat((byte)9, length), await ReadBytesAsync(completed.Receipt.OutputId, TestContext.Current.CancellationToken));
-        Assert.Contains(completed.Report.Checks, static issue => issue.Code == "rule.saved.integrity-unreadable" &&
-            issue.Severity == CompositionIssueSeverity.Warning);
-        Assert.Contains(completed.Report.Checks, static issue => issue.Code == "user-rule.script.length-changed");
+        Assert.Equal("rule.script.script-failed", failed.Code);
+        Assert.Equal([0xA5], await ReadBytesAsync(destination, TestContext.Current.CancellationToken));
+        UserScriptSequenceAudit global = Assert.IsType<RuleRunScriptAudit>(failed.UserScripts).Steps[0];
+        Assert.Equal(length, global.ResultLength);
+        Assert.Equal([new UserScriptRange("work", 0, 32)], global.ChangedRanges);
+        Assert.Contains(global.Warnings, static warning => warning.Code == UserScriptWarningCode.LengthChanged);
+        Assert.Equal(2, runner.Commands.Count);
     }
 
     /// <summary>A script before a later mapping is pre even when another mapping precedes it in the document.</summary>
