@@ -45,6 +45,8 @@ owner approval. A later family join requires the official map proving identical
 facts and separate owner approval. NT51920, NT51930 and NT51931 remain retired.
 This amendment does not promote support or declare a release.
 
+The 1.3.0 IC switch supersedes the earlier Saved Rules resolution promise: Customized Merge rules saved by earlier versions are refused and must be recreated.
+
 
 The owner-approved `1.1.10` scope retires the dedicated `dp-replace`
 experience. Active UI/CLI authoring, typed services, runtime registrations and
@@ -598,7 +600,7 @@ The current Python worker is a constrained pure CRC calculation prototype. It is
 - Schema：JSON Schema Draft 2020-12。
 - Human authoring：第一階段直接編輯 JSON；後續可加入 Excel importer/compiler。
 - Automated IC intake（規劃於 0.9.4）：輸入必須是宣告完整的 IC intake manifest 與其檔案；輸出只能是 candidate bundle、materialization/validation report 與待補 evidence 清單。它不得成為 runtime source of truth，不得掃描未宣告的目錄、網路或使用者 BIN，也不得直接變更已核准 profile、support catalog 或 promotion。
-- General Merge / General Replace：UI 或 CLI 產生 typed mapping overlay，可保存成 versioned saved rule/profile fragment；不得產生 script、shell command 或 executable path。Saved-rule validation and consumption compile back to the same normal explicit mappings. A rule references one exact separately installed Trusted Parent rather than embedding trust. Local authoring files may be edited and saved in place, but semantic change creates a new hash and Draft; installed Catalog versions stay read-only/immutable and republication requires a new rule version.
+- General Merge / General Replace：UI 或 CLI（CLI 只提供 General Merge）產生 typed mapping overlay，可保存成 versioned saved rule/profile fragment；不得產生 script、shell command 或 executable path。Saved-rule validation and consumption compile back to the same normal explicit mappings. A rule references one exact separately installed Trusted Parent rather than embedding trust. Local authoring files may be edited and saved in place, but semantic change creates a new hash and Draft; installed Catalog versions stay read-only/immutable and republication requires a new rule version.
 - Processor/tool recipe：JSON/typed declaration，與 memory mapping 分離但由 profile 明確引用。
 - Reports：JSON；UI 顯示由 typed report 轉換。
 - Spec/ADR/guide：Markdown。
