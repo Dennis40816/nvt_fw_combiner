@@ -61,3 +61,19 @@ Application `AuthoringSessionState` owner (prepare a private candidate, adopt it
 checking a lease renewed when a newer request is queued) before the Customized Merge entry reopens in `1.2.4`; that
 change is an R3 firmware-semantic gate.
 Owner: Claude Code commander (test fix); the `1.2.4` General input owner (hypothesis B).
+
+## 2026-12-04 GM20 local correction
+
+At base `742052913d5eb0526beac318bd1a6afe320f5f12`, `gm20-2` reproduces B without timing thresholds:
+`GeneralMergePreparationTests.LatePreparationPreservesNewerAcceptedSession` fails for both inactive and active
+initial sessions because the older preparation reports success after the newer session was accepted.
+The controllable capture barrier releases the older result only after the newer result has completed.
+
+The local correction prepares the original workflow in an isolated candidate. `AuthoringSessionState` renews
+the pending candidate's existing publication identity at request start, then adopts the complete candidate
+under its transition lock only if that identity and the original live snapshot are still current.
+Canonical publication invalidation also revokes the pending candidate. The planner, compiler, accepted bytes,
+and successful preparation sequence are unchanged. `gm20-4` format/build/Architecture/Application exit 0:
+Architecture 654/654 and filtered Application 50/50, including both controlled-barrier cases. The original
+preparation body matches the base after moving it into a partial file and replacing one inferred local type
+with its explicit type. Host review remains pending; no integration or publication is claimed.

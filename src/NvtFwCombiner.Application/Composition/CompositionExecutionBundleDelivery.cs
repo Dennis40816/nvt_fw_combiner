@@ -235,7 +235,9 @@ internal static class CompositionOutputBundleSourcePlanner
                 binding.AddressSpaceId,
                 compiled.V2Details.InputContract.SpaceBindings.Single(input => input.AddressSpaceId == binding.AddressSpaceId).SlotId,
                 binding.ArtifactId,
-                binding.AcceptedContentStamp ?? FileStamp.FromBytes(artifacts[binding.ArtifactId]),
+                session.WorkflowId == ExperienceIds.GeneralMerge
+                    ? FileStamp.FromBytes(artifacts[binding.ArtifactId])
+                    : binding.AcceptedContentStamp ?? FileStamp.FromBytes(artifacts[binding.ArtifactId]),
                 artifacts[binding.ArtifactId])).ToArray());
         }
         Dictionary<string, AuthoringInputSlotStatus> statuses = session.InputSlotStatuses

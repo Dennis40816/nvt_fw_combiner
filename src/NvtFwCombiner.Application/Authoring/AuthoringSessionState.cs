@@ -38,6 +38,7 @@ public sealed partial class AuthoringSessionState
         lock (_transitionLock)
         {
             _catalog = null;
+            _generalMergePreparationIdentity = null;
             Volatile.Write(ref _current, null);
         }
     }
