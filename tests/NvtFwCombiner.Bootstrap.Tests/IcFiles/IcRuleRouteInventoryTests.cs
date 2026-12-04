@@ -6,7 +6,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Locks canonical selections and explicitly accounts for feature rows without route IDs.</summary>
-public sealed class IcRuleRouteInventoryTests
+public sealed partial class IcRuleRouteInventoryTests
 {
     /// <summary>Every file, binding, layout and plan remains attached to its exact inventory row and route.</summary>
     [Fact]
@@ -18,9 +18,12 @@ public sealed class IcRuleRouteInventoryTests
 
         Assert.Equal(132, document.RootElement.GetProperty("routes").GetArrayLength());
         Assert.Equal(172, document.RootElement.GetProperty("combinations").GetArrayLength());
-        Assert.Equal(189, actual.Length);
+        Assert.Equal(189, document.RootElement.GetProperty("routes").EnumerateArray()
+            .Sum(static row => row.GetProperty("selections").GetArrayLength()));
+        Assert.Equal(99, IcRuleRouteComparisonFixture.LoadFrozenRoutes().Sum(static route => route.Selections.Length));
+        Assert.Equal(203, actual.Length);
         Assert.Equal(expected, actual);
-        Assert.Equal(99, IcRuleRouteComparisonFixture.LoadRoutes().Sum(static route => route.Selections.Length));
+        Assert.Equal(113, IcRuleRouteComparisonFixture.LoadRoutes().Sum(static route => route.Selections.Length));
         Assert.All(IcRuleRouteComparisonFixture.LoadRoutes(), static route => Assert.NotEmpty(route.Selections));
     }
 
@@ -62,9 +65,14 @@ public sealed class IcRuleRouteInventoryTests
 
     private static string[] SelectionKeys(JsonDocument document)
     {
-        return [.. document.RootElement.GetProperty("routes").EnumerateArray().SelectMany(static row =>
-            row.GetProperty("selections").EnumerateArray().Select(selection => string.Join("|",
-                row.GetProperty("id").GetString(), row.TryGetProperty("routeId", out JsonElement route) ? route.GetString() : "<none>",
+        Dictionary<string, IcRuleInventoryRoute> reviewed = IcRuleRouteComparisonFixture.LoadIndependentRoutes()
+            .ToDictionary(static route => route.RouteId, StringComparer.Ordinal);
+        return [.. document.RootElement.GetProperty("routes").EnumerateArray().SelectMany(row =>
+            row.TryGetProperty("routeId", out JsonElement routeId)
+            ? reviewed[routeId.GetString()!].Selections.Select(selection => string.Join("|",
+                row.GetProperty("id").GetString(), routeId.GetString(), selection.File, selection.Binding, selection.Layout, selection.Plan))
+            : row.GetProperty("selections").EnumerateArray().Select(selection => string.Join("|",
+                row.GetProperty("id").GetString(), "<none>",
                 selection.GetProperty("file").GetString(), selection.GetProperty("binding").GetString(),
                 selection.GetProperty("layout").GetString(), selection.GetProperty("plan").GetString()))).Order(StringComparer.Ordinal)];
     }
