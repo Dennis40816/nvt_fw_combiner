@@ -11,7 +11,7 @@ internal sealed record BankReferencePlanBinding(
     string BankInstanceId, string WorkspaceId, ByteRange OutputRange,
     FirmwareArtifactPayload Reference, CompositionPlan LocalPlan);
 
-internal static class V2BankReferenceStages
+internal static partial class V2BankReferenceStages
 {
     private static string BindBankSpace(string space, BankReferencePlanBinding bank)
     {
@@ -34,7 +34,7 @@ internal static class V2BankReferenceStages
 
     internal static CompositionPlan AssembleBankReferencePlan(
         FirmwareArtifactPayload reference, IReadOnlyList<BankReferencePlanBinding> banks,
-        long capacity, long delta, IReadOnlyList<CompositionOperation> relocation)
+        long capacity, long delta, IReadOnlyList<CompositionOperation> relocation, bool partialSliceTrace = false)
     {
         const string output = "ab-replace/output";
         Dictionary<string, AddressSpace> spaces = new(StringComparer.Ordinal)
@@ -59,7 +59,8 @@ internal static class V2BankReferenceStages
 
             ByteRange wholeBank = new(0, capacity);
             operations.Add(CompositionOperation.CopyRange($"{bank.BankInstanceId}/seed", operations.Count,
-                bank.Reference.ArtifactId, wholeBank, bank.WorkspaceId, wholeBank, OverlapPolicy.Reject, "Clone only this bank's immutable Reference bytes."));
+                bank.Reference.ArtifactId, wholeBank, bank.WorkspaceId, wholeBank, OverlapPolicy.Reject,
+                partialSliceTrace ? PartialBankSeedReason : "Clone only this bank's immutable Reference bytes."));
             if (bank.BankInstanceId == "b-bank")
             {
                 foreach (CompositionOperation transform in relocation)
@@ -88,7 +89,7 @@ internal static class V2BankReferenceStages
 
             operations.Add(CompositionOperation.CopyRange($"{bank.BankInstanceId}/publish", operations.Count,
                 bank.WorkspaceId, new ByteRange(0, capacity), output, bank.OutputRange, OverlapPolicy.Reject,
-                "Copy the selected processed bank into the immutable AB Reference clone."));
+                partialSliceTrace ? PartialBankPublishReason : "Copy the selected processed bank into the immutable AB Reference clone."));
         }
 
         List<CompositionIssue> issues = [];
@@ -127,7 +128,7 @@ internal static class V2BankReferenceStages
             ByteRange localRange = new(0, capacity);
             operations.Add(CompositionOperation.CopyRange($"{bank.BankInstanceId}/seed", operations.Count,
                 bank.Reference.ArtifactId, localRange, bank.WorkspaceId, localRange,
-                OverlapPolicy.Reject, "Clone only this bank's immutable local Reference slice."));
+                OverlapPolicy.Reject, PartialBankSeedReason));
             if (bank.BankInstanceId == "b-bank")
             {
                 foreach (ByteRange field in headerAddressFields)
@@ -155,7 +156,7 @@ internal static class V2BankReferenceStages
             }
             operations.Add(CompositionOperation.CopyRange($"{bank.BankInstanceId}/publish", operations.Count,
                 bank.WorkspaceId, new ByteRange(0, capacity), output, bank.OutputRange,
-                OverlapPolicy.Reject, "Publish only the selected local slice; retain the rest of each AB bank."));
+                OverlapPolicy.Reject, PartialBankPublishReason));
         }
         if (banks.Any(static bank => bank.BankInstanceId == "b-bank"))
         {
