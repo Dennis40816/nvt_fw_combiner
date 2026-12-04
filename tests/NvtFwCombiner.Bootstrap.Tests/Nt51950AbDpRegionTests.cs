@@ -5,7 +5,6 @@ using System.Text.Json;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Profiles.V2;
 using NvtFwCombiner.TestSupport;
 
@@ -20,7 +19,7 @@ public sealed class Nt51950AbDpRegionTests
     [Fact]
     public void PublishedRoutesPinTheCurrentAbDeclarations()
     {
-        CanonicalCapabilityPolicyRoute[] routes = [.. BuiltInCanonicalCapabilityPolicy.Load().Routes.Where(route =>
+        CanonicalCapabilityPolicyRoute[] routes = [.. CanonicalCapabilityCatalogMigrationTests.LoadV2Policy().Routes.Where(route =>
             route.Identity.IcId is "NT51950" or "NT51951" &&
             (route.Identity.WorkflowId == ExperienceIds.AbMerge ||
              (route.Identity.WorkflowId == ExperienceIds.CtrlRamReplace && route.Identity.MapVariant.Contains("-ab-", StringComparison.Ordinal))))];
