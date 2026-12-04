@@ -248,7 +248,10 @@ public sealed partial class RuntimeReferenceCompilationProof
                 .OrderBy(static range => range.Start)
                 .ThenBy(static range => range.Length),
         ];
-        if (!expectedRanges.SequenceEqual(invocation.AllowedWriteRanges) ||
+        ChangedRangePolicy expectedAuthority = new(expectedRanges);
+        ChangedRangePolicy actualAuthority = new(invocation.AllowedWriteRanges);
+        if (!expectedAuthority.Evaluate(invocation.AllowedWriteRanges).IsAllowed ||
+            !actualAuthority.Evaluate(expectedRanges).IsAllowed ||
             !expectedSectionIdentities.SequenceEqual(actualSectionIdentities))
         {
             throw new ArgumentException(
