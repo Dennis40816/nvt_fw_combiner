@@ -30,7 +30,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
             ["replace-ctrlram-nf"] = [0xA5],
         };
         CtrlRamAuthoringDraftState? draft = ab ? new AbCtrlRamDraftState() : null;
-        BuiltInCtrlRamAuthoringAdapter adapter = new(_host.Canonical.Catalog, _host.Canonical.Projection);
+        BuiltInCtrlRamAuthoringAdapter adapter = new(CompositionHostServices.CreateBuiltInFirmwareSource(), _host.Canonical.Catalog, _host.Canonical.Projection);
 
         CtrlRamAuthoringCompilation strict = adapter.Resolve("NT51929", "single", paths, draft, bytes);
         CtrlRamAuthoringCompilation inspection = adapter.ResolveForInspection("NT51929", "single", paths, draft, bytes);
@@ -60,7 +60,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         {
             [CompositionSlotIds.ReplaceBase] = reference,
         };
-        BuiltInCtrlRamAuthoringAdapter adapter = new(_host.Canonical.Catalog, _host.Canonical.Projection);
+        BuiltInCtrlRamAuthoringAdapter adapter = new(CompositionHostServices.CreateBuiltInFirmwareSource(), _host.Canonical.Catalog, _host.Canonical.Projection);
         AbCtrlRamDraftState draft = new();
         CtrlRamAuthoringCompilation strict = adapter.Resolve("NT51929", "single", paths, draft, captured);
         CtrlRamAuthoringCompilation inspection = adapter.ResolveForInspection("NT51929", "single", paths, draft, captured);
@@ -186,8 +186,10 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
             space.AddressSpaceId == "replace-ctrlram-nf").Length);
         Assert.Equal(1, capability.CompiledComposition.Plan.AddressSpaces.Single(static space =>
             space.AddressSpaceId == "replace-ctrlram-normal").Length);
-        RuntimeReferenceBankReplaceV2CompilationContext context = Assert.IsType<RuntimeReferenceBankReplaceV2CompilationContext>(
-            capability.CompiledComposition.V2Details.Provenance.Context);
+        IPhysicalCompilationContext physical = Assert.IsType<IPhysicalCompilationContext>(
+            capability.CompiledComposition.V2Details.Provenance.Context, exactMatch: false);
+        Assert.Equal(V2CompilationContextKind.RuntimeReferenceReplace, capability.CompiledComposition.V2Details.Provenance.Context.ContractFacts.Kind);
+        IReferenceBankCompilationContext context = Assert.IsType<IReferenceBankCompilationContext>(physical.BankReference, exactMatch: false);
         Assert.Equal(expectedBanks, context.Banks.Select(static bank => bank.BankId));
         Assert.Equal(3, reads.Count);
         Assert.Equal(1, reads["base.bin"]);
@@ -301,7 +303,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
             [CompositionSlotIds.ReplaceBase] = reference,
             ["replace-ctrlram-nf"] = nf,
         };
-        BuiltInCtrlRamAuthoringAdapter adapter = new(_host.Canonical.Catalog, _host.Canonical.Projection);
+        BuiltInCtrlRamAuthoringAdapter adapter = new(CompositionHostServices.CreateBuiltInFirmwareSource(), _host.Canonical.Catalog, _host.Canonical.Projection);
         Assert.False(adapter.IsAcceptedCapability("NT51929", "single", paths,
             results[0].Inspection.CtrlRamBaseInspection!.EffectiveDraft, bytes, capability, out _, out _));
         Assert.False(capability.ExecutionAdmitted);
