@@ -19,7 +19,7 @@ internal sealed record CanonicalCatalogDigestSection(string Name, int Length, st
 /// The text uses invariant formatting and contains no machine path, time,
 /// publication generation or object identity.
 /// </summary>
-internal sealed class CanonicalCatalogSnapshotDigest
+internal sealed partial class CanonicalCatalogSnapshotDigest
 {
     private static readonly string[] KnownWorkflowIds =
     [
@@ -341,27 +341,34 @@ internal sealed class CanonicalCatalogSnapshotDigest
         writer.Line(prefix + ".additional-delivery.count", details.AdditionalDeliveries.Count);
         writer.Line(prefix + ".ab-definition", details.Ab is not null);
         V2CompilationProvenance provenance = details.Provenance;
-        writer.Line(prefix + ".bundle.id", provenance.Bundle.BundleId);
-        writer.Line(prefix + ".bundle.version", provenance.Bundle.BundleVersion);
-        writer.Line(prefix + ".bundle.content-hash", provenance.Bundle.ContentHash);
-        writer.Line(prefix + ".bundle.trust-anchor-binding-id", provenance.Bundle.TrustAnchorBindingId);
-        writer.Line(prefix + ".profile-entry.id", provenance.ProfileEntry.EntryId);
-        writer.Line(prefix + ".profile-entry.content-hash", provenance.ProfileEntry.ContentHash);
-        writer.Line(prefix + ".context.kind", provenance.Context.GetType().Name);
-        writer.Line(prefix + ".context.family-id", provenance.Context.FamilyId);
-        writer.Line(prefix + ".context.family-version", provenance.Context.FamilyVersion);
-        writer.Line(prefix + ".context.family-content-hash", provenance.Context.FamilyContentHash);
-        writer.Line(prefix + ".context.member-id", provenance.Context.MemberId);
-        writer.Line(prefix + ".context.mode-id", provenance.Context.ModeId);
-        if (provenance.Context is MapBoundV2CompilationContext mapBound)
+        if (provenance.IcIdentity is { } icIdentity)
         {
-            writer.Line(prefix + ".resolved-map", "present");
-            writer.Line(prefix + ".resolved-map.fingerprint", mapBound.ResolvedMap.ResolutionFingerprint);
-            WriteImageMap(writer, prefix + ".resolved-map.image-map", mapBound.ResolvedMap.ImageMap);
+            WriteIcProvenance(writer, prefix, provenance, icIdentity);
         }
         else
         {
-            writer.Line(prefix + ".resolved-map", "absent");
+            writer.Line(prefix + ".bundle.id", provenance.Bundle.BundleId);
+            writer.Line(prefix + ".bundle.version", provenance.Bundle.BundleVersion);
+            writer.Line(prefix + ".bundle.content-hash", provenance.Bundle.ContentHash);
+            writer.Line(prefix + ".bundle.trust-anchor-binding-id", provenance.Bundle.TrustAnchorBindingId);
+            writer.Line(prefix + ".profile-entry.id", provenance.ProfileEntry.EntryId);
+            writer.Line(prefix + ".profile-entry.content-hash", provenance.ProfileEntry.ContentHash);
+            writer.Line(prefix + ".context.kind", provenance.Context.GetType().Name);
+            writer.Line(prefix + ".context.family-id", provenance.Context.FamilyId);
+            writer.Line(prefix + ".context.family-version", provenance.Context.FamilyVersion);
+            writer.Line(prefix + ".context.family-content-hash", provenance.Context.FamilyContentHash);
+            writer.Line(prefix + ".context.member-id", provenance.Context.MemberId);
+            writer.Line(prefix + ".context.mode-id", provenance.Context.ModeId);
+            if (provenance.Context is MapBoundV2CompilationContext mapBound)
+            {
+                writer.Line(prefix + ".resolved-map", "present");
+                writer.Line(prefix + ".resolved-map.fingerprint", mapBound.ResolvedMap.ResolutionFingerprint);
+                WriteImageMap(writer, prefix + ".resolved-map.image-map", mapBound.ResolvedMap.ImageMap);
+            }
+            else
+            {
+                writer.Line(prefix + ".resolved-map", "absent");
+            }
         }
 
         writer.Line(prefix + ".promotion.stage", provenance.Promotion.Stage);
@@ -489,6 +496,10 @@ internal sealed class CanonicalCatalogSnapshotDigest
             writer.Line(prefix + ".family-version", identity.FamilyVersion);
             writer.Line(prefix + ".family-content-hash", identity.FamilyContentHash);
             writer.Line(prefix + ".view-id", identity.ViewId);
+            if (identity.IcIdentity is { } icIdentity)
+            {
+                WriteIcIdentity(writer, prefix + ".ic-identity", icIdentity);
+            }
         }
     }
 
@@ -520,14 +531,24 @@ internal sealed class CanonicalCatalogSnapshotDigest
         writer.Line(prefix + ".binding-id", entry.BindingId);
         writer.Line(prefix + ".space-id", entry.SpaceId);
         writer.Line(prefix + ".slot-id", entry.SlotId);
-        writer.Line(prefix + ".family-id", entry.FamilyDefinition.FamilyId);
-        writer.Line(prefix + ".family-version", entry.FamilyDefinition.FamilyVersion);
-        writer.Line(prefix + ".family-content-hash", entry.FamilyDefinition.FamilyContentHash);
-        writer.Line(prefix + ".image-map-id", entry.ImageMap.MapId);
-        writer.Line(prefix + ".member-id", entry.MemberId);
-        writer.Line(
-            prefix + ".profile-map-fingerprint",
-            entry.FullImageContext is null ? entry.ResolvedMap.ResolutionFingerprint : null);
+        if (entry.IcContext is { } icContext)
+        {
+            WriteIcIdentity(writer, prefix + ".ic-identity", icContext.IcIdentity!);
+            WriteIcPhysicalMap(writer, prefix + ".physical-map", icContext);
+            writer.Line(prefix + ".image-map-id", entry.ImageMap.MapId);
+            writer.Line(prefix + ".member-id", entry.MemberId);
+        }
+        else
+        {
+            writer.Line(prefix + ".family-id", entry.FamilyDefinition.FamilyId);
+            writer.Line(prefix + ".family-version", entry.FamilyDefinition.FamilyVersion);
+            writer.Line(prefix + ".family-content-hash", entry.FamilyDefinition.FamilyContentHash);
+            writer.Line(prefix + ".image-map-id", entry.ImageMap.MapId);
+            writer.Line(prefix + ".member-id", entry.MemberId);
+            writer.Line(
+                prefix + ".profile-map-fingerprint",
+                entry.FullImageContext is null ? entry.ResolvedMap.ResolutionFingerprint : null);
+        }
         writer.Line(prefix + ".full-image-binding-id", entry.FullImageBinding?.BindingId);
         WriteFactKey(writer, prefix + ".metadata-set.effective", entry.MetadataSetBinding.EffectiveKey);
         WriteFactKey(writer, prefix + ".metadata-set.direct", entry.MetadataSetBinding.DirectSourceKey);
@@ -554,10 +575,15 @@ internal sealed class CanonicalCatalogSnapshotDigest
         writer.Line(prefix + ".capacity-bytes", map.CapacityBytes);
         writer.Line(prefix + ".coverage-policy", map.CoveragePolicy);
         writer.Lines(prefix + ".evidence", map.EvidenceRefs);
+        WriteRegions(writer, prefix, map.Regions);
+    }
+
+    private static void WriteRegions(CanonicalTextWriter writer, string prefix, IReadOnlyList<FirmwareRegion> regions)
+    {
         writer.Lines(
             prefix + ".regions",
             [
-                .. map.Regions.Select(static region => string.Create(
+                .. regions.Select(static region => string.Create(
                     CultureInfo.InvariantCulture,
                     $"{region.RegionId}|{region.ParentRegionId}|{region.Owner}|{region.Kind}|[0x{region.Range.Start:X},0x{region.Range.EndExclusive:X})|{region.WriteConstraint}|{region.Alignment}")),
             ]);
