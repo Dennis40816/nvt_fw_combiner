@@ -43,7 +43,14 @@ public sealed partial class IcRuleBankReplaceCompilerTests
         IcBankReplaceRequest bank = request.Banks[0];
         request = request with { Banks = [bank with { TpSources = [.. bank.TpSources, bank.TpSources[0]] }, request.Banks[1]] };
 
-        _ = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection, request), IcFileErrorCode.DuplicateId);
+        IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection, request), IcFileErrorCode.InvalidCompilation);
+
+        CompositionIssue issue = Assert.Single(error.CompilationIssues);
+        Assert.Equal("profile.v2.runtime-reference-replace.binding-invalid", error.Subject);
+        Assert.Equal(error.Subject, issue.Code);
+        Assert.Equal("Runtime reference-replace bindings must be unique declared reference or source instances with valid exact lengths.", issue.Message);
+        Assert.Null(issue.OperationId);
+        Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
     }
 
     /// <summary>Every supplied source must participate in each bank's mappings.</summary>

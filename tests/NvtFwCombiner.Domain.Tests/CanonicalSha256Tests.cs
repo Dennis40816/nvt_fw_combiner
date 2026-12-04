@@ -5,6 +5,16 @@ namespace NvtFwCombiner.Domain.Tests;
 /// <summary>Protects the exact lowercase ASCII digest predicate.</summary>
 public sealed class CanonicalSha256Tests
 {
+    /// <summary>Standard SHA-256 vectors retain their exact lowercase digests.</summary>
+    [Theory]
+    [InlineData("", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")]
+    [InlineData("abc", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")]
+    public void ComputesStandardByteVectors(string text, string expected)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        Assert.Equal(expected, CanonicalSha256.Compute(System.Text.Encoding.UTF8.GetBytes(text)));
+    }
+
     /// <summary>Only complete lowercase hexadecimal digests pass; null text converts to an empty candidate.</summary>
     [Fact]
     public void AcceptsOnlyCompleteLowercaseAsciiDigests()
