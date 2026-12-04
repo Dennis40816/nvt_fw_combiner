@@ -167,9 +167,14 @@ public sealed class PrebuiltProfileCatalogEquivalenceTests
     internal static void AssertPinned(JsonNode result)
     {
         Assert.True(result["loaded"]!.GetValue<bool>(), result.ToJsonString());
-        Assert.Equal("da92589a56c6c0885529dac352b9762de32a631eca8f98e7028ccd50518fced7", result["publication"]!["sha256"]!.GetValue<string>());
-        Assert.Equal(524341, result["publication"]!["text"]!.GetValue<string>().Length);
+        Assert.Equal(CanonicalCapabilityCatalogMigrationTests.V2PublicationSha256, result["publication"]!["sha256"]!.GetValue<string>());
+        Assert.Equal(CanonicalCapabilityCatalogMigrationTests.V2PublicationLength, result["publication"]!["text"]!.GetValue<string>().Length);
         Assert.Equal(7, result["publication"]!["sections"]!.AsArray().Count);
+        Assert.Equal(CanonicalCapabilityCatalogMigrationTests.V2PublicationSections,
+            result["publication"]!["sections"]!.AsArray().Select(static section => (
+                section!["name"]!.GetValue<string>(),
+                section["length"]!.GetValue<int>(),
+                section["sha256"]!.GetValue<string>())));
     }
 }
 
@@ -208,7 +213,11 @@ internal sealed class CatalogProbeCopy : IDisposable
             }
         }
         foreach (string relative in new[] { "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props",
-                     "global.json", "VERSION", ".editorconfig", "tests/NvtFwCombiner.Bootstrap.Tests/CanonicalCatalogSnapshotDigest.cs" })
+                     "global.json", "VERSION", ".editorconfig",
+                     "tests/NvtFwCombiner.TestSupport/BuiltInFirmwareComparisonTestSupport.Rebinding.cs", "tests/NvtFwCombiner.Bootstrap.Tests/CanonicalCatalogSnapshotDigest.cs",
+                     "tests/NvtFwCombiner.Bootstrap.Tests/CanonicalCatalogSnapshotDigest.IcSource.cs",
+                     "tests/NvtFwCombiner.Bootstrap.Tests/CanonicalCapabilityCatalogMigrationTests.PolicyRebinding.cs",
+                     "tests/NvtFwCombiner.Bootstrap.Tests/CanonicalCapabilityPolicy.v2-baseline.json" })
         {
             string target = Path.Combine(root, relative);
             _ = Directory.CreateDirectory(Path.GetDirectoryName(target)!);
