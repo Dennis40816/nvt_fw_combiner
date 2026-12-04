@@ -42,7 +42,14 @@ public sealed partial class IcRuleCompilerTests
     {
         (IcRuleCatalog catalog, IcRuleSelection selection) = PreReviewSelection();
         IcRegion normal = selection.Layout.Regions["normal-ctrlram"];
-        selection = selection with { Layout = selection.Layout with { Regions = selection.Layout.Regions.SetItem(normal.Id, normal with { Origin = "operation" }) } };
+        selection = selection with
+        {
+            Layout = selection.Layout with
+            {
+                PhysicalRegions = [.. selection.Layout.Regions.Values.Where(static region => region.Origin == "map")],
+                Regions = selection.Layout.Regions.SetItem(normal.Id, normal with { Origin = "operation" }),
+            },
+        };
 
         _ = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection,
             Request(selection, [NormalMapping(selection, new ByteRange(0, 4), "mapping")])), IcFileErrorCode.InvalidField);
@@ -54,7 +61,14 @@ public sealed partial class IcRuleCompilerTests
     {
         (IcRuleCatalog catalog, IcRuleSelection selection) = PreReviewSelection();
         IcRegion normal = selection.Layout.Regions["normal-ctrlram"];
-        selection = selection with { Layout = selection.Layout with { Regions = selection.Layout.Regions.SetItem(normal.Id, normal with { Space = "other" }) } };
+        selection = selection with
+        {
+            Layout = selection.Layout with
+            {
+                PhysicalRegions = [.. selection.Layout.Regions.Values.Where(static region => region.Origin == "map")],
+                Regions = selection.Layout.Regions.SetItem(normal.Id, normal with { Space = "other" }),
+            },
+        };
 
         _ = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection,
             Request(selection, [NormalMapping(selection, new ByteRange(0, 4), "mapping")])), IcFileErrorCode.UnsupportedPlan);
@@ -94,9 +108,14 @@ public sealed partial class IcRuleCompilerTests
         ExplicitMapping second = Mapping("second", new ByteRange(2, 2), new ByteRange(start + 2, 2));
 
         IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection,
-            Request(selection, [first, second])), IcFileErrorCode.DuplicateId);
+            Request(selection, [first, second])), IcFileErrorCode.InvalidCompilation);
 
-        Assert.Equal("user-mappings.sequence", error.Subject);
+        CompositionIssue issue = Assert.Single(error.CompilationIssues);
+        Assert.Equal("profile.v2.runtime-reference-replace.mapping-invalid", error.Subject);
+        Assert.Equal(error.Subject, issue.Code);
+        Assert.Equal("Runtime reference-replace mappings must be uniquely ordered unaligned ReplaceRange writes to the output without caller-owned region authority.", issue.Message);
+        Assert.Equal(second.MappingId, issue.OperationId);
+        Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
     }
 
     /// <summary>Both larger and partial target overlaps must reach source-check admission.</summary>
@@ -106,15 +125,13 @@ public sealed partial class IcRuleCompilerTests
     public void SourceCheckRefusesMappingThatCrossesItsTarget(int offset, int length)
     {
         (IcRuleCatalog catalog, IcRuleSelection selection) = SourceCheckSelection();
-        long start = selection.Layout.Regions["normal-ctrlram"].Range.Start;
+        long start = selection.Layout.Regions[selection.Layout.SourceChecks[0].TargetRegion].Range.Start;
         ExplicitMapping mapping = Mapping("crossing", new ByteRange(0, length), new ByteRange(start + offset, length));
         IcRuleCompileRequest request = Request(selection, [mapping]) with
         {
             Inputs = [new IcResolvedInput("reference", "reference-base", 0x40000), new IcResolvedInput("source-a", "ctrlram-source", length)],
-            Processors = [],
         };
 
-        selection = selection with { Plan = selection.Plan with { Steps = [] } };
         IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection, request), IcFileErrorCode.InvalidField);
 
         Assert.Equal("source-checks.mapping", error.Subject);
@@ -125,8 +142,8 @@ public sealed partial class IcRuleCompilerTests
     public void ExactSourceCheckMappingRetainsValidation()
     {
         (IcRuleCatalog catalog, IcRuleSelection selection) = SourceCheckSelection();
-        IcRuleCompileRequest request = Request(selection, [NormalMapping(selection, new ByteRange(0, 4), "mapping")]) with { Processors = [] };
-        selection = selection with { Plan = selection.Plan with { Steps = [] } };
+        ByteRange target = selection.Layout.Regions[selection.Layout.SourceChecks[0].TargetRegion].Range;
+        IcRuleCompileRequest request = Request(selection, [Mapping("mapping", new ByteRange(0, 4), target)]);
 
         IcCompiledRulePlan compiled = IcFileAssertions.Success(IcRuleCompiler.Compile(catalog, selection, request));
 
@@ -192,11 +209,29 @@ public sealed partial class IcRuleCompilerTests
     {
         (IcRuleCatalog catalog, IcRuleSelection selection) = PreReviewSelection();
         IcRegion normal = selection.Layout.Regions["normal-ctrlram"];
-        IcSourceCheck check = new("ctrlram-source", normal.Id, 4, [new ByteRange(0, 4)],
+        IcRegion target = normal with
+        {
+            Id = "source-check-target",
+            Origin = "operation",
+            Range = new ByteRange(normal.Range.Start + 4, 4),
+        };
+        IcSourceCheck check = new("ctrlram-source", target.Id, 4, [new ByteRange(0, 4)],
             CompositionIssueCodes.InputAddressSpaceLengthMismatch, "ctrlram.diffdlm.placeholder", selection.Plan.Mark);
         return (catalog, selection with
         {
-            Layout = selection.Layout with { SourceChecks = [check], Regions = selection.Layout.Regions.SetItem(normal.Id, normal with { Range = new ByteRange(normal.Range.Start, 4) }) },
+            Plan = selection.Plan with
+            {
+                UserMappings = [selection.Plan.UserMappings[0] with
+                {
+                    AllowedRegions = [.. selection.Plan.UserMappings[0].AllowedRegions, target.Id],
+                }],
+            },
+            Layout = selection.Layout with
+            {
+                SourceChecks = [check],
+                PhysicalRegions = [.. selection.Layout.Regions.Values.Where(static region => region.Origin == "map")],
+                Regions = selection.Layout.Regions.Add(target.Id, target),
+            },
         });
     }
 }
