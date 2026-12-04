@@ -9,13 +9,17 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Application.Tests.Metadata;
 
+/// <summary>Compares IC observations with the exact canonical V2 projection.</summary>
 public sealed partial class FirmwareConfigGeneralParametersProjectorTests
 {
-    /// <summary>An IC reader retains display facts but returns no family-bound event observation.</summary>
-    [Fact]
-    public void IcEventBufferObservationReturnsNullWithoutThrowing()
+    /// <summary>An IC reader retains the exact V2 observation under its admitted tree identity.</summary>
+    [Theory]
+    [InlineData(null, 1, 0xA3)]
+    [InlineData(FirmwareConfigGeneralParametersContract.EventBufferFormatVersion, 1, null)]
+    [InlineData(null, 2, null)]
+    public void IcEventBufferObservationMatchesV2WithExactSourceIdentity(string? omittedFieldId, int eventFieldWidth, int? expectedValue)
     {
-        MetadataInspectionResult inspection = Assert.Single(CreateSnapshot().Results);
+        MetadataInspectionResult inspection = Assert.Single(CreateSnapshot(omittedFieldId, eventFieldWidth: eventFieldWidth).Results);
         MetadataPlanEntry original = inspection.PlanEntry.Definition;
         FirmwareImageMap map = FirmwareImageMapTestFactory.CreateDirect("map", "flash",
             new FirmwareMapApplicability(["NT-SYNTHETIC"], [ExperienceIds.StandardMerge],
@@ -36,6 +40,14 @@ public sealed partial class FirmwareConfigGeneralParametersProjectorTests
             throw new InvalidOperationException("The synthetic observation must resolve.");
 
         Assert.NotNull(FirmwareConfigGeneralParametersProjector.ReadGeneralParameters(plan, image, start));
-        Assert.Null(FirmwareConfigGeneralParametersProjector.ReadObservation(plan, image, start));
+        ResolvedMetadataPlan v2Plan = new MetadataPlanDefinition([original]).Resolve(new ResolutionToken("synthetic"));
+        CanonicalGeneralParametersObservation expected = Assert.IsType<CanonicalGeneralParametersObservation>(
+            FirmwareConfigGeneralParametersProjector.ReadObservation(v2Plan, image, start));
+        Assert.Equal((byte?)expectedValue, expected.EventBuffer?.Value);
+        Assert.Equal(expected with
+        {
+            EventBuffer = expected.EventBuffer is { } expectedEvent
+                ? expectedEvent with { FamilyContentHash = context.IcIdentity!.Tree.TreeDigest } : null,
+        }, FirmwareConfigGeneralParametersProjector.ReadObservation(plan, image, start));
     }
 }
