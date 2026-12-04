@@ -75,11 +75,15 @@ internal static partial class IcFileTreeLoader
 
         return ics.Count == 0
             ? throw new IcBindingException(new IcFileError(IcFileErrorCode.EmptyDocument, new SourceMark(1, 1), "ic"))
-            : new IcRuleCatalog(ics.ToImmutable(), rules, invocations);
+            : IcPublishedRouteAdmission.Bind(new IcRuleCatalog(ics.ToImmutable(), rules, invocations), documents);
     }
 
     private static ImmutableArray<IdDeclaration> RootDeclarations(string path, YamlMapping document)
     {
+        if (path.StartsWith("catalog/", StringComparison.Ordinal))
+        {
+            return [];
+        }
         string kind = path.Split('/')[0] switch
         {
             "rules" => "rule",
@@ -99,7 +103,7 @@ internal static partial class IcFileTreeLoader
     {
         ImmutableArray<YamlNode> layouts = [.. Items(document, "layouts").Select(layout =>
         {
-            YamlMapping expanded = ExpandLayout(layout, documents);
+            YamlMapping expanded = ExpandLayout(layout, documents, document);
             return expanded with { Entries = [.. expanded.Entries.Where(static entry => entry.Key.Text != "include")] };
         })];
         return ReplaceSnapshotValue(document, "layouts", new YamlSequence(layouts, document.Mark));
