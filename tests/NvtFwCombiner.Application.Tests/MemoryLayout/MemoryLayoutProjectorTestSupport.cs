@@ -438,7 +438,7 @@ internal static class MemoryLayoutProjectorTestSupport
     {
         return new ActiveSessionSnapshot(
             fixture.Route.WorkflowId,
-            Token,
+            fixture.Capability.ResolutionToken,
             new AuthoringRevision(3),
             fixture.Route.RouteId,
             capabilityFingerprint,

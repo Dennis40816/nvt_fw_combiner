@@ -119,19 +119,36 @@ public sealed class FullImageMetadataSourceTests
         }
     }
 
-    /// <summary>Only fingerprints emitted by the existing inventory producers can update reviewed route pins.</summary>
+    /// <summary>All reviewed IC route pins match the formal IC inventory producers.</summary>
     [Fact]
     public void FullImageMigrationRoutePinsMatchExistingInventoryProducers()
     {
-        var actual = new List<(string RouteId, string Expected, string Actual)>();
-        Func<CapabilityRouteIdentity, CanonicalDynamicRoute> resolveDynamic = CanonicalDynamicRouteInventory.CreateResolver();
-        foreach (CanonicalCapabilityPolicyRoute policy in BuiltInCanonicalCapabilityPolicy.Load().Routes)
+        BuiltInFirmwareCatalogBindings bindings = CompositionHostServices.CreateBuiltInFirmwareSource()
+            .CreateCatalogBindings().Require();
+        AssertRoutePinsMatchInventory(BuiltInCanonicalCapabilityPolicy.Load(), bindings);
+    }
+
+    /// <summary>All frozen V2 route pins retain independent coverage of the V2 inventory producers.</summary>
+    [Fact]
+    public void FullImageMigrationV2RoutePinsMatchFrozenInventoryProducers()
+    {
+        BuiltInFirmwareCatalogBindings bindings = new V2BuiltInFirmwareSource().CreateCatalogBindings().Require();
+        AssertRoutePinsMatchInventory(CanonicalCapabilityCatalogMigrationTests.LoadV2Policy(), bindings);
+    }
+
+    private static void AssertRoutePinsMatchInventory(
+        CanonicalCapabilityPolicySnapshot policy, BuiltInFirmwareCatalogBindings bindings)
+    {
+        Assert.Equal(94, policy.Routes.Count);
+        List<(string RouteId, string Expected, string Actual)> actual = [];
+        Func<CapabilityRouteIdentity, CanonicalDynamicRoute> resolveDynamic = bindings.CreateDynamicRouteResolver();
+        foreach (CanonicalCapabilityPolicyRoute route in policy.Routes)
         {
-            string fingerprint = CanonicalDynamicRouteInventory.IsDynamic(policy.Identity)
-                ? resolveDynamic(policy.Identity).CapabilityFingerprint
-                : CanonicalCompiledRouteInventory.Resolve(policy.Identity).CapabilityFingerprint;
-            TestContext.Current.TestOutputHelper!.WriteLine($"FULL_IMAGE_PIN {policy.Identity.RouteId} {policy.CapabilityFingerprint} {fingerprint}");
-            actual.Add((policy.Identity.RouteId, policy.CapabilityFingerprint, fingerprint));
+            string fingerprint = bindings.IsDynamicRoute(route.Identity)
+                ? resolveDynamic(route.Identity).CapabilityFingerprint
+                : bindings.ResolveCompiledRoute(route.Identity).CapabilityFingerprint;
+            TestContext.Current.TestOutputHelper!.WriteLine($"FULL_IMAGE_PIN {route.Identity.RouteId} {route.CapabilityFingerprint} {fingerprint}");
+            actual.Add((route.Identity.RouteId, route.CapabilityFingerprint, fingerprint));
         }
         Assert.All(actual, row => Assert.Equal(row.Expected, row.Actual));
     }

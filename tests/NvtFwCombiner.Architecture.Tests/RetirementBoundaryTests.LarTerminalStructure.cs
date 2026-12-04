@@ -20,6 +20,7 @@ public sealed partial class RetirementBoundaryTests
         [
             "ApplicationCompositionGlobalUsings.cs",
             "CompositionHostServices.CatalogProbe.cs",
+            "CompositionHostServices.FirmwareSource.cs",
             "CompositionHostServices.Toolchain.cs",
             "CompositionHostServices.cs",
             "ManagedDistributionLauncherHostServices.cs",
