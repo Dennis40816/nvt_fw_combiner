@@ -1,0 +1,157 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Text.Json.Nodes;
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.TestSupport;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>Measures CtrlRAM bundle delivery without editing firmware versions; witnesses are not Golden.</summary>
+public sealed partial class IcRuleRouteComparisonTests
+{
+    /// <summary>Gets both folder intents for the Standard CtrlRAM routes in the formal witness catalog.</summary>
+    public static TheoryData<string, bool> G5FormalCtrlRamBundleCases()
+    {
+        HashSet<string> standardRoutes = [.. CtrlRamV2RouteRegistry.All
+            .SelectMany(CanonicalDynamicRouteInventory.CreateCtrlRamDefinitions)
+            .Select(static definition => definition.Identity.RouteId)];
+        TheoryData<string, bool> rows = [];
+        foreach (CanonicalFormalRouteRuntimeFixture fixture in CanonicalFormalRouteRuntimeFixtureCatalog.Create()
+            .Where(fixture => standardRoutes.Contains(fixture.RouteId)))
+        {
+            rows.Add(fixture.RouteId, false);
+            rows.Add(fixture.RouteId, true);
+        }
+        Assert.Equal(88, rows.Count);
+        return rows;
+    }
+
+    /// <summary>Each formal route retains all V2 delivered names, bytes and receipt fields under both folder intents.</summary>
+    [Theory]
+    [MemberData(nameof(G5FormalCtrlRamBundleCases))]
+    public async Task G5FormalCtrlRamBundlesMatchV2Async(string routeId, bool automatic)
+    {
+        ArgumentNullException.ThrowIfNull(routeId);
+        using TempWorkspace workspace = TempWorkspace.Create("g5-formal-ctrlram-bundle");
+        CompositionHostServices v2 = await CtrlRamHostAsync(false);
+        CanonicalFormalRouteRuntimeFixture fixture = Assert.Single(CanonicalFormalRouteRuntimeFixtureCatalog.Create(),
+            candidate => candidate.RouteId == routeId);
+        CanonicalFormalRouteRuntimeCase witness = CanonicalFormalRouteRuntimeFixtureCatalog.Materialize(fixture, workspace, v2)[0];
+        string number = Assert.IsType<string>(witness.SelectionToken);
+        Dictionary<string, byte[]> inputs = fixture.Policy.Identity.IcCountVariant == "2-8-ic"
+            ? SyntheticPerfectCascadeInputs(fixture.Policy.Identity.IcId, 2)
+            : witness.SlotPaths.ToDictionary(static pair => pair.Key,
+                static pair => IcRuleGoldenExecutionTests.ReadPath(pair.Value), StringComparer.Ordinal);
+        Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, inputs);
+        ActiveSessionSnapshot session = PrepareCtrlRamHost(v2, fixture.Policy.Identity.IcId, number, paths, inputs, null);
+        Assert.Equal(fixture.Policy.Identity, Assert.IsType<ResolvedCapability>(session.ExactCapability).Identity);
+        output.WriteLine($"canonical-derived/synthetic, not Golden | {routeId} | preserve version | automatic={automatic}");
+
+        JsonObject report = await AssertG5WorkflowDeliveryAsync(workspace, ExperienceIds.CtrlRamReplace,
+            CtrlRamVersionCliInputs(fixture.Policy.Identity.IcId, number, paths), automatic);
+
+        Assert.Equal(witness.ExpectedMapId, report["MapId"]!.GetValue<string>());
+        Assert.All(paths, pair => Assert.Equal(inputs[pair.Key], IcRuleGoldenExecutionTests.ReadPath(pair.Value)));
+    }
+
+    /// <summary>Gets all eight NT51925 Standard CtrlRAM maps with automatic and edited folder delivery.</summary>
+    public static TheoryData<byte, int, string, byte, bool> G5Nt51925CtrlRamBundleCases()
+    {
+        TheoryData<byte, int, string, byte, bool> rows = [];
+        byte[] majors = [1, 2];
+        int[] capacities = [0x30000, 0x40000];
+        foreach (byte major in majors)
+        {
+            foreach (int capacity in capacities)
+            {
+                rows.Add(major, capacity, IcNumberSelectionTokens.SingleChip, 1, false);
+                rows.Add(major, capacity, IcNumberSelectionTokens.SingleChip, 1, true);
+                rows.Add(major, capacity, IcNumberSelectionTokens.Cascade, 2, false);
+                rows.Add(major, capacity, IcNumberSelectionTokens.Cascade, 2, true);
+            }
+        }
+        return rows;
+    }
+
+    /// <summary>Synthetic NT51925 references retain the complete V2 bundle, including the locked output name.</summary>
+    [Theory]
+    [MemberData(nameof(G5Nt51925CtrlRamBundleCases))]
+    public async Task G5Nt51925CtrlRamBundlesMatchV2Async(byte major, int capacity, string number, byte count, bool automatic)
+    {
+        ArgumentNullException.ThrowIfNull(number);
+        using TempWorkspace workspace = TempWorkspace.Create("g5-nt51925-ctrlram-bundle");
+        FirmwareImageMap map = Nt51925SingleIcSyntheticBuildTests.GetMap(major, capacity, number);
+        Dictionary<string, byte[]> inputs = new(StringComparer.Ordinal)
+        {
+            [CompositionSlotIds.ReplaceBase] = Nt51925SingleIcSyntheticBuildTests.CreateReference(map, major, count),
+            ["replace-ctrlram-vn"] = CanonicalFormalRouteRuntimeFixtureCatalog.CreatePattern(0x120, 0x5A),
+        };
+        Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, inputs);
+        output.WriteLine($"synthetic, not Golden | {map.MapId} | preserve version | automatic={automatic}");
+
+        JsonObject report = await AssertG5WorkflowDeliveryAsync(workspace, ExperienceIds.CtrlRamReplace,
+            CtrlRamVersionCliInputs("NT51925", number, paths), automatic);
+
+        Assert.Equal(map.MapId, report["MapId"]!.GetValue<string>());
+        Assert.All(paths, pair => Assert.Equal(inputs[pair.Key], IcRuleGoldenExecutionTests.ReadPath(pair.Value)));
+    }
+
+    /// <summary>Reuses every admitted AB count and A, B or Both, adding the two bundle folder intents.</summary>
+    public static TheoryData<string, int, AbCtrlRamBankSelection, bool> G5PreservedBankBundleCases()
+    {
+        TheoryData<string, int, AbCtrlRamBankSelection, bool> rows = [];
+        foreach (TheoryDataRow<string, int, AbCtrlRamBankSelection> row in SyntheticAbCtrlRamHostCounts())
+        {
+            (string ic, int count, AbCtrlRamBankSelection banks) = row.Data;
+            rows.Add(ic, count, banks, false);
+            rows.Add(ic, count, banks, true);
+        }
+        Assert.Equal(168, rows.Count);
+        return rows;
+    }
+
+    /// <summary>Bank Replace delivers identical V2 bundles with versions preserved and no version-edit arguments.</summary>
+    [Theory]
+    [MemberData(nameof(G5PreservedBankBundleCases))]
+    public async Task G5PreservedBankBundlesMatchV2Async(string ic, int count, AbCtrlRamBankSelection banks, bool automatic)
+    {
+        ArgumentNullException.ThrowIfNull(ic);
+        using TempWorkspace workspace = TempWorkspace.Create("g5-preserved-bank-bundle");
+        Dictionary<string, byte[]> inputs = await SyntheticAbCtrlRamHostInputsAsync(ic, count, workspace);
+        Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, inputs);
+        string[] options = [.. CtrlRamVersionCliInputs(ic, SyntheticAbIcNumber(ic, count), paths),
+            "--bank", banks.ToString().ToLowerInvariant()];
+        output.WriteLine($"synthetic, not Golden | {ic}/{count}/{banks} | preserve version | automatic={automatic}");
+
+        _ = await AssertG5WorkflowDeliveryAsync(workspace, ExperienceIds.CtrlRamReplace, options, automatic);
+
+        Assert.All(paths, pair => Assert.Equal(inputs[pair.Key], IcRuleGoldenExecutionTests.ReadPath(pair.Value)));
+    }
+
+    /// <summary>The three existing main-BIN-only CLI version witnesses now compare complete bundles on both hosts.</summary>
+    [Theory]
+    [InlineData("NT51926", "nt51926-fw200-single-auto-prj-597-20260718", 0x40000, false)]
+    [InlineData("NT51926", "nt51926-fw200-single-auto-prj-597-20260718", 0x40000, true)]
+    [InlineData("NT51926", "nt51926-fw200-single-auto-prj-597-20260718", 0x3C000, false)]
+    [InlineData("NT51926", "nt51926-fw200-single-auto-prj-597-20260718", 0x3C000, true)]
+    [InlineData("NT51929", "nt51929-fw200-single-auto-prj-594-20260717", 0x40000, false)]
+    [InlineData("NT51929", "nt51929-fw200-single-auto-prj-594-20260717", 0x40000, true)]
+    public async Task G5StandardVersionBundlesMatchV2Async(string ic, string caseId, int length, bool automatic)
+    {
+        ArgumentNullException.ThrowIfNull(ic);
+        ArgumentNullException.ThrowIfNull(caseId);
+        using TempWorkspace workspace = TempWorkspace.Create("g5-standard-version-bundle");
+        Dictionary<string, byte[]> inputs = CtrlRamHostInputs(caseId, length);
+        Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, inputs);
+        string[] options = [.. CtrlRamVersionCliInputs(ic, IcNumberSelectionTokens.SingleChip, paths),
+            "--firmware-version", "27", "--firmware-sub-version", "04"];
+        output.WriteLine($"canonical-derived, not Golden | {ic}/{length:X} | paired version edit | automatic={automatic}");
+
+        _ = await AssertG5WorkflowDeliveryAsync(workspace, ExperienceIds.CtrlRamReplace, options, automatic);
+
+        Assert.All(paths, pair => Assert.Equal(inputs[pair.Key], IcRuleGoldenExecutionTests.ReadPath(pair.Value)));
+    }
+}

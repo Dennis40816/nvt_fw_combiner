@@ -94,9 +94,9 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
             statuses.Any(static status => status == "DIFF") ? "DIFF" : "BLOCKED";
     }
 
-    private IcRuleRouteComparisonResult CompareSelection(
+    internal IcRuleRouteComparisonResult CompareSelection(
         IcRuleCatalog catalog, CapabilityRouteIdentity identity,
-        IcRuleInventoryRoute route, IcRuleInventorySelection inventorySelection)
+        IcRuleInventoryRoute route, IcRuleInventorySelection inventorySelection, bool compareComposition = false)
     {
         if (!route.Workflow.StartsWith("standard-merge", StringComparison.Ordinal) &&
             !route.Workflow.StartsWith("ctrlram-replace", StringComparison.Ordinal) &&
@@ -130,7 +130,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
 
         if (route.Workflow.StartsWith("ctrlram-replace", StringComparison.Ordinal))
         {
-            return CompareCtrlRam(catalog, identity, route, rule);
+            return CompareCtrlRam(catalog, identity, route, rule, compareComposition: compareComposition);
         }
 
         if (route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal))
@@ -140,7 +140,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
 
         if (route.Workflow is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace)
         {
-            return CompareGeneral(catalog, route, rule);
+            return CompareGeneral(catalog, route, rule, compareComposition);
         }
 
         CompiledComposition existing;
@@ -160,7 +160,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
         IcFileResult<IcCompiledRulePlan> candidate = IcRuleCompiler.Compile(catalog, rule, request);
         if (candidate is IcFileResult<IcCompiledRulePlan>.Failure compileFailure)
         {
-            return Block("IC-rule compile", compileFailure.Error);
+            return Block("IC-rule compile", compileFailure.Error) with { V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan) };
         }
 
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)candidate).Value;
@@ -177,6 +177,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
             differences.IsEmpty ? "operation/address-space contracts and naming template/override equal" : string.Join("; ", differences.Select(
                 static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
         {
+            V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan),
             Projection = CompareContractProjection(existing, rule, compiled, request.Inputs),
         };
     }
@@ -359,8 +360,9 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
             $"{phase}: {error.Code} {error.SourcePath}:{error.Mark.Line} {error.Subject}");
     }
 
-    private sealed record IcRuleRouteComparisonResult(string Status, bool Compared, string Detail)
+    internal sealed record IcRuleRouteComparisonResult(string Status, bool Compared, string Detail)
     {
+        internal string? V2PlanFingerprint { get; init; }
         internal IcContractProjectionComparisonResult? Projection { get; init; }
     }
 }
