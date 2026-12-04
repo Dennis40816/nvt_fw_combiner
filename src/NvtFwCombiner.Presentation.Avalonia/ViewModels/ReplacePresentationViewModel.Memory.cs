@@ -171,6 +171,7 @@ internal sealed partial class ReplacePresentationViewModel
     /// <summary>Returns dynamic CtrlRAM inputs to discovery state after their Base identity is cleared.</summary>
     internal void ClearCtrlRamBaseSelectionState(bool preserveSelectedInputs = false)
     {
+        _ctrlRamReplaceSession.InvalidateCanonicalPublication();
         CurrentCtrlRamDraft = null;
         NotifyCtrlRamBankState();
         PrepareClearCtrlRamInspectionDisplay();
