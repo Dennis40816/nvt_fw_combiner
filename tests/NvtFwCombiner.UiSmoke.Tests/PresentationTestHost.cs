@@ -74,6 +74,17 @@ internal static class PresentationTestHost
             .ConfigureAwait(false);
     }
 
+    /// <summary>Creates a published shell view model over a host whose firmware source the caller selected.</summary>
+    internal static async Task<MainWindowViewModel> CreateViewModelAsync(
+        CompositionHostServices host,
+        CancellationToken cancellationToken)
+    {
+        PresentationHostServices services = CreateServices(
+            ApplicationVersionProvider.InformationalVersion, host, static authoring => authoring);
+        MainWindowViewModel viewModel = ShellViewModelFactory.Create(services, ShellLanguage.English);
+        return await PublishCanonicalCatalogAsync(services, viewModel, cancellationToken).ConfigureAwait(false);
+    }
+
     internal static MainWindowViewModel CreateViewModel(
         Func<IGeneralAuthoring, IGeneralAuthoring> generalAuthoringDecorator,
         ShellLanguage language = ShellLanguage.English)

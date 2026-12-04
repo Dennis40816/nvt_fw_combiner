@@ -53,6 +53,17 @@ public sealed partial class MetadataPlanEntry
             : ReferenceEquals(IcContext, context);
     }
 
+    /// <summary>
+    /// Creates the inputs that read this entry from one capture of its own space. An IC entry carries
+    /// the exact topology of its compiled map, which the physical resolver verifies. A family-backed
+    /// entry requests none.
+    /// </summary>
+    internal FirmwareMapResolutionInputs CreateSourceInputs(ReadOnlyMemory<byte> image)
+    {
+        return new FirmwareMapResolutionInputs(MemberId, ModeId, ImageMap.CapacityBytes,
+            IcContext?.TopologySelection, [new FirmwareArtifactPayload(SpaceId, image.Span)]);
+    }
+
     internal FirmwareMetadataStructureResolution ResolveStructure(FirmwareMapResolutionInputs inputs)
     {
         return IcContext is null
