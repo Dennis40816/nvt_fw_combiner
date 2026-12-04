@@ -23,6 +23,26 @@
       "type": "string",
       "minLength": 1
     },
+    "integrity": {
+      "type": "array",
+      "description": "Rule-scoped preservation; locations and bank processor provenance are inherited from the bound layout. Raw layout integrity is unchanged.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "kind": { "const": "preserve" },
+          "reason": { "type": "string", "minLength": 1 },
+          "sources": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": ["id", "kind", "reason", "sources"],
+        "additionalProperties": false
+      }
+    },
     "naming": {
       "type": "array",
       "items": {
@@ -499,8 +519,35 @@
       ],
       "additionalProperties": false
     },
+    "wholeInputEndpoint": {
+      "description": "Overlay-only source: the whole selected input is placed at the destination region start and compared with the current output using ExclusiveMerge (0xFF is ignored). The actual file length determines both slot lengths; an absent optional input adds no operation.",
+      "type": "object",
+      "properties": {
+        "space": {
+          "type": "string",
+          "minLength": 1
+        },
+        "whole-file": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": ["space", "whole-file"],
+      "additionalProperties": false
+    },
     "setting": {
       "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": { "const": "requested-fill-byte" },
+            "type": { "const": "fill-byte" },
+            "default": { "type": "integer", "const": 0 }
+          },
+          "required": ["id", "type", "default"],
+          "additionalProperties": false,
+          "description": "General Merge blank initializer request fact: integer 0..255, default 0. Publication inherits this fact and its canonical default from the selected rule."
+        },
         {
           "type": "object",
           "properties": {
@@ -885,11 +932,23 @@
               ]
             },
             "from": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/regionEndpoint"
-              },
-              "minItems": 2
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/regionEndpoint"
+                  },
+                  "minItems": 2
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/wholeInputEndpoint"
+                  },
+                  "minItems": 1,
+                  "maxItems": 1
+                }
+              ]
             },
             "to": {
               "$ref": "#/$defs/regionEndpoint"
@@ -941,6 +1000,7 @@
           },
           "required": [
             "kind",
+            "id",
             "from",
             "diagnostic"
           ],

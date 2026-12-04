@@ -259,13 +259,15 @@ public static partial class MemoryLayoutProjector
                 .. map.Regions.Where(region =>
                     region.Kind == FirmwareRegionKind.CtrlRam &&
                     projected.Start == region.Range.Start &&
-                    projected.Length == region.Range.Length),
+                    (projected.Length == region.Range.Length ||
+                        (projected.Role == CtrlRamRegionRole.DiffDlm &&
+                            projected.Length > 0 && projected.Length < region.Range.Length))),
             ];
             if (matches.Length != 1 ||
                 !ctrlRamByRegionId.TryAdd(matches[0].RegionId, projected))
             {
                 throw new MemoryLayoutDisplayProjectionException(
-                    "CtrlRAM display regions must resolve one-to-one to exact canonical map ranges.",
+                    "CtrlRAM display annotations must resolve one-to-one to canonical allocations.",
                     nameof(ctrlRamRegions));
             }
         }

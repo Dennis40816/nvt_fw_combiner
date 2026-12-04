@@ -187,10 +187,8 @@ public static class TpSvnMetadataProjector
             return null;
         }
 
-        var inputs = new FirmwareMapResolutionInputs(entry.MemberId, entry.ModeId,
-            entry.ImageMap.CapacityBytes, requestedTopology: null,
-            [new FirmwareArtifactPayload(entry.SpaceId, image.Span)]);
-        FirmwareResolvedMetadataStructure? resolved = entry.ResolveStructure(inputs).Resolved;
+        FirmwareResolvedMetadataStructure? resolved =
+            entry.ResolveStructure(entry.CreateSourceInputs(image)).Resolved;
         return resolved is not null &&
             TryReadBytes(resolved.DecodedStructure, TpSvnMetadataContract.FlagsFieldId, 1, out byte[] flags) &&
             TryReadBytes(resolved.DecodedStructure, TpSvnMetadataContract.RevisionFieldId, 3, out byte[] revision)
