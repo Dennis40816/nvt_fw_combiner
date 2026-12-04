@@ -1,0 +1,133 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Infrastructure.Files;
+using NvtFwCombiner.Infrastructure.Time;
+using NvtFwCombiner.TestSupport;
+
+namespace NvtFwCombiner.Bootstrap.Tests;
+
+public sealed partial class FirmwareInspectionSnapshotTests
+{
+    /// <summary>The public execution used by Desktop refuses conflicting captures and preserves identical ones.</summary>
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, true)]
+    public async Task GeneralMergeExecutionClassifiesConflictingCaptures(bool build, bool conflict, bool bundle)
+    {
+        IsolatedBootstrapTestHost host = CreateLoadedHost();
+        using TempWorkspace workspace = TempWorkspace.Create("general-merge-conflict");
+        string source = workspace.Write("source.bin", [1, 2]);
+        string outputPath = workspace.PathFor("output.bin");
+        GeneralAuthoringExperience authoring = CreateConflictingCaptureAuthoring(host, workspace, conflict);
+        GeneralAuthoringSessionPreparation prepared = await authoring.PrepareMergeSessionAsync(
+            new AuthoringSessionState(ExperienceIds.GeneralMerge), "NT51926",
+            GeneralTestDraftFactory.CreateMergeDraft(
+                "0x4",
+                [
+                    GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState("first", source, "0", "0", "2"),
+                    GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState("second", source, "0", "2", "2"),
+                ]), TestContext.Current.CancellationToken);
+        Assert.True(prepared.Succeeded, CompositionExecutionTestSupport.FormatIssues(prepared.Issues));
+        ActiveSessionSnapshot accepted = Assert.IsType<ActiveSessionSnapshot>(prepared.AcceptedSession);
+        AuthoringSlotState first = Assert.Single(accepted.Slots, static slot => slot.DefinitionId == "first");
+        AuthoringSlotState second = Assert.Single(accepted.Slots, static slot => slot.DefinitionId == "second");
+        Assert.Equal(conflict, first.FileStamp != second.FileStamp);
+        byte[] sourceBeforeExecution = await File.ReadAllBytesAsync(source, TestContext.Current.CancellationToken);
+        CompositionOutputBundleIntent? outputBundle = bundle
+            ? host.Services.CompositionOutputNaming.ResolveAcceptedBundleProposal(accepted)
+                .CreateIntent(workspace.Root, "bundle")
+            : null;
+        byte[] expectedOutput = conflict ? [] : [1, 2, 1, 2];
+        string[] expectedIssues = conflict ? [CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch] : [];
+
+        CompositionRunResult result = await host.Services.CompositionExecution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(accepted,
+                new Dictionary<string, string>(StringComparer.Ordinal), build,
+                outputPath: build && !bundle ? outputPath : null, outputBundle: outputBundle),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(!conflict, result.Succeeded);
+        Assert.Equal(sourceBeforeExecution, await File.ReadAllBytesAsync(source, TestContext.Current.CancellationToken));
+        Assert.Equal(build && !bundle && !conflict, File.Exists(outputPath));
+        Assert.Equal(bundle && !conflict, Directory.Exists(workspace.PathFor("bundle")));
+        Assert.Equal(conflict ? CompositionExecutionStatus.Failed : CompositionExecutionStatus.Succeeded, result.Status);
+        Assert.Equal(expectedIssues, result.Report.Issues.Select(static issue => issue.Code));
+        Assert.Equal(expectedOutput, result.OutputBytes.ToArray());
+        Assert.Equal(build && !conflict, result.CommittedOutputId is not null);
+        Assert.Empty(result.DeliveryArtifacts);
+    }
+
+    /// <summary>The real CLI handler reports the same typed conflict for Preview and Build.</summary>
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, true)]
+    public async Task GeneralMergeCliClassifiesConflictingCaptures(bool build, bool conflict, bool bundle)
+    {
+        IsolatedBootstrapTestHost host = CreateLoadedHost();
+        using TempWorkspace workspace = TempWorkspace.Create("general-merge-cli-conflict");
+        string source = workspace.Write("source.bin", [1, 2]);
+        string outputPath = workspace.PathFor("output.bin");
+        CompositionHostServices services = host.Services;
+        CliCompositionServices cli = new(services.CompositionCapabilityExperience, services.SavedRuleAuthoring,
+            services.StandardMergeAuthoring, services.AbMergeAuthoring, services.CtrlRamAuthoring,
+            CreateConflictingCaptureAuthoring(host, workspace, conflict), services.CompositionOutputNaming,
+            services.CompositionExecution);
+        string[] deliveryOptions = bundle
+            ? ["--bundle-parent", workspace.Root, "--bundle-name", "bundle"]
+            : build ? ["--output", outputPath] : [];
+        byte[] expectedSource = conflict ? [1, 3] : [1, 2];
+        string[] args =
+        [
+            build ? "build" : "preview", "--profile", "NT51926", "--size", "0x4",
+            "--mapping", $"0+0+2={source}", "--mapping", $"0+2+2={source}",
+            .. deliveryOptions,
+        ];
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int exitCode = await MergeCliCommandHandler.RunAsync(cli, args, output, error,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(conflict ? 1 : 0, exitCode);
+        Assert.Equal(expectedSource,
+            await File.ReadAllBytesAsync(source, TestContext.Current.CancellationToken));
+        Assert.Equal(build && !bundle && !conflict, File.Exists(outputPath));
+        Assert.Equal(bundle && !conflict, Directory.Exists(workspace.PathFor("bundle")));
+        Assert.Equal(conflict, error.GetStringBuilder().Length != 0);
+        Assert.Contains(conflict ? CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch : "Status: Succeeded",
+            conflict ? error.ToString() : output.ToString(), StringComparison.Ordinal);
+    }
+
+    private static GeneralAuthoringExperience CreateConflictingCaptureAuthoring(
+        IsolatedBootstrapTestHost host, TempWorkspace workspace, bool conflict)
+    {
+        FileContentSnapshotInspector files = new([workspace.Root]);
+        int captures = 0;
+        DelegatingContentInspector inspector = new(async (path, maximum, token) =>
+        {
+            SelectedFileContentInspection captured = await files.InspectAsync(path, maximum, token);
+            captures++;
+            if (conflict && captures == 1)
+            {
+                _ = workspace.Write("source.bin", [1, 3]);
+            }
+
+            return captured;
+        });
+        return new GeneralAuthoringExperience(
+            new BuiltInGeneralAuthoringPlanner(CompositionHostServices.CreateBuiltInFirmwareSource(),
+                host.Catalog, host.Canonical.Compiler, host.Canonical.Projection),
+            inspector, host.Services.ExternalEnvironment, new SystemClock());
+    }
+}
