@@ -86,6 +86,31 @@ license and real-package checks remain release gates. No trust anchor changes.
 
 ## Migration and retained gates
 
+### Temporary IC end-flag compatibility seam (2026-12-01)
+
+The owner permits IC physical compilation to retain exactly the successful
+legacy end-flag resolution produced by
+`FirmwareFamilyResolutionDefinition.ResolveNvtEndFlag`. The sole permission
+inventory remains `FirmwareNvtEndFlagMigration.LegacyCompatibilityFamilyIds`,
+limited by ordinal family ID only, with no version bound. IC projectors carry
+that typed result; they do not copy the inventory or decide eligibility again.
+Explicit unresolved resolutions remain refused through the existing typed
+compilation failure. Declared end-flag range and topology guards remain.
+No profile declarations, bytes, reader diagnostics or execution routes change;
+Merge and Replace continue to use V2.
+
+**Deletion deadline:** remove after the runtime switch, in the immediately
+following cleanup PR, before closing the IC-chain migration. This ADR owns the
+milestone because it already owns the source switch and subsequent deletion.
+The cleanup must migrate the remaining end-flag declarations through their
+existing owner, remove this IC compatibility seam and remove its
+`IcLegacyEndFlagSeamPinsTheExactV2InventoryUntilRuntimeSwitchCleanup` test in
+the same change. Until then, the test pins all ten current family IDs: an added,
+removed or silently grown entry fails and requires an admitted migration change,
+never a routine expected-value update. The existing ADR 0076 empty-inventory
+retirement gate for the shared reader compatibility remains in force.
+This seam is not permission to switch a route or waive its other gates.
+
 This PR retains all old files, pins, materialization, pack regeneration and
 bundle checks. The production-switch PR changes all readers together to one
 IC snapshot. Only the subsequent delete PR removes the old bundle manifests,

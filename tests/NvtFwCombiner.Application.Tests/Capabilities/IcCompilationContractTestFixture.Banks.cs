@@ -41,26 +41,7 @@ internal static partial class IcCompilationContractTestFixture
         FirmwareArtifactIdentity reference = new FirmwareArtifactPayload("reference-base", referenceBytes).Identity;
         CompiledReferenceBank bank = new(bankId, workspaceId, new ByteRange(outputStart, 4),
             new FirmwareArtifactPayload("ab-replace/" + bankId + "/reference", referenceBytes.AsSpan(checked((int)outputStart), 4)).Identity, local);
-        CompositionOperation mapping = local.Plan.OrderedOperations[0];
-        CompositionOperation processor = local.Plan.OrderedOperations[1];
-        CompositionPlan plan = new(
-            [ImageInitialization.Reference("output-image", "reference-base", 8), ImageInitialization.Blank(workspaceId, 4, 0)],
-            "output-image",
-            [new AddressSpace("reference-base", 8, AddressSpaceMutability.Immutable),
-                new AddressSpace(bank.Reference.ArtifactId, 4, AddressSpaceMutability.Immutable),
-                local.Plan.AddressSpaces.Single(static space => space.AddressSpaceId == "source-a"),
-                new AddressSpace("output-image", 8, AddressSpaceMutability.Mutable),
-                new AddressSpace(workspaceId, 4, AddressSpaceMutability.Mutable)],
-            [CompositionOperation.CopyRange(bankId + "/seed", 10, bank.Reference.ArtifactId, new ByteRange(0, 4),
-                workspaceId, new ByteRange(0, 4), OverlapPolicy.ReplaceExisting, "Seed immutable reference."),
-                CompositionOperation.ReplaceRange(bankId + "/" + mapping.OperationId, 20, "source-a", mapping.SourceRange!.Value,
-                    workspaceId, mapping.TargetRange, OverlapPolicy.ReplaceExisting, "Apply checked local mapping."),
-                CompositionOperation.RunExternalProcessor(bankId + "/" + processor.OperationId, 30,
-                    workspaceId, processor.TargetRange, processor.ExternalProcessorInvocation!,
-                    OverlapPolicy.ReplaceExisting, "Apply checked local processor."),
-                CompositionOperation.CopyRange(bankId + "/publish", 40, workspaceId, new ByteRange(0, 4),
-                    "output-image", changedFact == "placement" ? new ByteRange(4, 4) : new ByteRange(outputStart, 4),
-                    OverlapPolicy.ReplaceExisting, "Publish checked local bank.")]);
+        CompositionPlan plan = BankPlan(reference, [bank], changedFact == "placement" ? new ByteRange(4, 4) : null);
         IcCompilationIdentity identity = Identity("ab-layout");
         IcReferenceBankCompilationContext obligations = new(identity, layout, reference, plan, [bank],
             new ByteRange(0, 4), BankReferenceFinalizationKind.RestoreAddresses);
@@ -83,5 +64,41 @@ internal static partial class IcCompilationContractTestFixture
             CompositionKind.Replace, provenance, inputs, source.V2Details.RegionAccessContract,
             source.V2Details.OutputNamingRequirement, IcNumberInputMode.SingleSelector);
         return CompiledComposition.CreateV2(plan, details);
+    }
+
+    internal static CompositionPlan BankPlan(FirmwareArtifactIdentity reference,
+        IReadOnlyList<CompiledReferenceBank> banks, ByteRange? publishRangeOverride = null)
+    {
+        List<CompositionOperation> operations = [.. banks.Select((bank, index) =>
+            CompositionOperation.CopyRange(bank.BankId + "/seed", (index + 1) * 10,
+                bank.Reference.ArtifactId, new ByteRange(0, bank.OutputRange.Length),
+                bank.WorkspaceId, new ByteRange(0, bank.OutputRange.Length),
+                OverlapPolicy.ReplaceExisting, "Seed immutable reference."))];
+        foreach (CompiledReferenceBank bank in banks)
+        {
+            CompositionOperation mapping = bank.LocalComposition.Plan.OrderedOperations[0];
+            CompositionOperation processor = bank.LocalComposition.Plan.OrderedOperations[1];
+            ByteRange wholeLocal = new(0, bank.OutputRange.Length);
+            int sequence = operations.Count * 10;
+            operations.Add(CompositionOperation.ReplaceRange(bank.BankId + "/" + mapping.OperationId, sequence + 10,
+                mapping.SourceSpaceId!, mapping.SourceRange!.Value, bank.WorkspaceId, mapping.TargetRange,
+                OverlapPolicy.ReplaceExisting, "Apply checked local mapping."));
+            operations.Add(CompositionOperation.RunExternalProcessor(bank.BankId + "/" + processor.OperationId, sequence + 20,
+                bank.WorkspaceId, processor.TargetRange, processor.ExternalProcessorInvocation!,
+                OverlapPolicy.ReplaceExisting, "Apply checked local processor."));
+            operations.Add(CompositionOperation.CopyRange(bank.BankId + "/publish", sequence + 30,
+                bank.WorkspaceId, wholeLocal, "output-image", publishRangeOverride ?? bank.OutputRange,
+                OverlapPolicy.ReplaceExisting, "Publish checked local bank."));
+        }
+        return new CompositionPlan(
+            [ImageInitialization.Reference("output-image", reference.ArtifactId, reference.LengthBytes),
+                .. banks.Select(static bank => ImageInitialization.Blank(bank.WorkspaceId, bank.OutputRange.Length, 0))],
+            "output-image",
+            [new AddressSpace(reference.ArtifactId, reference.LengthBytes, AddressSpaceMutability.Immutable),
+                .. banks.Select(static bank => new AddressSpace(bank.Reference.ArtifactId, bank.Reference.LengthBytes, AddressSpaceMutability.Immutable)),
+                banks[0].LocalComposition.Plan.AddressSpaces.Single(static space => space.AddressSpaceId == "source-a"),
+                new AddressSpace("output-image", reference.LengthBytes, AddressSpaceMutability.Mutable),
+                .. banks.Select(static bank => new AddressSpace(bank.WorkspaceId, bank.OutputRange.Length, AddressSpaceMutability.Mutable))],
+            operations);
     }
 }

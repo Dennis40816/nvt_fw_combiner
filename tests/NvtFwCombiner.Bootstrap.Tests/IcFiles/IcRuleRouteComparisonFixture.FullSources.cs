@@ -12,7 +12,8 @@ internal static partial class IcRuleRouteComparisonFixture
 {
     internal static (V2ExplicitMappingInputBinding[] Bindings, ExplicitMapping[] Mappings,
         V2RuntimeReferenceReplacePostbuildPolicy? Placement) CreateFullSourceInputs(
-        string ic, byte[] reference, LegacyCombinerPostbuildCommandPlan command, int extraSourceLength)
+        string ic, byte[] reference, LegacyCombinerPostbuildCommandPlan command, int extraSourceLength,
+        LegacyCombinerPostbuildBranch expectedBranch)
     {
         Assert.True(BuiltInTpFlashMapCatalog.TrySelect(ic, command.Profile.EffectiveCommonFwVersion.ToString(),
             out TpFlashMapProfile? flashMap, out string? issue), issue);
@@ -38,7 +39,9 @@ internal static partial class IcRuleRouteComparisonFixture
                 CompositionAddressSpaceIds.OutputImage, entry.Block.FirmwareRange, OverlapPolicy.Reject, 1, "Full product-selected source block"))];
         TpCtrlRamPostbuildSource? diff = context.SelectedSources.FirstOrDefault(static source => source.ArtifactRole == TpCtrlRamPostbuildArtifactRole.DiffDlm);
         V2RuntimeReferenceReplacePostbuildPolicy? placement = CreatePlacementPolicy(command, command.TopologyCount, diff);
-        Assert.True(command.Profile.DiffDlmPolicy is null || placement?.SourceAddressSpaceId is not null,
+        Assert.Equal(expectedBranch, command.Branch);
+        Assert.True(expectedBranch != LegacyCombinerPostbuildBranch.Cascade ||
+            command.Profile.DiffDlmPolicy is null || placement?.SourceAddressSpaceId is not null,
             "A cascade DiffDLM source must activate the independent source-validation admission.");
         return (bindings, mappings, placement);
     }
