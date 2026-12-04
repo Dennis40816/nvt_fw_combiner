@@ -124,8 +124,8 @@ internal ref struct DomainInvariantMessageHandler
     }
 }
 
-/// <summary>Canonical lowercase SHA-256 text validation.</summary>
-public static class CanonicalSha256
+/// <summary>Canonical SHA-256 byte hashing and lowercase text validation.</summary>
+public static partial class CanonicalSha256
 {
     private static readonly SearchValues<char> _hexDigits = SearchValues.Create("0123456789abcdef");
 
