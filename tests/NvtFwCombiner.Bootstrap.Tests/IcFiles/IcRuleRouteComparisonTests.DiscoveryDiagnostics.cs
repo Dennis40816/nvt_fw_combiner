@@ -83,8 +83,8 @@ public sealed partial class IcRuleRouteComparisonTests
         [Fact]
         public async Task CliDoctorMatchesV2Async()
         {
-            CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
-            CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
+            CompositionHostServices v2 = await Comparison.CreateCtrlRamHostAsync(false);
+            CompositionHostServices current = await Comparison.CreateCtrlRamHostAsync(true);
             using StringWriter expected = new();
             using StringWriter actual = new();
 

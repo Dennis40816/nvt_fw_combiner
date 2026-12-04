@@ -1,5 +1,5 @@
 # Copyright (c) 2026. All rights reserved.
-"""The host applies generator rows without overwriting a frozen pin or accepting partial output."""
+"""Applying complete generator output changes only pins and requires explicit stale-pin refresh."""
 
 import copy
 import json
@@ -89,9 +89,14 @@ def test_complete_rows_fill_only_empty_pins_and_use_formatter(rows, monkeypatch)
 
 
 @pytest.mark.parametrize(
-    "change", ["partial", "duplicate", "identity", "blocked", "existing-pin"]
+    ("change", "replace_stale"),
+    [
+        (change, replace_stale)
+        for change in ("partial", "duplicate", "identity", "blocked")
+        for replace_stale in (False, True)
+    ] + [("existing-pin", False)],
 )
-def test_bad_generator_output_writes_nothing(rows, monkeypatch, change):
+def test_bad_generator_output_writes_nothing(rows, monkeypatch, change, replace_stale):
     rows = copy.deepcopy(rows)
     if change == "partial":
         rows.pop()
@@ -110,5 +115,49 @@ def test_bad_generator_output_writes_nothing(rows, monkeypatch, change):
     writes = []
     monkeypatch.setattr(apply, "replace_all", writes.append)
     with pytest.raises(ValueError):
-        apply.apply_rows(log(rows), BASE)
+        apply.apply_rows(log(rows), BASE, replace_stale=replace_stale)
+    assert writes == []
+
+
+def test_explicit_refresh_replaces_stale_pins_without_other_yaml_changes(rows, monkeypatch):
+    rows = copy.deepcopy(rows)
+    rows[0]["V2PlanFingerprint"] = next(
+        row["V2PlanFingerprint"]
+        for row in rows
+        if row["V2PlanFingerprint"] != rows[0]["V2PlanFingerprint"]
+    )
+    writes = []
+    monkeypatch.setattr(apply, "replace_all", writes.append)
+    monkeypatch.setattr(apply, "format_tree", lambda *args, **kwargs: 0)
+
+    assert apply.apply_rows(log(rows), BASE, replace_stale=True) == 0
+
+    assert len(writes) == 1
+    observed = {}
+    for path, (before, after) in writes[0].items():
+        original = YamlDocument(path, before).root.plain()
+        updated = YamlDocument(path, after).root.plain()
+        for old_route, new_route in zip(original["routes"], updated["routes"], strict=True):
+            for index, (old, new) in enumerate(zip(
+                old_route["selections"], new_route["selections"], strict=True
+            )):
+                observed[old_route["route-id"], index] = new["v2-plan-fingerprint"]
+                old["v2-plan-fingerprint"] = new["v2-plan-fingerprint"]
+        assert original == updated
+    assert observed[rows[0]["RouteId"], rows[0]["SelectionIndex"]] == rows[0]["V2PlanFingerprint"]
+
+
+def test_explicit_refresh_refuses_non_pin_yaml_changes(rows, monkeypatch):
+    render = YamlDocument.render
+
+    def changed_render(document):
+        return render(document).replace(b"routes:", b"# unexpected change\nroutes:", 1)
+
+    writes = []
+    monkeypatch.setattr(YamlDocument, "render", changed_render)
+    monkeypatch.setattr(apply, "replace_all", writes.append)
+
+    with pytest.raises(ValueError, match="Non-pin YAML change"):
+        apply.apply_rows(log(rows), BASE, replace_stale=True)
+
     assert writes == []

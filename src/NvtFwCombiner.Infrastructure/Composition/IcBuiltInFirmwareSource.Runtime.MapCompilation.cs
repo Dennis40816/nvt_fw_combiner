@@ -94,6 +94,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         List<(IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection,
             FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap Physical)> candidates = [];
         firstRefusal = null;
+        BuiltInFirmwareSourceRefusal? requestRefusal = null;
         bool capacityExcluded = false;
         foreach (IcCatalogSelectionDeclaration declaration in row.Publication.Selections)
         {
@@ -139,16 +140,18 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             CompositionIssue[] issues = MapBoundUnknownInputIssues(dynamicPublication, selection, slots);
             if (issues.Length > 0)
             {
-                firstRefusal ??= DynamicFailure<CanonicalCompiledRoute>(issues).Refusal;
+                requestRefusal ??= DynamicFailure<CanonicalCompiledRoute>(issues).Refusal;
                 continue;
             }
             if (!IcContractProjector.MatchesMapInputSelection(selection, selectedSlots, out string? code))
             {
-                firstRefusal ??= DynamicFailure<CanonicalCompiledRoute>(code ?? "profile.v2.plan.input-selection-invalid").Refusal;
+                requestRefusal ??= DynamicFailure<CanonicalCompiledRoute>(code ?? "profile.v2.plan.input-selection-invalid").Refusal;
                 continue;
             }
             candidates.Add((declaration, selection, physical.Require()));
         }
+        // V2 resolves the map before admitting slots; exclusions of other declarations cannot hide that refusal.
+        firstRefusal = requestRefusal ?? firstRefusal;
         // A map that fits the capacity explains a refusal better than the maps the capacity excluded.
         if (candidates.Count == 0 && capacityExcluded && identity.WorkflowId == ExperienceIds.AbMerge)
         {

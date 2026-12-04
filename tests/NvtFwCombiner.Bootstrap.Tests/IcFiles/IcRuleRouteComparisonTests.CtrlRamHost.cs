@@ -12,41 +12,45 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Runs CtrlRAM through the public host authoring, readiness and execution entry points.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    /// <summary>Both sources must build identical complete outputs from exact full-flash and TP-work references.</summary>
-    [Theory]
-    [InlineData("NT51923", "single", "nt51923-fw141-single-auto-prj-662-20260717", 0x40000)]
-    [InlineData("NT51923", "single", "nt51923-fw141-single-auto-prj-662-20260717", 0x3C000)]
-    [InlineData("NT51923", "cascade", "nt51923-fw141-cascade3-auto-prj-734-20260717", 0x40000)]
-    [InlineData("NT51923", "cascade", "nt51923-fw141-cascade3-auto-prj-734-20260717", 0x3C000)]
-    [InlineData("NT51926", "single", "nt51926-fw200-single-auto-prj-597-20260718", 0x40000)]
-    [InlineData("NT51926", "single", "nt51926-fw200-single-auto-prj-597-20260718", 0x3C000)]
-    [InlineData("NT51926", "cascade", "nt51926-fw200-cascade3-auto-prj-597-20260718", 0x40000)]
-    [InlineData("NT51926", "cascade", "nt51926-fw200-cascade3-auto-prj-597-20260718", 0x3C000)]
-    [InlineData("NT51929", "single", "nt51929-fw200-single-auto-prj-594-20260717", 0x40000)]
-    [InlineData("NT51932", "cascade_2to8", "nt51932-fw200-cascade3-auto-prj-525-20260718", 0x40000)]
-    [InlineData("NT51950", "single", "nt51950-fw200-single-auto-prj-676-20260717", 0x40000)]
-    [InlineData("NT51950", "single", "nt51950-fw200-single-auto-prj-676-20260717", 0x37000)]
-    [InlineData("NT51951", "single", "nt51951-fw200-single-auto-prj-695-20260718", 0x80000)]
-    [InlineData("NT51951", "single", "nt51951-fw200-single-auto-prj-695-20260718", 0x37000)]
-    [InlineData("NT51951", "cascade", "nt51951-fw200-cascade2-auto-prj-599-20260731", 0x80000)]
-    [InlineData("NT51951", "cascade", "nt51951-fw200-cascade2-auto-prj-599-20260731", 0x37000)]
-    public async Task CtrlRamPublicHostBuildsMatchV2(string ic, string number, string caseId, int referenceLength)
+    /// <summary>Runs comparison cases through the existing shared helper owner.</summary>
+    public sealed partial class Group01
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ctrlram-source-host");
-        Dictionary<string, byte[]> inputs = CtrlRamHostInputs(caseId, referenceLength);
+        /// <summary>Both sources must build identical complete outputs from exact full-flash and TP-work references.</summary>
+        [Theory]
+        [InlineData("NT51923", "single", "nt51923-fw141-single-auto-prj-662-20260717", 0x40000)]
+        [InlineData("NT51923", "single", "nt51923-fw141-single-auto-prj-662-20260717", 0x3C000)]
+        [InlineData("NT51923", "cascade", "nt51923-fw141-cascade3-auto-prj-734-20260717", 0x40000)]
+        [InlineData("NT51923", "cascade", "nt51923-fw141-cascade3-auto-prj-734-20260717", 0x3C000)]
+        [InlineData("NT51926", "single", "nt51926-fw200-single-auto-prj-597-20260718", 0x40000)]
+        [InlineData("NT51926", "single", "nt51926-fw200-single-auto-prj-597-20260718", 0x3C000)]
+        [InlineData("NT51926", "cascade", "nt51926-fw200-cascade3-auto-prj-597-20260718", 0x40000)]
+        [InlineData("NT51926", "cascade", "nt51926-fw200-cascade3-auto-prj-597-20260718", 0x3C000)]
+        [InlineData("NT51929", "single", "nt51929-fw200-single-auto-prj-594-20260717", 0x40000)]
+        [InlineData("NT51932", "cascade_2to8", "nt51932-fw200-cascade3-auto-prj-525-20260718", 0x40000)]
+        [InlineData("NT51950", "single", "nt51950-fw200-single-auto-prj-676-20260717", 0x40000)]
+        [InlineData("NT51950", "single", "nt51950-fw200-single-auto-prj-676-20260717", 0x37000)]
+        [InlineData("NT51951", "single", "nt51951-fw200-single-auto-prj-695-20260718", 0x80000)]
+        [InlineData("NT51951", "single", "nt51951-fw200-single-auto-prj-695-20260718", 0x37000)]
+        [InlineData("NT51951", "cascade", "nt51951-fw200-cascade2-auto-prj-599-20260731", 0x80000)]
+        [InlineData("NT51951", "cascade", "nt51951-fw200-cascade2-auto-prj-599-20260731", 0x37000)]
+        public async Task CtrlRamPublicHostBuildsMatchV2(string ic, string number, string caseId, int referenceLength)
+        {
+            using TempWorkspace workspace = TempWorkspace.Create("ctrlram-source-host");
+            Dictionary<string, byte[]> inputs = CtrlRamHostInputs(caseId, referenceLength);
 
-        await AssertCtrlRamHostRunsEqualAsync(ic, number, inputs, null, workspace);
-    }
+            await Comparison.AssertCtrlRamHostRunsEqualAsync(ic, number, inputs, null, workspace);
+        }
 
-    /// <summary>V2-admitted longer references retain complete plan and output parity.</summary>
-    [Theory]
-    [InlineData("NT51950", "nt51950-fw200-single-auto-prj-676-20260717", 0x40001)]
-    [InlineData("NT51951", "nt51951-fw200-single-auto-prj-695-20260718", 0x80001)]
-    public async Task CtrlRamPublicHostRuntimeEnvelopeMatchesV2(string ic, string caseId, int length)
-    {
-        using TempWorkspace workspace = TempWorkspace.Create("ctrlram-envelope-host");
-        Dictionary<string, byte[]> inputs = CtrlRamHostInputs(caseId, length);
-        await AssertCtrlRamHostRunsEqualAsync(ic, "single", inputs, null, workspace);
+        /// <summary>V2-admitted longer references retain complete plan and output parity.</summary>
+        [Theory]
+        [InlineData("NT51950", "nt51950-fw200-single-auto-prj-676-20260717", 0x40001)]
+        [InlineData("NT51951", "nt51951-fw200-single-auto-prj-695-20260718", 0x80001)]
+        public async Task CtrlRamPublicHostRuntimeEnvelopeMatchesV2(string ic, string caseId, int length)
+        {
+            using TempWorkspace workspace = TempWorkspace.Create("ctrlram-envelope-host");
+            Dictionary<string, byte[]> inputs = CtrlRamHostInputs(caseId, length);
+            await Comparison.AssertCtrlRamHostRunsEqualAsync(ic, "single", inputs, null, workspace);
+        }
     }
 
     private Task<CompositionHostServices> CtrlRamHostAsync(bool useIc)

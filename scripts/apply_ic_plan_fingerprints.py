@@ -1,5 +1,5 @@
 # Copyright (c) 2026. All rights reserved.
-"""Fill empty IC catalog pins from GeneratePublishedV2PlanFingerprintRows output."""
+"""Apply IC catalog pins from GeneratePublishedV2PlanFingerprintRows output."""
 
 from __future__ import annotations
 
@@ -27,9 +27,10 @@ except ImportError:
 
 
 ROOT = Path(__file__).resolve().parents[1]
+PIN_VALUE = re.compile(rb'(?m)(^ *v2-plan-fingerprint: ")[0-9a-f]*("$)')
 
 
-def apply_rows(log: str, root: Path) -> int:
+def apply_rows(log: str, root: Path, *, replace_stale: bool = False) -> int:
     documents = {
         path: YamlDocument(path, path.read_bytes())
         for path in sorted((root / "catalog").glob("*.yaml"))
@@ -67,7 +68,7 @@ def apply_rows(log: str, root: Path) -> int:
         ):
             raise ValueError(f"V2 comparison did not pass: {key}: {row['Detail']}")
         current = selection["v2-plan-fingerprint"]
-        if current.value and current.value != pin:
+        if current.value and current.value != pin and not replace_stale:
             raise ValueError(f"Existing pin differs; refusing to overwrite: {key}")
         current.value = pin
     if seen != selections.keys():
@@ -79,6 +80,9 @@ def apply_rows(log: str, root: Path) -> int:
         for path, document in documents.items()
         if document.raw != document.render()
     }
+    for path, (before, after) in changes.items():
+        if PIN_VALUE.sub(rb'\1\2', before) != PIN_VALUE.sub(rb'\1\2', after):
+            raise ValueError(f"Non-pin YAML change; refusing to write: {path}")
     replace_all(changes)
     return format_tree(root, ROOT / "scripts/ic_files_refs.json", check=False)
 
@@ -90,10 +94,17 @@ def main() -> int:
         type=Path,
         help="Detailed console output from the fingerprint generator test",
     )
+    parser.add_argument(
+        "--replace-stale",
+        action="store_true",
+        help="Replace existing pins after reviewing the cause of each V2 plan change",
+    )
     args = parser.parse_args()
     try:
         return apply_rows(
-            args.log.read_text(encoding="utf-8-sig"), ROOT / "profiles/ic-files"
+            args.log.read_text(encoding="utf-8-sig"),
+            ROOT / "profiles/ic-files",
+            replace_stale=args.replace_stale,
         )
     except (FormatError, OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"{error}\n")
