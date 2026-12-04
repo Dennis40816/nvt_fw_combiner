@@ -11,7 +11,6 @@ internal static partial class ReplaceCliCommandHandler
     internal static async Task<int> RunAsync(
         CliCompositionServices services,
         ILocalFileStore localFiles,
-        string command,
         string[] args,
         TextWriter output,
         TextWriter error,
@@ -19,22 +18,16 @@ internal static partial class ReplaceCliCommandHandler
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(localFiles);
-        if (command is not (ExperienceIds.CtrlRamReplace or ExperienceIds.GeneralReplace))
-        {
-            await error.WriteLineAsync($"error: unsupported Replace command '{command}'").ConfigureAwait(false);
-            return UsageError;
-        }
-
         if (args.Length == 0 || args[0] is "--help")
         {
-            await WriteUsageAsync(command, output).ConfigureAwait(false);
+            await WriteUsageAsync(output).ConfigureAwait(false);
             return args.Length == 0 ? UsageError : Success;
         }
 
         string action = args[0];
         if (action is not ("preview" or "build"))
         {
-            await error.WriteLineAsync($"error: unknown {command} command '{action}'").ConfigureAwait(false);
+            await error.WriteLineAsync($"error: unknown {ExperienceIds.CtrlRamReplace} command '{action}'").ConfigureAwait(false);
             return UsageError;
         }
 
@@ -45,31 +38,15 @@ internal static partial class ReplaceCliCommandHandler
             "--base",
             "--output",
             "--report",
+            "--ctrlram",
             CliBundleOptions.ParentOption,
             CliBundleOptions.NameOption,
+            .. CtrlRamChoiceOptions,
         ];
-        List<string> repeatableValueOptions = [];
-        switch (command)
-        {
-            case ExperienceIds.CtrlRamReplace:
-                valueOptions.Add("--ctrlram");
-                valueOptions.AddRange(CtrlRamChoiceOptions);
-                repeatableValueOptions.Add("--ctrlram");
-                break;
-            case ExperienceIds.GeneralReplace:
-                valueOptions.AddRange(
-                    ["--mapping", "--patch", "--fill", "--rule", "--slot"]);
-                repeatableValueOptions.AddRange(
-                    ["--mapping", "--patch", "--fill", "--slot"]);
-                break;
-            default:
-                break;
-        }
-
         if (!CliOptionParser.TryParse(
                 args[1..],
                 valueOptions,
-                repeatableValueOptions,
+                ["--ctrlram"],
                 [],
                 error,
                 out ParsedCliOptions options))
@@ -85,44 +62,22 @@ internal static partial class ReplaceCliCommandHandler
             return UsageError;
         }
 
-        if (!TryResolveIc(
-                services.Capabilities,
-                profileSelector,
-                out string? icId))
+        if (!TryResolveIc(services.Capabilities, profileSelector, out string? icId))
         {
-            return await UnknownReplaceProfileAsync(command, profileSelector, error).ConfigureAwait(false);
+            return await UnknownReplaceProfileAsync(ExperienceIds.CtrlRamReplace, profileSelector, error)
+                .ConfigureAwait(false);
         }
 
-        if (command == ExperienceIds.GeneralReplace && !services.Capabilities.IsReplaceWorkflowAvailable(
+        int exitCode = await RunCtrlRamReplaceAsync(
+                services,
+                localFiles,
+                action,
                 icId,
-                command))
-        {
-            await error.WriteLineAsync(
-                $"error: {CompositionPlanningIssueCodes.ReplaceWorkflowNotSupported}: {icId} {command} Replace is Not available.")
-                .ConfigureAwait(false);
-            return CompositionFailed;
-        }
-
-        return command == ExperienceIds.CtrlRamReplace
-            ? await RunCtrlRamReplaceAsync(
-                    services,
-                    localFiles,
-                    action,
-                    icId,
-                    options,
-                    output,
-                    error,
-                    cancellationToken)
-                .ConfigureAwait(false)
-            : await RunGeneralReplaceAsync(
-                    services,
-                    action,
-                    icId,
-                    options,
-                    output,
-                    error,
-                    cancellationToken)
-                .ConfigureAwait(false);
+                options,
+                output,
+                error,
+                cancellationToken)
+            .ConfigureAwait(false);
+        return exitCode;
     }
-
 }

@@ -1,0 +1,213 @@
+# Copyright (c) 2026. All rights reserved.
+"""Negative controls for the IC-owned published association and provenance."""
+
+import copy
+import json
+from pathlib import Path
+
+import pytest
+
+from scripts import check_ic_files as checker
+from scripts import ic_files_route_declarations as declarations
+from scripts import ic_files_static_trace as static_trace
+
+
+ROOT = Path(__file__).resolve().parents[2]
+BASE = ROOT / "profiles/ic-files"
+
+
+@pytest.fixture(scope="module")
+def sources():
+    documents = {p.relative_to(BASE).as_posix(): checker.load_yaml(p)
+                 for folder in ("catalog", "rules", "ic")
+                 for p in sorted((BASE / folder).glob("*.yaml"))}
+    return (documents, checker.read(ROOT / "scripts/ic_files_routes.json"),
+            checker.read(ROOT / "docs/contracts/canonical-capability-policy-v1.json")["routes"],
+            checker.builtin_documents(), checker.dynamic_registrations())
+
+
+def first_row(documents):
+    return next(iter(documents.values()))["routes"][0]
+
+
+def test_all_published_routes_are_owned_by_ic_declarations(sources):
+    result = declarations.admit(*sources)
+    assert len([r for r in result["routes"] if "routeId" in r]) == 94
+
+
+@pytest.mark.parametrize("field", ["profile-version", "evidence-refs", "promotion"])
+def test_changed_provenance_is_rejected(sources, field):
+    documents = copy.deepcopy(sources[0])
+    row = next(row for document in documents.values() for row in document["routes"]
+               if row["workflow"] == "standard-merge")
+    row["profiles"][0][field] = "changed"
+    with pytest.raises(ValueError, match="Profile provenance differs from V2"):
+        declarations.admit(documents, *sources[1:])
+
+
+def test_changed_selection_is_rejected(sources):
+    documents = copy.deepcopy(sources[0])
+    first_row(documents)["selections"][0]["binding"] = "undeclared-binding"
+    with pytest.raises(ValueError, match="Checked route selections differ"):
+        declarations.admit(documents, *sources[1:])
+
+
+def test_missing_route_is_rejected(sources):
+    documents = copy.deepcopy(sources[0])
+    next(iter(documents.values()))["routes"].pop()
+    with pytest.raises(ValueError, match="94 exact canonical routes"):
+        declarations.admit(documents, *sources[1:])
+
+
+def test_extra_route_is_rejected(sources):
+    documents = copy.deepcopy(sources[0])
+    extra = copy.deepcopy(first_row(documents))
+    extra["route-id"] = "undeclared-route"
+    next(iter(documents.values()))["routes"].append(extra)
+    with pytest.raises(ValueError, match="94 exact canonical routes"):
+        declarations.admit(documents, *sources[1:])
+
+
+def test_duplicate_route_is_rejected(sources):
+    documents = copy.deepcopy(sources[0])
+    next(iter(documents.values()))["routes"].append(copy.deepcopy(first_row(documents)))
+    with pytest.raises(ValueError, match="Duplicate declared route id"):
+        declarations.admit(documents, *sources[1:])
+
+
+def required_fields(value, schema, path=()):
+    if isinstance(value, dict):
+        for key in schema.get("required", []):
+            yield path, key
+        for key, child in value.items():
+            yield from required_fields(child, schema["properties"][key], (*path, key))
+    elif isinstance(value, list) and value:
+        yield from required_fields(value[0], schema["items"], (*path, 0))
+
+
+SCHEMA = json.loads((BASE / "schema/routes.schema.json").read_text(encoding="utf-8"))
+SAMPLE = checker.load_yaml(BASE / "catalog/routes-nt51925-part1.yaml")
+
+
+@pytest.mark.parametrize("path,key", list(required_fields(SAMPLE, SCHEMA)))
+def test_each_missing_required_field_is_rejected(path, key):
+    document = copy.deepcopy(SAMPLE)
+    target = document
+    for part in path:
+        target = target[part]
+    del target[key]
+    with pytest.raises(ValueError, match="schema check failed"):
+        checker.fallback_schema_check(document, SCHEMA)
+
+
+@pytest.mark.parametrize("path,key", list(required_fields(SAMPLE, SCHEMA)))
+def test_each_mapping_rejects_unknown_fields(path, key):
+    document = copy.deepcopy(SAMPLE)
+    target = document
+    for part in path:
+        target = target[part]
+    target["unknown-" + key] = True
+    with pytest.raises(ValueError, match="schema check failed"):
+        checker.fallback_schema_check(document, SCHEMA)
+
+
+@pytest.mark.parametrize("value", [None, "invalid", "A" * 64, "0" * 63, "0" * 65])
+def test_malformed_plan_fingerprint_is_rejected(sources, value):
+    documents = copy.deepcopy(sources[0])
+    first_row(documents)["selections"][0]["v2-plan-fingerprint"] = value
+    with pytest.raises(ValueError, match="Missing or invalid V2 plan fingerprint"):
+        declarations.admit(documents, *sources[1:])
+
+
+def test_missing_plan_fingerprint_is_rejected(sources):
+    documents = copy.deepcopy(sources[0])
+    del first_row(documents)["selections"][0]["v2-plan-fingerprint"]
+    with pytest.raises(ValueError, match="Missing or invalid V2 plan fingerprint"):
+        declarations.admit(documents, *sources[1:])
+
+
+@pytest.mark.parametrize("ic,layout", [
+    ("NT51925", "nt51925-standard-merge-256k"),
+    ("NT51925", "nt51925-standard-merge-fw2-256k"),
+    ("NT51928", "nt51928-standard-merge-256k"),
+    ("NT51928", "nt51928-standard-merge-512k"),
+    *[(ic, f"{ic.lower()}-standard-merge-{size}k")
+      for ic in ("NT51950", "NT51951") for size in (256, 512, 1024)],
+])
+def test_standard_publication_trace_matches_each_compiled_layout(sources, ic, layout):
+    row, _, plan, facts = standard_layout(sources, ic, layout)
+    steps = [step for stage in ("pre", "steps", "post") for step in plan[stage]
+             if checker.matches(step.get("when", []), facts)]
+    source = next(profile for profile in sources[3]
+                  if profile.get("profileId") == row["profiles"][0]["profile-id"])
+    operations = {item["operationId"]: item for item in source["operations"]}
+    trace = row["profiles"][0].get("static-trace")
+    assert trace is not None, row["route-id"]
+    actual = [(item["operation-id"], item["sequence"], item["reason"])
+              for item in trace["operations"] if layout in item.get("layouts", [layout])]
+    expected = [(step["id"], operations[step["id"]]["sequence"], operations[step["id"]]["reason"])
+                for step in steps if step["kind"] not in ("initialize", "check-non-uniform")]
+    assert actual == expected
+    validations = {item["issueCode"]: item for item in source.get("validations", [])}
+    assert [(item["rule-id"], item["issue-code"], item["view-id"])
+            for item in trace["validations"] if layout in item.get("layouts", [layout])] == [
+        (validations[step["diagnostic"]]["ruleId"], step["diagnostic"],
+         validations[step["diagnostic"]]["viewId"])
+        for step in steps if step["kind"] == "check-non-uniform"]
+
+
+def standard_layout(sources, ic, layout):
+    documents = sources[0]
+    row = next(row for document in documents.values() for row in document.get("routes", [])
+               if row["ic"] == ic and row["workflow"] == "standard-merge"
+               and any(selection["layout"] == layout for selection in row["selections"]))
+    selection = next(item for item in row["selections"] if item["layout"] == layout)
+    rules = next(doc for doc in documents.values() if doc.get("rule") == selection["rule"])
+    plan = next(plan for plan in rules["plans"] if plan["id"] == selection["plan"])
+    facts = {"setting." + item["id"]: item["default"] for item in plan["settings"]
+             if "default" in item}
+    facts.update(selection["facts"])
+    return row, selection, plan, facts
+
+
+@pytest.mark.parametrize("field", ["operations", "validations"])
+@pytest.mark.parametrize("mutation", ["missing", "wrong", "extra", "duplicate", "unscoped"])
+def test_layout_scope_must_match_exact_v2_plan_membership(sources, field, mutation):
+    documents = copy.deepcopy(sources[0])
+    row = next(row for document in documents.values() for row in document.get("routes", [])
+               if row["ic"] == "NT51928" and row["workflow"] == "standard-merge")
+    entry = next(item for item in row["profiles"][0]["static-trace"][field] if "layouts" in item)
+    if mutation == "missing":
+        del entry["layouts"]
+    elif mutation == "wrong":
+        entry["layouts"] = [row["selections"][0]["layout"]]
+    elif mutation == "extra":
+        entry["layouts"].append("undeclared-layout")
+    elif mutation == "duplicate":
+        entry["layouts"] *= 2
+    else:
+        entry["layouts"] = []
+    with pytest.raises(ValueError, match="Profile provenance differs from V2"):
+        declarations.admit(documents, *sources[1:])
+
+
+@pytest.mark.parametrize("field", ["operations", "validations"])
+@pytest.mark.parametrize("size,mutation", [(256, "missing"), (512, "missing"),
+                                         (256, "extra"), (512, "extra"),
+                                         (256, "scope"), (512, "scope")])
+def test_checker_requires_every_compiled_and_declared_layout_entry(sources, field, size, mutation):
+    row, selection, plan, facts = standard_layout(sources, "NT51928", f"nt51928-standard-merge-{size}k")
+    row = copy.deepcopy(row)
+    entries = row["profiles"][0]["static-trace"][field]
+    if mutation == "missing":
+        entries.pop(0)
+    elif mutation == "extra":
+        extra = copy.deepcopy(entries[0])
+        extra["operation-id" if field == "operations" else "issue-code"] = "undeclared-entry"
+        entries.append(extra)
+    else:
+        entries[2]["layouts"] = ["nt51928-standard-merge-256k"]
+    layout = next(layout for layout in sources[0][selection["file"]]["layouts"]
+                  if layout["id"] == selection["layout"])
+    with pytest.raises(ValueError, match="StaticTrace.* membership differs"):
+        static_trace.check_membership(row, layout, plan, facts, checker.matches)
