@@ -75,7 +75,7 @@ internal static partial class IcRuleCompiler
                     capacity, regions, access, new V2RuntimeReferenceReplaceCompileRequest(bindings, request.Mappings), issues);
             }
 
-            return plan ?? throw Error(IcFileErrorCode.InvalidCompilation, issues[0].Code);
+            return plan ?? throw Error(issues);
         }
 
         private CompiledRegionAccessContract GeneralAccess(IcMappingPolicy policy, FirmwareRegion[] regions)

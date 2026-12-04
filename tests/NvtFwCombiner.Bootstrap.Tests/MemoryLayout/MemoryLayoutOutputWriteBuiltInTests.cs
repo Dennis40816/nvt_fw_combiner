@@ -143,8 +143,10 @@ public sealed class MemoryLayoutOutputWriteBuiltInTests
         Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
         ActiveSessionSnapshot session = prepared.AcceptedSession!;
         CompiledComposition composition = session.ExactCapability!.CompiledComposition;
-        RuntimeReferenceBankReplaceV2CompilationContext context = Assert.IsType<RuntimeReferenceBankReplaceV2CompilationContext>(
-            composition.V2Details.Provenance.Context);
+        IPhysicalCompilationContext physical = Assert.IsType<IPhysicalCompilationContext>(
+            composition.V2Details.Provenance.Context, exactMatch: false);
+        Assert.Equal(V2CompilationContextKind.RuntimeReferenceReplace, composition.V2Details.Provenance.Context.ContractFacts.Kind);
+        IReferenceBankCompilationContext context = Assert.IsType<IReferenceBankCompilationContext>(physical.BankReference, exactMatch: false);
 
         MemoryLayoutSnapshot layout = MemoryLayoutProjector.Project(session.ExactCapability, session, composition);
 
