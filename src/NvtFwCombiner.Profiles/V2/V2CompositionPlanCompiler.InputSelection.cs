@@ -25,13 +25,7 @@ internal static partial class V2CompositionPlanCompiler
         var requested = requestedSlotIds?.ToHashSet(StringComparer.Ordinal);
         if (requested is not null)
         {
-            foreach (string slotId in requested.Where(slotId => !slots.ContainsKey(slotId)))
-            {
-                issues.Add(new CompositionIssue(
-                    InputSelectionInvalid,
-                    $"Input selection names unknown slot '{slotId}'.",
-                    slotId));
-            }
+            issues.AddRange(UnknownInputSelectionIssues(slots.Keys.ToHashSet(StringComparer.Ordinal), requested));
         }
 
         var activeSlotIds = profile.InputSlots
@@ -58,9 +52,7 @@ internal static partial class V2CompositionPlanCompiler
             [
                 .. group.MemberSlotIds.Where(slotId => profile.IsInputSlotApplicable(slotId, regions)),
             ];
-            string[] selected = requested is null
-                ? [.. applicable.Take(group.MinimumSelected)]
-                : [.. applicable.Where(requested.Contains)];
+            string[] selected = SelectApplicableInputSlots(applicable, group.MinimumSelected, requested);
             var notApplicableReasons = group.MemberSlotIds
                 .Except(applicable, StringComparer.Ordinal)
                 .ToDictionary(
@@ -180,6 +172,13 @@ internal static partial class V2CompositionPlanCompiler
             activeViewIds,
             activeRegionIds,
             compiledGroups);
+    }
+
+    internal static CompositionIssue[] UnknownInputSelectionIssues(IReadOnlySet<string> knownSlots,
+        IEnumerable<string> requestedSlots)
+    {
+        return [.. requestedSlots.Where(slotId => !knownSlots.Contains(slotId)).Select(static slotId =>
+            new CompositionIssue(InputSelectionInvalid, $"Input selection names unknown slot '{slotId}'.", slotId))];
     }
 
     private static bool ReferencesInactiveInput(
