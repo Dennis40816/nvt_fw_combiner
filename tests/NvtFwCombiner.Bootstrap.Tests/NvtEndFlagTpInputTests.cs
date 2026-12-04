@@ -154,7 +154,8 @@ public sealed class NvtEndFlagTpInputTests
     public async Task SavedGeneralMergeRuleBoundToThePreviousFamilyNoLongerAdmitsAsync()
     {
         using var workspace = TempWorkspace.Create("nfc-nvt-end-flag-saved-rule");
-        JsonObject current = SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject();
+        JsonObject current = SavedRuleCliCommandTests.WithCurrentGeneralMergeParent(
+            SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject());
         JsonObject previous = SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject();
         JsonObject parent = previous["parentBinding"]!.AsObject();
         parent["bundleVersion"] = "1.1.10-full-image-metadata.1";

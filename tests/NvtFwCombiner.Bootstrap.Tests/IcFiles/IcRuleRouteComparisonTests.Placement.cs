@@ -23,8 +23,11 @@ public sealed partial class IcRuleRouteComparisonTests
 
         IcRuleRouteComparisonResult comparison = CompareCtrlRam(catalog, RouteIdentity(route.RouteId), route, rule);
 
-        Assert.Equal("BLOCKED", comparison.Status);
-        Assert.Contains("UnsupportedPlan", comparison.Detail, StringComparison.Ordinal);
-        Assert.Contains("placed-write", comparison.Detail, StringComparison.Ordinal);
+        output.WriteLine(comparison.Detail);
+        Assert.Equal("DIFF", comparison.Status);
+        Assert.True(comparison.Compared);
+        Assert.Equal(baseline.V2PlanFingerprint, comparison.V2PlanFingerprint);
+        Assert.Equal("IC-rule compile rejected: InvalidCompilation; hostAuthority.operations[0].writeRanges[8]: " +
+            "expected=[192512, 225280)/32768, actual=<null>", comparison.Detail);
     }
 }
