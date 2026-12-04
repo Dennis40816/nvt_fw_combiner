@@ -7,18 +7,31 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 internal static partial class IcContractProjector
 {
     internal static IcFileResult<CompiledOutputNamingRequirement> ProjectNaming(
-        IcRuleSelection selection, IcCompiledRulePlan compiled)
+        IcRuleSelection selection, IcCompiledRulePlan compiled, string? compiledMemberId = null)
     {
         ArgumentNullException.ThrowIfNull(selection);
         ArgumentNullException.ThrowIfNull(compiled);
+        return compiled.Naming != selection.Naming
+            ? NamingFailure(selection.Naming.Mark, IcFileErrorCode.InvalidCompilation,
+                "OutputNamingRequirement", "compiled naming differs from selection")
+            : ProjectNaming(selection, compiledMemberId);
+    }
+
+    internal static IcFileResult<CompiledOutputNamingRequirement> ProjectNaming(IcRuleSelection selection, string? compiledMemberId = null)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        return Capture(selection, () => ProjectDeclaredNaming(selection, compiledMemberId));
+    }
+
+    private static IcFileResult<CompiledOutputNamingRequirement> ProjectDeclaredNaming(IcRuleSelection selection, string? compiledMemberId)
+    {
         IcNaming naming = selection.Naming;
-        if (compiled.Naming != naming)
-        {
-            return NamingFailure(naming.Mark, IcFileErrorCode.InvalidCompilation,
-                "OutputNamingRequirement", "compiled naming differs from selection");
-        }
         IcNamingAdmission.Validate(naming);
         IcNamingAdmission.CheckMetadata(naming, selection.Layout);
+        if (selection.Plan.Kind == ExperienceIds.GeneralMerge && compiledMemberId is not null)
+        {
+            return ProjectGeneralNaming(selection, compiledMemberId);
+        }
         CompiledOutputInvalidCharacterPolicy invalidCharacters = naming.InvalidCharacters switch
         {
             null when naming.Tokens.IsEmpty => CompiledOutputInvalidCharacterPolicy.Reject,
