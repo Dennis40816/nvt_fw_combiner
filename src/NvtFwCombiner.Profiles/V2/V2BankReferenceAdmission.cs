@@ -6,13 +6,19 @@ using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Profiles.V2;
 
-internal static class V2BankReferenceAdmission
+internal static partial class V2BankReferenceAdmission
 {
     internal const long PartialIlmAddress = 0xA100;
     internal const long PartialDlmAddress = 0xA110;
     internal const long PartialHeaderCrc = 0xA130;
     internal const long PartialFirmwareConfigStart = 0x22200;
     internal const long PartialFirmwareConfigLength = 0x780;
+
+    internal static void ValidateAbNativeCountViews(int bankCount, long referenceLength, long mapCapacity)
+    {
+        RequireBankShape(bankCount == 2 && referenceLength == mapCapacity,
+            "AB native count requires two complete canonical bank views.");
+    }
 
     internal static ByteRange[] PartialFinalizerWriteRanges(long delta)
     {
@@ -203,5 +209,19 @@ internal static class V2BankReferenceAdmission
         {
             throw new ArgumentException(message);
         }
+    }
+
+    internal static CompositionIssue? AbNativeCountMismatch(int countA, int countB)
+    {
+        return countA is >= 1 and <= 8 && countA == countB ? null
+            : new CompositionIssue("input.bank-reference.invalid",
+                $"AB native IC count mismatch: A Read {countA}, B Read {countB}; expected equal counts in 1..8.",
+                "replace-base");
+    }
+
+    internal static (byte A, byte B) ReadAbNativeCounts(FirmwareArtifactPayload reference, long tpStart, long delta)
+    {
+        return (reference.Bytes[checked((int)(tpStart + 0x2B))],
+            reference.Bytes[checked((int)(delta + tpStart + 0x2B))]);
     }
 }
