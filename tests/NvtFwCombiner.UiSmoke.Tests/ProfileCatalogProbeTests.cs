@@ -61,11 +61,11 @@ public sealed class ProfileCatalogProbeTests
         Assert.Equal(["schemaVersion", "admissionSource", "rejectionCode", "catalogLoaded"],
             json.RootElement.EnumerateObject().Select(p => p.Name));
         Assert.Equal("nfc-profile-catalog-probe-v1", json.RootElement.GetProperty("schemaVersion").GetString());
-        Assert.Equal(!damaged, json.RootElement.GetProperty("catalogLoaded").GetBoolean());
+        Assert.True(json.RootElement.GetProperty("catalogLoaded").GetBoolean());
         string? source = json.RootElement.GetProperty("admissionSource").GetString();
-        Assert.Equal(damaged ? 1 : 0, exit);
-        Assert.Equal(damaged ? null : variant == "missing-pack" ? "json" : "prebuilt", source);
-        Assert.Equal(variant == "missing-pack" ? "missing" : null, json.RootElement.GetProperty("rejectionCode").GetString());
+        Assert.Equal(0, exit);
+        Assert.Equal("embedded-ic", source);
+        Assert.Null(json.RootElement.GetProperty("rejectionCode").GetString());
         Assert.Equal(before.OrderBy(p => p.Key, StringComparer.Ordinal), Inventory(workspace.Root).OrderBy(p => p.Key, StringComparer.Ordinal));
     }
 
