@@ -148,9 +148,17 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
             return false;
         }
 
-        resolvedCapability = route!.BindCompilation(
-            compile.CompiledComposition,
-            registration.CreateMetadataPlan(compile.CompiledComposition));
+        try
+        {
+            resolvedCapability = route!.BindCompilation(
+                compile.CompiledComposition,
+                registration.CreateMetadataPlan(compile.CompiledComposition));
+        }
+        catch (CompilationContextRefusalException exception)
+        {
+            issues = [new CompositionIssue(exception.Code, exception.Message, route!.Identity.RouteId)];
+            return false;
+        }
         issues = [];
         return true;
     }

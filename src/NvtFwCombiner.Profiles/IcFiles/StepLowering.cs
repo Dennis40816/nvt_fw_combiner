@@ -27,6 +27,8 @@ internal sealed record ResolvedStep(
     internal ScalarTransform? Transform { get; init; }
 
     internal ExternalProcessorInvocation? Processor { get; init; }
+
+    internal OperationProvenance? Provenance { get; init; }
 }
 
 internal static class StepLowering
@@ -49,22 +51,22 @@ internal static class StepLowering
         {
             CompositionOperationKind.CopyRange => CompositionOperation.CopyRange(
                 step.Id, step.Sequence, step.SourceSpaceId!, step.SourceRange!.Value,
-                step.TargetSpaceId, step.TargetRange, step.OverlapPolicy, step.Reason),
+                step.TargetSpaceId, step.TargetRange, step.OverlapPolicy, step.Reason, step.Provenance),
             CompositionOperationKind.ReplaceRange => CompositionOperation.ReplaceRange(
                 step.Id, step.Sequence, step.SourceSpaceId!, step.SourceRange!.Value,
-                step.TargetSpaceId, step.TargetRange, step.OverlapPolicy, step.Reason),
+                step.TargetSpaceId, step.TargetRange, step.OverlapPolicy, step.Reason, step.Provenance),
             CompositionOperationKind.FillRange => CompositionOperation.FillRange(
                 step.Id, step.Sequence, step.TargetSpaceId, step.TargetRange,
-                step.FillByte!.Value, step.OverlapPolicy, step.Reason),
+                step.FillByte!.Value, step.OverlapPolicy, step.Reason, step.Provenance),
             CompositionOperationKind.PatchScalar => CompositionOperation.PatchScalar(
                 step.Id, step.Sequence, step.TargetSpaceId, step.TargetRange,
-                step.PatchBytes, step.OverlapPolicy, step.Reason),
+                step.PatchBytes, step.OverlapPolicy, step.Reason, step.Provenance),
             CompositionOperationKind.TransformScalar => CompositionOperation.TransformScalar(
                 step.Id, step.Sequence, step.SourceSpaceId!, step.SourceRange!.Value,
-                step.TargetSpaceId, step.TargetRange, step.Transform!, step.OverlapPolicy, step.Reason),
+                step.TargetSpaceId, step.TargetRange, step.Transform!, step.OverlapPolicy, step.Reason, step.Provenance),
             CompositionOperationKind.RunExternalProcessor => CompositionOperation.RunExternalProcessor(
                 step.Id, step.Sequence, step.TargetSpaceId, step.TargetRange,
-                step.Processor!, step.OverlapPolicy, step.Reason),
+                step.Processor!, step.OverlapPolicy, step.Reason, step.Provenance),
             CompositionOperationKind.ExclusiveMerge => throw new InvalidOperationException("IC files do not declare an exclusive merge."),
             _ => throw new InvalidOperationException("A validated operation kind has no factory."),
         };
