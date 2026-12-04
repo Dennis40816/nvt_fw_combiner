@@ -114,6 +114,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         var reads = new Dictionary<string, int>(StringComparer.Ordinal);
         var files = new FileContentSnapshotInspector([workspace.Root]);
         var inspection = new BuiltInFirmwareInspection(
+            CompositionHostServices.CreateBuiltInFirmwareSource(),
             new FirmwareMetadataPlanAuthorityResolver(canonical.Catalog, canonical.Compiler), canonical.Projection,
             (StandardMergeAuthoringExperience)host.StandardMergeAuthoring,
             (AbMergeAuthoringExperience)host.AbMergeAuthoring,

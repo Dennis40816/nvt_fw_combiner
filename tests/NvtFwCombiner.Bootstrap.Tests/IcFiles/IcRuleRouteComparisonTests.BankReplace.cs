@@ -62,59 +62,21 @@ public sealed partial class IcRuleRouteComparisonTests
     }
 
     private IcRuleRouteComparisonResult CompareBankReplace(
-        IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleSelection rule, int extraLength = 0, bool differentSources = false)
+        IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleSelection rule, int extraLength = 0, bool differentSources = false, bool compareComposition = false)
     {
-        BankReplaceRouteBinding? route = products.FindBankDefinition(identity.RouteId);
-        if (route is null)
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false, "no exact existing bank Replace definition");
-        }
-
-        int count = checked((int)IcRuleSelector.ParseInteger(rule.Facts["ic-count"]));
-        TopologySelection topology = new(count, count == 1 ? "single" : "cascade", TopologySelectionSource.Requested, "ic-count");
-        IcRuleSelection local = IcRuleCompiler.SelectBankLocal(catalog, rule, "a-bank", topology);
-        FirmwareImageMap map = route.Local.Map;
-        BuiltInV2Bundle localBundle = BuiltInV2BundleRegistry.All[route.Local.Route.BundleId];
-        FirmwareFamilyResolutionDefinition family = localBundle.GetFirmwareFamily(
-            route.Local.Route.ProfileId, route.Local.Route.ProfileVersion);
-        if (!TryBuildBankReference(route, family, rule, count, out byte[] bytes, out string blocker))
+        (V2RuntimeReferenceBankReplacePlan Existing, IcBankReplaceCompileRequest Request,
+            ImmutableArray<PlanDifference> CommandDifferences)? prepared = PrepareCanonicalBankComparison(
+            catalog, identity, rule, extraLength, differentSources, out string blocker);
+        if (prepared is null)
         {
             return new IcRuleRouteComparisonResult("BLOCKED", false, blocker);
         }
-
-        int originalLength = bytes.Length;
-        Array.Resize(ref bytes, checked(bytes.Length + extraLength));
-        for (int index = originalLength; index < bytes.Length; index++)
-        {
-            bytes[index] = checked((byte)((index % 251) + 1));
-        }
-
-        IcRegion? region = local.Plan.UserMappings.SelectMany(static policy => policy.AllowedRegions)
-            .Select(id => local.Layout.Regions[id]).FirstOrDefault(static region =>
-                region.Owner == "tp" && region.Kind == "ctrlram" && region.Access == "explicit" && region.Range.Length >= 2);
-        if (region is null || !map.Regions.Any(candidate => candidate.Owner == FirmwareRegionOwner.Tp &&
-            candidate.Kind == FirmwareRegionKind.CtrlRam && candidate.Range.Contains(new ByteRange(region.Range.Start, 2))))
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false, "no common explicit bank-local TP CtrlRAM range");
-        }
-
-        ExplicitMapping mapping = new("bank-compare", 1, ExplicitMappingOperationKind.ReplaceRange,
-            "bank-source", new ByteRange(0, 2), CompositionAddressSpaceIds.OutputImage,
-            new ByteRange(region.Range.Start, 2), OverlapPolicy.Reject, 1, "Synthetic bank comparison.");
-        IcStep[] integrity = [.. local.Plan.Pre.Concat(local.Plan.Steps).Concat(local.Plan.Post)
-            .Where(step => step.Kind == IcStepKind.Integrity && IcRuleSelector.Matches(step.When, local.Facts, step.Mark))];
-        if (integrity is not [IcStep { Run: { } run }] || catalog.Invocations[run] is not IcExternalInvocation declaration)
-        {
-            return new IcRuleRouteComparisonResult("BLOCKED", false, "no unique bank-local processor declaration");
-        }
-
         (V2RuntimeReferenceBankReplacePlan existing, IcBankReplaceCompileRequest request,
-            ImmutableArray<PlanDifference> commandDifferences) =
-            PrepareBankComparison(catalog, route, rule, local, topology, bytes, mapping, declaration, differentSources);
+            ImmutableArray<PlanDifference> commandDifferences) = prepared.Value;
         IcFileResult<IcCompiledRulePlan> result = IcRuleCompiler.Compile(catalog, rule, request);
         if (result is IcFileResult<IcCompiledRulePlan>.Failure failure)
         {
-            return Block("IC-rule captured AB Replace compile", failure.Error);
+            return Block("IC-rule captured AB Replace compile", failure.Error) with { V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan) };
         }
 
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)result).Value;
@@ -129,13 +91,17 @@ public sealed partial class IcRuleRouteComparisonTests
                 existing.Banks[0].LocalComposition.V2Details.OutputNamingRequirement.AllowOverride,
                 compiled.Naming.Template, !compiled.Naming.Locked),
         ];
-        return new IcRuleRouteComparisonResult(differences.IsEmpty ? "PASS" : "DIFF", true,
+        IcRuleRouteComparisonResult comparisonResult = new(differences.IsEmpty ? "PASS" : "DIFF", true,
             differences.IsEmpty ? "captured synthetic AB reference; operation/address-space, naming and declared processor commands equal; external processors not executed"
                 : string.Join("; ", differences.Select(static difference =>
                     $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
         {
+            V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan),
             Projection = CompareContractProjection(V2CompositionPlanCompiler.CompileAbRuntimeReferenceReplace(existing), rule, compiled, request.BaseRequest.Inputs),
         };
+        return compareComposition
+            ? AppendDynamicBankProductComparison(comparisonResult, products.AssembleBankProduct(existing), identity, rule, request)
+            : comparisonResult;
     }
 
     private (V2RuntimeReferenceBankReplacePlan Existing, IcBankReplaceCompileRequest Request,
@@ -251,6 +217,14 @@ public sealed partial class IcRuleRouteComparisonTests
     private static bool TryBuildBankReference(BankReplaceRouteBinding route, FirmwareFamilyResolutionDefinition family,
         IcRuleSelection rule, int count, out byte[] reference, out string blocker)
     {
+        if (route.Definition.FinalizationKind != BankReferenceFinalizationKind.RunAbHeaderProcessor)
+        {
+            // Reuse the count-aware AB reference builder so unchanged ILM bytes retain their valid CRC.
+            reference = CanonicalFormalRouteRuntimeFixtureCatalog.ReadCtrlRamCanonicalBase(route.Identity, count).Bytes;
+            blocker = string.Empty;
+            return true;
+        }
+
         reference = [];
         FirmwareImageMap local = route.Local.Map;
         if (!TryBuildReference(family, local, checked((int)local.CapacityBytes), rule.Facts, out byte[] bytes, out blocker))
@@ -258,29 +232,20 @@ public sealed partial class IcRuleRouteComparisonTests
             return false;
         }
 
+        WriteAddress(bytes, 0xA038, local.Regions.First(static region => region.RegionId == "fw-config-source").Range.Start);
+        WriteAddress(bytes, 0xA100, 0xA200);
+        WriteAddress(bytes, 0xA110, 0xB000);
+        WriteAddress(bytes, 0xA120, 0x30000);
+
+        reference = AssembleBankComparisonReference(route, bytes);
+        return true;
+    }
+
+    private static byte[] AssembleBankComparisonReference(BankReplaceRouteBinding route, byte[] bytes)
+    {
         long delta = route.Definition.BankCapacityBytes;
         bool partial = route.Definition.FinalizationKind == BankReferenceFinalizationKind.RunAbHeaderProcessor;
-        if (partial)
-        {
-            WriteAddress(bytes, 0xA038, local.Regions.First(static region => region.RegionId == "fw-config-source").Range.Start);
-            WriteAddress(bytes, 0xA100, 0xA200);
-            WriteAddress(bytes, 0xA110, 0xB000);
-            WriteAddress(bytes, 0xA120, 0x30000);
-        }
-        else
-        {
-            long source = local.Regions.First(static region => region.RegionId == "fw-config-source").Range.Start;
-            long diff = count == 1 ? local.Regions.First(static region => region.RegionId == "fw-config-backup").Range.Start - 0x1000
-                : local.Regions.First(static region => region.RegionId == "diff-ctrlram").Range.Start;
-            bytes[0x702B] = checked((byte)count);
-            WriteAddress(bytes, 0x7038, source);
-            WriteAddress(bytes, 0x7164, 0x7200);
-            WriteAddress(bytes, 0x7168, 0x8000);
-            WriteAddress(bytes, 0x716C, diff);
-            BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(0x7120), count == 1 ? (ushort)0 : (ushort)0x13FF);
-        }
-
-        reference = new byte[checked((int)route.Definition.Layout.CapacityBytes)];
+        byte[] reference = new byte[checked((int)route.Definition.Layout.CapacityBytes)];
         bytes.CopyTo(reference, 0);
         bytes.CopyTo(reference, checked((int)delta));
         int[] addresses = partial ? [0xA100, 0xA110, 0xA120] : [0x7164, 0x7168, 0x716C];
@@ -290,7 +255,7 @@ public sealed partial class IcRuleRouteComparisonTests
             WriteAddress(reference, checked((int)delta + field), checked(value + delta));
         }
 
-        return true;
+        return reference;
     }
 
     private static void WriteAddress(byte[] bytes, int offset, long address)
