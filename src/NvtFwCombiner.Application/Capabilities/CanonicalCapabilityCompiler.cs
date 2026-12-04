@@ -326,7 +326,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
             return [];
         }
 
-        IReadOnlyList<string> memberSlotIds = routes[0].CompilationContract.SemanticBindingIds;
+        IReadOnlyList<string> memberSlotIds = routes[0].CompilationContract.OfferedSelectionGroupMemberSlotIds;
         return routes.Length == 1
             ? StringComparer.Ordinal.Equals(
                     routes[0].CompilationContract.CompilerSemanticId,
@@ -337,7 +337,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
                 !StringComparer.Ordinal.Equals(
                     route.CompilationContract.CompilerSemanticId,
                     CapabilityDefinitionFingerprint.MapBoundCompilerSemanticId) ||
-                !route.CompilationContract.SemanticBindingIds.SequenceEqual(
+                !route.CompilationContract.OfferedSelectionGroupMemberSlotIds.SequenceEqual(
                     memberSlotIds, StringComparer.Ordinal))
             ? throw new InvalidOperationException(
                 $"Published input-slot declarations disagree for '{normalizedIcId}'/" +
