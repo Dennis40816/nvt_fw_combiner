@@ -42,7 +42,7 @@ public sealed partial class ReplaceCliCommandTests
             host.GeneralAuthoring, host.CompositionOutputNaming, execution);
         using var output = new StringWriter();
         using var error = new StringWriter();
-        int exit = await ReplaceCliCommandHandler.RunAsync(services, host.LocalFiles, "ctrlram-replace",
+        int exit = await ReplaceCliCommandHandler.RunAsync(services, host.LocalFiles,
             arguments, output, error, TestContext.Current.CancellationToken);
 
         Assert.Equal(expectedAvailabilityQueries, availabilityQueries);
@@ -66,7 +66,7 @@ public sealed partial class ReplaceCliCommandTests
         string sourcePath = workspace.Write("nf.bin", bytes["replace-ctrlram-nf"]);
         using var output = new StringWriter();
         using var error = new StringWriter();
-        int exit = await ReplaceCliCommandHandler.RunAsync(services, host.LocalFiles, "ctrlram-replace",
+        int exit = await ReplaceCliCommandHandler.RunAsync(services, host.LocalFiles,
             [action, "--profile", "NT51929", "--ic-num", "single", "--base", referencePath,
                 "--ctrlram", $"replace-ctrlram-nf={sourcePath}", .. options,
                 "--output", workspace.PathFor("output.bin"), "--report", workspace.PathFor("report.json")],

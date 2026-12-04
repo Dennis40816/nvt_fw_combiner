@@ -107,6 +107,8 @@ public sealed class PrebuiltProfileCatalogRejectionTests
         Assert.NotNull(TargetBundle(reference)["error"]);
         Assert.True(JsonNode.DeepEquals(reference["issues"], rejected["issues"]));
         Assert.Equal(TargetBundle(reference)["error"]!.GetValue<string>(), TargetBundle(rejected)["error"]!.GetValue<string>());
+        AssertBundleFailure(reference, damage);
+        AssertBundleFailure(rejected, damage);
     }
 
     /// <summary>M6 both missing and rejected packs admit the edited identity exactly as directory JSON does.</summary>
@@ -122,6 +124,8 @@ public sealed class PrebuiltProfileCatalogRejectionTests
         AssertSource(result, "json", 1);
         Assert.Equal("edited-bundle-identity", TargetBundle(result)["bundleId"]!.GetValue<string>());
         Assert.Null(TargetBundle(result)["error"]);
+        Assert.True(result["loaded"]!.GetValue<bool>(), result.ToJsonString());
+        Assert.Empty(result["issues"]!.AsArray());
         using var reference = new CatalogProbeCopy();
         SetPack(reference, "absent");
         Damage(reference, "identity");
@@ -138,7 +142,8 @@ public sealed class PrebuiltProfileCatalogRejectionTests
     [InlineData("corrupt")]
     public async Task M3M6SavedRuleParentUsesSelectedManifestIdentity(string pack)
     {
-        using var copy = new CatalogProbeCopy();
+        ArgumentNullException.ThrowIfNull(pack);
+        using CatalogProbeCopy copy = new();
         string path = Path.Combine(copy.Root, "profiles", "built-in", "nt51923-nt51926-general-merge-logical-candidate", "profile-bundle.json");
         JsonNode manifest = JsonNode.Parse(File.ReadAllText(path))!;
         string original = manifest["bundleId"]!.GetValue<string>();
@@ -147,6 +152,7 @@ public sealed class PrebuiltProfileCatalogRejectionTests
         SetPack(copy, pack);
         JsonNode result = await copy.RunAsync();
         AssertSource(result, pack == "intact" ? "prebuilt" : "json", pack == "intact" ? 0 : 1);
+        Assert.True(result["parents"] is JsonArray, result.ToJsonString());
         JsonNode[] parents = [.. result["parents"]!.AsArray().Where(p =>
             p!["ProfileId"]!.GetValue<string>() is "nt51923-general-merge-logical-candidate" or "nt51926-general-merge-logical-candidate").Select(p => p!)];
         Assert.Equal(2, parents.Length);
@@ -169,7 +175,7 @@ public sealed class PrebuiltProfileCatalogRejectionTests
         PrebuiltProfileCatalogEquivalenceTests.AssertPinned(result);
         JsonNode bundle = result["bundles"]!.AsArray().Single(b => b!["directory"]!.GetValue<string>() == directory)!;
         if (pack == "intact") { Assert.Null(bundle["error"]); }
-        else { Assert.NotNull(bundle["error"]); }
+        else { Assert.NotNull(bundle["error"]); Assert.Equal(nameof(InvalidDataException), bundle["errorType"]!.GetValue<string>()); Assert.Contains("Bundle schema validation failed", bundle["error"]!.GetValue<string>(), StringComparison.Ordinal); }
     }
 
     /// <summary>M7 exact-byte and valid semantic index changes never permit the build pack.</summary>
@@ -206,8 +212,13 @@ public sealed class PrebuiltProfileCatalogRejectionTests
         AssertSource(result, "json", 1);
         if (pack is "intact" or "rebound") { Assert.Equal("trust-index-mismatch", result["reason"]!.GetValue<string>()); }
         if (damage == "intact") { PrebuiltProfileCatalogEquivalenceTests.AssertPinned(result); }
-        if (damage == "document") { Assert.NotNull(TargetBundle(result)["error"]); }
-        if (damage == "identity") { Assert.Equal("edited-bundle-identity", TargetBundle(result)["bundleId"]!.GetValue<string>()); }
+        if (damage == "document") { Assert.NotNull(TargetBundle(result)["error"]); AssertBundleFailure(result, damage); }
+        if (damage == "identity")
+        {
+            Assert.Equal("edited-bundle-identity", TargetBundle(result)["bundleId"]!.GetValue<string>());
+            Assert.True(result["loaded"]!.GetValue<bool>(), result.ToJsonString());
+            Assert.Empty(result["issues"]!.AsArray());
+        }
     }
 
     /// <summary>All pack/index/source combinations for the fail-closed row.</summary>
@@ -242,6 +253,13 @@ public sealed class PrebuiltProfileCatalogRejectionTests
         Assert.Null(result["source"]);
         Assert.Equal(0, result["warnings"]!.GetValue<int>());
         Assert.False(result["hasPublishedSnapshot"]!.GetValue<bool>());
+        Assert.Equal(index switch
+        {
+            "missing" => nameof(FileNotFoundException),
+            "malformed" => "JsonReaderException",
+            "schema" => nameof(InvalidDataException),
+            _ => throw new ArgumentOutOfRangeException(nameof(index)),
+        }, result["indexError"]!.GetValue<string>());
     }
 
     /// <summary>Repaired transport mutations must reach their intended acceptance check in the real child.</summary>
@@ -294,6 +312,23 @@ public sealed class PrebuiltProfileCatalogRejectionTests
         AssertSource(result, "json", 1);
         Assert.Equal(reason, result["reason"]!.GetValue<string>());
         PrebuiltProfileCatalogEquivalenceTests.AssertPinned(result);
+    }
+
+    private static void AssertBundleFailure(JsonNode result, string damage)
+    {
+        (string type, string message) = damage switch
+        {
+            "missing" or "missing-schema" => (nameof(FileNotFoundException), "missing listed file"),
+            "document" or "schema" => (nameof(InvalidDataException), "content hash does not match its manifest"),
+            "entries" => (nameof(ProfileBundleManifestNormalizationException), "is not listed by a schema entry"),
+            "extra" => (nameof(InvalidDataException), "unlisted file 'extra.json'"),
+            "anchor" => (nameof(InvalidDataException), "does not match the expected binding"),
+            "version" => (nameof(InvalidDataException), "does not match the package trust index"),
+            "manifest" => (nameof(InvalidDataException), "Bundle schema validation failed"),
+            _ => throw new ArgumentOutOfRangeException(nameof(damage)),
+        };
+        Assert.Equal(type, TargetBundle(result)["errorType"]!.GetValue<string>());
+        Assert.Contains(message, TargetBundle(result)["error"]!.GetValue<string>(), StringComparison.Ordinal);
     }
 
     private static void MutatePack(CatalogProbeCopy copy, Action<JsonNode, byte[]> mutate)
