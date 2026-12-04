@@ -218,11 +218,19 @@ public sealed partial class RuntimeReferenceCompilationProof
                     stagedTargetRanges,
                     stagedTargetRanges),
         ];
+        ByteRange[] plannerAuthorityRanges =
+        [
+            .. GetCompleteMappingWriteRanges(composition)
+                .Concat(GetCompiledPostbuildAuthorityRanges(composition))
+                .Concat(GetFirmwareVersionBackupWriteRanges(composition))
+                .Concat(GetProcessorWriteViewRanges(composition, invocation)),
+        ];
+        // Section eligibility requires one containing range; coverage below may use their union.
         WriteRangeSectionIdentity[] expectedSectionIdentities =
         [
             .. plannerStagedSections
-                .Where(section => invocation.AllowedWriteRanges.Any(range =>
-                    range.Contains(section.Range)))
+                .Where(section => invocation.AllowedWriteRanges.Concat(plannerAuthorityRanges)
+                    .Any(range => range.Contains(section.Range)))
                 .Select(static section => new WriteRangeSectionIdentity(
                     section.SectionId,
                     section.Range,
@@ -240,15 +248,15 @@ public sealed partial class RuntimeReferenceCompilationProof
         [
             .. actualSectionIdentities
                 .Select(static section => section.Range)
-                .Concat(GetCompleteMappingWriteRanges(composition))
-                .Concat(GetCompiledPostbuildAuthorityRanges(composition))
-                .Concat(GetFirmwareVersionBackupWriteRanges(composition))
-                .Concat(GetProcessorWriteViewRanges(composition, invocation))
+                .Concat(plannerAuthorityRanges)
                 .Distinct()
                 .OrderBy(static range => range.Start)
                 .ThenBy(static range => range.Length),
         ];
-        if (!expectedRanges.SequenceEqual(invocation.AllowedWriteRanges) ||
+        ChangedRangePolicy actualAuthority = new(invocation.AllowedWriteRanges);
+        ChangedRangePolicy expectedAuthority = new(expectedRanges);
+        if (!expectedAuthority.Evaluate(invocation.AllowedWriteRanges).IsAllowed ||
+            !actualAuthority.Evaluate(expectedRanges).IsAllowed ||
             !expectedSectionIdentities.SequenceEqual(actualSectionIdentities))
         {
             throw new ArgumentException(
