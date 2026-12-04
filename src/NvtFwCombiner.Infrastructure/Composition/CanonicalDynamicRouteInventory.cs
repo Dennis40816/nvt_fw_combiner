@@ -131,8 +131,7 @@ internal static partial class CanonicalDynamicRouteInventory
         ArgumentNullException.ThrowIfNull(maps);
         template = null;
         envelope = null;
-        if (maps.Count == 0 || maps.Any(map => map.CapacityBytes == referenceLength) ||
-            !BuiltInV2RegistrationRegistry.StandardMergeByIc.TryGetValue(
+        if (!BuiltInV2RegistrationRegistry.StandardMergeByIc.TryGetValue(
                 route.Key.IcId,
                 out BuiltInV2Registration? standard) ||
             standard.SourceEnvelopeBinding is not { } binding)
@@ -140,14 +139,14 @@ internal static partial class CanonicalDynamicRouteInventory
             return false;
         }
 
-        long largestCapacity = maps.Max(static map => map.CapacityBytes);
-        FirmwareImageMap[] largest = [.. maps.Where(map => map.CapacityBytes == largestCapacity)];
-        if (referenceLength <= largestCapacity || largest.Length != 1)
+        FirmwareImageMap[] candidates = BuiltInCtrlRamRoute.SelectReferenceTemplates(maps, referenceLength,
+            static map => map.CapacityBytes, static _ => true);
+        if (candidates is not [FirmwareImageMap candidate] || referenceLength <= candidate.CapacityBytes)
         {
             return false;
         }
 
-        template = largest[0];
+        template = candidate;
         envelope = binding;
         return true;
     }
@@ -166,20 +165,23 @@ internal static partial class CanonicalDynamicRouteInventory
                 route.Key.IcId,
                 ExperienceIds.CtrlRamReplace,
                 out IReadOnlyList<CompositionIssue> issues);
-        FirmwareImageMap map = issues.Count == 0
-            ? maps.SingleOrDefault(candidate =>
-                    candidate.CapacityBytes == referenceLength) ??
-                (TryResolveCtrlRamEnvelopeTemplate(route, maps, referenceLength, out FirmwareImageMap? template, out _)
-                    ? template
-                    : throw new InvalidDataException(
-                        $"CtrlRAM reference length 0x{referenceLength:X} has no canonical map or layout template."))
-            : throw InvalidDefinition(
+        if (issues.Count != 0)
+        {
+            throw InvalidDefinition(
                 new CapabilityRouteIdentity(
                     route.Key.IcId,
                     ExperienceIds.CtrlRamReplace,
                     "unresolved",
                     "unresolved"),
                 issues);
+        }
+        bool allowsEnvelope = TryResolveCtrlRamEnvelopeTemplate(route, maps, referenceLength, out _, out _);
+        FirmwareImageMap[] candidates = BuiltInCtrlRamRoute.SelectReferenceTemplates(maps, referenceLength,
+            static map => map.CapacityBytes, _ => allowsEnvelope);
+        FirmwareImageMap map = candidates is [FirmwareImageMap candidate]
+            ? candidate
+            : throw new InvalidDataException(BuiltInCtrlRamRoute.CreateReferenceLengthRefusal(plan, referenceLength,
+                maps.Select(static template => template.CapacityBytes)).CompilationIssues[0].Message);
         return new CapabilityRouteIdentity(
             route.Key.IcId,
             ExperienceIds.CtrlRamReplace,
