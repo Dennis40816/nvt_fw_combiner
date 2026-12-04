@@ -124,10 +124,17 @@ public sealed partial class V2CompilationProvenance
                 "IC logical output has no physical compilation context.")
             : throw new InvalidOperationException("Logical-output provenance does not contain a resolved firmware image map.");
 
-    /// <summary>Resolver-owned physical map for map-bound artifacts only.</summary>
-    public FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap ResolvedMap => Context is MapBoundV2CompilationContext mapContext
-        ? mapContext.ResolvedMap
-        : throw new InvalidOperationException("Logical-output provenance does not contain a resolved firmware image map.");
+    /// <summary>Resolver-owned physical map; contexts without a retained resolution are refused.</summary>
+    public FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap ResolvedMap => RetainedResolvedMap ??
+        throw new InvalidOperationException("Logical-output provenance does not contain a resolved firmware image map.");
+
+    /// <summary>The retained resolver-owned map. Null for a context that keeps none, such as a static IC context.</summary>
+    public FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? RetainedResolvedMap => Context switch
+    {
+        MapBoundV2CompilationContext mapContext => mapContext.ResolvedMap,
+        IcPhysicalMapCompilationContext physical => physical.ResolvedMap,
+        _ => null,
+    };
 
     /// <summary>Profile-owned promotion stage and blockers.</summary>
     public CompiledProfilePromotion Promotion { get; }
