@@ -10,6 +10,8 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal static partial class IcRuleCompiler
 {
+    private const string PartialBankCountMismatchPrefix = "partial native count or marker mismatch: ";
+
     private static void AdmitBankReplaceSteps(IcRuleSelection selection)
     {
         IcBankProcessing[] a = [.. selection.Layout.BankProcessing.Where(static item => item.Bank == "a-bank")];
@@ -78,8 +80,9 @@ internal static partial class IcRuleCompiler
     }
 
     private static void ValidateBankReplaceReference(IcRuleSelection selection, IcRuleSelection local,
-        FirmwareArtifactPayload reference, int count, Dictionary<string, IcRegion> views)
+        FirmwareArtifactPayload reference, int count, Dictionary<string, IcRegion> views, out bool hasTrustedShape)
     {
+        hasTrustedShape = false;
         long capacity = local.Layout.Size.Length!.Value;
         long delta = views["b-bank"].Range.Start;
         ImmutableArray<(IcAddressRebase Declaration, ByteRange LocalRange)> rebases = BankRebases(selection, capacity, views["b-bank"]);
@@ -106,12 +109,15 @@ internal static partial class IcRuleCompiler
                 regions.Add("header-dlm-crc-7128-7144", crc);
             }
 
-            if (!selection.Layout.Regions.TryGetValue("tpa-code", out IcRegion? tp) || !regions.ContainsKey("fw-config-source"))
+            string? tpCodeRegion = selection.Layout.Banks.FirstOrDefault(static bank => bank.Id == "a-bank")?.TpCodeRegion;
+            if (tpCodeRegion is null || !selection.Layout.Regions.TryGetValue(tpCodeRegion, out IcRegion? tp) ||
+                !regions.ContainsKey("fw-config-source"))
             {
                 throw BankError(selection, IcFileErrorCode.MissingFact, "bank-local native input regions");
             }
 
             V2BankReferenceAdmission.ValidateBankNativeInputs(tp.Range.Start, regions, reference, diff, capacity, delta, count);
+            hasTrustedShape = true;
             return;
         }
 
@@ -119,19 +125,35 @@ internal static partial class IcRuleCompiler
         ByteRange[] fields = [.. rebases.Where(static item => !item.Declaration.Restore).Select(static item => item.LocalRange)];
         if (restores is not [ByteRange diffField] || fields.Length != 2 ||
             !local.Layout.Regions.TryGetValue("flash-image", out IcRegion? flash) ||
-            !local.Layout.Regions.TryGetValue("fw-config-source", out IcRegion? source) || source.Range != new ByteRange(V2BankReferenceAdmission.PartialFirmwareConfigStart, V2BankReferenceAdmission.PartialFirmwareConfigLength) ||
-            !local.Layout.Regions.TryGetValue("fw-config-backup", out IcRegion? backup) || backup.Range != new ByteRange(0x36000, V2BankReferenceAdmission.PartialFirmwareConfigLength) ||
+            !local.Layout.Regions.TryGetValue("fw-config-source", out IcRegion? source) ||
+            !local.Layout.Regions.TryGetValue("fw-config-backup", out IcRegion? backup) ||
+            source.Space != flash.Space || backup.Space != flash.Space ||
+            !V2BankReferenceAdmission.HasPartialBankFirmwareConfig(source.Range, backup.Range) ||
+            !flash.Range.Contains(source.Range) || !flash.Range.Contains(backup.Range) ||
             flash.Range.Start != 0 || flash.Range.EndExclusive > capacity)
         {
             throw BankError(selection, IcFileErrorCode.UnsupportedPlan, "partial bank-local native contract");
         }
 
         V2BankReferenceAdmission.ValidatePartialBankReference(reference, delta, fields, diffField, flash.Range);
+        hasTrustedShape = true;
         // Only the declared exact-marker envelope is admitted; scalar decoding remains Domain-owned.
         ValidatePartialBankCount(selection, local, reference, views, count);
     }
 
     private static void ValidatePartialBankCount(IcRuleSelection selection, IcRuleSelection local,
+        FirmwareArtifactPayload reference, Dictionary<string, IcRegion> views, int expected)
+    {
+        foreach ((string bank, int count) in ReadPartialBankCounts(selection, local, reference, views, expected))
+        {
+            if (count != expected)
+            {
+                throw BankError(selection, IcFileErrorCode.InvalidCompilation, PartialBankCountMismatchPrefix + bank);
+            }
+        }
+    }
+
+    private static Dictionary<string, int> ReadPartialBankCounts(IcRuleSelection selection, IcRuleSelection local,
         FirmwareArtifactPayload reference, Dictionary<string, IcRegion> views, int expected)
     {
         IcLocatedField[] envelopes = [.. local.Layout.Fields.Where(static item =>
@@ -148,7 +170,8 @@ internal static partial class IcRuleCompiler
         IcMetadataField[] fields = [.. envelope.Resolved.Fields.Where(static field => field.Id == "chip-count")];
         if (search.Space != CompositionAddressSpaceIds.ReferenceBase || search.Range.Length != marker.Bytes.Length ||
             !marker.Bytes.AsSpan().SequenceEqual(FirmwareNvtEndFlag.MarkerBytes) ||
-            marker.Offset != FirmwareNvtEndFlag.BackupStartOffsetFromMarker || marker.Length != 0x1000 ||
+            marker.Offset != FirmwareNvtEndFlag.BackupStartOffsetFromMarker ||
+            marker.Length != checked(-FirmwareNvtEndFlag.BackupStartOffsetFromMarker + FirmwareNvtEndFlag.MarkerBytes.Length) ||
             !within.Range.Contains(search.Range) || !within.Range.Contains(result) ||
             fields is not [IcMetadataField { Kind: "scalar", At: IcLocator.Range location } field] ||
             OptionalText(field.Declaration, "decoder") != "u8le")
@@ -165,25 +188,72 @@ internal static partial class IcRuleCompiler
 
         FirmwareMetadataField decoder = new(field.Id, countRange.Start, 1,
             FirmwareMetadataEncoding.UnsignedInteger, FirmwareMetadataByteOrder.LittleEndian);
+        Dictionary<string, int> counts = new(StringComparer.Ordinal);
         foreach (IcRegion bank in views.Values)
         {
             int markerStart = checked((int)(bank.Range.Start + search.Range.Start));
             int countStart = checked((int)(bank.Range.Start + result.Start + countRange.Start));
             if (!reference.Bytes.Slice(markerStart, marker.Bytes.Length).SequenceEqual(marker.Bytes.AsSpan()) ||
                 !decoder.TryDecode(reference.Bytes.Slice(countStart, 1), out FirmwareMetadataValue? value) ||
-                value.UnsignedIntegerValue != (ulong)expected)
+                value.UnsignedIntegerValue is not { } nativeCount)
             {
-                throw BankError(selection, IcFileErrorCode.InvalidCompilation, "partial native count or marker mismatch: " + bank.Id);
+                throw BankError(selection, IcFileErrorCode.InvalidCompilation, PartialBankCountMismatchPrefix + bank.Id);
             }
+            counts.Add(bank.Id, checked((int)nativeCount));
         }
+        return counts;
+    }
+
+    // Diagnostic only: this cannot admit a reference rejected by the bank inspector.
+    internal static CompositionIssue? InspectBankCountMismatch(IcRuleCatalog catalog,
+        IcRuleSelection selection, FirmwareArtifactPayload reference)
+    {
+        if (!selection.Facts.TryGetValue("ic-count", out IcFactValue? declaredCount))
+        {
+            return null;
+        }
+        try
+        {
+            if (!selection.Layout.BankProcessing.Any(static bank => bank.AddressRebases.Any(static rebase => !rebase.Restore)))
+            {
+                Dictionary<string, IcRegion> views = BankReplaceViews(selection, reference);
+                string? tpCodeRegion = selection.Layout.Banks.FirstOrDefault(static bank => bank.Id == "a-bank")?.TpCodeRegion;
+                if (tpCodeRegion is null || !selection.Layout.Regions.TryGetValue(tpCodeRegion, out IcRegion? tp))
+                {
+                    return null;
+                }
+                (byte countA, byte countB) = V2CompositionPlanCompiler.ReadAbNativeCounts(reference, tp.Range.Start, views["b-bank"].Range.Start);
+                return V2CompositionPlanCompiler.AbNativeCountMismatch(countA, countB);
+            }
+            int expected = checked((int)IcRuleSelector.ParseInteger(declaredCount));
+            IcRuleSelection local = SelectBankLocal(catalog, selection, "a-bank", IcNumberSelectionTokens.NumberSelectorTopology(expected));
+            Dictionary<string, int> counts = ReadPartialBankCounts(selection, local, reference,
+                BankReplaceViews(selection, reference), expected);
+            int a = counts["a-bank"];
+            int b = counts["b-bank"];
+            string? mismatch = a is >= 1 and <= 2 && b is >= 1 and <= 2
+                ? V2CompositionPlanCompiler.PartialAbNativeCountMismatch(a, b) : null;
+            return mismatch is null ? null : new CompositionIssue("input.bank-reference.invalid", mismatch, "replace-base");
+        }
+        catch (Exception exception) when (exception is IcBindingException or ArgumentException or OverflowException)
+        {
+            // Keep the inspector's original refusal when the declared counts cannot be decoded.
+            return null;
+        }
+    }
+
+    /// <summary>The fields the bank Header selector can pick. It reads every layout field of the bank.</summary>
+    internal static IcLocatedField[] BankReplaceHeaderCandidates(IcLayout layout, IcRegion bank)
+    {
+        return [.. layout.Fields.Where(field =>
+            field.DefinitionId == "type-ab-tp-flash-header" && field.Resolved.Kind == "structure" &&
+            field.Resolved.At is IcLocator.Range { Endpoint.Space: CompositionAddressSpaceIds.ReferenceBase } locator &&
+            bank.Range.Contains(IcRuleRanges.Resolve(layout, locator.Endpoint).Range))];
     }
 
     private static (IcLocatedField Header, ByteRange Range) BankReplaceHeader(IcRuleSelection selection, IcRegion bank)
     {
-        IcLocatedField[] headers = [.. selection.Layout.Fields.Where(field =>
-            field.DefinitionId == "type-ab-tp-flash-header" && field.Resolved.Kind == "structure" &&
-            field.Resolved.At is IcLocator.Range { Endpoint.Space: CompositionAddressSpaceIds.ReferenceBase } locator &&
-            bank.Range.Contains(IcRuleRanges.Resolve(selection.Layout, locator.Endpoint).Range))];
+        IcLocatedField[] headers = BankReplaceHeaderCandidates(selection.Layout, bank);
         return headers is [IcLocatedField { Resolved.At: IcLocator.Range range } header]
             ? (header, IcRuleRanges.Resolve(selection.Layout, range.Endpoint).Range)
             : throw BankError(selection, IcFileErrorCode.MissingFact, "unique declared reference TP Flash Header: " + bank.Id);
@@ -266,7 +336,7 @@ internal static partial class IcRuleCompiler
         if (!banks.Any(static bank => bank.BankInstanceId == "b-bank"))
         {
             // The shared assembly never appends a finalizer for A-only. No command is synthesized.
-            return V2BankReferenceStages.AssembleBankReferencePlan(request.Reference, banks, capacity, delta, []);
+            return V2BankReferenceStages.AssembleBankReferencePlan(request.Reference, banks, capacity, delta, [], partialSliceTrace: true);
         }
 
         if (!request.BaseRequest.Processors.TryGetValue(finalize, out IcResolvedProcessor? processor))
