@@ -131,10 +131,7 @@ internal sealed partial class TrustedProfileBundleCatalog
             (referenceLength <= mapCapacity ||
              mapCandidates.Any(map => map.CapacityBytes == referenceLength || map.CapacityBytes > mapCapacity)))
         {
-            return Failed(
-                [],
-                MapSelectionInvalid,
-                "A runtime reference envelope must use the largest canonical map as the layout template of a longer reference.");
+            return V2CompositionPlanCompileResult.Failed([CreateRuntimeReferenceEnvelopeMapSelectionIssue()]);
         }
 
         mapCandidates =
@@ -164,10 +161,23 @@ internal sealed partial class TrustedProfileBundleCatalog
             out IReadOnlyList<CompositionIssue> preparationIssues);
         return isPrepared
             ? V2CompositionPlanCompiler.CompileRuntimeReferenceReplacePrepared(preparation!, request)
-            : Failed(
-                preparationIssues,
-                PreparationNotAdmitted,
-                "The selected trusted V2 profile was not admitted to its canonical image map.");
+            : V2CompositionPlanCompileResult.Failed(PreparationFailureIssues(preparationIssues));
+    }
+
+    /// <summary>Preserves preparation issues, supplying the canonical compile fallback only for an empty report.</summary>
+    internal static IReadOnlyList<CompositionIssue> PreparationFailureIssues(IReadOnlyList<CompositionIssue> issues)
+    {
+        ArgumentNullException.ThrowIfNull(issues);
+        return issues.Count == 0
+            ? [new CompositionIssue(PreparationNotAdmitted,
+                "The selected trusted V2 profile was not admitted to its canonical image map.")]
+            : issues;
+    }
+
+    internal static CompositionIssue CreateRuntimeReferenceEnvelopeMapSelectionIssue()
+    {
+        return new CompositionIssue(MapSelectionInvalid,
+            "A runtime reference envelope must use the largest canonical map as the layout template of a longer reference.");
     }
 
     /// <summary>Compiles one trusted map-bound profile with an optional typed topology selection.</summary>
@@ -300,10 +310,7 @@ internal sealed partial class TrustedProfileBundleCatalog
             explicitMapId);
         return isPrepared
             ? V2CompositionPlanCompiler.CompilePrepared(preparation!, selectedInputSlotIds)
-            : Failed(
-                preparationIssues,
-                PreparationNotAdmitted,
-                "The selected trusted V2 profile was not admitted to its canonical image map.");
+            : V2CompositionPlanCompileResult.Failed(PreparationFailureIssues(preparationIssues));
     }
 
     /// <summary>Returns the trusted profile's eligible canonical map capacities without selecting one.</summary>

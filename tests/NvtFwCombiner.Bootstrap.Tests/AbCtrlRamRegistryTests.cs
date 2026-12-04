@@ -1,6 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Profiles.V2;
 using NvtFwCombiner.TestSupport;
 
@@ -44,7 +43,7 @@ public sealed class AbCtrlRamRegistryTests(ITestOutputHelper output)
     [InlineData("NT51932", "2-8-ic", "nt51932-ab-merge-512k")]
     public void PerfectFamilySingleAndCascadeHaveCandidateAbReplaceRoutes(string icId, string count, string mapId)
     {
-        var identity = new CapabilityRouteIdentity(icId, ExperienceIds.CtrlRamReplace, count, mapId);
+        CapabilityRouteIdentity identity = new(icId, ExperienceIds.CtrlRamReplace, count, mapId);
         CanonicalDynamicRoute definition = CanonicalDynamicRouteInventory.Resolve(identity);
         output.WriteLine($"{identity.RouteId} {definition.CapabilityFingerprint}");
         CapabilityRouteResolutionResult resolution = Catalog().ResolveDynamicRoute(identity.RouteId);
@@ -147,8 +146,10 @@ public sealed class AbCtrlRamRegistryTests(ITestOutputHelper output)
     public void BrokenParentReportsTypedReloadFailureWithoutFallback(bool duplicate)
     {
         CanonicalCtrlRamDefinition[] definitions = [.. CtrlRamV2RouteRegistry.All.SelectMany(CanonicalDynamicRouteInventory.CreateCtrlRamDefinitions)];
-        var catalog = new CanonicalCapabilityCatalog(new CanonicalCapabilityCatalogSource(
-            BuiltInCanonicalCapabilityPolicy.Load, CanonicalDynamicRouteInventory.IsDynamic, CanonicalCompiledRouteInventory.Resolve,
+        CanonicalCapabilityCatalog catalog = new(new CanonicalCapabilityCatalogSource(
+            () => CanonicalCapabilityCatalogMigrationTests.RebindV2Policy(
+                CanonicalCapabilityCatalogMigrationTests.LoadV2Policy(), new V2BuiltInFirmwareSource()),
+            CanonicalDynamicRouteInventory.IsDynamic, CanonicalCompiledRouteInventory.Resolve,
             () => CanonicalDynamicRouteInventory.CreateResolver(() => definitions),
             CanonicalCapabilityDisclosureInventory.Create, CanonicalFullImageMetadataInventory.Create));
         CapabilityCatalogReloadResult first = catalog.Reload(TestContext.Current.CancellationToken);
@@ -164,10 +165,7 @@ public sealed class AbCtrlRamRegistryTests(ITestOutputHelper output)
 
     private static CanonicalCapabilityCatalog Catalog()
     {
-        var catalog = new CanonicalCapabilityCatalog(new CanonicalCapabilityCatalogSource(
-            BuiltInCanonicalCapabilityPolicy.Load, CanonicalDynamicRouteInventory.IsDynamic,
-            CanonicalCompiledRouteInventory.Resolve, CanonicalDynamicRouteInventory.CreateResolver,
-            CanonicalCapabilityDisclosureInventory.Create, CanonicalFullImageMetadataInventory.Create));
+        CanonicalCapabilityCatalog catalog = new(CanonicalCapabilityCatalogMigrationTests.CreateV2CatalogSource());
         CapabilityCatalogReloadResult load = catalog.Reload(TestContext.Current.CancellationToken);
         Assert.True(load.Succeeded, string.Join("; ", load.Issues.Select(static issue => issue.Message)));
         return catalog;
