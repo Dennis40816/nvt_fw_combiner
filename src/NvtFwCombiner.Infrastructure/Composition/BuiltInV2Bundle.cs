@@ -217,14 +217,7 @@ internal sealed class BuiltInV2Bundle
         return new SavedRuleV2GeneralMergeAdmissionContext(
             GetGeneralMergeSavedRuleParentBinding(profileId),
             SavedRuleSchemaTokens.PromotionStageExecutableCandidate,
-            [
-                .. profile.InputSlots.Select(static slot =>
-                    new SavedRuleV2ParentInputPolicy(
-                        slot.SlotId,
-                        slot.Role,
-                        slot.Cardinality,
-                        [.. slot.AcceptedExtensions])),
-            ],
+            [.. profile.InputSlots.Select(SavedRuleV2ParentInputPolicy.FromSlot)],
             [.. profile.Validations.Select(static validation => validation.RuleId)],
             [
                 .. profile.ProcessorStages.Select(
