@@ -1154,6 +1154,7 @@ public sealed partial class RunAndHexEditorTests
             using var report = JsonDocument.Parse(viewModel.Reports.LoadedReportJson);
             JsonElement operation = Assert.Single(report.RootElement.GetProperty("Operations").EnumerateArray());
             Assert.Equal(4, operation.GetProperty("TargetRange").GetProperty("Start").GetInt64());
+            Assert.Equal("0x8", currentMapping.TargetStartAddress);
             Assert.False(viewModel.RunSession.IsRunInProgress);
 
             Assert.True(

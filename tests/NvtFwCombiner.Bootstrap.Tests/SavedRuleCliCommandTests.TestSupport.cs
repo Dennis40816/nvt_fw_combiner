@@ -1,10 +1,24 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 public sealed partial class SavedRuleCliCommandTests
 {
+    internal static JsonObject WithCurrentGeneralMergeParent(
+        JsonObject rule,
+        IBuiltInFirmwareSource? source = null,
+        string icId = "NT51950")
+    {
+        SavedRuleParentIdentity parent = Assert.IsType<IcBuiltInFirmwareSource>(
+            source ?? CompositionHostServices.CreateBuiltInFirmwareSource())
+            .ReadGeneralMergeSavedRuleParents().Require()[icId].ParentBinding;
+        rule["parentBinding"] = JsonSerializer.SerializeToNode(parent, JsonSerializerOptions.Web);
+        return rule;
+    }
+
     private static string ValidGeneralMergeRuleV1Json()
     {
         return /*lang=json,strict*/ """
@@ -106,7 +120,7 @@ public sealed partial class SavedRuleCliCommandTests
             """)!.AsObject();
     }
 
-    private static async Task<string> WriteRuleAsync(
+    internal static async Task<string> WriteRuleAsync(
         TempWorkspace workspace,
         JsonObject json,
         string fileName = "rule.json")
