@@ -33,6 +33,14 @@ public sealed partial class IcRuleRouteComparisonTests
         IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
         IcRuleSelection selected = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
             IcRuleSelector.Select(catalog, route.IcId, inventory.Binding, inventory.Facts)).Value;
+        selected = selected with
+        {
+            Layout = selected.Layout with
+            {
+                Integrity = [.. selected.Layout.Integrity.Select(static item => item.Kind == "preserve"
+                    ? item with { Kind = "unknown" } : item)],
+            },
+        };
         IcRuleRunAdapter adapter = new(catalog, SavedRuleIdHistory.Create([], [], SavedRuleScope.UserRule).Value!,
             [], new LocalFileStore(), new FileContentSnapshotInspector([workspace.Root]));
         RuleRunContext context = new(new RuleRunRequest(new RuleReference.BuiltIn(inventory.Binding, route.IcId, []),
@@ -150,6 +158,10 @@ public sealed partial class IcRuleRouteComparisonTests
         AdmittedRunRule saved = admitted with
         {
             Bound = bound with { Rule = new SourceRunRule(declaration with { IsSaved = true }) },
+            Authority = admitted.Authority with
+            {
+                Preparation = admitted.Authority.Preparation with { UnknownIntegrityId = "header-crc" },
+            },
         };
 
         RuleRunStageResult<CompiledRunRule> result = await stages.CompileAsync(context, saved, CancellationToken.None);
