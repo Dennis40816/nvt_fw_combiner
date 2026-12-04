@@ -126,7 +126,8 @@ internal static partial class IcCompilationContractTestFixture
         string countVariant = workflow == ExperienceIds.AbMerge && physical?.TopologySelection is null ? "selector-free" : "1-ic";
         CapabilityRouteIdentity identity = new("NT-SYNTHETIC", workflow, countVariant, mapId ?? physical?.MapId ?? "generic");
         CanonicalCapabilityCompilationContract contract = new(composition.V2Details.ProfileId,
-            composition.V2Details.ProfileVersion, composition.V2Details.Provenance.DefinitionContentHash,
+            composition.V2Details.ProfileVersion,
+            physical?.BankReference?.DefinitionContentHash ?? composition.V2Details.Provenance.DefinitionContentHash,
             [identity.MapVariant], semantic, bindings, logical, declaredLogicalFamilyId)
         {
             IcSourceTree = composition.V2Details.Provenance.IcIdentity?.Tree,
