@@ -10,7 +10,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 public sealed partial class IcMetadataConsumerInspectionTests(IcMetadataComparisonFixture fixture, ITestOutputHelper output)
     : IClassFixture<IcMetadataComparisonFixture>
 {
-    /// <summary>Retains all 161 explicit comparison pairs, including every blocked AB pair.</summary>
+    /// <summary>Retains all 161 explicit comparison pairs, including every reference-base pair.</summary>
     public static TheoryData<string, string, string, string, int> LayoutCases()
     {
         TheoryData<string, string, string, string, int> rows = [];
@@ -22,47 +22,40 @@ public sealed partial class IcMetadataConsumerInspectionTests(IcMetadataComparis
         return rows;
     }
 
-    /// <summary>Every runnable layout compares complete missing-artifact outcomes; blocked rows retain exact facts.</summary>
+    /// <summary>Every layout compares complete missing-artifact outcomes and retains integrity diagnostics.</summary>
     [Theory]
     [MemberData(nameof(LayoutCases))]
     public void EveryLayoutRunsTheInspectorOrPinsItsExactProjectionBlocker(
         string file, string layoutId, string familyPath, string mapId, int pins)
     {
+        ArgumentNullException.ThrowIfNull(file);
+        ArgumentNullException.ThrowIfNull(layoutId);
+        ArgumentNullException.ThrowIfNull(familyPath);
+        ArgumentNullException.ThrowIfNull(mapId);
         IcMetadataProjection projected = fixture.Project(file, layoutId);
         FirmwareFamilyResolutionDefinition product = fixture.Families[familyPath];
         FirmwareImageMap map = Assert.Single(product.ImageMaps, candidate => candidate.MapId == mapId);
         string[] errors = IcMetadataProjectionComparisonTests.ErrorValues(fixture.Catalog.Ics[file].Layouts[layoutId], projected);
         Assert.Equal(IcMetadataComparisonInventory.Expected(pins).Where(static value => value.StartsWith("Error[", StringComparison.Ordinal)), errors);
-        ComparePendingOrPin(product, map, projected, pins, errors);
+        ComparePending(product, map, projected);
     }
 
-    /// <summary>Counts measured executable and pinned rows rather than reusing the old estimated report.</summary>
+    /// <summary>Every row has executable metadata, with only independent integrity diagnostics remaining.</summary>
     [Fact]
-    public void InventoryHasExactly138Complete9PartialAnd14BlockedConsumerRows()
+    public void InventoryHasExactly161CompleteConsumerRows()
     {
         (string File, string Layout, string Family, string Map, int Pins)[] rows = IcMetadataComparisonInventory.Rows();
 
         Assert.Equal(161, rows.Length);
         Assert.Equal(158, rows.Select(static row => (row.File, row.Layout)).Distinct().Count());
-        Assert.Equal(138, rows.Count(static row => row.Pins is not (7 or 10 or 13 or 14 or 16)));
-        Assert.Equal(9, rows.Count(static row => row.Pins is 7 or 10));
-        Assert.Equal(14, rows.Count(static row => row.Pins is 13 or 14 or 16));
+        Assert.Equal(161, rows.Count(row => fixture.Project(row.File, row.Layout).Errors.All(
+            static error => error.Subject == "integrity.header-crc")));
         Assert.Equal(23, rows.Count(static row => row.Pins is 7 or 10 or 13 or 14 or 16));
     }
 
-    private void ComparePendingOrPin(FirmwareFamilyResolutionDefinition product, FirmwareImageMap map,
-        IcMetadataProjection projected, int pins, string[] errors)
+    private void ComparePending(FirmwareFamilyResolutionDefinition product, FirmwareImageMap map,
+        IcMetadataProjection projected)
     {
-        if (pins is 13 or 14 or 16)
-        {
-            // These full-image reference locators cannot enter the TP-local product map.
-            // Do not substitute product locators or silently compare an intersection.
-            output.WriteLine($"PINNED: {map.MapId}: {string.Join(" | ", errors)}; " +
-                "reference-base needs an owner-declared full-image metadata binding, not tp-a-input/tp-b-input.");
-            Assert.Contains(projected.Structures, static structure => structure.ArtifactBindingId == "reference-base");
-            return;
-        }
-
         string member = map.Applicability.MemberIds[0];
         TopologySelection? topology = IcMetadataComparisonFixture.MapTopology(map);
         ResolvedMetadataPlan baseline = IcMetadataComparisonFixture.ConsumerPlan(map, member,
@@ -75,8 +68,6 @@ public sealed partial class IcMetadataConsumerInspectionTests(IcMetadataComparis
         EqualSnapshots(expected, actual);
         Assert.Equal(product.GetStructuresForMap(map.MapId).Count, actual.Results.Count);
         Assert.All(actual.Results, static result => Assert.Equal(MetadataInspectionState.WaitingForArtifact, result.State));
-        output.WriteLine(pins is 7 or 10
-            ? $"PARTIAL: {map.MapId}: product-declared TP structures compare; version-info lacks at.within and a product DP metadata owner."
-            : $"COMPARED: {map.MapId}: missing-artifact consumer result; unknown integrity still blocks publication.");
+        output.WriteLine($"COMPARED: {map.MapId}: missing-artifact consumer result; unknown integrity still blocks publication.");
     }
 }

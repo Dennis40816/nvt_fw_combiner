@@ -220,7 +220,7 @@ class YamlDocument:
             if isinstance(node.value, dict):
                 for key, value in node.value.items():
                     lines.extend(pad + comment for comment in value.before)
-                    spelling = key if re.fullmatch(r"[A-Za-z0-9_.-]+", key) else json_spelling(key)
+                    spelling = key if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]*", key) else json_spelling(key)
                     if expanded(value):
                         lines.append(f"{pad}{spelling}:")
                         emit(value, indent + 2)
@@ -381,6 +381,12 @@ class Schemas:
                 if key in properties
             ):
                 return False
+            additional = schema.get("additionalProperties")
+            if isinstance(additional, dict) and any(
+                not self.matches(child, additional, file, ignore_unknown=ignore_unknown)
+                for key, child in value.items() if key not in properties
+            ):
+                return False
         if isinstance(value, list) and "items" in schema:
             if any(
                 not self.matches(child, schema["items"], file, ignore_unknown=ignore_unknown)
@@ -430,6 +436,13 @@ class Schemas:
             for view, owner in views:
                 for key, child_schema in view.get("properties", {}).items():
                     properties.setdefault(key, (child_schema, owner))
+            additional = next(
+                ((view["additionalProperties"], owner) for view, owner in views
+                 if isinstance(view.get("additionalProperties"), dict)), None
+            )
+            if additional is not None:
+                for key in sorted(node.value):
+                    properties.setdefault(key, additional)
             for key in node.value:
                 if key not in properties:
                     raise FormatError(

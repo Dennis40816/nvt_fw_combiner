@@ -1,11 +1,13 @@
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
+using NvtFwCombiner.Bootstrap;
+using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Production workflows expose complete source facts through inline panel disclosure.</summary>
+/// <summary>IC workflows and retired V2 Replace expose source facts through inline panel disclosure.</summary>
 public sealed class MemoryCoverageExplorerTests
 {
     /// <summary>Merge and Replace reveal exact ranges and sources through the same accessible row path.</summary>
@@ -14,13 +16,15 @@ public sealed class MemoryCoverageExplorerTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public async Task ProductionMapsExposeSharedSliceExplorer(bool replace, bool darkChinese)
+    public async Task WorkflowMapsExposeSharedSliceExplorer(bool replace, bool darkChinese)
     {
         using var workspace = TempWorkspace.Create("memory-explorer");
         if (replace)
         {
+            CompositionHostServices comparisonHost = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(
+                false, BuiltInCanonicalCapabilityPolicy.Load(), TestContext.Current.CancellationToken);
             await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace,
-                dark: darkChinese, chinese: darkChinese);
+                dark: darkChinese, chinese: darkChinese, compositionHost: comparisonHost);
             await host.LoadGeneralAsync(workspace);
             OutputLayoutPanelModel model = host.Model;
             Assert.NotEmpty(model.Rows);

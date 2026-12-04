@@ -62,7 +62,7 @@ public sealed partial class AbMergeCliCommandTests
         Assert.Equal(dummyComposition.Plan.OutputInitialization.Capacity, dummy.Bytes.LongLength);
         Assert.Equal(normal.Report.GetProperty("Output").GetProperty("Size").GetInt64(), normal.Bytes.LongLength);
         Assert.Equal(dummy.Report.GetProperty("Output").GetProperty("Size").GetInt64(), dummy.Bytes.LongLength);
-        if (normalComposition.V2Details.Provenance.Context is ResolvedMapV2CompilationContext { SourceEnvelope: { } envelope } &&
+        if (normalComposition.V2Details.Provenance.Context is IPhysicalCompilationContext { SourceEnvelope: { } envelope } &&
             envelope.ActualOutputLength > envelope.LayoutTemplateCapacity)
         {
             // Normal preserves the DP tail; Dummy has no DP and uses the declared layout capacity.
