@@ -120,13 +120,12 @@ fact-sets:
       -
         id: "b-cmi-dp-version"
         space: "flash"
-        start: "0x84016"
-        end: "0x84019"
         kind: "command"
         owner: "dp"
         parent: "b-dp-before-tp"
         access: "explicit"
         origin: "map"
+        range-from: "dp.initial-code.b"
       -
         id: "b-dp-before-cmi"
         space: "flash"
@@ -425,13 +424,26 @@ fact-sets:
         id: "tp-b-work-length"
         length: "0x37000"
   -
-    id: "shared-inputs-dp-ab-input"
+    id: "ab-input-512k"
     inputs:
       -
         id: "dp-ab-input"
         kind: "dp-ab"
         required: false
-        min-length: "0x1"
+        sizes: ["0x80000"]
+        too-short: "reject"
+        too-long: "reject"
+        count:
+          min: 0
+          max: 1
+  -
+    id: "ab-input-1024k"
+    inputs:
+      -
+        id: "dp-ab-input"
+        kind: "dp-ab"
+        required: false
+        sizes: ["0x100000"]
         too-short: "reject"
         too-long: "reject"
         count:
@@ -774,13 +786,12 @@ fact-sets:
       -
         id: "a-cmi-dp-version"
         space: "flash"
-        start: "0x3B016"
-        end: "0x3B019"
         kind: "command"
         owner: "dp"
         parent: "a-dp-after-tp"
         access: "explicit"
         origin: "map"
+        range-from: "dp.initial-code.a"
       -
         id: "a-dp-after-tp-before-cmi"
         space: "flash"
@@ -804,13 +815,12 @@ fact-sets:
       -
         id: "b-cmi-dp-version"
         space: "flash"
-        start: "0x7B016"
-        end: "0x7B019"
         kind: "command"
         owner: "dp"
         parent: "b-dp-after-tp"
         access: "explicit"
         origin: "map"
+        range-from: "dp.initial-code.b"
       -
         id: "b-dp-after-tp-before-cmi"
         space: "flash"
@@ -1540,9 +1550,8 @@ fact-sets:
                 start: "0x3B000"
                 end: "0x3C000"
               result:
+                version: "dp.initial-code.a"
                 space: "dp-input"
-                start: "0x3B016"
-                end: "0x3B019"
             -
               when:
                 fact: "fields.firmware-config-general-parameters.observed-ic-count"
@@ -1554,9 +1563,8 @@ fact-sets:
                 start: "0x5000"
                 end: "0x6000"
               result:
+                version: "dp.initial-code.a"
                 space: "dp-input"
-                start: "0x5016"
-                end: "0x5019"
         required: false
         bindings:
           -
@@ -1593,9 +1601,8 @@ fact-sets:
                 start: "0x3B000"
                 end: "0x3C000"
               result:
+                version: "dp.initial-code.a"
                 space: "dp-replacement"
-                start: "0x3B016"
-                end: "0x3B019"
             -
               when:
                 fact: "fields.firmware-config-dp-replace.observed-ic-count"
@@ -1607,9 +1614,8 @@ fact-sets:
                 start: "0x5000"
                 end: "0x6000"
               result:
+                version: "dp.initial-code.a"
                 space: "dp-replacement"
-                start: "0x5016"
-                end: "0x5019"
         required: false
       -
         id: "tp-svn"
@@ -1699,7 +1705,7 @@ fact-sets:
           space: "reference-base"
           start: "0x62200"
           end: "0x62229"
-          within: "a-tp-code"
+          within: "b-tp-code"
         required: false
         bindings:
           -
@@ -1736,7 +1742,7 @@ fact-sets:
           space: "reference-base"
           start: "0x4A024"
           end: "0x4A028"
-          within: "a-tp-code"
+          within: "b-tp-code"
         required: false
         bindings:
           -
@@ -1750,23 +1756,9 @@ fact-sets:
             uses: ["display"]
       -
         id: "version-info"
-        definition: "field-version-info-dp-tp"
-        at:
-          kind: "group"
-          locations:
-            -
-              id: "dp-a"
-              at:
-                space: "reference-base"
-                start: "0x3B016"
-                end: "0x3B019"
-            -
-              id: "dp-b"
-              at:
-                space: "reference-base"
-                start: "0x7B016"
-                end: "0x7B019"
         required: false
+        version: "dp.initial-code"
+        space: "reference-base"
     inputs:
       -
         id: "reference-base"
@@ -1788,7 +1780,7 @@ fact-sets:
           space: "reference-base"
           start: "0xA2200"
           end: "0xA2229"
-          within: "a-tp-code"
+          within: "b-tp-code"
         required: false
         bindings:
           -
@@ -1825,7 +1817,7 @@ fact-sets:
           space: "reference-base"
           start: "0x8A024"
           end: "0x8A028"
-          within: "a-tp-code"
+          within: "b-tp-code"
         required: false
         bindings:
           -
@@ -1839,23 +1831,9 @@ fact-sets:
             uses: ["display"]
       -
         id: "version-info"
-        definition: "field-version-info-dp-tp"
-        at:
-          kind: "group"
-          locations:
-            -
-              id: "dp-a"
-              at:
-                space: "reference-base"
-                start: "0x5016"
-                end: "0x5019"
-            -
-              id: "dp-b"
-              at:
-                space: "reference-base"
-                start: "0x84016"
-                end: "0x84019"
         required: false
+        version: "dp.initial-code"
+        space: "reference-base"
     inputs:
       -
         id: "reference-base"
@@ -1918,3 +1896,15 @@ fact-sets:
     inputs: []
     integrity: []
     checks: []
+  -
+    id: "initial-code-version-regions"
+    regions:
+      -
+        id: "a-cmi-dp-version"
+        space: "flash"
+        kind: "command"
+        owner: "dp"
+        parent: "a-dp-before-tp"
+        access: "explicit"
+        origin: "map"
+        range-from: "dp.initial-code.a"

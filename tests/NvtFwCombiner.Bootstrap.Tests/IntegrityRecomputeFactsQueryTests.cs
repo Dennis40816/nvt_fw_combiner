@@ -12,7 +12,7 @@ public sealed class IntegrityRecomputeFactsQueryTests
 {
     private const int BlankLength = 0x40000;
 
-    private static readonly BuiltInIntegrityRecomputeFactsQuery Query = new(BootstrapTestHost.Canonical.Projection);
+    private static readonly BuiltInIntegrityRecomputeFactsQuery Query = new(CompositionHostServices.CreateBuiltInFirmwareSource(), BootstrapTestHost.Canonical.Projection);
 
     /// <summary>The host exposes the query.</summary>
     [Fact]
