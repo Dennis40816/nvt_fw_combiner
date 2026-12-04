@@ -33,7 +33,8 @@ public sealed class AuthoringInputSlotStatus
             preContentIssue = null,
         SelectedFileContentInspection? capturedSource = null,
         CapabilityActionBlocker? configurationBlocker = null,
-        IEnumerable<AuthoringTpSvnObservation>? tpSvnObservations = null)
+        IEnumerable<AuthoringTpSvnObservation>? tpSvnObservations = null,
+        SelectedFileContentInspection? diagnosticSource = null)
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(selectionReadiness);
@@ -64,6 +65,7 @@ public sealed class AuthoringInputSlotStatus
             throw new ArgumentException("A source capture requires a matching stable-read stamp and blocked non-executable declaration.", nameof(capturedSource));
         }
         CapturedSource = capturedSource;
+        DiagnosticSource = diagnosticSource;
         if (configurationBlocker is not null &&
             (configurationBlocker.Dimension != CapabilityReadinessDimension.Configuration ||
              selectionReadiness.Readiness != ResolvedChildReadiness.Blocked ||
@@ -160,7 +162,7 @@ public sealed class AuthoringInputSlotStatus
                 Observation,
                 acceptedBytes: null,
                 PreContentIssue,
-                tpSvnObservations: TpSvnObservations)
+                tpSvnObservations: TpSvnObservations, diagnosticSource: DiagnosticSource)
             {
                 AcceptedByteArray = AcceptedByteArray,
             }
@@ -177,7 +179,8 @@ public sealed class AuthoringInputSlotStatus
             CapabilityFingerprint, CompilationFingerprint, SelectionReadiness, AddressSpaceId,
             InspectionLifecycle, FileStamp, Inspection, SelectedPathHint, Observation,
             acceptedBytes: null, preContentIssue: PreContentIssue, capturedSource: CapturedSource,
-            configurationBlocker: ConfigurationBlocker, tpSvnObservations: observations)
+            configurationBlocker: ConfigurationBlocker, tpSvnObservations: observations,
+            diagnosticSource: DiagnosticSource)
         {
             AcceptedByteArray = this.AcceptedByteArray,
         };
@@ -191,6 +194,9 @@ public sealed class AuthoringInputSlotStatus
 
     /// <summary>Stable-read source retained for reinspection, not firmware admission or executable accepted bytes.</summary>
     internal SelectedFileContentInspection? CapturedSource { get; }
+
+    /// <summary>Rejected capture retained only for diagnosis; never executable accepted bytes.</summary>
+    internal SelectedFileContentInspection? DiagnosticSource { get; }
 
     /// <summary>Shared workflow prerequisite, independent of selected firmware health.</summary>
     public CapabilityActionBlocker? ConfigurationBlocker { get; }
@@ -369,7 +375,10 @@ public static class AuthoringInputSlotInspectionService
                 selectedPathHint,
                 preContentIssue: (
                     InputArtifactInspectionIssueCodes.ExtensionNotAccepted,
-                    CompiledInputArtifactInspectionNextAction.SelectCompatibleInput));
+                    CompiledInputArtifactInspectionNextAction.SelectCompatibleInput),
+                diagnosticSource: sourceBytes is { } rejected
+                    ? new SelectedFileContentInspection(FileStamp.FromBytes(rejected.Span), acceptedBytes: rejected)
+                    : null);
         }
 
         if (sourceBytes is null)
@@ -391,7 +400,7 @@ public static class AuthoringInputSlotInspectionService
                 capability.CompiledComposition,
                 addressSpaceId,
                 sourceBytes.Value);
-        var fileStamp = new FileStamp(
+        FileStamp fileStamp = new(
             inspection.ActualLength,
             inspection.ActualSha256);
         CompiledInputArtifactObservationResult observation =
@@ -409,7 +418,10 @@ public static class AuthoringInputSlotInspectionService
             lifecycle is AuthoringSlotLifecycle.Verified or AuthoringSlotLifecycle.Warning &&
                 !inspection.BlocksBuild
                     ? sourceBytes
-                    : null);
+                    : null,
+            diagnosticSource: inspection.BlocksBuild
+                ? new SelectedFileContentInspection(fileStamp, acceptedBytes: sourceBytes)
+                : null);
     }
 
     /// <summary>Inspects one coherent selected-input batch under one exact compilation identity.</summary>
@@ -549,13 +561,15 @@ public static class AuthoringInputSlotInspectionService
         CompiledInputArtifactObservationResult? observation = null,
         ReadOnlyMemory<byte>? acceptedBytes = null,
         (string IssueCode, CompiledInputArtifactInspectionNextAction NextAction)?
-            preContentIssue = null)
+            preContentIssue = null,
+        SelectedFileContentInspection? diagnosticSource = null)
     {
         return new AuthoringInputSlotStatus(
             capability.Identity, capability.ResolutionToken, authoringRevision,
             capability.CapabilityFingerprint, capability.CompiledComposition.CompilationFingerprint,
             selectionReadiness, addressSpaceId, inspectionLifecycle, fileStamp, inspection,
-            selectedPathHint, observation, acceptedBytes, preContentIssue);
+            selectedPathHint, observation, acceptedBytes, preContentIssue,
+            diagnosticSource: diagnosticSource);
     }
 
     private static void ValidateInspectable(

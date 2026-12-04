@@ -17,6 +17,10 @@ public sealed class DeduplicatedConceptOwnershipTests
     [InlineData("NvtFwCombiner.Application/Authoring", "AuthoringInputSlotInspection.cs", "CapabilityRouteIdentity identity,", 1)]
     [InlineData("NvtFwCombiner.Application/Metadata", "*.cs", "pair.First.RegionId == pair.Second.RegionId", 0)]
     [InlineData("NvtFwCombiner.Domain/Composition", "*.cs", "pair.First.RegionId == pair.Second.RegionId", 0)]
+    [InlineData("NvtFwCombiner.Infrastructure/Composition", "*.cs", "The General Merge V2 candidate is currently admitted only for explicitly registered members.", 1)]
+    [InlineData("NvtFwCombiner.Infrastructure/Composition", "*.cs", "The selected member has no General Merge publication.", 0)]
+    [InlineData("NvtFwCombiner.Infrastructure/Composition", "*.cs", " / General Merge parent is registered.", 1)]
+    [InlineData("NvtFwCombiner.Infrastructure/Composition", "*.cs", " / IC General Merge parent is available.", 0)]
     public void RemovedCopyCountsCannotGrow(
         string sourceDirectory,
         string searchPattern,

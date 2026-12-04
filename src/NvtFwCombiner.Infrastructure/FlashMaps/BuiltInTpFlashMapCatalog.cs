@@ -69,11 +69,13 @@ internal static partial class BuiltInTpFlashMapCatalog
         return ShippedCatalog.GetRegionsForPlan(icId, postbuildPlan, kind);
     }
 
-    private static TpFlashMapRegion[] GetRegionsForPlan(
+    internal static TpFlashMapRegion[] GetRegionsForPlan(
         TpFlashMapProfile profile,
         LegacyCombinerPostbuildCommandPlan postbuildPlan,
         TpFlashMapRegionKind? kind)
     {
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(postbuildPlan);
         int count = postbuildPlan.TopologyCount;
         bool isSingle = count == 1;
         TpFlashMapRegion[] visible = [.. profile.Regions

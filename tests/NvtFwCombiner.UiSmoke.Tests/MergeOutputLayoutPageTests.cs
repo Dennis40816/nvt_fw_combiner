@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -133,8 +134,11 @@ public sealed class MergeOutputLayoutPageTests
         await host.SettleAsync();
         MemoryCoverageSegmentViewModel conflict = Assert.Single(host.Model.Segments,
             static segment => segment.FillRole == MemoryCoverageFillRole.Conflict);
+        Assert.Same(conflict, Assert.Single(host.Model.RowSegments,
+            static segment => segment.FillRole == MemoryCoverageFillRole.Conflict));
         Assert.Equal(0x7002, conflict.RangeStart);
         Assert.Equal(0x7004, conflict.RangeEndExclusive);
+        Assert.Equal(MemoryDiagnosticSeverity.Error, conflict.DiagnosticSeverity);
         Assert.Equal(1, host.Model.ErrorCount);
         Assert.False(host.Shell.Merge.CanBuildMerge);
         host.Open(conflict);
@@ -172,6 +176,7 @@ public sealed class MergeOutputLayoutPageTests
             text => text.IsEffectivelyVisible && text.Text == host.Model.Notice.Reason);
         host.Shell.SelectedLanguage = "Traditional Chinese";
         host.Render();
+        Assert.True(host.Shell.HasMergeBuildBlocker);
         Assert.Equal(issue.Message, host.Shell.MergeBuildBlockerCard.Summary);
         Assert.Equal($"{issue.Message} {issue.Code}", host.Model.Notice!.Reason);
         Assert.DoesNotContain(host.Shell.MergeBuildBlockerCard.Caption, host.Model.Notice.Reason, StringComparison.Ordinal);

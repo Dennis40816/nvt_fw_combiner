@@ -63,6 +63,9 @@ public sealed partial class ApplicationBoundaryTests
 
         Assert.Equal(candidateOwners.Length, CountOccurrences(profileSources, "CompiledComposition.CreateV2("));
         Assert.Equal(1, CountOccurrences(profileSources, "CompiledComposition.CreateV2RuntimeExecutable("));
+        // Both IC materializers reuse the exact existing Profiles artifact owner.
+        Assert.Contains("V2CompositionPlanCompiler.MaterializeComposition(",
+            ReadText("src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwarePublication.Static.cs"), StringComparison.Ordinal);
         Assert.Equal(candidateOwners.Length, CountOccurrences(productionSources, "CompiledComposition.CreateV2("));
         Assert.Equal(1, CountOccurrences(productionSources, "CompiledComposition.CreateV2RuntimeExecutable("));
         Assert.Contains("internal static CompiledComposition CreateV2", composition, StringComparison.Ordinal);
