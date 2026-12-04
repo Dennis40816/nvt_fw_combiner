@@ -75,10 +75,17 @@ internal sealed record IcDependencyGraph(ImmutableDictionary<string, ImmutableHa
         {
             references.AddRange(Items(document, "rules").Select(static binding =>
                 ("rule", (YamlScalar)Required(binding, "rule"))));
+            if (Optional(document, "version-info") is { } versionInfo)
+            {
+                references.AddRange(Map(Required(versionInfo, "dp")).Entries.Select(static entry =>
+                    ("definition", (YamlScalar)Required(entry.Value, "format"))));
+            }
             foreach (YamlNode layout in Items(document, "layouts"))
             {
-                references.AddRange(Items(layout, "fields").Select(static field =>
-                    ("definition", (YamlScalar)Required(field, "definition"))));
+                // BindIc has already expanded and admitted version references through
+                // ExpandLayout. The dependency graph tracks explicit source edges only.
+                references.AddRange(Items(layout, "fields").SelectMany(static field =>
+                    OptionalReference(field, "definition", "definition")));
                 references.AddRange(Items(layout, "include").Select(static include =>
                     ("file", (YamlScalar)Required(include, "file"))));
                 references.AddRange(Items(layout, "integrity").SelectMany(static integrity => OptionalReference(integrity, "run", "run")));
@@ -89,8 +96,20 @@ internal sealed record IcDependencyGraph(ImmutableDictionary<string, ImmutableHa
                 }
             }
         }
+        else if (path.StartsWith("catalog/", StringComparison.Ordinal))
+        {
+            foreach (YamlNode selection in Items(document, "routes").SelectMany(static route => Items(route, "selections")))
+            {
+                references.Add(("file", (YamlScalar)Required(selection, "file")));
+                references.Add(("rule", (YamlScalar)Required(selection, "rule")));
+            }
+        }
         else
         {
+            if (path.StartsWith("definitions/", StringComparison.Ordinal))
+            {
+                references.AddRange(OptionalReference(document, "format", "definition"));
+            }
             string[] keys = path.StartsWith("parts/", StringComparison.Ordinal) ? ["definition", "run"]
                 : path.StartsWith("rules/", StringComparison.Ordinal) || path.StartsWith("tools/", StringComparison.Ordinal) ? ["run"] : [];
             references.AddRange(Walk(document).OfType<YamlMapping>().SelectMany(static mapping => mapping.Entries)
