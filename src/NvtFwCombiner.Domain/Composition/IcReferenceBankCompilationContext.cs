@@ -90,12 +90,12 @@ public sealed class IcReferenceBankCompilationContext : IReferenceBankCompilatio
         FirmwareMapGeometry geometry, IReadOnlyList<IcPhysicalBankContext> banks, SourceEnvelopeExtent? sourceEnvelope,
         TopologySelection? topology, TopologyRequirement? topologyRequirement, FirmwareNvtEndFlagResolution endFlag)
     {
-        IPhysicalCompilationContext layout = LayoutComposition.V2Details.Provenance.PhysicalContext;
+        IcPhysicalMapCompilationContext layout = (IcPhysicalMapCompilationContext)LayoutComposition.V2Details.Provenance.Context;
         DomainInvariant.Reject(identity != Identity || modeId != ExperienceIds.CtrlRamReplace ||
             mapId != layout.MapId || !ReferenceEquals(geometry, layout.Geometry) ||
             sourceEnvelope != layout.SourceEnvelope || topology != layout.TopologySelection ||
             topologyRequirement != layout.TopologyRequirement || endFlag != layout.NvtEndFlagResolution ||
-            !banks.SequenceEqual(layout.BankInstances) ||
+            !banks.SequenceEqual(layout.Banks) ||
             banks.Count != 2 || banks.Any(bank => bank.Range.Length != BankCapacityBytes) ||
             Banks.Any(selected => !banks.Any(bank => bank.BankId == selected.BankId &&
                 selected.OutputRange == new ByteRange(checked(bank.Range.Start + LocalBankRange.Start), LocalBankRange.Length))),
