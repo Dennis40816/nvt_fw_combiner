@@ -9,7 +9,7 @@ internal static partial class IcRuleCompiler
 {
     private static void AdmitBankLayout(IcRuleSelection selection)
     {
-        if (selection.Plan.Kind is not (ExperienceIds.CtrlRamReplace or ExperienceIds.StandardMerge or ExperienceIds.AbMerge))
+        if (selection.Plan.Kind is not (ExperienceIds.CtrlRamReplace or ExperienceIds.StandardMerge or ExperienceIds.AbMerge or ExperienceIds.GeneralMerge))
         {
             throw BankError(selection, IcFileErrorCode.UnsupportedPlan, selection.Plan.Kind);
         }
