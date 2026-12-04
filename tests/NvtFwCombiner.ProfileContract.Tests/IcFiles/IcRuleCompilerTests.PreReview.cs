@@ -94,9 +94,14 @@ public sealed partial class IcRuleCompilerTests
         ExplicitMapping second = Mapping("second", new ByteRange(2, 2), new ByteRange(start + 2, 2));
 
         IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection,
-            Request(selection, [first, second])), IcFileErrorCode.DuplicateId);
+            Request(selection, [first, second])), IcFileErrorCode.InvalidCompilation);
 
-        Assert.Equal("user-mappings.sequence", error.Subject);
+        CompositionIssue issue = Assert.Single(error.CompilationIssues);
+        Assert.Equal("profile.v2.runtime-reference-replace.mapping-invalid", error.Subject);
+        Assert.Equal(error.Subject, issue.Code);
+        Assert.Equal("Runtime reference-replace mappings must be uniquely ordered unaligned ReplaceRange writes to the output without caller-owned region authority.", issue.Message);
+        Assert.Equal(second.MappingId, issue.OperationId);
+        Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
     }
 
     /// <summary>Both larger and partial target overlaps must reach source-check admission.</summary>
