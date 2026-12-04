@@ -3,7 +3,6 @@
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.Composition;
-using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
@@ -34,8 +33,19 @@ internal static partial class IcRuleCompiler
                 return;
             }
 
-            V2RuntimeReferenceReplacePostbuildPolicy policy = resolution.Placement
-                ?? throw Error(IcFileErrorCode.MissingFact, "placed-write");
+            if (resolution.Placement is not { } policy)
+            {
+                // V2 map preparation requires the declared marker artifact identity.
+                // A host-resolved policy may bind an alias; a null policy cannot resolve it.
+                if (Input(marker.Space).BindingId != marker.Space)
+                {
+                    throw Error(IcFileErrorCode.MissingFact, "placed-write");
+                }
+
+                // V2 omits placement obligations; shared authority narrowing still runs.
+                return;
+            }
+
             // This is admission of the canonical Backup contract, not another
             // marker resolver. The shared final-output validations locate and
             // audit the actual output, including ambiguity and inactive bytes.
@@ -72,18 +82,6 @@ internal static partial class IcRuleCompiler
                 !allowed.Range.Contains(within.Range) || !allowed.Range.Contains(new ByteRange(at.Range.Start, marker.Length)))
             {
                 throw Error(IcFileErrorCode.InvalidField, "placed-write");
-            }
-
-            HashSet<string> mappingIds = request.Mappings.Select(static mapping => mapping.MappingId).ToHashSet(StringComparer.Ordinal);
-            CompositionOperation[] mappings = [.. Operations.Where(operation => mappingIds.Contains(operation.OperationId))];
-            bool truncates = selection.Plan.UserMappings.Any(mapping =>
-                selection.Layout.Inputs[mapping.Input].TooLong == "truncate-warning");
-            if (mappings.Length == 0 || !PostbuildPlacementRules.IsRulePostbuildPolicyValid(policy,
-                truncates, checked((int)count), Spaces[operation.TargetSpaceId].Length,
-                request.Inputs.ToDictionary(static input => input.BindingId, static input => input.Length, StringComparer.Ordinal),
-                mappings, [operation], within.Range))
-            {
-                throw Error(IcFileErrorCode.InvalidField, "placed-write.authority");
             }
 
             Validations.AddRange(PostbuildPlacementRules.CreateRulePlacementValidations(policy, reference.BindingId));

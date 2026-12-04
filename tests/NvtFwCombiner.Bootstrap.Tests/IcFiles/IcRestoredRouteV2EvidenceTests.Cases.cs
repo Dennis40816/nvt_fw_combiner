@@ -1,0 +1,92 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Collections.Immutable;
+using NvtFwCombiner.Profiles.IcFiles;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>Names each of the twenty-four changed selections explicitly, without a pattern allowance.</summary>
+public sealed partial class IcRestoredRouteV2EvidenceTests
+{
+    /// <summary>Gets ten fill facts, six omitted-DP selections and eight selected-bank additions.</summary>
+    public static TheoryData<string> RestoredSelectionCases()
+    {
+        Assert.Equal(24, ReviewedSelectionKeys.Length);
+        Assert.Equal(24, ReviewedSelectionKeys.Distinct(StringComparer.Ordinal).Count());
+        return [.. ReviewedSelectionKeys];
+    }
+
+    internal static ImmutableArray<string> ReviewedSelectionKeys =>
+    [
+        "route-7-nt51917-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
+        "route-7-nt51919-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
+        "route-7-nt51919-8-ab-merge-13-selector-free-21-nt51919-ab-merge-512k|nt51919-ab-merge-alias@nt51919-ab-merge-512k|nt51919-ab-merge-512k-ab-merge-ic-count1|ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1|without=dp-ab-input",
+        "route-7-nt51923-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
+        "route-7-nt51926-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
+        "route-7-nt51927-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
+        "route-7-nt51928-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
+        "route-7-nt51929-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
+        "route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k|nt51929-ab-merge@nt51929-ab-merge-512k|nt51929-ab-merge-512k-ab-merge-ic-count1|ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1|without=dp-ab-input",
+        "route-7-nt51932-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
+        "route-7-nt51932-8-ab-merge-13-selector-free-21-nt51932-ab-merge-512k|nt51932-ab-merge@nt51932-ab-merge-512k|nt51932-ab-merge-512k-ab-merge-ic-count1|ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1|without=dp-ab-input",
+        "route-7-nt51950-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
+        "route-7-nt51950-15-ctrlram-replace-4-1-ic-21-nt51950-ab-merge-512k|ab-replace@nt51950-ab-merge-512k@1-ic|nt51950-ab-merge-512k-ab-replace-banks-a|ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-a",
+        "route-7-nt51950-15-ctrlram-replace-4-1-ic-21-nt51950-ab-merge-512k|ab-replace@nt51950-ab-merge-512k@1-ic|nt51950-ab-merge-512k-ab-replace-banks-b-and-both|ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-b-and-both|setting.banks=b",
+        "route-7-nt51950-15-ctrlram-replace-4-2-ic-22-nt51950-ab-merge-1024k|ab-replace@nt51950-ab-merge-1024k@2-ic|nt51950-ab-merge-1024k-ab-replace-banks-a|ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-a",
+        "route-7-nt51950-15-ctrlram-replace-4-2-ic-22-nt51950-ab-merge-1024k|ab-replace@nt51950-ab-merge-1024k@2-ic|nt51950-ab-merge-1024k-ab-replace-banks-b-and-both|ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-b-and-both|setting.banks=b",
+        "route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps|nt51950-ab-merge@nt51950-ab-merge-512k|nt51950-ab-merge-512k-ab-merge-banks|ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks|without=dp-ab-input",
+        "route-7-nt51950-8-ab-merge-9-2-plus-ic-23-nt51950-ab-cascade-maps|nt51950-ab-merge-cascade@nt51950-ab-merge-1024k|nt51950-ab-merge-1024k-ab-merge-banks|ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks|without=dp-ab-input",
+        "route-7-nt51951-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
+        "route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k|ab-replace@nt51951-ab-merge-1024k@1-ic|nt51951-ab-merge-1024k-ab-replace-ic-count1-banks-a|ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-a",
+        "route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k|ab-replace@nt51951-ab-merge-1024k@1-ic|nt51951-ab-merge-1024k-ab-replace-ic-count1-banks-b-and-both|ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-b-and-both|setting.banks=b",
+        "route-7-nt51951-15-ctrlram-replace-4-2-ic-22-nt51951-ab-merge-1024k|ab-replace@nt51951-ab-merge-1024k@2-ic|nt51951-ab-merge-1024k-ab-replace-ic-count2-banks-a|ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-a",
+        "route-7-nt51951-15-ctrlram-replace-4-2-ic-22-nt51951-ab-merge-1024k|ab-replace@nt51951-ab-merge-1024k@2-ic|nt51951-ab-merge-1024k-ab-replace-ic-count2-banks-b-and-both|ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-b-and-both|setting.banks=b",
+        "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|nt51951-ab-merge@nt51951-ab-merge-1024k|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|without=dp-ab-input",
+    ];
+
+    internal static IcRuleInventoryRoute ApplyReviewedSelections(IcRuleInventoryRoute route)
+    {
+        foreach (string key in ReviewedSelectionKeys)
+        {
+            string[] parts = key.Split('|');
+            if (parts[0] != route.RouteId)
+            {
+                continue;
+            }
+
+            if (route.Workflow == "general-merge")
+            {
+                IcRuleInventorySelection seed = Assert.Single(route.Selections,
+                    selection => IcRuleRouteComparisonFixture.SelectionKey(route, selection) == key);
+                Assert.False(seed.Facts.ContainsKey("setting.requested-fill-byte"), key);
+                route = route with
+                {
+                    Selections = route.Selections.Replace(seed, seed with
+                    {
+                        Facts = seed.Facts.Add("setting.requested-fill-byte", IcFactValue.Integer(0)),
+                    }),
+                };
+                continue;
+            }
+
+            Assert.DoesNotContain(route.Selections,
+                selection => IcRuleRouteComparisonFixture.SelectionKey(route, selection) == key);
+            IcRuleInventorySelection original = parts[^1] == "without=dp-ab-input"
+                ? Assert.Single(route.Selections, selection => selection.Binding == parts[1] &&
+                    selection.Layout == parts[2] && selection.Plan == parts[3] && selection.Facts.ContainsKey("dp-ab-input"))
+                : Assert.Single(route.Selections, static selection => selection.Facts["setting.banks"].Text == "both");
+            IcRuleInventorySelection addition = original with
+            {
+                Binding = parts[1],
+                Layout = parts[2],
+                Plan = parts[3],
+                Facts = parts[^1] == "without=dp-ab-input" ? original.Facts.Remove("dp-ab-input")
+                    : original.Facts.SetItem("setting.banks", IcFactValue.String(parts.Length == 5 ? "b" : "a")),
+            };
+            route = route with { Selections = route.Selections.Add(addition) };
+            Assert.Equal(key, IcRuleRouteComparisonFixture.SelectionKey(route, addition));
+        }
+
+        return route;
+    }
+}
