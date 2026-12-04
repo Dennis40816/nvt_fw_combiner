@@ -114,7 +114,7 @@ def test_repository_ic_files_have_current_layout_and_lock_without_writes() -> No
     assert result.stdout == ""
     assert snapshot(root) == before
     entries = read_yaml(root / "ic-files.lock.yaml")
-    assert len(entries) == 60
+    assert len(entries) == 76
     for entry in entries:
         assert entry["sha256"] == hashlib.sha256((root / entry["path"]).read_bytes()).hexdigest()
 
