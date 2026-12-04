@@ -355,13 +355,15 @@ internal static partial class V2CompositionPlanCompiler
             return false;
         }
 
-        if (!space.Contains(range))
-        {
-            error = $"View '{view.ViewId}' escapes address space '{space.AddressSpaceId}'.";
-            return false;
-        }
+        CompositionIssue? issue = ViewRangeIssue(view.ViewId, space, range);
+        error = issue?.Message;
+        return issue is null;
+    }
 
-        return true;
+    internal static CompositionIssue? ViewRangeIssue(string viewId, AddressSpace space, ByteRange range)
+    {
+        return space.Contains(range) ? null : new CompositionIssue(InvalidView,
+            $"View '{viewId}' escapes address space '{space.AddressSpaceId}'.", viewId);
     }
 
     private static bool TryAuthorizeTargetWrite(
