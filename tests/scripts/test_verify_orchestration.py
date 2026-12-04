@@ -715,6 +715,13 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 identities = tuple(
                     f"Probe.Tests.Case{index}" for index in range(total)
                 )
+                partition_cases = self.ci_bootstrap_cases()
+                if MODULE.ci_bootstrap_filter(shard) is not None:
+                    identities = tuple(
+                        case for case in partition_cases
+                        if self.partition_filter_selects(MODULE.ci_bootstrap_filter(shard), case)
+                    )
+                    total = len(identities)
                 skipped = 0
                 result_root = shard_root / "results" / project.name / "attempt-1"
                 discovery = result_root / "discovered-tests.txt"
@@ -723,6 +730,13 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 coverage_json = coverage_root / "coverage.json"
                 cobertura = coverage_root / "coverage.cobertura.xml"
                 self.write_vstest_discovery(discovery, identities)
+                partition_paths = ()
+                if MODULE.ci_bootstrap_filter(shard) is not None:
+                    unfiltered = result_root / "unfiltered-tests.txt"
+                    names = result_root / "unfiltered-fqn.txt"
+                    self.write_vstest_discovery(unfiltered, partition_cases)
+                    names.write_text("\n".join(partition_cases) + "\n", encoding="utf-8")
+                    partition_paths = (unfiltered, names)
                 self.write_ci_trx(
                     trx,
                     total=total,
@@ -734,7 +748,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 cobertura.write_text("<coverage />\n", encoding="utf-8")
                 attempt_log = result_root / "attempt.log"
                 attempt_log.write_text("test passed\n", encoding="utf-8")
-                evidence_paths = (discovery, trx, coverage_json, cobertura, attempt_log)
+                evidence_paths = (discovery, trx, coverage_json, cobertura, attempt_log, *partition_paths)
                 for evidence in evidence_paths:
                     relative = evidence.relative_to(artifact_root).as_posix()
                     files[relative] = hashlib.sha256(evidence.read_bytes()).hexdigest()
@@ -6309,6 +6323,11 @@ class VerifyOrchestrationTests(unittest.TestCase):
             ),
         }
 
+        expected = {
+            "bootstrap": expected["bootstrap"],
+            **{name: expected["bootstrap"] for name in MODULE.CI_BOOTSTRAP_PARTS},
+            **{name: paths for name, paths in expected.items() if name != "bootstrap"},
+        }
         actual = {
             shard: tuple(project.relative_path for project in projects)
             for shard, projects in MODULE.CI_DOTNET_SHARDS.items()
@@ -6321,8 +6340,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
             ],
             [
                 project.relative_path
-                for projects in MODULE.CI_DOTNET_SHARDS.values()
-                for project in projects
+                for project in MODULE.flatten_ci_dotnet_projects()
                 if project.requires_exclusive_local_coverage
             ],
         )
@@ -6333,8 +6351,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
             ],
             [
                 project.relative_path
-                for projects in MODULE.CI_DOTNET_SHARDS.values()
-                for project in projects
+                for project in MODULE.flatten_ci_dotnet_projects()
                 if project.requires_external_tools_fixture
             ],
         )
@@ -6347,11 +6364,64 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 and MODULE.PurePosixPath(project.attrib["Path"]).stem.endswith(".Tests")
             )
         }
-        self.assertEqual(8, len(flattened))
+        self.assertEqual(22, len(flattened))
         self.assertEqual(8, len(set(flattened)))
         self.assertEqual(solution_test_projects, set(flattened))
         self.assertFalse(hasattr(MODULE.CiDotnetProject, "expected_total"))
         self.assertFalse(hasattr(MODULE.CiDotnetProject, "expected_skipped"))
+
+    @staticmethod
+    def ci_bootstrap_cases() -> tuple[str, ...]:
+        prefix = MODULE.CI_BOOTSTRAP_COMPARISON
+        return (
+            *(f"NvtFwCombiner.Bootstrap.Tests.Other.Case{index}" for index in range(3)),
+            *(f"{prefix}+Group{index:02}.Case" for index in range(1, 9)),
+            *(f"{prefix}+EdgeCounts{index:02}.Case" for index in range(1, 7)),
+            f"{prefix}.EdgeCascadePartitionsPreserveEveryOriginalRowExactlyOnce",
+            f"{prefix}.ParallelComparisonGroupsReuseOneProductCompilation",
+        )
+
+    def test_ci_bootstrap_filters_assign_each_id_once_and_fail_closed(self) -> None:
+        cases = (*self.ci_bootstrap_cases(), self.ci_bootstrap_cases()[3])
+        parts = MODULE.ci_bootstrap_partition(Counter(cases))
+        self.assertEqual(Counter(cases), sum(parts.values(), Counter()))
+        for identity in cases:
+            selected = [
+                shard for shard in parts
+                if self.partition_filter_selects(MODULE.ci_bootstrap_filter(shard), identity)
+            ]
+            self.assertEqual(1, len(selected))
+            self.assertIn(identity, parts[selected[0]])
+        for suffix in ("+Group09.Case", "+Group010.Case", "+EdgeCounts07.Case"):
+            with self.subTest(suffix=suffix), self.assertRaisesRegex(RuntimeError, "exactly one"):
+                MODULE.ci_bootstrap_partition(Counter((*cases, MODULE.CI_BOOTSTRAP_COMPARISON + suffix)))
+        with (
+            patch.dict(MODULE.CI_BOOTSTRAP_PARTS, {"duplicate": MODULE.CI_BOOTSTRAP_PARTS["bootstrap-group01"]}),
+            self.assertRaisesRegex(RuntimeError, "exactly one"),
+        ):
+            MODULE.ci_bootstrap_partition(Counter(cases))
+        with self.assertRaisesRegex(RuntimeError, "zero tests"):
+            MODULE.ci_bootstrap_partition(Counter(cases[:3]))
+
+    def test_ci_bootstrap_discovery_rejects_filtered_or_real_identity_drift(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            unfiltered = root / "all.txt"
+            names = root / "fqn.txt"
+            selected = root / "selected.txt"
+            cases = self.ci_bootstrap_cases()
+            self.write_vstest_discovery(unfiltered, cases)
+            names.write_text("\n".join(cases), encoding="utf-8")
+            shard = "bootstrap-group01"
+            expected = MODULE.ci_bootstrap_partition(Counter(cases))[shard]
+            self.write_vstest_discovery(selected, tuple(expected.elements()))
+            self.assertEqual(Counter(cases), MODULE.require_ci_bootstrap_discovery(shard, selected, unfiltered, names))
+            self.write_vstest_discovery(selected, cases)
+            with self.assertRaisesRegex(RuntimeError, "declared Bootstrap partition"):
+                MODULE.require_ci_bootstrap_discovery(shard, selected, unfiltered, names)
+            names.write_text("Probe.Other.Test\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "real fully qualified"):
+                MODULE.require_ci_bootstrap_discovery(shard, selected, unfiltered, names)
 
     def test_vstest_discovery_drives_expected_inventory_without_manual_totals(
         self,
@@ -7118,15 +7188,15 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 MODULE.finalize_ci_dotnet_evidence(download_root)
 
             coverage_root = root / "coverage/dotnet"
-            self.assertEqual(8, len(tuple(coverage_root.rglob("coverage.json"))))
+            self.assertEqual(22, len(tuple(coverage_root.rglob("coverage.json"))))
             self.assertEqual(
-                8, len(tuple(coverage_root.rglob("coverage.cobertura.xml")))
+                22, len(tuple(coverage_root.rglob("coverage.cobertura.xml")))
             )
             verify_coverage.assert_called_once_with("dotnet", coverage_root)
             self.assertEqual(["coverage"], events)
             self.assertEqual(
-                ".NET CI evidence: 8 projects, 26 active tests, 0 excluded skips, "
-                "26 discovered, GoldenRegression 5/5.\n",
+                ".NET CI evidence: 8 projects, 42 active tests, 0 excluded skips, "
+                "42 discovered, GoldenRegression 5/5.\n",
                 output.getvalue(),
             )
 
@@ -7173,6 +7243,53 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     MODULE.finalize_ci_dotnet_evidence(download_root)
                 verify_coverage.assert_not_called()
                 run_command.assert_not_called()
+
+    def test_ci_bootstrap_aggregate_rejects_missing_empty_skipped_and_misassigned_parts(self) -> None:
+        source_sha = "2" * 40
+        shard = "bootstrap-group01"
+        for mutation in ("missing", "empty", "skipped", "overlap", "new-class", "job-skipped"):
+            with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                downloads = root / "downloads"
+                self.stage_complete_ci_dotnet_evidence(downloads, source_sha)
+                artifact = self.ci_artifact_root(downloads, shard)
+                manifest_path = artifact / f"shards/{shard}/manifest.json"
+                manifest = MODULE.load_ci_manifest(manifest_path)
+                row = manifest["projects"][0]
+                discovery = artifact / row["discovery"]
+                trx = artifact / row["trx"]
+                if mutation == "missing":
+                    manifest["success"] = False
+                elif mutation == "empty":
+                    discovery.write_text("No test matches\n", encoding="utf-8")
+                elif mutation == "skipped":
+                    identities = tuple(MODULE.parse_vstest_discovery(discovery).elements())
+                    self.write_ci_trx(trx, total=1, skipped=1, identities=identities)
+                    row.update(passed=0, skipped=1)
+                elif mutation == "overlap":
+                    self.write_vstest_discovery(discovery, self.ci_bootstrap_cases())
+                elif mutation == "new-class":
+                    complete = discovery.parent / "unfiltered-tests.txt"
+                    cases = (*self.ci_bootstrap_cases(), MODULE.CI_BOOTSTRAP_COMPARISON + "+Group09.NewCase")
+                    self.write_vstest_discovery(complete, cases)
+                    (discovery.parent / "unfiltered-fqn.txt").write_text("\n".join(cases), encoding="utf-8")
+                manifest["files"] = MODULE.ci_file_hashes(
+                    tuple(artifact / path for path in manifest["files"]), artifact,
+                )
+                self.write_ci_manifest(manifest_path, manifest)
+                environment = self.ci_finalizer_environment(source_sha)
+                if mutation == "job-skipped":
+                    environment["NFC_CI_DOTNET_TEST_RESULT"] = "skipped"
+                with (
+                    patch.dict(os.environ, environment),
+                    patch.object(MODULE, "ROOT", root),
+                    patch.object(MODULE, "COVERAGE_ROOT", root / "coverage"),
+                    patch.object(MODULE, "repository_sdk_version", return_value="10.0.301"),
+                    patch.object(MODULE, "verify_coverage") as coverage,
+                    self.assertRaises(RuntimeError),
+                ):
+                    MODULE.finalize_ci_dotnet_evidence(downloads)
+                coverage.assert_not_called()
 
     def test_ci_dotnet_finalizer_rejects_cross_artifact_and_report_reuse(self) -> None:
         source_sha = "5" * 40
