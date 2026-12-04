@@ -24,11 +24,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             throw new ArgumentException("Metadata resolution requires an exact applicable map structure.", nameof(structure));
         }
         ValidatePhysicalMetadataMap(map);
-        FirmwareMetadataStructureResolution result = ResolveMetadataStructureCore(map, structure, inputs.Artifacts, inputs.RequestedTopology);
-        return result.Resolved is not { } resolved ? result : FirmwareMetadataStructureResolution.Success(
-            MetadataResolutionConstructionToken, new FirmwareResolvedMetadataStructure(MetadataResolutionConstructionToken,
-                map.MapId, resolved.ArtifactIdentity, structure, inputs.RequestedTopology,
-                resolved.LocatorOutcome, resolved.DecodedStructure, inputs));
+        return ResolveMetadataStructureCore(map, structure, inputs);
     }
 
     /// <summary>Validates canonical metadata locators and prerequisite closure without creating a family identity.</summary>

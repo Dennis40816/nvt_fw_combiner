@@ -40,15 +40,16 @@ public sealed class IcMetadataConsumerAbPinsTests(IcMetadataComparisonFixture fi
 
         Assert.Equal(2, locations.Length);
         Assert.Equal("group", Text(at, "kind"));
-        Assert.All(locations, location => AssertLocation(map, location, artifact));
+        // A regular layout keeps every DP version inside its declared region. NT51950 and NT51951 have no such region.
+        bool strict = file == "ic/nt51929.yaml";
+        Assert.All(locations, location => AssertLocation(map, location, artifact, strict));
         Assert.DoesNotContain(product.GetStructuresForMap(mapId), static structure =>
             structure.Definition.DefinitionId == "dpcmi" || structure.ArtifactBindingId is "dp-ab-input" or "reference-base");
-        IcFileError blocker = Assert.Single(fixture.Project(file, layoutId).Errors,
+        Assert.DoesNotContain(fixture.Project(file, layoutId).Errors,
             static error => error.RelatedSubject == "version-info");
-        Assert.Equal((IcFileErrorCode.MissingField, "at.within"), (blocker.Code, blocker.Subject));
         output.WriteLine($"PINNED {file}/{layoutId}: {field.Resolved.Declaration.Mark}; " +
-            $"artifact={artifact}; physical={map.AddressSpaceId}; missing child at.within, canonical DP structure/targets and group lowering. " +
-            "Physical region equality is not metadata consumer parity.");
+            $"artifact={artifact}; physical={map.AddressSpaceId}; containment={(strict ? "strict" : "loose")}; " +
+            "V2 declares no DP metadata structure. Physical region equality is not metadata consumer parity.");
     }
 
     /// <summary>Counts all affected row groups without the stale 168-row estimate.</summary>
@@ -60,7 +61,7 @@ public sealed class IcMetadataConsumerAbPinsTests(IcMetadataComparisonFixture fi
         Assert.Equal(14, IcMetadataComparisonInventory.Rows().Count(static row => row.Pins is 13 or 14 or 16));
     }
 
-    private static void AssertLocation(FirmwareImageMap map, YamlNode location, string artifact)
+    private static void AssertLocation(FirmwareImageMap map, YamlNode location, string artifact, bool strict)
     {
         string id = Text(location, "id");
         YamlNode at = Required(location, "at");
@@ -76,6 +77,13 @@ public sealed class IcMetadataConsumerAbPinsTests(IcMetadataComparisonFixture fi
         Assert.Equal(artifact, endpoint.Space);
         Assert.Equal("flash", map.AddressSpaceId);
         Assert.Equal(region.Range, endpoint.Range);
-        Assert.Null(Optional(at, "within"));
+        if (strict)
+        {
+            Assert.Equal(regionId, Text(at, "within"));
+        }
+        else
+        {
+            Assert.Null(Optional(at, "within"));
+        }
     }
 }
