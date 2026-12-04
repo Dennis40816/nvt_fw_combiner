@@ -7,7 +7,7 @@ using NvtFwCombiner.Profiles.IcFiles;
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
 /// <summary>Exercises General declaration lowering through the shared General validation stages.</summary>
-public sealed class IcRuleGeneralCompilerTests
+public sealed partial class IcRuleGeneralCompilerTests
 {
     /// <summary>Preserves the typed capacity, concrete source extent, mapping order and blank bytes.</summary>
     [Fact]

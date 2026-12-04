@@ -14,7 +14,7 @@ public sealed partial class IcRuleRouteComparisonTests
         foreach (IcRuleInventoryRoute route in ManifestRoutes().Where(static route =>
             route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal)))
         {
-            foreach (IcRuleInventorySelection selection in route.Selections)
+            foreach (IcRuleInventorySelection selection in route.Selections.Where(static selection => selection.Facts.ContainsKey("dp-ab-input")))
             {
                 rows.Add(route.RouteId, selection.Binding);
             }
@@ -32,10 +32,10 @@ public sealed partial class IcRuleRouteComparisonTests
         foreach (IcRuleInventoryRoute route in ManifestRoutes().Where(static route =>
             route.Workflow.Contains("AB Replace", StringComparison.Ordinal)))
         {
-            IcRuleInventorySelection selection = Assert.Single(route.Selections);
+            string binding = Assert.Single(route.Selections.Select(static row => row.Binding).Distinct(StringComparer.Ordinal));
             foreach (string bank in banks)
             {
-                rows.Add(route.RouteId, selection.Binding, bank);
+                rows.Add(route.RouteId, binding, bank);
             }
         }
 
@@ -102,6 +102,14 @@ public sealed partial class IcRuleRouteComparisonTests
     private static (IcRuleInventoryRoute Route, IcRuleInventorySelection Selection) ManifestRow(string routeId, string binding)
     {
         IcRuleInventoryRoute route = Assert.Single(ManifestRoutes(), row => row.RouteId == routeId);
-        return (route, Assert.Single(route.Selections, row => row.Binding == binding));
+        return (route, SeedSelection(route, binding));
+    }
+
+    // A bank route declares one selection per bank choice. The "both" selection is the seed whose facts a caller overrides.
+    private static IcRuleInventorySelection SeedSelection(IcRuleInventoryRoute route, string binding)
+    {
+        return Assert.Single(route.Selections, row => row.Binding == binding &&
+            (!route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal) || row.Facts.ContainsKey("dp-ab-input")) &&
+            (!row.Facts.TryGetValue("setting.banks", out IcFactValue? banks) || banks.Text == "both"));
     }
 }
