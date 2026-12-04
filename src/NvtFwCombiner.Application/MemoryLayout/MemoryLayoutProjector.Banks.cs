@@ -19,8 +19,9 @@ public static partial class MemoryLayoutProjector
 
         // The checked context already binds every local compilation to Definition.Local.
         // Reuse that shared geometry for preserved banks, never their selected execution obligations.
-        IPhysicalCompilationContext local = (IPhysicalCompilationContext)context.Banks[0].LocalComposition.V2Details.Provenance.Context;
-        ProjectionRegion[] localRegions = SelectPrimaryRegions(local.Geometry, ctrlRamRegions);
+        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap local =
+            context.Banks[0].LocalComposition.V2Details.Provenance.ResolvedMap;
+        ProjectionRegion[] localRegions = SelectPrimaryRegions(local.ImageMap.Geometry, ctrlRamRegions);
         MemoryLayoutBankLocator[] banks = ProjectBankLocators(contextFacts, map.AddressSpaceId, map.CapacityBytes);
         var placed = new List<(MemoryLayoutBankRegion Attribution, ProjectionRegion Local)>();
         foreach (MemoryLayoutBankLocator bank in banks)

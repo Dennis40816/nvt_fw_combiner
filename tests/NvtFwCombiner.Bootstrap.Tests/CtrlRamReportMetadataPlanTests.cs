@@ -204,6 +204,11 @@ public sealed class CtrlRamReportMetadataPlanTests
                 capability.RuntimeReferenceProof));
 
         Assert.True(resolution.Succeeded);
+        Assert.Equal("composition", exception.ParamName);
+        Assert.StartsWith(
+            "Compiled semantic bindings do not match their reviewed capability definition (expected [",
+            exception.Message,
+            StringComparison.Ordinal);
         Assert.Contains(
             "report-metadata-map:nt51926-standard-merge-256k",
             exception.Message,
@@ -271,6 +276,11 @@ public sealed class CtrlRamReportMetadataPlanTests
                 capability.RuntimeReferenceProof));
 
         Assert.True(resolution.Succeeded);
+        Assert.Equal("composition", exception.ParamName);
+        Assert.StartsWith(
+            "Compiled semantic bindings do not match their reviewed capability definition (expected [",
+            exception.Message,
+            StringComparison.Ordinal);
         Assert.Contains(
             "report-metadata-map:nt51928-standard-merge-512k",
             exception.Message,
@@ -343,6 +353,7 @@ public sealed class CtrlRamReportMetadataPlanTests
             StringComparison.OrdinalIgnoreCase);
 
         var adapter = new BuiltInCtrlRamAuthoringAdapter(
+     CompositionHostServices.CreateBuiltInFirmwareSource(),
             BootstrapTestHost.Canonical.Catalog,
             BootstrapTestHost.Canonical.Projection);
         CtrlRamAuthoringCompilation routeAdmission = adapter.Resolve(
@@ -388,7 +399,7 @@ public sealed class CtrlRamReportMetadataPlanTests
             new AuthoringSessionState(ExperienceIds.CtrlRamReplace), icId, "single", slotPaths, inputBytes);
 
         ResolvedCapability capability = Assert.IsType<ResolvedCapability>(preparation.AcceptedSession?.ExactCapability);
-        RuntimeReferenceReplaceV2CompilationContext context = Assert.IsType<RuntimeReferenceReplaceV2CompilationContext>(
+        IcPhysicalMapCompilationContext context = Assert.IsType<IcPhysicalMapCompilationContext>(
             capability.CompiledComposition.V2Details.Provenance.Context);
         Assert.Equal(source.LongLength, context.SourceEnvelope!.LayoutTemplateCapacity);
         Assert.Equal(source.LongLength + 1, context.SourceEnvelope.ActualOutputLength);

@@ -13,10 +13,7 @@ internal static partial class IcMetadataProjector
         string? kind = source.OptionalString("kind");
         if (kind is null)
         {
-            string? within = source.OptionalString("within");
-            IcEndpoint endpoint = Endpoint(node, source);
-            source.Finish();
-            IcAddressedRange resolved = IcRuleRanges.Resolve(layout, endpoint);
+            (IcEndpoint endpoint, string? within, IcAddressedRange resolved) = FixedLocation(layout, source);
             FirmwareMetadataLocator locator = endpoint switch
             {
                 IcEndpoint.Region relative => Relative(layout, relative, within, node),
@@ -37,6 +34,14 @@ internal static partial class IcMetadataProjector
         };
         source.Finish();
         return (space, length, dynamicLocator);
+    }
+
+    private static (IcEndpoint Endpoint, string? Within, IcAddressedRange Resolved) FixedLocation(IcLayout layout, Reader source)
+    {
+        string? within = source.OptionalString("within");
+        IcEndpoint endpoint = Endpoint(source.Node, source);
+        source.Finish();
+        return (endpoint, within, IcRuleRanges.Resolve(layout, endpoint));
     }
 
     private static FirmwareRegionRelativeLocator Relative(IcLayout layout, IcEndpoint.Region endpoint,

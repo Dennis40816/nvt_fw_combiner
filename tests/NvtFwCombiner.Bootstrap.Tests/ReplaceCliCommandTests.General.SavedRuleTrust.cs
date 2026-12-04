@@ -21,12 +21,10 @@ public sealed partial class ReplaceCliCommandTests
                         typeof(GeneralSavedRuleResourcePolicy)));
     }
 
-    private static (
-        GeneralMappingDraftState Draft,
-        GeneralSavedRuleResourcePolicy Policy) LoadTrustedGeneralReplaceRule(
-            string rulePath,
-            string referencePath,
-            string? sourcePath)
+    private static SavedRuleV2DraftLoadResult<GeneralMappingDraftState> LoadGeneralReplaceRule(
+        string rulePath,
+        string referencePath,
+        string? sourcePath)
     {
         var bindings = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -38,28 +36,10 @@ public sealed partial class ReplaceCliCommandTests
             bindings["source-bin"] = sourcePath;
         }
 
-        SavedRuleV2DraftLoadResult<GeneralMappingDraftState> load =
-            SavedRuleV2GeneralMergeDraftLoader.LoadGeneralReplace(
-                rulePath,
-                bindings,
-                BuiltInV2RegistrationRegistry.GeneralReplaceByIc["NT51926"]
-                    .SavedRuleAdmissionContext);
-        Assert.True(
-            load.IsValid,
-            string.Join(
-                Environment.NewLine,
-                load.Issues.Select(static issue => issue.Message)));
-        var lifecycle = new SavedRuleLifecycleSnapshot(
-            load.ExecutionIdentity!,
-            SavedRuleStorageKind.TrustedCatalog,
-            SavedRuleLifecycleState.Published,
-            hasApproval: true,
-            hasEvidence: true,
-            isTrusted: true);
-        return (
-            load.Draft!,
-            new GeneralSavedRuleResourcePolicy(
-                lifecycle,
-                load.ResourcePolicy!.Limits));
+        return SavedRuleV2GeneralMergeDraftLoader.LoadGeneralReplace(
+            rulePath,
+            bindings,
+            BuiltInV2RegistrationRegistry.GeneralReplaceByIc["NT51926"]
+                .SavedRuleAdmissionContext);
     }
 }
