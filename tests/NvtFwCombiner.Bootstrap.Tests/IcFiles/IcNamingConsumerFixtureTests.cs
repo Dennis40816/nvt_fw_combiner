@@ -20,16 +20,11 @@ public sealed class IcNamingConsumerFixture
         using IcRuleRouteComparisonTests comparison = new(new SilentOutput(), products);
         IcRuleCatalog catalog = products.Catalog;
         Cases = IcRuleRouteComparisonFixture.LoadRoutes().SelectMany(route => route.Selections.Select(selection =>
-            (Key: Key(route, selection), Case: comparison.CaptureNamingConsumer(catalog, route, selection))))
+            (Key: IcRuleRouteComparisonFixture.SelectionKey(route, selection), Case: comparison.CaptureNamingConsumer(catalog, route, selection))))
             .ToDictionary(static item => item.Key, static item => item.Case, StringComparer.Ordinal);
     }
 
     internal Dictionary<string, IcNamingConsumerCase> Cases { get; }
-
-    internal static string Key(IcRuleInventoryRoute route, IcRuleInventorySelection selection)
-    {
-        return string.Join("|", route.RouteId, selection.Binding, selection.Layout, selection.Plan);
-    }
 
     /// <summary>The class fixture has no test of its own, so it keeps no captured output.</summary>
     private sealed class SilentOutput : ITestOutputHelper
@@ -62,7 +57,7 @@ public sealed partial class IcRuleRouteComparisonTests
         CapabilityRouteIdentity identity = Assert.Single(BuiltInCanonicalCapabilityPolicy.Load().Routes,
             candidate => candidate.Identity.RouteId == route.RouteId).Identity;
         IcRuleRouteComparisonResult comparison = CompareSelection(catalog, identity, route, selection);
-        Assert.True(comparison.Compared, IcNamingConsumerFixture.Key(route, selection) + ": " + comparison.Detail);
+        Assert.True(comparison.Compared, IcRuleRouteComparisonFixture.SelectionKey(route, selection) + ": " + comparison.Detail);
         IcContractProjectionComparisonResult projection = Assert.IsType<IcContractProjectionComparisonResult>(comparison.Projection);
         return Assert.IsType<IcNamingConsumerCase>(projection.NamingConsumer);
     }

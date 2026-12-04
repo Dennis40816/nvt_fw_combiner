@@ -2,6 +2,7 @@
 
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.ProfileContract.Tests.IcFiles;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.SavedRules;
 
@@ -30,9 +31,12 @@ public sealed class SavedRuleRunProjectionTests(SavedRuleBindingFixture fixture)
     }
 
     /// <summary>User writes may overlap and the later write wins. The same plan keeps the profile overlap rule otherwise.</summary>
-    [Fact]
-    public void LaterUserWriteWinsOnlyInTheUserProjection()
+    [Theory]
+    [InlineData(ExperienceIds.StandardMerge)]
+    [InlineData(ExperienceIds.GeneralMerge)]
+    public void LaterUserWriteWinsOnlyInTheUserProjection(string workflow)
     {
+        ArgumentNullException.ThrowIfNull(workflow);
         const string first = "fill: \"0xff\"\n    overlap: \"reject\"\n";
         string text = SavedRuleV1Fixture.Text.ReplaceLineEndings("\n").Replace(first, first + """
               -
@@ -47,11 +51,12 @@ public sealed class SavedRuleRunProjectionTests(SavedRuleBindingFixture fixture)
 
             """.ReplaceLineEndings("\n"), StringComparison.Ordinal);
         (BoundSavedRule bound, IcRuleSelection basis) = Bind(text);
+        basis = basis with { Plan = basis.Plan with { Kind = workflow } };
         IcRuleSelection user = SavedRuleBinder.PrepareRunSelection(bound, basis);
         IcRuleCompileRequest request = new([new IcResolvedInput("source", "source", 32)], [], []);
 
         CompositionExecutionResult execution = CompositionEngine.Execute(
-            Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(IcRuleCompiler.Compile(fixture.Catalog, user, request)).Value.Plan,
+            IcFileAssertions.Success(IcRuleCompiler.Compile(fixture.Catalog, user, request)).Plan,
             new CompositionExecutionInput(new Dictionary<string, byte[]> { ["source"] = new byte[32] }));
         IcFileResult<IcCompiledRulePlan> builtIn = IcRuleCompiler.Compile(fixture.Catalog, user with { LaterWriteWins = false }, request);
 

@@ -41,7 +41,7 @@ internal sealed partial class UserScriptInterpreterResolver(
             windows && language == UserScriptLanguage.Python ? ["-3"] : [], language);
     }
 
-    private static string? FindExecutable(string name)
+    internal static string? FindExecutable(string name)
     {
         if (Path.IsPathFullyQualified(name))
         {

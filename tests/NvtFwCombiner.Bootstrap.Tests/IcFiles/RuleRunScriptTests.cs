@@ -95,9 +95,9 @@ public sealed partial class UserScriptHostTests
         Assert.True(report.RootElement.GetProperty("userScripts").GetProperty("processedByUserScript").GetBoolean());
     }
 
-    /// <summary>Length changes, outside writes, input-copy edits and script warnings adopt bytes and appear in checks.</summary>
+    /// <summary>A global append refuses publication while preserving mutation, input-copy and script evidence.</summary>
     [Fact]
-    public async Task RuleRunWarningFindingsAdoptActualBytes()
+    public async Task RuleRunGlobalAppendRetainsAuditAndPreservesDestination()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         ScriptRunner runner = new(async (command, token) =>
@@ -109,19 +109,22 @@ public sealed partial class UserScriptHostTests
         });
         RuleFixture fixture = await RuleAsync(workspace, runner, localScripts: false);
         using RuleRunService service = fixture.CreateService();
+        string destination = workspace.Write("output/example.bin", [0xA5]);
 
-        RuleRunResult.Completed completed = Assert.IsType<RuleRunResult.Completed>(await service.RunAsync(fixture.Request, TestContext.Current.CancellationToken));
+        RuleRunResult.Failed failed = Assert.IsType<RuleRunResult.Failed>(await service.RunAsync(fixture.Request, TestContext.Current.CancellationToken));
 
-        Assert.Equal([1, .. new byte[31], 0x77], await ReadBytesAsync(completed.Receipt.OutputId, TestContext.Current.CancellationToken));
-        Assert.Contains(completed.Report.Checks, static issue => issue.Code == "user-rule.script.length-changed");
-        Assert.Contains(completed.Report.Checks, static issue => issue.Code == "user-rule.script.outside-declared-range");
-        Assert.Contains(completed.Report.Checks, static issue => issue.Code == "user-rule.script.input-copy-changed");
-        Assert.Contains(completed.Report.Checks, static issue => issue.Message == "Inspect the result.");
-        UserScriptSequenceAudit global = Assert.IsType<RuleRunScriptAudit>(completed.Report.UserScripts).Steps[0];
+        Assert.Equal([0xA5], await ReadBytesAsync(destination, TestContext.Current.CancellationToken));
+        Assert.Equal("rule.script.script-failed", failed.Code);
+        UserScriptSequenceAudit global = Assert.IsType<RuleRunScriptAudit>(failed.UserScripts).Steps[0];
+        Assert.Equal([UserScriptWarningCode.Script, UserScriptWarningCode.LengthChanged,
+            UserScriptWarningCode.OutsideWriteRange, UserScriptWarningCode.InputCopyChanged], global.Warnings.Select(static warning => warning.Code));
+        Assert.Equal("Inspect the result.", global.Warnings[0].Message);
         Assert.Equal(32, global.OriginalLength);
         Assert.Equal(33, global.ResultLength);
         Assert.Equal([new UserScriptRange("work", 32, 33)], global.OutsideWriteRanges);
-        Assert.Equal(10, RunCliCommandHandler.ExitCode(completed));
+        Assert.Equal(1, RunCliCommandHandler.ExitCode(failed));
+        Assert.Equal(2, runner.Commands.Count);
+        Assert.Empty(Directory.EnumerateDirectories(workspace.PathFor("staging")));
     }
 
     /// <summary>No-script runs preserve complete bytes and complete report JSON, and use the same output name.</summary>

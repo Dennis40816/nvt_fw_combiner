@@ -31,18 +31,21 @@ public sealed partial class UserScriptHostTests
         }
     }
 
-    private static async Task<RuleFixture> RuleAsync(TempWorkspace workspace, ScriptRunner runner,
+    private static async Task<RuleFixture> RuleAsync(TempWorkspace workspace, IExternalProcessRunner runner,
         bool localScripts = true, bool globalScripts = true, bool allow = true, IcRuleCatalog? supplied = null,
         Func<string, string?>? findExecutable = null, Func<Guid>? createRunNonce = null,
         Func<IUserScriptHost, IUserScriptHost>? decorateHost = null,
-        Func<IcRuleRunAdapter, IRuleRunSource>? decorateSource = null)
+        Func<IcRuleRunAdapter, IRuleRunSource>? decorateSource = null, string? globalScriptPath = null)
     {
         ManualTimeProvider clock = new();
         UserScriptLibrary library = new(workspace.PathFor("user"), clock);
         UserScriptApprovalStore approvals = new(workspace.PathFor("user"), clock);
         UserScriptIdentity pre = await ImportRuleScriptAsync(workspace, library, "pre.py");
         UserScriptIdentity post = await ImportRuleScriptAsync(workspace, library, "post.py");
-        UserScriptIdentity global = await ImportRuleScriptAsync(workspace, library, "global.py");
+        UserScriptIdentity global = globalScriptPath is null
+            ? await ImportRuleScriptAsync(workspace, library, "global.py")
+            : Assert.IsType<UserScriptIdentity>((await library.ImportAsync("global.py", globalScriptPath,
+                TestContext.Current.CancellationToken)).Identity);
         UserScriptIdentity skipped = await ImportRuleScriptAsync(workspace, library, "skipped.py");
         SavedRuleDocument document = new(1, "script-rule", "SYNTHETIC-IC", "flash", "synthetic-base", null, [],
             [new SavedRuleInput("source", "input.bin")], [], [MappingStep()], [])
