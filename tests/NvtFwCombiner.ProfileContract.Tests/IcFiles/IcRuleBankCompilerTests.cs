@@ -7,7 +7,7 @@ using NvtFwCombiner.Profiles.IcFiles;
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
 /// <summary>Exercises AB lowering without weakening the physical partition contract.</summary>
-public sealed class IcRuleBankCompilerTests
+public sealed partial class IcRuleBankCompilerTests
 {
     /// <summary>Common AB retains clone, relocation and publication order for every perfect-family alias.</summary>
     [Theory]
