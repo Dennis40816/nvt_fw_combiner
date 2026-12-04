@@ -1,0 +1,138 @@
+# Copyright (c) 2026. All rights reserved.
+"""Exact V2 operation traces for published map-bound and ordinary CtrlRAM routes."""
+
+from __future__ import annotations
+
+import copy
+from collections import Counter
+
+
+def required(row, profile):
+    return (row["workflow"] == "standard-merge"
+            or row["workflow"] == "ab-merge"
+            or (row["workflow"] == "ctrlram-replace" and len(row["profiles"]) == 1))
+
+
+def value(profile, layouts=None):
+    trace = {
+        "operations": [{"operation-id": item["operationId"], "sequence": item["sequence"],
+                        "reason": item["reason"]} for item in profile["operations"]],
+        "validations": [{"rule-id": item["ruleId"], "issue-code": item["issueCode"],
+                         "view-id": item["viewId"]} for item in profile.get("validations", [])],
+    }
+    if layouts:
+        for field, identity, plan_identity in (("operations", "operation-id", "id"),
+                                              ("validations", "issue-code", "diagnostic")):
+            for item in trace[field]:
+                used = [layout for layout, plan in layouts.items()
+                        if any(step.get(plan_identity) == item[identity]
+                               for stage in ("pre", "steps", "post") for step in plan[stage])]
+                if not used:
+                    raise ValueError("Unused V2 static trace entry: " + item[identity])
+                if len(used) != len(layouts):
+                    item["layouts"] = used
+    return trace
+
+
+def layout_plans(row, documents):
+    if row["workflow"] != "standard-merge" or len(row["selections"]) == 1:
+        return None
+    rules = {document["rule"]: document for document in documents.values() if "rule" in document}
+    return {selection["layout"]: next(plan for plan in rules[selection["rule"]]["plans"]
+                                      if plan["id"] == selection["plan"])
+            for selection in row["selections"]}
+
+
+def check_membership(row, layout, plan, facts, matches):
+    """Consume exactly the selected layout's trace, including absent optional inputs."""
+    inputs = {item["id"]: item for item in layout.get("inputs", [])}
+    steps = [step for stage in ("pre", "steps", "post") for step in plan[stage]]
+    for profile in row["profiles"]:
+        if "static-trace" not in profile:
+            continue
+        trace = profile["static-trace"]
+        operations = [item["operation-id"] for item in trace["operations"]
+                      if layout["id"] in item.get("layouts", [layout["id"]])]
+        expected = []
+        validations = []
+        for step in steps:
+            if matches(step.get("when", []), facts):
+                if step["kind"] == "check-non-uniform":
+                    validations.append(step["diagnostic"])
+                elif step["kind"] != "initialize":
+                    expected.append(step["id"])
+            else:
+                when = step.get("when", [])
+                when = when[0] if isinstance(when, list) and len(when) == 1 else when
+                if not isinstance(when, dict) or when.get("kind") != "present":
+                    continue
+                input_id = when["fact"]
+                declared = inputs.get(input_id, {})
+                if (input_id in plan["uses-inputs"] and declared.get("required") is False
+                        and declared.get("count", {}).get("min") == 0 and step["id"] in operations):
+                    expected.append(step["id"])
+        if Counter(operations) != Counter(expected):
+            raise ValueError("StaticTrace.Operations membership differs: " + layout["id"])
+        if Counter(item["issue-code"] for item in trace["validations"]
+                   if layout["id"] in item.get("layouts", [layout["id"]])) != Counter(validations):
+            raise ValueError("StaticTrace.Validations membership differs: " + layout["id"])
+
+
+def rejection_cases(documents, checked_copy, policy, builtin_documents, admit):
+    paths = [("static-trace",), ("static-trace", "operations"),
+             *[("static-trace", "operations", 0, key)
+               for key in ("operation-id", "sequence", "reason")],
+             ("static-trace", "validations"),
+             *[("static-trace", "validations", 0, key)
+               for key in ("rule-id", "issue-code", "view-id")],
+             *[("static-trace", field, 2, "layouts")
+               for field in ("operations", "validations")]]
+    rejected = []
+    for field_path in paths:
+        found = None
+        for file, document in documents.items():
+            if not file.startswith("catalog/"):
+                continue
+            for row_index, row in enumerate(document["routes"]):
+                for profile_index, profile in enumerate(row["profiles"]):
+                    original = profile
+                    try:
+                        for key in field_path:
+                            original = original[key]
+                    except (KeyError, IndexError):
+                        continue
+                    found = file, row_index, profile_index, original
+                    break
+                if found:
+                    break
+            if found:
+                break
+        if found is None:
+            raise ValueError("Missing trace negative-control witness: " + str(field_path))
+        file, row_index, profile_index, original = found
+        for mode in ("missing", "wrong", "extra"):
+            sample = copy.deepcopy(documents)
+            parent = sample[file]["routes"][row_index]["profiles"][profile_index]
+            for key in field_path[:-1]:
+                parent = parent[key]
+            key = field_path[-1]
+            if mode == "missing":
+                del parent[key]
+            elif mode == "wrong":
+                parent[key] = original + 1 if isinstance(original, int) else "wrong-trace"
+            elif isinstance(original, list):
+                parent[key] = original + [copy.deepcopy(original[0]) if original else "extra"]
+            elif isinstance(original, dict):
+                parent[key] = {**original, "unexpected": True}
+            else:
+                parent["unexpected-" + str(key)] = copy.deepcopy(original)
+            name = "static trace " + ".".join(map(str, field_path)) + " " + mode
+            try:
+                admit(sample, checked_copy, policy, builtin_documents)
+            except ValueError as error:
+                if "Profile provenance differs from V2" not in str(error):
+                    raise ValueError("Unexpected trace rejection: " + str(error)) from error
+                rejected.append(name)
+            else:
+                raise ValueError("Negative case accepted: " + name)
+    return rejected
