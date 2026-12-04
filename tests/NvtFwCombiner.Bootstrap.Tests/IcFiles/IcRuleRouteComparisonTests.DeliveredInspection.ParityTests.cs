@@ -1,0 +1,142 @@
+// Copyright (c) 2026. All rights reserved.
+
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Domain.Composition;
+using Xunit.Sdk;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>Proves that the cross-source comparison rejects differences without its own-source checks.</summary>
+public sealed partial class IcRuleRouteComparisonTests
+{
+    /// <summary>Every source-independent contract field and binding remains part of parity.</summary>
+    [Theory]
+    [InlineData("profile", false)]
+    [InlineData("profile", true)]
+    [InlineData("version", false)]
+    [InlineData("version", true)]
+    [InlineData("maps", false)]
+    [InlineData("maps", true)]
+    [InlineData("compiler", false)]
+    [InlineData("compiler", true)]
+    [InlineData("offered", false)]
+    [InlineData("offered", true)]
+    [InlineData("logical-output", false)]
+    [InlineData("logical-output", true)]
+    [InlineData("declared-family", false)]
+    [InlineData("declared-family", true)]
+    [InlineData("missing-binding", false)]
+    [InlineData("missing-binding", true)]
+    [InlineData("extra-binding", false)]
+    [InlineData("extra-binding", true)]
+    [InlineData("postbuild-binding", false)]
+    [InlineData("postbuild-binding", true)]
+    [InlineData("report-binding", false)]
+    [InlineData("report-binding", true)]
+    public void DeliveredInspectionParityRejectsIndependentContractChanges(string change, bool changeIc)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        CapabilityRouteIdentity identity = DeliveredReportMetadataIdentity("NT51926");
+        CanonicalCapabilityCompilationContract v2 = products.LoadDynamicPublication(identity).CompilationContract;
+        CanonicalCapabilityCompilationContract ic = products.DynamicSource.ReadDynamicRoute(identity).Require().CompilationContract;
+        CanonicalCapabilityCompilationContract changed = ChangeInspectionContract(changeIc ? ic : v2, change);
+        AssertInspectionContractParity(identity, v2, ic);
+
+        _ = Assert.ThrowsAny<XunitException>(() => AssertInspectionContractParity(identity,
+            changeIc ? v2 : changed, changeIc ? changed : ic));
+    }
+
+    /// <summary>Source-dependent bindings also fail when their complete values disagree with their owners.</summary>
+    [Theory]
+    [InlineData("report-metadata-bundle:", false)]
+    [InlineData("report-metadata-bundle:", true)]
+    [InlineData("runtime-source-tree:", true)]
+    public void DeliveredInspectionParityRejectsChangedSourceBindings(string prefix, bool changeIc)
+    {
+        ArgumentNullException.ThrowIfNull(prefix);
+        CapabilityRouteIdentity identity = DeliveredReportMetadataIdentity("NT51926");
+        CanonicalCapabilityCompilationContract v2 = products.LoadDynamicPublication(identity).CompilationContract;
+        CanonicalCapabilityCompilationContract ic = products.DynamicSource.ReadDynamicRoute(identity).Require().CompilationContract;
+        CanonicalCapabilityCompilationContract original = changeIc ? ic : v2;
+        string binding = Assert.Single(original.SemanticBindingIds, value => value.StartsWith(prefix, StringComparison.Ordinal));
+        CanonicalCapabilityCompilationContract changed = original.WithSemanticBindings(
+            [.. original.SemanticBindingIds.Except([binding], StringComparer.Ordinal), binding + "-changed"]);
+
+        _ = Assert.ThrowsAny<XunitException>(() => AssertInspectionContractParity(identity,
+            changeIc ? v2 : changed, changeIc ? changed : ic));
+    }
+
+    /// <summary>IC-only composite tuples are required in full by cross-source inspection parity.</summary>
+    [Theory]
+    [InlineData("bank-definition:")]
+    [InlineData("bank-variant:")]
+    [InlineData("memory-layout-context-bundle:")]
+    public void DeliveredInspectionParityRejectsChangedBankBindings(string prefix)
+    {
+        ArgumentNullException.ThrowIfNull(prefix);
+        CapabilityRouteIdentity identity = products.Policy.Routes.First(route =>
+            route.Identity.IcId == "NT51950" && products.FindBankDefinition(route.Identity.RouteId) is not null).Identity;
+        CanonicalCapabilityCompilationContract v2 = products.LoadDynamicPublication(identity).CompilationContract;
+        CanonicalCapabilityCompilationContract ic = products.DynamicSource.ReadDynamicRoute(identity).Require().CompilationContract;
+        string binding = ic.SemanticBindingIds.First(value => value.StartsWith(prefix, StringComparison.Ordinal));
+        CanonicalCapabilityCompilationContract changed = ic.WithSemanticBindings(
+            [.. ic.SemanticBindingIds.Except([binding], StringComparer.Ordinal), binding + "-changed"]);
+        AssertInspectionContractParity(identity, v2, ic);
+
+        _ = Assert.ThrowsAny<XunitException>(() => AssertInspectionContractParity(identity, v2, changed));
+    }
+
+    /// <summary>CtrlRAM metadata with a V2 source requires both the IC unit hash and an IC identity.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DeliveredCtrlRamMetadataRejectsWrongHashOrMissingIcIdentity(bool wrongHash)
+    {
+        CapabilityRouteIdentity identity = DeliveredReportMetadataIdentity("NT51926");
+        MetadataPlanSourceIdentity source = Assert.IsType<MetadataPlanSourceIdentity>(
+            products.FindCtrlRamDefinition(identity)?.Route.ReportMetadataPlan.SourceIdentity);
+        string profile = Assert.IsType<string>(source.ProfileId);
+        string version = Assert.IsType<string>(source.ProfileVersion);
+        string unitHash = products.LoadIcUnitHash(identity.IcId);
+        IcCompilationIdentity foreign = Assert.IsType<IcCompilationIdentity>(products.DynamicSource.ReadCompiledRoute(
+            new CapabilityRouteIdentity("NT51923", ExperienceIds.StandardMerge, "selector-free", "nt51923-standard-merge-256k"))
+            .Require().Composition.V2Details.Provenance.IcIdentity);
+        Assert.NotEqual(unitHash, foreign.UnitH3);
+        MetadataPlanSourceIdentity actualSource = wrongHash
+            ? MetadataPlanSourceIdentity.ForIcSource(profile, version, foreign)
+            : new MetadataPlanSourceIdentity(profile, version, unitHash);
+        MetadataPlanDefinition expected = new([], source);
+        MetadataPlanDefinition actual = new([], actualSource);
+
+        _ = Assert.ThrowsAny<XunitException>(() => AssertRouteMetadataEqual(identity, expected, actual));
+    }
+
+    private static CanonicalCapabilityCompilationContract ChangeInspectionContract(
+        CanonicalCapabilityCompilationContract original, string change)
+    {
+        string[] bindings = change switch
+        {
+            "missing-binding" => [.. original.SemanticBindingIds.Skip(1)],
+            "extra-binding" => [.. original.SemanticBindingIds, "unexpected-binding"],
+            "postbuild-binding" => [.. original.SemanticBindingIds.Select(static binding =>
+                binding.StartsWith("postbuild-selector:", StringComparison.Ordinal) ? binding + "-changed" : binding)],
+            "report-binding" => [.. original.SemanticBindingIds.Select(static binding =>
+                binding.StartsWith("report-metadata-map:", StringComparison.Ordinal) ? binding + "-changed" : binding)],
+            "declared-family" => [.. original.SemanticBindingIds, "family:unexpected-family"],
+            _ => [.. original.SemanticBindingIds],
+        };
+        bool logical = change is "logical-output" or "declared-family";
+        string compiler = logical ? CapabilityDefinitionFingerprint.LogicalOutputCompilerSemanticId
+            : change == "compiler" ? CapabilityDefinitionFingerprint.MapBoundCompilerSemanticId : original.CompilerSemanticId;
+        return new CanonicalCapabilityCompilationContract(
+            change == "profile" ? original.ProfileId + "-changed" : original.ProfileId,
+            change == "version" ? original.ProfileVersion + "-changed" : original.ProfileVersion,
+            original.TrustedDefinitionSha256, change == "maps" ? ["unexpected-map"] : original.AllowedMapVariantIds,
+            compiler, bindings, logical, change == "declared-family" ? "unexpected-family" : original.DeclaredLogicalFamilyId,
+            change == "offered" ? [bindings[0]] : original.SemanticBindingIds.Except(original.OfferedSelectionGroupMemberSlotIds, StringComparer.Ordinal))
+        {
+            IcSourceTree = original.IcSourceTree,
+        };
+    }
+}
