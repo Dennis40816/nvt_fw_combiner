@@ -91,6 +91,15 @@ the observed numeric `FormatByte`. The range is the canonical resolved primary
 structure range `[Start, EndExclusive)`, not the single format field or an output
 write range. The binding id references the parent report's input evidence.
 
+On the IC path, the format-policy family's `FamilyContentHash` is the SHA-256
+of the exact UTF-8 bytes of its embedded `metadata-families.document-json`
+string, computed during family projection. `FamilyId` and `FamilyVersion`
+come from that document through the shared family normalizer. The tree digest,
+unit hash and migration `source-content-hash` are not this family content hash.
+IC source custody remains in the parent compilation provenance. The same exact
+map, family, canonical primary definition, member and accepted input checks
+apply to IC and V2 captures.
+
 The parent report remains the owner of profile/map/compilation fingerprint and
 complete input size/SHA. This extension contains no source/config paths, source
 bytes or serialized Domain object graph. It is not another format classifier.
