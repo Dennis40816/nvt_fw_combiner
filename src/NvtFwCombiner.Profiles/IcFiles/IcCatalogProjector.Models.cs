@@ -11,7 +11,11 @@ internal sealed record IcCatalogRouteAxes(
 
 internal sealed record IcCatalogSelectionDeclaration(
     string SourcePath, string BindingId, string LayoutId, string PlanId,
-    ImmutableDictionary<string, IcFactValue> Facts);
+    ImmutableDictionary<string, IcFactValue> Facts)
+{
+    // Empty is an ungenerated declaration, never an admitted plan identity.
+    internal string V2PlanFingerprint { get; init; } = string.Empty;
+}
 
 internal sealed record IcCatalogRoutePublication(
     IcCatalogRouteAxes Axes, ImmutableArray<IcCatalogSelectionDeclaration> Selections);
@@ -35,7 +39,11 @@ internal sealed record IcCatalogSelectedFacts(
     IcLayout Layout, IcRulePlan Plan, IcNaming Naming,
     ImmutableArray<IcInput> Inputs, ImmutableArray<IcCatalogOption> Options,
     ImmutableDictionary<string, IcFactValue> SelectionFacts,
-    ImmutableArray<IcWhen> VariantConditions);
+    ImmutableArray<IcWhen> VariantConditions)
+{
+    // Equality evidence is valid only for this immutable projection's source snapshot.
+    internal IcRuleCatalog? SourceCatalog { get; init; }
+}
 
 internal sealed record IcCatalogRouteFacts(
     IcCatalogRouteAxes Axes, ImmutableArray<IcCatalogSelectedFacts> Selections);
