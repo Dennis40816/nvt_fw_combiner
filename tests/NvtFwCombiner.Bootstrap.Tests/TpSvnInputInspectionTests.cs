@@ -1,3 +1,4 @@
+using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
@@ -343,6 +344,15 @@ public sealed class TpSvnInputInspectionTests
                 return bytes[paths.Single(pair => pair.Value == path).Key];
             });
         FirmwareInspectionSnapshot display = Assert.Single(batch, static result => result.InspectionId == "base").Inspection;
+        TestContext.Current.TestOutputHelper!.WriteLine("Batch issues: " + string.Join(Environment.NewLine,
+            batch.Select(static item => item.InspectionId + ": " +
+                CompositionExecutionTestSupport.FormatIssues(item.Inspection.AuthoringCompilationIssues) + " | " +
+                JsonSerializer.Serialize(item.Inspection.AuthoringCompilationIssues))) + Environment.NewLine +
+            "Classification.Kind=" + (display.CtrlRamBaseInspection?.Kind.ToString() ?? "<null>") +
+            " | Classification.Issues=" + JsonSerializer.Serialize(display.CtrlRamBaseInspection?.Issues) +
+            " | DiscoveryReadiness=" + display.CtrlRamBaseDiscoveryReadiness +
+            " | ArtifactClassification.Kind=" + (display.ArtifactClassification?.Kind.ToString() ?? "<null>") +
+            " | ArtifactClassification.Signals=" + JsonSerializer.Serialize(display.ArtifactClassification?.Signals));
         AuthoringInputSlotStatus status = Assert.IsType<AuthoringInputSlotStatus>(display.InputSlotStatus);
         CtrlRamBaseInspection classification = Assert.IsType<CtrlRamBaseInspection>(display.CtrlRamBaseInspection);
 

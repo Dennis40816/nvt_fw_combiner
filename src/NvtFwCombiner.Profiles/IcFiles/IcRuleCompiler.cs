@@ -27,7 +27,11 @@ internal sealed record IcResolvedProcessor(
 internal sealed record IcRuleCompileRequest(
     ImmutableArray<IcResolvedInput> Inputs,
     ImmutableArray<ExplicitMapping> Mappings,
-    ImmutableDictionary<string, IcResolvedProcessor> Processors);
+    ImmutableDictionary<string, IcResolvedProcessor> Processors)
+{
+    internal V2RuntimeReferenceReplaceFirmwareVersionEdit? FirmwareVersionEdit { get; init; }
+    internal FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? FirmwareVersionMap { get; init; }
+}
 
 // A pre-integration artifact. It deliberately has no supported/runtime-eligible
 // status and no fabricated V2 bundle provenance or source identity/hash.
@@ -48,6 +52,7 @@ internal static partial class IcRuleCompiler
         {
             if (selection.Plan.Kind is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace)
             {
+                _ = LowerFirmwareVersionEdit(selection, request);
                 return CompileGeneral(catalog, selection, request);
             }
 
@@ -57,6 +62,9 @@ internal static partial class IcRuleCompiler
             state.Initialize();
             state.Append(selection.Plan.Pre);
             state.AppendMappings();
+            state.FirmwareVersionEdit = LowerFirmwareVersionEdit(selection, request);
+            state.Operations.AddRange(state.FirmwareVersionEdit.Operations);
+            state.Validations.AddRange(V2CompositionPlanCompiler.CreateRuntimeFirmwareVersionValidations(request.FirmwareVersionEdit));
             state.Append(selection.Plan.Steps);
             state.Append(selection.Plan.Post);
             List<CompositionIssue> overlapIssues = [];
@@ -73,7 +81,7 @@ internal static partial class IcRuleCompiler
                 return Failure(selection, IcFileErrorCode.InvalidCompilation, overlapIssues[0].Message);
             }
             CompositionPlan plan = new(state.Initializations, CompositionAddressSpaceIds.OutputImage,
-                state.Spaces.Values, state.Operations);
+                state.OrderedSpaces(), state.Operations);
             return new IcFileResult<IcCompiledRulePlan>.Success(new IcCompiledRulePlan(plan, selection.Naming)
             {
                 Validations = [.. state.Validations],
@@ -108,6 +116,8 @@ internal static partial class IcRuleCompiler
         internal List<ImageInitialization> Initializations { get; } = [];
         internal List<CompositionOperation> Operations { get; } = [];
         internal List<CompiledValidationRequirement> Validations { get; } = [];
+        internal V2CompositionPlanCompiler.RuntimeFirmwareVersionEditLowering FirmwareVersionEdit { get; set; } =
+            V2CompositionPlanCompiler.RuntimeFirmwareVersionEditLowering.Empty;
 
         internal void Initialize()
         {
@@ -165,7 +175,14 @@ internal static partial class IcRuleCompiler
                 }
                 else if (step.Kind == IcStepKind.CheckNonUniform)
                 {
-                    IcAddressedRange source = Range(step.From!);
+                    IcEndpoint endpoint = step.From!;
+                    // An omitted optional input has no source view to inspect.
+                    if (selection.Layout.Inputs.ContainsKey(endpoint.Space) &&
+                        !request.Inputs.Any(binding => binding.SlotId == endpoint.Space))
+                    {
+                        continue;
+                    }
+                    IcAddressedRange source = Range(endpoint);
                     if (Spaces[source.Space].Mutability != AddressSpaceMutability.Immutable ||
                         !Spaces[source.Space].Contains(source.Range))
                     {
@@ -229,8 +246,8 @@ internal static partial class IcRuleCompiler
             };
             (ScalarTransformWidth width, ScalarTransformByteOrder order) = step.Kind is IcStepKind.Patch or IcStepKind.Transform
                 ? Encoding(step.Encoding!) : (ScalarTransformWidth.OneByte, ScalarTransformByteOrder.LittleEndian);
-            ResolvedStep resolved = new(step.Id ?? $"step-{Operations.Count.ToString(CultureInfo.InvariantCulture)}", Operations.Count,
-                kind, target.Space, target.Range, step.Overlap!.Value, selection.Plan.Id, step.Mark)
+            ResolvedStep resolved = new(step.Id ?? $"step-{Operations.Count.ToString(CultureInfo.InvariantCulture)}", step.Sequence ?? NextOperationSequence(),
+                kind, target.Space, target.Range, step.Overlap!.Value, step.Reason ?? selection.Plan.Id, step.Mark)
             {
                 SourceSpaceId = source?.Space,
                 SourceRange = source?.Range,

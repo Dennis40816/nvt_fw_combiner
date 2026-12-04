@@ -7,10 +7,10 @@ using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Keeps route blockers when only an obsolete selection has been removed.</summary>
+/// <summary>Keeps the runtime route and its admitted integrity after obsolete selection removal.</summary>
 public sealed partial class IcCatalogCompatibilityTests
 {
-    /// <summary>Each affected route retains exactly its runtime selection and its complete integrity refusal.</summary>
+    /// <summary>Each affected route retains exactly its runtime selection and its original policy association.</summary>
     [Theory]
     [InlineData(
         "nt51926-ctrlram-fw141-full-flash-256k",
@@ -20,7 +20,7 @@ public sealed partial class IcCatalogCompatibilityTests
         "nt51926-ctrlram-fw141-tp-work-240k",
         "nt51926-ctrlram-replace-fw141-runtime-cascade@nt51926-ctrlram-fw141-tp-work-240k",
         "nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade")]
-    public void RemovedCascadeSelectionDoesNotRemoveRuntimeRouteOrIntegrityPin(
+    public void RemovedCascadeSelectionRetainsRuntimeRouteAndPolicy(
         string mapVariant, string bindingId, string layoutId)
     {
         IcCatalogProjection projection = Project();
@@ -38,10 +38,10 @@ public sealed partial class IcCatalogCompatibilityTests
         Assert.Equal(
             "ctrlram-replace-for-nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade",
             selection.Identity.PlanId);
-        Assert.False(result.Succeeded);
-        Assert.Empty(result.Routes);
-        IcCatalogIssue expected = new(IcCatalogIssueCode.UnknownIntegrity, axes);
-        Assert.Equal(expected, Assert.Single(result.Issues));
-        Assert.Contains(expected, IcCatalogCompatibilityComparison.BaselineIssues);
+        Assert.True(result.Succeeded);
+        Assert.Empty(result.Issues);
+        Assert.Equal(route, Assert.Single(result.Routes).Facts);
+        Assert.Equal(policy, Assert.Single(result.Routes).Policy);
+        Assert.DoesNotContain(selection.Layout.Integrity, static integrity => integrity.Kind == "unknown");
     }
 }
