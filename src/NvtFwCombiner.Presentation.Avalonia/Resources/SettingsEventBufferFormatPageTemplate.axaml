@@ -103,7 +103,7 @@
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace4}">
                               <TextBlock FontSize="{DynamicResource NfcFontSize13}" VerticalAlignment="Center" Text="{Binding StringFormat=0x{0:X2}}" />
                               <Button Width="30" Height="40" Padding="0" MinWidth="0"
-                              Classes="semanticAction command danger"
+                              Classes="semanticAction danger"
                               Command="{Binding $parent[ItemsControl].DataContext.RemoveRecognitionValueCommand}"
                               CommandParameter="{Binding .}">
                                 <AutomationProperties.Name>
@@ -167,7 +167,7 @@
           </StackPanel>
           <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
             <Button Classes="semanticAction secondary" Command="{Binding Settings.CancelEventBufferFormatCloseCommand}" Content="{Binding Text.EventBufferFormatKeepEditingLabel}" />
-            <Button Classes="semanticAction primary" Command="{Binding Settings.ConfirmEventBufferFormatCloseCommand}" Content="{Binding Text.EventBufferFormatDiscardChangesLabel}" />
+            <Button Classes="semanticAction secondary" Command="{Binding Settings.ConfirmEventBufferFormatCloseCommand}" Content="{Binding Text.EventBufferFormatDiscardChangesLabel}" />
           </StackPanel>
         </Grid>
       </Border>

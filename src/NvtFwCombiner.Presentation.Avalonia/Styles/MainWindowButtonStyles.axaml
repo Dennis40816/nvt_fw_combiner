@@ -232,7 +232,7 @@
   <Style Selector="Button.closeButton:pressed Path, Button.inlineEdit.closeIcon:pressed Path">
     <Setter Property="Stroke" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
-  <Style Selector="Button.inlineEdit">
+  <Style Selector="Button.inlineEdit:not(.iconButton):not(.sourceEditButton)">
     <Setter Property="Width" Value="34" />
     <Setter Property="Height" Value="34" />
     <Setter Property="MinWidth" Value="34" />
@@ -456,9 +456,6 @@
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderLightBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <Style Selector="Button.browseAction /template/ ContentPresenter#PART_ContentPresenter">

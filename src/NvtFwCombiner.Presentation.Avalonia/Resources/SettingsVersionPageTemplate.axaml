@@ -190,7 +190,7 @@
               MinHeight="40"
               MinWidth="40"
               AutomationProperties.Name="{Binding Settings.EditSourceLabel}"
-              Classes="semanticAction command sourceEditButton"
+              Classes="semanticAction inlineEdit sourceEditButton"
               Command="{Binding Settings.BeginEditUpdateSourceCommand}"
               IsVisible="{Binding !Settings.IsUpdateSourceEditing}"
               ToolTip.Tip="{Binding Settings.EditSourceLabel}">
@@ -277,7 +277,7 @@
         </StackPanel>
         <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
           <Button Classes="semanticAction secondary" Command="{Binding Settings.CancelVersionConfirmationCommand}" Content="{Binding Settings.CancelLabel}" />
-          <Button Classes="semanticAction primary" Classes.danger="{Binding Settings.IsVersionConfirmationDestructive}" Command="{Binding Settings.ConfirmVersionActionCommand}" Content="{Binding Settings.VersionConfirmationActionLabel}" />
+          <Button Classes="semanticAction" Classes.primary="{Binding !Settings.IsVersionConfirmationDestructive}" Classes.danger="{Binding Settings.IsVersionConfirmationDestructive}" Command="{Binding Settings.ConfirmVersionActionCommand}" Content="{Binding Settings.VersionConfirmationActionLabel}" />
         </StackPanel>
       </Grid>
     </Border>

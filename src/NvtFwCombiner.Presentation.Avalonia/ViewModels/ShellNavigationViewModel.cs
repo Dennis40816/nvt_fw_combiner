@@ -29,7 +29,7 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
     public ShellTextResources Text => _bindings.Text();
 
     public bool IsExitConfirmationOpen => _pendingExit is not null;
-    private bool IsRetainedPageNavigation => !IsExitConfirmationOpen && _bindings.SelectedPage() == ShellPage.HexEditor;
+    public bool IsRetainedPageNavigation => !IsExitConfirmationOpen && _bindings.SelectedPage() == ShellPage.HexEditor;
     public string ConfirmationTitle => IsExitConfirmationOpen ? Text.ExitTitle :
         IsRetainedPageNavigation ? Text.LeaveEditorTitle : Text.NavigationClearTitle;
     public string ConfirmationDetail => IsExitConfirmationOpen ? _exitDetail?.Invoke() ?? Text.ExitDetail :
@@ -66,6 +66,7 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
     private void RefreshConfirmation()
     {
         OnPropertyChanged(nameof(IsExitConfirmationOpen));
+        OnPropertyChanged(nameof(IsRetainedPageNavigation));
         OnPropertyChanged(nameof(ConfirmationTitle));
         OnPropertyChanged(nameof(ConfirmationDetail));
         OnPropertyChanged(nameof(ConfirmationCancelLabel));

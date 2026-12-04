@@ -105,7 +105,7 @@
       </ScrollViewer>
       <Grid x:Name="ButtonRow" Grid.Row="2">
         <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace8}" IsVisible="{Binding CanRecalculate}">
-          <Button x:Name="CancelButton" Classes="semanticAction recalculationTextAction" Content="{Binding Text.Cancel}"
+          <Button x:Name="CancelButton" Classes="semanticAction secondary recalculationTextAction" Content="{Binding Text.Cancel}"
               AutomationProperties.Name="{Binding Text.Cancel}" Command="{Binding CancelCommand}" />
           <Button x:Name="SkipButton" Grid.Column="2" Classes="semanticAction secondary" Content="{Binding Text.Skip}"
               AutomationProperties.Name="{Binding Text.Skip}" Command="{Binding WriteCommand}" />
