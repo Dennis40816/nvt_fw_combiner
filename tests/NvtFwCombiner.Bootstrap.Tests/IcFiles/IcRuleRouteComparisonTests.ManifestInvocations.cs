@@ -14,7 +14,7 @@ public sealed partial class IcRuleRouteComparisonTests
         foreach (IcRuleInventoryRoute route in ManifestRoutes().Where(static route =>
             route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal)))
         {
-            foreach (IcRuleInventorySelection selection in route.Selections)
+            foreach (IcRuleInventorySelection selection in route.Selections.Where(static selection => selection.Facts.ContainsKey("dp-ab-input")))
             {
                 rows.Add(route.RouteId, selection.Binding);
             }
@@ -32,10 +32,10 @@ public sealed partial class IcRuleRouteComparisonTests
         foreach (IcRuleInventoryRoute route in ManifestRoutes().Where(static route =>
             route.Workflow.Contains("AB Replace", StringComparison.Ordinal)))
         {
-            IcRuleInventorySelection selection = Assert.Single(route.Selections);
+            string binding = Assert.Single(route.Selections.Select(static row => row.Binding).Distinct(StringComparer.Ordinal));
             foreach (string bank in banks)
             {
-                rows.Add(route.RouteId, selection.Binding, bank);
+                rows.Add(route.RouteId, binding, bank);
             }
         }
 
@@ -43,55 +43,59 @@ public sealed partial class IcRuleRouteComparisonTests
         return rows;
     }
 
-    /// <summary>Compares initializations, spaces, ordered operations, scalars, processor contracts and naming.</summary>
-    [Theory]
-    [MemberData(nameof(PartialAbMergeRows))]
-    public void PartialAbMergeEqualsProductPlan(string routeId, string binding)
+    /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
+    public sealed partial class Group05
     {
-        IcRuleCatalog catalog = products.Catalog;
-        (IcRuleInventoryRoute route, IcRuleInventorySelection inventory) = ManifestRow(routeId, binding);
-        IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
-            IcRuleSelector.Select(catalog, route.IcId, binding, inventory.Facts)).Value;
+        /// <summary>Compares initializations, spaces, ordered operations, scalars, processor contracts and naming.</summary>
+        [Theory]
+        [MemberData(nameof(PartialAbMergeRows), MemberType = typeof(IcRuleRouteComparisonTests))]
+        public void PartialAbMergeEqualsProductPlan(string routeId, string binding)
+        {
+            IcRuleCatalog catalog = Comparison.Products.Catalog;
+            (IcRuleInventoryRoute route, IcRuleInventorySelection inventory) = ManifestRow(routeId, binding);
+            IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
+                IcRuleSelector.Select(catalog, route.IcId, binding, inventory.Facts)).Value;
 
-        IcRuleRouteComparisonResult result = CompareAbMerge(catalog, RouteIdentity(routeId), rule);
+            IcRuleRouteComparisonResult result = Comparison.CompareAbMerge(catalog, Comparison.RouteIdentity(routeId), rule);
 
-        Assert.True(result.Compared && result.Status == "PASS", result.Detail);
-    }
+            Assert.True(result.Compared && result.Status == "PASS", result.Detail);
+        }
 
-    /// <summary>Compares the full captured-reference plan for every bank selection without executing a tool.</summary>
-    [Theory]
-    [MemberData(nameof(PartialAbReplaceRows))]
-    public void PartialAbReplaceEqualsProductPlan(string routeId, string binding, string banks)
-    {
-        IcRuleCatalog catalog = products.Catalog;
-        (IcRuleInventoryRoute route, IcRuleInventorySelection inventory) = ManifestRow(routeId, binding);
-        IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
-            catalog, route.IcId, binding, inventory.Facts.SetItem("setting.banks", IcFactValue.String(banks)))).Value;
+        /// <summary>Compares the full captured-reference plan for every bank selection without executing a tool.</summary>
+        [Theory]
+        [MemberData(nameof(PartialAbReplaceRows), MemberType = typeof(IcRuleRouteComparisonTests))]
+        public void PartialAbReplaceEqualsProductPlan(string routeId, string binding, string banks)
+        {
+            IcRuleCatalog catalog = Comparison.Products.Catalog;
+            (IcRuleInventoryRoute route, IcRuleInventorySelection inventory) = ManifestRow(routeId, binding);
+            IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
+                catalog, route.IcId, binding, inventory.Facts.SetItem("setting.banks", IcFactValue.String(banks)))).Value;
 
-        IcRuleRouteComparisonResult result = CompareBankReplace(catalog, RouteIdentity(routeId), rule);
+            IcRuleRouteComparisonResult result = Comparison.CompareBankReplace(catalog, Comparison.RouteIdentity(routeId), rule);
 
-        // No direct AB Replace Golden exists for these four routes. Complete
-        // plan equality and synthetic preservation tests do not certify bytes.
-        Assert.True(result.Compared && result.Status == "PASS", result.Detail);
-    }
+            // No direct AB Replace Golden exists for these four routes. Complete
+            // plan equality and synthetic preservation tests do not certify bytes.
+            Assert.True(result.Compared && result.Status == "PASS", result.Detail);
+        }
 
-    /// <summary>An unknown command has no closed-catalog resolution and yields the exact typed reason.</summary>
-    [Fact]
-    public void UnknownManifestInvocationFailsResolution()
-    {
-        IcRuleCatalog catalog = products.Catalog;
-        IcRuleInventoryRoute route = ManifestRoutes().First(static row => row.Workflow.StartsWith("ab-merge", StringComparison.Ordinal));
-        IcRuleInventorySelection inventory = route.Selections[0];
-        IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
-            IcRuleSelector.Select(catalog, route.IcId, inventory.Binding, inventory.Facts)).Value;
-        IcStep step = Assert.Single(selection.Plan.Steps, static step => step.Kind == IcStepKind.Integrity);
-        IcExternalInvocation declaration = Assert.IsType<IcExternalInvocation>(catalog.Invocations[step.Run!]);
+        /// <summary>An unknown command has no closed-catalog resolution and yields the exact typed reason.</summary>
+        [Fact]
+        public void UnknownManifestInvocationFailsResolution()
+        {
+            IcRuleCatalog catalog = Comparison.Products.Catalog;
+            IcRuleInventoryRoute route = ManifestRoutes().First(static row => row.Workflow.StartsWith("ab-merge", StringComparison.Ordinal));
+            IcRuleInventorySelection inventory = route.Selections[0];
+            IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
+                IcRuleSelector.Select(catalog, route.IcId, inventory.Binding, inventory.Facts)).Value;
+            IcStep step = Assert.Single(selection.Plan.Steps, static step => step.Kind == IcStepKind.Integrity);
+            IcExternalInvocation declaration = Assert.IsType<IcExternalInvocation>(catalog.Invocations[step.Run!]);
 
-        IcBindingException error = Assert.Throws<IcBindingException>(() =>
-            IcRuleRouteComparisonFixture.ResolveManifestProcessor(declaration with { InvocationId = "unknown-invocation" }));
+            IcBindingException error = Assert.Throws<IcBindingException>(() =>
+                IcRuleRouteComparisonFixture.ResolveManifestProcessor(declaration with { InvocationId = "unknown-invocation" }));
 
-        Assert.Equal(IcFileErrorCode.DanglingReference, error.Error.Code);
-        Assert.Equal("manifest.invocation", error.Error.Subject);
+            Assert.Equal(IcFileErrorCode.DanglingReference, error.Error.Code);
+            Assert.Equal("manifest.invocation", error.Error.Subject);
+        }
     }
 
     private static IcRuleInventoryRoute[] ManifestRoutes()
@@ -102,6 +106,14 @@ public sealed partial class IcRuleRouteComparisonTests
     private static (IcRuleInventoryRoute Route, IcRuleInventorySelection Selection) ManifestRow(string routeId, string binding)
     {
         IcRuleInventoryRoute route = Assert.Single(ManifestRoutes(), row => row.RouteId == routeId);
-        return (route, Assert.Single(route.Selections, row => row.Binding == binding));
+        return (route, SeedSelection(route, binding));
+    }
+
+    // A bank route declares one selection per bank choice. The "both" selection is the seed whose facts a caller overrides.
+    private static IcRuleInventorySelection SeedSelection(IcRuleInventoryRoute route, string binding)
+    {
+        return Assert.Single(route.Selections, row => row.Binding == binding &&
+            (!route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal) || row.Facts.ContainsKey("dp-ab-input")) &&
+            (!row.Facts.TryGetValue("setting.banks", out IcFactValue? banks) || banks.Text == "both"));
     }
 }
