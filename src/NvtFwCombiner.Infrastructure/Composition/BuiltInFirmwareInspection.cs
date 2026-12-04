@@ -17,6 +17,7 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
 {
     private const int FirmwareIcHintHeaderProbeLength = 256 * 1024;
+    private readonly IBuiltInFirmwareSource _firmwareSource;
     private readonly IFirmwareMetadataPlanAuthorityResolver _metadataPlanAuthority;
     private readonly ICompositionCapabilityExperience _projection;
     private readonly ICompiledInputSlotInspector<FirmwareInspectionStatusBatch>
@@ -29,6 +30,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
     private readonly IFirmwareArtifactClassificationResolver _artifactClassification;
 
     internal BuiltInFirmwareInspection(
+        IBuiltInFirmwareSource firmwareSource,
         IFirmwareMetadataPlanAuthorityResolver metadataPlanAuthority,
         ICompositionCapabilityExperience projection,
         ICompiledInputSlotInspector<FirmwareInspectionStatusBatch> standardMergeAuthoring,
@@ -37,6 +39,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
         IFirmwareArtifactClassificationResolver artifactClassification,
         ISelectedFileContentInspector? contentInspector = null)
     {
+        _firmwareSource = firmwareSource ?? throw new ArgumentNullException(nameof(firmwareSource));
         _metadataPlanAuthority = metadataPlanAuthority ??
             throw new ArgumentNullException(nameof(metadataPlanAuthority));
         _projection = projection ?? throw new ArgumentNullException(nameof(projection));
@@ -284,6 +287,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
         bool isAbReference = baseInspection?.Kind == CtrlRamBaseKind.AbFlash;
         FirmwareConfigMetadata? firmwareConfig =
             !isAbReference && TryReadFirmwareConfigMetadataFromImage(
+                inspection._firmwareSource,
                 inspection._projection,
                 icId,
                 image,
@@ -406,11 +410,13 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
     }
 
     internal static FirmwareConfigMetadataSnapshot? ReadFirmwareConfigMetadata(
+        IBuiltInFirmwareSource firmwareSource,
         ICompositionCapabilityExperience projection,
         string icId,
         ReadOnlySpan<byte> image)
     {
         if (!TryReadFirmwareConfigMetadataFromImage(
+                firmwareSource,
                 projection,
                 icId,
                 image,
@@ -469,6 +475,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
     }
 
     private static bool TryReadFirmwareConfigMetadataFromImage(
+        IBuiltInFirmwareSource firmwareSource,
         ICompositionCapabilityExperience projection,
         string icId,
         ReadOnlySpan<byte> image,
@@ -476,7 +483,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
     {
         metadata = default;
         return projection.IsKnownIcId(icId) &&
-            FirmwareConfigMetadataReader.TryReadBackup(image, ResolveCtrlRamBaseNvtEndFlag(icId), out metadata, out _);
+            FirmwareConfigMetadataReader.TryReadBackup(image, ResolveCtrlRamBaseNvtEndFlag(firmwareSource, icId), out metadata, out _);
     }
 
     private static bool TryResolvePostbuildProfileForDisplay(
