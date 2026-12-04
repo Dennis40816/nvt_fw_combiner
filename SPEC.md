@@ -598,7 +598,7 @@ The current Python worker is a constrained pure CRC calculation prototype. It is
 - Schema：JSON Schema Draft 2020-12。
 - Human authoring：第一階段直接編輯 JSON；後續可加入 Excel importer/compiler。
 - Automated IC intake（規劃於 0.9.4）：輸入必須是宣告完整的 IC intake manifest 與其檔案；輸出只能是 candidate bundle、materialization/validation report 與待補 evidence 清單。它不得成為 runtime source of truth，不得掃描未宣告的目錄、網路或使用者 BIN，也不得直接變更已核准 profile、support catalog 或 promotion。
-- General Merge / General Replace：UI 或 CLI 產生 typed mapping overlay，可保存成 versioned saved rule/profile fragment；不得產生 script、shell command 或 executable path。Saved-rule validation and consumption compile back to the same normal explicit mappings. A rule references one exact separately installed Trusted Parent rather than embedding trust. Local authoring files may be edited and saved in place, but semantic change creates a new hash and Draft; installed Catalog versions stay read-only/immutable and republication requires a new rule version.
+- General Merge / General Replace：UI 或 CLI（CLI 只提供 General Merge）產生 typed mapping overlay，可保存成 versioned saved rule/profile fragment；不得產生 script、shell command 或 executable path。Saved-rule validation and consumption compile back to the same normal explicit mappings. A rule references one exact separately installed Trusted Parent rather than embedding trust. Local authoring files may be edited and saved in place, but semantic change creates a new hash and Draft; installed Catalog versions stay read-only/immutable and republication requires a new rule version.
 - Processor/tool recipe：JSON/typed declaration，與 memory mapping 分離但由 profile 明確引用。
 - Reports：JSON；UI 顯示由 typed report 轉換。
 - Spec/ADR/guide：Markdown。
@@ -2161,6 +2161,37 @@ Presentation consumes the typed result and offers no manual Standard/AB override
     metadata instances and immutable bytes, formats facts through the common
     Application formatter, and never infers IC/map/topology/slot context from
     bytes.
+
+    The owner accepted the following current-issue Hex requirements on
+    2026-12-04 (Q245). These are accepted requirements, not an implementation
+    claim; the shared viewport boundary is defined in
+    [ADR 0028](docs/adr/0028-capability-driven-shared-hex-viewport.md).
+
+    - Entry points cover current issues in Standard Merge, AB Merge, and
+      CtrlRAM Replace. General Merge receives static coverage only and its
+      hidden entry remains hidden. Historical report issues are deferred.
+    - Selecting an issue row retains its existing behavior. After expansion,
+      every concrete range has its own `View in Hex` action, including warning
+      ranges. It opens a local read-only view; closing returns to the same issue.
+    - The view identifies the selected occurrence, artifact, address space,
+      and original half-open issue range. Typed locations and immutable bytes
+      must match the current Application inspection publication and identity;
+      Presentation does not infer coordinates from messages or display text.
+      Opening or closing the view changes no input health or Build admission.
+    - An output range whose output has not been produced retains map location
+      only and explicitly says that no output bytes exist. The action never
+      starts Preview automatically or presents source/reference bytes as output.
+    - An incomplete or out-of-bounds range retains the original issue range,
+      displays only the available byte intersection, and marks missing parts.
+      With no bytes, it explains why and does not jump to an unrelated address.
+      This display intersection neither clamps the issue location nor creates
+      output coordinates or write references under
+      [ADR 0015](docs/adr/0015-canonical-firmware-map-and-compiled-composition.md).
+    - The first version shows the original range and selects its start; an
+      unavailable start remains visibly missing rather than moving selection
+      elsewhere. Scrolling stays within that range. Whole-range highlighting,
+      free Go to, and search are outside this requirement.
+
 42. Hex extraction is not a redesign. It must preserve the current custom-drawn
     16-byte-row appearance, features, accessibility, and equal-or-better
     measured performance.

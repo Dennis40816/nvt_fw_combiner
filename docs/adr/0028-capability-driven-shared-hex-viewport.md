@@ -2,7 +2,7 @@
 
 - Status: Accepted; Raw Editor foundation implemented by #191, Report Diff adoption remains #192
 - Date: 2026-07-19
-- Last amended: 2026-08-03
+- Last amended: 2026-12-04
 - Owners: Architecture owner, UI owner
 - Risk class when implemented: R2
 
@@ -67,13 +67,16 @@ independent XAML Boolean switches:
 | Decorations | `data-change`, `structural-change`, `search`, `semantic-verdict` |
 | Row budget | Validated named-profile document or contextual-segment budget |
 
-Three named profiles ship through #191/#192:
+The #191/#192 rollout defines the first three profiles below. The owner-accepted
+2026-12-04 amendment (Q245) adds the `IssueRange` contract for current issues;
+this amendment records requirements, not delivered implementation.
 
 | Profile | Capabilities |
 | --- | --- |
 | `RawEditor` | Address, hex, and ASCII; selection; document scrolling and address jump; search plus data/structural decorations; optional original rows; explicit edit-action adapter for overwrite and structural edits; initial 12 and maximum 28 current display rows, preserving the existing 300-720 px bounded viewport. |
 | `ReportDiff` | Address, hex, and ASCII; inspect/select only; semantic-range selection as its only public jump source; data/verdict decorations; optional original rows defaulted off; no edit action, public address jump, whole-document scroll, or search adapter. One selected range exposes its complete retained diff plus two aligned context rows before and after. Range-local scrolling is a semantic-range action and materializes only 12 to 28 rows at a time. |
 | `BinInspector` | Address, hex, and ASCII; inspect/select only; one primary byte plane; semantic metadata-structure/field selection and range-local scrolling; no comparison, edit, save, whole-document scroll, public address jump, or search adapter. It accepts only resolved metadata-structure instances, Application-formatted facts, and immutable bytes for those instances. |
+| `IssueRange` | Address, hex, and ASCII; inspect/select only; one immutable byte plane for one explicit issue range; range-local scrolling with bounded row materialization; no comparison, edit, save, whole-range highlighting, whole-document scroll, public address jump, or search adapter. |
 
 Bytes per row remains fixed at 16. Arbitrary 8/16/32 layouts,
 user-authored profiles, and a general plug-in capability surface are outside
@@ -85,8 +88,8 @@ Profile, source, and action adapters are validated before the viewport can be
 used. At minimum:
 
 - overwrite or structural-edit authority requires an edit-action adapter;
-- `ReportDiff` and `BinInspector` reject every edit-action adapter;
-- `ReportDiff` and `BinInspector` reject public address-jump,
+- `ReportDiff`, `BinInspector`, and `IssueRange` reject every edit-action adapter;
+- `ReportDiff`, `BinInspector`, and `IssueRange` reject public address-jump,
   whole-document-scroll, and search sources;
 - original-row projection requires comparison bytes from the source adapter;
 - structural, search, and semantic-range capabilities require their
@@ -95,6 +98,7 @@ used. At minimum:
 
 Hiding controls or commands in XAML is not a read-only boundary. Negative
 architecture and UI tests must prove that `ReportDiff` has zero edit authority.
+The same negative evidence is required for `IssueRange` implementation.
 
 ### Host ownership
 
@@ -151,6 +155,21 @@ by the inspection, and only then copies resolved structure slices. Presentation
 cannot assemble detached structures or pair metadata from one artifact with
 same-length bytes from another. Active workflow route wiring remains owned by
 #208.
+
+The current-issue host must reuse the same viewport through `IssueRange`, without
+loosening the metadata-only `BinInspector` contract. Application owns the typed
+occurrence, artifact/address-space identity, original half-open range, and
+available immutable byte intersection under the existing inspection publication.
+Presentation renders that intersection and missing portions without changing
+the original issue range or deriving output coordinates/write references; the
+[ADR 0015](0015-canonical-firmware-map-and-compiled-composition.md) locator rules
+remain unchanged. The initial selection is the original range start; a missing
+start remains missing, and scrolling is confined to the original range.
+The host follows [SPEC section 15.4](../../SPEC.md#154-implementation-decisions)
+for per-range actions, warnings, return to the same issue, and unavailable output
+bytes. It neither starts Preview nor substitutes source/reference bytes for
+output. This current-issue contract adds no historical report navigation or
+persisted report fields and changes no Report Diff replay or hash requirements.
 
 ## Delivery constraint
 

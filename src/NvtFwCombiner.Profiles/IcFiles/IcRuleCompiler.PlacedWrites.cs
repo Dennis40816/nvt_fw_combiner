@@ -74,18 +74,6 @@ internal static partial class IcRuleCompiler
                 throw Error(IcFileErrorCode.InvalidField, "placed-write");
             }
 
-            HashSet<string> mappingIds = request.Mappings.Select(static mapping => mapping.MappingId).ToHashSet(StringComparer.Ordinal);
-            CompositionOperation[] mappings = [.. Operations.Where(operation => mappingIds.Contains(operation.OperationId))];
-            bool truncates = selection.Plan.UserMappings.Any(mapping =>
-                selection.Layout.Inputs[mapping.Input].TooLong == "truncate-warning");
-            if (mappings.Length == 0 || !PostbuildPlacementRules.IsRulePostbuildPolicyValid(policy,
-                truncates, checked((int)count), Spaces[operation.TargetSpaceId].Length,
-                request.Inputs.ToDictionary(static input => input.BindingId, static input => input.Length, StringComparer.Ordinal),
-                mappings, [operation], within.Range))
-            {
-                throw Error(IcFileErrorCode.InvalidField, "placed-write.authority");
-            }
-
             Validations.AddRange(PostbuildPlacementRules.CreateRulePlacementValidations(policy, reference.BindingId));
             AdmitDeclaredSourceValidation(policy);
         }
