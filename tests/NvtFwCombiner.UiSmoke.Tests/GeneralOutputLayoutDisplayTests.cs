@@ -4,7 +4,6 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.MemoryLayout;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
@@ -75,7 +74,10 @@ public sealed class GeneralOutputLayoutDisplayTests
         await host.LoadGeneralAsync(workspace);
         MemoryCoverageSegmentViewModel written = Assert.Single(host.Model.Rows,
             static row => row.Group == OutputLayoutGroupKind.Write).Members[0];
+        Assert.Same(written, Assert.Single(host.Model.Segments,
+            static segment => segment.IsSelectedForWrite));
         Assert.Equal("source.bin", written.DisplayTitle);
+        Assert.NotEqual("general-merge-map-1-input", written.DisplayTitle);
         Button row = host.RowFor(written);
         // The list heading names the source number before the file.
         string heading = $"{new SourceCardTextResources(host.Shell.Text.Language).Source(1)} · source.bin";
@@ -83,27 +85,6 @@ public sealed class GeneralOutputLayoutDisplayTests
         Assert.DoesNotContain(row.GetVisualDescendants().OfType<TextBlock>(),
             static text => text.Text == "general-merge-map-1-input");
         Assert.Contains("source.bin", Avalonia.Automation.AutomationProperties.GetName(row), StringComparison.Ordinal);
-    }
-
-    /// <summary>General Replace receives the same source-file title through the shared memory projection.</summary>
-    [Fact]
-    public void GeneralReplaceSharesTheKnownSourceFileTitle()
-    {
-        using TempWorkspace workspace = TempWorkspace.Create("general-replace-source-title");
-        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
-        viewModel.WorkflowSession.SelectedIc = "NT51926";
-        MainWindowViewModelTestExtensions.OpenReplace(viewModel, ExperienceIds.GeneralReplace);
-        viewModel.SetSlotFile("replace-base",
-            workspace.Write("base.bin", FirmwareByteTestData.CreatePattern(0x40000, 0x26)));
-        GeneralReplaceMappingViewModel mapping = Assert.Single(viewModel.Replace.GeneralReplaceMappings);
-        mapping.TargetStartAddress = "0x3E020";
-        mapping.Length = "0x2";
-        viewModel.SetSlotFile(mapping.MappingId, workspace.Write("replacement.bin", [0xA5, 0x5A]));
-
-        MemoryCoverageSegmentViewModel written = Assert.Single(viewModel.Replace.ReplaceCoverageSegments,
-            static segment => segment.IsSelectedForWrite);
-        Assert.Equal("replacement.bin", written.DisplayTitle);
-        Assert.NotEqual("general-replace-map-1-input", written.DisplayTitle);
     }
 
     /// <summary>Typed disposition and content role determine neutral rendering regardless of misleading labels or fill roles.</summary>

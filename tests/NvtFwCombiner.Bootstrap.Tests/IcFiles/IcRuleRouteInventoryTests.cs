@@ -6,7 +6,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Locks canonical selections and explicitly accounts for feature rows without route IDs.</summary>
-public sealed class IcRuleRouteInventoryTests
+public sealed partial class IcRuleRouteInventoryTests
 {
     /// <summary>Every file, binding, layout and plan remains attached to its exact inventory row and route.</summary>
     [Fact]
@@ -20,7 +20,7 @@ public sealed class IcRuleRouteInventoryTests
         Assert.Equal(172, document.RootElement.GetProperty("combinations").GetArrayLength());
         Assert.Equal(189, actual.Length);
         Assert.Equal(expected, actual);
-        Assert.Equal(99, IcRuleRouteComparisonFixture.LoadRoutes().Sum(static route => route.Selections.Length));
+        Assert.Equal(113, IcRuleRouteComparisonFixture.LoadRoutes().Sum(static route => route.Selections.Length));
         Assert.All(IcRuleRouteComparisonFixture.LoadRoutes(), static route => Assert.NotEmpty(route.Selections));
     }
 

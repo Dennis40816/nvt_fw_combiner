@@ -28,6 +28,11 @@ internal static partial class IcMetadataProjector
 
         _ = source.Flag("required", false);
         ByteRange range = LocalRange(source.Get("at"), localSpace);
+        return ScalarField(source, id, range);
+    }
+
+    private static FirmwareMetadataField ScalarField(Reader source, string id, ByteRange range)
+    {
         string decoder = source.String("decoder");
         (FirmwareMetadataEncoding encoding, FirmwareMetadataByteOrder? order, int? width) = decoder switch
         {
@@ -51,21 +56,21 @@ internal static partial class IcMetadataProjector
         };
         if (width is { } declaredWidth && range.Length != declaredWidth)
         {
-            throw Error(node, IcFileErrorCode.InvalidField, "decoder.width");
+            throw Error(source.Node, IcFileErrorCode.InvalidField, "decoder.width");
         }
 
         // Explicit encoding, when present, must agree with the decoder contract.
         string? declaredEncoding = source.OptionalString("encoding");
         if (declaredEncoding is not null && declaredEncoding != decoder)
         {
-            throw Error(node, IcFileErrorCode.InvalidField, "encoding");
+            throw Error(source.Node, IcFileErrorCode.InvalidField, "encoding");
         }
 
         FirmwareMetadataBitSlice? slice = null;
         YamlNode[] bits = [.. source.List("bits")];
         if (bits.Length > 1)
         {
-            throw Error(node, IcFileErrorCode.InvalidField, "bits");
+            throw Error(source.Node, IcFileErrorCode.InvalidField, "bits");
         }
 
         if (bits.Length == 1)
