@@ -231,8 +231,9 @@ public sealed class AbCtrlRamRuntimeWiringTests
         Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
         ActiveSessionSnapshot session = prepared.AcceptedSession!;
         CompiledComposition composition = session.ExactCapability!.CompiledComposition;
-        RuntimeReferenceBankReplaceV2CompilationContext context =
-            Assert.IsType<RuntimeReferenceBankReplaceV2CompilationContext>(composition.V2Details.Provenance.Context);
+        IcPhysicalMapCompilationContext context =
+            Assert.IsType<IcPhysicalMapCompilationContext>(composition.V2Details.Provenance.Context);
+        _ = Assert.IsType<IcReferenceBankCompilationContext>(context.BankReference);
         Assert.Equal(0x100000, context.SourceEnvelope?.ActualOutputLength);
         Assert.Equal(0x100000, composition.Plan.OutputInitialization.Capacity);
         if (selection != AbCtrlRamBankSelection.A)

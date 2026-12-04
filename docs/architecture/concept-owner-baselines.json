@@ -29,7 +29,7 @@
     "sha256": {
       "description": "SHA-256 hashing of bytes",
       "pattern": "\\bSHA256\\.(?:HashData|HashDataAsync|Create)\\b|HashAlgorithmName\\.SHA256\\b",
-      "owner": "none yet. Put one shared owner in NvtFwCombiner.Domain, the lowest project, and adopt it there.",
+      "owner": "CanonicalSha256.Compute in NvtFwCombiner.Domain (extend-owner). The owner allowance was transferred from FirmwareMapResolutionResult.Fingerprint.cs; total counts may only shrink.",
       "files": {
         "src/NvtFwCombiner.Application/Authoring/FileStamp.cs": 1,
         "src/NvtFwCombiner.Application/Authoring/SavedCompositionRuleV2ContentHasher.cs": 1,
@@ -49,7 +49,7 @@
         "src/NvtFwCombiner.Domain/Composition/CompositionEngine.Operations.cs": 1,
         "src/NvtFwCombiner.Domain/Composition/RuntimeReferenceBankReplaceV2CompilationContext.cs": 1,
         "src/NvtFwCombiner.Domain/Firmware/FirmwareMapResolutionInputs.cs": 1,
-        "src/NvtFwCombiner.Domain/Firmware/FirmwareMapResolutionResult.Fingerprint.cs": 1,
+        "src/NvtFwCombiner.Domain/CanonicalSha256.Hashing.cs": 1,
         "src/NvtFwCombiner.Domain/Firmware/Integrity/VendorFooterCalculator.cs": 1,
         "src/NvtFwCombiner.Infrastructure/Bundles/BuiltInProfileBuildAdmissionIdentity.cs": 1,
         "src/NvtFwCombiner.Infrastructure/Bundles/PrebuiltProfileCatalogCodec.cs": 1,
@@ -88,7 +88,7 @@
     "hex": {
       "description": "Hex text formatting of bytes",
       "pattern": "\\bConvert\\.ToHexString(?:Lower)?\\(|\\.ToString\\(\"[xX]2\"\\)",
-      "owner": "none yet. Convert.ToHexStringLower is the platform call; wrap it only inside the one hashing or formatting owner.",
+      "owner": "CanonicalSha256.Compute owns digest hex formatting. Its allowance was transferred from FirmwareMapResolutionResult.Fingerprint.cs; other formatting counts may only shrink.",
       "files": {
         "src/NvtFwCombiner.Application/Authoring/FileStamp.cs": 1,
         "src/NvtFwCombiner.Application/Authoring/SavedCompositionRuleV2ContentHasher.cs": 1,
@@ -111,7 +111,7 @@
         "src/NvtFwCombiner.Domain/Composition/CompositionEngine.Operations.cs": 1,
         "src/NvtFwCombiner.Domain/Composition/RuntimeReferenceBankReplaceV2CompilationContext.cs": 1,
         "src/NvtFwCombiner.Domain/Firmware/FirmwareMapResolutionInputs.cs": 1,
-        "src/NvtFwCombiner.Domain/Firmware/FirmwareMapResolutionResult.Fingerprint.cs": 1,
+        "src/NvtFwCombiner.Domain/CanonicalSha256.Hashing.cs": 1,
         "src/NvtFwCombiner.Domain/Firmware/FirmwareMetadataValue.cs": 1,
         "src/NvtFwCombiner.Infrastructure/Bundles/BuiltInProfileBuildAdmissionIdentity.cs": 1,
         "src/NvtFwCombiner.Infrastructure/Bundles/PrebuiltProfileCatalogCodec.cs": 1,
@@ -165,7 +165,6 @@
         "src/NvtFwCombiner.Cli/MergeCliCommandHandler.ManualMappings.cs": 1,
         "src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.CtrlRam.cs": 1,
         "src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.CtrlRam.Slots.cs": 2,
-        "src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.General.cs": 5,
         "src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.RunSupport.cs": 1,
         "src/NvtFwCombiner.Cli/SavedRuleCliSupport.cs": 1,
         "src/NvtFwCombiner.Desktop/Program.cs": 3,

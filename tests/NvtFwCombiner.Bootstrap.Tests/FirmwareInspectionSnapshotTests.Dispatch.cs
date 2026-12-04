@@ -391,7 +391,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
             catalog,
             new CanonicalCapabilityCompilerAdapter(
                 catalog,
-                new BuiltInV2DynamicCompilationAdapter()));
+                CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require()));
 
         Assert.False(catalog.HasAuthorableCapability("NT51928", ExperienceIds.StandardMerge));
         CompiledFirmwareArtifactClassification classification = Assert.IsType<
@@ -436,7 +436,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
             new CanonicalCapabilityCompilerAdapter(
                 catalog,
                 new IncompleteDynamicCompilationAdapter(
-                    new BuiltInV2DynamicCompilationAdapter())));
+                    CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require())));
 
         CompiledFirmwareArtifactClassification? classification = resolver.Resolve(
             "NT51928",
@@ -456,6 +456,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [InlineData("NT51951", 0x100000)]
     public void StandardCapacityRoutesClassifyTheirExactBase(string icId, int capacity)
     {
+        ArgumentNullException.ThrowIfNull(icId);
         var catalog = new CanonicalCapabilityCatalog(
             CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
         Assert.True(catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
@@ -463,7 +464,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
             catalog,
             new CanonicalCapabilityCompilerAdapter(
                 catalog,
-                new BuiltInV2DynamicCompilationAdapter()));
+                CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require()));
 
         CompiledFirmwareArtifactClassification classification = Assert.IsType<
             CompiledFirmwareArtifactClassification>(resolver.Resolve(
@@ -481,7 +482,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
             CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
         Assert.True(catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
         var adapter = new FaultedStandardCapacityAdapter(
-            new BuiltInV2DynamicCompilationAdapter(), "none");
+            CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require(), "none");
         var resolver = new FirmwareArtifactClassificationResolver(
             catalog, new CanonicalCapabilityCompilerAdapter(catalog, adapter));
 
@@ -498,13 +499,15 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [InlineData("uncompiled", CapabilityCatalogIssueCodes.RouteUnavailable)]
     public void StandardCapacityClassificationRejectsIncompletePublication(string fault, string expectedMetadataIssue)
     {
+        ArgumentNullException.ThrowIfNull(fault);
+        ArgumentNullException.ThrowIfNull(expectedMetadataIssue);
         var catalog = new CanonicalCapabilityCatalog(
             CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
         Assert.True(catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
         var compiler = new CanonicalCapabilityCompilerAdapter(
             catalog,
             new FaultedStandardCapacityAdapter(
-                new BuiltInV2DynamicCompilationAdapter(), fault));
+                CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require(), fault));
         var resolver = new FirmwareArtifactClassificationResolver(catalog, compiler);
 
         Assert.Null(resolver.Resolve(
@@ -547,7 +550,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
             new CanonicalCapabilityCompilerAdapter(
                 catalog,
                 new FaultedStandardCapacityAdapter(
-                    new BuiltInV2DynamicCompilationAdapter(),
+                    CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require(),
                     "none",
                     () => rolloverResult = catalog.Reload(TestContext.Current.CancellationToken))));
 
@@ -569,7 +572,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.True(catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
         var compiler = new CanonicalCapabilityCompilerAdapter(
             catalog,
-            new FaultedStandardCapacityAdapter(new BuiltInV2DynamicCompilationAdapter(), fault));
+            new FaultedStandardCapacityAdapter(CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require(), fault));
 
         Assert.False(compiler.TryCompileStandardMerge(
             "NT51950", 0x40000, out CompiledComposition? composition, out _));
@@ -586,7 +589,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
             CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
         Assert.True(catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
         var adapter = new FaultedStandardCapacityAdapter(
-            new BuiltInV2DynamicCompilationAdapter(), fault);
+            CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require(), fault);
         var compiler = new CanonicalCapabilityCompilerAdapter(catalog, adapter);
 
         Assert.False(compiler.TryCompileStandardMerge(
@@ -610,7 +613,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         var catalog = new CanonicalCapabilityCatalog(new QueuedCandidateSource(seed, rollover));
         Assert.True(catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
         var adapter = new FaultedStandardCapacityAdapter(
-            new BuiltInV2DynamicCompilationAdapter(), "none",
+            CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require(), "none",
             afterCapacityQuery: () => catalog.Reload(TestContext.Current.CancellationToken));
         var compiler = new CanonicalCapabilityCompilerAdapter(catalog, adapter);
 
@@ -631,7 +634,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.True(catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
         var compiler = new CanonicalCapabilityCompilerAdapter(
             catalog, new FaultedStandardCapacityAdapter(
-                new BuiltInV2DynamicCompilationAdapter(), "invalid-data"));
+                CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require(), "invalid-data"));
 
         MetadataPlanResolutionResult metadata = Assert.IsType<MetadataPlanResolutionResult>(
             ((IStandardMergeMetadataPlanQuery)compiler).ResolveSourceEnvelopeMetadataPlan(
@@ -656,7 +659,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         var compiler = new CanonicalCapabilityCompilerAdapter(
             catalog,
             new FaultedStandardCapacityAdapter(
-                new BuiltInV2DynamicCompilationAdapter(), "none",
+                CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require(), "none",
                 () => rolloverResult = catalog.Reload(TestContext.Current.CancellationToken)));
 
         Assert.False(compiler.TryCompileStandardMerge(
@@ -686,7 +689,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.True(catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
         CapabilityCatalogReloadResult? rolloverResult = null;
         var adapter = new RolloverDynamicCompilationAdapter(
-            new BuiltInV2DynamicCompilationAdapter(),
+            CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require(),
             () => rolloverResult = catalog.Reload(TestContext.Current.CancellationToken));
         var resolver = new FirmwareArtifactClassificationResolver(
             catalog,
@@ -727,13 +730,13 @@ public sealed partial class FirmwareInspectionSnapshotTests
                 }
             });
         var resolver = new FirmwareArtifactClassificationResolver(
-            query, new CanonicalCapabilityCompilerAdapter(query, new BuiltInV2DynamicCompilationAdapter()));
+            query, new CanonicalCapabilityCompilerAdapter(query, CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require()));
         byte[] reference = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
             "ab-merge", "NT51929", "expected-output", "t05-d06"));
 
         CtrlRamBaseInspection inspection = resolver.ResolveCtrlRamBase(
             "NT51929", exactCapability: null, reference, draft: null,
-            adapter: new BuiltInCtrlRamAuthoringAdapter(catalog, BootstrapTestHost.Canonical.Projection));
+            adapter: new BuiltInCtrlRamAuthoringAdapter(CompositionHostServices.CreateBuiltInFirmwareSource(), catalog, BootstrapTestHost.Canonical.Projection));
 
         Assert.True(rolloverResult?.Succeeded);
         Assert.NotEqual(originalToken, catalog.TryGetCurrentSnapshot()!.ResolutionToken);
@@ -1011,6 +1014,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     {
         CompositionHostServices services = BootstrapTestHost.Services;
         return new BuiltInFirmwareInspection(
+            CompositionHostServices.CreateBuiltInFirmwareSource(),
             new FirmwareMetadataPlanAuthorityResolver(catalog, services.Compiler),
             BootstrapTestHost.Canonical.Projection,
             (StandardMergeAuthoringExperience)services.StandardMergeAuthoring,
