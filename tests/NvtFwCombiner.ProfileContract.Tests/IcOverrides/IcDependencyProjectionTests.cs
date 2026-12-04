@@ -15,7 +15,7 @@ public sealed class IcDependencyProjectionTests
     [Fact]
     public void CanonicalSourceDependenciesMatchTheFormatterLock()
     {
-        Dictionary<string, string> text = IcFileTreeLoader.SnapshotSources(IcFileTreeLoaderTests.Snapshot());
+        Dictionary<string, string> text = IcFileTreeLoader.SnapshotSources(CompleteSnapshot());
         ImmutableHashSet<string> changed = text.Keys.ToImmutableHashSet(StringComparer.Ordinal);
         ImmutableDictionary<string, YamlMapping> documents = IcFileTreeLoader.ReadSnapshotChanges(
             text, [], changed);
@@ -28,4 +28,17 @@ public sealed class IcDependencyProjectionTests
         Assert.All(rows, row => Assert.Equal<string>(IcDocument.Strings(row, "uses"),
             graph.Uses[IcDocument.Text(row, "path")].Order(StringComparer.Ordinal)));
     }
+
+    private static IcFileSource[] CompleteSnapshot()
+    {
+        string root = RepositoryPaths.FromRepositoryRoot("profiles", "ic-files");
+        string[] paths = [.. Directory.EnumerateFiles(Path.Combine(root, "catalog"), "*.yaml")
+            .Order(StringComparer.Ordinal), Path.Combine(root, "schema", "routes.schema.json")];
+        return [.. IcFileTreeLoaderTests.Snapshot(), .. paths.Select(path =>
+        {
+            using StreamReader reader = File.OpenText(path);
+            return new IcFileSource(Path.GetRelativePath(root, path).Replace('\\', '/'), reader.ReadToEnd());
+        })];
+    }
+
 }

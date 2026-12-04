@@ -36,7 +36,7 @@ public sealed class NvtEndFlagDeclarationTests
         Assert.All(declared, entry => Assert.Equal(Nt5195xEndFlag,
             Assert.IsType<FirmwareNvtEndFlag>(entry.Resolution.EndFlag).Position));
         Assert.Equal(Nt5195xEndFlag, Assert.IsType<FirmwareNvtEndFlag>(
-            BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(icId).EndFlag).Position);
+            BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(CompositionHostServices.CreateBuiltInFirmwareSource(), icId).EndFlag).Position);
     }
 
     /// <summary>
@@ -64,7 +64,7 @@ public sealed class NvtEndFlagDeclarationTests
         Assert.Equal(FirmwareNvtEndFlagMigration.LegacyCompatibilityFamilyIds.Order(StringComparer.Ordinal), legacy);
         foreach (string icId in PendingIcIds)
         {
-            Assert.True(BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(icId).UsesLegacyCompatibilityRead);
+            Assert.True(BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(CompositionHostServices.CreateBuiltInFirmwareSource(), icId).UsesLegacyCompatibilityRead);
         }
     }
 
