@@ -4,7 +4,7 @@
   "kinds": {
     "definition": {
       "folder": "definitions", "schema": "definition.schema.json",
-      "identities": {"definition": ["/definition"]}, "requiredIdentities": ["definition"], "references": {}
+      "identities": {"definition": ["/definition"]}, "requiredIdentities": ["definition"], "references": {"definition": ["/format"]}
     },
     "part": {
       "folder": "parts", "schema": "part.schema.json",
@@ -15,7 +15,7 @@
       "folder": "ic", "schema": "ic.schema.json",
       "identities": {"ic": ["/ic/*"]}, "requiredIdentities": ["ic"],
       "references": {
-        "definition": ["/layouts/*/fields/*/definition"],
+        "definition": ["/layouts/*/fields/*/definition", "/version-info/dp/*/format"],
         "rule": ["/rules/*/rule"],
         "invocation": ["/layouts/*/integrity/*/run", "/layouts/*/recompute/run", "/layouts/*/bank-processing/*/finalize"],
         "path:part": ["/layouts/*/include/*/file"]
@@ -25,6 +25,11 @@
       "folder": "rules", "schema": "rule.schema.json",
       "identities": {"rule": ["/rule"]}, "requiredIdentities": ["rule"],
       "references": {"invocation": ["/**/run"]}
+    },
+    "routes": {
+      "folder": "catalog", "schema": "routes.schema.json",
+      "identities": {"published-route": ["/routes/*/route-id"], "vendor": ["/vendors/*/id"]}, "requiredIdentities": [],
+      "references": {"ic": ["/routes/*/ic"], "path:ic": ["/routes/*/selections/*/file"], "rule": ["/routes/*/selections/*/rule"], "vendor": ["/vendor-capabilities/*/vendor"], "published-route": ["/vendor-capabilities/*/route-refs/*"], "path:tool": ["/vendor-capabilities/*/method-table"], "invocation": ["/vendor-capabilities/*/run"]}
     },
     "tool": {
       "folder": "tools", "schema": "tool.schema.json",
