@@ -1,5 +1,8 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using System.Collections.Immutable;
+using NvtFwCombiner.Domain.Composition;
+
 namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal readonly record struct SourceMark(int Line, int Column, string? SourcePath = null);
@@ -44,6 +47,7 @@ internal enum IcFileErrorCode
     InvalidField,
     UnsupportedPlan,
     InvalidCompilation,
+    RuntimeSpecializationNotDeclared,
 }
 
 internal sealed record IcFileError(
@@ -53,6 +57,7 @@ internal sealed record IcFileError(
     string? RelatedSubject = null)
 {
     internal string? SourcePath => Mark.SourcePath;
+    internal ImmutableArray<CompositionIssue> CompilationIssues { get; init; } = [];
 }
 
 internal abstract record IcFileResult<T>

@@ -1,7 +1,18 @@
 # NFC 1.3.0 g.1 IC source. No firmware execution or byte-parity claim.
 schema-version: 1
 ic: ["NT51951"]
+region-containment: "loose"
 sizes: ["0x37000", "0x40000", "0x80000", "0x100000"]
+topology:
+  kind: "numeric"
+  min-count: 1
+version-info:
+  dp:
+    initial-code:
+      format: "initial-code-version"
+      at:
+        a: "0x5016"
+        b: "0x84016"
 layouts:
   -
     id: "nt51951-ab-desay-1024k"
@@ -11,10 +22,12 @@ layouts:
         id: "a-bank"
         start: "0x0"
         region-instance: "a-tp-placement"
+        tp-code-region: "a-tp-code"
       -
         id: "b-bank"
         start: "0x40000"
         region-instance: "b-tp-placement"
+        tp-code-region: "b-tp-code"
     regions:
       -
         id: "a-bank"
@@ -308,10 +321,12 @@ layouts:
         id: "a-bank"
         start: "0x0"
         region-instance: "a-tp-placement"
+        tp-code-region: "a-tp-code"
       -
         id: "b-bank"
         start: "0x80000"
         region-instance: "b-tp-placement"
+        tp-code-region: "b-tp-code"
     regions:
       -
         id: "slice-steps-overlay-tpb-into-output-to-output-image"
@@ -379,27 +394,36 @@ layouts:
         start: "0x8A130"
         end: "0x8A134"
         origin: "operation"
+      -
+        id: "ldc-code"
+        space: "output-image"
+        start: "0x41000"
+        end: "0x5D000"
+        origin: "operation"
+      -
+        id: "ldc-b-code"
+        space: "output-image"
+        start: "0xC1000"
+        end: "0xDD000"
+        origin: "operation"
     fields:
       -
         id: "version-info"
-        definition: "field-version-info-dp-tp"
-        at:
-          kind: "group"
-          locations:
-            -
-              id: "dp-a"
-              at:
-                space: "dp-ab-input"
-                start: "0x5016"
-                end: "0x5019"
-            -
-              id: "dp-b"
-              at:
-                space: "dp-ab-input"
-                start: "0x84016"
-                end: "0x84019"
         required: false
-    inputs: []
+        version: "dp.initial-code"
+        space: "dp-ab-input"
+    inputs:
+      -
+        id: "ldc-input"
+        kind: "ldc"
+        required: false
+        min-length: "0x5D000"
+        too-short: "reject"
+        too-long: "coverage-warning"
+        count:
+          min: 0
+          max: 1
+        container-sizes: ["0x5D000"]
     checks: []
     check-order: []
     integrity: []
@@ -408,7 +432,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-fields-ab-image"
-        region-refs: ["a-tp-code", "ab-image", "a-dp-before-tp", "a-cmi-dp-version", "a-dp-before-cmi", "a-dp-after-cmi-before-tp"]
+        region-refs: ["a-tp-code", "ab-image", "a-dp-before-tp", "a-dp-before-cmi", "a-dp-after-cmi-before-tp"]
         field-refs: ["nt51950-partial-family-ab-event-buffer"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -420,7 +444,7 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
         input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
-        integrity-refs: ["header-crc", "vendor-footer"]
+        integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
@@ -432,9 +456,18 @@ layouts:
         integrity-refs: ["nt51951-ab-combiner"]
         extent-refs: ["ab-combiner-work-length"]
       -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-dp-ab-input"
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "ab-input-1024k"
         input-refs: ["dp-ab-input"]
+      -
+        file: "parts/integrity-locations.facts.yaml"
+        fact-set: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks-header-locations"
+        integrity-refs: ["header-crc"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "initial-code-version-regions"
+        region-refs: ["a-cmi-dp-version"]
+    additional-deliveries: []
     source-envelope:
       kind: "merge"
       input: "dp-ab-input"
@@ -497,10 +530,6 @@ layouts:
         input-refs: ["reference-base"]
       -
         file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-dp-ab-input"
-        input-refs: ["dp-ab-input"]
-      -
-        file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-fields-tp-svn"
         region-refs: ["unmapped-prefix", "customer-info", "tp-overlay", "slice-pre-check-non-uniform-dp-input-from-dp-input", "slice-pre-check-non-uniform-tp-input-from-tp-input", "slice-steps-overlay-tp-from-tp-input", "slice-steps-overlay-tp-to-output-image"]
         field-refs: ["firmware-config-general-parameters", "firmware-config-dp-replace", "nt51951-dpcmi-standard-merge", "nt51951-dpcmi-dp-replace", "tp-svn"]
@@ -523,6 +552,12 @@ layouts:
     size: "0x80000"
     banks: []
     regions:
+      -
+        id: "ldc-code"
+        space: "output-image"
+        start: "0x41000"
+        end: "0x5D000"
+        origin: "operation"
       -
         id: "dp-container"
         space: "flash"
@@ -555,6 +590,17 @@ layouts:
         count:
           min: 1
           max: 1
+      -
+        id: "ldc-input"
+        kind: "ldc"
+        required: false
+        min-length: "0x5D000"
+        too-short: "reject"
+        too-long: "coverage-warning"
+        count:
+          min: 0
+          max: 1
+        container-sizes: ["0x5D000"]
     checks: []
     check-order: []
     integrity: []
@@ -570,10 +616,6 @@ layouts:
         input-refs: ["reference-base"]
       -
         file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-dp-ab-input"
-        input-refs: ["dp-ab-input"]
-      -
-        file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-fields-tp-svn"
         region-refs: ["unmapped-prefix", "customer-info", "tp-overlay", "slice-pre-check-non-uniform-dp-input-from-dp-input", "slice-pre-check-non-uniform-tp-input-from-tp-input", "slice-steps-overlay-tp-from-tp-input", "slice-steps-overlay-tp-to-output-image"]
         field-refs: ["firmware-config-general-parameters", "firmware-config-dp-replace", "nt51951-dpcmi-standard-merge", "nt51951-dpcmi-dp-replace", "tp-svn"]
@@ -587,6 +629,12 @@ layouts:
     size: "0x100000"
     banks: []
     regions:
+      -
+        id: "ldc-code"
+        space: "output-image"
+        start: "0x41000"
+        end: "0x5D000"
+        origin: "operation"
       -
         id: "dp-container"
         space: "flash"
@@ -619,6 +667,17 @@ layouts:
         count:
           min: 1
           max: 1
+      -
+        id: "ldc-input"
+        kind: "ldc"
+        required: false
+        min-length: "0x5D000"
+        too-short: "reject"
+        too-long: "coverage-warning"
+        count:
+          min: 0
+          max: 1
+        container-sizes: ["0x5D000"]
     checks: []
     check-order: []
     integrity: []
@@ -632,10 +691,6 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-dp-ab-input"
-        input-refs: ["dp-ab-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-fields-tp-svn"
@@ -675,11 +730,7 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
         input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
-        integrity-refs: ["header-crc", "vendor-footer"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-dp-ab-input"
-        input-refs: ["dp-ab-input"]
+        integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-fields-version-info"
@@ -702,6 +753,10 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base-for-nt51951-ctrlram-fw1x-cascade-tp-work"
         input-refs: ["reference-base"]
+      -
+        file: "parts/integrity-locations.facts.yaml"
+        fact-set: "nt51951-ctrlram-fw1x-cascade-tp-work-header-locations"
+        integrity-refs: ["header-crc"]
     source-checks:
       -
         input: "ctrlram-source"
@@ -743,15 +798,11 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
         input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
-        integrity-refs: ["header-crc", "vendor-footer"]
+        integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-dp-ab-input"
-        input-refs: ["dp-ab-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-fields-version-info"
@@ -774,6 +825,10 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-full-flash-tail"
         region-refs: ["full-flash-tail"]
+      -
+        file: "parts/integrity-locations.facts.yaml"
+        fact-set: "nt51951-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-header-locations"
+        integrity-refs: ["header-crc"]
     source-envelope:
       kind: "reference"
       input: "reference-base"
@@ -810,11 +865,7 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
         input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
-        integrity-refs: ["header-crc", "vendor-footer"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-dp-ab-input"
-        input-refs: ["dp-ab-input"]
+        integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-fields-version-info"
@@ -837,6 +888,10 @@ layouts:
         fact-set: "shared-regions-and-integrity-nt51951-fw200-single-combiner"
         region-refs: ["slice-invocation-nt51951-fw200-single-combiner-stage-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-read-flash-image-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-write-header-crc-a11c-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-write-header-crc-a130-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-write-vn-ctrlram-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-write-header-copy-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-nf-from-postbuild-nf-ctrlram", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-nf-to-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51951-fw200-single-combiner"]
+      -
+        file: "parts/integrity-locations.facts.yaml"
+        fact-set: "nt51951-ctrlram-fw200-single-tp-work-header-locations"
+        integrity-refs: ["header-crc"]
   -
     id: "nt51951-ctrlram-fw200-single-full-flash-ctrlram-replace"
     size: "0x80000"
@@ -852,15 +907,11 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
         input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
-        integrity-refs: ["header-crc", "vendor-footer"]
+        integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-dp-ab-input"
-        input-refs: ["dp-ab-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-fields-version-info"
@@ -883,6 +934,10 @@ layouts:
         fact-set: "shared-regions-and-integrity-nt51951-fw200-single-combiner"
         region-refs: ["slice-invocation-nt51951-fw200-single-combiner-stage-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-read-flash-image-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-write-header-crc-a11c-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-write-header-crc-a130-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-write-nf-ctrlram-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-write-normal-ctrlram-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-write-vn-ctrlram-output-image", "slice-invocation-nt51951-fw200-single-combiner-may-write-header-copy-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-normal-from-postbuild-normal-ctrlram", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-normal-to-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-vn-from-postbuild-vn-ctrlram", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-vn-to-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-nf-from-postbuild-nf-ctrlram", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-nf-to-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-header-copy-from-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-merge-crc-blocks-header-copy-to-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-header-crc-blocks-header-copy-final-from-output-image", "slice-invocation-nt51951-fw200-single-combiner-commands-nt51951-single-header-crc-blocks-header-copy-final-to-output-image"]
         integrity-refs: ["nt51951-fw200-single-combiner"]
+      -
+        file: "parts/integrity-locations.facts.yaml"
+        fact-set: "nt51951-ctrlram-fw200-single-full-flash-ctrlram-replace-header-locations"
+        integrity-refs: ["header-crc"]
     source-envelope:
       kind: "reference"
       input: "reference-base"
@@ -900,10 +955,12 @@ layouts:
         id: "a-bank"
         start: "0x0"
         region-instance: "a-tp-placement"
+        tp-code-region: "a-tp-code"
       -
         id: "b-bank"
         start: "0x80000"
         region-instance: "b-tp-placement"
+        tp-code-region: "b-tp-code"
     regions: []
     fields: []
     inputs: []
@@ -949,7 +1006,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-fields-ab-image"
-        region-refs: ["a-tp-code", "ab-image", "a-dp-before-tp", "a-cmi-dp-version", "a-dp-before-cmi", "a-dp-after-cmi-before-tp"]
+        region-refs: ["a-tp-code", "ab-image", "a-dp-before-tp", "a-dp-before-cmi", "a-dp-after-cmi-before-tp"]
         field-refs: ["nt51950-partial-family-ab-event-buffer"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -963,8 +1020,8 @@ layouts:
         integrity-refs: ["nt51951-ab-combiner"]
         extent-refs: ["ab-combiner-work-length"]
       -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-dp-ab-input"
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "ab-input-1024k"
         input-refs: ["dp-ab-input"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -975,6 +1032,10 @@ layouts:
         fact-set: "shared-fields-and-inputs-tp-a-svn"
         field-refs: ["version-info", "tp-a-primary-firmware-config", "tp-b-primary-firmware-config", "tp-a-fwconfig-backup", "tp-b-fwconfig-backup", "tp-a-svn", "tp-b-svn"]
         input-refs: ["reference-base"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "initial-code-version-regions"
+        region-refs: ["a-cmi-dp-version"]
     source-envelope:
       kind: "reference"
       input: "reference-base"
@@ -993,10 +1054,12 @@ layouts:
         id: "a-bank"
         start: "0x0"
         region-instance: "a-tp-placement"
+        tp-code-region: "a-tp-code"
       -
         id: "b-bank"
         start: "0x80000"
         region-instance: "b-tp-placement"
+        tp-code-region: "b-tp-code"
     regions: []
     fields: []
     inputs: []
@@ -1042,7 +1105,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-fields-ab-image"
-        region-refs: ["a-tp-code", "ab-image", "a-dp-before-tp", "a-cmi-dp-version", "a-dp-before-cmi", "a-dp-after-cmi-before-tp"]
+        region-refs: ["a-tp-code", "ab-image", "a-dp-before-tp", "a-dp-before-cmi", "a-dp-after-cmi-before-tp"]
         field-refs: ["nt51950-partial-family-ab-event-buffer"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -1056,8 +1119,8 @@ layouts:
         integrity-refs: ["nt51951-ab-combiner"]
         extent-refs: ["ab-combiner-work-length"]
       -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-dp-ab-input"
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "ab-input-1024k"
         input-refs: ["dp-ab-input"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -1068,6 +1131,10 @@ layouts:
         fact-set: "shared-fields-and-inputs-tp-a-svn"
         field-refs: ["version-info", "tp-a-primary-firmware-config", "tp-b-primary-firmware-config", "tp-a-fwconfig-backup", "tp-b-fwconfig-backup", "tp-a-svn", "tp-b-svn"]
         input-refs: ["reference-base"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "initial-code-version-regions"
+        region-refs: ["a-cmi-dp-version"]
     source-envelope:
       kind: "reference"
       input: "reference-base"
@@ -1086,10 +1153,12 @@ layouts:
         id: "a-bank"
         start: "0x0"
         region-instance: "a-tp-placement"
+        tp-code-region: "a-tp-code"
       -
         id: "b-bank"
         start: "0x80000"
         region-instance: "b-tp-placement"
+        tp-code-region: "b-tp-code"
     regions: []
     fields: []
     inputs: []
@@ -1135,7 +1204,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-fields-ab-image"
-        region-refs: ["a-tp-code", "ab-image", "a-dp-before-tp", "a-cmi-dp-version", "a-dp-before-cmi", "a-dp-after-cmi-before-tp"]
+        region-refs: ["a-tp-code", "ab-image", "a-dp-before-tp", "a-dp-before-cmi", "a-dp-after-cmi-before-tp"]
         field-refs: ["nt51950-partial-family-ab-event-buffer"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -1149,14 +1218,18 @@ layouts:
         integrity-refs: ["nt51951-ab-combiner"]
         extent-refs: ["ab-combiner-work-length"]
       -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-dp-ab-input"
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "ab-input-1024k"
         input-refs: ["dp-ab-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-fields-and-inputs-tp-a-svn"
         field-refs: ["version-info", "tp-a-primary-firmware-config", "tp-b-primary-firmware-config", "tp-a-fwconfig-backup", "tp-b-fwconfig-backup", "tp-a-svn", "tp-b-svn"]
         input-refs: ["reference-base"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "initial-code-version-regions"
+        region-refs: ["a-cmi-dp-version"]
     source-envelope:
       kind: "reference"
       input: "reference-base"
@@ -1174,10 +1247,12 @@ layouts:
         id: "a-bank"
         start: "0x0"
         region-instance: "a-tp-placement"
+        tp-code-region: "a-tp-code"
       -
         id: "b-bank"
         start: "0x80000"
         region-instance: "b-tp-placement"
+        tp-code-region: "b-tp-code"
     regions: []
     fields: []
     inputs: []
@@ -1223,7 +1298,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-fields-ab-image"
-        region-refs: ["a-tp-code", "ab-image", "a-dp-before-tp", "a-cmi-dp-version", "a-dp-before-cmi", "a-dp-after-cmi-before-tp"]
+        region-refs: ["a-tp-code", "ab-image", "a-dp-before-tp", "a-dp-before-cmi", "a-dp-after-cmi-before-tp"]
         field-refs: ["nt51950-partial-family-ab-event-buffer"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -1237,14 +1312,18 @@ layouts:
         integrity-refs: ["nt51951-ab-combiner"]
         extent-refs: ["ab-combiner-work-length"]
       -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-dp-ab-input"
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "ab-input-1024k"
         input-refs: ["dp-ab-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-fields-and-inputs-tp-a-svn"
         field-refs: ["version-info", "tp-a-primary-firmware-config", "tp-b-primary-firmware-config", "tp-a-fwconfig-backup", "tp-b-fwconfig-backup", "tp-a-svn", "tp-b-svn"]
         input-refs: ["reference-base"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "initial-code-version-regions"
+        region-refs: ["a-cmi-dp-version"]
     source-envelope:
       kind: "reference"
       input: "reference-base"
@@ -1281,10 +1360,6 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-dp-ab-input"
-        input-refs: ["dp-ab-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-fields-version-info"
@@ -1329,10 +1404,6 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-reference-base"
         input-refs: ["reference-base"]
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-set: "shared-inputs-dp-ab-input"
-        input-refs: ["dp-ab-input"]
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-fields-version-info"
@@ -1424,7 +1495,27 @@ rules:
         layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
         plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
         naming-ref: "nt51951-ab-merge"
-    contract: "nt51951-ab-merge"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51951-ab-merge: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["dp-ab-input", "tp-a-input", "tp-b-input"]
+            processor-stages: ["nt51951-ab-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x8A100"
+                end: "0x8A104"
+              -
+                space: "output-image"
+                start: "0x8A110"
+                end: "0x8A114"
+              -
+                space: "output-image"
+                start: "0x8A130"
+                end: "0x8A134"
+    contract: "nt51951-ab-merge-with-ldc"
   -
     id: "nt51951-ab-merge@nt51951-ab-merge-1024k@format=desay"
     ic-refs: ["NT51951"]
@@ -1440,6 +1531,9 @@ rules:
                 kind: "equals"
                 equals: "desay"
               -
+                fact: "ldc-input"
+                kind: "absent"
+              -
                 fact: "tp-a-input"
                 kind: "present"
             use: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
@@ -1448,6 +1542,26 @@ rules:
         layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
         plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
         naming-ref: "nt51951-ab-merge"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51951-ab-merge: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["dp-ab-input", "tp-a-input", "tp-b-input"]
+            processor-stages: ["nt51951-ab-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x8A100"
+                end: "0x8A104"
+              -
+                space: "output-image"
+                start: "0x8A110"
+                end: "0x8A114"
+              -
+                space: "output-image"
+                start: "0x8A130"
+                end: "0x8A134"
     contract: "nt51951-ab-merge"
   -
     id: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k"
@@ -1468,6 +1582,14 @@ rules:
         layout: "nt51951-standard-merge-256k"
         plan: "standard-merge-for-nt51950-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 Standard Merge preservation: copy the complete immutable DP input, then overlay TP at output-image [0xA000,0x37000), including resized source envelopes. No CRC/header calculation or processor runs; CRC validity is not claimed."
+            sources: ["dp-input", "tp-input"]
+            processor-stages: []
+            write-locations: []
   -
     id: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k"
     ic-refs: ["NT51951"]
@@ -1485,8 +1607,9 @@ rules:
     plan-bindings:
       -
         layout: "nt51951-standard-merge-512k"
-        plan: "standard-merge-for-nt51950-standard-merge-256k"
+        plan: "standard-merge-for-nt51951-with-ldc"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+    contract: "nt51951-standard-merge-with-ldc"
   -
     id: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k"
     ic-refs: ["NT51951"]
@@ -1504,8 +1627,9 @@ rules:
     plan-bindings:
       -
         layout: "nt51951-standard-merge-1024k"
-        plan: "standard-merge-for-nt51950-standard-merge-256k"
+        plan: "standard-merge-for-nt51951-with-ldc"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+    contract: "nt51951-standard-merge-with-ldc"
   -
     id: "nt51951-ctrlram-replace-fw1x-cascade@nt51951-ctrlram-fw1x-cascade-tp-work"
     ic-refs: ["NT51951"]
@@ -1533,6 +1657,30 @@ rules:
         layout: "nt51951-ctrlram-fw1x-cascade-tp-work"
         plan: "ctrlram-replace-for-nt51951-ctrlram-fw1x-cascade-tp-work"
         naming-ref: "nt51951-ctrlram-replace-fw1x-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51951-ctrlram-replace-fw1x-cascade: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["reference-base"]
+            processor-stages: ["nt51951-fw1x-cascade-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0xA11C"
+                end: "0xA120"
+              -
+                space: "output-image"
+                start: "0xA130"
+                end: "0xA134"
+              -
+                space: "output-image"
+                start: "0xA134"
+                end: "0xA180"
+              -
+                space: "output-image"
+                start: "0x2D30C"
+                end: "0x2D50C"
   -
     id: "nt51951-ctrlram-replace-fw1x-cascade@nt51951-ctrlram-fw1x-cascade-full-flash"
     ic-refs: ["NT51951"]
@@ -1560,6 +1708,30 @@ rules:
         layout: "nt51951-ctrlram-fw1x-cascade-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51951-ctrlram-fw1x-cascade-tp-work"
         naming-ref: "nt51951-ctrlram-replace-fw1x-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51951-ctrlram-replace-fw1x-cascade: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["reference-base"]
+            processor-stages: ["nt51951-fw1x-cascade-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0xA11C"
+                end: "0xA120"
+              -
+                space: "output-image"
+                start: "0xA130"
+                end: "0xA134"
+              -
+                space: "output-image"
+                start: "0xA134"
+                end: "0xA180"
+              -
+                space: "output-image"
+                start: "0x2D30C"
+                end: "0x2D50C"
   -
     id: "nt51951-ctrlram-replace-fw200-single@nt51951-ctrlram-fw200-single-tp-work"
     ic-refs: ["NT51951"]
@@ -1587,6 +1759,26 @@ rules:
         layout: "nt51951-ctrlram-fw200-single-tp-work"
         plan: "ctrlram-replace-for-nt51951-ctrlram-fw200-single-tp-work"
         naming-ref: "nt51951-ctrlram-replace-fw1x-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51951-ctrlram-replace-fw200-single: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["reference-base"]
+            processor-stages: ["nt51951-fw200-single-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0xA11C"
+                end: "0xA120"
+              -
+                space: "output-image"
+                start: "0xA130"
+                end: "0xA134"
+              -
+                space: "output-image"
+                start: "0x2D30C"
+                end: "0x2D50C"
     contract: "nt51951-ctrlram-replace-fw200-single"
   -
     id: "nt51951-ctrlram-replace-fw200-single@nt51951-ctrlram-fw200-single-full-flash"
@@ -1615,6 +1807,26 @@ rules:
         layout: "nt51951-ctrlram-fw200-single-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51951-ctrlram-fw200-single-tp-work"
         naming-ref: "nt51951-ctrlram-replace-fw1x-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51951-ctrlram-replace-fw200-single: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["reference-base"]
+            processor-stages: ["nt51951-fw200-single-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0xA11C"
+                end: "0xA120"
+              -
+                space: "output-image"
+                start: "0xA130"
+                end: "0xA134"
+              -
+                space: "output-image"
+                start: "0x2D30C"
+                end: "0x2D50C"
     contract: "nt51951-ctrlram-replace-fw200-single"
   -
     id: "ab-replace@nt51951-ab-merge-1024k@1-ic"
@@ -2187,14 +2399,13 @@ physical-maps:
       -
         id: "a-cmi-dp-version"
         space: "flash"
-        start: "0x5016"
-        end: "0x5019"
         kind: "command"
         owner: "dp"
         parent: "a-dp-before-tp"
         access: "explicit"
         align: 1
         origin: "map"
+        range-from: "dp.initial-code.a"
       -
         id: "a-dp-before-cmi"
         space: "flash"
@@ -2253,14 +2464,13 @@ physical-maps:
       -
         id: "b-cmi-dp-version"
         space: "flash"
-        start: "0x84016"
-        end: "0x84019"
         kind: "command"
         owner: "dp"
         parent: "b-dp-before-tp"
         access: "explicit"
         align: 1
         origin: "map"
+        range-from: "dp.initial-code.b"
       -
         id: "b-dp-before-cmi"
         space: "flash"
@@ -2316,3 +2526,29 @@ physical-maps:
         access: "explicit"
         align: 1
         origin: "map"
+metadata-families:
+  -
+    source-path: "nt51951-ctrlram-replace-candidate/families/nt51951-ctrlram-replace.json"
+    source-content-hash: "f697bf53fba46bc8d0253aff05cd347d45a09e1dba571bfef9d0cab7234752b4"
+    metadata-provider: false
+    disclosure-provider: false
+    configuration-provider: false
+    document-json: "{\"schemaVersion\":\"1.1\",\"familyId\":\"nt51951-ctrlram-replace\",\"familyVersion\":\"0.6.2\",\"members\":[{\"memberId\":\"NT51951\",\"displayName\":\"NT51951\"}],\"capabilities\":[],\"regionSets\":[{\"regionSetId\":\"nt51951-ctrlram-fw200-tp-work\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":225280},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-prefix-00000\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":0,\"length\":41244},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"header-crc-a11c\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"header\",\"range\":{\"start\":41244,\"length\":4},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-a120\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":41248,\"length\":16},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"header-crc-a130\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"header\",\"range\":{\"start\":41264,\"length\":4},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"header-dlm-crc-a134-a180\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"header\",\"range\":{\"start\":41268,\"length\":76},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-a180\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":41344,\"length\":98432},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"fw-config-source\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"firmware-config\",\"range\":{\"start\":139776,\"length\":1920},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"gap-fwconfig-to-nf\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":141696,\"length\":640},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"nf-ctrlram\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"ctrlram\",\"range\":{\"start\":142336,\"length\":10768},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"normal-ctrlram\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"ctrlram\",\"range\":{\"start\":153104,\"length\":23552},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"vn-ctrlram\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"ctrlram\",\"range\":{\"start\":176656,\"length\":8444},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"header-copy\",\"parentRegionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"header\",\"range\":{\"start\":185100,\"length\":512},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-2d50c-to-diff\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":185612,\"length\":23796},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"diff-ctrlram\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"ctrlram\",\"range\":{\"start\":209408,\"length\":5120},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-inactive-diff-record-to-fwconfig-backup\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":214528,\"length\":6656},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"fw-config-backup\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"firmware-config\",\"range\":{\"start\":221184,\"length\":1920},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"gap-fwconfig-backup-to-end-flag\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":223104,\"length\":2176},\"writeConstraint\":\"forbidden\",\"alignment\":1}],\"evidenceRefs\":[\"nt51951-fw200-single-auto-prj-695-owner-golden-20260718\",\"nt51951-fw200-cascade2-auto-prj-599-20260731\"]},{\"regionSetId\":\"nt51951-ctrlram-fw200-full-flash-tail\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"full-flash-tail\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":225280,\"length\":299008},\"writeConstraint\":\"forbidden\",\"alignment\":1}],\"evidenceRefs\":[\"nt51951-fw200-single-auto-prj-695-owner-golden-20260718\"]}],\"metadataSets\":[{\"metadataSetId\":\"nt51951-fwconfig-backup-locator\",\"structures\":[{\"structureId\":\"nt51951-fwconfig-backup-envelope\",\"artifactBindingId\":\"reference-base\",\"length\":4096,\"locator\":{\"kind\":\"marker-relative\",\"searchRange\":{\"addressSpaceId\":\"flash\",\"start\":225276,\"length\":4},\"markerHex\":\"004e5654\",\"selection\":{\"kind\":\"unique\"},\"resultOffset\":-4092,\"allowedResultRegionId\":\"flash-image\"},\"fields\":[{\"fieldId\":\"chip-count\",\"offset\":23,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"common-fw-major\",\"offset\":26,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"common-fw-minor\",\"offset\":27,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"common-fw-additional\",\"offset\":28,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"project-id\",\"offset\":34,\"widthBytes\":2,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"}],\"assertions\":[{\"offset\":4092,\"expectedHex\":\"004e5654\"}]}],\"evidenceRefs\":[\"nt51951-fw200-single-auto-prj-695-owner-golden-20260718\",\"nt51951-fw200-cascade2-auto-prj-599-20260731\"]},{\"metadataSetId\":\"tp-svn-header-copy-metadata\",\"structures\":[{\"structureId\":\"tp-svn-header-copy\",\"artifactBindingId\":\"reference-base\",\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"familyContentHash\":\"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\"structureId\":\"tp-svn\"},\"locator\":{\"kind\":\"region-relative\",\"regionId\":\"header-copy\",\"offset\":36,\"allowedResultRegionId\":\"header-copy\"}}],\"evidenceRefs\":[\"owner-decision-2026-09-26-tp-svn-header-copy\",\"owner-decision-2026-09-25-tp-svn-location-encoding\"]}],\"imageMaps\":[{\"mapId\":\"nt51951-ctrlram-fw200-single-tp-work\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51951\"],\"modeIds\":[\"ctrlram-replace\"],\"topologyRequirement\":{\"kind\":\"single\"},\"capacityBytes\":225280},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51951-ctrlram-fw200-tp-work\"],\"metadataSetIds\":[\"nt51951-fwconfig-backup-locator\",\"tp-svn-header-copy-metadata\"],\"evidenceRefs\":[\"nt51951-fw200-single-auto-prj-695-owner-golden-20260718\"]},{\"mapId\":\"nt51951-ctrlram-fw200-single-full-flash\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51951\"],\"modeIds\":[\"ctrlram-replace\"],\"topologyRequirement\":{\"kind\":\"single\"},\"capacityBytes\":524288},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51951-ctrlram-fw200-tp-work\",\"nt51951-ctrlram-fw200-full-flash-tail\"],\"metadataSetIds\":[\"nt51951-fwconfig-backup-locator\",\"tp-svn-header-copy-metadata\"],\"evidenceRefs\":[\"nt51951-fw200-single-auto-prj-695-owner-golden-20260718\"]},{\"mapId\":\"nt51951-ctrlram-fw1x-cascade-tp-work\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51951\"],\"modeIds\":[\"ctrlram-replace\"],\"topologyRequirement\":{\"kind\":\"exact-count\",\"chipCount\":2},\"capacityBytes\":225280},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51951-ctrlram-fw200-tp-work\"],\"metadataSetIds\":[\"nt51951-fwconfig-backup-locator\",\"tp-svn-header-copy-metadata\"],\"evidenceRefs\":[\"nt51951-fw200-single-auto-prj-695-owner-golden-20260718\",\"nt51951-fw200-cascade2-auto-prj-599-20260731\"]},{\"mapId\":\"nt51951-ctrlram-fw1x-cascade-full-flash\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51951\"],\"modeIds\":[\"ctrlram-replace\"],\"topologyRequirement\":{\"kind\":\"exact-count\",\"chipCount\":2},\"capacityBytes\":524288},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51951-ctrlram-fw200-tp-work\",\"nt51951-ctrlram-fw200-full-flash-tail\"],\"metadataSetIds\":[\"nt51951-fwconfig-backup-locator\",\"tp-svn-header-copy-metadata\"],\"evidenceRefs\":[\"nt51951-fw200-single-auto-prj-695-owner-golden-20260718\",\"nt51951-fw200-cascade2-auto-prj-599-20260731\"]}],\"factAliases\":[],\"evidenceRefs\":[\"nt51951-fw200-single-auto-prj-695-owner-golden-20260718\",\"nt51951-fw200-cascade2-auto-prj-599-20260731\",\"owner-decision-2026-09-26-tp-svn-header-copy\",\"owner-decision-2026-09-25-tp-svn-location-encoding\"]}"
+disclosure:
+  -
+    ic: "NT51951"
+    number-choice-profiles: ["nfc.nt51951.ctrlram-postbuild-v1"]
+    dp-perspective: true
+    profile-summaries:
+      -
+        workflow: "ab-merge"
+        profile-id: "nt51951-ab-merge"
+        route-id: "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k"
+        selection-id: "nt51951-ab-merge@nt51951-ab-merge-1024k"
+        summary-kind: "compiled"
+      -
+        workflow: "standard-merge"
+        profile-id: "nt51951-standard-merge-dp-perspective"
+        route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k"
+        selection-id: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k"
+        summary-kind: "declaration"
