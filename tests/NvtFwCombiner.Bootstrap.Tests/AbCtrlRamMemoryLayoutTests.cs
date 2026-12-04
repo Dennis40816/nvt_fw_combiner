@@ -31,10 +31,10 @@ public sealed class AbCtrlRamMemoryLayoutTests
             session.ExactCapability!, session, session.ExactCapability!.CompiledComposition);
         Assert.False(layout.CanViewIndividualBanks);
         Assert.False(session.ExactCapability.CompiledComposition.V2Details.Ab!.IsFullySymmetric);
-        BankReplaceRouteBinding binding = CanonicalDynamicRouteInventory.FindBankReplaceBinding("NT51950", "1-ic")!;
-        CanonicalCapabilityCompilationContract original = CanonicalDynamicRouteInventory.Resolve(binding.Identity).CompilationContract;
-        MemoryLayoutContextMap wrongCapacity = CanonicalDynamicRouteInventory.FindBankReplaceBinding("NT51950", "2-ic")!
-            .Local.Route.MemoryLayoutContext!;
+        CanonicalCapabilityCompilationContract original = session.ExactCapability.CompilationContract;
+        CapabilityRouteIdentity largeBankIdentity = new("NT51950", ExperienceIds.CtrlRamReplace, "2-ic", "nt51950-ab-merge-1024k");
+        MemoryLayoutContextMap wrongCapacity = BootstrapTestHost.Canonical.Catalog.ResolveDynamicRoute(largeBankIdentity.RouteId)
+            .Route!.MemoryLayoutContext!;
         MemoryLayoutContextMap accepted = session.ExactCapability!.MemoryLayoutContext!;
         FirmwareImageMap wrongMap = FirmwareImageMapTestFactory.CreateDirect("synthetic-wrong-tp", "flash",
             accepted.Map.Applicability, accepted.Map.CoveragePolicy,
@@ -42,22 +42,25 @@ public sealed class AbCtrlRamMemoryLayoutTests
                 [new FirmwareRegion("tp", null, FirmwareRegionOwner.Tp, FirmwareRegionKind.Code,
                     new ByteRange(0, accepted.Map.CapacityBytes), FirmwareWriteConstraint.ExplicitRange)], ["synthetic"])],
             [], ["synthetic"]);
-        var wrongGeometry = new MemoryLayoutContextMap(accepted.IcId, accepted.ProfileId, accepted.ProfileVersion,
+        MemoryLayoutContextMap wrongGeometry = new(accepted.IcId, accepted.ProfileId, accepted.ProfileVersion,
             accepted.TrustedDefinitionSha256, wrongMap);
         foreach (MemoryLayoutContextMap invalidContext in new[] { wrongCapacity, wrongGeometry })
         {
-            var invalidContract = new CanonicalCapabilityCompilationContract(original.ProfileId, original.ProfileVersion,
+            CanonicalCapabilityCompilationContract invalidContract = new(original.ProfileId, original.ProfileVersion,
                 original.TrustedDefinitionSha256, original.AllowedMapVariantIds, original.CompilerSemanticId,
                 [.. original.SemanticBindingIds.Where(static value => !value.StartsWith("memory-layout-context-", StringComparison.Ordinal)),
-                    .. invalidContext.SemanticBindingIds]);
+                    .. invalidContext.SemanticBindingIds])
+            {
+                IcSourceTree = original.IcSourceTree,
+            };
             ArgumentException rejected = Assert.Throws<ArgumentException>(() => invalidContract.ValidateCompilation(
-                binding.Identity, session.ExactCapability.CompiledComposition, session.ExactCapability.MetadataPlan.Definition,
+                session.ExactCapability.Identity, session.ExactCapability.CompiledComposition, session.ExactCapability.MetadataPlan.Definition,
                 session.ExactCapability.RuntimeReferenceProof, invalidContext));
             Assert.Contains("bank capacity", rejected.Message, StringComparison.Ordinal);
         }
-        RuntimeReferenceBankReplaceV2CompilationContext execution = Assert.IsType<RuntimeReferenceBankReplaceV2CompilationContext>(
+        IcPhysicalMapCompilationContext execution = Assert.IsType<IcPhysicalMapCompilationContext>(
             session.ExactCapability.CompiledComposition.V2Details.Provenance.Context);
-        Assert.All(layout.CanonicalRegions, region => Assert.Contains(execution.ResolvedMap.ImageMap.Regions,
+        Assert.All(layout.CanonicalRegions, region => Assert.Contains(execution.Geometry.Regions,
             originalRegion => ReferenceEquals(originalRegion, region)));
         Assert.Equal(0x80000, layout.Capacity);
         Assert.Equal(2, layout.Banks.Count);
@@ -146,15 +149,16 @@ public sealed class AbCtrlRamMemoryLayoutTests
         Assert.Equal(0x80000, layout.Capacity);
         Assert.True(layout.CanViewIndividualBanks);
         Assert.True(composition.V2Details.Ab!.IsFullySymmetric);
-        RuntimeReferenceBankReplaceV2CompilationContext context = Assert.IsType<RuntimeReferenceBankReplaceV2CompilationContext>(
+        IcPhysicalMapCompilationContext physical = Assert.IsType<IcPhysicalMapCompilationContext>(
             composition.V2Details.Provenance.Context);
+        IcReferenceBankCompilationContext context = Assert.IsType<IcReferenceBankCompilationContext>(physical.BankReference);
         Assert.Collection(layout.Banks,
             bank => Assert.Equal("a-bank", bank.BankId),
             bank => Assert.Equal("b-bank", bank.BankId));
         Assert.All(layout.Banks, bank =>
         {
             Assert.Equal(layout.AddressSpaceId, bank.AddressSpaceId);
-            Assert.Equal(context.ResolvedMap.ImageMap.Regions.Single(region => region.RegionId == bank.BankId).Range, bank.Range);
+            Assert.Equal(Assert.Single(physical.Geometry.Regions, region => region.RegionId == bank.BankId).Range, bank.Range);
             Assert.True(new ByteRange(0, layout.Capacity).Contains(bank.Range));
         });
         Assert.False(layout.Banks[0].Range.Overlaps(layout.Banks[1].Range));

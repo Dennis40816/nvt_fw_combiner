@@ -36,15 +36,9 @@ internal static partial class V2CompositionPlanCompiler
         {
             RequireBankShape(request.BankInstanceId is "a-bank" or "b-bank" && seen.Add(request.BankInstanceId),
                 "Selected banks must be unique canonical A/B instances.");
-            V2ExplicitMappingInputBinding[] references = [.. request.Replace.Bindings.Where(static binding => binding.SlotId == CompositionAddressSpaceIds.ReferenceBase)];
-            RequireBankShape(references.Length == 1 && references[0].BindingId == reference.ArtifactId &&
-                references[0].ExactLengthBytes == capacity, "Bank-local Reference binding must identify the captured AB Reference and local capacity.");
-            V2ExplicitMappingInputBinding[] sources = [.. request.Replace.Bindings.Where(static binding => binding.SlotId != CompositionAddressSpaceIds.ReferenceBase)
-                .OrderBy(static binding => binding.BindingId, StringComparer.Ordinal)];
-            RequireBankShape(sharedSources is null || sources.Select(static item => (item.BindingId, item.SlotId, item.ExactLengthBytes))
-                .SequenceEqual(sharedSources.Select(static item => (item.BindingId, item.SlotId, item.ExactLengthBytes))),
-                "Selected banks must share the same source bindings.");
-            sharedSources = sources;
+            ValidateRuntimeReferenceBankBinding(request.Replace, reference.ArtifactId, capacity,
+                "Bank-local Reference binding must identify the captured AB Reference and local capacity.");
+            sharedSources = RequireSharedBankSources(request, sharedSources);
             long start = request.BankInstanceId == a.InstanceId ? a.BaseOffset : b.BaseOffset;
             FirmwareArtifactPayload localReference = CaptureBankReference(reference,
                 new ByteRange(start, capacity), capacity, reference.ArtifactId);
@@ -58,12 +52,7 @@ internal static partial class V2CompositionPlanCompiler
             }
 
             ValidateV2LocalBankPlan(local.Plan, capacity);
-            foreach (CompiledValidationRequirement validation in local.V2Details.Provenance.ValidationRequirements)
-            {
-                RequireBankShape(validation is CompiledUniformInputRangeValidation or CompiledFirmwareConfigBackupVersionValidation or
-                    CompiledFirmwareConfigBackupPlacementAuthorityValidation or CompiledFirmwareConfigBackupExpectedAddressValidation,
-                    "Unsupported bank-local validation obligation.");
-            }
+            ValidateBankLocalValidations(local.V2Details.Provenance.ValidationRequirements);
 
             banks.Add(new V2RuntimeReferenceBankReplaceBinding(request.BankInstanceId, $"ab-replace/{request.BankInstanceId}/work",
                 new ByteRange(start, capacity), new FirmwareArtifactPayload($"ab-replace/{request.BankInstanceId}/reference", localReference.Bytes), local));
@@ -119,19 +108,9 @@ internal static partial class V2CompositionPlanCompiler
         {
             RequireBankShape(request.BankInstanceId is "a-bank" or "b-bank" && seen.Add(request.BankInstanceId),
                 "Selected banks must be unique canonical A/B instances.");
-            V2ExplicitMappingInputBinding[] references = [.. request.Replace.Bindings.Where(static binding =>
-                binding.SlotId == CompositionAddressSpaceIds.ReferenceBase)];
-            RequireBankShape(references.Length == 1 && references[0].BindingId == reference.ArtifactId &&
-                references[0].ExactLengthBytes == definition.Local.CapacityBytes,
+            ValidateRuntimeReferenceBankBinding(request.Replace, reference.ArtifactId, definition.Local.CapacityBytes,
                 "Bank-local Reference binding must identify the captured AB Reference and its local prefix.");
-            V2ExplicitMappingInputBinding[] sources = [.. request.Replace.Bindings.Where(static binding =>
-                binding.SlotId != CompositionAddressSpaceIds.ReferenceBase).OrderBy(static binding => binding.BindingId,
-                StringComparer.Ordinal)];
-            RequireBankShape(sharedSources is null || sources.Select(static item =>
-                    (item.BindingId, item.SlotId, item.ExactLengthBytes)).SequenceEqual(sharedSources.Select(static item =>
-                    (item.BindingId, item.SlotId, item.ExactLengthBytes))),
-                "Selected banks must share the same source bindings.");
-            sharedSources = sources;
+            sharedSources = RequireSharedBankSources(request, sharedSources);
             long bankStart = request.BankInstanceId == "a-bank" ? a.Range.Start : b.Range.Start;
             long localStart = checked(bankStart + definition.LocalBankRange.Start);
             FirmwareArtifactPayload localReference = CaptureBankReference(reference,
@@ -143,14 +122,7 @@ internal static partial class V2CompositionPlanCompiler
             RequireBankShape(local.Plan.OrderedOperations.Single(static operation =>
                     operation.Kind == CompositionOperationKind.RunExternalProcessor).TargetRange == processorView,
                 "Partial bank-local processor staging view changed from its trusted map.");
-            foreach (CompiledValidationRequirement validation in local.V2Details.Provenance.ValidationRequirements)
-            {
-                RequireBankShape(validation is CompiledUniformInputRangeValidation or
-                    CompiledFirmwareConfigBackupVersionValidation or
-                    CompiledFirmwareConfigBackupPlacementAuthorityValidation or
-                    CompiledFirmwareConfigBackupExpectedAddressValidation,
-                    "Unsupported bank-local validation obligation.");
-            }
+            ValidateBankLocalValidations(local.V2Details.Provenance.ValidationRequirements);
             banks.Add(new V2RuntimeReferenceBankReplaceBinding(request.BankInstanceId,
                 $"ab-replace/{request.BankInstanceId}/work",
                 new ByteRange(localStart, definition.LocalBankRange.Length),
@@ -179,6 +151,15 @@ internal static partial class V2CompositionPlanCompiler
         return compiled.CompiledComposition!;
     }
 
+    internal static void ValidateRuntimeReferenceBankBinding(V2RuntimeReferenceReplaceCompileRequest request,
+        string referenceId, long capacity, string message)
+    {
+        V2ExplicitMappingInputBinding[] references = [.. request.Bindings.Where(static binding =>
+            binding.SlotId == CompositionAddressSpaceIds.ReferenceBase)];
+        RequireBankShape(references.Length == 1 && references[0].BindingId == referenceId &&
+            references[0].ExactLengthBytes == capacity, message);
+    }
+
     /// <summary>Reads the native count from both complete canonical bank views before choosing a local shape.</summary>
     internal static int ReadAbNativeCount(CompiledComposition abLayout, FirmwareArtifactPayload reference)
     {
@@ -190,10 +171,9 @@ internal static partial class V2CompositionPlanCompiler
         RequireBankShape(banks.Length == 2 && reference.LengthBytes == map.CapacityBytes,
             "AB native count requires two complete canonical bank views.");
         long tpStart = map.Regions.Single(static region => region.RegionId == "tpa-code").Range.Start;
-        byte a = reference.Bytes[checked((int)(tpStart + 0x2B))];
-        byte b = reference.Bytes[checked((int)(banks.Single(static bank => bank.InstanceId == "b-bank").BaseOffset + tpStart + 0x2B))];
-        RequireBankShape(a is >= 1 and <= 8 && a == b,
-            $"AB native IC count mismatch: A Read {a}, B Read {b}; expected equal counts in 1..8.");
+        (byte a, byte b) = ReadAbNativeCounts(reference, tpStart, banks.Single(static bank => bank.InstanceId == "b-bank").BaseOffset);
+        CompositionIssue? mismatch = AbNativeCountMismatch(a, b);
+        RequireBankShape(mismatch is null, mismatch?.Message ?? string.Empty);
         return a;
     }
 
@@ -216,9 +196,14 @@ internal static partial class V2CompositionPlanCompiler
             reference.Bytes.Slice(checked((int)a.Range.Start), checked((int)local.CapacityBytes)));
         int countB = TrustedProfileBundleCatalog.ReadPartialBankNativeCount(localFamily, local,
             reference.Bytes.Slice(checked((int)b.Range.Start), checked((int)local.CapacityBytes)));
-        RequireBankShape(countA == countB,
-            $"AB native IC count mismatch: A Read {countA}, B Read {countB}.");
+        string? mismatch = PartialAbNativeCountMismatch(countA, countB);
+        RequireBankShape(mismatch is null, mismatch ?? string.Empty);
         return countA;
+    }
+
+    internal static string? PartialAbNativeCountMismatch(int countA, int countB)
+    {
+        return countA == countB ? null : $"AB native IC count mismatch: A Read {countA}, B Read {countB}.";
     }
 
     private static (FirmwareImageMap Map, FirmwareRegion A, FirmwareRegion B, long Delta,
@@ -256,10 +241,9 @@ internal static partial class V2CompositionPlanCompiler
         ValidatePartialBankFinalizer(finalizer, delta, map.CapacityBytes);
         ByteRange[] headerAddressFields = [.. invocation.AllowedWriteRanges.Take(2)
             .Select(range => new ByteRange(checked(range.Start - delta), range.Length))];
-        RequireBankShape(localMap.Regions.Any(static region => region.RegionId == "fw-config-source" &&
-                region.Range == new ByteRange(PartialFirmwareConfigStart, PartialFirmwareConfigLength)) &&
-            localMap.Regions.Any(static region => region.RegionId == "fw-config-backup" &&
-                region.Range == new ByteRange(0x36000, PartialFirmwareConfigLength)),
+        RequireBankShape(localMap.Regions.Any(source => source.RegionId == "fw-config-source" &&
+            localMap.Regions.Any(backup => backup.RegionId == "fw-config-backup" &&
+                HasPartialBankFirmwareConfig(source.Range, backup.Range))),
             "Partial AB local FWConfig source/Backup authority changed.");
         ByteRange processorView = localMap.Regions.Single(static region => region.RegionId == "flash-image").Range;
         RequireBankShape(processorView.Start == 0 && processorView.EndExclusive <= definition.LocalBankRange.Length,
