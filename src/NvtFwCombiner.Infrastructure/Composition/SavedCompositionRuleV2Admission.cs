@@ -6,7 +6,7 @@ using NvtFwCombiner.Infrastructure.Contracts;
 namespace NvtFwCombiner.Infrastructure.Composition;
 
 /// <summary>One trusted parent input policy available to Saved Rule v2 narrowing.</summary>
-internal sealed record SavedRuleV2ParentInputPolicy(
+internal sealed partial record SavedRuleV2ParentInputPolicy(
     string SlotId,
     string Role,
     CompiledInputSlotCardinality Cardinality,
@@ -65,8 +65,8 @@ internal static partial class SavedCompositionRuleV2Admission
 
         SavedRuleV2ParentBinding parentBinding =
             NormalizeParentBinding(root.GetProperty("parentBinding"));
-        GeneralMergeOutputInitializer initializer =
-            NormalizeInitializer(root.GetProperty("imageInitialization"));
+        GeneralMergeOutputInitializer? initializer =
+            NormalizeInitializer(root.GetProperty("imageInitialization"), issues);
         if (!context.ParentTrust.Matches(parentBinding))
         {
             issues.Add(Issue(
@@ -104,15 +104,22 @@ internal static partial class SavedCompositionRuleV2Admission
             parent.GetProperty("mapId").GetString()!);
     }
 
-    private static GeneralMergeOutputInitializer NormalizeInitializer(
-        JsonElement initialization)
+    private static GeneralMergeOutputInitializer? NormalizeInitializer(
+        JsonElement initialization,
+        List<SavedRuleValidationIssue> issues)
     {
-        long capacity = initialization.GetProperty("capacity").GetInt64();
-        byte fillByte = initialization.TryGetProperty(
-            "fillByte",
-            out JsonElement fill)
-            ? checked((byte)fill.GetInt32())
-            : GeneralMergeOutputInitializer.DefaultFillByte;
+        byte fillByte = GeneralMergeOutputInitializer.DefaultFillByte;
+        if (!initialization.GetProperty("capacity").TryGetInt64(out long capacity) ||
+            (initialization.TryGetProperty("fillByte", out JsonElement fill) &&
+             !fill.TryGetByte(out fillByte)))
+        {
+            issues.Add(Issue(
+                SavedRuleIssueCodes.RangeOverflow,
+                "Saved Rule v2 image initialization values cannot be read as supported integers.",
+                "$.imageInitialization"));
+            return null;
+        }
+
         return new GeneralMergeOutputInitializer(capacity, fillByte);
     }
 

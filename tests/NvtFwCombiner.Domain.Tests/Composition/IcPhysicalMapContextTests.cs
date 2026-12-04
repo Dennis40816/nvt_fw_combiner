@@ -21,6 +21,7 @@ public sealed class IcPhysicalMapContextTests
         Assert.Equal(8, context.Geometry.CapacityBytes);
         Assert.Equal(new IcPhysicalBankContext("a", "lower", new ByteRange(0, 4)), context.Banks[0]);
         Assert.Equal(new IcPhysicalBankContext("b", "upper", new ByteRange(4, 4)), context.Banks[1]);
+        Assert.Empty(context.BankInstances);
         _ = Assert.Throws<InvalidOperationException>(() => context.FamilyId);
         _ = Assert.Throws<InvalidOperationException>(() => composition.V2Details.Provenance.ResolvedMap);
         Assert.Equal(CompiledCompositionEligibility.V2PlanCompiled, composition.Eligibility);
