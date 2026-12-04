@@ -7,8 +7,37 @@ namespace NvtFwCombiner.Application.Capabilities;
 
 public sealed partial record CanonicalCapabilityCompilationContract
 {
+    /// <summary>A retained reader attempted to cross the publication's firmware source boundary.</summary>
+    public const string SourceMismatchIssueCode = "capability.compilation.source-mismatch";
+
+    /// <summary>The actual IC publication tree; null identifies the retained V2 source.</summary>
+    public IcTreeSourceIdentity? IcSourceTree { get; init; }
+
     /// <summary>Explicit publication input for the canonical General Merge family binding.</summary>
     public string? DeclaredLogicalFamilyId { get; }
+
+    internal void ValidateCompilation(
+        CapabilityRouteIdentity identity,
+        CompiledComposition composition,
+        MetadataPlanDefinition metadataPlan,
+        RuntimeReferenceCompilationProof? runtimeReferenceProof,
+        MemoryLayout.MemoryLayoutContextMap? memoryLayoutContext = null)
+    {
+        // Retain the shared binding refusal before checking the metadata's additional IC authority.
+        ValidateCompilationBindings(identity, composition, metadataPlan, runtimeReferenceProof, memoryLayoutContext);
+        ValidateIcMetadataSource(composition.V2Details.Provenance, metadataPlan);
+    }
+
+    internal void ValidateCompilationSource(V2CompilationProvenance provenance)
+    {
+        // Check source authority before comparing profile, bundle, metadata or bank identities.
+        // A retained V2 reader cannot turn its artifact into an IC publication.
+        if (IcSourceTree != provenance.IcIdentity?.Tree)
+        {
+            throw new CompilationContextRefusalException(SourceMismatchIssueCode,
+                "The compiled artifact and its publication require the same firmware source and IC tree.", nameof(provenance));
+        }
+    }
 
     private string GetLogicalFamilyBinding(LogicalOutputV2CompilationContext context)
     {
