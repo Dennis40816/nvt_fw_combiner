@@ -40,10 +40,7 @@ public static partial class FirmwareConfigGeneralParametersProjector
             {
                 return null;
             }
-            FirmwareMapResolutionInputs inputs = new FirmwareMapResolutionInputs(entry.MemberId, entry.ModeId,
-                entry.ImageMap.CapacityBytes, requestedTopology: entry.IcContext?.TopologySelection,
-                [new FirmwareArtifactPayload(entry.SpaceId, image.Span)]);
-            resolved = entry.ResolveStructure(inputs).Resolved;
+            resolved = entry.ResolveStructure(entry.CreateSourceInputs(image)).Resolved;
         }
         return resolved is null || resolved.LocatorOutcome.ResolvedRange.Range.Start != expectedStructureStart ||
             !TryProjectDecoded(resolved.DecodedStructure, entry.StructureDefinition, out FirmwareConfigGeneralParametersFacts facts)

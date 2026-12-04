@@ -16,7 +16,7 @@ public sealed class IcFileTreeLoaderTests
 
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(sources));
 
-        Assert.Equal(65, sources.Length);
+        Assert.Equal(67, sources.Length);
         Assert.Equal(9, catalog.Ics.Count);
         Assert.Equal("ic/nt51950.yaml", catalog.Ics["ic/nt51950.yaml"].SourcePath);
         Assert.Contains("NT51950", catalog.Ics["ic/nt51950.yaml"].IcIds);
@@ -200,14 +200,19 @@ public sealed class IcFileTreeLoaderTests
         _ = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.EmptyRange);
     }
 
-    internal static IcFileSource[] Snapshot()
+    internal static IcFileSource[] Snapshot(bool includeCatalog = false)
     {
         string root = RepositoryPaths.FromRepositoryRoot("profiles", "ic-files");
         string[] folders = ["ic", "parts", "definitions", "rules", "tools"];
+        if (includeCatalog)
+        {
+            folders = [.. folders, "catalog"];
+        }
         string[] paths = [.. Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
             .Where(path => (Path.GetDirectoryName(Path.GetRelativePath(root, path)) == "schema" &&
                 Path.GetExtension(path).Equals(".json", StringComparison.OrdinalIgnoreCase) &&
-                !Path.GetFileName(path).Equals("override.schema.json", StringComparison.Ordinal)) ||
+                !Path.GetFileName(path).Equals("override.schema.json", StringComparison.Ordinal) &&
+                (includeCatalog || !Path.GetFileName(path).Equals("routes.schema.json", StringComparison.Ordinal))) ||
                 (folders.Contains(Path.GetRelativePath(root, path).Split(Path.DirectorySeparatorChar)[0],
                     StringComparer.Ordinal) &&
                 (Path.GetExtension(path).Equals(".yaml", StringComparison.OrdinalIgnoreCase) ||

@@ -90,6 +90,9 @@ Consequently:
    and `0x80000` full-image capacities remain distinct map facts.
    Unlike NT51928, LDC is already packaged inside each IC's DP payload and therefore creates no
    separate CtrlRAM or DP input. AB behavior is a separate decision.
+   NT51951 Standard Merge follows the
+   [accepted separate LDC amendment](0090-nt51951-separate-ldc-slot.md#accepted-standard-merge-amendment-2026-12-04).
+   CtrlRAM and DP Replace retain the input contract above.
 
 ### DiffDLM and Diff NF write authority
 

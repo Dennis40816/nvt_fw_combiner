@@ -6,6 +6,22 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal static class IcRuleInputGeometry
 {
+    internal static long? WholeInputTemplateLength(IcRuleSelection selection, string source)
+    {
+        return selection.Plan.Pre.Concat(selection.Plan.Steps).Concat(selection.Plan.Post)
+            .SelectMany(static step => step.OverlaySources).OfType<IcEndpoint.WholeInput>()
+            .Any(endpoint => endpoint.Space == source) && selection.Layout.Inputs.TryGetValue(source, out IcInput? declaration)
+            ? CreateDeclaredRuleInputAddressSpace(declaration, selection.Plan.Mark).Length : null;
+    }
+
+    internal static AddressSpace CreateDeclaredRuleInputAddressSpace(IcInput declaration, SourceMark mark)
+    {
+        // Only the shortest declared input can prove coverage for every admitted
+        // input. The existing geometry owner applies admission and normalization.
+        long length = declaration.Sizes.IsEmpty ? declaration.MinimumLength ?? 0 : declaration.Sizes.Min();
+        return CreateRuleInputAddressSpace(declaration, declaration.Id, length, mark);
+    }
+
     // IC declaration admission only. Domain retains normalization, length
     // checks and warnings; the V2 declaration path retires with its compiler.
     internal static AddressSpace CreateRuleInputAddressSpace(

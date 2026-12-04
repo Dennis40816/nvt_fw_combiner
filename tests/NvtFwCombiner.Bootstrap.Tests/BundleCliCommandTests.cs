@@ -17,7 +17,6 @@ public sealed partial class BundleCliCommandTests
         "ab-merge",
         "general-merge",
         "ctrlram-replace",
-        "general-replace",
     ];
 
     /// <summary>Bundle delivery is a Build-only commit and cannot be requested by Preview.</summary>
