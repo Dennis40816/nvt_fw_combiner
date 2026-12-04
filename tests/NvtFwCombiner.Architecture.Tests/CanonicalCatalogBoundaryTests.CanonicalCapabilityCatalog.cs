@@ -249,7 +249,7 @@ public sealed partial class CanonicalCatalogBoundaryTests
         string source = ReadText(
             "src/NvtFwCombiner.Application/Capabilities/CanonicalCapabilityCatalogSource.cs");
         string wiring = ReadText(
-            "src/NvtFwCombiner.Bootstrap/CompositionHostServices.cs");
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Runtime.cs");
         string routing = ReadText(
             "src/NvtFwCombiner.Application/Capabilities/CanonicalCapabilityCompiler.StandardMerge.Routing.cs");
         string canonicalRouting = ReadText(
@@ -268,8 +268,8 @@ public sealed partial class CanonicalCatalogBoundaryTests
         Assert.Contains("BindCapabilityFingerprint", source, StringComparison.Ordinal);
         Assert.DoesNotContain("BuiltInV2RegistrationRegistry", source, StringComparison.Ordinal);
         Assert.DoesNotContain("registration.TryCompile", source, StringComparison.Ordinal);
-        Assert.Contains("CanonicalCompiledRouteInventory.Resolve", wiring, StringComparison.Ordinal);
-        Assert.Contains("CanonicalDynamicRouteInventory.CreateResolver", wiring, StringComparison.Ordinal);
+        Assert.Contains("identity => ReadCompiledRoute(identity).Require()", wiring, StringComparison.Ordinal);
+        Assert.Contains("() => identity => ReadDynamicRoute(identity).Require()", wiring, StringComparison.Ordinal);
         Assert.Contains("TryCompilePublishedDynamicCapability", routing, StringComparison.Ordinal);
         Assert.Contains("TryCompilePublishedStandardMergeCapability", routing, StringComparison.Ordinal);
         Assert.DoesNotContain("TryCompileStandardMergeThroughMigrationAdapter", routing, StringComparison.Ordinal);
