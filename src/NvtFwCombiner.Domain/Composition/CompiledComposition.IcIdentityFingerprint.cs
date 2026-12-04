@@ -138,6 +138,14 @@ public sealed partial class CompiledComposition
         CompiledComposition layout, CompiledComposition local, ByteRange localRange,
         BankReferenceFinalizationKind finalizationKind)
     {
+        return CalculateIcBankDefinitionFingerprint(identity, IcBankDefinitionSource.FromComposition(layout),
+            IcBankDefinitionSource.FromComposition(local), localRange, finalizationKind);
+    }
+
+    internal static string CalculateIcBankDefinitionFingerprint(IcCompilationIdentity identity,
+        IcBankDefinitionSource layout, IcBankDefinitionSource local, ByteRange localRange,
+        BankReferenceFinalizationKind finalizationKind)
+    {
         StringBuilder builder = new();
         AppendField(builder, "format", "nfc.ic-bank-definition.v1");
         AppendIcCompilationIdentity(builder, identity);
@@ -147,17 +155,16 @@ public sealed partial class CompiledComposition
         AppendEnum(builder, "finalization", finalizationKind);
         return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
 
-        void AppendDefinition(string prefix, CompiledComposition composition)
+        void AppendDefinition(string prefix, IcBankDefinitionSource source)
         {
             AppendField(builder, "parent", prefix);
-            AppendIcCompilationIdentity(builder, composition.V2Details.Provenance.IcIdentity);
-            AppendField(builder, prefix + ".profile", composition.V2Details.ProfileId);
-            AppendField(builder, prefix + ".version", composition.V2Details.ProfileVersion);
-            IPhysicalCompilationContext physical = composition.V2Details.Provenance.PhysicalContext;
-            AppendField(builder, prefix + ".map", physical.MapId);
-            AppendField(builder, prefix + ".space", physical.Geometry.AddressSpaceId);
-            AppendInteger(builder, prefix + ".capacity", physical.CapacityBytes);
-            AppendList(builder, prefix + ".regions", physical.Geometry.Regions, AppendIcPhysicalRegion);
+            AppendIcCompilationIdentity(builder, source.Context.IcIdentity);
+            AppendField(builder, prefix + ".profile", source.ProfileId);
+            AppendField(builder, prefix + ".version", source.ProfileVersion);
+            AppendField(builder, prefix + ".map", source.Context.MapId);
+            AppendField(builder, prefix + ".space", source.Context.Geometry.AddressSpaceId);
+            AppendInteger(builder, prefix + ".capacity", source.Context.CapacityBytes);
+            AppendList(builder, prefix + ".regions", source.Context.Geometry.Regions, AppendIcPhysicalRegion);
         }
     }
 
