@@ -49,8 +49,19 @@ internal static partial class IcRuleCompiler
                 binding.ExpectedOuterLengths, binding.UnexpectedLengthIssueCode);
         }
 
-        private void LowerSourceChecks()
+        private bool _sourceChecksLowered;
+
+        // A runtime mapping request lowers these after postbuild admission. Compile calls this again
+        // after the last step, so a plan without an integrity step keeps its source checks.
+        internal void LowerSourceChecks()
         {
+            if (_sourceChecksLowered)
+            {
+                return;
+            }
+
+            _sourceChecksLowered = true;
+            int validationIndex = 0;
             foreach (IcSourceCheck check in selection.Layout.SourceChecks)
             {
                 ByteRange target = selection.Layout.Regions[check.TargetRegion].Range;
@@ -78,7 +89,7 @@ internal static partial class IcRuleCompiler
                     throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, check.Mark, "source-checks.mapping"));
                 }
 
-                Validations.Add(CompiledValidationRequirements.RejectUniformInputRanges(
+                Validations.Insert(validationIndex++, CompiledValidationRequirements.RejectUniformInputRanges(
                     "verify-dynamic-diffdlm-active-source-records", CompiledValidationSeverity.Error,
                     check.UniformIssueCode, binding, check.NonuniformRanges));
             }

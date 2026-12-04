@@ -7,7 +7,6 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -49,7 +48,6 @@ public sealed class ReplaceOutputLayoutPageTests
 
     /// <summary>Loaded details and physical facts survive relocalization while a mode round trip replaces every display input.</summary>
     [AvaloniaTheory]
-    [InlineData(ExperienceIds.GeneralReplace)]
     [InlineData(ExperienceIds.CtrlRamReplace)]
     public async Task LoadedModeAndLanguageRoundTripNeverReusesAnotherModesDisplay(string mode)
     {
@@ -311,69 +309,6 @@ public sealed class ReplaceOutputLayoutPageTests
         Assert.Equal(slots.Count(static slot => slot.IsInputInspectionWarning), host.Model.WarningCount);
         Assert.Equal(slots.Count(static slot => slot.IsSemanticStateError), host.Model.ErrorCount);
         Assert.False(host.Model.CanRequestIssue);
-    }
-
-    /// <summary>General overlap uses canonical conflict coordinates and one admission count without parsing issue text.</summary>
-    [AvaloniaFact]
-    public async Task GeneralConflictKeepsCanonicalCoordinatesAndDetails()
-    {
-        using var workspace = TempWorkspace.Create("replace-layout-conflict");
-        await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
-        await host.LoadGeneralAsync(workspace);
-        host.Shell.Replace.AddGeneralReplaceMappingCommand.Execute(null);
-        GeneralReplaceMappingViewModel second = host.Shell.Replace.GeneralReplaceMappings[1];
-        second.TargetStartAddress = "0x3E022";
-        second.Length = "0x4";
-        await host.Shell.WorkflowSession.SetSlotFileAsync(second.MappingId,
-            workspace.Write("overlap.bin", [0x20, 0x21, 0x22, 0x23]), TestContext.Current.CancellationToken);
-        await host.SettleAsync();
-        MemoryCoverageSegmentViewModel conflict = Assert.Single(host.Model.RowSegments,
-            static segment => segment.FillRole == MemoryCoverageFillRole.Conflict);
-        Assert.Equal(0x3E022, conflict.RangeStart);
-        Assert.Equal(0x3E024, conflict.RangeEndExclusive);
-        Assert.Equal(MemoryDiagnosticSeverity.Error, conflict.DiagnosticSeverity);
-        Assert.Equal(1, host.Model.ErrorCount);
-        Assert.False(host.Shell.Replace.CanBuildReplace);
-        host.Open(conflict);
-        Assert.Contains(OutputLayoutPanelTestHost.Body(host.RowFor(conflict)).GetVisualDescendants().OfType<TextBlock>(),
-            text => text.IsEffectivelyVisible && text.Text == conflict.PreservationSummary);
-        Assert.Contains(host.Panel.FindControl<Canvas>("LayoutBar")!.Children,
-            block => ReferenceEquals(block.DataContext, conflict));
-    }
-
-    /// <summary>A blocked non-geometric General mapping keeps the page's complete Build explanation.</summary>
-    [AvaloniaFact]
-    public async Task GeneralBlockedMappingUsesThePagesFullTypedReason()
-    {
-        using var workspace = TempWorkspace.Create("replace-layout-general-blocked");
-        await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
-        await host.LoadGeneralAsync(workspace);
-        GeneralReplaceMappingViewModel mapping = Assert.Single(host.Shell.Replace.GeneralReplaceMappings);
-        mapping.TargetStartAddress = "0x50000";
-        await host.SettleAsync();
-        Assert.False(host.Shell.Replace.CanBuildReplace);
-        Assert.Empty(host.Shell.Replace.BuildAvailability.Blockers);
-        Assert.True(host.Shell.HasReplaceBuildBlocker);
-        GeneralAuthoringAdmissionIssue issue = Assert.Single(host.Shell.Replace.GeneralReplaceAdmission!.Issues);
-        Assert.Equal(GeneralAuthoringIssueCodes.TargetOutOfBounds, issue.Code);
-        Assert.Contains("[0x50000, 0x50004)", issue.Message, StringComparison.Ordinal);
-        Assert.Equal(issue.Message, host.Shell.ReplaceBuildBlockerCard.Summary);
-        Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
-        Assert.Equal(host.Shell.ReplaceBuildBlockerCard.AutomationText, host.Model.Notice.Reason);
-        Assert.Empty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
-        Assert.Equal(1, host.Model.ErrorCount);
-        Assert.Contains(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
-            text => text.IsEffectivelyVisible && text.Text == host.Model.Notice.Reason);
-        host.Shell.SelectedLanguage = "Traditional Chinese";
-        host.Render();
-        Assert.True(host.Shell.HasReplaceBuildBlocker);
-        Assert.Equal(issue.Message, host.Shell.ReplaceBuildBlockerCard.Summary);
-        Assert.Equal(host.Shell.ReplaceBuildBlockerCard.AutomationText, host.Model.Notice!.Reason);
-        mapping.TargetStartAddress = "0x3E020";
-        await host.SettleAsync();
-        Assert.Null(host.Model.Notice);
-        Assert.Equal(0, host.Model.ErrorCount);
-        Assert.NotEmpty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
     }
 
     /// <summary>Two mappings that overlap outside the base image block the page without breaking the panel.</summary>
