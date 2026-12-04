@@ -30,7 +30,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
             ["replace-ctrlram-nf"] = [0xA5],
         };
         CtrlRamAuthoringDraftState? draft = ab ? new AbCtrlRamDraftState() : null;
-        BuiltInCtrlRamAuthoringAdapter adapter = new(_host.Canonical.Catalog, _host.Canonical.Projection);
+        BuiltInCtrlRamAuthoringAdapter adapter = new(CompositionHostServices.CreateBuiltInFirmwareSource(), _host.Canonical.Catalog, _host.Canonical.Projection);
 
         CtrlRamAuthoringCompilation strict = adapter.Resolve("NT51929", "single", paths, draft, bytes);
         CtrlRamAuthoringCompilation inspection = adapter.ResolveForInspection("NT51929", "single", paths, draft, bytes);
@@ -60,7 +60,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         {
             [CompositionSlotIds.ReplaceBase] = reference,
         };
-        BuiltInCtrlRamAuthoringAdapter adapter = new(_host.Canonical.Catalog, _host.Canonical.Projection);
+        BuiltInCtrlRamAuthoringAdapter adapter = new(CompositionHostServices.CreateBuiltInFirmwareSource(), _host.Canonical.Catalog, _host.Canonical.Projection);
         AbCtrlRamDraftState draft = new();
         CtrlRamAuthoringCompilation strict = adapter.Resolve("NT51929", "single", paths, draft, captured);
         CtrlRamAuthoringCompilation inspection = adapter.ResolveForInspection("NT51929", "single", paths, draft, captured);
@@ -301,7 +301,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
             [CompositionSlotIds.ReplaceBase] = reference,
             ["replace-ctrlram-nf"] = nf,
         };
-        BuiltInCtrlRamAuthoringAdapter adapter = new(_host.Canonical.Catalog, _host.Canonical.Projection);
+        BuiltInCtrlRamAuthoringAdapter adapter = new(CompositionHostServices.CreateBuiltInFirmwareSource(), _host.Canonical.Catalog, _host.Canonical.Projection);
         Assert.False(adapter.IsAcceptedCapability("NT51929", "single", paths,
             results[0].Inspection.CtrlRamBaseInspection!.EffectiveDraft, bytes, capability, out _, out _));
         Assert.False(capability.ExecutionAdmitted);
