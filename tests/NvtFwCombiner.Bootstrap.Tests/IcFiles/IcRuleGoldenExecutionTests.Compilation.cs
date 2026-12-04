@@ -73,7 +73,7 @@ public sealed partial class IcRuleGoldenExecutionTests
         Assert.Equal(identity.IcId, inventory.IcId);
         IcFacts ic = Assert.Single(catalog.Ics.Values,
             facts => facts.IcIds.Contains(identity.IcId, StringComparer.Ordinal));
-        long capacity = route.Capability.CompiledComposition.V2Details.Provenance.ResolvedMap.CapacityBytes;
+        long capacity = route.Capability.CompiledComposition.V2Details.Provenance.PhysicalContext.CapacityBytes;
         List<IcRuleSelection> selected = [];
         foreach (IcRuleInventorySelection seed in inventory.Selections.Where(seed => ic.Layouts[seed.Layout].Size.Length == capacity))
         {
