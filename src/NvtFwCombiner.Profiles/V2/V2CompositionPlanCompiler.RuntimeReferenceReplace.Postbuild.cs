@@ -121,14 +121,30 @@ internal static partial class V2CompositionPlanCompiler
         CompositionOperation[] processorOperations,
         List<CompositionIssue> issues)
     {
+        ValidateRulePostbuildPolicy(resolvedMap.CapacityBytes, resolvedMap.TopologySelection?.ChipCount,
+            truncatesCtrlRamSources, postbuildPolicy,
+            bindings.ToDictionary(static pair => pair.Key, static pair => pair.Value.ExactLengthBytes, StringComparer.Ordinal),
+            mappingOperations, processorOperations, issues);
+    }
+
+    // Both declaration compilers retain V2's typed postbuild refusal before authority narrowing.
+    internal static void ValidateRulePostbuildPolicy(
+        long capacity,
+        int? chipCount,
+        bool truncatesCtrlRamSources,
+        V2RuntimeReferenceReplacePostbuildPolicy? postbuildPolicy,
+        IReadOnlyDictionary<string, long> inputLengths,
+        IReadOnlyList<CompositionOperation> mappingOperations,
+        IReadOnlyList<CompositionOperation> processorOperations,
+        List<CompositionIssue> issues)
+    {
         if (postbuildPolicy is null)
         {
             return;
         }
 
         bool validShape = NvtFwCombiner.Profiles.Composition.PostbuildPlacementRules.IsRulePostbuildPolicyValid(postbuildPolicy, truncatesCtrlRamSources,
-            resolvedMap.TopologySelection?.ChipCount, resolvedMap.CapacityBytes,
-            bindings.ToDictionary(static pair => pair.Key, static pair => pair.Value.ExactLengthBytes, StringComparer.Ordinal),
+            chipCount, capacity, inputLengths,
             mappingOperations, processorOperations);
         if (!validShape)
         {
