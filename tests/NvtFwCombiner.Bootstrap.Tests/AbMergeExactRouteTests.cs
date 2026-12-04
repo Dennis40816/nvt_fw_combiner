@@ -20,7 +20,7 @@ public sealed class AbMergeExactRouteTests
         Assert.True(catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
         var identity = new CapabilityRouteIdentity(icId, ExperienceIds.AbMerge, countVariant, mapSet);
         Assert.DoesNotContain(catalog.GetCurrentSnapshot().DynamicRoutes, route => route.Identity == identity);
-        var compiler = new CanonicalCapabilityCompilerAdapter(catalog, new BuiltInV2DynamicCompilationAdapter());
+        var compiler = new CanonicalCapabilityCompilerAdapter(catalog, CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require());
         Assert.True(compiler.TryCompilePublishedDynamicCapability(identity, null, [],
             out CompiledComposition? composition, out ResolvedCapability? capability,
             out IReadOnlyList<CompositionIssue> issues));
@@ -62,7 +62,7 @@ public sealed class AbMergeExactRouteTests
         ResolvedCapabilityRoute route = Assert.Single(catalog.GetCurrentSnapshot().DynamicRoutes, candidate =>
             candidate.Identity.IcId == icId && candidate.Identity.WorkflowId == ExperienceIds.AbMerge &&
             candidate.Identity.IcCountVariant == countVariant && candidate.Identity.MapVariant == mapSet);
-        var compiler = new CanonicalCapabilityCompilerAdapter(catalog, new BuiltInV2DynamicCompilationAdapter());
+        var compiler = new CanonicalCapabilityCompilerAdapter(catalog, CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require());
 
         Assert.True(compiler.TryCompilePublishedDynamicCapability(route.Identity, null, [],
             out CompiledComposition? composition, out ResolvedCapability? capability,
@@ -74,7 +74,7 @@ public sealed class AbMergeExactRouteTests
         Assert.Same(route.Identity, capability.Identity);
         Assert.Equal(route.ResolutionToken, capability.ResolutionToken);
         Assert.Equal(route.CompilationContract.ProfileId, composition.V2Details.ProfileId);
-        Assert.Contains(composition.V2Details.Provenance.ResolvedMap.ImageMap.MapId,
+        Assert.Contains(composition.V2Details.Provenance.PhysicalContext.MapId,
             route.CompilationContract.AllowedMapVariantIds);
     }
 

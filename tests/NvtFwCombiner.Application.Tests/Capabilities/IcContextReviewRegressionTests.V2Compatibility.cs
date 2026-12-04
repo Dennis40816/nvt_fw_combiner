@@ -52,21 +52,37 @@ public sealed partial class IcContextReviewRegressionTests
         Assert.Equal("compilation.context.family-required", resolved.Code);
     }
 
-    /// <summary>An IC bank exposes geometry but refuses a fabricated family map.</summary>
+    /// <summary>An IC bank without a resolver result exposes geometry and publishes no fabricated map.</summary>
     [Fact]
-    public void IcLocalBankFamilyReadRefusesWithFamilyRequiredCode()
+    public void IcLocalBankWithoutResolverMapPublishesNoFabricatedMap()
+    {
+        CompiledComposition bank = IcCompilationContractTestFixture.Bank();
+        CompiledComposition local = bank.V2Details.Provenance.PhysicalContext.BankReference!.Banks[0].LocalComposition;
+
+        InvalidOperationException refusal = Assert.Throws<InvalidOperationException>(() =>
+            local.V2Details.Provenance.ResolvedMap);
+
+        Assert.Equal("Logical-output provenance does not contain a resolved firmware image map.", refusal.Message);
+        Assert.NotEmpty(local.V2Details.Provenance.PhysicalContext.Geometry.Regions);
+    }
+
+    /// <summary>An IC context with a real resolver map publishes the exact physical geometry through bank placement.</summary>
+    [Fact]
+    public void IcResolvedBankPlacementRetainsThePhysicalGeometryReference()
     {
         CompiledComposition source = CompositionRunRequestV2TestSupport.CreateRuntimeReferenceCandidate(useNestedCtrlRamMap: true);
-        IPhysicalCompilationContext legacy = source.V2Details.Provenance.PhysicalContext;
+        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolved = source.V2Details.Provenance.ResolvedMap;
         IcPhysicalMapCompilationContext physical = new(IcCompilationContractTestFixture.Identity(),
-            ExperienceIds.CtrlRamReplace, legacy.MapId, legacy.Geometry, []);
-        FirmwareRegion region = legacy.Geometry.Regions.Single(static candidate => candidate.Kind == FirmwareRegionKind.CtrlRam);
-        MemoryLayoutBankRegion bank = new(new MemoryLayoutBankLocator("b-bank", "flash", new ByteRange(4, 4)), physical, region);
+            ExperienceIds.CtrlRamReplace, resolved.ImageMap.MapId, resolved.ImageMap.Geometry, [], resolvedMap: resolved);
+        CompiledComposition local = IcCompilationContractTestFixture.Recontextualize(source, physical);
+        FirmwareRegion region = Assert.Single(physical.Geometry.Regions,
+            static candidate => candidate.Kind == FirmwareRegionKind.CtrlRam);
+        MemoryLayoutBankRegion placed = new(new MemoryLayoutBankLocator("b-bank", "flash", new ByteRange(4, 4)),
+            local.V2Details.Provenance.ResolvedMap, region);
 
-        CompilationContextRefusalException refusal = Assert.Throws<CompilationContextRefusalException>(() => bank.LocalMap);
-
-        Assert.Equal("compilation.context.family-required", refusal.Code);
-        Assert.Same(physical.Geometry, bank.LocalGeometry);
+        Assert.Same(resolved, local.V2Details.Provenance.ResolvedMap);
+        Assert.Same(physical.Geometry, placed.LocalGeometry);
+        Assert.Same(region, placed.LocalRegion);
     }
 
     /// <summary>V2 classification accepts equivalent resolver fingerprints while naming keeps exact identity.</summary>

@@ -124,9 +124,7 @@ public sealed partial class MemoryLayoutBankRegion
     /// <summary>Complete output bank, including when preserved.</summary>
     public MemoryLayoutBankLocator Bank { get; }
     /// <summary>Original trusted local map and topology shared by the accepted composite definition.</summary>
-    public FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap LocalMap => field ??
-        throw new CompilationContextRefusalException("compilation.context.family-required",
-            "An IC bank has physical geometry without a firmware family map resolution.");
+    public FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap LocalMap { get; }
     /// <summary>Exact original local CtrlRAM region, without coordinate mutation.</summary>
     public FirmwareRegion LocalRegion { get; }
     /// <summary>Checked range in the complete output address space.</summary>

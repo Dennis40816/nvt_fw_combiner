@@ -6,16 +6,19 @@ using System.Text.Json;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Capabilities;
+using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 
+[assembly: Xunit.AssemblyFixture(typeof(NvtFwCombiner.Bootstrap.Tests.IcFiles.IcRuleComparisonProducts))]
+
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Shares immutable product compilations within one comparison class fixture.</summary>
+/// <summary>Shares immutable product compilations across parallel comparison groups in one test assembly.</summary>
 public sealed class IcRuleComparisonProducts : IDisposable
 {
     // Lazy protects publication and ConcurrentDictionary protects product reuse.
-    // The xUnit class fixture owns this snapshot; no test changes its inputs.
+    // The xUnit assembly fixture owns this snapshot; no test changes its inputs.
     private readonly Lazy<IcRuleCatalog> _catalog = new(IcRuleRouteComparisonFixture.LoadCatalog);
     private readonly Lazy<CanonicalCapabilityPolicySnapshot> _policy = new(BuiltInCanonicalCapabilityPolicy.Load);
     private readonly Lazy<CanonicalCtrlRamDefinition[]> _ctrlRamDefinitions = new(
@@ -24,17 +27,34 @@ public sealed class IcRuleComparisonProducts : IDisposable
     private readonly ConcurrentDictionary<(string Family, string Inputs), Lazy<object>> _compilations = new();
     private readonly ConcurrentDictionary<V2RuntimeReferenceBankReplacePlan, Lazy<CompiledComposition>> _bankAssemblies = new();
     private readonly Lazy<IReadOnlyDictionary<string, BankReplaceRouteBinding>> _bankDefinitions;
+    private readonly Lazy<Func<CapabilityRouteIdentity, CanonicalDynamicRoute>> _dynamicPublications;
 
-    /// <summary>Creates one isolated comparison snapshot for xUnit's class lifetime.</summary>
+    /// <summary>Creates one isolated comparison snapshot for xUnit's assembly lifetime.</summary>
     public IcRuleComparisonProducts()
     {
         _bankDefinitions = new Lazy<IReadOnlyDictionary<string, BankReplaceRouteBinding>>(
             () => CanonicalDynamicRouteInventory.CreateBankReplaceBindings(_ctrlRamDefinitions.Value));
+        _dynamicPublications = new(() => CanonicalDynamicRouteInventory.CreateResolver(() => _ctrlRamDefinitions.Value));
     }
+
+    private readonly Lazy<IcBuiltInFirmwareSource> _dynamicSource = new(() => new IcBuiltInFirmwareSource(BuiltInIcTreeSource.Instance));
+
+    internal IcBuiltInFirmwareSource DynamicSource => _dynamicSource.Value;
 
     internal IcRuleCatalog Catalog => _catalog.Value;
 
     internal CanonicalCapabilityPolicySnapshot Policy => _policy.Value;
+
+    internal CanonicalDynamicRoute LoadDynamicPublication(CapabilityRouteIdentity identity)
+    {
+        return _dynamicPublications.Value(identity);
+    }
+
+    internal string LoadIcUnitHash(string icId)
+    {
+        return GetOrCompile("ic-unit-hash", icId, () =>
+            (BuiltInIcTreeSource.Instance.Capture().Capture ?? throw new InvalidOperationException("No admitted IC capture.")).UnitHashes[icId]);
+    }
 
     internal CanonicalCtrlRamDefinition? FindCtrlRamDefinition(CapabilityRouteIdentity identity)
     {
@@ -79,7 +99,7 @@ public sealed class IcRuleComparisonProducts : IDisposable
                 .Select(static group => $"{group.Key}={group.Count()}"));
     }
 
-    /// <summary>Reports actual cache misses after all tests in this class have finished.</summary>
+    /// <summary>Reports actual cache misses after all tests in this assembly have finished.</summary>
     public void Dispose()
     {
         Console.WriteLine(DescribeCompilationCounts());

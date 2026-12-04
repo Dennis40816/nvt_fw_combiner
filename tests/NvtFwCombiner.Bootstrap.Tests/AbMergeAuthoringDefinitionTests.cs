@@ -41,7 +41,7 @@ public sealed class AbMergeAuthoringDefinitionTests
         ResolvedCapabilityRoute route = Assert.Single(catalog.GetCurrentSnapshot().DynamicRoutes,
             candidate => candidate.Identity.IcId == ic && candidate.Identity.WorkflowId == ExperienceIds.AbMerge &&
                 candidate.Identity.IcCountVariant == count && candidate.Identity.MapVariant == maps);
-        var compiler = new CanonicalCapabilityCompilerAdapter(catalog, new BuiltInV2DynamicCompilationAdapter());
+        var compiler = new CanonicalCapabilityCompilerAdapter(catalog, CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require());
         Assert.True(compiler.TryGetAbAuthoringDefinition(route, out CanonicalAbAuthoringDefinition? declaration,
             out IReadOnlyList<CompositionIssue> issues));
         Assert.Empty(issues);
@@ -67,7 +67,9 @@ public sealed class AbMergeAuthoringDefinitionTests
         Assert.NotNull(normal);
         Assert.Equal(normal.V2Details.InputContract.SpaceBindings.Select(binding => (binding.SlotId, binding.AddressSpaceId)).Order(),
             declaration.InputBindings.Select(binding => (binding.SlotId, binding.AddressSpaceId)).Order());
-        Assert.Equal(route.CompilationContract.SemanticBindingIds, declaration.SelectionGroupMemberSlotIds);
+        Assert.Equal(route.CompilationContract.OfferedSelectionGroupMemberSlotIds, declaration.SelectionGroupMemberSlotIds);
+        Assert.Equal(route.CompilationContract.SemanticBindingIds,
+            declaration.SelectionGroupMemberSlotIds.Concat(declaration.UnofferedAuxiliaryGroupMemberSlotIds).Order(StringComparer.Ordinal));
     }
 
     /// <summary>Candidate declarations are available without pretending a new executable route is published.</summary>
@@ -89,6 +91,7 @@ public sealed class AbMergeAuthoringDefinitionTests
         Assert.NotNull(definition.TpAInputBinding);
         Assert.NotNull(definition.TpBInputBinding);
         Assert.NotEmpty(definition.SelectionGroupMemberSlotIds);
+        Assert.Empty(definition.UnofferedAuxiliaryGroupMemberSlotIds);
         Assert.All(definition.InputBindings, binding => Assert.Null(binding.RequiredEndExclusive));
     }
 

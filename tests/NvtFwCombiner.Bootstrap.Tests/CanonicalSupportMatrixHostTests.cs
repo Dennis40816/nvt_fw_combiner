@@ -4,7 +4,8 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>Protects focused Support Matrix wiring over the Application-owned catalog.</summary>
-public sealed class CanonicalSupportMatrixHostTests
+public sealed class CanonicalSupportMatrixHostTests(CanonicalSupportMatrixSeedFixture fixture)
+    : IClassFixture<CanonicalSupportMatrixSeedFixture>
 {
     /// <summary>Explicit hosts publish independently without process-wide serialization.</summary>
     [Fact]
@@ -36,9 +37,7 @@ public sealed class CanonicalSupportMatrixHostTests
     [Fact(Timeout = 30_000)]
     public async Task QueryReturnsLoadingWhileBackgroundWarmIsInFlight()
     {
-        CapabilityCatalogLoadResult seed =
-            CompositionHostServices.CreateCanonicalCapabilityCatalogSource().Load(
-                TestContext.Current.CancellationToken);
+        CapabilityCatalogLoadResult seed = fixture.Seed;
         using var source = new BlockingProbeSource(seed.Candidate!);
         var catalog = new CanonicalCapabilityCatalog(source);
         Task<CanonicalCapabilityCatalogSnapshot?> load = Task.Run(
@@ -77,9 +76,7 @@ public sealed class CanonicalSupportMatrixHostTests
     [Fact]
     public async Task CatalogSerializesReloadAndReportingPublication()
     {
-        CapabilityCatalogLoadResult seed =
-            CompositionHostServices.CreateCanonicalCapabilityCatalogSource().Load(
-                TestContext.Current.CancellationToken);
+        CapabilityCatalogLoadResult seed = fixture.Seed;
         var source = new ConcurrentProbeSource(seed.Candidate!);
         var catalog = new CanonicalCapabilityCatalog(source);
 
@@ -199,4 +196,11 @@ public sealed class CanonicalSupportMatrixHostTests
             AllowLoad.Dispose();
         }
     }
+}
+
+/// <summary>Loads the production candidate before the host query test timeout begins.</summary>
+public sealed class CanonicalSupportMatrixSeedFixture
+{
+    internal CapabilityCatalogLoadResult Seed { get; } =
+        CompositionHostServices.CreateCanonicalCapabilityCatalogSource().Load(CancellationToken.None);
 }

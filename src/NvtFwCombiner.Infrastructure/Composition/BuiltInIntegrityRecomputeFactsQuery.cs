@@ -9,9 +9,11 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 /// Resolves the recompute facts through the Common FW selection and the postbuild plan checks of General Replace
 /// planning. It adds no selection or admission rule of its own.
 /// </summary>
-internal sealed class BuiltInIntegrityRecomputeFactsQuery(ICompositionCapabilityExperience projection)
+internal sealed class BuiltInIntegrityRecomputeFactsQuery(IBuiltInFirmwareSource firmwareSource, ICompositionCapabilityExperience projection)
     : IIntegrityRecomputeFactsQuery
 {
+    private readonly IBuiltInFirmwareSource _firmwareSource =
+        firmwareSource ?? throw new ArgumentNullException(nameof(firmwareSource));
     private readonly ICompositionCapabilityExperience _projection =
         projection ?? throw new ArgumentNullException(nameof(projection));
 
@@ -28,7 +30,7 @@ internal sealed class BuiltInIntegrityRecomputeFactsQuery(ICompositionCapability
         }
 
         FirmwareConfigMetadataSnapshot? metadata =
-            BuiltInFirmwareInspection.ReadFirmwareConfigMetadata(_projection, icId, baseFirmware.Span);
+            BuiltInFirmwareInspection.ReadFirmwareConfigMetadata(_firmwareSource, _projection, icId, baseFirmware.Span);
         bool profileResolved = BuiltInCommonFwSelector.TrySelect(
             icId,
             metadata is not null,
