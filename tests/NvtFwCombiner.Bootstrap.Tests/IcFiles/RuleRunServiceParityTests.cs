@@ -24,140 +24,156 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 // neutral comparison helpers without modifying the other lane's test files.
 public sealed partial class IcRuleRouteComparisonTests
 {
-    /// <summary>Without an accepted host plan, an unknown integrity declaration stops the rule.</summary>
-    [Fact]
-    public async Task RuleRunStandardMergeRetainsUnknownIntegrityBlocker()
+    /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
+    public sealed partial class Group06
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
-        (IcRuleInventoryRoute route, IcRuleInventorySelection inventory) = InventorySelection("NT51926", "nt51926-standard-merge-256k");
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
-        IcRuleSelection selected = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
-            IcRuleSelector.Select(catalog, route.IcId, inventory.Binding, inventory.Facts)).Value;
-        IcRuleRunAdapter adapter = new(catalog, SavedRuleIdHistory.Create([], [], SavedRuleScope.UserRule).Value!,
-            [], new LocalFileStore(), new FileContentSnapshotInspector([workspace.Root]));
-        RuleRunContext context = new(new RuleRunRequest(new RuleReference.BuiltIn(inventory.Binding, route.IcId, []),
-            [], []), new AuthoringRevision(1), DateTimeOffset.UnixEpoch);
-        RuleRunDeclaration declaration = new(selected.Binding.Id, new IcRunHandle(selected, null, null, []), false, null, []);
-        RuleRunPreparation preparation = (await adapter.PrepareAsync(context.Request, declaration, [], CancellationToken.None)).Value!;
-        AdmittedRunRule admitted = new(new BoundRunRule(new SourceRunRule(declaration), []),
-            new RuleRunAdmissionState(preparation, null, null), []);
-        RuleRunApplicationStages stages = new(adapter, new FileContentSnapshotInspector([workspace.Root]),
-            new ProtectedCompositionDestinationProvider(), new ManualTimeProvider(), new SavedRunCheckPolicy());
-
-        RuleRunStageResult<CompiledRunRule> result = await stages.CompileAsync(context, admitted, CancellationToken.None);
-
-        RuleRunResult.Blocked blocked = Assert.IsType<RuleRunResult.Blocked>(result.Outcome);
-        Assert.Equal("rule.integrity.unknown", blocked.Code);
-        Assert.Equal("header-crc", blocked.Subject);
-        Assert.Null(result.Value);
-    }
-
-    /// <summary>Standard operation parity is independent of the unresolved execution-admission contract.</summary>
-    [Fact]
-    public void RuleRunStandardMergePlanFingerprintMatchesCurrentCompiler()
-    {
-        (IcRuleInventoryRoute route, IcRuleInventorySelection inventory) = InventorySelection("NT51926", "nt51926-standard-merge-256k");
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
-        IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
-            IcRuleSelector.Select(catalog, route.IcId, inventory.Binding, inventory.Facts)).Value;
-        CompiledComposition current = CompileSelectedStandard(RouteIdentity(route.RouteId), rule);
-        IcRuleCompileRequest request = new([.. current.Plan.AddressSpaces.Where(static space => space.Mutability == AddressSpaceMutability.Immutable)
-            .Select(static space => new IcResolvedInput(space.AddressSpaceId, space.AddressSpaceId, space.Length))], [], []);
-
-        IcCompiledRulePlan candidate = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(IcRuleCompiler.Compile(catalog, rule, request)).Value;
-
-        Assert.Empty(NeutralPlanComparison.Compare(current.Plan, candidate.Plan));
-        Assert.Equal(CompiledComposition.FingerprintRulePlan(current.Plan), CompiledComposition.FingerprintRulePlan(candidate.Plan));
-    }
-
-    /// <summary>CtrlRAM Replace retains plan, host request, output bytes, name and check facts.</summary>
-    [Fact]
-    public async Task RuleRunCtrlRamReplaceMatchesCurrentService()
-    {
-        using TempWorkspace workspace = TempWorkspace.Create();
-        RunParityFixture fixture = CreateCtrlRamRunFixture(workspace);
-
-        await AssertRunParityAsync(fixture, workspace);
-    }
-
-    /// <summary>A selected file changed after binding is refused before byte execution or publication.</summary>
-    [Fact]
-    public async Task RuleRunRefusesInputChangedBetweenBindAndExecute()
-    {
-        using TempWorkspace workspace = TempWorkspace.Create();
-        RunParityFixture fixture = CreateCtrlRamRunFixture(workspace);
-        RuleRunApplicationStages stages = CreateRunStages(fixture, workspace);
-        RuleRunContext context = new(fixture.Request, new AuthoringRevision(1), fixture.Clock.GetUtcNow());
-        ResolvedRunRule rule = (await stages.ResolveAsync(context, CancellationToken.None)).Value!;
-        BoundRunRule bound = (await stages.BindAsync(context, rule, CancellationToken.None)).Value!;
-        AdmittedRunRule admitted = (await stages.AdmitAsync(context, bound, CancellationToken.None)).Value!;
-        CompiledRunRule compiled = (await stages.CompileAsync(context, admitted, CancellationToken.None)).Value!;
-        string path = fixture.Request.Inputs.First().Value;
-        using (FileStream stream = File.Open(path, FileMode.Open, FileAccess.ReadWrite))
+        /// <summary>Without an accepted host plan, an unknown integrity declaration stops the rule.</summary>
+        [Fact]
+        public async Task RuleRunStandardMergeRetainsUnknownIntegrityBlocker()
         {
-            int original = stream.ReadByte();
-            stream.Position = 0;
-            stream.WriteByte((byte)(original ^ 0xFF));
+            using TempWorkspace workspace = TempWorkspace.Create();
+            (IcRuleInventoryRoute route, IcRuleInventorySelection inventory) = InventorySelection("NT51926", "nt51926-standard-merge-256k");
+            IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+            IcRuleSelection selected = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
+                IcRuleSelector.Select(catalog, route.IcId, inventory.Binding, inventory.Facts)).Value;
+            selected = selected with
+            {
+                Layout = selected.Layout with
+                {
+                    Integrity = [.. selected.Layout.Integrity.Select(static item => item.Kind == "preserve"
+                        ? item with { Kind = "unknown" } : item)],
+                },
+            };
+            IcRuleRunAdapter adapter = new(catalog, SavedRuleIdHistory.Create([], [], SavedRuleScope.UserRule).Value!,
+                [], new LocalFileStore(), new FileContentSnapshotInspector([workspace.Root]));
+            RuleRunContext context = new(new RuleRunRequest(new RuleReference.BuiltIn(inventory.Binding, route.IcId, []),
+                [], []), new AuthoringRevision(1), DateTimeOffset.UnixEpoch);
+            RuleRunDeclaration declaration = new(selected.Binding.Id, new IcRunHandle(selected, null, null, []), false, null, []);
+            RuleRunPreparation preparation = (await adapter.PrepareAsync(context.Request, declaration, [], CancellationToken.None)).Value!;
+            AdmittedRunRule admitted = new(new BoundRunRule(new SourceRunRule(declaration), []),
+                new RuleRunAdmissionState(preparation, null, null), []);
+            RuleRunApplicationStages stages = new(adapter, new FileContentSnapshotInspector([workspace.Root]),
+                new ProtectedCompositionDestinationProvider(), new ManualTimeProvider(), new SavedRunCheckPolicy());
+
+            RuleRunStageResult<CompiledRunRule> result = await stages.CompileAsync(context, admitted, CancellationToken.None);
+
+            RuleRunResult.Blocked blocked = Assert.IsType<RuleRunResult.Blocked>(result.Outcome);
+            Assert.Equal("rule.integrity.unknown", blocked.Code);
+            Assert.Equal("header-crc", blocked.Subject);
+            Assert.Null(result.Value);
         }
 
-        RuleRunStageResult<ExecutedRunRule> result = await stages.ExecuteAsync(context, compiled, CancellationToken.None);
-
-        RuleRunResult.Blocked blocked = Assert.IsType<RuleRunResult.Blocked>(result.Outcome);
-        Assert.Equal(CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch, blocked.Code);
-        Assert.Null(result.Value);
-        Assert.False(Directory.Exists(workspace.PathFor("output")));
-    }
-
-    /// <summary>Accepted admission of one plan cannot authorize a plan that differs by one written byte.</summary>
-    [Theory]
-    [InlineData(0, 1)]
-    [InlineData(1, 2)]
-    public async Task RuleRunRejectsAdmissionForDifferentPlan(int targetOffset, int length)
-    {
-        using TempWorkspace workspace = TempWorkspace.Create();
-        RunParityFixture fixture = CreateCtrlRamRunFixture(workspace);
-        Assert.Contains(UnknownIntegrity(fixture), static id => id == "header-crc");
-        ExplicitMapping original = fixture.Runtime.Compilation.Mappings[0];
-        Assert.Equal(2, original.TargetRange.Length);
-        ExplicitMapping changed = new(original.MappingId, original.Sequence, original.OperationKind,
-            original.SourceBindingId, new ByteRange(original.SourceRange.Start, length), original.TargetSpaceId,
-            new ByteRange(original.TargetRange.Start + targetOffset, length), original.OverlapPolicy, original.Alignment, original.Reason);
-        fixture = fixture with
+        /// <summary>Standard operation parity is independent of the unresolved execution-admission contract.</summary>
+        [Fact]
+        public void RuleRunStandardMergePlanFingerprintMatchesCurrentCompiler()
         {
-            Runtime = fixture.Runtime with { Compilation = fixture.Runtime.Compilation with { Mappings = [changed] } },
-        };
-        using RuleRunService service = new(CreateRunStages(fixture, workspace), fixture.Clock);
+            (IcRuleInventoryRoute route, IcRuleInventorySelection inventory) = InventorySelection("NT51926", "nt51926-standard-merge-256k");
+            IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+            IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
+                IcRuleSelector.Select(catalog, route.IcId, inventory.Binding, inventory.Facts)).Value;
+            CompiledComposition current = Comparison.CompileSelectedStandard(Comparison.RouteIdentity(route.RouteId), rule);
+            IcRuleCompileRequest request = new([.. current.Plan.AddressSpaces.Where(static space => space.Mutability == AddressSpaceMutability.Immutable)
+                .Select(static space => new IcResolvedInput(space.AddressSpaceId, space.AddressSpaceId, space.Length))], [], []);
 
-        RuleRunResult.Blocked result = Assert.IsType<RuleRunResult.Blocked>(await service.RunAsync(fixture.Request, CancellationToken.None));
+            IcCompiledRulePlan candidate = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(IcRuleCompiler.Compile(catalog, rule, request)).Value;
 
-        Assert.Equal("rule.compile.current-plan-mismatch", result.Code);
-        Assert.False(Directory.Exists(workspace.PathFor("output")));
-    }
+            Assert.Empty(NeutralPlanComparison.Compare(current.Plan, candidate.Plan));
+            Assert.Equal(CompiledComposition.FingerprintRulePlan(current.Plan), CompiledComposition.FingerprintRulePlan(candidate.Plan));
+        }
 
-    /// <summary>A saved rule stays blocked by unknown integrity even when a host plan is present.</summary>
-    [Fact]
-    public async Task RuleRunSavedRuleKeepsUnknownIntegrityBlockerWithHostPlan()
-    {
-        using TempWorkspace workspace = TempWorkspace.Create();
-        RunParityFixture fixture = CreateCtrlRamRunFixture(workspace);
-        RuleRunApplicationStages stages = CreateRunStages(fixture, workspace);
-        RuleRunContext context = new(fixture.Request, new AuthoringRevision(1), fixture.Clock.GetUtcNow());
-        ResolvedRunRule rule = (await stages.ResolveAsync(context, CancellationToken.None)).Value!;
-        BoundRunRule bound = (await stages.BindAsync(context, rule, CancellationToken.None)).Value!;
-        AdmittedRunRule admitted = (await stages.AdmitAsync(context, bound, CancellationToken.None)).Value!;
-        Assert.NotNull(admitted.Authority.Preparation.HostAdmission);
-        RuleRunDeclaration declaration = ((SourceRunRule)rule).Declaration;
-        AdmittedRunRule saved = admitted with
+        /// <summary>CtrlRAM Replace retains plan, host request, output bytes, name and check facts.</summary>
+        [Fact]
+        public async Task RuleRunCtrlRamReplaceMatchesCurrentService()
         {
-            Bound = bound with { Rule = new SourceRunRule(declaration with { IsSaved = true }) },
-        };
+            using TempWorkspace workspace = TempWorkspace.Create();
+            RunParityFixture fixture = CreateCtrlRamRunFixture(workspace);
 
-        RuleRunStageResult<CompiledRunRule> result = await stages.CompileAsync(context, saved, CancellationToken.None);
+            await AssertRunParityAsync(fixture, workspace);
+        }
 
-        RuleRunResult.Blocked blocked = Assert.IsType<RuleRunResult.Blocked>(result.Outcome);
-        Assert.Equal("rule.integrity.unknown", blocked.Code);
-        Assert.Equal("header-crc", blocked.Subject);
-        Assert.Null(result.Value);
+        /// <summary>A selected file changed after binding is refused before byte execution or publication.</summary>
+        [Fact]
+        public async Task RuleRunRefusesInputChangedBetweenBindAndExecute()
+        {
+            using TempWorkspace workspace = TempWorkspace.Create();
+            RunParityFixture fixture = CreateCtrlRamRunFixture(workspace);
+            RuleRunApplicationStages stages = CreateRunStages(fixture, workspace);
+            RuleRunContext context = new(fixture.Request, new AuthoringRevision(1), fixture.Clock.GetUtcNow());
+            ResolvedRunRule rule = (await stages.ResolveAsync(context, CancellationToken.None)).Value!;
+            BoundRunRule bound = (await stages.BindAsync(context, rule, CancellationToken.None)).Value!;
+            AdmittedRunRule admitted = (await stages.AdmitAsync(context, bound, CancellationToken.None)).Value!;
+            CompiledRunRule compiled = (await stages.CompileAsync(context, admitted, CancellationToken.None)).Value!;
+            string path = fixture.Request.Inputs.First().Value;
+            using (FileStream stream = File.Open(path, FileMode.Open, FileAccess.ReadWrite))
+            {
+                int original = stream.ReadByte();
+                stream.Position = 0;
+                stream.WriteByte((byte)(original ^ 0xFF));
+            }
+
+            RuleRunStageResult<ExecutedRunRule> result = await stages.ExecuteAsync(context, compiled, CancellationToken.None);
+
+            RuleRunResult.Blocked blocked = Assert.IsType<RuleRunResult.Blocked>(result.Outcome);
+            Assert.Equal(CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch, blocked.Code);
+            Assert.Null(result.Value);
+            Assert.False(Directory.Exists(workspace.PathFor("output")));
+        }
+
+        /// <summary>Accepted admission of one plan cannot authorize a plan that differs by one written byte.</summary>
+        [Theory]
+        [InlineData(0, 1)]
+        [InlineData(1, 2)]
+        public async Task RuleRunRejectsAdmissionForDifferentPlan(int targetOffset, int length)
+        {
+            using TempWorkspace workspace = TempWorkspace.Create();
+            RunParityFixture fixture = CreateCtrlRamRunFixture(workspace);
+            Assert.Contains(UnknownIntegrity(fixture), static id => id == "header-crc");
+            ExplicitMapping original = fixture.Runtime.Compilation.Mappings[0];
+            Assert.Equal(2, original.TargetRange.Length);
+            ExplicitMapping changed = new(original.MappingId, original.Sequence, original.OperationKind,
+                original.SourceBindingId, new ByteRange(original.SourceRange.Start, length), original.TargetSpaceId,
+                new ByteRange(original.TargetRange.Start + targetOffset, length), original.OverlapPolicy, original.Alignment, original.Reason);
+            fixture = fixture with
+            {
+                Runtime = fixture.Runtime with { Compilation = fixture.Runtime.Compilation with { Mappings = [changed] } },
+            };
+            using RuleRunService service = new(CreateRunStages(fixture, workspace), fixture.Clock);
+
+            RuleRunResult.Blocked result = Assert.IsType<RuleRunResult.Blocked>(await service.RunAsync(fixture.Request, CancellationToken.None));
+
+            Assert.Equal("rule.compile.current-plan-mismatch", result.Code);
+            Assert.False(Directory.Exists(workspace.PathFor("output")));
+        }
+
+        /// <summary>A saved rule stays blocked by unknown integrity even when a host plan is present.</summary>
+        [Fact]
+        public async Task RuleRunSavedRuleKeepsUnknownIntegrityBlockerWithHostPlan()
+        {
+            using TempWorkspace workspace = TempWorkspace.Create();
+            RunParityFixture fixture = CreateCtrlRamRunFixture(workspace);
+            RuleRunApplicationStages stages = CreateRunStages(fixture, workspace);
+            RuleRunContext context = new(fixture.Request, new AuthoringRevision(1), fixture.Clock.GetUtcNow());
+            ResolvedRunRule rule = (await stages.ResolveAsync(context, CancellationToken.None)).Value!;
+            BoundRunRule bound = (await stages.BindAsync(context, rule, CancellationToken.None)).Value!;
+            AdmittedRunRule admitted = (await stages.AdmitAsync(context, bound, CancellationToken.None)).Value!;
+            Assert.NotNull(admitted.Authority.Preparation.HostAdmission);
+            RuleRunDeclaration declaration = ((SourceRunRule)rule).Declaration;
+            AdmittedRunRule saved = admitted with
+            {
+                Bound = bound with { Rule = new SourceRunRule(declaration with { IsSaved = true }) },
+                Authority = admitted.Authority with
+                {
+                    Preparation = admitted.Authority.Preparation with { UnknownIntegrityId = "header-crc" },
+                },
+            };
+
+            RuleRunStageResult<CompiledRunRule> result = await stages.CompileAsync(context, saved, CancellationToken.None);
+
+            RuleRunResult.Blocked blocked = Assert.IsType<RuleRunResult.Blocked>(result.Outcome);
+            Assert.Equal("rule.integrity.unknown", blocked.Code);
+            Assert.Equal("header-crc", blocked.Subject);
+            Assert.Null(result.Value);
+        }
     }
 
     private static IEnumerable<string> UnknownIntegrity(RunParityFixture fixture)

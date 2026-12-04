@@ -3,6 +3,7 @@ using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Contracts.Firmware;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Infrastructure.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -12,6 +13,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// </summary>
 public sealed class FirmwareFamilyRelationshipBindingTests
 {
+    private static readonly IBuiltInFirmwareSource MetadataSource = CompositionHostServices.CreateBuiltInFirmwareSource();
     /// <summary>NT51919/29/32 resolve one perfect-like family map and one DPCMI definition.</summary>
     [Fact]
     public void Nt51919Nt51929Nt51932UseOnePerfectLikeFamily()
@@ -236,17 +238,16 @@ public sealed class FirmwareFamilyRelationshipBindingTests
         }
         else
         {
-            Assert.True(BuiltInCanonicalMetadataDefinitionResolver.Instance.TryResolve(
+            BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition> resolved = MetadataSource.ResolveMetadataDefinition(
                 new FirmwareMetadataStructureDefinitionReferenceDocument(
                     "nt51929-nt51932", "1.4.0",
-                    "0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a",
-                    DpcmiMetadataContract.StructureId),
-                out FirmwareMetadataStructureDefinition? resolved));
-            provider = Assert.IsType<FirmwareMetadataStructureDefinition>(resolved);
+                    BuiltInIcTreeSource.Instance.Capture().Capture!.Identity.TreeDigest,
+                    DpcmiMetadataContract.StructureId));
+            provider = Assert.IsType<BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition>.Available>(resolved).Value;
         }
         MetadataPlanEntry candidate = Assert.Single(
             (icId == "NT51928"
-                ? CreateStandardMergePlan(icId)
+                ? CreateIcStandardMergePlan(icId)
                 : CreateFullImagePlan(icId)).Entries,
             static entry => StringComparer.Ordinal.Equals(
                 entry.StructureDefinition.StructureId,
@@ -255,7 +256,7 @@ public sealed class FirmwareFamilyRelationshipBindingTests
             Assert.IsType<FirmwareRegionRelativeLocator>(
                 candidate.StructureDefinition.Locator);
         FirmwareRegion baseRegion =
-            (candidate.FullImageContext?.View.ImageMap ?? candidate.ResolvedMap.ImageMap).Regions.Single(region =>
+            candidate.ImageMap.Regions.Single(region =>
                 StringComparer.Ordinal.Equals(
                     region.RegionId,
                     locator.RegionId));
@@ -295,10 +296,20 @@ public sealed class FirmwareFamilyRelationshipBindingTests
 
     private static MetadataPlanDefinition CreateFullImagePlan(string icId)
     {
-        MetadataPlanResolutionResult result = BootstrapTestHost.Canonical.Catalog
-            .ResolveFullImageMetadataPlan(icId, 0x40000);
-        Assert.True(result.Succeeded);
-        return result.MetadataPlan!.Definition;
+        return Assert.Single(MetadataSource.CreateFullImageMetadataPlans().Require(), plan =>
+            plan.FullImageContext!.MemberId == icId && plan.FullImageContext.View.ImageMap.CapacityBytes == 0x40000);
+    }
+
+    private static MetadataPlanDefinition CreateIcStandardMergePlan(string icId)
+    {
+        CapabilityRouteIdentity identity = Assert.Single(MetadataSource.CreateCatalogBindings().Require().LoadPolicy().Routes,
+            route => route.Identity.IcId == icId && route.Identity.WorkflowId == ExperienceIds.StandardMerge).Identity;
+        MetadataSource.CreateDynamicCompiler().Require().Compile(identity, 0x80000, null,
+            out CompiledComposition? composition, out MetadataPlanDefinition? metadata,
+            out IReadOnlyList<CompositionIssue> issues);
+        Assert.Empty(issues);
+        Assert.NotNull(composition);
+        return Assert.IsType<MetadataPlanDefinition>(metadata);
     }
 
     private static MetadataPlanDefinition CreatePlan(

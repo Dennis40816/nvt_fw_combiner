@@ -6,6 +6,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Profiles.V2;
 using NvtFwCombiner.TestSupport;
 
@@ -18,15 +19,30 @@ public sealed partial class IcRuleOutputBytesTests
         Dictionary<string, string> Paths, ActiveSessionSnapshot? Session, string? Number,
         TopologySelection? Topology, string? Format, byte[]? Output = null);
 
+    private Task<CompositionHostServices> BaselineHostAsync()
+    {
+        return products.GetOrCompile("output-bytes-v2-host", "v2", async () =>
+        {
+            CompositionHostServices host = await CanonicalCapabilityCatalogMigrationTests.CreateV2HostAsync(
+                new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools")),
+                IsolatedLocalState.CreateDirectory("output-bytes-v2"), TestContext.Current.CancellationToken);
+            Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
+            return host;
+        });
+    }
+
     private async Task<PreparedProduct> PrepareProductAsync(
         IcRuleInventoryRoute route, JsonElement recipe, PreparedInputs inputs)
     {
-        CapabilityRouteIdentity identity = products.Policy.Routes.First(row => row.Identity.RouteId == route.RouteId).Identity;
+        CanonicalCapabilityPolicyRoute policy = Assert.Single(products.Policy.Routes, row => row.Identity.RouteId == route.RouteId);
+        Assert.Equal(policy.CapabilityFingerprint, Text(recipe, "capabilityFingerprint"));
+        CapabilityRouteIdentity identity = policy.Identity;
         Dictionary<string, string> paths = BindPaths(route, recipe, inputs, identity.WorkflowId);
         if (identity.WorkflowId is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace)
         {
             return PrepareGeneralProduct(identity, recipe, inputs, paths);
         }
+        CompositionHostServices host = await BaselineHostAsync();
         ActiveSessionSnapshot? snapshot;
         IReadOnlyList<CompositionIssue> issues;
         string? number = null;
@@ -35,7 +51,7 @@ public sealed partial class IcRuleOutputBytesTests
         if (identity.WorkflowId == ExperienceIds.CtrlRamReplace)
         {
             int count = RecipeCount(route, recipe);
-            number = NumberToken(route.IcId, count);
+            number = NumberToken(host, route.IcId, count);
             CtrlRamAuthoringDraftState? draft = recipe.TryGetProperty("bank", out JsonElement bank)
                 ? new AbCtrlRamDraftState(bank.GetString() switch
                 {
@@ -46,7 +62,7 @@ public sealed partial class IcRuleOutputBytesTests
                 }) : null;
             Dictionary<string, byte[]> bytes = paths.ToDictionary(static pair => pair.Key,
                 static pair => ReadFile(pair.Value), StringComparer.Ordinal);
-            CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
+            CtrlRamAuthoringSessionPreparation prepared = host.CtrlRamAuthoring.PrepareSession(
                 new AuthoringSessionState(ExperienceIds.CtrlRamReplace), route.IcId, number, paths, bytes, draft);
             snapshot = prepared.AcceptedSession;
             issues = prepared.Issues;
@@ -54,7 +70,7 @@ public sealed partial class IcRuleOutputBytesTests
         else
         {
             (CompiledAuthoringSessionPreparation prepared, TopologySelection? selectedTopology, string? selectedFormat) =
-                await PrepareMergeSessionAsync(route, identity, recipe, paths);
+                await PrepareMergeSessionAsync(host, route, identity, recipe, paths);
             topology = selectedTopology;
             format = selectedFormat;
             snapshot = prepared.Snapshot;
@@ -66,7 +82,10 @@ public sealed partial class IcRuleOutputBytesTests
             throw new OutputBytesUnavailableException(NotRunReason.HostPreparationFailed, "No accepted exact product capability.");
         }
         Assert.Equal(route.RouteId, capability.Identity.RouteId);
-        Assert.Equal(Text(recipe, "capabilityFingerprint"), capability.CapabilityFingerprint);
+        CanonicalCapabilityPolicySnapshot baselinePolicy = products.GetOrCompile("output-bytes-v2-policy", "v2",
+            CanonicalCapabilityCatalogMigrationTests.LoadV2Policy);
+        Assert.Equal(Assert.Single(baselinePolicy.Routes, row => row.Identity == identity).CapabilityFingerprint,
+            capability.CapabilityFingerprint);
         CompiledComposition composition = capability.CompiledComposition;
         Dictionary<string, byte[]> acceptedBytes = new(StringComparer.Ordinal);
         Dictionary<string, string> acceptedPaths = new(StringComparer.Ordinal);
@@ -85,12 +104,12 @@ public sealed partial class IcRuleOutputBytesTests
     }
 
     private static async Task<(CompiledAuthoringSessionPreparation Preparation, TopologySelection? Topology, string? Format)>
-        PrepareMergeSessionAsync(IcRuleInventoryRoute route, CapabilityRouteIdentity identity,
+        PrepareMergeSessionAsync(CompositionHostServices host, IcRuleInventoryRoute route, CapabilityRouteIdentity identity,
             JsonElement recipe, Dictionary<string, string> paths)
     {
         if (identity.WorkflowId == ExperienceIds.StandardMerge)
         {
-            return (BootstrapTestHost.Services.StandardMergeAuthoring.PrepareSession(
+            return (host.StandardMergeAuthoring.PrepareSession(
                 new AuthoringSessionState(ExperienceIds.StandardMerge), route.IcId,
                 [.. paths.Select(static pair => new CompiledAuthoringSelectedInput(pair.Key, pair.Value, ReadFile(pair.Value)))]), null, null);
         }
@@ -104,13 +123,13 @@ public sealed partial class IcRuleOutputBytesTests
         // Their metadata does not have to report an IC Count (the certified AB runner uses the same request).
         TopologySelection? topology = token is null ? null : new TopologySelection(token == "single" ? 1 : RecipeCount(route, recipe),
             token, TopologySelectionSource.Requested, "baseline-recipe");
-        CompiledAuthoringSessionPreparation prepared = await AbMergeTestSupport.PrepareAsync(BootstrapTestHost.Services,
+        CompiledAuthoringSessionPreparation prepared = await AbMergeTestSupport.PrepareAsync(host,
             route.IcId, paths, TestContext.Current.CancellationToken, topology);
         string? format = null;
         if (prepared.Snapshot is { } accepted)
         {
             (AbMergeFormatSelection? selection, IReadOnlyList<CompositionIssue> issues) =
-                await BootstrapTestHost.Canonical.AbMergeAuthoring.AssessAcceptedFormatAsync(accepted, TestContext.Current.CancellationToken);
+                await ((AbMergeAuthoringExperience)host.AbMergeAuthoring).AssessAcceptedFormatAsync(accepted, TestContext.Current.CancellationToken);
             RequireNoIssues(issues, NotRunReason.HostPreparationFailed);
             format = selection?.FormatId;
         }
@@ -240,9 +259,9 @@ public sealed partial class IcRuleOutputBytesTests
         throw new InvalidDataException("Canonical case alias cycle.");
     }
 
-    private static string NumberToken(string icId, int count)
+    private static string NumberToken(CompositionHostServices host, string icId, int count)
     {
-        string[] choices = [.. BootstrapTestHost.Canonical.Projection.GetSelectorPublication()
+        string[] choices = [.. host.Catalog.GetCurrentSnapshot().SelectorPublication
             .GetNumberSelectionChoices(icId, ExperienceIds.CtrlRamReplace).Select(static choice => choice.Token).Distinct(StringComparer.Ordinal)];
         string numeric = count.ToString(CultureInfo.InvariantCulture);
         if (choices.Contains(numeric, StringComparer.Ordinal))
