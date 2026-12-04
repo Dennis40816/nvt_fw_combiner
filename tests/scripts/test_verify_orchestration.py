@@ -338,6 +338,11 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     MODULE.DEFAULT_LANE_TIMEOUT_SECONDS,
                     run_selected.call_args.kwargs["lane_timeout_seconds"],
                 )
+                # Only the repository-script shards get the longer hosted-runner budget.
+                self.assertEqual(
+                    None if shard == "python" else MODULE.CI_REPOSITORY_SCRIPT_LANE_TIMEOUT_SECONDS,
+                    lanes[0].timeout_seconds,
+                )
 
     def test_ci_python_shards_reject_incomplete_inventory_before_execution(self) -> None:
         for shard in (*(name for name, _ in MODULE.REPOSITORY_SCRIPT_TEST_SHARDS), "python"):

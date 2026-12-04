@@ -82,6 +82,9 @@ DEFAULT_VERIFY_JOBS = 3
 MAXIMUM_VERIFY_JOBS = 4
 MAXIMUM_LOCAL_DOTNET_JOBS = 3
 DEFAULT_LANE_TIMEOUT_SECONDS = 900
+# Hosted runners differ a lot: the CI repository-script shards usually take 300 to 820
+# seconds, and a slow runner cut one off at 900. The workflow job must allow more.
+CI_REPOSITORY_SCRIPT_LANE_TIMEOUT_SECONDS = 1500
 LOCAL_DOTNET_COVERAGE_TIMEOUT_SECONDS = 600
 LOCAL_DOTNET_COVERAGE_LANE_TIMEOUT_SECONDS = 1200
 MINIMUM_LANE_TIMEOUT_SECONDS = 60
@@ -6912,13 +6915,15 @@ def ci_python_lane(name: str) -> VerificationLane:
     """Select one existing Python owner after validating the complete partition."""
 
     shards = dict(repository_script_test_shards())
+    timeout_seconds = None
     if name == "python":
         action = verify_python
     elif name in shards:
         action = repository_script_test_action(shards[name])
+        timeout_seconds = CI_REPOSITORY_SCRIPT_LANE_TIMEOUT_SECONDS
     else:
         raise ValueError(f"unknown CI Python shard: {name}")
-    return VerificationLane(name, action, isolate_action=True)
+    return VerificationLane(name, action, isolate_action=True, timeout_seconds=timeout_seconds)
 
 
 def selected_lanes(args: argparse.Namespace) -> tuple[VerificationLane, ...]:

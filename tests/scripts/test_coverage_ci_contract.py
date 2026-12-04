@@ -24,7 +24,10 @@ from coverage_configuration_policy import (  # noqa: E402
     validate_restored_test_coverage_collector_version,
 )
 from coverage_policy import load_baseline  # noqa: E402
-from verify import repository_script_test_shards  # noqa: E402
+from verify import (  # noqa: E402
+    CI_REPOSITORY_SCRIPT_LANE_TIMEOUT_SECONDS,
+    repository_script_test_shards,
+)
 
 CI_WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 CI_WORKFLOW_TEMPLATE = ROOT / "docs" / "ci" / "workflow-templates" / "ci.yml"
@@ -56,6 +59,10 @@ class CoverageCiContractTests(unittest.TestCase):
                 self.assertEqual(expected_shards, shards["strategy"]["matrix"]["shard"])
                 self.assertIs(False, shards["strategy"]["fail-fast"])
                 self.assertNotIn("continue-on-error", shards)
+                # The job must outlast the lane, or the runner cancels it without a lane report.
+                self.assertGreaterEqual(
+                    shards["timeout-minutes"] * 60, CI_REPOSITORY_SCRIPT_LANE_TIMEOUT_SECONDS + 300
+                )
                 self.assertEqual(
                     "github.event_name == 'push' || github.event.pull_request.draft == false",
                     shards["if"],
