@@ -93,6 +93,10 @@ public sealed partial class IssueList
         }
         message.Children.Add(chips);
         var lines = new StackPanel { Spacing = 4 };
+        foreach (IssueListHexLocation location in issue.HexLocations)
+        {
+            lines.Children.Add(BuildHexLocation(location));
+        }
         foreach (string line in issue.DetailLines)
         {
             lines.Children.Add(Label(line, "issueListTechnical"));
@@ -154,7 +158,7 @@ public sealed partial class IssueList
         return border;
     }
 
-    private static ShapePath SeverityIcon(IssueListSeverity severity)
+    internal static ShapePath SeverityIcon(IssueListSeverity severity)
     {
         string geometry = severity switch
         {

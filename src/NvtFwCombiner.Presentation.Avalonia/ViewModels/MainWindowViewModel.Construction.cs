@@ -103,6 +103,7 @@ internal sealed partial class MainWindowViewModel
                 () => RefreshCommandState(),
                 OutputDelivery));
         Merge.PropertyChanged += Merge_OnPropertyChanged;
+        Merge.Issues.Projection.PropertyChanged += (_, _) => NotifyCompositionActionRailVisibilityChanged();
         Replace = new ReplacePresentationViewModel(
             _compositionServices,
             new ReplaceStateBindings(

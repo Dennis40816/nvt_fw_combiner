@@ -621,6 +621,15 @@
       </ContentControl.ContentTemplate>
     </ContentControl>
 
+    <ContentControl Grid.RowSpan="5" Content="{Binding Merge.Issues.Projection}"
+                    IsVisible="{Binding Merge.Issues.Projection.IsHexDialogOpen}">
+      <ContentControl.ContentTemplate>
+        <DataTemplate DataType="vm:MergeIssueProjection" x:DataType="vm:MergeIssueProjection">
+          <views:IssueHexRangeModal DataContext="{Binding HexDialog}" />
+        </DataTemplate>
+      </ContentControl.ContentTemplate>
+    </ContentControl>
+
     <ContentControl x:Name="AbSameTpConflictModalHost" Grid.RowSpan="5"
         IsVisible="{Binding Merge.IsAbSameTpConflictPromptOpen}">
       <ContentControl.ContentTemplate>

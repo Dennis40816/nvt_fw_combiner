@@ -142,4 +142,27 @@
     <Setter Property="TextAlignment" Value="Center" />
     <Setter Property="Foreground" Value="{DynamicResource NfcTextSecondaryBrush}" />
   </Style>
+  <Style Selector="Button.issueHexButton">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Path.issueHexEye">
+    <Setter Property="Stroke" Value="{DynamicResource NfcTextBrush}" />
+    <Setter Property="StrokeThickness" Value="1.5" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+  </Style>
+  <Style Selector="Button.issueHexButton:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
+  </Style>
+  <Style Selector="Button.issueHexButton:pointerover Path.issueHexEye">
+    <Setter Property="Stroke" Value="{DynamicResource NfcAccentStrongBrush}" />
+  </Style>
+  <Style Selector="Button.issueHexButton:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource NfcSecondaryActionPressedBrush}" />
+  </Style>
+  <Style Selector="Button.issueHexButton:disabled">
+    <Setter Property="Opacity" Value="0.5" />
+  </Style>
 </Styles>

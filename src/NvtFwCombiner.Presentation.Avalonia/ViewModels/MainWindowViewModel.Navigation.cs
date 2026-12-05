@@ -50,8 +50,7 @@ internal sealed partial class MainWindowViewModel
         WorkflowSession.IsWorkflowContextModalOpen ||
         Navigation.IsNavigationClearConfirmationOpen ||
         MessageCenter.IsOpen ||
-        Merge.IsAbSameTpConflictPromptOpen ||
-        Merge.IsAbDummyDpPromptOpen ||
+        Merge.Issues.IsPageDialogOpen ||
         LoadedHexEditorWorkspace?.IsInsertBytesPromptOpen == true ||
         LoadedHexEditorWorkspace?.IsSaveConfirmationOpen == true;
 

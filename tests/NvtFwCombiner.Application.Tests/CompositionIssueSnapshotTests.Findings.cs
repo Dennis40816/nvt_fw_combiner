@@ -64,7 +64,7 @@ public sealed partial class CompositionIssueSnapshotTests
         (AuthoringInputSlotStatus slot, CompositionIssueSnapshotIdentity identity) = InspectFindingSlot(
             [0xAA, 0xAA],
             [FindingRule("covered-rule", CompiledValidationSeverity.Warning, "input.covered", new ByteRange(0, 2), new ByteRange(2, 2))]);
-        CompositionIssueLocation summaryLocation = new(SourceSpace, SourceSlot, operationId: SourceSpace);
+        CompositionIssueLocation summaryLocation = new(SourceSpace, SourceSlot, operationId: SourceSpace, sourceRange: new ByteRange(0, 4));
         CompositionIssueLocation coveredLocation = new(SourceSpace, SourceSlot, operationId: "covered-rule", sourceRange: new ByteRange(0, 2));
         CompositionIssueCauseRef summaryCause = new(CompositionIssueSource.Input, CompositionIssueCodes.InputSourceViewIncomplete,
             SourceSlot, Location: summaryLocation);
@@ -77,7 +77,7 @@ public sealed partial class CompositionIssueSnapshotTests
                 CompiledInputArtifactInspectionNextAction.None, coveredLocation),
                 ExpectedFinding(identity, summaryCause, CompositionIssueSeverity.Error, slot.Inspection,
                     CompiledInputArtifactInspectionNextAction.SelectCompatibleInput, summaryLocation)], snapshot);
-        Assert.Equal(new InputDiagnosticEvidence(SourceSpace, 2, 4, null, null), slot.Inspection!.DiagnosticEvidence);
+        Assert.Equal(new InputDiagnosticEvidence(SourceSpace, 2, 4, new ByteRange(0, 4), null), slot.Inspection!.DiagnosticEvidence);
         Assert.Null(slot.Inspection.AcceptedSnapshotRange);
         Assert.True(slot.BlocksBuild);
     }

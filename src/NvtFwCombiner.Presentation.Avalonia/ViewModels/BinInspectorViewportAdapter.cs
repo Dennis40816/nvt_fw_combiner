@@ -4,7 +4,7 @@ using NvtFwCombiner.Presentation.Avalonia.HexViewport;
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 /// <summary>Projects one exact resolved metadata structure into the shared read-only viewport.</summary>
-internal static class BinInspectorViewportAdapter
+internal static partial class BinInspectorViewportAdapter
 {
     internal static HexViewportSnapshot Create(
         FirmwareBinInspectionStructure source,
@@ -37,7 +37,21 @@ internal static class BinInspectorViewportAdapter
             source.Bytes.Length - byteStart,
             visibleRows * HexViewportSnapshot.BytesPerRow);
         ReadOnlySpan<byte> bytes = source.Bytes.Span.Slice(byteStart, bytesToProject);
-        var rows = new HexViewportRow[visibleRows];
+        HexViewportRow[] rows = ProjectBytes(bytes, startAddress);
+
+        return HexViewportSnapshot.CreateOwned(
+            HexViewportCapabilityProfile.BinInspector,
+            addressedRange.AddressSpaceId,
+            addressedRange.Range.EndExclusive,
+            startAddress,
+            rows,
+            selectedAddress,
+            showComparisonRows: false,
+            decorationVersion: 0);
+    }
+    private static HexViewportRow[] ProjectBytes(ReadOnlySpan<byte> bytes, long startAddress)
+    {
+        var rows = new HexViewportRow[(bytes.Length + HexViewportSnapshot.BytesPerRow - 1) / HexViewportSnapshot.BytesPerRow];
         for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++)
         {
             int rowByteStart = rowIndex * HexViewportSnapshot.BytesPerRow;
@@ -56,15 +70,7 @@ internal static class BinInspectorViewportAdapter
 
             rows[rowIndex] = HexViewportRow.CreateOwned(rowAddress, cells);
         }
-
-        return HexViewportSnapshot.CreateOwned(
-            HexViewportCapabilityProfile.BinInspector,
-            addressedRange.AddressSpaceId,
-            addressedRange.Range.EndExclusive,
-            startAddress,
-            rows,
-            selectedAddress,
-            showComparisonRows: false,
-            decorationVersion: 0);
+        return rows;
     }
+
 }

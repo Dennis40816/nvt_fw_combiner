@@ -481,6 +481,10 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("HexViewportControl", rawEditor, StringComparison.Ordinal);
         Assert.Contains("HexViewportControl", reportDiff, StringComparison.Ordinal);
         Assert.Contains("HexViewportControl", binHost, StringComparison.Ordinal);
+        Assert.Contains("HexViewportControl", ReadText(
+            "src/NvtFwCombiner.Presentation.Avalonia/Views/IssueHexRangeModal.axaml"), StringComparison.Ordinal);
+        Assert.Contains("BinInspectorViewportAdapter.CreateRange", ReadText(
+            "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/IssueHexRangeViewModel.cs"), StringComparison.Ordinal);
         Assert.Contains("HexViewportCapabilityProfile.ReportDiff", reportAdapter, StringComparison.Ordinal);
         Assert.Contains("HexViewportCapabilityProfile.BinInspector", binAdapter, StringComparison.Ordinal);
         Assert.Contains("FirmwareBinInspectionSnapshot inspection", binViewModel, StringComparison.Ordinal);

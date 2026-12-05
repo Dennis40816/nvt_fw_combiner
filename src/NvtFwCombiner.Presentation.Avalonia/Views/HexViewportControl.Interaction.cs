@@ -154,7 +154,7 @@ public sealed partial class HexViewportControl
 
         double cellStart = GetByteStart();
         double cellWidth = GetCellWidth();
-        double y = 0;
+        double y = ColumnHeaderHeight;
         foreach (HexViewportRow row in snapshot.Rows)
         {
             if (point.Y >= y && point.Y < y + RowHeight)
@@ -197,7 +197,7 @@ public sealed partial class HexViewportControl
         }
 
         double cellWidth = GetAsciiCellRect(0, 0).Width;
-        double y = 0;
+        double y = ColumnHeaderHeight;
         foreach (HexViewportRow row in snapshot.Rows)
         {
             if (point.Y >= y && point.Y < y + RowHeight)

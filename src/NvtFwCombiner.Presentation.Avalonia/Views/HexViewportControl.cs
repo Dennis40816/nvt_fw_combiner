@@ -104,6 +104,7 @@ public sealed partial class HexViewportControl : Control
     /// <summary>Draws the immutable visible window without creating child controls.</summary>
     public override void Render(DrawingContext context)
     {
+        ArgumentNullException.ThrowIfNull(context);
         base.Render(context);
         EnsureThemePalette();
         if (Snapshot is not { } snapshot)
@@ -117,10 +118,12 @@ public sealed partial class HexViewportControl : Control
             return;
         }
 
-        double y = 0;
+        DrawColumnHeader(context);
+        double y = ColumnHeaderHeight;
         var structuralSegments = new Dictionary<int, List<HexViewportStructuralVisualSegment>>();
         foreach (HexViewportRow row in snapshot.Rows)
         {
+            if (DrawAbsentRow(context, row, y)) { y += RowHeight; continue; }
             CollectStructuralVisualSegments(structuralSegments, row, y);
             DrawCurrentRow(context, snapshot, row, y);
             y += RowHeight;
@@ -142,7 +145,7 @@ public sealed partial class HexViewportControl : Control
             return false;
         }
 
-        double y = 0;
+        double y = ColumnHeaderHeight;
         foreach (HexViewportRow row in snapshot.Rows)
         {
             long index = address - row.Address;
@@ -180,7 +183,7 @@ public sealed partial class HexViewportControl : Control
         int displayRows = Snapshot is { } snapshot
             ? snapshot.Rows.Sum(row => IsComparisonRowVisible(snapshot, row) ? 2 : 1)
             : 1;
-        return new Size(width, Math.Max(RowHeight, displayRows * RowHeight));
+        return new Size(width, ColumnHeaderHeight + Math.Max(RowHeight, displayRows * RowHeight));
     }
 
     private void RefreshAddressWidth(HexViewportSnapshot snapshot)
@@ -206,7 +209,7 @@ public sealed partial class HexViewportControl : Control
     {
         ArgumentNullException.ThrowIfNull(change);
         base.OnPropertyChanged(change);
-        if (change.Property == SnapshotProperty)
+        if (change.Property == SnapshotProperty || change.Property == ColumnHeaderLabelProperty)
         {
             HoveredAddress = null;
             StartHistoryFeedback();

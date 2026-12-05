@@ -61,6 +61,7 @@ internal sealed class IssueListItem
     public IReadOnlyList<string> LocationChips { get; }
     public int OccurrenceCount { get; }
     public IReadOnlyList<string> DetailLines { get; }
+    public IReadOnlyList<IssueListHexLocation> HexLocations { get; internal set; } = [];
 
     private static ReadOnlyCollection<string> CopyLines(IEnumerable<string> lines)
     {
@@ -79,3 +80,5 @@ internal enum IssueListSeverity
     Error,
     Warning,
 }
+
+internal sealed record IssueListHexLocation(string Label, string Tooltip, Action Open);

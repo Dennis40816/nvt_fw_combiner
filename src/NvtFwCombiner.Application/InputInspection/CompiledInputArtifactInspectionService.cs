@@ -328,7 +328,7 @@ public static class CompiledInputArtifactInspectionService
                     binding.AddressSpaceId,
                     actualSnapshot.LongLength,
                     requiredEndExclusive,
-                    sourceRange: null,
+                    sourceRange: new ByteRange(0, requiredEndExclusive),
                     repeatedByte: null),
             };
         }
@@ -464,7 +464,12 @@ public static class CompiledInputArtifactInspectionService
             BlocksBuild: !matches,
             matches
                 ? CompiledInputArtifactInspectionNextAction.None
-                : CompiledInputArtifactInspectionNextAction.SelectCompatibleInput);
+                : CompiledInputArtifactInspectionNextAction.SelectCompatibleInput)
+        {
+            DiagnosticEvidence = sourceBytes.Length < expectedLength
+                ? new InputDiagnosticEvidence(binding.AddressSpaceId, sourceBytes.Length, expectedLength,
+                    new ByteRange(0, expectedLength), null) : null,
+        };
     }
 
     private static CompiledInputArtifactInspectionResult InspectSourceView(
@@ -502,7 +507,7 @@ public static class CompiledInputArtifactInspectionService
                         binding.AddressSpaceId,
                         sourceBytes.Length,
                         requiredEndExclusive,
-                        sourceRange: null,
+                        sourceRange: new ByteRange(0, requiredEndExclusive),
                         repeatedByte: null),
             };
         }

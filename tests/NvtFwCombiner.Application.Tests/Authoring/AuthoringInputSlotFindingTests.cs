@@ -101,10 +101,10 @@ public sealed class AuthoringInputSlotFindingTests
                 [new ByteRange(0, 2), new ByteRange(2, 2)]));
 
         AuthoringInputSlotStatus result = Inspect(capability, [.. Enumerable.Repeat((byte)0xAA, sourceLength)]);
-        InputDiagnosticEvidence evidence = new(SourceSpace, sourceLength, 4, null, null);
+        InputDiagnosticEvidence evidence = new(SourceSpace, sourceLength, 4, new ByteRange(0, 4), null);
         CompiledInputArtifactInspectionFinding structural = new(
             new CompiledInputArtifactFindingIdentity(SourceSlot, SourceSpace,
-                CompositionIssueCodes.InputSourceViewIncomplete, null, SourceSpace),
+                CompositionIssueCodes.InputSourceViewIncomplete, new ByteRange(0, 4), SourceSpace),
             CompositionIssueSeverity.Error, CompiledInputArtifactInspectionNextAction.SelectCompatibleInput, evidence);
 
         CompiledInputArtifactInspectionFinding[] expected = sourceLength == 0
@@ -136,7 +136,7 @@ public sealed class AuthoringInputSlotFindingTests
 
         AuthoringInputSlotStatus result = Inspect(capability, bytes);
         InputLoadValidationEvaluationResult evaluation = CompiledInputLoadValidationEvaluator.Evaluate(bytes, requirement);
-        InputDiagnosticEvidence structuralEvidence = new(SourceSpace, 3, 4, null, null);
+        InputDiagnosticEvidence structuralEvidence = new(SourceSpace, 3, 4, new ByteRange(0, 4), null);
         ByteRange failedRange = new(2, 1);
         string issueSeverity = CompositionIssueSeverity.FromCompiled(severity);
         CompiledInputArtifactInspectionFinding violation = new(
@@ -149,7 +149,7 @@ public sealed class AuthoringInputSlotFindingTests
         CompiledInputArtifactInspectionFinding[] expected =
         [
             new(new CompiledInputArtifactFindingIdentity(SourceSlot, SourceSpace,
-                CompositionIssueCodes.InputSourceViewIncomplete, null, SourceSpace),
+                CompositionIssueCodes.InputSourceViewIncomplete, new ByteRange(0, 4), SourceSpace),
                 CompositionIssueSeverity.Error, CompiledInputArtifactInspectionNextAction.SelectCompatibleInput,
                 structuralEvidence),
             violation,

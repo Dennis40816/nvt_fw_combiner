@@ -160,6 +160,9 @@ public sealed record FirmwareInspectionSnapshot(
     /// <summary>Content identity captured from the same immutable bytes used by this inspection.</summary>
     public FileStamp? FileStamp { get; init; }
 
+    /// <summary>Read-only same-inspection bytes for diagnostics, including blocked inputs; never Build admission.</summary>
+    public FirmwareInspectionCapture? Capture { get; init; }
+
     /// <summary>Application-owned profile-declared artifact classification and its typed evidence.</summary>
     public CompiledFirmwareArtifactClassification? ArtifactClassification { get; init; }
 
@@ -196,6 +199,9 @@ public sealed record FirmwareInspectionSnapshot(
     /// <summary>Complete same-capture CtrlRAM reference classification and bank facts.</summary>
     public CtrlRamBaseInspection? CtrlRamBaseInspection { get; init; }
 }
+
+/// <summary>Diagnostic bytes owned by the inspection and bound to their complete-file identity.</summary>
+public sealed record FirmwareInspectionCapture(FileStamp FileStamp, ReadOnlyMemory<byte> Bytes);
 
 /// <summary>Optional CtrlRAM display context projected during firmware inspection.</summary>
 public sealed record CtrlRamInspectionRequest(string NumberToken, CtrlRamAuthoringDraftState? Draft = null);

@@ -179,64 +179,6 @@ internal readonly record struct HexViewportCell(
     public bool IsChanged => IsDataChanged || IsStructuralChanged;
 }
 
-/// <summary>One defensively copied row with at most the fixed 16 visible bytes.</summary>
-internal sealed class HexViewportRow
-{
-    public HexViewportRow(long address, IEnumerable<HexViewportCell> cells)
-        : this(address, CopyCells(cells))
-    {
-    }
-
-    private HexViewportRow(long address, HexViewportCell[] cells)
-    {
-        ArgumentNullException.ThrowIfNull(cells);
-        ArgumentOutOfRangeException.ThrowIfNegative(address);
-
-        if (cells.Length is < 1 or > HexViewportSnapshot.BytesPerRow)
-        {
-            throw new ArgumentOutOfRangeException(nameof(cells), "A Hex viewport row contains between 1 and 16 bytes.");
-        }
-
-        for (int index = 0; index < cells.Length; index++)
-        {
-            if (cells[index].Address != checked(address + index))
-            {
-                throw new ArgumentException("Hex viewport cell addresses must be contiguous within a row.", nameof(cells));
-            }
-        }
-
-        Address = address;
-        Cells = Array.AsReadOnly(cells);
-        HasDataChanges = cells.Any(cell => cell.IsDataChanged);
-        HasStructuralChanges = cells.Any(cell => cell.IsStructuralChanged);
-        HasStructuralBoundary = cells.Any(cell => cell.IsStructuralBoundary);
-        HasComparison = cells.Any(cell => cell.IsChanged);
-    }
-
-    internal static HexViewportRow CreateOwned(long address, HexViewportCell[] cells)
-    {
-        return new HexViewportRow(address, cells);
-    }
-
-    private static HexViewportCell[] CopyCells(IEnumerable<HexViewportCell> cells)
-    {
-        ArgumentNullException.ThrowIfNull(cells);
-        return [.. cells];
-    }
-
-    public long Address { get; }
-
-    public ReadOnlyCollection<HexViewportCell> Cells { get; }
-
-    public bool HasDataChanges { get; }
-
-    public bool HasStructuralChanges { get; }
-
-    public bool HasStructuralBoundary { get; }
-
-    public bool HasComparison { get; }
-}
-
 /// <summary>
 /// Immutable visible-window input for the shared read-only renderer. It contains no strings,
 /// brushes, commands, filesystem handles, editor state, or firmware conclusions.
@@ -315,7 +257,7 @@ internal sealed class HexViewportSnapshot
                 throw new ArgumentException("Document-scroll rows must form one contiguous visible window.", nameof(rows));
             }
 
-            long rowEnd = checked(row.Address + row.Cells.Count);
+            long rowEnd = checked(row.Address + row.Length);
             if (rowEnd > documentLength)
             {
                 throw new ArgumentException("A Hex viewport row exceeds the declared document length.", nameof(rows));
