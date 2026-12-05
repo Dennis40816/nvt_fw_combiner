@@ -218,11 +218,19 @@ public sealed partial class RuntimeReferenceCompilationProof
                     stagedTargetRanges,
                     stagedTargetRanges),
         ];
+        ByteRange[] plannerAuthorityRanges =
+        [
+            .. GetCompleteMappingWriteRanges(composition)
+                .Concat(GetCompiledPostbuildAuthorityRanges(composition))
+                .Concat(GetFirmwareVersionBackupWriteRanges(composition))
+                .Concat(GetProcessorWriteViewRanges(composition, invocation)),
+        ];
+        // Section eligibility requires one containing range; coverage below may use their union.
         WriteRangeSectionIdentity[] expectedSectionIdentities =
         [
             .. plannerStagedSections
-                .Where(section => invocation.AllowedWriteRanges.Any(range =>
-                    range.Contains(section.Range)))
+                .Where(section => invocation.AllowedWriteRanges.Concat(plannerAuthorityRanges)
+                    .Any(range => range.Contains(section.Range)))
                 .Select(static section => new WriteRangeSectionIdentity(
                     section.SectionId,
                     section.Range,
@@ -240,15 +248,15 @@ public sealed partial class RuntimeReferenceCompilationProof
         [
             .. actualSectionIdentities
                 .Select(static section => section.Range)
-                .Concat(GetCompleteMappingWriteRanges(composition))
-                .Concat(GetCompiledPostbuildAuthorityRanges(composition))
-                .Concat(GetFirmwareVersionBackupWriteRanges(composition))
-                .Concat(GetProcessorWriteViewRanges(composition, invocation))
+                .Concat(plannerAuthorityRanges)
                 .Distinct()
                 .OrderBy(static range => range.Start)
                 .ThenBy(static range => range.Length),
         ];
-        if (!expectedRanges.SequenceEqual(invocation.AllowedWriteRanges) ||
+        ChangedRangePolicy actualAuthority = new(invocation.AllowedWriteRanges);
+        ChangedRangePolicy expectedAuthority = new(expectedRanges);
+        if (!expectedAuthority.Evaluate(invocation.AllowedWriteRanges).IsAllowed ||
+            !actualAuthority.Evaluate(expectedRanges).IsAllowed ||
             !expectedSectionIdentities.SequenceEqual(actualSectionIdentities))
         {
             throw new ArgumentException(
@@ -323,12 +331,16 @@ public sealed partial class RuntimeReferenceCompilationProof
         CompositionOperation subVersion = patches.Single(static patch =>
             patch.TargetRange.Length == 1);
         IPhysicalCompilationContext context = RequireRuntimeReferenceContext(composition);
-        FirmwareRegion sourceRegion = context.Geometry.Regions.Single(
-            region =>
-                region.Owner == FirmwareRegionOwner.Tp &&
-                region.Kind == FirmwareRegionKind.FirmwareConfig &&
-                region.Range.Contains(version.TargetRange) &&
-                region.Range.Contains(subVersion.TargetRange));
+        Dictionary<string, FirmwareRegion> regions = context.Geometry.Regions.ToDictionary(
+            static region => region.RegionId, StringComparer.Ordinal);
+        if (!CompiledRegionAccessContract.TryResolveGoverningRegionChain(version.TargetRange, regions, out FirmwareRegion[] versionChain) ||
+            !CompiledRegionAccessContract.TryResolveGoverningRegionChain(subVersion.TargetRange, regions, out FirmwareRegion[] subVersionChain) ||
+            versionChain[^1] is not { Owner: FirmwareRegionOwner.Tp, Kind: FirmwareRegionKind.FirmwareConfig } sourceRegion ||
+            !StringComparer.Ordinal.Equals(sourceRegion.RegionId, subVersionChain[^1].RegionId))
+        {
+            throw new CompilationContextRefusalException("compilation.context.firmware-version-region-invalid",
+                "Firmware version fields must belong to one terminal TP firmware-config region.", nameof(composition));
+        }
         long versionOffset = checked(
             version.TargetRange.Start - sourceRegion.Range.Start);
         long subVersionOffset = checked(

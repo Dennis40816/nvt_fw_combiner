@@ -45,7 +45,7 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group04
     {
-        /// <summary>Either edit retains complete V2 output or its exact known postbuild preparation refusal.</summary>
+        /// <summary>Either edit retains complete V2 output and declared write authority.</summary>
         [Theory]
         [MemberData(nameof(StandardVersionHostCases), MemberType = typeof(IcRuleRouteComparisonTests))]
         public async Task StandardSingleFieldVersionHostKeepsV2Output(string ic, string number, string caseId, int length, bool subVersionOnly)
@@ -60,12 +60,6 @@ public sealed partial class IcRuleRouteComparisonTests
             CtrlRamFirmwareVersionDraftState draft = subVersionOnly
                 ? new(original.FirmwareVersion, unchecked((byte)(original.FirmwareSubVersion + 1)))
                 : new(unchecked((byte)(original.FirmwareVersion + 1)), original.FirmwareSubVersion);
-
-            if (ic == "NT51932" || (ic == "NT51951" && number == "cascade"))
-            {
-                await Comparison.AssertPostbuildPreparationRefusalAsync(ic, number, inputs, draft, workspace);
-                return;
-            }
 
             await Comparison.AssertCtrlRamHostRunsEqualAsync(ic, number, inputs, draft, workspace);
         }

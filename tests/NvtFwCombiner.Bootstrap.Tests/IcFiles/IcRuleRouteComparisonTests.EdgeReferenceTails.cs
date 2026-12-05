@@ -37,7 +37,7 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group03
     {
-        /// <summary>Long Standard references retain complete output and tails or the exact V2 version-edit refusal.</summary>
+        /// <summary>Long Standard references retain complete V2 output, declared writes and untouched tails.</summary>
         [Theory]
         [MemberData(nameof(EdgeStandardLongReferenceCases), MemberType = typeof(IcRuleRouteComparisonTests))]
         public async Task EdgeStandardLongReferenceHostsMatchV2(string ic, string number, string caseId,
@@ -91,7 +91,7 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group03
     {
-        /// <summary>Partial AB references retain complete V2 output or its exact known version-edit refusal.</summary>
+        /// <summary>Partial AB references retain complete V2 output, declared writes and their untouched tail.</summary>
         [Theory]
         [MemberData(nameof(EdgePartialAbLongReferenceCases), MemberType = typeof(IcRuleRouteComparisonTests))]
         public async Task EdgePartialAbLongReferenceHostsMatchV2(string ic, int count, int length,
@@ -114,13 +114,6 @@ public sealed partial class IcRuleRouteComparisonTests
         seed.CopyTo(reference, 0);
         inputs[CompositionSlotIds.ReplaceBase] = reference;
         output.WriteLine($"synthetic, not Golden: {ic}/{number}; reference-base/output-image tail [{seed.Length}, {length}); draft={draft}");
-
-        if (number == "cascade" && draft is CtrlRamFirmwareVersionDraftState or
-            AbCtrlRamDraftState { AVersion: not null } or AbCtrlRamDraftState { BVersion: not null })
-        {
-            await AssertPostbuildPreparationRefusalAsync(ic, number, inputs, draft, workspace);
-            return;
-        }
 
         await AssertCtrlRamHostRunsEqualAsync(ic, number, inputs, draft, workspace);
 
