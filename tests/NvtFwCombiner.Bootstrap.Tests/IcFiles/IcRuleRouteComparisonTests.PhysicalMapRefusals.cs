@@ -90,7 +90,6 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>CtrlRAM's declaration-only metadata consumer still resolves without capturing reference bytes.</summary>
         [Theory]
         [InlineData("NT51925")]
-        [InlineData("NT51926")]
         [InlineData("NT51929")]
         public void CtrlRamDeclaredEndFlagWithoutCaptureStillMatchesV2(string icId)
         {
@@ -104,6 +103,19 @@ public sealed partial class IcRuleRouteComparisonTests
             _ = Assert.IsType<BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>.Available>(expected);
             _ = Assert.IsType<BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>.Available>(actual);
             Assert.Empty(IcContractStructuralComparer.AllDifferences(expected, actual, "CtrlRam.BaseNvtEndFlag"));
+        }
+
+        /// <summary>The fixed NT51926 declaration coexists with the successful retained V2 compatibility read.</summary>
+        [Fact]
+        public void Nt51926DeclaredEndFlagRetainsV2CompatibilityRead()
+        {
+            FirmwareNvtEndFlagResolution retained = new V2BuiltInFirmwareSource().ReadCtrlRamBaseNvtEndFlag("NT51926").Require();
+            FirmwareNvtEndFlagResolution current = Comparison.Products.DynamicSource.ReadCtrlRamBaseNvtEndFlag("NT51926").Require();
+
+            Assert.True(retained.UsesLegacyCompatibilityRead);
+            FirmwareNvtEndFlag flag = Assert.IsType<FirmwareNvtEndFlag>(current.EndFlag);
+            Assert.Equal(new FirmwareAddressedRange("flash", new ByteRange(0x3BFFC, 4)), flag.Position);
+            Assert.Equal(new FirmwareAddressedRange("flash", new ByteRange(0, 0x3C000)), flag.TouchRange);
         }
     }
 }

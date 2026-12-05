@@ -55,7 +55,30 @@ public sealed partial class IcStaticRoutePublicationTests(IcCatalogBaselineFixtu
             .First(route => route.Identity == identity);
         differences.AddRange(IcContractStructuralComparer.AllDifferences(expectedPolicy, actualPolicy, "Policy"));
         output.WriteLine($"{identity.RouteId} | differences={differences.Count}");
-        Assert.Empty(differences);
+        if (workflow == ExperienceIds.StandardMerge && icId is "NT51917" or "NT51923" or "NT51926" or "NT51927")
+        {
+            FirmwareImageMap map = expected.Composition.V2Details.Provenance.ResolvedMap.ImageMap;
+            FirmwareMetadataStructure[] amended = [.. expected.MetadataPlan.Entries.Select(entry =>
+                IcMetadataComparisonFixture.ApplyFixedEndFlagAmendment(map, entry.StructureDefinition))];
+            FirmwareNvtEndFlag declaration = Assert.IsType<FirmwareNvtEndFlag>(FirmwareNvtEndFlag.FromStructures(amended, map));
+            FirmwareNvtEndFlagResolution retained = expected.Composition.V2Details.Provenance.ResolvedMap.NvtEndFlagResolution;
+            Assert.True(retained.Succeeded);
+            Assert.True(retained.UsesLegacyCompatibilityRead);
+            Assert.Null(retained.EndFlag);
+            List<PlanDifference> declaredDifferences =
+            [
+                .. IcContractStructuralComparer.AllDifferences(null, declaration, "Context.NvtEndFlag.EndFlag"),
+                .. IcContractStructuralComparer.AllDifferences(true, false, "Context.NvtEndFlag.UsesLegacyCompatibilityRead"),
+                .. expected.MetadataPlan.Entries.Zip(amended).SelectMany(pair =>
+                    IcMetadataStructuralComparer.Differences(pair.First.StructureDefinition, pair.Second)
+                        .Select(field => new PlanDifference($"Metadata.Entries[{pair.First.BindingId}].{field}", null, null))),
+            ];
+            Assert.Equivalent(declaredDifferences, differences, strict: true);
+        }
+        else
+        {
+            Assert.Empty(differences);
+        }
     }
 
     /// <summary>IC source classification must equal the existing V2 source on all 94 published routes.</summary>

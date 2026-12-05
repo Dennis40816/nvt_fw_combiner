@@ -340,7 +340,7 @@ public sealed partial class CompiledAuthoringWorkflowService
                 capability,
                 discoveryTransition),
             statuses,
-            [],
+            metadataInspection.Notices,
             metadataInspection);
     }
 
