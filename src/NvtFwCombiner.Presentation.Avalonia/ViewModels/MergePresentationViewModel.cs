@@ -51,7 +51,7 @@ internal sealed partial class MergePresentationViewModel : ObservableObject
         ApplyFirmwareSlotText();
         ApplyAbSameTpPresentation();
         InspectionLifecycles.ForEach(lifecycle => lifecycle.ApplyText(Text));
-        PrepareMergeMemoryMapState(refreshAuthoring: false);
+        RefreshMergeMemoryMapState(refreshAuthoring: false);
         OnPropertyChanged(nameof(Text));
         PublishFullContext();
     }

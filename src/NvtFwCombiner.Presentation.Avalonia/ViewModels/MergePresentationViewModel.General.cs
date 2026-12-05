@@ -85,9 +85,8 @@ internal sealed partial class MergePresentationViewModel
 
     private (string Length, string FillByte) ResolveGeneralMergeDefaults(string icId)
     {
-        string length = _compositionServices.GeneralAuthoring.GetDefaultOutputLength(icId);
-        string fillByte = _compositionServices.GeneralAuthoring.GetDefaultOutputFillByte(icId);
-        return (length, fillByte);
+        return (_compositionServices.GeneralAuthoring.GetDefaultOutputLength(icId),
+            _compositionServices.GeneralAuthoring.GetDefaultOutputFillByte(icId));
     }
 
     internal void AddGeneralMergeMapping()
@@ -103,18 +102,9 @@ internal sealed partial class MergePresentationViewModel
         RefreshCommandState();
     }
 
-    private void RefreshGeneralMergeAuthoringState()
+    private IReadOnlyList<AuthoringMappingState> CreateGeneralMergeAuthoringStates()
     {
-        bool isAuthorable = HasSelectedIc &&
-            _stateBindings.IsWorkflowAuthorable(SelectedIc, GeneralMergeMode);
-        foreach (GeneralMergeMappingViewModel mapping in GeneralMergeMappings)
-        {
-            mapping.SetFileSelectionAvailability(
-                isAuthorable,
-                Text.FirmwareSlotPendingFactDetail);
-        }
-
-        _generalMergeAuthoringStates =
+        return
         [
             .. GeneralMergeMappings
                 .Where(mapping => mapping.HasFile)
@@ -126,6 +116,20 @@ internal sealed partial class MergePresentationViewModel
                     mapping.Length,
                     acceptedFileStamp: mapping.AcceptedFileStamp)),
         ];
+    }
+
+    private void RefreshGeneralMergeAuthoringState()
+    {
+        bool isAuthorable = HasSelectedIc &&
+            _stateBindings.IsWorkflowAuthorable(SelectedIc, GeneralMergeMode);
+        foreach (GeneralMergeMappingViewModel mapping in GeneralMergeMappings)
+        {
+            mapping.SetFileSelectionAvailability(
+                isAuthorable,
+                Text.FirmwareSlotPendingFactDetail);
+        }
+
+        _generalMergeAuthoringStates = CreateGeneralMergeAuthoringStates();
         _generalMergeAdmission = null;
         _generalMergeActionReadiness = null;
         _generalMergeDraft =
@@ -160,6 +164,12 @@ internal sealed partial class MergePresentationViewModel
         else
         {
             InspectionLifecycles[GeneralMergeMode].Invalidate();
+            if (_generalMergeAuthoringStates.Count == 0)
+            {
+                // No row holds a file: drop the session, so an inspection still finishing cannot bring it back.
+                _generalMergeSession.InvalidateCanonicalPublication();
+                _generalMergeSession = new(GeneralMergeMode);
+            }
         }
     }
 
@@ -170,18 +180,7 @@ internal sealed partial class MergePresentationViewModel
     {
         _preparedGeneralMergeAdmissionIc = null;
         _preparedGeneralMergeAdmission = null;
-        IReadOnlyList<AuthoringMappingState> states =
-        [
-            .. GeneralMergeMappings
-                .Where(mapping => mapping.HasFile)
-                .Select(mapping => GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState(
-                    mapping.MappingId,
-                    mapping.FilePath!,
-                    mapping.SourceStartAddress,
-                    mapping.TargetStartAddress,
-                    mapping.Length,
-                    acceptedFileStamp: mapping.AcceptedFileStamp)),
-        ];
+        IReadOnlyList<AuthoringMappingState> states = CreateGeneralMergeAuthoringStates();
         if (states.Count == 0 ||
             !GeneralMergeAuthoringUseCase.TryResolveOutputInitializer(
                 outputLength,
@@ -196,7 +195,7 @@ internal sealed partial class MergePresentationViewModel
         }
 
         GeneralMergeDraftState draft =
-            GeneralMergeAuthoringUseCase.CreateDraft(initializer!, mappings!);
+            GeneralMergeAuthoringUseCase.CreateDraft(initializer, mappings);
         GeneralAuthoringAdmissionResult admission =
             _compositionServices.GeneralAuthoring.GetMergeAdmission(icId, draft);
         _preparedGeneralMergeAdmissionIc = icId;
@@ -261,9 +260,16 @@ internal sealed partial class MergePresentationViewModel
 
     internal bool RemoveGeneralMapping(GeneralMergeMappingViewModel mapping)
     {
-        if (GeneralMergeMappings.Count <= 1)
+        if (GeneralMergeMappings is [var last])
         {
-            return false;
+            // The last source row stays: removing it only clears its file, so an empty row remains.
+            if (!ReferenceEquals(last, mapping) || !mapping.HasFile)
+            {
+                return false;
+            }
+
+            mapping.FilePath = null;
+            return true;
         }
 
         mapping.PropertyChanged -= GeneralMergeMappingPropertyChanged;

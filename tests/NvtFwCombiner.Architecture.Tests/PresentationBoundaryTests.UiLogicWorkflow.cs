@@ -10,7 +10,7 @@ public sealed partial class PresentationBoundaryTests
         (string Path, string Symbol, int Count)[] allowed = UiWorkflowLogicAllowances;
 
         Assert.InRange(allowed.Length, 0, 84);
-        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 110);
+        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 109);
         Assert.Empty(UiLogicMismatchMessages(allowed, ReadUiLogicReferences(UiWorkflowLogicRule())));
     }
 
@@ -91,7 +91,7 @@ public sealed partial class PresentationBoundaryTests
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
             "GeneralAuthoring.PrepareMergeSessionAsync", 1),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
-            "GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState", 2),
+            "GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState", 1),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
             "GeneralAuthoringMappingUseCase.TryCreateGeneralMergeAuthoringDraft", 2),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
