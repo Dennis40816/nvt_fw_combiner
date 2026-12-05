@@ -26,6 +26,18 @@ The runtime model must answer those questions independently.
 
 ## Decision
 
+### Standard Merge amendment, 2026-12-05
+
+[ADR 0089](0089-exclusive-merge-step.md#standard-merge-amendment-2026-12-05)
+and [ADR 0090](0090-nt51951-separate-ldc-slot.md#standard-merge-decision-2026-12-05)
+supersede decision 9's packaged-LDC-only statement for NT51951 Standard Merge.
+Optional selected LDC participates as a complete, address-aligned input in the
+same `ExclusiveMerge` as DP and TP. Output length is the longest selected
+captured file and initial fill is `0xFF`. Existing input checks remain; no new
+CRC, integrity fact or public support is implied. AB Merge and CtrlRAM routing
+retain their existing contracts. TP participation `[0xA000, 0x37000)` is the
+coordinator's interpretation, not an owner-verbatim range.
+
 ### IC family identity
 
 1. Family membership is selected only from the normalized requested IC id and explicit

@@ -1443,12 +1443,6 @@ fact-sets:
         start: "0xA000"
         end: "0x37000"
         origin: "operation"
-      -
-        id: "slice-steps-overlay-tp-to-output-image"
-        space: "output-image"
-        start: "0xA000"
-        end: "0x37000"
-        origin: "operation"
     fields:
       -
         id: "firmware-config-general-parameters"

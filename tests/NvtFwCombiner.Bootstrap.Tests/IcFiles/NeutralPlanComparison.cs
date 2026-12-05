@@ -114,6 +114,30 @@ internal static partial class NeutralPlanComparison
         return [.. differences];
     }
 
+    internal static PlanDifference[] StandardOverlayDifferences(long length)
+    {
+        return [new PlanDifference("initializations[0].fillByte", "0", "255"),
+            new PlanDifference("operations[0].kind", "CopyRange", "ExclusiveMerge"),
+            new PlanDifference("operations[0].sourceSpaceId", "dp-input", null),
+            new PlanDifference("operations[0].sourceRange", $"[0, {length})/{length}", null),
+            new PlanDifference("operations[1].operation", "CopyRange", null)];
+    }
+
+    internal static void AssertStandardOverlayPlan(CompositionPlan expected, CompositionPlan actual)
+    {
+        long length = expected.OutputInitialization.Capacity;
+        Assert.Equal(StandardOverlayDifferences(length), Compare(expected, actual));
+        CompositionOperation overlay = Assert.Single(actual.OrderedOperations);
+        Assert.Equal("overlay-selected-inputs", overlay.OperationId);
+        Assert.Equal(100, overlay.Sequence);
+        Assert.Equal("Overlay all selected immutable inputs at their own addresses.", overlay.Reason);
+        Assert.Equal(
+            [("dp-input", "dp-input", new ByteRange(0, length), new ByteRange(0, length)),
+             ("tp-input", "tp-input", new ByteRange(0xA000, 0x2D000), new ByteRange(0xA000, 0x2D000))],
+            overlay.ExclusiveMergeSlots.Select(static slot =>
+                (slot.SlotId, slot.SourceSpaceId, slot.SourceWindow, slot.DestinationRange)));
+    }
+
     internal static ImmutableArray<PlanDifference> CompareNaming(
         string? expectedTemplate, bool expectedAllowOverride,
         string? actualTemplate, bool actualAllowOverride)

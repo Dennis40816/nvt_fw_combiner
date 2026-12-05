@@ -58,7 +58,8 @@ public sealed partial class CompiledAuthoringWorkflowService
                     icId,
                     session.CurrentSnapshot?.AuthoringRevision ?? new AuthoringRevision(1),
                     [.. selected.Select(static input => input.SlotId)],
-                    capturedDp)
+                    capturedDp,
+                    selected)
                 : ProjectSelection(
                     icId,
                     session.CurrentSnapshot?.AuthoringRevision ?? new AuthoringRevision(1),
@@ -204,7 +205,8 @@ public sealed partial class CompiledAuthoringWorkflowService
                         icId,
                         authoringRevision,
                         prerequisiteInput!.Bytes!.Value,
-                        selectedSlotIds)
+                        selectedSlotIds,
+                        selected)
                     : _resolver.ResolveExact(
                         icId,
                         authoringRevision,
