@@ -10,6 +10,7 @@ namespace NvtFwCombiner.Presentation.Avalonia.Views;
 public sealed partial class NavigationClearConfirmationModal : UserControl
 {
     private IInputElement? _returnFocus;
+    private NavigationMethod _returnMethod;
 
     /// <summary>Initializes the generated Avalonia view.</summary>
     public NavigationClearConfirmationModal()
@@ -37,23 +38,25 @@ public sealed partial class NavigationClearConfirmationModal : UserControl
         if (IsVisible)
         {
             _returnFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+            _returnMethod = ModalInitialFocus.ReturnMethod(_returnFocus);
             Dispatcher.UIThread.Post(() =>
             {
                 if (IsEffectivelyVisible)
                 {
-                    _ = CancelButton.Focus(NavigationMethod.Tab);
+                    _ = CancelButton.Focus();
                 }
             }, DispatcherPriority.Input);
         }
         else
         {
             IInputElement? target = _returnFocus;
+            NavigationMethod method = _returnMethod;
             _returnFocus = null;
             Dispatcher.UIThread.Post(() =>
             {
                 if (!IsVisible && target is Control { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } control)
                 {
-                    _ = control.Focus(NavigationMethod.Tab);
+                    _ = control.Focus(method);
                 }
             }, DispatcherPriority.Input);
         }

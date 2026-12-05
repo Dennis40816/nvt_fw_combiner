@@ -16,6 +16,7 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
         AvaloniaProperty.Register<OutputDeliveryConfirmationModal, bool>(nameof(IsOpen));
 
     private IInputElement? _returnFocus;
+    private NavigationMethod _returnMethod;
     private Func<bool>? _canRestoreFocus;
     private int _confirmationInProgress;
     private bool _isFocusRestorePending;
@@ -67,9 +68,10 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
         }
     }
 
-    internal void CaptureReturnFocus(IInputElement returnFocus, Func<bool>? canRestoreFocus = null)
+    internal void CaptureReturnFocus(IInputElement returnFocus, NavigationMethod returnMethod, Func<bool>? canRestoreFocus = null)
     {
         _returnFocus = returnFocus ?? throw new ArgumentNullException(nameof(returnFocus));
+        _returnMethod = returnMethod;
         _canRestoreFocus = canRestoreFocus;
         _isFocusRestorePending = false;
     }
@@ -95,10 +97,14 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
 
     private void EnterModal()
     {
-        _returnFocus ??= TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        if (_returnFocus is null)
+        {
+            _returnFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+            _returnMethod = ModalInitialFocus.ReturnMethod(_returnFocus);
+        }
         BuildSettingsViewport.Offset = default;
         Dispatcher.UIThread.Post(
-            () => _ = CancelButton.Focus(NavigationMethod.Tab),
+            () => _ = CancelButton.Focus(),
             DispatcherPriority.Input);
     }
 
@@ -111,7 +117,7 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
             return;
         }
 
-        if (_returnFocus?.Focus() == true)
+        if (_returnFocus?.Focus(_returnMethod) == true)
         {
             _isFocusRestorePending = false;
             _returnFocus = null;

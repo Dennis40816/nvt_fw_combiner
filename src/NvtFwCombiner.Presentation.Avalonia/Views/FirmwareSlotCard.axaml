@@ -173,8 +173,8 @@
       </ItemsControl>
       <StackPanel x:Name="SlotActions" Grid.Column="1" Classes="slotActions" Classes.hasFile="{Binding Display.HasFile, ElementName=Root}" HorizontalAlignment="Right"
                   Margin="8,16,16,16" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-        <Button x:Name="BrowseButton" Classes="semanticAction secondary browseAction"
-                Click="BrowseButton_OnClick" Content="{Binding BrowseLabel, ElementName=Root}"
+        <Button x:Name="BrowseButton" Classes="semanticAction browseAction"
+                Click="BrowseButton_OnClick" ToolTip.Tip="{Binding BrowseLabel, ElementName=Root}"
                 IsEnabled="{Binding Display.CanSelectFile, ElementName=Root}" Tag="{Binding Display.SelectionId, ElementName=Root}" VerticalAlignment="Center">
           <AutomationProperties.Name>
             <MultiBinding StringFormat="{x:Static views:FirmwareSlotCard.BrowseActionFormat}">
@@ -182,14 +182,9 @@
               <Binding ElementName="Root" Path="Display.Title" />
             </MultiBinding>
           </AutomationProperties.Name>
-          <ToolTip.Tip>
-            <MultiBinding StringFormat="{x:Static views:FirmwareSlotCard.BrowseActionFormat}">
-              <Binding ElementName="Root" Path="BrowseLabel" />
-              <Binding ElementName="Root" Path="Display.Title" />
-            </MultiBinding>
-          </ToolTip.Tip>
+          <views:FolderIcon />
         </Button>
-        <Button x:Name="ClearButton" Classes="semanticAction iconButton danger slotClearAction"
+        <Button x:Name="ClearButton" Classes="semanticAction slotClearAction"
                 Command="{Binding ClearSelectionCommand, ElementName=Root}"
                 CommandParameter="{Binding Display.SelectionId, ElementName=Root}" IsEnabled="{Binding Display.CanClear, ElementName=Root}" Click="ClearButton_OnClick" Tag="{Binding Display.SelectionId, ElementName=Root}">
           <AutomationProperties.Name>

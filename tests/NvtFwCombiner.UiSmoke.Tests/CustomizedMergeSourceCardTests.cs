@@ -189,12 +189,12 @@ public sealed class CustomizedMergeSourceCardTests
         Border frame = Frame(card);
         Button browse = card.FindControl<Button>("BrowseButton")!;
         Button trash = card.FindControl<Button>("ClearButton")!;
-        Assert.Equal(new Size(88, 36), browse.Bounds.Size);
-        Assert.Equal(new Size(36, 36), trash.Bounds.Size);
+        Assert.Equal(new Size(32, 32), browse.Bounds.Size);
+        Assert.Equal(new Size(32, 32), trash.Bounds.Size);
         Point left = browse.TranslatePoint(default, frame)!.Value;
         Point right = trash.TranslatePoint(default, frame)!.Value;
         Assert.Equal(10, right.X - left.X - browse.Bounds.Width, 3);
-        Assert.Equal(left.Y, right.Y, 3);
+        Assert.Equal(left.Y + 16, right.Y + 16, 3);
         Assert.True(left.X > 0 && right.X + trash.Bounds.Width <= frame.Bounds.Width);
     }
 

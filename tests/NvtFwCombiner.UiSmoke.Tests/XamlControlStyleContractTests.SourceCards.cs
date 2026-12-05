@@ -37,12 +37,12 @@ public sealed partial class XamlControlStyleContractTests
         double border = loaded ? 1.5 : 2;
         Assert.Equal(width, frame.Bounds.Width, 3);
         Assert.Equal(frame.Bounds.Height + 12, card.Bounds.Height, 3);
-        Assert.Equal(new Size(88, 36), browse.Bounds.Size);
-        Assert.Equal(new Size(36, 36), trash.Bounds.Size);
-        Assert.Equal(width - border - 16 - 36, trashAt.X, tolerance: 0.5);
-        Assert.Equal(trashAt.X - 10 - 88, browseAt.X, 3);
-        Assert.Equal((frame.Bounds.Height - 36) / 2, browseAt.Y, tolerance: 0.5);
-        Assert.Equal(browseAt.Y, trashAt.Y, 3);
+        Assert.Equal(new Size(32, 32), browse.Bounds.Size);
+        Assert.Equal(new Size(32, 32), trash.Bounds.Size);
+        Assert.Equal(width - border - 16 - 32, trashAt.X, tolerance: 0.5);
+        Assert.Equal(trashAt.X - 10 - 32, browseAt.X, 3);
+        Assert.Equal((frame.Bounds.Height - 32) / 2, browseAt.Y, tolerance: 0.5);
+        Assert.Equal(browseAt.Y + 16, trashAt.Y + 16, 3);
         Assert.Equal(new Thickness(16), card.FindControl<Grid>("SlotLayout")!.Margin);
         Assert.False(card.FindControl<ContentControl>("SourceFields")!.IsVisible);
     }

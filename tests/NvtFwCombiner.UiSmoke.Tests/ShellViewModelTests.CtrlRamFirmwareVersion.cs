@@ -145,7 +145,7 @@ public sealed class OutputDeliveryReferenceTests(ShellViewModelTestHostFixture f
             Assert.False(folder.IsVisible);
             Assert.True(parentDisplay.IsVisible);
             Assert.True(chooseParent.IsVisible);
-            Assert.InRange(chooseParent.Bounds.Width, 33.5, 34.5);
+            Assert.Equal(new Size(32, 32), chooseParent.Bounds.Size);
             Assert.False(sources.IsVisible);
             Point sourceToggleOrigin = Assert.IsType<Point>(
                 sourcesToggle.TranslatePoint(new Point(), outputSection));

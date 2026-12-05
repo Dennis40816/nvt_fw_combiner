@@ -43,7 +43,7 @@ public sealed partial class XamlControlStyleContractTests
             styles,
             StringComparison.Ordinal);
         Assert.Contains(
-            "CornerRadius\" Value=\"{DynamicResource NfcPillCornerRadius}",
+            "CornerRadius\" Value=\"{DynamicResource NfcCompactCornerRadius}",
             ExtractStyle(styles, "Button.browseAction /template/ ContentPresenter#PART_ContentPresenter"),
             StringComparison.Ordinal);
         string browseHover = ExtractStyle(
@@ -53,7 +53,7 @@ public sealed partial class XamlControlStyleContractTests
             "Background\" Value=\"{DynamicResource NfcAccentBrush}",
             browseHover,
             StringComparison.Ordinal);
-        Assert.DoesNotContain(
+        Assert.Contains(
             "Button.browseAction:pointerover",
             styles,
             StringComparison.Ordinal);
@@ -319,8 +319,8 @@ public sealed partial class XamlControlStyleContractTests
     /// <summary>Secondary, destructive and inline actions use their existing role without competing aliases.</summary>
     [Theory]
     [InlineData("Views/HexEditorPanel.axaml", "Click", "OpenHexEditorSourceButton_OnClick", "semanticAction secondary")]
-    [InlineData("Views/FirmwareSlotCard.axaml", "Name", "BrowseButton", "semanticAction secondary browseAction")]
-    [InlineData("Views/GeneralMappingRow.axaml", "Click", "BrowseButton_OnClick", "semanticAction secondary browseAction")]
+    [InlineData("Views/FirmwareSlotCard.axaml", "Name", "BrowseButton", "semanticAction browseAction")]
+    [InlineData("Views/GeneralMappingRow.axaml", "Click", "BrowseButton_OnClick", "semanticAction browseAction")]
     [InlineData("Views/RecalculationConfirmModal.axaml", "Name", "CancelButton", "semanticAction secondary recalculationTextAction")]
     [InlineData("Resources/SettingsEventBufferFormatPageTemplate.axaml", "Command", "{Binding Settings.ConfirmEventBufferFormatCloseCommand}", "semanticAction secondary")]
     [InlineData("Resources/SettingsToolchainPageTemplate.axaml", "Command", "{Binding Settings.ConfirmToolchainCloseCommand}", "semanticAction secondary")]

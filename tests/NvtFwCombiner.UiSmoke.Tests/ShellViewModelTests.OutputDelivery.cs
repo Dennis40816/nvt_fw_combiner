@@ -65,7 +65,7 @@ public sealed partial class FirmwareInspectionSlotTests
             window.Show();
             MainWindow.ApplyShellInteractionState(shell, isStartupShellEnabled: true, viewModel);
             _ = build.Focus(NavigationMethod.Tab);
-            modal.CaptureReturnFocus(build, () => viewModel.CanRestoreOutputDeliveryFocus);
+            modal.CaptureReturnFocus(build, ModalInitialFocus.ReturnMethod(build), () => viewModel.CanRestoreOutputDeliveryFocus);
 
             await viewModel.Merge.RequestBuildOutputDeliveryAsync();
             Dispatcher.UIThread.RunJobs();
@@ -75,6 +75,8 @@ public sealed partial class FirmwareInspectionSlotTests
             Assert.False(shell.IsHitTestVisible);
             Assert.Equal(KeyboardNavigationMode.Cycle, KeyboardNavigation.GetTabNavigation(modal));
             AssertFocusedInside(window, modal);
+            Assert.DoesNotContain(":focus-visible",
+                Assert.IsType<Control>(window.FocusManager?.GetFocusedElement(), exactMatch: false).Classes);
 
             modal.RaiseEvent(new KeyEventArgs
             {
@@ -95,6 +97,7 @@ public sealed partial class FirmwareInspectionSlotTests
             Assert.True(shell.IsEnabled);
             Assert.True(shell.IsHitTestVisible);
             Assert.Same(build, window.FocusManager?.GetFocusedElement());
+            Assert.Contains(":focus-visible", build.Classes);
         }
         finally
         {
@@ -271,7 +274,7 @@ public sealed partial class FirmwareInspectionSlotTests
         {
             window.Show();
             _ = build.Focus(NavigationMethod.Tab);
-            modal.CaptureReturnFocus(build, () => !successorOpen);
+            modal.CaptureReturnFocus(build, ModalInitialFocus.ReturnMethod(build), () => !successorOpen);
 
             Assert.True(modal.TryBeginConfirmation());
             _ = successor.Focus(NavigationMethod.Tab);
@@ -285,7 +288,7 @@ public sealed partial class FirmwareInspectionSlotTests
 
             modal.IsOpen = true;
             Dispatcher.UIThread.RunJobs();
-            modal.CaptureReturnFocus(build, () => !successorOpen);
+            modal.CaptureReturnFocus(build, ModalInitialFocus.ReturnMethod(build), () => !successorOpen);
             Assert.True(modal.TryBeginConfirmation());
             successorOpen = true;
             _ = successor.Focus(NavigationMethod.Tab);

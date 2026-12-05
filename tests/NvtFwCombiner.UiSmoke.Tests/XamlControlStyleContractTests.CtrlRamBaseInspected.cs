@@ -91,7 +91,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Equal(selectorWithoutInspectedStyle, selector.Bounds);
             Assert.Equal(browseWithoutInspectedStyle, browse.Bounds);
             Assert.Equal(paddingWithoutInspectedStyle, state.Padding);
-            Assert.Equal(36, browse.Bounds.Height, precision: 3);
+            Assert.Equal(32, browse.Bounds.Height, precision: 3);
             Assert.Contains("NfcAccentSurfaceBrush", inspected, StringComparison.Ordinal);
             Assert.Contains("NfcAccentStrongBrush", inspected, StringComparison.Ordinal);
             Assert.Contains("NfcAccentSurfaceBrush", inspectedPresenter, StringComparison.Ordinal);
