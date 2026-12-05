@@ -1,5 +1,6 @@
 using System.Text.Json;
 using NvtFwCombiner.Application.VersionManagement;
+using NvtFwCombiner.Platform.Files;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 

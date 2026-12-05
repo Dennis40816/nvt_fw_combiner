@@ -13,6 +13,12 @@ changes user-rule blocks into warnings except where no output can be produced:
 "擋都改成警告" ("Change blocks to warnings"). At 08:43 the owner chose
 "B：只套自訂規則" ("B: apply only to custom rules") for global scripts.
 
+The owner decision of 2026-12-04 supersedes the outside-write warning policy:
+pre, post and global results are refused when changed bytes within the common
+original/result length lie outside declared work ranges. The length rule was
+reopened and is still undecided; this change preserves its existing behavior
+for all three phases, including appended/removed tails and empty results.
+
 These lanes prepare the protocol, user-data stores and dormant sequence only. Existing AGENTS.md, SPEC.md and built-in
 processing policy remain unchanged. They must be amended under their own gates
 before any production selector enables this path.
@@ -32,9 +38,29 @@ source, resolves only Python or PowerShell from settings/platform defaults and
 launches argument lists. Inputs are never adopted from changed staged copies.
 
 Exit failure, timeout, missing interpreter, incomplete cleanup or unreadable
-output/result makes output unusable. Length changes and exact writes outside
-declared work ranges remain usable with warnings for user scripts only.
+output/result makes output unusable. In pre, post and global, an outside write
+within `work:[0, min(originalLength, resultLength))` returns
+`OutputMutationNotAllowed` and no reusable bytes. The audit retains imported
+lengths, hashes, ranges, warnings and notes even on refusal; later scripts and
+publication stop. Length changes retain their existing warning/delivery behavior;
+the length rule remains open. Appended/removed tails alone do not refuse output.
 Built-in processors retain fail-closed write authority.
+
+The coordinating decision of 2026-12-06 requires reliable staged-file custody
+for user scripts. On non-Windows platforms, admission returns the existing
+`StagingUnavailable` reason before interpreter discovery, any version probe or
+script process, and output publication. This applies to pre/post processor
+scripts and global scripts, including configured interpreter paths. Windows
+custody and other external processors retain their existing behavior; Unix
+custody is not implemented.
+
+Implementation admission: `UserScriptProcessorAdapter.Admit` is extended as the
+single user-script admission owner (`extend-owner`). It reuses the injectable
+platform fact in `UserScriptInterpreterResolver` (`reuse`), and the Application
+`UserScriptFailureReason.StagingUnavailable` category (`reuse`). No second
+platform detector, process runner, custody implementation or publisher is added.
+The resolver's custody fact defaults from that platform fact; tests can inject
+it independently to exercise Windows custody with unchanged interpreter arguments.
 
 `result.json` is optional, bounded to 64 KiB, strictly typed and rejects symbolic
 links/reparse points, unknown and duplicate fields. Script warning annotations
@@ -195,8 +221,10 @@ and a user-rule adapter land; retain built-in/library negative controls.
 Cancellation is checked during admission, before/after mapping and between
 scripts, and the same token reaches the host during execution. Failure or
 cancellation returns no output bytes and preserves earlier audit evidence.
-Warnings remain usable: actual work.bin is adopted; changed input copies are
-ignored by the existing host. No new integrity or warning classifier is added.
+Warnings alone do not make a result unusable: a usable result adopts the actual
+work.bin. A write outside the declared range is refused and adopts nothing.
+Changed input copies are ignored by the existing host. No new integrity or
+warning classifier is added.
 
 ### Immutable audit and stable codes
 
@@ -246,9 +274,11 @@ Replace this AGENTS.md text:
 with:
 
 > The host independently diffs before/after bytes. Built-in processors reject
-> writes outside declared ranges. For user Saved Rule scripts only, exact
-> outside-range writes and length changes produce warnings and the actual
-> work.bin bytes are adopted when all usability checks pass. Input-copy changes
+> writes outside declared ranges. For user Saved Rule scripts in pre, post and
+> global, outside writes within the common original/result length refuse the
+> result with no reusable output while retaining the host audit. Length changes
+> keep their existing warning/delivery behavior and remain an open owner
+> decision; appended/removed tails alone do not refuse output. Input-copy changes
 > are ignored and reported. Process failures or unreadable output/result cannot
 > produce usable output.
 
@@ -275,9 +305,10 @@ access; user confirmation must disclose this before activation. Helper access
 rules provide convenience only. Script signing, a marketplace, bundled user
 interpreters and arbitrary executable languages are excluded.
 
-Rejecting all outside-range changes would contradict the accepted warning
-decision. Launching scripts from a second host would duplicate process and audit
-ownership. Allowing scripts in trusted IC data would cross the declared trust
+The earlier outside-write warning policy is superseded by the 2026-12-04
+refusal decision. Extending refusal to length changes would settle an open owner
+question and is excluded. Launching scripts from a second host would duplicate
+process and audit ownership. Allowing scripts in trusted IC data would cross the declared trust
 boundary. All are rejected.
 
 This protocol adds no support claims, firmware algorithms, profile facts, output
@@ -326,9 +357,10 @@ scalar locations use existing checked region resolution and Domain decoding.
 Unsupported/dynamic locations or decoders remain declared fields with null
 location/value; no new marker decoder or firmware algorithm is invented.
 
-Check runs after the final script. Host outside writes, changed lengths,
-ignored input-copy edits and script messages are warnings in the existing
-classifier. Known final integrity mismatches or carriers made unreadable by a length change
+Check runs after the final usable script. Outside writes within the common
+length are refused before Check. Tail-only outside ranges, changed lengths,
+ignored input-copy edits and script messages keep their existing warnings in
+the classifier; this does not decide the open length rule. Known final integrity mismatches or carriers made unreadable by a length change
 are warnings; unavailable coverage
 or unsupported calculators remain typed refusals. The existing pure calculator
 owns checksum/digest bytes. Explicit validation requirements retain their
