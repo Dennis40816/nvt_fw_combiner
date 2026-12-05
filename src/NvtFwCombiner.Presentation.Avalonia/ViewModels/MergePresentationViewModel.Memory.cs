@@ -9,11 +9,6 @@ internal sealed partial class MergePresentationViewModel
 
     internal void RefreshMergeMemoryMapState(bool refreshAuthoring = true)
     {
-        PrepareMergeMemoryMapState(refreshAuthoring);
-    }
-
-    private void PrepareMergeMemoryMapState(bool refreshAuthoring = true)
-    {
         lock (_memoryProjectionGate)
         {
             if (refreshAuthoring && IsGeneralMergeModeSelected)

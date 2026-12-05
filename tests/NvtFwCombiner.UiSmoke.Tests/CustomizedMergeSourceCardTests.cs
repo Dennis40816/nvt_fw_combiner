@@ -117,6 +117,54 @@ public sealed class CustomizedMergeSourceCardTests
                 .GetVisualDescendants().OfType<TextBox>().ElementAt(1)));
     }
 
+    /// <summary>Removing the only source clears its file and keeps the empty row with its typed ranges.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task RemovingTheOnlySourceClearsItsFileAndKeepsTheRow(bool dark, bool chinese)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("source-card-remove-last");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(
+            workspace, dark: dark, chinese: chinese);
+        await host.LoadGeneralAsync(workspace);
+        FirmwareSlotCard card = Assert.Single(Cards(host));
+        GeneralMergeMappingViewModel mapping = Assert.IsType<GeneralMergeMappingViewModel>(card.DataContext);
+        (string, string, string) ranges = (mapping.SourceStartAddress, mapping.TargetStartAddress, mapping.Length);
+        Assert.True(mapping.HasFile);
+        Assert.True(host.Shell.Merge.CanBuildMerge);
+        Assert.NotNull(host.Shell.Merge.OutputLayout.Current.Layout);
+        host.Capture($"source-remove-last-loaded-{dark}-{chinese}");
+
+        Press(host.Window, card.FindControl<Button>("ClearButton")!);
+        await host.SettleAsync();
+        host.Capture($"source-remove-last-removed-{dark}-{chinese}");
+
+        FirmwareSlotCard kept = Assert.Single(Cards(host));
+        Assert.Same(mapping, kept.DataContext);
+        Assert.False(mapping.HasFile);
+        Assert.Null(mapping.AcceptedFileStamp);
+        Assert.Equal(ranges, (mapping.SourceStartAddress, mapping.TargetStartAddress, mapping.Length));
+        Assert.Contains("sourceEmpty", Frame(kept).Classes);
+        Assert.True(kept.FindControl<Button>("BrowseButton")!.IsFocused);
+        Assert.False(host.Shell.Merge.CanBuildMerge);
+        Assert.False(host.Shell.WorkflowSession.HasSelectedInputs(ShellPage.Merge));
+        // The output layout no longer shows the cleared file.
+        Assert.Null(host.Shell.Merge.OutputLayout.Current.Layout);
+
+        // A second press on the empty row changes nothing.
+        Press(host.Window, kept.FindControl<Button>("ClearButton")!);
+        await host.SettleAsync();
+        Assert.Same(mapping, Assert.Single(host.Shell.Merge.GeneralMergeMappings));
+
+        // The kept row takes another file of the same length and builds again.
+        await host.Shell.WorkflowSession.SetSlotFileAsync(mapping.MappingId,
+            workspace.Write("again.bin", [0x30, 0x31, 0x32, 0x33]), TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+        _ = Assert.NotNull(mapping.AcceptedFileStamp);
+        Assert.NotNull(host.Shell.Merge.OutputLayout.Current.Layout);
+        Assert.True(host.Shell.Merge.CanBuildMerge);
+    }
+
     /// <summary>A selected finding of one mapping marks that source card only.</summary>
     [AvaloniaFact]
     public async Task SelectedSourceFindingHighlightsOnlyItsCard()

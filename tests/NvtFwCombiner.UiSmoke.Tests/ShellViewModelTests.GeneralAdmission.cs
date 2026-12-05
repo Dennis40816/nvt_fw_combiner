@@ -292,7 +292,53 @@ public sealed partial class GeneralWorkflowTests
         }
     }
 
-    private sealed class DelayedGeneralAuthoring(IGeneralAuthoring inner, bool delayReplace = false) : IGeneralAuthoring
+    /// <summary>An inspection that finishes after the only source was removed cannot bring the file back.</summary>
+    [Fact]
+    public async Task RemovingTheOnlyGeneralMergeSourceOutlivesALateInspection()
+    {
+        using var workspace = TempWorkspace.Create("general-merge-late-inspection");
+        string path = workspace.Write("source.bin", [0x10, 0x11, 0x12, 0x13]);
+        DelayedGeneralAuthoring? delayedAuthoring = null;
+        using var uiThread = new UiThreadTestContext();
+        try
+        {
+            await uiThread.InvokeAsync(async () =>
+            {
+                MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel(inner =>
+                    delayedAuthoring = new DelayedGeneralAuthoring(inner, ignoreCancellation: true));
+                viewModel.ShowMergeCommand.Execute(null);
+                viewModel.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
+                viewModel.Merge.GeneralMergeOutputLength = "0x20";
+                GeneralMergeMappingViewModel row = Assert.Single(viewModel.Merge.GeneralMergeMappings);
+                await viewModel.WorkflowSession.SetSlotFileAsync(
+                    row.MappingId, path, TestContext.Current.CancellationToken);
+                row.Length = "0x4";
+                await delayedAuthoring!.FirstPreparationStarted.WaitAsync(
+                    TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+                Task late = viewModel.Merge.Inspection.ActiveTask;
+
+                viewModel.WorkflowSession.RemoveGeneralMappingRow(row);
+                delayedAuthoring.ReleaseFirstPreparation();
+                await delayedAuthoring.FirstPreparationCompleted.WaitAsync(
+                    TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+                await late.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+                // A language change redraws the output layout from the accepted session alone.
+                viewModel.SelectedLanguage = "Traditional Chinese";
+
+                Assert.False(row.HasFile);
+                Assert.Null(viewModel.Merge.OutputLayout.Current.Layout);
+            });
+        }
+        finally
+        {
+            delayedAuthoring?.ReleaseFirstPreparation();
+        }
+    }
+
+    private sealed class DelayedGeneralAuthoring(
+        IGeneralAuthoring inner,
+        bool delayReplace = false,
+        bool ignoreCancellation = false) : IGeneralAuthoring
     {
         private readonly TaskCompletionSource _firstPreparationStarted =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -342,17 +388,21 @@ public sealed partial class GeneralWorkflowTests
             CancellationToken cancellationToken,
             IProgress<AuthoringInspectionProgress>? progress = null)
         {
+            // Ignoring cancellation stands for an inspection already past its last cancellation
+            // check and progress report.
+            CancellationToken token = ignoreCancellation ? CancellationToken.None : cancellationToken;
+            progress = ignoreCancellation ? null : progress;
             if (!delayReplace && Interlocked.Increment(ref _preparationCount) == 1)
             {
                 _firstPreparationStarted.SetResult();
-                await _releaseFirstPreparation.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+                await _releaseFirstPreparation.Task.WaitAsync(token).ConfigureAwait(false);
             }
 
             GeneralAuthoringSessionPreparation prepared = await inner.PrepareMergeSessionAsync(
                 session,
                 icId,
                 draft,
-                cancellationToken,
+                token,
                 progress).ConfigureAwait(false);
             _ = _firstPreparationCompleted.TrySetResult();
             return prepared;

@@ -17,7 +17,7 @@ internal sealed partial class MergePresentationViewModel
     private readonly Dictionary<string, FirmwareSlotViewModel> _abMergeSlotsByAddressSpace = new(StringComparer.Ordinal);
     private readonly AuthoringSessionState _standardMergeSession = new(ExperienceIds.StandardMerge);
     private readonly AuthoringSessionState _abMergeSession = new(ExperienceIds.AbMerge);
-    private readonly AuthoringSessionState _generalMergeSession = new(ExperienceIds.GeneralMerge);
+    private AuthoringSessionState _generalMergeSession = new(ExperienceIds.GeneralMerge);
     private readonly ObservableCollection<string> _mergeModeChoices = [];
     private readonly ObservableCollection<string> _visibleMergeModeChoices = [];
     private string? _abMergeTopologyChoicesIcId;
@@ -301,7 +301,7 @@ internal sealed partial class MergePresentationViewModel
             _ = _stateBindings.RefreshSelectedFirmwareInspections();
         }
 
-        PrepareMergeMemoryMapState();
+        RefreshMergeMemoryMapState();
         PublishAcceptedModeContext();
         RefreshCommandState();
     }
@@ -368,7 +368,7 @@ internal sealed partial class MergePresentationViewModel
     internal void RefreshContextState()
     {
         RefreshMergeSlotRequirements();
-        PrepareMergeMemoryMapState();
+        RefreshMergeMemoryMapState();
         PublishFullContext();
     }
 
