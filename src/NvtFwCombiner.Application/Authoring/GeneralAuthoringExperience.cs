@@ -323,6 +323,7 @@ internal sealed partial class GeneralAuthoringExperience : IGeneralAuthoring
         int totalWork,
         CancellationToken cancellationToken)
     {
+        List<GeneralSelectedFileInspectionIssue> issues = [];
         foreach (GeneralMappingDraftRow row in rows)
         {
             GeneralSelectedFileInspectionResult inspected =
@@ -336,13 +337,14 @@ internal sealed partial class GeneralAuthoringExperience : IGeneralAuthoring
             progress?.Report(new(completedWork, totalWork));
             if (!inspected.Succeeded)
             {
-                return Failed(inspected.Issue!);
+                issues.Add(inspected.Issue!);
+                continue;
             }
 
             inspections.Add(row.MappingId, inspected.Inspection!);
         }
 
-        return null;
+        return issues.Count == 0 ? null : Failed(issues);
     }
 
     private async ValueTask<(
