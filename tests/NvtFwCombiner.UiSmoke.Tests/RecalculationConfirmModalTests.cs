@@ -82,7 +82,7 @@ public sealed class RecalculationConfirmModalTests
         Assert.Same(host.Before, host.Window.FocusManager.GetFocusedElement());
     }
 
-    /// <summary>Saved choice changes keyboard focus and its ring, while the button roles stay fixed.</summary>
+    /// <summary>Saved choice changes the initial focus and its keyboard ring, while the button roles stay fixed.</summary>
     [AvaloniaTheory]
     [InlineData(true, false, false, false, "RecalculateButton")]
     [InlineData(true, true, false, false, "SkipButton")]
@@ -97,6 +97,10 @@ public sealed class RecalculationConfirmModalTests
     {
         using var host = new RecalculationConfirmTestHost(canRecalculate, expanded, savedWrite, dark);
         Button focused = host.Find<Button>(expectedButton);
+        Assert.Same(focused, host.Window.FocusManager.GetFocusedElement());
+        Assert.DoesNotContain(":focus-visible", focused.Classes);
+        host.Press(Key.Tab);
+        host.Press(Key.Tab, RawInputModifiers.Shift);
         Assert.Same(focused, host.Window.FocusManager.GetFocusedElement());
         Assert.Contains(":focus-visible", focused.Classes);
         ContentPresenter presenter = Assert.Single(focused.GetVisualDescendants().OfType<ContentPresenter>(),
@@ -114,6 +118,34 @@ public sealed class RecalculationConfirmModalTests
         }
         Assert.Contains("secondary", host.Find<Button>("SkipButton").Classes);
         Assert.Contains("primary", host.Find<Button>("RecalculateButton").Classes);
+    }
+
+    /// <summary>A dialog opens without a focus ring, Tab shows it, and closing keeps the invoker's own ring state.</summary>
+    /// <remarks>The ring belongs to keyboard users: opening and closing a dialog must not draw one by itself.</remarks>
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ClosingReturnsTheRingOnlyWhenTheInvokerHadIt(bool keyboardInvoker)
+    {
+        using var host = new RecalculationConfirmTestHost();
+        if (!keyboardInvoker)
+        {
+            host.Press(Key.Escape);
+            Assert.True(host.After.Focus());
+            Assert.True(host.Before.Focus());
+            host.Modal.Model = RecalculationConfirmTestHost.Example(static _ => { });
+            host.Layout();
+        }
+
+        Button safe = host.Find<Button>("RecalculateButton");
+        Assert.Same(safe, host.Window.FocusManager.GetFocusedElement());
+        Assert.DoesNotContain(":focus-visible", safe.Classes);
+        host.Press(Key.Tab);
+        Control next = Assert.IsType<Control>(host.Window.FocusManager.GetFocusedElement(), exactMatch: false);
+        Assert.Contains(":focus-visible", next.Classes);
+        host.Press(Key.Escape);
+        Assert.Same(host.Before, host.Window.FocusManager.GetFocusedElement());
+        Assert.Equal(keyboardInvoker, host.Before.Classes.Contains(":focus-visible"));
     }
 
     /// <summary>Tab and Shift+Tab traverse the disclosure and visual actions without reaching the host.</summary>

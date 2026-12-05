@@ -128,9 +128,7 @@ public sealed partial class MergeWorkspace
         IInputElement? focused = TopLevel.GetTopLevel(source)?.FocusManager?.GetFocusedElement();
         bool keepsFocus = focused is Visual visual && (ReferenceEquals(visual, content) || content.IsVisualAncestorOf(visual));
         // Read the ring before detaching: detaching clears :focus-visible, and a plain Focus() would not bring it back.
-        NavigationMethod method = focused is StyledElement { Classes: var classes } && classes.Contains(":focus-visible")
-            ? NavigationMethod.Directional
-            : NavigationMethod.Unspecified;
+        NavigationMethod method = ModalInitialFocus.ReturnMethod(focused);
         object? context = content.DataContext;
         content.DataContext = context;
         source.Content = null;

@@ -1,3 +1,4 @@
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -30,10 +31,9 @@ public sealed partial class MainWindow
     private async Task OpenBuildSettingsAsync(
         object? sender, Func<MainWindowViewModel, Task<bool>> openSettings)
     {
-        if (DataContext is MainWindowViewModel viewModel && await openSettings(viewModel))
-        {
-            CaptureOutputDeliveryReturnFocus(viewModel, sender);
-        }
+        if (DataContext is not MainWindowViewModel viewModel) { return; }
+        NavigationMethod returnMethod = Views.ModalInitialFocus.ReturnMethod(sender as IInputElement);
+        if (await openSettings(viewModel)) { CaptureOutputDeliveryReturnFocus(viewModel, sender, returnMethod); }
     }
 
     internal static async Task<bool> OpenReplaceBuildSettingsAsync(ReplacePresentationViewModel viewModel)

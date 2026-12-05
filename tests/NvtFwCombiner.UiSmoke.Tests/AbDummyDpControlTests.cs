@@ -72,6 +72,17 @@ public sealed class AbDummyDpControlTests
             Render();
             Assert.False(shell.Merge.IsAbDummyDpPromptOpen);
             Assert.False(shell.Merge.UseDummyDpForAbMerge);
+            Assert.True(sameTp.Focus(NavigationMethod.Tab));
+            Assert.True(dummy.Focus(NavigationMethod.Tab));
+            window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            Render();
+            Assert.Same(cancel, window.FocusManager?.GetFocusedElement());
+            Assert.DoesNotContain(":focus-visible", cancel.Classes);
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Render();
+            Assert.Same(dummy, window.FocusManager?.GetFocusedElement());
             await shell.Merge.ToggleAbDummyDpCommand.ExecuteAsync(null);
             Render();
             Assert.True(cancel.IsEffectivelyVisible);

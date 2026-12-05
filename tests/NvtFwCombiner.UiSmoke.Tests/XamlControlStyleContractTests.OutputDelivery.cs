@@ -50,7 +50,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("x:Name=\"CompleteBundleDestinationEditButton\"", modal, StringComparison.Ordinal);
         Assert.Contains("Click=\"CompleteBundleDestinationEditButton_OnClick\"", modal, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"ChooseParentButton\"", modal, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"semanticAction inlineEdit outputNameEdit folderPickerAction\"", modal, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"semanticAction folderPickerAction\"", modal, StringComparison.Ordinal);
         Assert.Contains("Click=\"ChooseParentButton_OnClick\"", modal, StringComparison.Ordinal);
         Assert.Contains("ToolTip.Tip=\"{Binding Text.OutputDeliveryChooseParentLabel}\"", modal, StringComparison.Ordinal);
         Assert.DoesNotContain("IsReadOnly=\"True\" Text=\"{Binding ParentDirectory}\"", modal, StringComparison.Ordinal);

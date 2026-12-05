@@ -20,9 +20,11 @@ public sealed partial class SettingsModal : UserControl
         AvaloniaProperty.Register<SettingsModal, bool>(nameof(IsOpen));
 
     private IInputElement? _returnFocus;
+    private NavigationMethod _returnMethod;
     private TopLevel? _owningTopLevel;
     private SettingsViewModel? _settings;
     private IInputElement? _confirmationReturnFocus;
+    private NavigationMethod _confirmationReturnMethod;
     private readonly HashSet<EventBufferFormatDraftRowViewModel> _observedFormatRows = [];
 
     /// <summary>Initializes the generated view.</summary>
@@ -190,7 +192,9 @@ public sealed partial class SettingsModal : UserControl
             e.PropertyName == nameof(SettingsViewModel.IsToolchainCloseConfirmationOpen);
         bool open = _settings.IsEventBufferFormatCloseConfirmationOpen || _settings.IsToolchainCloseConfirmationOpen;
         IInputElement? returnFocus = _confirmationReturnFocus;
+        NavigationMethod returnMethod = _confirmationReturnMethod;
         _confirmationReturnFocus = open ? _owningTopLevel?.FocusManager?.GetFocusedElement() : null;
+        _confirmationReturnMethod = ModalInitialFocus.ReturnMethod(_confirmationReturnFocus);
         SettingsHeader.IsEnabled = !open;
         Control[] descendants = [.. this.GetVisualDescendants().OfType<Control>()];
         Control? rail = descendants.FirstOrDefault(control => control.Name == "SettingsNavigationRail");
@@ -212,12 +216,12 @@ public sealed partial class SettingsModal : UserControl
             if (open)
             {
                 _ = this.GetVisualDescendants().OfType<Button>().FirstOrDefault(
-                    button => ReferenceEquals(button.Command, toolchain ? _settings.CancelToolchainCloseCommand : _settings.CancelEventBufferFormatCloseCommand))?.Focus(NavigationMethod.Tab);
+                    button => ReferenceEquals(button.Command, toolchain ? _settings.CancelToolchainCloseCommand : _settings.CancelEventBufferFormatCloseCommand))?.Focus();
             }
             else if (returnFocus is not Control { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } control ||
-                !control.Focus(NavigationMethod.Tab))
+                !control.Focus(returnMethod))
             {
-                _ = CloseButton.Focus(NavigationMethod.Tab);
+                _ = CloseButton.Focus(returnMethod);
             }
         }, DispatcherPriority.Input);
     }
@@ -256,13 +260,14 @@ public sealed partial class SettingsModal : UserControl
         if (DataContext is MainWindowViewModel viewModel &&
             viewModel.CanRestoreSettingsFocus)
         {
-            _ = _returnFocus?.Focus();
+            _ = _returnFocus?.Focus(_returnMethod);
         }
     }
 
     private void EnterModal()
     {
         _returnFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        _returnMethod = ModalInitialFocus.ReturnMethod(_returnFocus);
         Dispatcher.UIThread.Post(
             () => _ = CloseButton.Focus(),
             DispatcherPriority.Input);

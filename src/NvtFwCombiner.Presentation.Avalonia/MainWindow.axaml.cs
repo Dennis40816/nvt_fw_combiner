@@ -629,7 +629,7 @@ public sealed partial class MainWindow : Window, IDisposable
 
     private void CaptureOutputDeliveryReturnFocus(
         MainWindowViewModel viewModel,
-        object? triggeringControl)
+        object? triggeringControl, NavigationMethod returnMethod)
     {
         if (triggeringControl is not IInputElement returnFocus)
         {
@@ -642,7 +642,7 @@ public sealed partial class MainWindow : Window, IDisposable
                 .OfType<Views.OutputDeliveryConfirmationModal>()
                 .FirstOrDefault()
                 ?.CaptureReturnFocus(
-                    returnFocus,
+                    returnFocus, returnMethod,
                     () => viewModel.CanRestoreOutputDeliveryFocus),
             DispatcherPriority.Input);
     }

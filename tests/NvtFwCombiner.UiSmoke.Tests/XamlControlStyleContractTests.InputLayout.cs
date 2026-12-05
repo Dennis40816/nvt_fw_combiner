@@ -83,7 +83,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal("{Binding Display.SelectionId, ElementName=Root}", (string?)clear.Attribute("CommandParameter"));
         Assert.Equal("ClearButton_OnClick", (string?)clear.Attribute("Click"));
         Assert.Contains("slotClearAction", (string?)clear.Attribute("Classes"), StringComparison.Ordinal);
-        Assert.Contains("danger", (string?)clear.Attribute("Classes"), StringComparison.Ordinal);
+        Assert.DoesNotContain("danger", (string?)clear.Attribute("Classes"), StringComparison.Ordinal);
         Assert.Contains(primaryFacts.Descendants(), element =>
             element.Name.LocalName == "UniformGrid" &&
             (string?)element.Attribute("Columns") == "{Binding FactColumnCount, ElementName=Root}" &&
@@ -92,22 +92,19 @@ public sealed partial class XamlControlStyleContractTests
             element.Name.LocalName == "UniformGrid" &&
             (string?)element.Attribute("Columns") == "{Binding FactColumnCount, ElementName=Root}" &&
             element.Attribute("Rows") is null);
-        XElement[] browseLabels = [.. browse.Descendants().Where(element =>
-            element.Name.LocalName == "MultiBinding")];
-        Assert.Equal(2, browseLabels.Length);
-        Assert.All(browseLabels, binding =>
-        {
-            Assert.Equal(
-                "{x:Static views:FirmwareSlotCard.BrowseActionFormat}",
-                (string?)binding.Attribute("StringFormat"));
-            Assert.Contains(binding.Descendants(), element =>
-                element.Name.LocalName == "Binding" &&
-                (string?)element.Attribute("ElementName") == "Root" &&
-                (string?)element.Attribute("Path") == "BrowseLabel");
-            Assert.Contains(binding.Descendants(), element =>
-                element.Name.LocalName == "Binding" &&
-                (string?)element.Attribute("Path") == "Display.Title");
-        });
+        // The tooltip is the short verb; only the automation name carries the slot title.
+        XElement browseName = Assert.Single(browse.Descendants(), element =>
+            element.Name.LocalName == "MultiBinding");
+        Assert.Equal(
+            "{x:Static views:FirmwareSlotCard.BrowseActionFormat}",
+            (string?)browseName.Attribute("StringFormat"));
+        Assert.Contains(browseName.Descendants(), element =>
+            element.Name.LocalName == "Binding" &&
+            (string?)element.Attribute("ElementName") == "Root" &&
+            (string?)element.Attribute("Path") == "BrowseLabel");
+        Assert.Contains(browseName.Descendants(), element =>
+            element.Name.LocalName == "Binding" &&
+            (string?)element.Attribute("Path") == "Display.Title");
         XElement[] clearLabels = [.. clear.Descendants().Where(element =>
             element.Name.LocalName == "MultiBinding")];
         Assert.Equal(2, clearLabels.Length);
@@ -233,29 +230,30 @@ public sealed partial class XamlControlStyleContractTests
             Math.Abs(factCells.Take(expectedColumns).Sum(static cell => cell.Bounds.Width) - factGrid.Bounds.Width),
             0,
             2);
-        Assert.Equal(88, browse.MinWidth);
-        Assert.Equal(36, browse.MinHeight);
-        Assert.Equal(36, browse.MaxHeight);
+        Assert.Equal(32, browse.MinWidth);
+        Assert.Equal(32, browse.MinHeight);
+        Assert.Equal(32, browse.MaxHeight);
         Assert.Equal(Avalonia.Layout.HorizontalAlignment.Center, browse.HorizontalContentAlignment);
         Assert.Equal(Avalonia.Layout.VerticalAlignment.Center, browse.VerticalContentAlignment);
-        Assert.True(browse.Bounds.Width >= 88);
-        Assert.Equal(36, browse.Bounds.Height, precision: 3);
+        Assert.Equal(32, browse.Bounds.Width, precision: 3);
+        Assert.Equal(32, browse.Bounds.Height, precision: 3);
         Assert.Equal(10, actions.Spacing);
-        Assert.Equal(36, clear.Bounds.Width, precision: 3);
-        Assert.Equal(36, clear.Bounds.Height, precision: 3);
+        Assert.Equal(32, clear.Bounds.Width, precision: 3);
+        Assert.Equal(32, clear.Bounds.Height, precision: 3);
         Assert.True(clear.IsVisible);
         Point factsOrigin = Assert.IsType<Point>(factsRegion.TranslatePoint(default, selector));
         Assert.True(factsOrigin.Y + factsRegion.Bounds.Height <= selector.Bounds.Height);
         Assert.Null(browse.FocusAdorner);
         Assert.NotNull(browse.Theme);
         browse.ApplyTemplate();
+        // The folder icon is a UserControl with its own presenter, so pick the button's template part.
         ContentPresenter presenter = Assert.Single(
             browse.GetVisualDescendants().OfType<ContentPresenter>(),
-            candidate => candidate.Name == "PART_ContentPresenter");
+            candidate => candidate.Name == "PART_ContentPresenter" && candidate.TemplatedParent == browse);
         Border slotIcon = Assert.Single(
             card.GetVisualDescendants().OfType<Border>(),
             candidate => candidate.Classes.Contains("slotTypeIcon"));
-        Assert.Equal(new CornerRadius(999), presenter.CornerRadius);
+        Assert.Equal(new CornerRadius(6), presenter.CornerRadius);
         Assert.Equal(36, slotIcon.Bounds.Width, precision: 3);
         Assert.Equal(36, slotIcon.Bounds.Height, precision: 3);
         Assert.Equal(ProductionButtonStylesUri, buttonStyles.Source);
@@ -412,7 +410,7 @@ public sealed partial class XamlControlStyleContractTests
             browse.ApplyTemplate();
             ContentPresenter browseSurface = Assert.Single(
                 browse.GetVisualDescendants().OfType<ContentPresenter>(),
-                candidate => candidate.Name == "PART_ContentPresenter");
+                candidate => candidate.Name == "PART_ContentPresenter" && candidate.TemplatedParent == browse);
             Point factsOrigin = Assert.IsType<Point>(facts.TranslatePoint(default, selector));
             Point browseSurfaceOrigin = Assert.IsType<Point>(
                 browseSurface.TranslatePoint(default, selector));
@@ -424,8 +422,8 @@ public sealed partial class XamlControlStyleContractTests
             double selectorCenter = selector.Bounds.Height / 2;
 
             Assert.InRange(Math.Abs(clearCenter - browseCenter), 0, 0.5);
-            Assert.Equal(36, clear.Bounds.Width);
-            Assert.Equal(36, clear.Bounds.Height);
+            Assert.Equal(32, clear.Bounds.Width);
+            Assert.Equal(32, clear.Bounds.Height);
             Assert.InRange(clearOrigin.X, 0, selector.Bounds.Width - clear.Bounds.Width);
             Assert.InRange(Math.Abs(browseCenter - selectorCenter), 0, 0.5);
             Assert.True(factsOrigin.Y >= identityOrigin.Y + identity.Bounds.Height + 11.5);
@@ -519,7 +517,7 @@ public sealed partial class XamlControlStyleContractTests
             browseLabel,
             slotTitle);
         Assert.Equal(expectedBrowseAction, AutomationProperties.GetName(browse));
-        Assert.Equal(expectedBrowseAction, ToolTip.GetTip(browse));
+        Assert.Equal(browseLabel, ToolTip.GetTip(browse));
     }
 
     /// <summary>Real typed CtrlRAM groups localize every group label without changing technical identifiers.</summary>
@@ -657,7 +655,7 @@ public sealed partial class XamlControlStyleContractTests
         string pickerTitle = FirmwareSlotCard.FormatBrowseActionLabel(text.BrowseLabel, slot.Title);
         Assert.Equal($"{text.BrowseLabel} — {slot.Title}", pickerTitle);
         Assert.Equal(pickerTitle, AutomationProperties.GetName(browse));
-        Assert.Equal(pickerTitle, ToolTip.GetTip(browse));
+        Assert.Equal(text.BrowseLabel, ToolTip.GetTip(browse));
     }
 
     private static void AssertCtrlRamDescriptionIsFullyLocalized(

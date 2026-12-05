@@ -67,6 +67,7 @@ public sealed class ReportHistoryDeleteConfirmationModalTabTests
                 Button cancel = modal.FindControl<Button>("CancelButton")!;
                 Button delete = modal.FindControl<Button>("DeleteButton")!;
                 Assert.Same(cancel, window.FocusManager!.GetFocusedElement());
+                Assert.DoesNotContain(":focus-visible", cancel.Classes);
 
                 bool? ctrlTabHandled = null;
                 void ObserveCtrlTab(object? sender, KeyEventArgs args)
@@ -101,6 +102,7 @@ public sealed class ReportHistoryDeleteConfirmationModalTabTests
                 Assert.False(shell.Reports.IsHistoryDeleteConfirmationOpen);
                 Assert.True(shell.Reports.IsReportHistoryViewOpen);
                 Assert.Same(trigger, window.FocusManager.GetFocusedElement());
+                Assert.Contains(":focus-visible", trigger.Classes);
                 Assert.Equal(history, shell.Reports.ExportReportHistory());
                 Assert.Equal(report, shell.Reports.LoadedReportJson);
             }

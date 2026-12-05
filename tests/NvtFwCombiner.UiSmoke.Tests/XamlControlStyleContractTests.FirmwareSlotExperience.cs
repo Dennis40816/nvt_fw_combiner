@@ -54,16 +54,16 @@ public sealed partial class XamlControlStyleContractTests
         string browsePresenter = ExtractStyle(
             buttonStyles,
             "Button.browseAction /template/ ContentPresenter#PART_ContentPresenter");
-        Assert.Contains("Property=\"MinWidth\" Value=\"88\"", browse, StringComparison.Ordinal);
-        Assert.Contains("Property=\"MaxHeight\" Value=\"36\"", browse, StringComparison.Ordinal);
+        Assert.Contains("Property=\"MinWidth\" Value=\"32\"", browse, StringComparison.Ordinal);
+        Assert.Contains("Property=\"MaxHeight\" Value=\"32\"", browse, StringComparison.Ordinal);
         Assert.Contains("Property=\"HorizontalContentAlignment\" Value=\"Center\"", browse, StringComparison.Ordinal);
         Assert.Contains("Property=\"VerticalContentAlignment\" Value=\"Center\"", browse, StringComparison.Ordinal);
         Assert.Contains("VerticalAlignment=\"Center\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"semanticAction secondary browseAction\"", slotCard, StringComparison.Ordinal);
-        Assert.DoesNotContain("Property=\"Background\"", browse, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"semanticAction browseAction\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("Property=\"Background\" Value=\"Transparent\"", browse, StringComparison.Ordinal);
         Assert.Contains("CornerRadius=\"{DynamicResource NfcCompactCornerRadius}\"", buttonStyles, StringComparison.Ordinal);
         Assert.Contains(
-            "CornerRadius\" Value=\"{DynamicResource NfcPillCornerRadius}",
+            "CornerRadius\" Value=\"{DynamicResource NfcCompactCornerRadius}",
             browsePresenter,
             StringComparison.Ordinal);
         Assert.DoesNotContain("UsesSharedSlotPresentation", slotCard, StringComparison.Ordinal);

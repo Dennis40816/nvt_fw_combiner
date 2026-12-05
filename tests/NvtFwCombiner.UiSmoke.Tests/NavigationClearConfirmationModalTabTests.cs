@@ -15,16 +15,19 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 public sealed class NavigationClearConfirmationModalTabTests
 {
     /// <summary>Both confirmations cycle in visual order, cancel safely, and retain their accept effects.</summary>
+    /// <remarks>Opening draws no focus ring; closing returns one only to an invoker that was reached by keyboard.</remarks>
     [AvaloniaTheory]
-    [InlineData(false, false, Key.Escape)]
-    [InlineData(true, false, Key.Escape)]
-    [InlineData(false, false, Key.Enter)]
-    [InlineData(true, false, Key.Enter)]
-    [InlineData(false, false, Key.Space)]
-    [InlineData(true, false, Key.Space)]
-    [InlineData(false, true, Key.Enter)]
-    [InlineData(true, true, Key.Enter)]
-    public void OpenConfirmationCyclesAndClosingPreservesCommandEffects(bool exit, bool accept, Key closingKey)
+    [InlineData(false, false, Key.Escape, true)]
+    [InlineData(true, false, Key.Escape, true)]
+    [InlineData(false, false, Key.Enter, true)]
+    [InlineData(true, false, Key.Enter, true)]
+    [InlineData(false, false, Key.Space, true)]
+    [InlineData(true, false, Key.Space, true)]
+    [InlineData(false, true, Key.Enter, true)]
+    [InlineData(true, true, Key.Enter, true)]
+    [InlineData(false, false, Key.Escape, false)]
+    [InlineData(true, false, Key.Space, false)]
+    public void OpenConfirmationCyclesAndClosingPreservesCommandEffects(bool exit, bool accept, Key closingKey, bool keyboardInvoker)
     {
         ShellPage selectedPage = ShellPage.Merge;
         bool hasSelectedInputs = true;
@@ -79,8 +82,18 @@ public sealed class NavigationClearConfirmationModalTabTests
         {
             Dispatcher.UIThread.RunJobs();
             Assert.False(modal.IsEffectivelyVisible);
-            Assert.True(trigger.Focus(NavigationMethod.Tab));
-            Press(window, Key.Space);
+            if (keyboardInvoker)
+            {
+                Assert.True(trigger.Focus(NavigationMethod.Tab));
+                Press(window, Key.Space);
+            }
+            else
+            {
+                Point center = trigger.TranslatePoint(new Point(trigger.Bounds.Width / 2, trigger.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(center, MouseButton.Left);
+                window.MouseUp(center, MouseButton.Left);
+                Dispatcher.UIThread.RunJobs();
+            }
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             Dispatcher.UIThread.RunJobs();
 
@@ -94,6 +107,7 @@ public sealed class NavigationClearConfirmationModalTabTests
                 Assert.StartsWith("Files are selected.", navigation.ConfirmationDetail, StringComparison.Ordinal);
             }
             Assert.Same(cancel, window.FocusManager!.GetFocusedElement());
+            Assert.DoesNotContain(":focus-visible", cancel.Classes);
             Assert.True(cancel.TranslatePoint(default, modal)!.Value.X < confirm.TranslatePoint(default, modal)!.Value.X);
 
             foreach (RawInputModifiers modifiers in new[] { RawInputModifiers.None, RawInputModifiers.Shift })
@@ -102,6 +116,7 @@ public sealed class NavigationClearConfirmationModalTabTests
                 {
                     Press(window, Key.Tab, modifiers);
                     Assert.Same(confirm, window.FocusManager.GetFocusedElement());
+                    Assert.Contains(":focus-visible", confirm.Classes);
                     Press(window, Key.Tab, modifiers);
                     Assert.Same(cancel, window.FocusManager.GetFocusedElement());
                 }
@@ -122,6 +137,7 @@ public sealed class NavigationClearConfirmationModalTabTests
             Assert.Equal(accept && exit ? 1 : 0, exitCount);
             Assert.Equal(!accept || exit, hasSelectedInputs);
             Assert.Same(trigger, window.FocusManager.GetFocusedElement());
+            Assert.Equal(keyboardInvoker, trigger.Classes.Contains(":focus-visible"));
             Press(window, Key.Tab);
             Assert.Same(background, window.FocusManager.GetFocusedElement());
         }

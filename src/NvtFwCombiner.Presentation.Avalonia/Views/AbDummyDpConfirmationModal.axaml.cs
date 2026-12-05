@@ -80,7 +80,7 @@ public sealed partial class AbDummyDpConfirmationModal : UserControl
     {
         Dispatcher.UIThread.Post(() =>
         {
-            if (IsOpen) { _ = CancelButton.Focus(NavigationMethod.Tab); }
+            if (IsOpen) { _ = CancelButton.Focus(); }
         }, DispatcherPriority.Input);
     }
 

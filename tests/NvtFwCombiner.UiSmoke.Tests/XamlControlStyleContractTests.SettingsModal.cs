@@ -510,7 +510,9 @@ public sealed partial class XamlControlStyleContractTests
             Assert.True(modalHost.IsVisible);
             Assert.True(modal.IsOpen);
             Assert.Equal(KeyboardNavigationMode.Cycle, KeyboardNavigation.GetTabNavigation(modal));
-            Assert.NotSame(launchButton, window.FocusManager?.GetFocusedElement());
+            Control initial = Assert.IsType<Control>(window.FocusManager?.GetFocusedElement(), exactMatch: false);
+            Assert.NotSame(launchButton, initial);
+            Assert.DoesNotContain(":focus-visible", initial.Classes);
 
             modal.RaiseEvent(new KeyEventArgs
             {
@@ -521,6 +523,7 @@ public sealed partial class XamlControlStyleContractTests
 
             Assert.False(viewModel.IsSettingsModalOpen);
             Assert.Same(launchButton, window.FocusManager?.GetFocusedElement());
+            Assert.Contains(":focus-visible", launchButton.Classes);
 
             viewModel.OpenSettingsCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();

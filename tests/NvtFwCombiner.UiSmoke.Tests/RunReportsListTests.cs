@@ -108,6 +108,7 @@ public sealed partial class RunReportsListTests
             Assert.True(shell.MessageCenter.IsOpen);
             Assert.False(shell.Reports.IsReportModalOpen);
             Assert.True(row.IsFocused);
+            Assert.DoesNotContain(":focus-visible", row.Classes);
             Button trash = window.GetVisualDescendants().OfType<Button>().Single(button =>
                 button.IsEffectivelyVisible && ReferenceEquals(button.DataContext, entry) && button.Classes.Contains("danger"));
             _ = trash.Focus(NavigationMethod.Tab);
@@ -118,6 +119,7 @@ public sealed partial class RunReportsListTests
             shell.Reports.CancelReportHistoryDeletionCommand.Execute(null);
             Render();
             Assert.True(trash.IsFocused);
+            Assert.Contains(":focus-visible", trash.Classes);
             window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "\r");
             window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "\r");
             shell.Reports.ConfirmReportHistoryDeletionCommand.Execute(null);
@@ -179,6 +181,7 @@ public sealed partial class RunReportsListTests
             Render();
             Assert.Equal(before, scroll.Offset);
             Assert.True(row.IsFocused);
+            Assert.Contains(":focus-visible", row.Classes);
             Button trash = table.GetVisualDescendants().OfType<Button>().Single(button =>
                 button.Classes.Contains("danger") && ReferenceEquals(button.DataContext, entry));
             _ = trash.Focus(NavigationMethod.Tab);

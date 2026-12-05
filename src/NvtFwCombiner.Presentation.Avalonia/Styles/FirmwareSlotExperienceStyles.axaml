@@ -226,10 +226,6 @@
   <Style Selector="Border.sourceCard Button#SlotFileName">
     <Setter Property="Focusable" Value="False" />
   </Style>
-  <Style Selector="Button.sourceAddAction">
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="BorderThickness" Value="0" />
-  </Style>
   <Style Selector="Border.sourceCard">
     <Setter Property="KeyboardNavigation.TabNavigation" Value="Local" />
   </Style>

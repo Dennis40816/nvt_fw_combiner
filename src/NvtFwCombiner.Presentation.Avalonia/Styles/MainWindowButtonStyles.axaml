@@ -329,32 +329,70 @@
     <Setter Property="BorderBrush" Value="{DynamicResource NfcCriticalBorderBrush}" />
     <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcDangerTextStrongBrush}" />
   </Style>
-  <Style Selector="Button.slotClearAction">
+  <!-- TODO: Replace these shared local rules with the Core icon button role when NFC adopts the Core theme. -->
+  <Style Selector="Button.slotClearAction, Button.browseAction, Button.folderPickerAction">
+    <Setter Property="Width" Value="32" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="MinWidth" Value="32" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="MaxHeight" Value="32" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="Button.slotClearAction /template/ ContentPresenter#PART_ContentPresenter, Button.browseAction /template/ ContentPresenter#PART_ContentPresenter, Button.folderPickerAction /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
+  </Style>
+  <!-- Preserve the existing Report History action geometry. -->
+  <Style Selector="Button.slotClearAction.danger">
     <Setter Property="Width" Value="36" />
     <Setter Property="Height" Value="36" />
     <Setter Property="MinWidth" Value="36" />
     <Setter Property="MinHeight" Value="36" />
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="MaxHeight" Value="36" />
+  </Style>
+  <Style Selector="Button.slotClearAction">
     <Setter Property="Foreground" Value="{DynamicResource NfcDangerTextBrush}" />
   </Style>
-  <Style Selector="Button.slotClearAction /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="2" />
-    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcDangerTextBrush}" />
+  <Style Selector="Button.browseAction, Button.folderPickerAction">
+    <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
+  </Style>
+  <Style Selector="Button.browseAction:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.folderPickerAction:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderBrush}" />
+  </Style>
+  <Style Selector="Button.browseAction:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.folderPickerAction:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource NfcSecondaryActionPressedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderStrongBrush}" />
   </Style>
   <Style Selector="Button.slotClearAction:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource NfcDangerSurfaceMutedBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcDangerBorderBrush}" />
     <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcDangerTextStrongBrush}" />
   </Style>
-  <Style Selector="Button.slotClearAction:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Button.slotClearAction:not(.danger):pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource NfcCriticalSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcCriticalBorderBrush}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcDangerTextStrongBrush}" />
+  </Style>
+  <Style Selector="Button.slotClearAction:focus-visible /template/ ContentPresenter#PART_ContentPresenter, Button.browseAction:focus-visible /template/ ContentPresenter#PART_ContentPresenter, Button.folderPickerAction:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
+  </Style>
+  <Style Selector="Button.slotClearAction:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcDangerTextBrush}" />
+  </Style>
+  <Style Selector="Button.slotClearAction:not(.danger):disabled, Button.browseAction:disabled, Button.folderPickerAction:disabled">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextDisabledBrush}" />
+  </Style>
+  <Style Selector="Button.slotClearAction:not(.danger):disabled /template/ ContentPresenter#PART_ContentPresenter, Button.browseAction:disabled /template/ ContentPresenter#PART_ContentPresenter, Button.folderPickerAction:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcTextDisabledBrush}" />
   </Style>
   <Style Selector="Button.danger:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceSubtleBrush}" />
@@ -433,19 +471,20 @@
     <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}" />
     <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcTextDisabledBrush}" />
   </Style>
-  <Style Selector="Button.browseAction">
-    <Setter Property="MinWidth" Value="88" />
-    <Setter Property="MinHeight" Value="36" />
-    <Setter Property="MaxHeight" Value="36" />
-    <Setter Property="Padding" Value="16,7" />
-    <Setter Property="HorizontalAlignment" Value="Right" />
-    <Setter Property="VerticalAlignment" Value="Center" />
-    <Setter Property="HorizontalContentAlignment" Value="Center" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="FontWeight" Value="SemiBold" />
+  <!-- The dashed frame inside the content is the only resting frame; the global rule draws the keyboard ring. -->
+  <Style Selector="Button.sourceAddAction">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
   </Style>
-  <Style Selector="Button.browseAction /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="CornerRadius" Value="{DynamicResource NfcPillCornerRadius}" />
+  <Style Selector="Button.sourceAddAction /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="CornerRadius" Value="{DynamicResource NfcSurfaceCornerRadius}" />
+  </Style>
+  <Style Selector="Button.sourceAddAction:pointerover Rectangle">
+    <Setter Property="Fill" Value="{DynamicResource NfcAccentSurfaceBrush}" />
+  </Style>
+  <Style Selector="Button.sourceAddAction:pressed Rectangle">
+    <Setter Property="Fill" Value="{DynamicResource NfcSecondaryActionPressedBrush}" />
   </Style>
   <Style Selector="Button.fileRevealAction">
     <Setter Property="MinHeight" Value="22" />

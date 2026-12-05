@@ -3,6 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
+    xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
     x:Name="Root"
     x:DataType="vm:GeneralMappingRowViewModel">
   <UserControl.DataTemplates>
@@ -99,16 +100,17 @@
       <Button
           Grid.Column="3"
           AutomationProperties.Name="{Binding SelectBinTooltip, ElementName=Root}"
-          Classes="semanticAction secondary browseAction"
+          Classes="semanticAction browseAction"
           Click="BrowseButton_OnClick"
-          Content="{Binding BrowseLabel, ElementName=Root}"
           IsEnabled="{Binding CanSelectFile}"
           IsVisible="{Binding UsesFileSource}"
-          ToolTip.Tip="{Binding SelectBinTooltip, ElementName=Root}" />
+          ToolTip.Tip="{Binding BrowseLabel, ElementName=Root}">
+        <views:FolderIcon />
+      </Button>
       <Button
           Grid.Column="4"
           AutomationProperties.Name="{Binding RemoveMappingTooltip, ElementName=Root}"
-          Classes="semanticAction iconButton danger"
+          Classes="semanticAction slotClearAction"
           Click="RemoveButton_OnClick"
           ToolTip.Tip="{Binding RemoveMappingTooltip, ElementName=Root}">
         <TextBlock FontSize="{DynamicResource NfcFontSize13}" Text="X" />

@@ -78,7 +78,7 @@ public sealed partial class XamlControlStyleContractTests
             Rect actionBounds = actions.Bounds;
             double height = card.Bounds.Height;
             Assert.True(browse.IsEnabled && clear.IsEnabled && browse.Focusable && clear.Focusable);
-            Assert.Equal(36, browse.Bounds.Height, precision: 3);
+            Assert.Equal(32, browse.Bounds.Height, precision: 3);
             Assert.Contains("DP_AB BIN", AutomationProperties.GetName(browse), StringComparison.Ordinal);
 
             // Measure the old content in a fresh host to avoid cached panel row sizing.

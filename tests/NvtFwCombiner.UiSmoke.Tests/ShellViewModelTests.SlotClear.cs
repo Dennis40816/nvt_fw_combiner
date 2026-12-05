@@ -340,7 +340,7 @@ public sealed partial class FirmwareInspectionSlotTests
             Assert.True(clear.IsVisible);
             Assert.True(clear.IsEnabled);
             Assert.Contains("slotClearAction", clear.Classes);
-            Assert.Contains("danger", clear.Classes);
+            Assert.DoesNotContain("danger", clear.Classes);
             Assert.Equal(
                 $"{viewModel.Text.ClearFirmwareSelectionLabel} — {slot.Title}",
                 clear.GetValue(Avalonia.Automation.AutomationProperties.NameProperty));

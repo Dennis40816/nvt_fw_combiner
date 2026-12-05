@@ -415,14 +415,12 @@
                       <SelectableTextBlock x:Name="ParentDirectoryDisplay" Grid.Row="3" VerticalAlignment="Center" Text="{Binding ParentDirectory}"
                                            TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ParentDirectory}" />
                     <Button x:Name="ChooseParentButton" Grid.Row="3" Grid.Column="1"
-                            Classes="semanticAction inlineEdit outputNameEdit folderPickerAction"
+                            Classes="semanticAction folderPickerAction"
                             VerticalAlignment="Center" IsEnabled="{Binding CanEditBundleDestination}"
                             AutomationProperties.Name="{Binding Text.OutputDeliveryChooseParentLabel}"
                             Click="ChooseParentButton_OnClick"
                             ToolTip.Tip="{Binding Text.OutputDeliveryChooseParentLabel}">
-                      <Path Width="18" Height="18"
-                            Data="M2 5H7L9 7H16V9H7.5L5.5 16H2Z M7.8 10H16L14.2 16H6Z"
-                            Fill="Transparent" StrokeThickness="1.7" Stretch="Uniform" />
+                      <views:FolderIcon />
                     </Button>
                   </Grid>
                 </StackPanel>

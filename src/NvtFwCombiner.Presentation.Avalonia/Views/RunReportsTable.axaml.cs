@@ -14,6 +14,7 @@ public sealed partial class RunReportsTable : UserControl
 {
     private ReportPresentationViewModel? _reports;
     private Control? _returnControl;
+    private NavigationMethod _returnMethod;
     private MessageCenterModal? _focusHost;
 
     /// <summary>Initializes the history table.</summary>
@@ -28,6 +29,8 @@ public sealed partial class RunReportsTable : UserControl
             (button.Classes.Contains("reportListRow") || button.Name == "LoadRunReportButton"))
         {
             _returnControl = button;
+            // The report opens before this table can read the ring, so keep it as focus arrives.
+            _returnMethod = ModalInitialFocus.ReturnMethod(button);
         }
     }
 
@@ -75,7 +78,7 @@ public sealed partial class RunReportsTable : UserControl
             {
                 if (_reports?.IsReportModalOpen == true)
                 {
-                    _ = window?.GetVisualDescendants().OfType<ReportModal>().FirstOrDefault()?.Focus(NavigationMethod.Tab);
+                    _ = window?.GetVisualDescendants().OfType<ReportModal>().FirstOrDefault()?.Focus();
                 }
             }, DispatcherPriority.Input);
         }
@@ -88,7 +91,7 @@ public sealed partial class RunReportsTable : UserControl
                     Control? target = _returnControl is { IsEffectivelyVisible: true, IsEnabled: true } ? _returnControl :
                         this.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => button.Classes.Contains("reportListRow"));
                     target ??= window?.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => button.Name == "LoadRunReportButton");
-                    _ = target?.Focus(NavigationMethod.Tab);
+                    _ = target?.Focus(_returnMethod);
                 }
             }, DispatcherPriority.Input);
         }

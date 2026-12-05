@@ -48,7 +48,7 @@ public sealed partial class RecalculationConfirmModal : UserControl
 
     private void FocusPendingModel()
     {
-        if (IsEffectivelyVisible && Model is { IsPending: true }) { _ = InitialFocusTarget().Focus(NavigationMethod.Tab); }
+        if (IsEffectivelyVisible && Model is { IsPending: true }) { _ = InitialFocusTarget().Focus(); }
     }
 
     private Control InitialFocusTarget()
