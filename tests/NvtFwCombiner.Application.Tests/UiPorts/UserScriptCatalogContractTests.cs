@@ -5,13 +5,13 @@ using NvtFwCombiner.Application.UserScripts;
 
 namespace NvtFwCombiner.Application.Tests.UiPorts;
 
-/// <summary>Reusable C4 contract over existing library, approval, sequence and audit types.</summary>
+/// <summary>Reusable C4 contract over existing library, sequence and audit types.</summary>
 public abstract partial class UserScriptCatalogContractTests : IDisposable
 {
     /// <summary>Owns adapter-specific setup, source paths, dependency faults and cleanup.</summary>
     protected abstract IUserScriptCatalogContractFixture Fixture { get; }
 
-    /// <summary>Creates synthetic source files and approval storage behind the adapter under test.</summary>
+    /// <summary>Creates synthetic source files and settings storage behind the adapter under test.</summary>
     protected IUserScriptCatalog Create(UiPortSample sample, UserScriptStoreFailure? refusal = null)
     {
         return Fixture.Create(sample, refusal);
@@ -54,6 +54,7 @@ public abstract partial class UserScriptCatalogContractTests : IDisposable
         Assert.Equal(count, snapshot.Globals.Length);
         Assert.Empty(snapshot.SkippedGlobals);
         Assert.All(snapshot.Entries, entry => Assert.True(UserScriptIdentity.IsValidSha256(entry.Script.Sha256)));
+        Assert.All(snapshot.Entries, static entry => Assert.False(entry.Approved));
     }
 
     /// <summary>Import owns verified bytes and does not implicitly approve their content hash.</summary>
@@ -91,7 +92,7 @@ public abstract partial class UserScriptCatalogContractTests : IDisposable
         Assert.Empty((await ReadAsync(catalog)).Entries);
     }
 
-    /// <summary>Members of the existing library and approval ports keep throwing on cancellation.</summary>
+    /// <summary>Members of the existing library port keep throwing on cancellation.</summary>
     [Fact]
     public async Task InheritedMembersThrowOnCancellation()
     {
@@ -103,31 +104,11 @@ public abstract partial class UserScriptCatalogContractTests : IDisposable
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
             await catalog.ImportAsync("imported.py", ImportSource("imported.py"), cancelled));
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await catalog.ReadAsync(script, cancelled));
-        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await catalog.ReadApprovalAsync(script.Sha256, cancelled));
-        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
-            await catalog.SetApprovalAsync(script.Sha256, true, cancelled));
-        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await catalog.IsApprovedAsync(script.Sha256, cancelled));
-        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await catalog.ApproveAsync(script.Sha256, cancelled));
 
         UserScriptCatalogSnapshot after = await ReadAsync(catalog);
         Assert.Equal(before.Revision, after.Revision);
         Assert.Equal(before.Entries.Length, after.Entries.Length);
         Assert.False(after.Entries[0].Approved);
-    }
-
-    /// <summary>A malformed hash is a caller error, and the void approval port throws a storage failure.</summary>
-    [Fact]
-    public async Task ApprovalPortsThrowOnMalformedHashAndUnpersistedConsent()
-    {
-        IUserScriptCatalog catalog = Create(UiPortSample.Normal);
-        IUserScriptCatalog unavailable = Create(UiPortSample.Normal, UserScriptStoreFailure.Unavailable);
-
-        _ = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await catalog.ReadApprovalAsync("not-a-hash", CancellationToken.None));
-        _ = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await catalog.SetApprovalAsync("not-a-hash", true, CancellationToken.None));
-        _ = await Assert.ThrowsAnyAsync<IOException>(async () =>
-            await unavailable.ApproveAsync(UiPortSamples.BaseHash, CancellationToken.None));
     }
 
     /// <summary>The existing sequence returns the exact missing hash before any interpreter starts.</summary>
@@ -137,7 +118,7 @@ public abstract partial class UserScriptCatalogContractTests : IDisposable
         IUserScriptCatalog catalog = Create(UiPortSample.Normal);
         UserScriptSequenceStep step = CreateExecutionStep(await ReadAsync(catalog));
         NoProcessHost host = new();
-        UserScriptSequence sequence = new(host, catalog, catalog);
+        UserScriptSequence sequence = new(host, catalog);
         UserScriptSequenceRequest request = new(UserScriptRuleKind.User, new ReadOnlyMemory<byte>([0]),
             [], [step], [], [], UiPortSamples.MapScriptBytesAsync, UiPortSamples.CreateScriptRequest);
 
@@ -156,7 +137,7 @@ public abstract partial class UserScriptCatalogContractTests : IDisposable
         IUserScriptCatalog catalog = Create(UiPortSample.Normal);
         UserScriptSequenceStep step = CreateExecutionStep(await ReadAsync(catalog));
         NoProcessHost host = new();
-        UserScriptSequence sequence = new(host, catalog, catalog);
+        UserScriptSequence sequence = new(host, catalog);
         UserScriptSequenceRequest request = new(UserScriptRuleKind.User, new ReadOnlyMemory<byte>([0]),
             [], [step], [], [], UiPortSamples.MapScriptBytesAsync, UiPortSamples.CreateScriptRequest, allowedScriptHashes: [step.Script.Sha256]);
 
@@ -165,25 +146,13 @@ public abstract partial class UserScriptCatalogContractTests : IDisposable
         Assert.Equal(1, host.Calls);
         Assert.Equal(UserScriptSequenceCode.ScriptFailed, result.Code);
         Assert.Empty(result.MissingApprovalHashes);
-        Assert.False((await catalog.ReadApprovalAsync(step.Script.Sha256, CancellationToken.None)).Approved);
-    }
-
-    /// <summary>Consent and revocation address one complete hash, never all versions sharing a name.</summary>
-    [Fact]
-    public async Task ConsentDoesNotCarryToChangedHashAndCanBeRevoked()
-    {
-        IUserScriptCatalog catalog = Create(UiPortSample.Normal);
-        UserScriptIdentity identity = (await ReadAsync(catalog)).Entries[0].Script;
-
-        UserScriptApprovalResult approved = await catalog.SetApprovalAsync(identity.Sha256, true, CancellationToken.None);
-        UserScriptApprovalResult other = await catalog.ReadApprovalAsync(UiPortSamples.OtherHash, CancellationToken.None);
-        UserScriptApprovalResult revoked = await catalog.SetApprovalAsync(identity.Sha256, false, CancellationToken.None);
-
-        Assert.True(approved.Approved);
-        Assert.Null(approved.Failure);
-        Assert.False(other.Approved);
-        Assert.False(revoked.Approved);
-        Assert.False((await ReadAsync(catalog)).Entries[0].Approved);
+        Assert.All((await ReadAsync(catalog)).Entries, static entry => Assert.False(entry.Approved));
+        UserScriptSequenceRequest next = new(UserScriptRuleKind.User, new ReadOnlyMemory<byte>([0]),
+            [], [step], [], [], UiPortSamples.MapScriptBytesAsync, UiPortSamples.CreateScriptRequest);
+        UserScriptSequenceResult repeated = await sequence.RunAsync(next, CancellationToken.None);
+        Assert.Equal(UserScriptSequenceCode.ApprovalRequired, repeated.Code);
+        Assert.Equal<string>([step.Script.Sha256], repeated.MissingApprovalHashes);
+        Assert.Equal(1, host.Calls);
     }
 
     /// <summary>An obsolete global hash cannot silently skip a changed source.</summary>

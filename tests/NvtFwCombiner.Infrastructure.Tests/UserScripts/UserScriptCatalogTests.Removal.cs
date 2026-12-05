@@ -4,7 +4,7 @@ using NvtFwCombiner.Application.UserScripts;
 
 namespace NvtFwCombiner.Infrastructure.Tests.UserScripts;
 
-/// <summary>Removal preserves declared use and revokes content approval before exact-version deletion.</summary>
+/// <summary>Removal preserves declared use and preserves exact-version deletion.</summary>
 public sealed partial class UserScriptCatalogTests
 {
     /// <summary>A globally used version cannot be deleted or produce invented rule references.</summary>
@@ -41,48 +41,44 @@ public sealed partial class UserScriptCatalogTests
         AssertUnchanged(before, await fixture.ReadAsync());
     }
 
-    /// <summary>Removing an unused version preserves a used version with the same name and clears orphan consent.</summary>
+    /// <summary>Removing an unused version preserves a used version with the same name without creating consent.</summary>
     [Fact]
-    public async Task RemoveDeletesOnlyExactUnusedVersionAndRevokesHash()
+    public async Task RemoveDeletesOnlyExactUnusedVersion()
     {
         using ScriptCatalogFixture fixture = new();
         UserScriptIdentity first = await fixture.ImportAsync();
         UserScriptIdentity second = await fixture.ImportAsync(marker: 2);
         fixture.Rules = fixture.Rules.Add(first, [new UserScriptRule("used", "used.yaml")]);
-        _ = await fixture.Catalog.SetApprovalAsync(second.Sha256, true, TestContext.Current.CancellationToken);
         UserScriptCatalogSnapshot before = await fixture.ReadAsync();
 
         UserScriptCatalogSnapshot removed = Assert.IsType<UserScriptCatalogResult.Ready>(
             await fixture.Catalog.RemoveAsync(second, TestContext.Current.CancellationToken)).Snapshot;
         UserScriptLibraryResult absent = await fixture.Catalog.ReadAsync(second, TestContext.Current.CancellationToken);
-        UserScriptApprovalResult consent = await fixture.Catalog.ReadApprovalAsync(second.Sha256, TestContext.Current.CancellationToken);
         UserScriptIdentity reimported = await fixture.ImportAsync(marker: 2);
 
         Assert.Equal(first, Assert.Single(removed.Entries).Script);
         Assert.True(removed.Revision > before.Revision);
         _ = Assert.NotNull(absent.Failure);
         Assert.Empty(absent.Bytes.ToArray());
-        Assert.Equal(new UserScriptApprovalResult(false), consent);
         Assert.Equal(second, reimported);
-        Assert.False((await fixture.Catalog.ReadApprovalAsync(reimported.Sha256, TestContext.Current.CancellationToken)).Approved);
+        Assert.All((await fixture.ReadAsync()).Entries, static entry => Assert.False(entry.Approved));
         Assert.Null((await fixture.Catalog.ReadAsync(first, TestContext.Current.CancellationToken)).Failure);
     }
 
-    /// <summary>Even a surviving same-hash alias loses consent under the conservative removal rule.</summary>
+    /// <summary>A surviving same-hash alias still requires run-local consent.</summary>
     [Fact]
-    public async Task RemovingAliasRevokesSharedHashApproval()
+    public async Task RemovingAliasPreservesOtherVersionWithoutConsent()
     {
         using ScriptCatalogFixture fixture = new();
         UserScriptIdentity first = await fixture.ImportAsync("first.py");
         UserScriptIdentity second = await fixture.ImportAsync("second.py");
-        _ = await fixture.Catalog.SetApprovalAsync(first.Sha256, true, TestContext.Current.CancellationToken);
 
         UserScriptCatalogSnapshot removed = Assert.IsType<UserScriptCatalogResult.Ready>(
             await fixture.Catalog.RemoveAsync(first, TestContext.Current.CancellationToken)).Snapshot;
 
         Assert.Equal(second, Assert.Single(removed.Entries).Script);
         Assert.False(Assert.Single(removed.Entries).Approved);
-        Assert.False((await fixture.Catalog.ReadApprovalAsync(second.Sha256, TestContext.Current.CancellationToken)).Approved);
+        Assert.All((await fixture.ReadAsync()).Entries, static entry => Assert.False(entry.Approved));
     }
 
     /// <summary>An absent exact version refuses removal without changing persisted revision or content.</summary>

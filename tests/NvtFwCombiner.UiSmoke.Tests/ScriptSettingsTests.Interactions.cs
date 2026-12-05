@@ -89,7 +89,6 @@ public sealed partial class ScriptSettingsTests
         Assert.Equal(before.Reverse(), vm.Rows.Select(row => row.Entry));
         Assert.Same(Handle(host, vm.Rows[1]), host.Window.FocusManager.GetFocusedElement());
         Assert.Equal(0, catalog.LibraryRemovals);
-        Assert.Equal(0, catalog.Approvals);
     }
 
     /// <summary>The bound timeout editor keeps refused input, supports Escape, retries, and removes only the global reference.</summary>

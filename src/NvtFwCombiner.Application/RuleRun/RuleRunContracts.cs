@@ -127,7 +127,7 @@ public abstract record RuleRunResult
         public IReadOnlyDictionary<string, string> MessageArguments =>
             ExclusiveMergeOverlap?.MessageArguments ?? ImmutableDictionary<string, string>.Empty;
 
-        /// <summary>Exact library or approval-store refusal, when script preparation failed.</summary>
+        /// <summary>Exact library refusal, when script preparation failed.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public UserScriptStoreFailure? StoreFailure { get; init; }
     }
