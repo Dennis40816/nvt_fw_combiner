@@ -14,8 +14,10 @@ public sealed partial class RealUserScriptCatalogContractTests
     {
         using ScriptCatalogFixture fixture = new();
         string hash = new('a', 64);
-        Assert.Equal(new UserScriptApprovalResult(true),
-            await fixture.Catalog.SetApprovalAsync(hash, true, TestContext.Current.CancellationToken));
+        _ = fixture.Workspace.Write("user/script-revision.json", System.Text.Encoding.UTF8.GetBytes("{\"schemaVersion\":1,\"revision\":1}"));
+        _ = fixture.Workspace.Write("user/script-approvals.json", System.Text.Encoding.UTF8.GetBytes("{\"schemaVersion\":1,\"approvedSha256\":[\"" + hash + "\"]}"));
+
+        _ = await fixture.ReadAsync();
 
         await AssertMissingRevisionRefusesAsync(fixture, new UserScriptIdentity("missing.py", hash));
     }
@@ -114,11 +116,8 @@ public sealed partial class RealUserScriptCatalogContractTests
         string source = fixture.Workspace.Write("candidate.py", [3]);
 
         await AssertCatalogStorageRefusedAsync(restarted, script, UserScriptStoreFailure.Unavailable);
-        UserScriptApprovalResult approval = await restarted.SetApprovalAsync(new string('b', 64), true,
-            TestContext.Current.CancellationToken);
         UserScriptLibraryResult import = await restarted.ImportAsync("candidate.py", source, TestContext.Current.CancellationToken);
 
-        Assert.Equal(new UserScriptApprovalResult(false, UserScriptStoreFailure.Unavailable), approval);
         AssertLibraryRefused(UserScriptStoreFailure.Unavailable, import);
         await AssertStoreBytesAsync(fixture, before);
     }

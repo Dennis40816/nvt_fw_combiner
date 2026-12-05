@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
+using NvtFwCombiner.Platform.Files;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -181,7 +182,5 @@ internal static class ManagedPathSafety
         return root is null || path.AsSpan(root.Length).Contains(':');
     }
 
-    internal static StringComparer PathComparer => OperatingSystem.IsWindows()
-        ? StringComparer.OrdinalIgnoreCase
-        : StringComparer.Ordinal;
+    internal static StringComparer PathComparer => WindowsNoFollowPath.PathComparer;
 }

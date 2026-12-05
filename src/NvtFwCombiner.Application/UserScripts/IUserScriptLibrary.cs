@@ -17,7 +17,7 @@ public enum UserScriptStoreFailure
     NotFound,
     /// <summary>Stored bytes do not match the exact requested hash.</summary>
     HashMismatch,
-    /// <summary>The approval file violates the strict versioned schema.</summary>
+    /// <summary>Reserved legacy approval-document failure for presentation compatibility.</summary>
     InvalidApprovalDocument,
     /// <summary>A filesystem operation or lock acquisition failed, or a catalog operation was cancelled.</summary>
     Unavailable,
@@ -80,37 +80,9 @@ public interface IUserScriptLibrary
     ValueTask<UserScriptLibraryResult> ReadAsync(UserScriptIdentity identity, CancellationToken cancellationToken);
 }
 
-/// <summary>Typed approval observation. Any failure means not approved.</summary>
-public sealed record UserScriptApprovalResult
-{
-    /// <summary>Creates an observation; failure always clears approval.</summary>
-    public UserScriptApprovalResult(bool approved, UserScriptStoreFailure? failure = null)
-    {
-        Approved = failure is null && approved;
-        Failure = failure;
-    }
-
-    /// <summary>True only for a successfully read or persisted exact-hash approval.</summary>
-    public bool Approved { get; }
-    /// <summary>Typed storage failure, when present.</summary>
-    public UserScriptStoreFailure? Failure { get; }
-}
-
-/// <summary>Extends the existing host approval port with typed persistence and revocation.</summary>
-public interface IUserScriptApprovalRepository : IUserScriptApprovalStore
-{
-    /// <summary>Reads exact-hash approval without hiding corrupt storage.</summary>
-    ValueTask<UserScriptApprovalResult> ReadApprovalAsync(string sha256, CancellationToken cancellationToken);
-
-    /// <summary>Explicitly adds or removes one exact-hash approval under an interprocess lock.</summary>
-    ValueTask<UserScriptApprovalResult> SetApprovalAsync(string sha256, bool approved, CancellationToken cancellationToken);
-}
-
-/// <summary>Bounds for the imported source and approval document.</summary>
+/// <summary>Bounds for imported source.</summary>
 public static class UserScriptStorageLimits
 {
     /// <summary>Maximum imported source length: one MiB.</summary>
     public const int MaximumSourceBytes = 1024 * 1024;
-    /// <summary>Maximum persisted approval document length: one MiB.</summary>
-    public const int MaximumApprovalBytes = 1024 * 1024;
 }

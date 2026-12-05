@@ -15,7 +15,7 @@ public sealed partial class UserScriptCatalogTests
         using ScriptCatalogFixture fixture = new();
         UserScriptIdentity script = await fixture.ImportAsync();
         CatalogConsentHost host = new();
-        UserScriptSequence sequence = new(host, fixture.Catalog, fixture.Catalog);
+        UserScriptSequence sequence = new(host, fixture.Catalog);
         UserScriptSequenceRequest request = ConsentRequest(script, []);
 
         UserScriptSequenceResult result = await sequence.RunAsync(request, TestContext.Current.CancellationToken);
@@ -33,7 +33,7 @@ public sealed partial class UserScriptCatalogTests
         using ScriptCatalogFixture fixture = new();
         UserScriptIdentity script = await fixture.ImportAsync();
         CatalogConsentHost host = new();
-        UserScriptSequence sequence = new(host, fixture.Catalog, fixture.Catalog);
+        UserScriptSequence sequence = new(host, fixture.Catalog);
         UserScriptSequenceRequest request = ConsentRequest(script, [script.Sha256]);
         UserScriptCatalogSnapshot before = await fixture.ReadAsync();
 
@@ -42,7 +42,7 @@ public sealed partial class UserScriptCatalogTests
         Assert.Equal(UserScriptSequenceCode.ScriptFailed, result.Code);
         Assert.Equal(1, host.Calls);
         Assert.Empty(result.MissingApprovalHashes);
-        Assert.False((await fixture.Catalog.ReadApprovalAsync(script.Sha256, TestContext.Current.CancellationToken)).Approved);
+        Assert.False(Assert.Single((await fixture.ReadAsync()).Entries).Approved);
         AssertUnchanged(before, await fixture.ReadAsync());
     }
 
@@ -67,7 +67,7 @@ public sealed partial class UserScriptCatalogTests
             invocation.ScriptBytes, invocation.WorkBytes, [], [], [], [], allowedScriptHashes: invocation.AllowedScriptHashes);
     }
 
-    private sealed class CatalogConsentHost : IUserScriptHost
+    internal sealed class CatalogConsentHost : IUserScriptHost
     {
         // The sequence in the current test is the sole writer.
         internal int Calls { get; private set; }

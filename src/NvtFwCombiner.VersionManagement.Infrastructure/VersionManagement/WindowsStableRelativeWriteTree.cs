@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Win32.SafeHandles;
+using NvtFwCombiner.Platform.Files;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -65,7 +66,7 @@ internal sealed class WindowsStableRelativeWriteRoot : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(absoluteRoot);
         ArgumentNullException.ThrowIfNull(heldRoot);
         return Path.IsPathFullyQualified(absoluteRoot) &&
-               WindowsStablePathCustody.HasExpectedType(heldRoot, directory: true)
+               WindowsNoFollowPath.HasExpectedType(heldRoot, directory: true)
             ? new(
                 Path.GetFullPath(absoluteRoot),
                 WindowsStablePathCustody.Duplicate(heldRoot),
@@ -80,7 +81,7 @@ internal sealed class WindowsStableRelativeWriteRoot : IDisposable
         out WindowsStableRelativeWriteTree? tree)
     {
         tree = null;
-        if (!reservation.IsWithinLimits || !WindowsStablePathCustody.IsSingleComponent(versionName))
+        if (!reservation.IsWithinLimits || !WindowsNoFollowPath.IsSingleComponent(versionName))
         {
             return WindowsStableCustodyIssue.InvalidPath;
         }
@@ -100,20 +101,20 @@ internal sealed class WindowsStableRelativeWriteRoot : IDisposable
                 FileSystemManagedVersionRepository.VersionsDirectoryName,
                 allowWriteShare: true,
                 out versionsParent);
-            if (stagingStatus != WindowsStablePathCustody.NativeMethods.StatusSuccess ||
-                versionsStatus != WindowsStablePathCustody.NativeMethods.StatusSuccess ||
-                !WindowsStablePathCustody.HasExpectedType(stagingParent, directory: true) ||
-                !WindowsStablePathCustody.HasExpectedType(versionsParent, directory: true))
+            if (stagingStatus != WindowsNoFollowPath.NativeMethods.StatusSuccess ||
+                versionsStatus != WindowsNoFollowPath.NativeMethods.StatusSuccess ||
+                !WindowsNoFollowPath.HasExpectedType(stagingParent, directory: true) ||
+                !WindowsNoFollowPath.HasExpectedType(versionsParent, directory: true))
             {
                 return WindowsStableCustodyIssue.ReparsePoint;
             }
 
             string stagingName = Guid.NewGuid().ToString("N");
             int rootStatus = CreatePromotableDirectory(stagingParent, stagingName, out stagingRoot);
-            if (rootStatus != WindowsStablePathCustody.NativeMethods.StatusSuccess ||
-                !WindowsStablePathCustody.HasExpectedType(stagingRoot, directory: true))
+            if (rootStatus != WindowsNoFollowPath.NativeMethods.StatusSuccess ||
+                !WindowsNoFollowPath.HasExpectedType(stagingRoot, directory: true))
             {
-                return WindowsStablePathCustody.MapStatus(rootStatus);
+                return WindowsNoFollowPath.MapStatus(rootStatus);
             }
             string stagingPath = Path.Combine(
                 RootPath,
@@ -154,21 +155,21 @@ internal sealed class WindowsStableRelativeWriteRoot : IDisposable
         bool allowWriteShare,
         out SafeFileHandle handle)
     {
-        return WindowsStablePathCustody.CreateRelative(
+        return WindowsNoFollowPath.CreateRelative(
             parent,
             name,
-            WindowsStablePathCustody.NativeMethods.ListDirectory |
-                WindowsStablePathCustody.NativeMethods.AddFile |
-                WindowsStablePathCustody.NativeMethods.AddSubdirectory |
-                WindowsStablePathCustody.NativeMethods.ReadAttributes |
-                WindowsStablePathCustody.NativeMethods.Synchronize,
-            WindowsStablePathCustody.NativeMethods.ShareRead |
-                (allowWriteShare ? WindowsStablePathCustody.NativeMethods.ShareWrite : 0) |
-                WindowsStablePathCustody.NativeMethods.ShareDelete,
-            WindowsStablePathCustody.NativeMethods.DirectoryFile |
-                WindowsStablePathCustody.NativeMethods.SynchronousIoNonAlert |
-                WindowsStablePathCustody.NativeMethods.OpenReparsePoint,
-            WindowsStablePathCustody.NativeMethods.FileOpenIf,
+            WindowsNoFollowPath.NativeMethods.ListDirectory |
+                WindowsNoFollowPath.NativeMethods.AddFile |
+                WindowsNoFollowPath.NativeMethods.AddSubdirectory |
+                WindowsNoFollowPath.NativeMethods.ReadAttributes |
+                WindowsNoFollowPath.NativeMethods.Synchronize,
+            WindowsNoFollowPath.NativeMethods.ShareRead |
+                (allowWriteShare ? WindowsNoFollowPath.NativeMethods.ShareWrite : 0) |
+                WindowsNoFollowPath.NativeMethods.ShareDelete,
+            WindowsNoFollowPath.NativeMethods.DirectoryFile |
+                WindowsNoFollowPath.NativeMethods.SynchronousIoNonAlert |
+                WindowsNoFollowPath.NativeMethods.OpenReparsePoint,
+            WindowsNoFollowPath.NativeMethods.FileOpenIf,
             out handle);
     }
 
@@ -177,21 +178,21 @@ internal sealed class WindowsStableRelativeWriteRoot : IDisposable
         string name,
         out SafeFileHandle handle)
     {
-        return WindowsStablePathCustody.CreateRelative(
+        return WindowsNoFollowPath.CreateRelative(
             parent,
             name,
-            WindowsStablePathCustody.NativeMethods.ListDirectory |
-                WindowsStablePathCustody.NativeMethods.AddFile |
-                WindowsStablePathCustody.NativeMethods.AddSubdirectory |
-                WindowsStablePathCustody.NativeMethods.ReadAttributes |
-                WindowsStablePathCustody.NativeMethods.Delete |
-                WindowsStablePathCustody.NativeMethods.Synchronize,
-            WindowsStablePathCustody.NativeMethods.ShareRead |
-                WindowsStablePathCustody.NativeMethods.ShareDelete,
-            WindowsStablePathCustody.NativeMethods.DirectoryFile |
-                WindowsStablePathCustody.NativeMethods.SynchronousIoNonAlert |
-                WindowsStablePathCustody.NativeMethods.OpenReparsePoint,
-            WindowsStablePathCustody.NativeMethods.FileCreate,
+            WindowsNoFollowPath.NativeMethods.ListDirectory |
+                WindowsNoFollowPath.NativeMethods.AddFile |
+                WindowsNoFollowPath.NativeMethods.AddSubdirectory |
+                WindowsNoFollowPath.NativeMethods.ReadAttributes |
+                WindowsNoFollowPath.NativeMethods.Delete |
+                WindowsNoFollowPath.NativeMethods.Synchronize,
+            WindowsNoFollowPath.NativeMethods.ShareRead |
+                WindowsNoFollowPath.NativeMethods.ShareDelete,
+            WindowsNoFollowPath.NativeMethods.DirectoryFile |
+                WindowsNoFollowPath.NativeMethods.SynchronousIoNonAlert |
+                WindowsNoFollowPath.NativeMethods.OpenReparsePoint,
+            WindowsNoFollowPath.NativeMethods.FileCreate,
             out handle);
     }
 
@@ -200,21 +201,21 @@ internal sealed class WindowsStableRelativeWriteRoot : IDisposable
         string name,
         out SafeFileHandle handle)
     {
-        return WindowsStablePathCustody.CreateRelative(
+        return WindowsNoFollowPath.CreateRelative(
             parent,
             name,
-            WindowsStablePathCustody.NativeMethods.ListDirectory |
-                WindowsStablePathCustody.NativeMethods.AddFile |
-                WindowsStablePathCustody.NativeMethods.AddSubdirectory |
-                WindowsStablePathCustody.NativeMethods.ReadAttributes |
-                WindowsStablePathCustody.NativeMethods.Delete |
-                WindowsStablePathCustody.NativeMethods.Synchronize,
-            WindowsStablePathCustody.NativeMethods.ShareRead |
-                WindowsStablePathCustody.NativeMethods.ShareDelete,
-            WindowsStablePathCustody.NativeMethods.DirectoryFile |
-                WindowsStablePathCustody.NativeMethods.SynchronousIoNonAlert |
-                WindowsStablePathCustody.NativeMethods.OpenReparsePoint,
-            WindowsStablePathCustody.NativeMethods.FileCreate,
+            WindowsNoFollowPath.NativeMethods.ListDirectory |
+                WindowsNoFollowPath.NativeMethods.AddFile |
+                WindowsNoFollowPath.NativeMethods.AddSubdirectory |
+                WindowsNoFollowPath.NativeMethods.ReadAttributes |
+                WindowsNoFollowPath.NativeMethods.Delete |
+                WindowsNoFollowPath.NativeMethods.Synchronize,
+            WindowsNoFollowPath.NativeMethods.ShareRead |
+                WindowsNoFollowPath.NativeMethods.ShareDelete,
+            WindowsNoFollowPath.NativeMethods.DirectoryFile |
+                WindowsNoFollowPath.NativeMethods.SynchronousIoNonAlert |
+                WindowsNoFollowPath.NativeMethods.OpenReparsePoint,
+            WindowsNoFollowPath.NativeMethods.FileCreate,
             out handle);
     }
 }
@@ -292,8 +293,8 @@ internal sealed class WindowsStableRelativeWriteTree : IDisposable
                     throw new IOException("The package directory reservation was exceeded.");
                 }
                 int status = WindowsStableRelativeWriteRoot.CreateDirectory(parent, components[index], out child);
-                if (status != WindowsStablePathCustody.NativeMethods.StatusSuccess ||
-                    !WindowsStablePathCustody.HasExpectedType(child, directory: true))
+                if (status != WindowsNoFollowPath.NativeMethods.StatusSuccess ||
+                    !WindowsNoFollowPath.HasExpectedType(child, directory: true))
                 {
                     child.Dispose();
                     throw new IOException("A package directory changed during relative creation.");
@@ -309,8 +310,8 @@ internal sealed class WindowsStableRelativeWriteTree : IDisposable
         }
 
         int fileStatus = CreateNewFile(parent, components[^1], out SafeFileHandle fileHandle);
-        if (fileStatus != WindowsStablePathCustody.NativeMethods.StatusSuccess ||
-            !WindowsStablePathCustody.HasExpectedType(fileHandle, directory: false))
+        if (fileStatus != WindowsNoFollowPath.NativeMethods.StatusSuccess ||
+            !WindowsNoFollowPath.HasExpectedType(fileHandle, directory: false))
         {
             fileHandle.Dispose();
             throw new IOException("A package file changed during relative creation.");
@@ -384,9 +385,9 @@ internal sealed class WindowsStableRelativeWriteTree : IDisposable
             _directories[string.Empty],
             _versionsParent,
             _versionName);
-        if (status != WindowsStablePathCustody.NativeMethods.StatusSuccess)
+        if (status != WindowsNoFollowPath.NativeMethods.StatusSuccess)
         {
-            return WindowsStablePathCustody.MapStatus(status);
+            return WindowsNoFollowPath.MapStatus(status);
         }
         _promoted = true;
         return WindowsStableCustodyIssue.None;
@@ -506,20 +507,20 @@ internal sealed class WindowsStableRelativeWriteTree : IDisposable
         string name,
         out SafeFileHandle handle)
     {
-        return WindowsStablePathCustody.CreateRelative(
+        return WindowsNoFollowPath.CreateRelative(
             parent,
             name,
-            WindowsStablePathCustody.NativeMethods.WriteData |
-                WindowsStablePathCustody.NativeMethods.ReadAttributes |
-                WindowsStablePathCustody.NativeMethods.WriteAttributes |
-                WindowsStablePathCustody.NativeMethods.Delete |
-                WindowsStablePathCustody.NativeMethods.Synchronize,
-            WindowsStablePathCustody.NativeMethods.ShareRead |
-                WindowsStablePathCustody.NativeMethods.ShareDelete,
-            WindowsStablePathCustody.NativeMethods.NonDirectoryFile |
-                WindowsStablePathCustody.NativeMethods.SynchronousIoNonAlert |
-                WindowsStablePathCustody.NativeMethods.OpenReparsePoint,
-            WindowsStablePathCustody.NativeMethods.FileCreate,
+            WindowsNoFollowPath.NativeMethods.WriteData |
+                WindowsNoFollowPath.NativeMethods.ReadAttributes |
+                WindowsNoFollowPath.NativeMethods.WriteAttributes |
+                WindowsNoFollowPath.NativeMethods.Delete |
+                WindowsNoFollowPath.NativeMethods.Synchronize,
+            WindowsNoFollowPath.NativeMethods.ShareRead |
+                WindowsNoFollowPath.NativeMethods.ShareDelete,
+            WindowsNoFollowPath.NativeMethods.NonDirectoryFile |
+                WindowsNoFollowPath.NativeMethods.SynchronousIoNonAlert |
+                WindowsNoFollowPath.NativeMethods.OpenReparsePoint,
+            WindowsNoFollowPath.NativeMethods.FileCreate,
             out handle);
     }
 

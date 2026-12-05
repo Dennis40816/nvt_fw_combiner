@@ -19,7 +19,7 @@ before any production selector enables this path.
 
 ## Proposed decision
 
-Application owns the typed user-script request, approval-store port and terminal
+Application owns the typed user-script request, run-local consent and terminal
 outcome policy. Infrastructure extends `StagedExternalProcessorHost` with the
 `user-script` protocol. It reuses the existing runner's lifecycle, cancellation,
 timeout, bounded streams and cleanup facts, `ExternalStagingDirectory`, `ByteDiff`
@@ -27,7 +27,7 @@ and checked range subtraction. No adapter creates a second process runner,
 firmware executor, mutation auditor or output publisher.
 
 Scripts operate on work.bin and inspect original input copies. The host verifies
-name plus SHA-256, requires explicit approval of a new hash, stages verified
+name plus SHA-256, requires explicit approval of its exact hash for each run, stages verified
 source, resolves only Python or PowerShell from settings/platform defaults and
 launches argument lists. Inputs are never adopted from changed staged copies.
 
@@ -136,14 +136,14 @@ Implementation admission for `feature/1.3.0/script-seq`:
 | Existing semantic owner / search evidence | Disposition | Bounded extension |
 | --- | --- | --- |
 | `Application/UserScripts/IUserScriptHost.cs` and `StagedExternalProcessorHost.UserScripts.cs`; no sequence caller in production | `reuse` | `UserScriptSequence` coordinates this port, with rule-neutral mapping/request callbacks. No process lifecycle is duplicated. |
-| `IUserScriptApprovalStore`; only test-memory implementations existed | `extend-owner` | `IUserScriptApprovalRepository` inherits the host port and adds typed observations and explicit add/remove persistence. |
+| Former `IUserScriptApprovalStore` and `IUserScriptApprovalRepository` | `reject-duplicate` | Removed by the 2026-12-05 decision; request-local exact hashes are the sole consent authority. |
 | `UserScriptIdentity`, `UserScriptRequest`, `UserScriptOutcome`, mutation/execution audits | `reuse` | Keep exact identity, protocol, terminal policy and host-computed mutation facts. The immutable sequence audit copies these facts. |
 | `UserScriptIdentity` constructor's plain-name admission | `extend-owner` | Expose the unchanged predicate as `IsValidName` and reuse it for import; no second plain-name validator. |
 | Library search in `Application/UserScripts` and `Infrastructure/UserScripts`: no persistent library | `extend-owner` | `IUserScriptLibrary` owns import/read policy; `UserScriptLibrary` owns caller-rooted I/O only. |
 | `Files/AtomicFileWriteScope.cs`, `RegularFileGuard.cs` | `reuse` | Reuse guarded platform atomic promotion and regular-file checks; do not introduce another atomic writer. |
 | Built-in/profile and IC paths | `reject-duplicate` | No script admission, library dependency or alternate executor is added there. |
 
-### Versioned library and approval format
+### Versioned library and run-local consent
 
 The caller supplies one absolute NFC user folder. No adapter discovers a machine
 folder. Imported versions are stored as `scripts/<name>/<lowercase-sha256>`.
@@ -154,33 +154,19 @@ reparse points are refused. The source bound is **1 MiB**. Read verifies the
 complete hash. Import is idempotent for matching bytes and never replaces a
 different/tampered version. New content under the same name is a separate hash.
 
-`script-approvals.json` in the same folder is UTF-8 JSON, bounded to **1 MiB**:
+Owner decision of **2026-12-05**: consent applies to this one run only. A script
+is admitted only when that run's request lists its exact SHA-256 in
+`AllowedScriptHashes`. No saved approval may admit a later run. The former
+approval ports, store, read/write operations and JSON schema are removed.
+Existing `script-approvals.json` files are never parsed, changed or deleted.
+Their presence remains initialization evidence for the existing revision-loss
+guard, so an older store cannot reset its catalog revision after ledger loss.
 
-```json
-{
-  "schemaVersion": 1,
-  "approvedSha256": []
-}
-```
-
-Both fields are required. Unknown/duplicate properties, wrong types, null or
-duplicate array entries, noncanonical hashes and versions other than integer 1
-are typed failures and mean **not approved**. An absent file means no approvals;
-a corrupt file is preserved and cannot be silently replaced by an approval write.
-Hashes are exact lowercase SHA-256 strings; API input hex is normalized once.
-`SetApprovalAsync(hash, false, token)` revokes one hash without removing others.
-The inherited boolean query fails closed. The inherited void approval method
-raises `UserScriptApprovalPersistenceException` on persistence failure; new
-callers use typed `ReadApprovalAsync` / `SetApprovalAsync` results.
-
-Every mutation holds the persistent `.user-scripts.lock` file with exclusive
-sharing across the complete read-modify-write and atomic promotion. The lock
-file is never deleted on unlock. Sharing-contention retry uses an injected
-`TimeProvider` and waits until custody is available or the caller cancels; other
-I/O failures are returned immediately. Library imports use that same lock for case-name admission.
-Writes reuse the existing temp/flush/atomic-replace mechanism. No approval is
-implicitly added by execution. Two independently started test apphosts exercise
-concurrent additions through the actual store and shared process runner.
+Library and settings mutations hold the persistent `.user-scripts.lock` file
+with exclusive sharing across read-modify-write and atomic promotion. The lock
+file is never deleted on unlock. Sharing-contention retry uses the injected
+`TimeProvider`; other I/O failures are returned immediately. Imports reuse that
+lock for case-name admission and the existing temp/flush/atomic writer.
 
 ### Sequence and applicability
 
@@ -191,13 +177,13 @@ canonical input/region facts appropriate to each current work image; the
 sequence does not infer firmware ranges or recreate the mapping engine.
 
 Before any process or mapping stage starts, the sequence reads and snapshots
-every applicable source and aggregates all unique missing approval hashes in
+every applicable source and aggregates all unique hashes missing from the current request in
 first-use order. Skipped/inapplicable globals need neither a source read nor
 approval. Run order is **pre → mappings → post → global**. Each stage receives
 the preceding stage's actual bytes, including an empty or resized work image.
 The request builder cannot change admitted identity, phase, number, parameters,
 language, timeout or byte snapshots. A malformed builder request is a typed
-refusal. Each host invocation still independently checks exact-hash approval.
+refusal. Each host invocation independently requires the exact hash in its own request.
 
 Globals use protocol phase `global`; skip matches the exact imported name and
 hash. All globals are `NotApplicable` for built-in rules, including Standard,
@@ -225,10 +211,11 @@ typed host failure and host outcome kind. Evidence unavailable before/during a c
 null, never fabricated. Collections are private copies exposed read-only.
 
 Terminal codes are `Complete`, `ApprovalRequired`, `LibraryFailure`,
-`ApprovalStoreFailure`, `ScriptFailed`, `MappingFailed`, `Cancelled`,
+`ScriptFailed`, `MappingFailed`, `Cancelled`,
 `BuiltInScriptsForbidden`, `InvalidStageRequest`. Only `Complete` carries bytes.
 Storage failures are `InvalidName`, `NameCaseConflict`, `UnsafePath`, `TooLarge`,
-`NotFound`, `HashMismatch`, `InvalidApprovalDocument`, `Unavailable`.
+`NotFound`, `HashMismatch`, `Unavailable`. `InvalidApprovalDocument` remains a
+reserved legacy enum member for Presentation compatibility and has no producer.
 The code-coverage contract tests enumerate every terminal, storage, audit and
 warning code; behavioral tests exercise order, skips, failures and storage
 refusals. At this preparation checkpoint, report projection and CLI
@@ -296,7 +283,7 @@ boundary. All are rejected.
 This protocol adds no support claims, firmware algorithms, profile facts, output
 naming rules or UI behavior. Existing CRC/Legacy routes are unaffected. Future
 rule integration must supply canonical facts and use this host and the prepared
-library/approval stores, present warnings/audit evidence, and respect global
+library/settings stores, present warnings/audit evidence, and respect global
 ordering/skip settings without adding another execution model.
 
 ## Dormant RuleRun integration (2026-11-30)
@@ -311,7 +298,7 @@ review remain outstanding.
 | `SavedRuleReader`, `SavedRuleWriter`, v1 schema | `extend-owner` | Add phase, hash, language, timeout, selected pre input and exact global skips; keep the original v1 fixture and migration version. |
 | `SavedRuleBinder.PrepareRunSelection` | `extend-owner` | Project built-in steps only into the same IC compiler; script references belong to the sequence. |
 | `RuleRunApplicationStages.ExecuteAsync` | `extend-owner` | User-only sequence with `CompositionEngine.ExecuteAsync` as its single mapping callback; preserve the no-script path. |
-| `UserScriptSequence`, staged host and approval ports | `extend-owner` / `reuse` | Per-slot pre copies and transient consent; retain host process, hash, diff, cleanup and persistent approval ownership. |
+| `UserScriptSequence` and staged host | `extend-owner` / `reuse` | Per-slot pre copies and request-local consent; retain host process, hash, diff and cleanup ownership. |
 | `IcRuleRunAdapter` | `extend-owner` | One request builder projects compiled geometry and canonical fields, delegating scalar decoding to `FirmwareMetadataField.TryDecode`. |
 | `UserRuleCheckClassifier`, saved check policy | `extend-owner` | Consume host findings directly; evaluate supported final checks after the last script. |
 | `RunCliArgumentParser`, source-generated report | `extend-owner` | Repeatable exact-hash consent and an optional audit block. |
@@ -324,10 +311,10 @@ describe. If a pre result changes length, the same adapter/compiler recompiles
 input geometry before the single mapping execution. Post/global scripts adopt
 the current output bytes, including length changes.
 
-All applicable source and approval observations precede any process and the
+All applicable sources and request-local hash grants are checked before any process and the
 mapping callback. `RuleRunRequest.AllowedScriptHashes` and repeatable CLI
-`--allow-script` consent last for this run only; they never call the persistent
-approval writer. Existing persistent approvals still apply. `--yes` cannot
+`--allow-script` consent last for this run only. Saved approvals never admit a run
+(owner decision 2026-12-05). `--yes` cannot
 grant script execution. Missing consent returns one `ConfirmationRequired`
 with each applicable name and SHA-256; skipped globals need no approval.
 
@@ -373,7 +360,7 @@ is implied.
 
 - Fake-process tests cover timeout, exit failure, cleanup failure, missing
   interpreter, exact outside ranges, length changes, bounded/typed JSON, input
-  mutations and hash approval. No installed interpreter is needed for unit tests.
+  mutations and run-local hash consent. No installed interpreter is needed for unit tests.
 - Architecture tests reject script references in built-in definitions and include
   negative controls proving the detector catches violations.
 - Python helper and both executable examples need real-runtime smoke execution.
