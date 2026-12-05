@@ -1,6 +1,6 @@
 # BUG-20261003-application-bootstrap-start-deadline-flake: the Bootstrap start deadline test failed once on a pull-request CI run
 
-Status: suspected
+Status: fixed
 Severity: P3
 Found: 2026-10-03, Claude Code commander (Claude Sonnet 5.5), from the pull-request CI run named under Observed; no local
 reproduction was attempted.
@@ -21,6 +21,11 @@ https://github.com/Dennis40816/nvt_fw_combiner/actions/runs/37122400346/job/1112
 2026-10-03 (the log text is not stored in Git and GitHub keeps it for a limited time); the root cause is not established
 and no hypothesis is claimed. Not investigated: whether the 25 millisecond deadline can expire before the handoff's start is
 observed on a loaded runner, or whether the start count is read before the start call has begun.
-Owner: unassigned
-Resolution: pending investigation and a merged fix; keep this record open until a fix merges. No code, test or CI fix is
-included in this record.
+Owner: Claude Code, `feature/1.3.0/bootstrap-deadline-flake`
+Resolution: fixed in `9062e1fa86700b629365237401f79005d501278a` on 2026-12-05 by a test change. Cause: a test defect. The internal
+deadline starts before the handoff is called, so on a delayed runner the experience correctly times out without calling the
+start, and the test assumed a start count of one under a real 25 millisecond clock. The Expected line above overstates the
+contract in that respect. `InstallBootstrapStartHasInternalDeadline` and `InstallRejectsReceiptReturnedAfterAdmissionCutoff`
+now use the existing `ManualTimeProvider`. Evidence: with a temporary 100 millisecond lease delay the old forms failed
+(3 of 3 cases) and the new forms passed (3 of 3 cases), and the fixed cases passed ten repeated local runs. No product code
+changed.
