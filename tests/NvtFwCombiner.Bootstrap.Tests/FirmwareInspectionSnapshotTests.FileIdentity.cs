@@ -43,6 +43,9 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.Equal(stamp, batch.FileStamps[path]);
         Assert.Equal(stamp, batch.InspectionsById["base"].FileStamp);
         Assert.NotEqual(stamp, FileStamp.FromBytes(replacement));
+        FirmwareInspectionCapture capture = Assert.IsType<FirmwareInspectionCapture>(batch.InspectionsById["base"].Capture);
+        Assert.Equal(stamp, capture.FileStamp);
+        Assert.Equal(original, capture.Bytes.ToArray());
     }
 
     /// <summary>A changing source is reported distinctly and cannot publish a content stamp.</summary>

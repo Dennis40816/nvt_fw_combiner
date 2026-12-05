@@ -134,12 +134,17 @@ internal static class MergeIssueText
         // An address space is internal; it names the place only when nothing else does.
         if (ids.Length == 0 && location.AddressSpaceId is { } space) { ids = [space]; }
         List<string> parts = [.. ids.Select(id => locationName?.Invoke(id) ?? id).Distinct(StringComparer.Ordinal)];
-        if (location.SourceRange is { } source) { parts.Add(Pick(text, "Source", "來源") + " " + Range(source)); }
+        if (location.SourceRange is { } source) { parts.Add(SourceRange(source, text)); }
         if (location.OutputRange is { } output) { parts.Add(Pick(text, "Output", "輸出") + " " + Range(output)); }
         return string.Join(" · ", parts);
     }
 
-    private static string Range(ByteRange range)
+    internal static string SourceRange(ByteRange range, ShellTextResources text)
+    {
+        return Pick(text, "Source", "來源") + " " + Range(range);
+    }
+
+    internal static string Range(ByteRange range)
     {
         return FormattableString.Invariant($"[0x{range.Start:X}, 0x{range.EndExclusive:X})");
     }

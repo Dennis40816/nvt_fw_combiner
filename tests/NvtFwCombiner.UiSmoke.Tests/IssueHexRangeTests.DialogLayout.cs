@@ -1,0 +1,131 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Presentation.Avalonia.HexViewport;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
+
+namespace NvtFwCombiner.UiSmoke.Tests;
+
+public sealed partial class IssueHexRangeTests
+{
+    /// <summary>Missing coordinates come from the capture and requested range, including entirely absent ranges.</summary>
+    [Theory]
+    [InlineData(64, 32, 64, "")]
+    [InlineData(96, 32, 64, "")]
+    [InlineData(48, 32, 64, "[0x30, 0x40) is missing: 16 bytes past the end of the file.")]
+    [InlineData(0, 32, 64, "[0x20, 0x40) is missing: 32 bytes past the end of the file.")]
+    [InlineData(16, 32, 64, "[0x20, 0x40) is missing: 32 bytes past the end of the file.")]
+    [InlineData(4096, 4032, 4160, "[0x1000, 0x1040) is missing: 64 bytes past the end of the file.")]
+    public void MissingMessageUsesOnlyTheAbsentIntersection(int length, int start, int end, string expected)
+    {
+        IssueHexRangeViewModel model = Range(new byte[length], new ByteRange(start, end - start));
+        Assert.Equal(!string.IsNullOrEmpty(expected), model.HasMissingBytes);
+        Assert.Equal(expected, model.MissingBytesMessage);
+        Assert.Equal(MergeIssueText.SourceRange(model.Range, model.Text), model.SourceRangeLabel);
+    }
+
+    /// <summary>The dialog reuses chip/error styles and localizes the missing-byte notice.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void DialogShowsLabelledChipAndOnlyMissingBytesNotice(bool dark, bool chinese)
+    {
+        IssueHexRangeViewModel model = Range(new byte[4096], new ByteRange(4032, 128),
+            language: chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        var modal = new IssueHexRangeModal { DataContext = model };
+        var window = new Window
+        {
+            Width = 1000,
+            Height = 800,
+            Content = modal,
+            RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
+        };
+        try
+        {
+            window.Show();
+            Render(window);
+            Border chip = Assert.Single(modal.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("issueListChip"));
+            Assert.Equal(new Thickness(2), chip.BorderThickness);
+            Assert.NotNull(chip.BorderBrush);
+            Assert.Equal(new CornerRadius(4), chip.CornerRadius);
+            Assert.Equal(chinese ? "來源 [0xFC0, 0x1040)" : "Source [0xFC0, 0x1040)", Assert.IsType<TextBlock>(chip.Child).Text);
+            Assert.Equal(chinese ? "唯讀 · 64 / 128 bytes" : "Read-only · 64 of 128 bytes", model.Summary);
+            Border notice = modal.FindControl<Border>("MissingBytesNotice")!;
+            Assert.True(notice.IsEffectivelyVisible);
+            Assert.Contains("hexInspectorHint", notice.Classes);
+            TextBlock message = Assert.Single(notice.GetVisualDescendants().OfType<TextBlock>());
+            Assert.Equal(chinese ? "[0x1000, 0x1040) 缺少：64 bytes 超出檔案結尾。"
+                : "[0x1000, 0x1040) is missing: 64 bytes past the end of the file.", message.Text);
+            Assert.Equal(model.MissingBytesMessage, message.Text);
+            global::Avalonia.Controls.Shapes.Path icon = Assert.Single(notice.GetVisualDescendants().OfType<global::Avalonia.Controls.Shapes.Path>());
+            Assert.Equal(new Size(20, 20), icon.Bounds.Size);
+            Assert.NotNull(icon.Stroke);
+            Assert.Equal(2, icon.StrokeThickness);
+            HexViewportControl viewport = modal.FindControl<HexViewportControl>("Viewport")!;
+            Assert.Equal(chinese ? "位址" : "Address", viewport.ColumnHeaderLabel);
+            Assert.True(viewport.TranslatePoint(new Point(0, viewport.Bounds.Height), modal)!.Value.Y <=
+                notice.TranslatePoint(default, modal)!.Value.Y);
+            modal.DataContext = Range(new byte[4160], model.Range, language: model.Text.Language);
+            Render(window);
+            Assert.False(notice.IsEffectivelyVisible);
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>Every measured header text center follows its byte column through resize and range scroll.</summary>
+    [AvaloniaTheory]
+    [InlineData(640)]
+    [InlineData(780)]
+    public void OptInHeaderAlignsWithAllSixteenByteColumnsAndStaysFixed(int width)
+    {
+        IssueHexRangeViewModel model = Range(CreateHexPattern(1024), new ByteRange(17, 768));
+        var viewport = new HexViewportControl { Snapshot = model.ViewportSnapshot };
+        var window = new Window { Width = width, Height = 400, Content = viewport };
+        try
+        {
+            window.Show();
+            Render(window);
+            Assert.Null(viewport.ColumnHeaderLabel);
+            Assert.True(viewport.TryGetCellBounds(17, out Rect original));
+            Assert.Equal(0, original.Top);
+            viewport.ColumnHeaderLabel = model.Text.HexEditorAddressColumnLabel;
+            Render(window);
+            Rect[] headers = [.. Enumerable.Range(0, 16).Select(viewport.GetColumnHeaderTextBounds)];
+            foreach (int scroll in new[] { 0, 5, model.RangeScrollMaximum })
+            {
+                model.RangeScrollRow = scroll;
+                viewport.Snapshot = model.ViewportSnapshot;
+                Render(window);
+                for (int column = 0; column < 16; column++)
+                {
+                    Rect header = viewport.GetColumnHeaderTextBounds(column);
+                    Assert.Equal(headers[column], header);
+                    long address = model.ViewportSnapshot.Rows[0].Address + column;
+                    Assert.True(viewport.TryGetCellBounds(address, out Rect cell));
+                    Assert.InRange(Math.Abs(header.Center.X - cell.Center.X), 0, 0.01);
+                    Assert.True(header.Bottom <= cell.Top);
+                    Assert.False(viewport.TryGetCellAt(header.Center, out _, out _));
+                    Assert.True(viewport.TryGetCellAt(cell.Center, out HexViewportCell hit, out _));
+                    Assert.Equal(address, hit.Address);
+                }
+            }
+        }
+        finally { window.Close(); }
+    }
+
+    private static void Render(Window window)
+    {
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        Dispatcher.UIThread.RunJobs();
+    }
+}

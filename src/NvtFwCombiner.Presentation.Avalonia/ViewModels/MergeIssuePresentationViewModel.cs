@@ -7,7 +7,7 @@ using NvtFwCombiner.Application.MemoryLayout;
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 /// <summary>Acquires current owner results and hosts the single Merge issue projection.</summary>
-internal sealed class MergeIssuePresentationViewModel
+internal sealed partial class MergeIssuePresentationViewModel
 {
     private readonly MergePresentationViewModel _merge;
     private readonly Func<GeneralMergeDraftState?> _generalDraft;
@@ -79,12 +79,28 @@ internal sealed class MergeIssuePresentationViewModel
 
     private void Publish(CompositionIssueSnapshot? snapshot)
     {
-        Projection.Publish(snapshot, _merge.Text, LocationName);
+        Projection.Publish(snapshot, _merge.Text, LocationName, HexRange);
         foreach (FirmwareSlotViewModel slot in _merge.MergeSlots.Concat(_merge.AbMergeSlots).Distinct())
         {
             slot.IsIssueListed = slot.InspectedSlotId is { } id &&
                 MergeIssueProjection.ContainsInputDetail(snapshot, id, slot.IsSemanticStateError);
         }
+    }
+
+    private IssueHexRangeViewModel? HexRange(CompositionIssueLocation location)
+    {
+        if (_merge.IsGeneralMergeModeSelected || location.SourceRange is not { } range ||
+            location.AddressSpaceId is not { } addressSpace || location.SlotId is not { } slotId ||
+            Projection.Snapshot?.Identity is not { } identity) { return null; }
+        FirmwareSlotViewModel? slot = (_merge.IsAbCodeMergeModeSelected ? _merge.AbMergeSlots : _merge.MergeSlots)
+            .FirstOrDefault(slot => slot.InspectedSlotId == slotId);
+        FirmwareInspectionSnapshot? inspection = slot?.CurrentInspectionProjection;
+        AuthoringInputSlotStatus? status = inspection?.InputSlotStatus;
+        return inspection?.Capture is not { } capture || capture.FileStamp != inspection.FileStamp ||
+            status?.FileStamp != capture.FileStamp || status.AddressSpaceId != addressSpace || status.WorkflowId != identity.WorkflowId ||
+            status.RouteId != identity.RouteId || status.AuthoringRevision != identity.Revision ||
+            status.ResolutionToken != identity.Publication ? null
+            : new IssueHexRangeViewModel(slot!.DisplayName, addressSpace, range, capture, _merge.Text, Projection.CloseHex);
     }
 
     internal string? LocationName(string id)

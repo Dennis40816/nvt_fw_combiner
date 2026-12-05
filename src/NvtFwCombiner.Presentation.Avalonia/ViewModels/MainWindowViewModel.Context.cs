@@ -42,7 +42,7 @@ internal sealed partial class MainWindowViewModel
 
         if (pageChanged)
         {
-            Merge.CancelAbDummyDpCommand.Execute(null);
+            Merge.Issues.OnPageLeaving();
             OnPropertyChanged(nameof(SelectedPage));
             OnPropertyChanged(nameof(IsDeviceContextVisible));
             OnPropertyChanged(nameof(IsCompositionActionRailVisible));

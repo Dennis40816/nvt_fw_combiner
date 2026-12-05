@@ -203,7 +203,7 @@ public sealed partial class CompositionRunServiceTests
             Assert.Equal("tp-input", diagnostic.Evidence.AddressSpaceId);
             Assert.Equal(sourceLength, diagnostic.Evidence.ActualLength);
             Assert.Equal(0x1000, diagnostic.Evidence.RequiredEndExclusive);
-            Assert.Null(diagnostic.Evidence.SourceRange);
+            Assert.Equal(new ByteRange(0, 0x1000), diagnostic.Evidence.SourceRange);
             Assert.Null(diagnostic.Evidence.RepeatedByte);
         }
         else

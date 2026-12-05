@@ -9,7 +9,7 @@ using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 namespace NvtFwCombiner.UiSmoke.Tests;
 
 /// <summary>Exercises the display projection with typed owner inputs, without inspecting firmware.</summary>
-public sealed class MergeIssueProjectionTests
+public sealed partial class MergeIssueProjectionTests
 {
     private static readonly CapabilityRouteIdentity Route = new("SYNTHETIC", ExperienceIds.StandardMerge, "single", "map");
     private static readonly ResolutionToken Token = new("issue-projection");

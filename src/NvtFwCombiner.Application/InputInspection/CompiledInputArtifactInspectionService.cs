@@ -324,12 +324,8 @@ public static class CompiledInputArtifactInspectionService
                 BlocksBuild: true,
                 CompiledInputArtifactInspectionNextAction.SelectCompatibleInput)
             {
-                DiagnosticEvidence = new InputDiagnosticEvidence(
-                    binding.AddressSpaceId,
-                    actualSnapshot.LongLength,
-                    requiredEndExclusive,
-                    sourceRange: null,
-                    repeatedByte: null),
+                DiagnosticEvidence = CreateLengthMismatchEvidence(
+                    binding.AddressSpaceId, actualSnapshot.LongLength, requiredEndExclusive),
             };
         }
 
@@ -437,6 +433,16 @@ public static class CompiledInputArtifactInspectionService
         return (binding, slot);
     }
 
+    /// <summary>Publishes the complete required source view only for a short input.</summary>
+    internal static InputDiagnosticEvidence? CreateLengthMismatchEvidence(
+        string addressSpaceId, long actualLength, long requiredEndExclusive)
+    {
+        return actualLength < requiredEndExclusive
+            ? new InputDiagnosticEvidence(addressSpaceId, actualLength, requiredEndExclusive,
+                new ByteRange(0, requiredEndExclusive), null)
+            : null;
+    }
+
     private static CompiledInputArtifactInspectionResult InspectExact(
         CompiledInputSpaceBinding binding,
         CompiledInputSlotRequirement slot,
@@ -464,7 +470,11 @@ public static class CompiledInputArtifactInspectionService
             BlocksBuild: !matches,
             matches
                 ? CompiledInputArtifactInspectionNextAction.None
-                : CompiledInputArtifactInspectionNextAction.SelectCompatibleInput);
+                : CompiledInputArtifactInspectionNextAction.SelectCompatibleInput)
+        {
+            DiagnosticEvidence = CreateLengthMismatchEvidence(
+                binding.AddressSpaceId, sourceBytes.Length, expectedLength),
+        };
     }
 
     private static CompiledInputArtifactInspectionResult InspectSourceView(
@@ -498,12 +508,8 @@ public static class CompiledInputArtifactInspectionService
             {
                 DiagnosticEvidence = tooLong
                     ? null
-                    : new InputDiagnosticEvidence(
-                        binding.AddressSpaceId,
-                        sourceBytes.Length,
-                        requiredEndExclusive,
-                        sourceRange: null,
-                        repeatedByte: null),
+                    : CreateLengthMismatchEvidence(
+                        binding.AddressSpaceId, sourceBytes.Length, requiredEndExclusive),
             };
         }
 

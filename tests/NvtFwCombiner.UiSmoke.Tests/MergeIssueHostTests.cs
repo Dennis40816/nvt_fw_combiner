@@ -133,7 +133,7 @@ public sealed partial class MergeIssueHostTests
         Assert.Equal(slotKey, projection.SelectedKey);
         Assert.Equal(slotKey, Named<IssueList>(host, "MergeIssues").SelectedKey);
         IssueListItem error = Assert.Single(projection.Model!.Issues, item => item.Key == slotKey);
-        Assert.Equal([slot.Title], error.LocationChips);
+        Assert.Equal([$"{slot.Title} · Source [0x0, 0x40000)"], error.LocationChips);
         Button selectedRow = SelectedRow(Named<IssueList>(host, "MergeIssues"));
         Assert.Contains(":focus-visible", selectedRow.Classes);
         Rect rowBounds = host.Bounds(selectedRow);

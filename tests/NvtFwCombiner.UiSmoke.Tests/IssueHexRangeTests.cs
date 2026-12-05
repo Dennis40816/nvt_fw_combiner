@@ -1,0 +1,66 @@
+using System.Collections.ObjectModel;
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Presentation.Avalonia.HexViewport;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+
+namespace NvtFwCombiner.UiSmoke.Tests;
+
+/// <summary>Diagnostic viewport geometry, immutable capture, and bounded navigation.</summary>
+public sealed partial class IssueHexRangeTests
+{
+    /// <summary>Real bytes precede EOF and absent rows, with no fabricated byte cells.</summary>
+    [Theory]
+    [InlineData(0, 64, 0)]
+    [InlineData(19, 64, 0)]
+    [InlineData(64, 64, 0)]
+    [InlineData(100, 80, 17)]
+    public void RangeProjectionKeepsRealAndMissingBytesDistinct(int length, int end, int start)
+    {
+        byte[] bytes = CreateHexPattern(length);
+        IssueHexRangeViewModel model = Range(bytes, new ByteRange(start, end - start));
+        Assert.Equal(Math.Max(0, Math.Min(end, length) - start), model.PresentBytes);
+        ReadOnlyCollection<HexViewportRow> rows = model.ViewportSnapshot.Rows;
+        Assert.Equal(bytes.Skip(start).Take(end - start), rows.SelectMany(row => row.Cells).Select(cell => cell.PrimaryValue));
+        Assert.All(rows, row => Assert.InRange(row.Length, row.IsEndOfFile ? 0 : 1, 16));
+        if (length < end)
+        {
+            int eof = rows.ToList().FindIndex(row => row.IsEndOfFile);
+            Assert.True(eof >= 0);
+            Assert.All(rows.Take(eof), row => Assert.NotEmpty(row.Cells));
+            Assert.All(rows.Skip(eof + 1), row =>
+            {
+                Assert.Empty(row.Cells);
+                Assert.True(row.MissingByteCount > 0);
+            });
+            Assert.Equal(end - Math.Max(start, length), rows.Sum(row => row.MissingByteCount));
+        }
+        else { Assert.DoesNotContain(rows, row => row.IsEndOfFile || row.MissingByteCount > 0); }
+    }
+
+    /// <summary>Short input opens near EOF and every scroll remains in the requested range.</summary>
+    [Fact]
+    public void ShortRangeStartsAtEofAndScrollsOnlyWithinRange()
+    {
+        IssueHexRangeViewModel model = Range(CreateHexPattern(4099), new ByteRange(17, 8192));
+        Assert.True(model.RangeScrollRow > 0);
+        Assert.Contains(model.ViewportSnapshot.Rows, row => row.IsEndOfFile);
+        model.RangeScrollRow = int.MaxValue;
+        Assert.Equal(model.RangeScrollMaximum, model.RangeScrollRow);
+        Assert.Equal(model.Range.EndExclusive, model.ViewportSnapshot.Rows[^1].Address + model.ViewportSnapshot.Rows[^1].Length);
+        model.RangeScrollRow = -100;
+        Assert.Equal(0, model.RangeScrollRow);
+        Assert.Equal(17, model.ViewportSnapshot.StartAddress);
+        Assert.Equal(HexViewportComparison.None, model.ViewportSnapshot.Profile.Comparison);
+        Assert.False(model.ViewportSnapshot.Profile.Interaction.HasFlag(HexViewportInteraction.Overwrite));
+        Assert.All(model.ViewportSnapshot.Rows.SelectMany(row => row.Cells), cell =>
+            Assert.Equal(HexViewportCellDecoration.None, cell.Decorations));
+    }
+
+    private static IssueHexRangeViewModel Range(byte[] bytes, ByteRange range, Action? close = null,
+        ShellLanguage language = ShellLanguage.English)
+    {
+        return new("synthetic.bin", "source", range, new(FileStamp.FromBytes(bytes), bytes),
+            ShellTextResources.For(language), close ?? (() => { }));
+    }
+}

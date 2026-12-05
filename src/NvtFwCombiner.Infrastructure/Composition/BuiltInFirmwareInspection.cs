@@ -378,6 +378,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             DetectedIcHintSource = detectedIcHintSource,
             ArtifactClassification = artifactClassification,
             FileStamp = imageStamp,
+            Capture = new FirmwareInspectionCapture(imageStamp, image),
             StandardEventBufferFormatVersion = standardEventBufferFormat,
             StandardTpSvn = standardTpSvn,
             DpMetadataPrerequisite = dpMetadata.Prerequisite,

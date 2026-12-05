@@ -23,6 +23,7 @@ internal sealed class MergeIssueProjection : ObservableObject
         get => _selectedKey;
         set
         {
+            CloseHex();
             _selectedOccurrence = value is not null && _rows.TryGetValue(value, out CompositionIssueOccurrence[]? row)
                 ? row[0].OccurrenceId : null;
             _ = SetProperty(ref _selectedKey, _selectedOccurrence is null ? null : value);
@@ -42,9 +43,22 @@ internal sealed class MergeIssueProjection : ObservableObject
                         key.OutputRange.Range.Start, key.OutputRange.Range.EndExclusive) : null)
             .OfType<OutputLayoutDisplayRange>().Distinct()];
 
-    internal void Publish(CompositionIssueSnapshot? snapshot, ShellTextResources text,
-        Func<string, string?>? locationName = null)
+    public IssueHexRangeViewModel? HexDialog { get; private set; }
+    public bool IsHexDialogOpen => HexDialog is not null;
+
+    internal void CloseHex()
     {
+        if (HexDialog is null) { return; }
+        HexDialog = null;
+        OnPropertyChanged(nameof(HexDialog));
+        OnPropertyChanged(nameof(IsHexDialogOpen));
+    }
+
+    internal void Publish(CompositionIssueSnapshot? snapshot, ShellTextResources text,
+        Func<string, string?>? locationName = null,
+        Func<CompositionIssueLocation, IssueHexRangeViewModel?>? hexRange = null)
+    {
+        CloseHex();
         if (Snapshot?.Identity != snapshot?.Identity)
         {
             _selectedOccurrence = null;
@@ -64,7 +78,17 @@ internal sealed class MergeIssueProjection : ObservableObject
                 _keys.Add(group.Key, key);
             }
             _rows.Add(key, members);
-            items.Add(MergeIssueText.Format(key, members, text, locationName));
+            IssueListItem item = MergeIssueText.Format(key, members, text, locationName);
+            item.HexLocations = [.. members.SelectMany(static member => member.Locations).Distinct()
+                .Select(location => hexRange?.Invoke(location)).OfType<IssueHexRangeViewModel>()
+                .Select(range => new IssueListHexLocation($"{range.FileName} · {range.RangeLabel}", text.Language == ShellLanguage.ChineseTraditional
+                    ? "以 Hex 檢視" : "View in Hex", () =>
+                    {
+                        HexDialog = range;
+                        OnPropertyChanged(nameof(HexDialog));
+                        OnPropertyChanged(nameof(IsHexDialogOpen));
+                    }))];
+            items.Add(item);
         }
         Model = items.Count == 0 ? null : new IssueListModel(items.OrderBy(static item => item.Severity));
         string? selection = _rows.FirstOrDefault(pair => pair.Value.Any(occurrence =>
@@ -139,6 +163,7 @@ internal sealed class MergeIssueProjection : ObservableObject
 
     private bool Select(string? key, Func<CompositionIssueOccurrence, bool> matches)
     {
+        CloseHex();
         if (key is null) { return false; }
         _selectedOccurrence = _rows[key].FirstOrDefault(matches)?.OccurrenceId ?? _rows[key][0].OccurrenceId;
         _ = SetProperty(ref _selectedKey, key, nameof(SelectedKey));
