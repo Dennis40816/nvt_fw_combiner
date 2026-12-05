@@ -49,32 +49,30 @@ public sealed class AbMergeFormatRunSummary
         ArgumentNullException.ThrowIfNull(selection);
         ArgumentNullException.ThrowIfNull(composition);
         ArgumentNullException.ThrowIfNull(bindings);
-        return composition.V2Details.Provenance.IcIdentity is not null
-            ? throw new CompilationContextRefusalException("compilation.context.family-required",
-                "Captured AB format reports require the declared canonical family identity.", nameof(composition))
-            : !composition.IsV2AbMergeRuntimeRoute ||
-            composition.V2Details.Provenance.Context is not MapBoundV2CompilationContext context ||
-            selection.MapId != context.ResolvedMap.ImageMap.MapId ||
-            selection.FamilyId != context.FamilyId ||
-            selection.FamilyVersion != context.FamilyVersion ||
-            selection.FamilyContentHash != context.FamilyContentHash
+        V2CompilationProvenance provenance = composition.V2Details.Provenance;
+        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap map = provenance.ResolvedMap;
+        return !composition.IsV2AbMergeRuntimeRoute || map.MemberId != provenance.Context.MemberId ||
+            selection.MapId != map.ImageMap.MapId ||
+            selection.FamilyId != map.FamilyId ||
+            selection.FamilyVersion != map.FamilyVersion ||
+            selection.FamilyContentHash != map.FamilyContentHash
                 ? throw new InvalidOperationException("Captured AB format must belong to the exact compiled map and family.")
                 : new(selection,
                     CapturePrimary(selection.TpAPrimary, selection.TpAFormatByte,
-                        CompositionAddressSpaceIds.TpAInput, context, composition, bindings),
+                        CompositionAddressSpaceIds.TpAInput, map, composition, bindings),
                     CapturePrimary(selection.TpBPrimary, selection.TpBFormatByte,
-                        CompositionAddressSpaceIds.TpBInput, context, composition, bindings));
+                        CompositionAddressSpaceIds.TpBInput, map, composition, bindings));
     }
 
     private static PrimaryEvidence CapturePrimary(
         FirmwareMetadataStructureResolution primary, byte formatByte,
-        string expectedSpace, MapBoundV2CompilationContext context,
+        string expectedSpace, FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap map,
         CompiledComposition composition, IReadOnlyList<InputArtifactBinding> bindings)
     {
         FirmwareResolvedMetadataStructure resolved = primary.Resolved ??
             throw new InvalidOperationException("Captured format requires resolved primary evidence.");
-        FirmwareMetadataStructure canonical = context.ResolvedMap.ImageMap.MetadataSetBindings
-            .Where(binding => binding.EffectiveKey.MemberId == context.MemberId)
+        FirmwareMetadataStructure canonical = map.ImageMap.MetadataSetBindings
+            .Where(binding => binding.EffectiveKey.MemberId == map.MemberId)
             .SelectMany(static binding => binding.Value.Structures)
             .Single(structure => structure.StructureId == primary.MetadataStructureId);
         CompiledInputSpaceBinding space = composition.V2Details.InputContract.SpaceBindings.Single(binding =>

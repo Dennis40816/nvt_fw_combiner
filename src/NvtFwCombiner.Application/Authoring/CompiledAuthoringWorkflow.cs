@@ -248,16 +248,21 @@ public sealed partial class CompiledAuthoringWorkflowService
         ResolvedCapability resolved = exact.Capability ??
             throw new InvalidOperationException(
                 "A successful exact workflow resolution requires one capability.");
-        ResolvedCapability capability = retainedCapability is null ||
-            discovery.DiscoveryRoute is not null
-            ? resolved
-            : RetainEquivalentExactCapability(retainedCapability, resolved);
+        // The session compares publications by reference, so an equivalent recompilation keeps the published one.
+        ResolvedCapability capability = RetainEquivalentExactCapability(retainedCapability, resolved);
         return InspectExactBatch(
             capability,
             authoringRevision,
             selected,
             selectedSlotIds,
-            discovery.DiscoveryTransition);
+            // IC still resolves captured inputs above. An equivalent retained fixed-map inspection (a static IC
+            // context keeps no resolver map) publishes the same exact catalog as V2, without a discovery transition.
+            !retainedSourceEnvelope && !retainedVersionSelection &&
+                ReferenceEquals(capability, retainedCapability) &&
+                CanInspectRetainedExactCapability(capability, icId, selectedSlotIds, selected) &&
+                capability.CompiledComposition.V2Details.Provenance.Context.ContractFacts.Kind == V2CompilationContextKind.ResolvedMap &&
+                capability.CompiledComposition.V2Details.Provenance.RetainedResolvedMap?.CommonFirmwareVersion is null
+                ? null : discovery.DiscoveryTransition);
     }
 
     private static CompiledAuthoringSelectedInput[] SnapshotInputs(

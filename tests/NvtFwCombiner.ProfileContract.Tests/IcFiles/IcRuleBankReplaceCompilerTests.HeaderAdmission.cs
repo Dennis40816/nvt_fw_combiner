@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
@@ -143,11 +144,11 @@ public sealed partial class IcRuleBankReplaceCompilerTests
         Assert.Contains("bank Header field layouts differ", error.Subject ?? string.Empty, StringComparison.Ordinal);
     }
 
-    /// <summary>A two-chip bank still requires the declared local placement policy before compilation.</summary>
+    /// <summary>A two-chip bank without a placement policy compiles as V2 does. Only that bank loses placement checks.</summary>
     [Theory]
     [InlineData("NT51950", "nt51950-ab-merge-1024k")]
     [InlineData("NT51951", "nt51951-ab-merge-1024k")]
-    public void PartialCascadeWithoutPlacementPolicyFailsClosed(string ic, string map)
+    public void PartialCascadeWithoutBankPlacementPolicyKeepsTheOtherBankChecks(string ic, string map)
     {
         IcRuleCatalog catalog = IcRuleBankTestSupport.Catalog();
         IcRuleSelection selection = IcRuleBankTestSupport.Select(catalog, ic, $"ab-replace@{map}@2-ic", 2);
@@ -155,9 +156,14 @@ public sealed partial class IcRuleBankReplaceCompilerTests
         IcBankReplaceRequest bank = request.Banks[0];
         request = request with { Banks = [bank with { Processor = bank.Processor with { Placement = null } }, request.Banks[1]] };
 
-        IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection, request), IcFileErrorCode.MissingFact);
+        IcCompiledRulePlan actual = IcFileAssertions.Success(IcRuleCompiler.Compile(catalog, selection, request));
 
-        Assert.Equal("placed-write", error.Subject);
+        Assert.DoesNotContain(actual.BankValidations.GetValueOrDefault(bank.BankInstanceId, []),
+            static validation => validation is CompiledFirmwareConfigBackupPlacementAuthorityValidation or
+                CompiledFirmwareConfigBackupExpectedAddressValidation);
+        ImmutableArray<CompiledValidationRequirement> kept = actual.BankValidations[request.Banks[1].BankInstanceId];
+        _ = Assert.Single(kept, static validation => validation is CompiledFirmwareConfigBackupPlacementAuthorityValidation);
+        _ = Assert.Single(kept, static validation => validation is CompiledFirmwareConfigBackupExpectedAddressValidation);
     }
 
     private static IcLocatedField DeclaredHeader(IcRuleSelection selection, string bankId)

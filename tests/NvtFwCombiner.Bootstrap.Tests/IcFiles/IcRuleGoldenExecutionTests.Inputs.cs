@@ -68,7 +68,7 @@ public sealed partial class IcRuleGoldenExecutionTests
         if (workflow == ExperienceIds.AbMerge)
         {
             Assert.Equal(goldenCase.GetProperty("mapCapacity").GetInt64(),
-                capability.CompiledComposition.V2Details.Provenance.ResolvedMap.CapacityBytes);
+                capability.CompiledComposition.V2Details.Provenance.PhysicalContext.CapacityBytes);
         }
         return Prepared(capability, paths, null, formatId);
     }
@@ -144,7 +144,7 @@ public sealed partial class IcRuleGoldenExecutionTests
         return rows.Length == 0 ? null : Assert.Single(rows).Clone();
     }
 
-    private static Dictionary<string, string> ReplacementPaths(JsonElement goldenCase)
+    internal static Dictionary<string, string> ReplacementPaths(JsonElement goldenCase)
     {
         JsonElement? recipe = ExecutionRecipe(goldenCase);
         if (recipe is { } declared)
@@ -210,7 +210,7 @@ public sealed partial class IcRuleGoldenExecutionTests
         return V2StandardMergeGoldenTestSupport.ReadManifestFile(CanonicalGoldenTestData.Artifact(goldenCase, artifactId));
     }
 
-    private static byte[] ReadPath(string path)
+    internal static byte[] ReadPath(string path)
     {
         using FileStream stream = File.OpenRead(path);
         using MemoryStream bytes = new();

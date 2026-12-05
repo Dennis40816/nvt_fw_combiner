@@ -184,6 +184,8 @@ public sealed record ResolvedCapabilityRoute
         RuntimeReferenceCompilationProof? runtimeReferenceProof = null)
     {
         ArgumentNullException.ThrowIfNull(composition);
+        // An already-bound foreign artifact must refuse before the Domain fingerprint comparison.
+        CompilationContract.ValidateCompilationSource(composition.V2Details.Provenance);
         MetadataPlanDefinition resolvedMetadataPlan =
             metadataPlan ?? MetadataPlanDefinition.Empty;
         CompiledComposition bound = composition.BindCapabilityFingerprint(

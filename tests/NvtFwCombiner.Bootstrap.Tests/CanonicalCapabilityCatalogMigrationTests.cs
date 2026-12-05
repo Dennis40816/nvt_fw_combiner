@@ -15,13 +15,19 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
     [InlineData("NT51950", "2-plus-ic", "nt51950-ab-cascade-maps", "nt51950-ab-merge-1024k")]
     public void FormatVariantsRetainExactCandidatePublication(string icId, string count, string mapSet, string mapId)
     {
-        var identity = new CapabilityRouteIdentity(icId, ExperienceIds.AbMerge, count, mapSet);
+        CapabilityRouteIdentity identity = new(icId, ExperienceIds.AbMerge, count, mapSet);
         CanonicalDynamicRoute resolved = CanonicalDynamicRouteInventory.Resolve(identity);
         TestContext.Current.TestOutputHelper!.WriteLine($"{identity.RouteId}: {resolved.CapabilityFingerprint}");
         Assert.Equal([mapId], resolved.CompilationContract.AllowedMapVariantIds);
-        CanonicalCapabilityPolicyRoute policy = Assert.Single(BuiltInCanonicalCapabilityPolicy.Load().Routes,
+        CanonicalCapabilityPolicyRoute policy = Assert.Single(LoadV2Policy().Routes,
             candidate => candidate.Identity == identity);
         Assert.Equal(resolved.CapabilityFingerprint, policy.CapabilityFingerprint);
+        BuiltInFirmwareCatalogBindings icBindings = CompositionHostServices.CreateBuiltInFirmwareSource()
+            .CreateCatalogBindings().Require();
+        CanonicalDynamicRoute icRoute = icBindings.CreateDynamicRouteResolver()(identity);
+        CanonicalCapabilityPolicyRoute icPolicy = Assert.Single(BuiltInCanonicalCapabilityPolicy.Load().Routes,
+            candidate => candidate.Identity == identity);
+        Assert.Equal(icRoute.CapabilityFingerprint, icPolicy.CapabilityFingerprint);
         Assert.Equal(CapabilityAuthoringAvailability.Available, policy.Authoring.Value);
         Assert.Equal(CapabilityPublicationStatus.Candidate, policy.Publication.Value);
         Assert.Equal(CapabilityEvidenceStatus.ContractOnly, policy.Evidence.Value);
@@ -87,7 +93,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         Assert.Equal("NT51929", definition.Identity.IcId);
         Assert.Equal("nt51929-standard-merge-256k", definition.Identity.MapVariant);
         Assert.Equal(
-            "6b52a0d6eb109e8b5b56843372a341bff7551da13609c1997d8ac4ad05ab0e65",
+            "d6c91e9abcf62f133772537967c209e2632353cef4e166944a695a113d3f61ae",
             definition.CapabilityFingerprint);
         Assert.NotEqual(
             definition.CapabilityFingerprint,
@@ -159,9 +165,10 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
     public void Nt51928DualCapacityKeepsDefinitionIdentityAndChangesCompilationIdentity()
     {
         var catalog = new CanonicalCapabilityCatalog(
-            CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
+            CreateV2CatalogSource());
         CapabilityCatalogReloadResult reload = catalog.Reload(
             TestContext.Current.CancellationToken);
+        Assert.True(reload.Succeeded);
         ResolvedCapabilityRoute route = reload.Snapshot!.DynamicRoutes.Single(
             candidate =>
                 candidate.Identity.IcId == "NT51928" &&
@@ -184,7 +191,6 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         ResolvedCapability compactCapability = route.BindCompilation(compact!, registration.CreateMetadataPlan(compact!));
         ResolvedCapability extendedCapability = route.BindCompilation(extended!, registration.CreateMetadataPlan(extended!));
 
-        Assert.True(reload.Succeeded);
         Assert.Empty(compactIssues);
         Assert.Empty(extendedIssues);
         Assert.Equal(
@@ -210,9 +216,10 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
     public void DynamicRouteRejectsDifferentTrustedBundleDefinition()
     {
         var catalog = new CanonicalCapabilityCatalog(
-            CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
+            CreateV2CatalogSource());
         CapabilityCatalogReloadResult reload = catalog.Reload(
             TestContext.Current.CancellationToken);
+        Assert.True(reload.Succeeded);
         ResolvedCapabilityRoute route = reload.Snapshot!.DynamicRoutes.Single(
             candidate =>
                 candidate.Identity.IcId == "NT51928" &&
@@ -229,7 +236,6 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
             compiled!,
             new string('e', 64));
 
-        Assert.True(reload.Succeeded);
         Assert.Empty(issues);
         NvtFwCombiner.Application.Metadata.MetadataPlanDefinition metadataPlan = registration.CreateMetadataPlan(compiled!);
         _ = route.BindCompilation(compiled!, metadataPlan);
@@ -237,6 +243,15 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
             route.BindCompilation(drifted, metadataPlan));
         Assert.Equal("composition", failure.ParamName);
         Assert.Contains("trusted definition does not match", failure.Message, StringComparison.Ordinal);
+
+        CanonicalCapabilityCatalog icCatalog = new(CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
+        CapabilityCatalogReloadResult icReload = icCatalog.Reload(TestContext.Current.CancellationToken);
+        Assert.True(icReload.Succeeded);
+        ResolvedCapabilityRoute icRoute = Assert.Single(icReload.Snapshot!.DynamicRoutes,
+            candidate => candidate.Identity == route.Identity);
+        CompilationContextRefusalException sourceFailure = Assert.Throws<CompilationContextRefusalException>(() =>
+            icRoute.BindCompilation(compiled!, metadataPlan));
+        Assert.Equal(CanonicalCapabilityCompilationContract.SourceMismatchIssueCode, sourceFailure.Code);
     }
 
     /// <summary>A reload cannot rebind an old compiled object to a different publication token.</summary>
@@ -565,19 +580,6 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         Assert.False(standardRecognized);
         Assert.Null(standardComposition);
         Assert.Empty(standardIssues);
-    }
-
-    private static PinnedCapabilityDecision<TValue> Rebind<TValue>(
-        PinnedCapabilityDecision<TValue> decision,
-        string fingerprint)
-        where TValue : struct, Enum
-    {
-        return new PinnedCapabilityDecision<TValue>(
-            decision.DecisionId,
-            decision.RouteId,
-            fingerprint,
-            decision.Value,
-            decision.SourceReference);
     }
 
     private static CompiledComposition WithBundleContentHash(

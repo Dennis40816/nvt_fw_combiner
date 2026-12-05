@@ -424,7 +424,7 @@ public sealed partial class AbMergeFormatRuntimeTests
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
         try
         {
-            await destination.Entered.Task.WaitAsync(TestContext.Current.CancellationToken);
+            await WaitForEntryAsync(destination.Entered.Task, running);
             EventBufferFormatConfigurationState captured = configuration.Current;
             Assert.True((await configuration.SaveAsync(
                 [.. configuration.CreateDefaultsDraft().Select(static entry => entry! with { RecognitionValues = [], AliasName = "After Save" })],
@@ -527,6 +527,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData("copied-b-primary")]
     public async Task FormatReportRequiresExactCompiledAndInputIdentityAsync(string scenario)
     {
+        ArgumentNullException.ThrowIfNull(scenario);
         using TempWorkspace workspace = TempWorkspace.Create("ab-format-report-identity");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
@@ -544,6 +545,8 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.Empty(issues);
         AbMergeFormatSelection captured = Assert.IsType<AbMergeFormatSelection>(selection);
         CompiledComposition composition = prepared.Snapshot!.ExactCapability!.CompiledComposition;
+        _ = Assert.IsType<IcPhysicalMapCompilationContext>(composition.V2Details.Provenance.Context);
+        Assert.NotNull(composition.V2Details.Provenance.IcIdentity);
         (InputArtifactBinding[] bindings, _) = AcceptedSessionExecutionInputs.CreateBindings(composition, prepared.Snapshot);
         captured = scenario switch
         {
@@ -586,8 +589,22 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.Equal(captured.FamilyContentHash, summary.FamilyContentHash);
         Assert.Equal(captured.ConfigurationGeneration, summary.ConfigurationGeneration);
         Assert.Equal(captured.ConfigurationSourceSha256, summary.ConfigurationSourceSha256);
-        Assert.DoesNotContain(path, JsonSerializer.Serialize(summary), StringComparison.OrdinalIgnoreCase);
-        var runRequest = new CompositionRunRequest("capture-copy", composition, bindings,
+        string serialized = JsonSerializer.Serialize(summary, AbMergeFormatReportJsonContext.Default.AbMergeFormatRunSummary);
+        Assert.DoesNotContain(path, serialized, StringComparison.OrdinalIgnoreCase);
+        using JsonDocument document = JsonDocument.Parse(serialized);
+        Assert.Equal(
+            ["ConfigurationGeneration", "ConfigurationSourceSha256", "DisplayName", "FamilyContentHash", "FamilyId",
+                "FamilyVersion", "FormatId", "TpA", "TpB"],
+            document.RootElement.EnumerateObject().Select(static property => property.Name)
+                .Order(StringComparer.Ordinal));
+        Assert.Equal(summary.FamilyContentHash, document.RootElement.GetProperty("FamilyContentHash").GetString());
+        JsonElement serializedTpB = document.RootElement.GetProperty("TpB");
+        Assert.Equal(
+            ["AddressSpaceId", "EndExclusive", "FormatByte", "InputBindingId", "Start", "StructureId"],
+            serializedTpB.EnumerateObject().Select(static property => property.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(summary.TpB.InputBindingId, serializedTpB.GetProperty("InputBindingId").GetString());
+        Assert.Equal(summary.TpB.EndExclusive, serializedTpB.GetProperty("EndExclusive").GetInt64());
+        CompositionRunRequest runRequest = new("capture-copy", composition, bindings,
             composition.V2Details.OutputNamingRequirement.FileNameTemplate,
             abMergeTopologySelection: CapabilityPublicationCoherence.GetAcceptedAbMergeTopologySelection(prepared.Snapshot.ExactCapability),
             resolvedCapability: prepared.Snapshot.ExactCapability)
@@ -673,7 +690,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         });
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         Task<CompiledAuthoringSessionPreparation?> pending = owner.ReapplyAcceptedInputsAsync(session, cancellation.Token).AsTask();
-        await entered.Task.WaitAsync(TestContext.Current.CancellationToken);
+        await WaitForEntryAsync(entered.Task, pending);
         if (mutation == "new-input") { Assert.True(session.BeginSlotFileInspection("tp-a-input", "new-a.bin").Succeeded); }
         if (blockedResolution) { _ = workspace.Write("format.json", "invalid"u8.ToArray()); }
         if (mutation == "new-reapply")
@@ -981,6 +998,14 @@ public sealed partial class AbMergeFormatRuntimeTests
             }
         }
         Task capture = CaptureAsync();
+        Task first = await Task.WhenAny(entered.Task, capture).WaitAsync(TestContext.Current.CancellationToken);
+        if (first == capture)
+        {
+            await capture;
+            IReadOnlyList<CompositionIssue> captureIssues = inspection ? inspected!.Issues : prepared!.Issues;
+            Assert.Fail("Capture completed before the configuration callback: " +
+                string.Join("; ", captureIssues.Select(static issue => issue.Code + ": " + issue.Message)));
+        }
         await entered.Task.WaitAsync(TestContext.Current.CancellationToken);
         if (cancel) { await cancellation.CancelAsync(); }
         else { Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded); }
@@ -1256,7 +1281,18 @@ public sealed partial class AbMergeFormatRuntimeTests
         }
     }
 
-    private static byte[] CreateTp(byte format, byte count)
+    // An operation that ends before signalling entry reports its own failure instead of leaving the test waiting.
+    private static async Task WaitForEntryAsync(Task entered, Task operation)
+    {
+        _ = await Task.WhenAny(entered, operation).WaitAsync(TestContext.Current.CancellationToken);
+        if (!entered.IsCompleted)
+        {
+            await operation;
+            Assert.Fail("The operation completed before it signalled entry.");
+        }
+    }
+
+    internal static byte[] CreateTp(byte format, byte count)
     {
         byte[] tp = new byte[0x37000];
         tp[0x22200] = 0x31;
