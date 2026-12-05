@@ -149,8 +149,7 @@ public sealed partial class AuthoringSessionState
                 : null;
             ResolvedCapability? inspected = route?.ExactCapability;
             AuthoringInputSlotStatus[] captured = [.. statuses];
-            AuthoringRevision expectedRevision =
-                _current?.AuthoringRevision ?? new AuthoringRevision(1);
+            AuthoringRevision expectedRevision = CurrentAuthoringRevision;
             if (captured.Any(status => status.AuthoringRevision != expectedRevision))
             {
                 return Failure(
