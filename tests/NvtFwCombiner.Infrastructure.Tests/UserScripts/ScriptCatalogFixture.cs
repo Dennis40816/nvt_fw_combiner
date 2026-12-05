@@ -23,9 +23,9 @@ internal sealed class ScriptCatalogFixture : IDisposable
 
     internal UserScriptCatalog CreateCatalog(Func<CancellationToken, ValueTask>? beforeReplace = null,
         Func<UserScriptIdentity, CancellationToken, ValueTask<ImmutableArray<UserScriptRule>>>? readRules = null,
-        Func<CancellationToken, ValueTask>? beforeInterpreterSettingsReplace = null)
+        Func<CancellationToken, ValueTask>? beforeInterpreterSettingsReplace = null, TimeProvider? timeProvider = null)
     {
-        UserScriptCatalogSeams seams = new(TimeProvider.System, readRules ?? ReadRulesAsync, ReadVersionAsync);
+        UserScriptCatalogSeams seams = new(timeProvider ?? TimeProvider.System, readRules ?? ReadRulesAsync, ReadVersionAsync);
         if (beforeReplace is not null)
         {
             seams = seams with { BeforeGlobalsReplace = beforeReplace };

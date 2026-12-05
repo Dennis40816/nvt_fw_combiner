@@ -42,7 +42,7 @@ public sealed partial class UserScriptCatalogTests
         UserScriptCatalogSnapshot read = await fixture.ReadAsync();
 
         Assert.Equal<byte>([1], source.Bytes.ToArray());
-        Assert.Equal(new UserScriptCatalogEntry(script, language, false, []), Assert.Single(read.Entries));
+        Assert.Equal(new UserScriptCatalogEntry(script, language, []), Assert.Single(read.Entries));
         Assert.Empty(read.Globals);
     }
 
@@ -88,24 +88,6 @@ public sealed partial class UserScriptCatalogTests
         Assert.Equal<UserScriptGlobalEntry>(before.Globals, after.Globals);
     }
 
-    /// <summary>Consent addresses exact hashes and revocation persists through an independent adapter.</summary>
-    [Fact]
-    public async Task ApprovalDoesNotCarryToChangedContentAndCanBeRevoked()
-    {
-        using ScriptCatalogFixture fixture = new();
-        UserScriptIdentity script = await fixture.ImportAsync();
-        UserScriptIdentity changed = await fixture.ImportAsync(marker: 2);
-
-        UserScriptApprovalResult approved = await fixture.Catalog.SetApprovalAsync(script.Sha256, true, TestContext.Current.CancellationToken);
-        UserScriptApprovalResult other = await fixture.Catalog.ReadApprovalAsync(changed.Sha256, TestContext.Current.CancellationToken);
-        UserScriptApprovalResult revoked = await fixture.Catalog.SetApprovalAsync(script.Sha256, false, TestContext.Current.CancellationToken);
-        UserScriptCatalogSnapshot after = await ScriptCatalogFixture.ReadAsync(fixture.CreateCatalog());
-
-        Assert.Equal(new UserScriptApprovalResult(true), approved);
-        Assert.Equal(new UserScriptApprovalResult(false), other);
-        Assert.Equal(new UserScriptApprovalResult(false), revoked);
-        Assert.All(after.Entries, static entry => Assert.False(entry.Approved));
-    }
 
     /// <summary>One complete save replaces order and preserves settings without changing consent.</summary>
     [Fact]

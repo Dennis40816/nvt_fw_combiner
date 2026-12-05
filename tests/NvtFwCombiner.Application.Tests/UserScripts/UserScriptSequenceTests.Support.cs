@@ -24,10 +24,12 @@ public sealed partial class UserScriptSequenceTests
         IEnumerable<UserScriptSequenceStep>? post = null, IEnumerable<UserScriptSequenceStep>? global = null,
         IEnumerable<UserScriptIdentity>? skipped = null, UserScriptRuleKind kind = UserScriptRuleKind.User,
         Func<ReadOnlyMemory<byte>, CancellationToken, ValueTask<UserScriptMappingResult>>? map = null,
-        Func<UserScriptSequenceInvocation, UserScriptRequest>? createRequest = null)
+        Func<UserScriptSequenceInvocation, UserScriptRequest>? createRequest = null,
+        IEnumerable<string>? allowed = null)
     {
         return new(kind, new ReadOnlyMemory<byte>([0]), pre ?? [], post ?? [], global ?? [], skipped ?? [],
-            map ?? MapAsync, createRequest ?? CreateRequest);
+            map ?? MapAsync, createRequest ?? CreateRequest,
+            allowedScriptHashes: allowed ?? (pre ?? []).Concat(post ?? []).Concat(global ?? []).Select(step => step.Script.Sha256));
     }
 
     private static ValueTask<UserScriptMappingResult> MapAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
@@ -40,7 +42,7 @@ public sealed partial class UserScriptSequenceTests
     {
         return new("sequence-" + invocation.StepNumber, "SyntheticIC", new("user-rule", "rule.json"),
             invocation.StepNumber, invocation.Phase, invocation.Step.Parameters, invocation.Step.Script,
-            invocation.Step.Language, invocation.ScriptBytes, invocation.WorkBytes, [], [], [], [], invocation.Step.TimeoutSeconds);
+            invocation.Step.Language, invocation.ScriptBytes, invocation.WorkBytes, [], [], [], [], invocation.Step.TimeoutSeconds, allowedScriptHashes: invocation.AllowedScriptHashes);
     }
 
     private sealed class Library : IUserScriptLibrary
@@ -49,6 +51,7 @@ public sealed partial class UserScriptSequenceTests
         internal Dictionary<UserScriptIdentity, byte[]> Sources { get; } = [];
         internal UserScriptStoreFailure? Failure { get; init; }
         internal int Reads { get; private set; }
+        internal Action? BeforeRead { get; init; }
 
         internal Library(params UserScriptSequenceStep[] steps)
         {
@@ -68,39 +71,10 @@ public sealed partial class UserScriptSequenceTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             Reads++;
+            BeforeRead?.Invoke();
             return ValueTask.FromResult(Failure is { } failure
                 ? UserScriptLibraryResult.Refused(failure)
                 : UserScriptLibraryResult.Success(identity, Sources[identity]));
-        }
-    }
-
-    private sealed class Approvals(bool approveAll = true) : IUserScriptApprovalRepository
-    {
-        // Sequential arrange/act only; no concurrent access in these pure orchestration tests.
-        internal HashSet<string> Hashes { get; } = new(StringComparer.Ordinal);
-        internal UserScriptStoreFailure? Failure { get; init; }
-
-        public ValueTask<UserScriptApprovalResult> ReadApprovalAsync(string sha256, CancellationToken cancellationToken)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return ValueTask.FromResult(new UserScriptApprovalResult(approveAll || Hashes.Contains(sha256), Failure));
-        }
-
-        public async ValueTask<bool> IsApprovedAsync(string sha256, CancellationToken cancellationToken)
-        {
-            return (await ReadApprovalAsync(sha256, cancellationToken)).Approved;
-        }
-
-        public async ValueTask ApproveAsync(string sha256, CancellationToken cancellationToken)
-        {
-            _ = await SetApprovalAsync(sha256, true, cancellationToken);
-        }
-
-        public ValueTask<UserScriptApprovalResult> SetApprovalAsync(string sha256, bool approved, CancellationToken cancellationToken)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            _ = approved ? Hashes.Add(sha256) : Hashes.Remove(sha256);
-            return ValueTask.FromResult(new UserScriptApprovalResult(approved));
         }
     }
 
@@ -111,6 +85,7 @@ public sealed partial class UserScriptSequenceTests
         internal Func<UserScriptRequest, CancellationToken, ValueTask>? BeforeRunAsync { get; init; }
         internal string? FailName { get; init; }
         internal byte[]? OutputOverride { get; init; }
+        internal Func<UserScriptRequest, UserScriptMutationAudit>? Mutation { get; init; }
         internal ManualTimeProvider Clock { get; } = new();
 
         public async ValueTask<UserScriptOutcome> RunUserScriptAsync(UserScriptRequest request, CancellationToken cancellationToken)
@@ -130,7 +105,7 @@ public sealed partial class UserScriptSequenceTests
                 Hash(request.WorkBytes.Span), Hash(output));
             return FailName == request.Script.Name
                 ? UserScriptOutcome.Unusable(request.Script, UserScriptFailureReason.NonZeroExit, "synthetic-failure", execution)
-                : UserScriptOutcome.FromAudit(output, new(request.WorkBytes.Length, [], [], []), execution,
+                : UserScriptOutcome.FromAudit(output, Mutation?.Invoke(request) ?? new(request.WorkBytes.Length, [], [], []), execution,
                     [new UserScriptWarning(UserScriptWarningCode.Script, "synthetic-warning")], ["synthetic-note"]);
         }
 

@@ -5,11 +5,10 @@ using NvtFwCombiner.Application.UserScripts;
 
 namespace NvtFwCombiner.Infrastructure.UserScripts;
 
-/// <summary>One dormant settings adapter over the existing library, approvals and folder custody.</summary>
-internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScriptInterpreterSettingsRepository
+/// <summary>One dormant settings adapter over the existing library and folder custody.</summary>
+internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScriptInterpreterSettingsRepository, IUserScriptRunPreparation
 {
     private readonly UserScriptLibrary _library;
-    private readonly UserScriptApprovalStore _approvals;
     private readonly UserScriptUserFolder _folder;
     private readonly UserScriptInterpreterResolver _resolver;
     private readonly UserScriptCatalogSeams _seams;
@@ -23,7 +22,6 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
         ArgumentNullException.ThrowIfNull(seams.ReadInterpreterVersion);
         _folder = new(userFolder, seams.TimeProvider);
         _library = new(userFolder, seams.TimeProvider);
-        _approvals = new(userFolder, seams.TimeProvider);
         _resolver = resolver ?? UserScriptInterpreterResolver.Production;
         _seams = seams;
     }
@@ -91,15 +89,10 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
                 return new UserScriptCatalogResult.Refused(UserScriptStoreFailure.InUse, entry.UsedByRules);
             }
 
-            HashSet<string> hashes = await ReadApprovalsUnderLockAsync(cancellationToken).ConfigureAwait(false);
-            // Revoke first, including aliases of the same content. A failed deletion
-            // can leave an unapproved version, never a deleted version's orphan grant.
-            await _approvals.SetApprovalUnderLockAsync(hashes, script.Sha256, false, cancellationToken).ConfigureAwait(false);
             long revision = await _library.RemoveUnderLockAsync(script, cancellationToken).ConfigureAwait(false);
             return new UserScriptCatalogResult.Ready(before with
             {
-                Entries = [.. before.Entries.Where(item => item.Script != script)
-                    .Select(item => item.Script.Sha256 == script.Sha256 ? item with { Approved = false } : item)],
+                Entries = [.. before.Entries.Where(item => item.Script != script)],
                 Revision = revision,
             });
         }
@@ -119,34 +112,9 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
         return _library.ReadAsync(identity, cancellationToken);
     }
 
-    public ValueTask<UserScriptApprovalResult> ReadApprovalAsync(string sha256, CancellationToken cancellationToken)
-    {
-        return _approvals.ReadApprovalAsync(sha256, cancellationToken);
-    }
-
-    public ValueTask<UserScriptApprovalResult> SetApprovalAsync(string sha256, bool approved, CancellationToken cancellationToken)
-    {
-        return _approvals.SetApprovalAsync(sha256, approved, cancellationToken);
-    }
-
-    public async ValueTask<bool> IsApprovedAsync(string sha256, CancellationToken cancellationToken)
-    {
-        return (await ReadApprovalAsync(sha256, cancellationToken).ConfigureAwait(false)).Approved;
-    }
-
-    public async ValueTask ApproveAsync(string sha256, CancellationToken cancellationToken)
-    {
-        UserScriptApprovalResult result = await SetApprovalAsync(sha256, true, cancellationToken).ConfigureAwait(false);
-        if (result.Failure is { } failure)
-        {
-            throw new UserScriptApprovalPersistenceException(failure);
-        }
-    }
-
     private async ValueTask<UserScriptCatalogSnapshot> ReadUnderLockAsync(ImmutableHashSet<UserScriptIdentity> skippedGlobals,
         CancellationToken cancellationToken)
     {
-        HashSet<string> approved = await ReadApprovalsUnderLockAsync(cancellationToken).ConfigureAwait(false);
         ImmutableArray<UserScriptIdentity> versions = await _library.ListUnderLockAsync(cancellationToken).ConfigureAwait(false);
         UserScriptInterpreterSettings settings = await ReadInterpreterSettingsUnderLockAsync(cancellationToken).ConfigureAwait(false);
         ImmutableArray<UserScriptInterpreter> interpreters = await _resolver.ReadKnownAsync(settings, _seams.ReadInterpreterVersion,
@@ -161,7 +129,7 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
             }
 
             entries.Add(new(script, script.Name.EndsWith(".py", StringComparison.OrdinalIgnoreCase)
-                ? UserScriptLanguage.Python : UserScriptLanguage.PowerShell, approved.Contains(script.Sha256), rules));
+                ? UserScriptLanguage.Python : UserScriptLanguage.PowerShell, rules));
         }
 
         ImmutableArray<UserScriptCatalogEntry> catalog = entries.ToImmutable();
@@ -173,18 +141,6 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
 
         long revision = await _folder.ReadRevisionAsync(cancellationToken).ConfigureAwait(false);
         return new(catalog, globals, skippedGlobals, null, revision, interpreters, RuleUsageComplete: false);
-    }
-
-    private async ValueTask<HashSet<string>> ReadApprovalsUnderLockAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await _approvals.ReadHashesUnderLockAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            throw new UserScriptUserFolder.StoreException(UserScriptStoreFailure.InvalidApprovalDocument);
-        }
     }
 
     private static bool IsStoreFailure(Exception exception)

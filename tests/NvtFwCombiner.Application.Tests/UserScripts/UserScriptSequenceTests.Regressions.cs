@@ -15,7 +15,7 @@ public sealed partial class UserScriptSequenceTests
         UserScriptSequenceStep pre = Step("pre.py");
         UserScriptSequenceStep post = Step("post.py");
         Host host = new();
-        UserScriptSequence sequence = new(host, new Library(pre, post), new Approvals());
+        UserScriptSequence sequence = new(host, new Library(pre, post));
 
         UserScriptSequenceResult result = await sequence.RunAsync(Request(pre: [pre], post: [post],
             map: static (_, _) => throw new IOException("Mapping port failed.")), TestContext.Current.CancellationToken);
@@ -38,10 +38,8 @@ public sealed partial class UserScriptSequenceTests
         Library library = new(first, second);
         library.Sources[first.Script] = Encoding.UTF8.GetBytes("same source");
         library.Sources[second.Script] = Encoding.UTF8.GetBytes("same source");
-        Approvals approvals = new(false);
-        _ = approvals.Hashes.Add(first.Script.Sha256);
         Host host = new();
-        UserScriptSequence sequence = new(host, library, approvals);
+        UserScriptSequence sequence = new(host, library);
 
         UserScriptSequenceResult result = await sequence.RunAsync(Request(post: [first, second]), TestContext.Current.CancellationToken);
 
@@ -61,9 +59,9 @@ public sealed partial class UserScriptSequenceTests
         Library library = new(first, second);
         library.Sources[first.Script] = Encoding.UTF8.GetBytes("same source");
         library.Sources[second.Script] = Encoding.UTF8.GetBytes("same source");
-        UserScriptSequence sequence = new(host, library, new Approvals(false));
+        UserScriptSequence sequence = new(host, library);
 
-        UserScriptSequenceResult result = await sequence.RunAsync(Request(post: [first, second]), TestContext.Current.CancellationToken);
+        UserScriptSequenceResult result = await sequence.RunAsync(Request(post: [first, second], allowed: []), TestContext.Current.CancellationToken);
 
         Assert.Equal(UserScriptSequenceCode.ApprovalRequired, result.Code);
         Assert.Equal(first.Script.Sha256, Assert.Single(result.MissingApprovalHashes));

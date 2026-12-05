@@ -16,7 +16,7 @@ public sealed partial class UserScriptSequenceTests
         UserScriptSequenceStep firstSlot = new(first.Script, first.Language, first.Parameters, inputSlot: "a");
         UserScriptSequenceStep secondSlot = new(second.Script, second.Language, second.Parameters, inputSlot: "b");
         Host host = new();
-        UserScriptSequence sequence = new(host, new Library(first, second), new Approvals());
+        UserScriptSequence sequence = new(host, new Library(first, second));
         IReadOnlyDictionary<string, ReadOnlyMemory<byte>>? mapped = null;
         UserScriptSequenceRequest request = new(UserScriptRuleKind.User, ReadOnlyMemory<byte>.Empty,
             [firstSlot, secondSlot], [], [], [], null, CreateRequest,
@@ -26,7 +26,7 @@ public sealed partial class UserScriptSequenceTests
                 token.ThrowIfCancellationRequested();
                 mapped = inputs;
                 return ValueTask.FromResult(UserScriptMappingResult.Success(new ReadOnlyMemory<byte>([.. inputs["a"].ToArray(), .. inputs["b"].ToArray()])));
-            });
+            }, allowedScriptHashes: [first.Script.Sha256, second.Script.Sha256]);
 
         UserScriptSequenceResult result = await sequence.RunAsync(request, TestContext.Current.CancellationToken);
 
@@ -45,11 +45,11 @@ public sealed partial class UserScriptSequenceTests
         UserScriptSequenceStep step = Step("pre.py");
         UserScriptSequenceStep missing = new(step.Script, step.Language, step.Parameters, inputSlot: "missing");
         Host host = new();
-        UserScriptSequence sequence = new(host, new Library(step), new Approvals());
+        UserScriptSequence sequence = new(host, new Library(step));
         UserScriptSequenceRequest request = new(UserScriptRuleKind.User, ReadOnlyMemory<byte>.Empty,
             [missing], [], [], [], null, CreateRequest,
             new Dictionary<string, ReadOnlyMemory<byte>> { ["source"] = new ReadOnlyMemory<byte>([1]) },
-            (_, _) => throw new InvalidOperationException("Mapping cannot run."));
+            (_, _) => throw new InvalidOperationException("Mapping cannot run."), allowedScriptHashes: [step.Script.Sha256]);
 
         UserScriptSequenceResult result = await sequence.RunAsync(request, TestContext.Current.CancellationToken);
 

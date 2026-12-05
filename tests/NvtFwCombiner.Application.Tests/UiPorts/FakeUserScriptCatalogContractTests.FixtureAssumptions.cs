@@ -45,7 +45,6 @@ public sealed partial class FakeUserScriptCatalogContractTests
 
         UserScriptCatalogResult listing = await catalog.ReadCatalogAsync([], CancellationToken.None);
         UserScriptLibraryResult import = await catalog.ImportAsync("imported.py", ImportSource("imported.py"), CancellationToken.None);
-        UserScriptApprovalResult approval = await catalog.SetApprovalAsync(UiPortSamples.BaseHash, true, CancellationToken.None);
 
         UserScriptCatalogResult saved = await catalog.SaveGlobalsAsync(new([], 0), CancellationToken.None);
         UserScriptCatalogResult removed = await catalog.RemoveAsync(new("missing.py", UiPortSamples.BaseHash), CancellationToken.None);
@@ -55,7 +54,5 @@ public sealed partial class FakeUserScriptCatalogContractTests
         Assert.Equal(failure, Assert.IsType<UserScriptCatalogResult.Refused>(listing).Failure);
         Assert.Equal(failure, import.Failure);
         Assert.Empty(import.Bytes.ToArray());
-        Assert.False(approval.Approved);
-        Assert.Equal(failure, approval.Failure);
     }
 }

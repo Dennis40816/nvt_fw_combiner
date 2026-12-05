@@ -18,7 +18,7 @@ public sealed partial class UserScriptSequenceTests
         UserScriptSequenceStep e = Step("global1.py");
         UserScriptSequenceStep f = Step("global2.py");
         Host host = new();
-        UserScriptSequence sequence = new(host, new Library(a, b, c, d, e, f), new Approvals());
+        UserScriptSequence sequence = new(host, new Library(a, b, c, d, e, f));
 
         UserScriptSequenceResult result = await sequence.RunAsync(Request([a, b], [c, d], [e, f]), TestContext.Current.CancellationToken);
 
@@ -41,9 +41,7 @@ public sealed partial class UserScriptSequenceTests
         UserScriptSequenceStep active = Step("active.py");
         Library library = new(active);
         Host host = new();
-        Approvals approvals = new(false);
-        _ = approvals.Hashes.Add(active.Script.Sha256);
-        UserScriptSequence sequence = new(host, library, approvals);
+        UserScriptSequence sequence = new(host, library);
 
         UserScriptSequenceResult result = await sequence.RunAsync(Request(global: [skipped, active], skipped: [skipped.Script]),
             TestContext.Current.CancellationToken);
@@ -63,7 +61,7 @@ public sealed partial class UserScriptSequenceTests
         UserScriptSequenceStep global = Step("global.py");
         Library library = new();
         Host host = new();
-        UserScriptSequence sequence = new(host, library, new Approvals(false));
+        UserScriptSequence sequence = new(host, library);
 
         UserScriptSequenceResult result = await sequence.RunAsync(Request(global: [global], kind: UserScriptRuleKind.BuiltIn),
             TestContext.Current.CancellationToken);
@@ -81,7 +79,7 @@ public sealed partial class UserScriptSequenceTests
     {
         UserScriptSequenceStep step = Step("local.py");
         Host host = new();
-        UserScriptSequence sequence = new(host, new Library(), new Approvals());
+        UserScriptSequence sequence = new(host, new Library());
 
         UserScriptSequenceResult result = await sequence.RunAsync(Request(pre: [step], kind: UserScriptRuleKind.BuiltIn),
             TestContext.Current.CancellationToken);
@@ -99,17 +97,18 @@ public sealed partial class UserScriptSequenceTests
         UserScriptSequenceStep post = Step("post.py");
         UserScriptSequenceStep global = Step("global.py");
         Host host = new();
-        UserScriptSequence sequence = new(host, new Library(pre, post, global), new Approvals(false));
+        UserScriptSequence sequence = new(host, new Library(pre, post, global));
         bool mappingStarted = false;
 
         UserScriptSequenceResult result = await sequence.RunAsync(Request([pre, pre], [post], [global], map: (bytes, token) =>
         {
             mappingStarted = true;
             return MapAsync(bytes, token);
-        }), TestContext.Current.CancellationToken);
+        }, allowed: []), TestContext.Current.CancellationToken);
 
         Assert.Equal(UserScriptSequenceCode.ApprovalRequired, result.Code);
         Assert.Equal([pre.Script.Sha256, post.Script.Sha256, global.Script.Sha256], result.MissingApprovalHashes);
+        Assert.Equal([pre.Script, pre.Script, post.Script, global.Script], result.Audit.Select(static entry => entry.Script));
         Assert.Empty(host.Requests);
         Assert.False(mappingStarted);
         Assert.True(result.OutputBytes.IsEmpty);
@@ -123,12 +122,10 @@ public sealed partial class UserScriptSequenceTests
         UserScriptSequenceStep changed = Step("script.py", "changed source");
         Library library = new(original, changed);
         library.Sources[changed.Script] = System.Text.Encoding.UTF8.GetBytes("changed source");
-        Approvals approvals = new(false);
-        _ = approvals.Hashes.Add(original.Script.Sha256);
         Host host = new();
-        UserScriptSequence sequence = new(host, library, approvals);
+        UserScriptSequence sequence = new(host, library);
 
-        UserScriptSequenceResult result = await sequence.RunAsync(Request(post: [changed]), TestContext.Current.CancellationToken);
+        UserScriptSequenceResult result = await sequence.RunAsync(Request(post: [changed], allowed: [original.Script.Sha256]), TestContext.Current.CancellationToken);
 
         Assert.Equal(UserScriptSequenceCode.ApprovalRequired, result.Code);
         Assert.Equal([changed.Script.Sha256], result.MissingApprovalHashes);
@@ -143,7 +140,7 @@ public sealed partial class UserScriptSequenceTests
         List<UserScriptSequenceStep> ordered = [post];
         UserScriptSequenceRequest request = Request(post: ordered);
         ordered.Clear();
-        UserScriptSequence sequence = new(new Host(), new Library(post), new Approvals());
+        UserScriptSequence sequence = new(new Host(), new Library(post));
 
         UserScriptSequenceResult result = await sequence.RunAsync(request, TestContext.Current.CancellationToken);
 
