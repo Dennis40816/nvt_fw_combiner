@@ -335,7 +335,7 @@ public sealed partial class RuntimeReferenceCompilationProof
             subVersion.TargetRange.Start - sourceRegion.Range.Start);
         return
         [
-            .. context.ResolvedMetadataStructures.SelectMany(
+            .. context.ResolvedMetadataStructures.Where(static structure => !structure.LocatorOutcome.UsesNvtEndFlagFallback).SelectMany(
                 structure =>
                 {
                     ByteRange envelope = structure.LocatorOutcome.ResolvedRange.Range;

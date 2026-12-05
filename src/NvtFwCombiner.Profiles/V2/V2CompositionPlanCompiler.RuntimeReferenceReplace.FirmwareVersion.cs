@@ -19,6 +19,13 @@ internal static partial class V2CompositionPlanCompiler
             return RuntimeFirmwareVersionEditLowering.Empty;
         }
 
+        if (resolvedMap.ResolvedMetadataStructures.Any(static structure => structure.LocatorOutcome.UsesNvtEndFlagFallback))
+        {
+            issues.Add(new CompositionIssue(FirmwareNvtEndFlag.FallbackWriteRefusalCode,
+                "Read fallback cannot authorize runtime FWConfig version writes.", "firmware-version"));
+            return RuntimeFirmwareVersionEditLowering.Empty;
+        }
+
         if (!truncatesCtrlRamSources ||
             !hasProcessor ||
             edit.SourceFirmwareVersionAndBarRange.Length != 2 ||

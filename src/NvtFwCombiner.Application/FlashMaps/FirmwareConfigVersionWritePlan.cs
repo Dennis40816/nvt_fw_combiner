@@ -72,7 +72,9 @@ public sealed class FirmwareConfigVersionWritePlan
         byte firmwareVersion,
         byte firmwareSubVersion)
     {
-        return !backupMetadata.IsFirmwareVersionBarValid
+        return FirmwareConfigMetadataReader.CreateFallbackWriteRefusal(backupMetadata, "firmware-version") is { } refusal
+            ? throw new ArgumentException(refusal.Code, nameof(backupMetadata))
+            : !backupMetadata.IsFirmwareVersionBarValid
             ? throw new ArgumentException(
                 "FWConfig Backup has an invalid FW version complement byte.",
                 nameof(backupMetadata))
