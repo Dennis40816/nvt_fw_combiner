@@ -125,7 +125,7 @@ public sealed partial class UserScriptHostTests
         _ = Assert.Throws<ArgumentOutOfRangeException>(() => CreateRequest(timeout: timeout));
     }
 
-    /// <summary>A mismatched imported script is rejected even when its declared hash has approval.</summary>
+    /// <summary>A mismatched imported script is rejected even when the request consents to its declared hash.</summary>
     [Fact]
     public async Task IdentityMismatchCannotUseExistingApproval()
     {
@@ -133,7 +133,8 @@ public sealed partial class UserScriptHostTests
         UserScriptRequest original = CreateRequest();
         UserScriptRequest request = new(original.RunId, original.Ic, original.Rule, original.StepNumber,
             original.Phase, original.Parameters, original.Script, original.Language, new byte[1], original.WorkBytes,
-            original.Regions, original.Fields, original.Inputs, original.Writable);
+            original.Regions, original.Fields, original.Inputs, original.Writable,
+            allowedScriptHashes: [original.Script.Sha256]);
         ScriptRunner runner = new();
         StagedExternalProcessorHost host = CreateHost(workspace, runner);
 
