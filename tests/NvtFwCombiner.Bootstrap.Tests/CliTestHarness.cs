@@ -19,7 +19,7 @@ internal static class CliTestHarness
     }
 
     internal static async Task<CliRunResult> RunAsync(CompositionHostServices host, string workflow, string[] args, CancellationToken cancellationToken,
-        CliChoiceRecordingExecution? execution = null)
+        ICompositionExecution? execution = null)
     {
         CliCompositionServices services = new(host.CompositionCapabilityExperience, host.SavedRuleAuthoring,
             host.StandardMergeAuthoring, host.AbMergeAuthoring, host.CtrlRamAuthoring,
