@@ -625,7 +625,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     {
         if (owner is null or WorkflowInspectionOwner.Merge)
         {
-            _merge.InspectionLifecycles.ForEach(static lifecycle => lifecycle.Invalidate());
+            _merge.InvalidateAuthoringSessions(inspectionOnly: true);
         }
         if (owner is null or WorkflowInspectionOwner.Replace)
         {
