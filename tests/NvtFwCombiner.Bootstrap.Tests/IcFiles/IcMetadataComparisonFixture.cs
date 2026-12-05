@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.TestSupport;
@@ -56,7 +57,8 @@ public sealed partial class IcMetadataComparisonFixture
         IEnumerable<FirmwareMetadataStructure> structures, TopologySelection? topology = null,
         IEnumerable<IcMetadataBindingProjection>? references = null)
     {
-        FirmwareMetadataStructure[] selected = [.. structures];
+        FirmwareMetadataStructure[] selected = [.. structures.Select(structure =>
+            ApplyFixedEndFlagAmendment(sourceMap, structure))];
         if (selected.Length == 0)
         {
             return MetadataPlanDefinition.Empty.Resolve(new ResolutionToken("metadata-consumer-comparison"));
@@ -82,6 +84,29 @@ public sealed partial class IcMetadataComparisonFixture
             structure.ArtifactBindingId, structure.ArtifactBindingId, family, resolved, binding, structure,
             Targets(structure, bindings), [MetadataReferencePurpose.Inspection, MetadataReferencePurpose.Formatting], []))];
         return new MetadataPlanDefinition(entries).Resolve(new ResolutionToken("metadata-consumer-comparison"));
+    }
+
+    // The byte decoder remains independently retained JSON. Only the owner-approved read declaration is amended;
+    // EveryMappedLayoutHasExactDifferencesAndTypedBlockers separately pins every old/new locator difference.
+    internal static FirmwareMetadataStructure ApplyFixedEndFlagAmendment(
+        FirmwareImageMap map, FirmwareMetadataStructure structure)
+    {
+        long? end = map.Applicability.MemberIds[0] switch
+        {
+            "NT51917" or "NT51927" or "NT51928" => 0x35000,
+            "NT51923" or "NT51926" => 0x3C000,
+            _ => null,
+        };
+        if (end is null || structure.Locator is not FirmwareMarkerRelativeLocator { MarkerBytes.Hex: "004e5654" } marker)
+        {
+            return structure;
+        }
+        FirmwareAddressedRange declared = new("flash", new ByteRange(end.Value - 4, 4));
+        FirmwareAddressedRange[] permitted = [new FirmwareAddressedRange("flash", new ByteRange(0, end.Value)), declared];
+        Assert.Contains(marker.SearchRange, permitted);
+        return new FirmwareMetadataStructure(structure.StructureId, structure.ArtifactBindingId, structure.Definition,
+            new FirmwareMarkerRelativeLocator(declared, marker.MarkerBytes.Bytes, marker.Selection,
+                marker.ResultOffset, marker.AllowedResultRegionId));
     }
 
     internal static FirmwareMetadataReferenceTarget[] Targets(FirmwareMetadataStructure structure,

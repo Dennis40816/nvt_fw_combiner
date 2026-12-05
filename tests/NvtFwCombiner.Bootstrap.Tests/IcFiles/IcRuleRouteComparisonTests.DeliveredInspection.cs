@@ -152,6 +152,8 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.NotNull(actualMetadata.SourceIdentity?.IcIdentity);
         }
         Assert.All(expectedMetadata.Entries.Zip(actualMetadata.Entries), static entries =>
-            Assert.Empty(IcMetadataStructuralComparer.Differences(entries.First.StructureDefinition, entries.Second.StructureDefinition)));
+            Assert.Empty(IcMetadataStructuralComparer.Differences(
+                IcMetadataComparisonFixture.ApplyFixedEndFlagAmendment(entries.First.ImageMap, entries.First.StructureDefinition),
+                entries.Second.StructureDefinition)));
     }
 }

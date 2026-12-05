@@ -126,7 +126,7 @@ internal sealed partial class CtrlRamAuthoringExperience :
             CtrlRamBaseInspection inspection = _artifactClassification.ResolveCtrlRamBase(
                 icId, null, reference, firmwareVersionEdit, _adapter);
             baseInspection = inspection;
-            if (inspection.Issues.Count != 0)
+            if (inspection.Issues.Any(static issue => issue.Severity == CompositionIssueSeverity.Error))
             {
                 acceptedSession = null;
                 issues = inspection.Issues;

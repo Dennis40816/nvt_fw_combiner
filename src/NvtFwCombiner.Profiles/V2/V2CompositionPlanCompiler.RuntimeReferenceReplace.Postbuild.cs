@@ -80,20 +80,16 @@ internal static partial class V2CompositionPlanCompiler
             allowedWrites.Add(postbuildPolicy.ResolvedProcessorAuthority);
         }
 
-        ByteRange[] resolvedAllowedWrites =
-        [
-            .. allowedWrites,
-        ];
         ExternalProcessorInvocation invocation = new(
             declared.ProcessorId,
             declared.ToolBindingId,
             declared.AllowedReadRanges,
-            resolvedAllowedWrites,
+            allowedWrites,
             declared.StagedSourceBindings,
             declared.AllowedWriteRangeSections
                 .Concat(postbuildWriteRangeSections)
                 .Where(section =>
-                    resolvedAllowedWrites.Any(range => range.Contains(section.Range)))
+                    allowedWrites.Any(range => range.Contains(section.Range)))
                 .DistinctBy(section => (section.SectionId, section.Range, section.SourceRange)),
             declared.StagedArtifactBindings,
             declared.OutputAssertions,
