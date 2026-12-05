@@ -325,7 +325,16 @@ internal sealed class AcceptedSessionExecutionInputs
             }
 
             bindings.Add(binding);
-            AddAcceptedArtifact(artifacts, stamps, binding, slot.AcceptedByteArray);
+            if (acceptedSession.WorkflowId == ExperienceIds.GeneralMerge)
+            {
+                // Mapping captures are independent. The run service checks every binding's
+                // accepted stamp against this one reader snapshot, including cache hits.
+                _ = artifacts.TryAdd(binding.ArtifactId, slot.AcceptedByteArray);
+            }
+            else
+            {
+                AddAcceptedArtifact(artifacts, stamps, binding, slot.AcceptedByteArray);
+            }
         }
 
         return ([.. bindings], artifacts);
