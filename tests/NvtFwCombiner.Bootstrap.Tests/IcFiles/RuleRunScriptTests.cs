@@ -43,7 +43,6 @@ public sealed partial class UserScriptHostTests
         Assert.Equal("example.bin", completed.Report.OutputName);
         Assert.Equal(6, runner.Commands.Count);
         Assert.Empty(Directory.EnumerateDirectories(workspace.PathFor("staging")));
-        Assert.False((await fixture.Approvals.ReadApprovalAsync(fixture.Pre.Sha256, TestContext.Current.CancellationToken)).Approved);
         Assert.False(File.Exists(workspace.PathFor("user/script-approvals.json")));
     }
 

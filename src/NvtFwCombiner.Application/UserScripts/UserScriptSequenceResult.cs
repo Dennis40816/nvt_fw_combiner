@@ -13,8 +13,6 @@ public enum UserScriptSequenceCode
     ApprovalRequired,
     /// <summary>The library could not verify one of the referenced sources.</summary>
     LibraryFailure,
-    /// <summary>Approval storage could not be read safely.</summary>
-    ApprovalStoreFailure,
     /// <summary>A staged script could not produce usable output.</summary>
     ScriptFailed,
     /// <summary>The existing mapping stage refused output.</summary>
@@ -120,7 +118,7 @@ public sealed class UserScriptSequenceAudit
     public IReadOnlyList<string> Notes { get; }
     /// <summary>Typed staged-host failure.</summary>
     public UserScriptFailureReason? FailureReason { get; }
-    /// <summary>Host disposition, including a refusal after concurrent approval revocation.</summary>
+    /// <summary>Host disposition, including a refusal of the invocation request.</summary>
     public UserScriptOutcomeKind? HostOutcomeKind { get; }
     /// <summary>Bounded stderr evidence.</summary>
     public string? StandardErrorTail { get; }
@@ -151,10 +149,10 @@ public sealed class UserScriptSequenceResult
     public IReadOnlyList<UserScriptSequenceAudit> Audit { get; }
     /// <summary>All unique missing hashes in first-use order.</summary>
     public IReadOnlyList<string> MissingApprovalHashes { get; }
-    /// <summary>Typed library or approval-store failure.</summary>
+    /// <summary>Typed library failure.</summary>
     public UserScriptStoreFailure? StoreFailure { get; }
     /// <summary>Stable mapping-stage failure, if supplied.</summary>
     public string? MappingFailureCode { get; }
-    /// <summary>The exact source or approval identity that refused aggregate preparation.</summary>
+    /// <summary>The exact source identity that refused aggregate preparation.</summary>
     public UserScriptIdentity? FailedScript { get; }
 }

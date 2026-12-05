@@ -24,16 +24,14 @@ public sealed partial class UserScriptHostTests
             await WriteBytesAsync(Path.Combine(command.WorkingDirectory, "inputs", "dp.bin"), new ReadOnlyMemory<byte>([9]), token);
         });
         UserScriptLibrary library = new(workspace.PathFor("user"), TimeProvider.System);
-        UserScriptApprovalStore approvals = new(workspace.PathFor("user"), TimeProvider.System);
         string source = workspace.Write("source.py", ScriptSource);
         UserScriptLibraryResult imported = await library.ImportAsync("example.py", source, TestContext.Current.CancellationToken);
         UserScriptIdentity identity = Assert.IsType<UserScriptIdentity>(imported.Identity);
-        await approvals.ApproveAsync(identity.Sha256, TestContext.Current.CancellationToken);
         UserScriptRequest template = CreateRequest();
         UserScriptSequenceStep global = new(identity, template.Language, template.Parameters);
         StagedExternalProcessorHost host = new(workspace.PathFor("staging"), runner,
-            new UserScriptProcessorAdapter(approvals, new(), new(false, _ => workspace.PathFor("interpreter")), TimeProvider.System));
-        UserScriptSequence sequence = new(host, library, approvals);
+            new UserScriptProcessorAdapter(new(), new(false, _ => workspace.PathFor("interpreter")), TimeProvider.System));
+        UserScriptSequence sequence = new(host, library);
         UserScriptSequenceRequest request = new(UserScriptRuleKind.User, template.WorkBytes, [], [], [global, global], [],
             (bytes, token) =>
             {
@@ -42,7 +40,8 @@ public sealed partial class UserScriptHostTests
             }, invocation => new UserScriptRequest("sequence-" + invocation.StepNumber, template.Ic, template.Rule,
                 invocation.StepNumber, invocation.Phase, invocation.Step.Parameters, invocation.Step.Script,
                 invocation.Step.Language, invocation.ScriptBytes, invocation.WorkBytes, template.Regions,
-                template.Fields, template.Inputs, template.Writable, invocation.Step.TimeoutSeconds));
+                template.Fields, template.Inputs, template.Writable, invocation.Step.TimeoutSeconds, allowedScriptHashes: invocation.AllowedScriptHashes),
+            allowedScriptHashes: [identity.Sha256]);
 
         UserScriptSequenceResult result = await sequence.RunAsync(request, TestContext.Current.CancellationToken);
 
@@ -71,12 +70,11 @@ public sealed partial class UserScriptHostTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("nfc-script-sequence");
         ScriptRunner runner = new();
-        StagedExternalProcessorHost host = CreateHost(workspace, runner, new ApprovalStore(false));
+        StagedExternalProcessorHost host = CreateHost(workspace, runner);
         UserScriptLibrary library = new(workspace.PathFor("user"), TimeProvider.System);
-        UserScriptApprovalStore approvals = new(workspace.PathFor("user"), TimeProvider.System);
         UserScriptRequest template = CreateRequest();
         UserScriptSequenceStep global = new(template.Script, template.Language, template.Parameters);
-        UserScriptSequence sequence = new(host, library, approvals);
+        UserScriptSequence sequence = new(host, library);
         UserScriptSequenceRequest request = new(UserScriptRuleKind.BuiltIn, template.WorkBytes, [], [], [global], [],
             (bytes, token) =>
             {
