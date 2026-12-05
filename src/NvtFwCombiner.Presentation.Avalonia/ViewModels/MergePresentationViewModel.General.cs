@@ -8,7 +8,8 @@ internal sealed partial class MergePresentationViewModel
 {
     internal WindowPublicationLease? WindowPublication { get; set; }
 
-    private IReadOnlyList<AuthoringMappingState> _generalMergeAuthoringStates = [];
+    // UI-thread diagnostic context only; never used to authorize execution or output delivery.
+    private ActiveSessionSnapshot? _generalMergeLayoutSession;
     private GeneralMergeDraftState? _generalMergeDraft;
     private GeneralAuthoringAdmissionResult? _generalMergeAdmission;
     private string? _preparedGeneralMergeAdmissionIc;
@@ -120,6 +121,7 @@ internal sealed partial class MergePresentationViewModel
 
     private void RefreshGeneralMergeAuthoringState()
     {
+        InvalidateAuthoringSessions(GeneralMergeMode);
         bool isAuthorable = HasSelectedIc &&
             _stateBindings.IsWorkflowAuthorable(SelectedIc, GeneralMergeMode);
         foreach (GeneralMergeMappingViewModel mapping in GeneralMergeMappings)
@@ -129,15 +131,13 @@ internal sealed partial class MergePresentationViewModel
                 Text.FirmwareSlotPendingFactDetail);
         }
 
-        _generalMergeAuthoringStates = CreateGeneralMergeAuthoringStates();
-        _generalMergeAdmission = null;
-        _generalMergeActionReadiness = null;
+        IReadOnlyList<AuthoringMappingState> states = CreateGeneralMergeAuthoringStates();
         _generalMergeDraft =
             isAuthorable &&
-            _generalMergeAuthoringStates.Count > 0 &&
+            states.Count > 0 &&
             TryResolveGeneralMergeOutputInitializer(out GeneralMergeInitializer? initializer) &&
             GeneralAuthoringMappingUseCase.TryCreateGeneralMergeAuthoringDraft(
-                _generalMergeAuthoringStates,
+                states,
                 out GeneralMappingDraftState? mappings,
                 out _)
                 ? GeneralMergeAuthoringUseCase.CreateDraft(initializer!, mappings!)
@@ -161,15 +161,10 @@ internal sealed partial class MergePresentationViewModel
             }
             _ = PrepareGeneralMergeSessionAsync(_generalMergeDraft);
         }
-        else
+        else if (states.Count == 0)
         {
-            InspectionLifecycles[GeneralMergeMode].Invalidate();
-            if (_generalMergeAuthoringStates.Count == 0)
-            {
-                // No row holds a file: drop the session, so an inspection still finishing cannot bring it back.
-                _generalMergeSession.InvalidateCanonicalPublication();
-                _generalMergeSession = new(GeneralMergeMode);
-            }
+            // No row holds a file: drop the session, so an inspection still finishing cannot bring it back.
+            _generalMergeSession = new(GeneralMergeMode);
         }
     }
 
@@ -237,6 +232,7 @@ internal sealed partial class MergePresentationViewModel
                 {
                     _generalMergeAdmission = prepared.Admission ?? _generalMergeAdmission;
                     _generalMergeActionReadiness = prepared.Readiness;
+                    _generalMergeLayoutSession = prepared.AcceptedSession ?? _generalMergeLayoutSession;
                     Issues.AcceptGeneral(prepared.AcceptedSession, prepared.Admission);
                     if (prepared.AcceptedSession?.DraftState is GeneralMergeDraftState accepted)
                     {
@@ -304,11 +300,7 @@ internal sealed partial class MergePresentationViewModel
             _isApplyingGeneralMergePreparation = false;
         }
 
-        _generalMergeAuthoringStates = [];
         _generalMergeDraft = null;
-        _generalMergeAdmission = null;
-        _generalMergeActionReadiness = null;
-        InspectionLifecycles[GeneralMergeMode].Invalidate();
     }
 
     private void GeneralMergeMappingPropertyChanged(object? sender, PropertyChangedEventArgs e)

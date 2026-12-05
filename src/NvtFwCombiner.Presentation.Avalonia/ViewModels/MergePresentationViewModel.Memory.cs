@@ -18,7 +18,8 @@ internal sealed partial class MergePresentationViewModel
 
             ActiveSessionSnapshot? acceptedSession = !HasSelectedIc ? null : SelectedMergeMode switch
             {
-                GeneralMergeMode => _generalMergeSession.CurrentSnapshot,
+                GeneralMergeMode => _generalMergeSession.CurrentSnapshot ??
+                    (_generalMergeLayoutSession?.SelectedIc == SelectedIc ? _generalMergeLayoutSession : null),
                 AbCodeMergeMode => _abMergeSession.CurrentSnapshot,
                 _ => _standardMergeSession.CurrentSnapshot,
             };
