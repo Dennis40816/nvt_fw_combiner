@@ -12,7 +12,7 @@ internal sealed partial class ReplacePresentationViewModel
     private string? _ctrlRamReadinessNumber;
 
     internal AuthoringRevision ReplaceInputAuthoringRevision =>
-        CurrentReplaceInputSession?.CurrentSnapshot?.AuthoringRevision ?? new AuthoringRevision(1);
+        CurrentReplaceInputSession?.CurrentAuthoringRevision ?? new AuthoringRevision(1);
 
     internal void InvalidateCanonicalCatalogSessions()
     {
@@ -31,6 +31,13 @@ internal sealed partial class ReplacePresentationViewModel
         CtrlRamReplaceMode => _ctrlRamReplaceSession,
         _ => null,
     };
+
+    internal void InvalidateCtrlRamInputSelectionState()
+    {
+        InvalidateCtrlRamFirmwareVersionContext();
+        _ctrlRamReplaceSession.InvalidateCanonicalPublication();
+        ClearCtrlRamActionReadiness();
+    }
 
     internal void BeginReplaceInputInspection(IReadOnlyList<FirmwareInspectionItemRequest> items)
     {
@@ -65,32 +72,20 @@ internal sealed partial class ReplacePresentationViewModel
             .FirstOrDefault(static inspection => inspection is not null);
         bool discoveryOnly = results.All(static result => result.CtrlRamBaseDiscoveryReadiness ==
             CtrlRamBaseDiscoveryReadiness.Inspected);
-        if (discoveryOnly)
+        if (discoveryOnly && baseInspection is not null &&
+            !_compositionServices.CtrlRamAuthoring.IsCurrentBaseInspection(baseInspection))
         {
-            if (baseInspection is not null && !_compositionServices.CtrlRamAuthoring.IsCurrentBaseInspection(baseInspection))
-            {
-                return false;
-            }
-            _ctrlRamReplaceSession.InvalidateCanonicalPublication();
-            ClearCtrlRamActionReadiness();
-            InvalidateCtrlRamFirmwareVersionContext();
-            _stateBindings.ResetRunResult(CaptureRunContext(CtrlRamReplaceMode));
-            if (baseInspection is { Issues.Count: 0 })
-            {
-                CurrentCtrlRamDraft = baseInspection.EffectiveDraft;
-                NotifyCtrlRamBankState();
-            }
-            return true;
+            return false;
         }
         AuthoringCapabilityCatalogSnapshot? catalog = results[0].InputSlotCatalog;
         AuthoringSessionState? session = CurrentReplaceInputSession;
-        bool adopted = catalog is not null && session is not null && results.All(static result =>
+        bool adopted = discoveryOnly || (catalog is not null && session is not null && results.All(static result =>
                 result.InputSlotCatalog is not null && result.InputSlotStatus is not null) &&
             _compositionServices.CtrlRamAuthoring.AdoptInspectedBatch(
             session,
             catalog,
-            [.. results.Select(static result => result.InputSlotStatus!)], baseInspection).Succeeded;
-        if (!adopted)
+            [.. results.Select(static result => result.InputSlotStatus!)], baseInspection).Succeeded);
+        if (discoveryOnly || !adopted)
         {
             _ctrlRamReplaceSession.InvalidateCanonicalPublication();
             ClearCtrlRamActionReadiness();
@@ -98,7 +93,7 @@ internal sealed partial class ReplacePresentationViewModel
             _stateBindings.ResetRunResult(CaptureRunContext(CtrlRamReplaceMode));
         }
         if (baseInspection is { Issues.Count: 0 } &&
-            _compositionServices.CtrlRamAuthoring.IsCurrentBaseInspection(baseInspection))
+            (discoveryOnly || _compositionServices.CtrlRamAuthoring.IsCurrentBaseInspection(baseInspection)))
         {
             CurrentCtrlRamDraft = baseInspection.EffectiveDraft;
             NotifyCtrlRamBankState();
