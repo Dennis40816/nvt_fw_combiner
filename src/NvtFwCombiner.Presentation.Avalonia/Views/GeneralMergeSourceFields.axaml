@@ -3,8 +3,9 @@
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     x:Class="NvtFwCombiner.Presentation.Avalonia.Views.GeneralMergeSourceFields"
     x:Name="Root" x:DataType="vm:GeneralMergeMappingViewModel">
-  <StackPanel Spacing="{DynamicResource NfcSpace8}" Margin="0,12,0,0">
-    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource NfcSpace8}">
+  <StackPanel Spacing="{DynamicResource NfcSpace8}">
+    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource NfcSpace8}"
+        Margin="0,12,0,0" IsVisible="{Binding HasFile}">
       <StackPanel Spacing="{DynamicResource NfcSpace4}">
         <TextBlock Classes="fieldLabel" Text="{Binding Labels.SourceStartLabel, ElementName=Root}" />
         <TextBox Classes="technicalCenteredInput addressInput" TabIndex="3"
