@@ -144,12 +144,10 @@ public sealed partial class UserScriptHostTests
     public async Task NewHashRequiresApprovalBeforeExecution()
     {
         using TempWorkspace workspace = TempWorkspace.Create("nfc-user-script");
-        ApprovalStore approvals = new(false);
         UserScriptRequest previous = CreateRequest();
-        await approvals.ApproveAsync(previous.Script.Sha256, TestContext.Current.CancellationToken);
-        UserScriptRequest changed = CreateRequest(script: Encoding.UTF8.GetBytes("# changed\n"));
+        UserScriptRequest changed = CreateRequest(script: Encoding.UTF8.GetBytes("# changed\n"), allowed: [previous.Script.Sha256]);
         ScriptRunner runner = new();
-        StagedExternalProcessorHost host = CreateHost(workspace, runner, approvals);
+        StagedExternalProcessorHost host = CreateHost(workspace, runner);
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(changed, TestContext.Current.CancellationToken);
 

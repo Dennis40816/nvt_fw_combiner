@@ -85,16 +85,14 @@ public sealed partial class UserScriptHostTests
         Assert.Equal([7, 8], await ReadBytesAsync(sentinel, TestContext.Current.CancellationToken));
     }
 
-    /// <summary>Explicit approval of the exact content allows execution without an implicit store write.</summary>
+    /// <summary>Request consent for the exact content allows execution without a store write.</summary>
     [Fact]
     public async Task ApprovedHashCanExecute()
     {
         using TempWorkspace workspace = TempWorkspace.Create("nfc-user-script");
-        ApprovalStore approvals = new(false);
         UserScriptRequest request = CreateRequest();
-        await approvals.ApproveAsync(request.Script.Sha256, TestContext.Current.CancellationToken);
         ScriptRunner runner = new();
-        StagedExternalProcessorHost host = CreateHost(workspace, runner, approvals);
+        StagedExternalProcessorHost host = CreateHost(workspace, runner);
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(request, TestContext.Current.CancellationToken);
 

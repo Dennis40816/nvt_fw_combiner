@@ -20,7 +20,6 @@ public sealed partial class RealUserScriptCatalogContractTests
 
         UserScriptCatalogResult listing = await catalog.ReadCatalogAsync([], CancellationToken.None);
         UserScriptLibraryResult import = await catalog.ImportAsync("imported.py", ImportSource("imported.py"), CancellationToken.None);
-        UserScriptApprovalResult approval = await catalog.SetApprovalAsync(UiPortSamples.BaseHash, true, CancellationToken.None);
 
         UserScriptCatalogResult saved = await catalog.SaveGlobalsAsync(new([], 0), CancellationToken.None);
         UserScriptCatalogResult removed = await catalog.RemoveAsync(new("missing.py", UiPortSamples.BaseHash), CancellationToken.None);
@@ -30,8 +29,6 @@ public sealed partial class RealUserScriptCatalogContractTests
         Assert.Equal(failure, Assert.IsType<UserScriptCatalogResult.Refused>(listing).Failure);
         Assert.Equal(failure, import.Failure);
         Assert.Empty(import.Bytes.ToArray());
-        Assert.False(approval.Approved);
-        Assert.Equal(failure, approval.Failure);
     }
 
     /// <summary>Name admission failures originate in the library and cannot change consent or catalog state.</summary>
@@ -50,8 +47,7 @@ public sealed partial class RealUserScriptCatalogContractTests
 
         AssertLibraryRefused(failure, import);
         AssertLibraryRefused(failure, read);
-        Assert.Equal(new UserScriptApprovalResult(false),
-            await fixture.Catalog.ReadApprovalAsync(script.Sha256, TestContext.Current.CancellationToken));
+        Assert.All((await fixture.ReadAsync()).Entries, static entry => Assert.False(entry.Approved));
         AssertCatalogUnchanged(before, await fixture.ReadAsync());
     }
 
@@ -72,8 +68,7 @@ public sealed partial class RealUserScriptCatalogContractTests
         AssertLibraryRefused(UserScriptStoreFailure.NotFound, import);
         AssertLibraryRefused(UserScriptStoreFailure.NotFound, read);
         Assert.Equal(UserScriptStoreFailure.NotFound, Assert.IsType<UserScriptCatalogResult.Refused>(remove).Failure);
-        Assert.Equal(new UserScriptApprovalResult(false),
-            await fixture.Catalog.ReadApprovalAsync(script.Sha256, TestContext.Current.CancellationToken));
+        Assert.All((await fixture.ReadAsync()).Entries, static entry => Assert.False(entry.Approved));
         AssertCatalogUnchanged(before, await fixture.ReadAsync());
     }
 
@@ -93,8 +88,6 @@ public sealed partial class RealUserScriptCatalogContractTests
         AssertLibraryRefused(UserScriptStoreFailure.HashMismatch, read);
         AssertLibraryRefused(UserScriptStoreFailure.HashMismatch, import);
         await AssertCatalogStorageRefusedAsync(fixture.Catalog, script, UserScriptStoreFailure.HashMismatch);
-        Assert.Equal(new UserScriptApprovalResult(false),
-            await fixture.Catalog.ReadApprovalAsync(script.Sha256, TestContext.Current.CancellationToken));
         Assert.Equal(tampered, await ScriptCatalogFixture.ReadBytesAsync(path));
     }
 

@@ -44,7 +44,7 @@ public sealed partial class ScriptSettingsTests
         Assert.Equal(chinese ? "指令碼" : "Scripts", AutomationProperties.GetName(selected));
         Assert.Equal(snapshot.Globals, vm.Rows.Select(row => row.Entry));
         Assert.Equal([1, 2], vm.Rows.Select(row => row.Order));
-        Assert.Equal([vm.Text.Asks, vm.Text.Allowed], vm.Rows.Select(row => row.Badge));
+        Assert.Equal([vm.Text.Asks, vm.Text.Asks], vm.Rows.Select(row => row.Badge));
 
         // The base combines interpreters, disabled actions and two notices on the global page.
         Assert.Null(page.FindControl<Button>("ScriptContractAction"));
