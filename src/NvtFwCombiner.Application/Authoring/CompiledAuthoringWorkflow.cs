@@ -56,12 +56,12 @@ public sealed partial class CompiledAuthoringWorkflowService
                 input.SlotId, preparationDiscovery.CompilationPrerequisiteSlotId))?.Bytes is { } capturedDp
                 ? ProjectCapturedSelection(
                     icId,
-                    session.CurrentSnapshot?.AuthoringRevision ?? new AuthoringRevision(1),
+                    session.CurrentAuthoringRevision,
                     [.. selected.Select(static input => input.SlotId)],
                     capturedDp)
                 : ProjectSelection(
                     icId,
-                    session.CurrentSnapshot?.AuthoringRevision ?? new AuthoringRevision(1),
+                    session.CurrentAuthoringRevision,
                     [.. selected.Select(static input => input.SlotId)],
                     acceptedFileStamps,
                     session.CurrentSnapshot);

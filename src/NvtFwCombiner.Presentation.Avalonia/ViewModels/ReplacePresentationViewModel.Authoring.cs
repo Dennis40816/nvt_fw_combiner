@@ -12,7 +12,7 @@ internal sealed partial class ReplacePresentationViewModel
     private string? _ctrlRamReadinessNumber;
 
     internal AuthoringRevision ReplaceInputAuthoringRevision =>
-        CurrentReplaceInputSession?.CurrentSnapshot?.AuthoringRevision ?? new AuthoringRevision(1);
+        CurrentReplaceInputSession?.CurrentAuthoringRevision ?? new AuthoringRevision(1);
 
     internal void InvalidateCanonicalCatalogSessions()
     {
@@ -31,6 +31,13 @@ internal sealed partial class ReplacePresentationViewModel
         CtrlRamReplaceMode => _ctrlRamReplaceSession,
         _ => null,
     };
+
+    internal void InvalidateCtrlRamInputSelectionState()
+    {
+        InvalidateCtrlRamFirmwareVersionContext();
+        _ctrlRamReplaceSession.InvalidateCanonicalPublication();
+        ClearCtrlRamActionReadiness();
+    }
 
     internal void BeginReplaceInputInspection(IReadOnlyList<FirmwareInspectionItemRequest> items)
     {

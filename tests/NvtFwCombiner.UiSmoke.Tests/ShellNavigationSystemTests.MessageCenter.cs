@@ -449,7 +449,7 @@ public sealed partial class ShellNavigationSystemTests
             (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience);
         MainWindowViewModel viewModel = CreateDiagnosticsViewModel(
             catalog,
-            reader.Read);
+            (_, inputs) => reader.ObserveBatch(inputs));
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51926";
         await viewModel.WorkflowSession.SetSlotFileAsync(
@@ -536,7 +536,7 @@ public sealed partial class ShellNavigationSystemTests
         var catalog = new BlockingReloadCatalog();
         MainWindowViewModel viewModel = CreateDiagnosticsViewModel(
             catalog,
-            ReadBuiltInFirmwareInspectionBatch);
+            firmwareInspectionObserver: null);
         viewModel.PropertyChanged +=
             static (_, _) => throw new InvalidOperationException("Shell observer failed.");
         viewModel.MessageCenter.PropertyChanged +=
@@ -627,12 +627,11 @@ public sealed partial class ShellNavigationSystemTests
         return [.. callbacks];
     }
 
-    private MainWindowViewModel CreateDiagnosticsViewModel(
+    private static MainWindowViewModel CreateDiagnosticsViewModel(
         ICanonicalSupportMatrixQuery catalog,
-        Func<
+        Action<
             string,
-            IReadOnlyList<FirmwareInspectionSnapshotInput>,
-            IReadOnlyList<FirmwareInspectionSnapshotResult>> firmwareInspectionReader)
+            IReadOnlyList<FirmwareInspectionSnapshotInput>>? firmwareInspectionObserver)
     {
         ICanonicalCapabilityCatalogReloader reloader = catalog as ICanonicalCapabilityCatalogReloader ??
             throw new ArgumentException("The diagnostic test catalog must support reload.", nameof(catalog));
@@ -650,21 +649,11 @@ public sealed partial class ShellNavigationSystemTests
             ShellLanguage.English,
             services,
             new DelegatingFirmwareInspection(
-                TestHost.FirmwareInspectionExperience,
-                batchReader: firmwareInspectionReader),
+                services.Composition.FirmwareInspection,
+                batchStarted: firmwareInspectionObserver),
             systemInformationService: diagnostics,
             systemDiagnosticsExporter: new CapturingDiagnosticsExporter());
         return PresentationTestHost.PublishCanonicalCatalog(services, viewModel);
-    }
-
-    private IReadOnlyList<FirmwareInspectionSnapshotResult> ReadBuiltInFirmwareInspectionBatch(
-        string icId,
-        IReadOnlyList<FirmwareInspectionSnapshotInput> inputs)
-    {
-        return BuiltInFirmwareInspection.InspectFirmwareBatch(
-            (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience,
-            icId,
-            inputs);
     }
 
     private static ExternalProcessorEnvironmentLoader CreateExternalEnvironmentLoader()
