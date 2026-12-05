@@ -8,17 +8,21 @@ internal sealed partial class MergePresentationViewModel
     internal AuthoringRevision StandardMergeAuthoringRevision =>
         _standardMergeSession.CurrentSnapshot?.AuthoringRevision ?? new AuthoringRevision(1);
 
-    internal void InvalidateCanonicalCatalogSessions()
+    internal void InvalidateAuthoringSessions(string? mode = null)
     {
-        _standardMergeSession.InvalidateCanonicalPublication();
-        _abMergeSession.InvalidateCanonicalPublication();
-        _generalMergeSession.InvalidateCanonicalPublication();
-        ClearAbMergeActionReadiness();
-        _generalMergeAdmission = null;
-        _generalMergeActionReadiness = null;
-        InspectionLifecycles[NormalMergeMode].Invalidate();
-        InspectionLifecycles[AbCodeMergeMode].Invalidate();
-        InspectionLifecycles[GeneralMergeMode].Invalidate();
+        if (mode is null) { _generalMergeLayoutSession = null; }
+        string[] modes = mode is null ? [NormalMergeMode, AbCodeMergeMode, GeneralMergeMode] : [mode];
+        foreach (string affectedMode in modes)
+        {
+            GetAuthoringSession(affectedMode)!.InvalidateCanonicalPublication();
+            InspectionLifecycles[affectedMode].Invalidate();
+        }
+        if (mode is null or AbCodeMergeMode) { ClearAbMergeActionReadiness(); }
+        if (mode is null or GeneralMergeMode)
+        {
+            _generalMergeAdmission = null;
+            _generalMergeActionReadiness = null;
+        }
     }
 
     internal IReadOnlyDictionary<string, AuthoringSlotInspectionLease>
@@ -64,20 +68,6 @@ internal sealed partial class MergePresentationViewModel
             SyncStandardMergeMembership(snapshot);
         }
         return completed;
-    }
-
-    internal void ClearStandardMergeAuthoringSelections()
-    {
-        ActiveSessionSnapshot? snapshot = _standardMergeSession.CurrentSnapshot;
-        if (snapshot is null)
-        {
-            return;
-        }
-
-        foreach (AuthoringSlotState slot in snapshot.Slots.Where(static slot => slot.SelectedPath is not null))
-        {
-            _ = _standardMergeSession.SetSlotFile(slot.DefinitionId, null, null);
-        }
     }
 
     internal void RefreshStandardMergeAuthoringState()
