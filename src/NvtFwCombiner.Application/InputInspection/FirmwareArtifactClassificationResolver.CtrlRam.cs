@@ -90,12 +90,14 @@ internal sealed partial class FirmwareArtifactClassificationResolver
             _ => throw new InvalidOperationException("Unknown compiled firmware artifact kind."),
         };
         byte? standardEventBufferFormat = null;
+        CompositionIssue? fallbackNotice = null;
         if (kind is CtrlRamBaseKind.StandardTp or CtrlRamBaseKind.StandardFlash &&
             IsCurrentSnapshot(publication) &&
             FirmwareConfigMetadataReader.TryReadBackup(candidate.Span,
                 ResolveStandardNvtEndFlag(exactStandard, consensusStandards),
                 out FirmwareConfigMetadata standardConfig, out _) && standardConfig.IsFirmwareVersionBarValid)
         {
+            fallbackNotice = FirmwareConfigMetadataReader.CreateFallbackNotice(standardConfig, "standard-base");
             standardEventBufferFormat = exactStandard?.MetadataPlan.ResolutionToken == publication.ResolutionToken
                 ? FirmwareConfigGeneralParametersProjector.ReadGeneralParameters(
                     exactStandard.MetadataPlan, candidate, standardConfig.StructureStart)?.EventBufferFormatVersion
@@ -119,7 +121,7 @@ internal sealed partial class FirmwareArtifactClassificationResolver
                 ? [new(AuthoringSessionIssueCodes.StaleInspection, "The catalog changed during Reference classification.")]
                 : kind == CtrlRamBaseKind.Unknown
                     ? [new("input.reference.unrecognized", "The captured Base is not an unambiguous Standard or trusted AB Reference.", CompositionSlotIds.ReplaceBase)]
-                    : [],
+                    : fallbackNotice is null ? [] : [fallbackNotice],
             publication.ResolutionToken, referenceStamp, standardEventBufferFormat, standardTpSvn);
     }
 
@@ -169,9 +171,7 @@ internal sealed partial class FirmwareArtifactClassificationResolver
         int plausibleBanks = hasStandard ? banks.Count(bank => CompiledFirmwareArtifactClassifier.Classify(standard!,
             reference.Span.Slice(checked((int)bank.Range.Start), checked((int)bank.Range.Length))).Kind ==
                 CompiledFirmwareArtifactKind.FlashCode) : 0;
-        // NVT-END-FLAG-1113-01: the AB layout declares each bank's NVT end flag in bank-local coordinates; only that
-        // position is bank evidence and markers anywhere else in the bank never count. A migration-inventory layout
-        // keeps the existing compatibility read; a failed declaration gives no marker evidence.
+        // Declared hits retain bank evidence even when Backup checks fail. Fallbacks count only with a valid Backup.
         FirmwareNvtEndFlagResolution bankEndFlag = layout.V2Details.Provenance.PhysicalContext.NvtEndFlagResolution;
         var facts = new List<CtrlRamBaseBankInspection>(2);
         var issues = new List<CompositionIssue>();
@@ -190,6 +190,10 @@ internal sealed partial class FirmwareArtifactClassificationResolver
                     : !config.IsFirmwareVersionBarValid
                         ? new("input.bank-reference.version-bar", $"{bank.RegionId}: FWConfig version/bar mismatch.", CompositionSlotIds.ReplaceBase)
                         : new("input.bank-reference.count-zero", $"{bank.RegionId}: IC count Read 0; a positive count is required.", CompositionSlotIds.ReplaceBase)];
+            if (valid && FirmwareConfigMetadataReader.CreateFallbackNotice(config, bank.RegionId) is { } notice)
+            {
+                bankIssues = [notice];
+            }
             FirmwareConfigMetadataSnapshot? snapshot = valid ? new(config.StructureStart, config.CommonFwVersion,
                 config.FirmwareVersion, config.FirmwareVersionBar, config.IsFirmwareVersionBarValid, config.FirmwareSubVersion,
                 config.ChipNumber, config.ProjectId, null, config.Hardware) : null;

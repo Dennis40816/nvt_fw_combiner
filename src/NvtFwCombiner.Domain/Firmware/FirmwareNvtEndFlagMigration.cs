@@ -13,15 +13,13 @@ namespace NvtFwCombiner.Domain.Firmware;
 public static class FirmwareNvtEndFlagMigration
 {
     /// <summary>
-    /// Runtime-registered families pending an end-flag declaration and their follow-up owners: the fixed-layout
-    /// NT51917/923/926/927/928 families move with the later small R3 item of owner decision 35; the NT51919/929/932
-    /// families (count-derived Backup end, including their AB family without an NVT locator) move with the later
-    /// count-derived item. Metadata-provider-only families (for example the shared-facts <c>nt51927</c>) are not
-    /// reader layouts; their template locators stay unchanged and move with the same items.
+    /// Retained V2 reader families, including fixed-layout declarations not yet retired with the V2 source.
+    /// IC layouts declare their fixed end flags independently. Keep the V2 inventory until those readers are
+    /// deleted: replacing their bounded template and compatibility reads with fixed locators changes refusals.
     /// </summary>
     public static IReadOnlySet<string> LegacyCompatibilityFamilyIds { get; } = new[]
     {
-        // Fixed layout, later small R3 item (decision 35).
+        // Retained V2 fixed-layout readers; remove with the retained source (fbk4 compatibility requirement).
         "nt51917-nt51927-nt51928-canonical-container",
         "nt51923-nt51926",
         "nt51923-ctrlram-replace",

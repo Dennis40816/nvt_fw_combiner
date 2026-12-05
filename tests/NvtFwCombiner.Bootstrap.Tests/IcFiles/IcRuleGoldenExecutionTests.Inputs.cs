@@ -125,7 +125,7 @@ public sealed partial class IcRuleGoldenExecutionTests
 
     private static JsonElement[] RouteEvidence(JsonElement goldenCase)
     {
-        using FileStream stream = File.OpenRead(Path.Combine(CanonicalGoldenTestData.Root, "manifest.json"));
+        using FileStream stream = File.OpenRead(RepositoryPaths.FromRepositoryRoot("testdata", "golden", "canonical", "manifest.json"));
         using JsonDocument manifest = JsonDocument.Parse(stream);
         return [.. manifest.RootElement.GetProperty("routeEvidence").EnumerateArray().Where(row =>
             row.GetProperty("kind").GetString() == "direct-golden" &&
