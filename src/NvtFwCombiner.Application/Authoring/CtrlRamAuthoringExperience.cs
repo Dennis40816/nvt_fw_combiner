@@ -48,8 +48,21 @@ internal sealed partial class CtrlRamAuthoringExperience :
     public CtrlRamInspectionDisplay GetDiscoveryDisplayFromAcceptedBase(
         string icId,
         string number,
-        ReadOnlyMemory<byte> acceptedBaseBytes)
+        ReadOnlyMemory<byte> acceptedBaseBytes,
+        AbCtrlRamBankSelection? banks = null)
     {
+        if (banks is not null)
+        {
+            CtrlRamBaseInspection inspection = _artifactClassification.ResolveCtrlRamBase(
+                icId, null, acceptedBaseBytes, new AbCtrlRamDraftState(banks.Value), _adapter);
+            string bankId = banks == AbCtrlRamBankSelection.B ? "b-bank" : "a-bank";
+            CtrlRamBaseBankInspection? bank = inspection.Banks.SingleOrDefault(candidate => candidate.BankId == bankId);
+            if (bank is not null)
+            {
+                acceptedBaseBytes = acceptedBaseBytes.Slice(checked((int)bank.Range.Start), checked((int)bank.Range.Length));
+            }
+        }
+
         return _adapter.GetDiscoveryDisplayFromAcceptedBase(
             icId,
             number,

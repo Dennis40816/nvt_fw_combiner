@@ -176,7 +176,7 @@ public sealed class Nt51932CtrlRamFw200EvidenceTests
     /// <summary>Requested generic-cascade routing accepts display-only metadata variations.</summary>
     [Theory]
     [InlineData(IcNumberSelectionTokens.CascadeTwoToEight, 2, 0, 0, 3, 0xFFFF)]
-    [InlineData(IcNumberSelectionTokens.CascadeTwoToEight, 1, 3, 0, 3, 0x5601)]
+    [InlineData(IcNumberSelectionTokens.CascadeTwoToEight, 2, 3, 0, 3, 0x5601)]
     [InlineData(IcNumberSelectionTokens.CascadeTwoToEight, 2, 0, 0, 2, 0x5601)]
     public async Task ProductionRouteAcceptsNonAuthoritativeMetadataVariationsAsync(
         string number,
@@ -192,9 +192,7 @@ public sealed class Nt51932CtrlRamFw200EvidenceTests
         byte[] reference = [.. evidence.Expected.Bytes];
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(reference, out FirmwareConfigMetadata metadata));
         int start = checked((int)metadata.StructureStart);
-        reference[start + FirmwareConfigLayout.CommonFwMajorVersionOffset] = major;
-        reference[start + FirmwareConfigLayout.CommonFwMinorVersionOffset] = minor;
-        reference[start + FirmwareConfigLayout.CommonFwAdditionalVersionOffset] = additional;
+        FirmwareInspectionTestSupport.SetCommonFwVersion(reference, start, major, minor, additional);
         reference[start + FirmwareConfigLayout.ChipNumberOffset] = chipCount;
         BinaryPrimitives.WriteUInt16LittleEndian(reference.AsSpan(start + FirmwareConfigLayout.ProjectIdOffset), projectId);
         File.WriteAllBytes(referencePath, reference);
