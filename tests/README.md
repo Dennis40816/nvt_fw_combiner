@@ -24,8 +24,12 @@ declared type lists and a last part holding every other type. Each part has its
 own complete copy of the Release output and its own filtered discovery, TRX and
 coverage pair; the parts run alone, before Infrastructure and the other
 projects, with the existing 600-second project limit. Any failed exactness
-check fails the coverage lane. CI shards, release Golden and the coverage
-policy stay unpartitioned.
+check fails the coverage lane. Hosted CI now reuses the same declaration and
+checker under the [2026-12-05 amendment](../docs/adr/0079-test-architecture.md#amendment-2026-12-05-ci-bootstrap-partition):
+`ui-part1`, `ui-part2` and `ui-part3` replace `ui`, within 17 total hosted shards.
+The CI producer admits all real filtered listings before its own execution;
+the finalizer repeats the exact proof across producers. Release Golden and the
+coverage policy are unchanged.
 
 Evidence lands under `artifacts/coverage/dotnet/NvtFwCombiner.UiSmoke.Tests/`:
 `partition.json` (declaration and assembly hashes, SDK and VSTest versions,
@@ -35,7 +39,8 @@ coverage pair. The lane report shows each `.part-<i>-of-3` and
 `.discovery` lane with its duration.
 
 The partitioned lane fails before discovery when `NFC_VISUAL_OUTPUT_DIR`,
-`NFC_UI_REFERENCE_CAPTURE_DIR` or `NFC_REPORT_VISUAL_INPUT` is set, even empty.
+`NFC_VISUAL_STAGE`, `NFC_UI_REFERENCE_CAPTURE_DIR` or `NFC_REPORT_VISUAL_INPUT`
+is set, even empty. The hosted partition rejects the same variables.
 Visual captures therefore use narrow `dotnet test` runs, as in the sections
 below. Measured basis (experiment E2, Release, no coverage): UiSmoke 331 s in
 one process and 155 s in three, all 1,720 cases passing.
@@ -963,7 +968,7 @@ Project paths are also the navigation links; their `.csproj` has the same name.
 | [GoldenRegression](NvtFwCombiner.GoldenRegression.Tests/) | Certified output byte/hash regressions | 9 | core; also fresh release Golden |
 | [Architecture](NvtFwCombiner.Architecture.Tests/) | Layer/dependency and source-contract checks | 238 | core |
 | [Bootstrap](NvtFwCombiner.Bootstrap.Tests/) | Assembled routes, real fixtures and supported workflow execution | 666 | bootstrap; also fresh release Golden |
-| [UiSmoke](NvtFwCombiner.UiSmoke.Tests/) | Headless real controls, layout, bindings and shell workflows | 749 | ui; exclusive in local coverage (three partition parts from 1.1.13) |
+| [UiSmoke](NvtFwCombiner.UiSmoke.Tests/) | Headless real controls, layout, bindings and shell workflows | 749 | ui-part1/2/3; exclusive in local coverage (three partition parts from 1.1.13) |
 | [Repository scripts](scripts/), `test_[a-g]*.py` | Policy, automation and verifier contracts | 386 | repository-scripts-a-g |
 | [Repository scripts](scripts/), `test_[h-q]*.py` | Policy, automation and verifier contracts | 85 | repository-scripts-h-q |
 | [Repository scripts](scripts/), `test_r*.py` | Release/repository policy regressions | 161 | repository-scripts-r |

@@ -9,7 +9,6 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Measures complete IC-rule outputs against the frozen g.0 capture without promoting product equality.</summary>
 public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcRuleComparisonProducts products)
-    : IClassFixture<IcRuleComparisonProducts>
 {
     // Owner search: reuse output_baseline.py/recipes.json for input data;
     // IcRuleCompiler for rule semantics; the comparison fixture for host facts;

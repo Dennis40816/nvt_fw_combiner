@@ -1411,11 +1411,60 @@ def _validate_windows_only_ci_topology(path: Path, errors: list[str]) -> None:
             )
 
 
+# The guard keeps its own copy of the closed list, so a change in the verifier or
+# in one workflow matrix alone cannot drop tests from a CI run.
+CI_DOTNET_TEST_SHARDS = (
+    'bootstrap',
+    'bootstrap-group01',
+    'bootstrap-group02',
+    'bootstrap-group05',
+    'bootstrap-group06',
+    'bootstrap-group07',
+    'bootstrap-edgecounts01',
+    'bootstrap-edgecounts03',
+    'bootstrap-edgecounts06',
+    'bootstrap-group03-08',
+    'bootstrap-group04-ec04',
+    'bootstrap-ec02-05',
+    'bootstrap-catalog-cli',
+    'ui-part1',
+    'ui-part2',
+    'ui-part3',
+    'core',
+)
+
+
+def validate_ci_dotnet_shard_matrix(workflow_text: str, errors: list[str]) -> None:
+    """Require the same closed shard list, without fail-fast, in both test jobs."""
+
+    try:
+        jobs = yaml.safe_load(workflow_text)["jobs"]
+        strategies = [jobs[name]["strategy"] for name in ("dotnet-test", "testdata-mirror")]
+        closed = all(
+            strategy["fail-fast"] is False
+            and strategy["matrix"] == {"shard": list(CI_DOTNET_TEST_SHARDS)}
+            for strategy in strategies
+        )
+    except (yaml.YAMLError, KeyError, TypeError):
+        closed = False
+    if not closed:
+        errors.append(
+            "CI .NET test and testdata mirror jobs must run the same closed shard "
+            "list with fail-fast disabled"
+        )
+
+
 def validate_ci_dotnet_verifier_contract(verifier: str, errors: list[str]) -> None:
     """Require the sole exact-assembly CI evidence owner and reject its predecessor."""
 
     required_dotnet_coverage_markers = (
         "CI_DOTNET_SHARDS",
+        "def ci_bootstrap_partition(",
+        "def require_ci_bootstrap_discovery(",
+        "def discover_ci_ui_partition(",
+        "require_exact_partition(",
+        "CI_UI_PARTS",
+        "CI shards do not cover every discovered test exactly once",
         "def local_dotnet_vstest_command(",
         '        "--no-restore",',
         '"--Collect:XPlat Code Coverage",',
@@ -1426,8 +1475,9 @@ def validate_ci_dotnet_verifier_contract(verifier: str, errors: list[str]) -> No
     )
     if any(marker not in verifier for marker in required_dotnet_coverage_markers):
         errors.append(
-            "canonical verifier must own the closed .NET shard map, unfiltered "
-            "exact-assembly coverage/TRX collection, and evidence finalization"
+            "canonical verifier must own the closed .NET shard map, exact-assembly "
+            "coverage/TRX collection, the shared partition proof, and evidence "
+            "finalization"
         )
     obsolete_project_execution_markers = (
         "def ci_dotnet_test_command(",
@@ -1479,8 +1529,6 @@ def validate_workflows(errors: list[str]) -> None:
     required_ci_dotnet_topology = (
         "  dotnet-build:",
         "  dotnet-test:",
-        "fail-fast: false",
-        "shard: [bootstrap, ui, core]",
         "  dotnet:\n    name: dotnet / build-test\n    needs: [dotnet-build, dotnet-test]",
         "if: >-\n      always() &&",
         "pattern: dotnet-*-evidence",
@@ -1489,9 +1537,10 @@ def validate_workflows(errors: list[str]) -> None:
     )
     if any(marker not in ci for marker in required_ci_dotnet_topology):
         errors.append(
-            "CI .NET topology must retain one build producer, three closed test "
+            "CI .NET topology must retain one build producer, the closed test "
             "shards, and the always-run stable finalizer"
         )
+    validate_ci_dotnet_shard_matrix(ci, errors)
     if "merge-multiple: true" in ci:
         errors.append(
             "CI must preserve separate producer artifact roots until finalization"

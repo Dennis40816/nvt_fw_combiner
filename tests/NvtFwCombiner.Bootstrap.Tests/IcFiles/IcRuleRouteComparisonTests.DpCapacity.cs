@@ -9,29 +9,33 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Checks exact DP input capacity against the existing compiled route contracts.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    /// <summary>Pins full plan and naming equivalence for the six formerly differing DP capacity routes.</summary>
-    [Theory]
-    [InlineData("route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-256k")]
-    [InlineData("route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k")]
-    [InlineData("route-7-nt51950-14-standard-merge-13-selector-free-28-nt51950-standard-merge-1024k")]
-    [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k")]
-    [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k")]
-    [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k")]
-    public void StandardMergeDpCapacityRouteMatchesExistingPlan(string routeId)
+    /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
+    public sealed partial class Group07
     {
-        IcRuleCatalog catalog = products.Catalog;
-        IcRuleInventoryRoute route = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes(),
-            candidate => candidate.RouteId == routeId);
-        CapabilityRouteIdentity identity = Assert.Single(BuiltInCanonicalCapabilityPolicy.Load().Routes,
-            candidate => candidate.Identity.RouteId == routeId).Identity;
-
-        Assert.NotEmpty(route.Selections);
-        Assert.All(route.Selections, selection =>
+        /// <summary>Pins full plan and naming equivalence for the six formerly differing DP capacity routes.</summary>
+        [Theory]
+        [InlineData("route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-256k")]
+        [InlineData("route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k")]
+        [InlineData("route-7-nt51950-14-standard-merge-13-selector-free-28-nt51950-standard-merge-1024k")]
+        [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k")]
+        [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k")]
+        [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k")]
+        public void StandardMergeDpCapacityRouteMatchesExistingPlan(string routeId)
         {
-            IcRuleRouteComparisonResult result = CompareSelection(catalog, identity, route, selection);
-            output.WriteLine($"{routeId} | {selection.Binding} | {result.Status} | {result.Detail}");
-            Assert.True(result.Compared, result.Detail);
-            Assert.Equal("PASS", result.Status);
-        });
+            IcRuleCatalog catalog = Comparison.Products.Catalog;
+            IcRuleInventoryRoute route = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes(),
+                candidate => candidate.RouteId == routeId);
+            CapabilityRouteIdentity identity = Assert.Single(BuiltInCanonicalCapabilityPolicy.Load().Routes,
+                candidate => candidate.Identity.RouteId == routeId).Identity;
+
+            Assert.NotEmpty(route.Selections);
+            Assert.All(route.Selections, selection =>
+            {
+                IcRuleRouteComparisonResult result = Comparison.CompareSelection(catalog, identity, route, selection);
+                Comparison.CapturedOutput.WriteLine($"{routeId} | {selection.Binding} | {result.Status} | {result.Detail}");
+                Assert.True(result.Compared, result.Detail);
+                Assert.Equal("PASS", result.Status);
+            });
+        }
     }
 }

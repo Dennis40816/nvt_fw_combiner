@@ -188,7 +188,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [bootstrap, ui, core]
+        shard:
+          - bootstrap
+          - bootstrap-group01
+          - bootstrap-group02
+          - bootstrap-group05
+          - bootstrap-group06
+          - bootstrap-group07
+          - bootstrap-edgecounts01
+          - bootstrap-edgecounts03
+          - bootstrap-edgecounts06
+          - bootstrap-group03-08
+          - bootstrap-group04-ec04
+          - bootstrap-ec02-05
+          - bootstrap-catalog-cli
+          - ui-part1
+          - ui-part2
+          - ui-part3
+          - core
+
     steps:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
@@ -276,7 +294,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [bootstrap, ui, core]
+        shard:
+          - bootstrap
+          - bootstrap-group01
+          - bootstrap-group02
+          - bootstrap-group05
+          - bootstrap-group06
+          - bootstrap-group07
+          - bootstrap-edgecounts01
+          - bootstrap-edgecounts03
+          - bootstrap-edgecounts06
+          - bootstrap-group03-08
+          - bootstrap-group04-ec04
+          - bootstrap-ec02-05
+          - bootstrap-catalog-cli
+          - ui-part1
+          - ui-part2
+          - ui-part3
+          - core
+
     env:
       # This job reads the pinned private nvt-testdata commit. A run without the deploy key fails, so
       # a lost key cannot turn into a silent pass. Fork and dependabot pull requests never receive the

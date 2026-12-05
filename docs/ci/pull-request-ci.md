@@ -12,7 +12,14 @@ The executable workflow is [`.github/workflows/ci.yml`](../../.github/workflows/
    canonical architecture fields.
 2. **`python-worker / verify`** runs Ruff format/check, Pyright strict, Pylint, pytest, branch coverage, protocol/process tests, plus the structure gate.
 3. **`dotnet / build-test`** is the stable final verdict over one complete
-   Release-build producer and three closed test shards. The canonical
+   Release-build producer and 17 closed test shards: 13 Bootstrap parts,
+   three UiSmoke parts, and the other projects in `core`. The two comparison
+   invariants run with group 6. Bootstrap and UiSmoke use
+   a [verified partition](../adr/0079-test-architecture.md#amendment-2026-12-05-ci-bootstrap-partition):
+   together their parts must run every discovered test exactly once, including
+   theory multiplicity. The amendment lists every shard and changed hosted
+   producer check name; the three required aggregate check names stay stable. The
+   nvt-testdata mirror job runs the same shard list. The canonical
    verifier validates the exact eight-project/TRX/coverage manifest, reconciles
    every execution with compiled test discovery and the declared platform skips,
    and requires complete GoldenRegression execution, coverage policy, and
@@ -76,9 +83,16 @@ by `scripts/release_promotion_policy.py` and the
 
 ### Selection and verdict
 
-1. Each project builds and discovers once, then executes unfiltered with
-   coverage. Empty/invalid discovery fails before execution. A build or discovery
-   failure is not retried: it does not identify a complete set of failed tests.
+1. Each project builds once per shard, discovers its tests, then executes with
+   coverage. A Bootstrap shard lists tests three times: the complete names, the
+   complete fully qualified names, and its declared partition filter. It
+   executes only that filter. Each UiSmoke shard uses the same three-part
+   declaration and exact checker as the local collector: it discovers all real
+   display/FQN pairs before executing its own part, uploads its own pair and the
+   complete pair, and the finalizer repeats the proof across producers.
+   Other projects list tests once and execute unfiltered. Empty or invalid discovery fails before execution. Every approved
+   skip must exist in the complete discovery. A build or discovery failure is
+   not retried: it does not identify a complete set of failed tests.
 2. One job-local retry is allowed only after VSTest exits 1 and a complete,
    non-aborted TRX, unchanged assembly snapshot, full discovery reconciliation,
    admitted skips and normalized coverage pair validate. `Failed` test outcomes

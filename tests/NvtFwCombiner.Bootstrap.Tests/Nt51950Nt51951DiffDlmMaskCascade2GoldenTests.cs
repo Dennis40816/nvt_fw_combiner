@@ -652,8 +652,12 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
             new(ExperienceIds.CtrlRamReplace), member, number, paths, bytes, null);
         Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
         ActiveSessionSnapshot session = prepared.AcceptedSession!;
-        _ = Assert.IsType<RuntimeReferenceReplaceV2CompilationContext>(
-            session.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
+        IPhysicalCompilationContext context = Assert.IsType<IPhysicalCompilationContext>(
+            session.ExactCapability!.CompiledComposition.V2Details.Provenance.Context, exactMatch: false);
+        Assert.Equal(V2CompilationContextKind.RuntimeReferenceReplace,
+            session.ExactCapability.CompiledComposition.V2Details.Provenance.Context.ContractFacts.Kind);
+        Assert.Equal(ExperienceIds.CtrlRamReplace, context.ModeId);
+        Assert.Null(context.BankReference);
         CompositionRunResult built = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
             BootstrapTestHost.Canonical, session, paths, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
