@@ -66,7 +66,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("{Binding Size}", modal, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding Sha256}\"", modal, StringComparison.Ordinal);
         Assert.DoesNotContain("Classes=\"insetSurface\" Margin=\"0,0,0,6\"", modal, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"semanticAction primary action\"", modal, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"semanticAction primary\"", modal, StringComparison.Ordinal);
         Assert.Contains("IsVisible=\"{Binding HasCtrlRamOptions}\"", modal, StringComparison.Ordinal);
         Assert.Contains("CtrlRamOptions.SelectCtrlRamFirmwareVersionEditCommand", modal, StringComparison.Ordinal);
         Assert.Contains("ValidateBundleDestination", ReadPresentationFile(
