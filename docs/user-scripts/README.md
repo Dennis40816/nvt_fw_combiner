@@ -122,11 +122,20 @@ A warning has a non-empty message and optionally one known region **or** one
 checked work range. Notes are strings. Script ranges annotate warnings only;
 the host computes mutation ranges independently.
 
-A successful script's actual work.bin is usable even when its length changes
-or it writes outside the writable union. Both produce warnings. The report gives
-old/new lengths and exact uncovered changed ranges. A removed tail uses original
-work addresses; an appended tail uses resulting work addresses. Empty work.bin
-is a length change; missing work.bin is unusable. Input-copy changes are never
+For pre, post and global scripts, a host-observed changed byte outside the
+declared writable union within `[0, min(originalLength, resultLength))` in
+`work` refuses the entire result with `OutputMutationNotAllowed`. No bytes are
+returned for reuse, later scripts do not run, and RuleRun publishes no output.
+The refused audit retains both lengths, hashes, exact changed/outside ranges,
+warnings and notes (owner decision of 2026-12-04).
+
+The length rule is unchanged and remains open for owner decision. Longer,
+shorter and empty work.bin results retain their existing warning and delivery
+behavior in every phase, including global. Appended or removed tails alone do
+not cause refusal; a simultaneous outside write within the common length does.
+The report gives old/new lengths and exact uncovered changed ranges. A removed
+tail uses original work addresses; an appended tail uses resulting work
+addresses. Missing work.bin remains unusable. Input-copy changes are never
 adopted.
 
 The script timeout defaults to 60 seconds and accepts 1 through 600 seconds.
@@ -138,15 +147,14 @@ descendant has stopped.
 ## Identity, approval and audit
 
 Import stores script source in user data. Rules reference imported name plus
-SHA-256. Before any process starts, the host verifies source bytes and queries
-the approval-store port for that exact hash. A new hash returns `ApprovalRequired`;
-it never silently approves or executes. Content changes require approval again.
-Persistent approval storage is implemented behind that port. The dormant CLI
-accepts repeatable `--allow-script <sha256>`: exactly 64 hex characters, with
-case-insensitive input normalized to lowercase. Prefixes, whitespace and other
-forms are refused. Each CLI grant lasts for this run only and is not persisted.
-Existing stored approvals still apply. Missing confirmations include each
-name/hash and the exact `--allow-script` argument to add. `--yes` does not
+SHA-256. Before any process starts, the host verifies source bytes and requires
+that exact hash in the current request's `AllowedScriptHashes`. A missing hash
+returns `ApprovalRequired`; saved approval never admits a run. The owner decision
+of 2026-12-05 applies consent to this run only, even when the next run uses
+identical bytes. The dormant CLI accepts repeatable `--allow-script <sha256>`:
+exactly 64 hex characters, with case-insensitive input normalized to lowercase.
+Prefixes, whitespace and other forms are refused. Missing confirmations include
+each name/hash and the exact `--allow-script` argument to add. `--yes` does not
 approve scripts.
 GUI confirmation and production command dispatch remain integration work.
 
@@ -163,11 +171,10 @@ Names cannot contain path segments or differ only in case from an imported name.
 Links/reparse points are refused. Read verifies the full hash; a changed version
 is imported under a new hash and requires a fresh confirmation.
 
-The same user folder holds strict schema-version-1 `script-approvals.json`:
-`{"schemaVersion":1,"approvedSha256":[]}`. Each entry is an exact lowercase
-SHA-256. The file is bounded to 1 MiB; corrupt, unknown, duplicate or mistyped
-fields never grant approval. Atomic writes and a persistent exclusive lock
-preserve other processes' approvals. Revocation removes only the selected hash.
+Persistent approval storage and its schema/read/write APIs are removed. Existing
+`script-approvals.json` files are never parsed, rewritten or deleted. Their
+presence only preserves the existing catalog revision-loss protection for older
+stores; it cannot grant consent or mark catalog entries approved.
 
 For a user rule, the sequence runs ordered **pre scripts → mapping steps → post
 scripts → global scripts**. Each script receives the actual preceding work bytes.
@@ -201,7 +208,7 @@ declared names (`Pre`, `Post`, `Global`, `SkippedByRule`); protocol phases stay
 lowercase. No-script runs omit this block and retain the exact previous JSON.
 Failed and cancelled RuleRun results retain the completed and failing/cancelled
 script audits without partial output, including mapping exceptions after pre
-scripts. Library/approval failures retain the exact imported name in `subject`
+scripts. Library failures retain the exact imported name in `subject`
 and the typed `storeFailure`; RuleRun script issue codes use kebab-case suffixes.
 A new run isolates exceptions raised by the old run's cancellation observers.
 A caller cancelled while waiting for publication does not wait for another run's
@@ -216,8 +223,8 @@ mismatches and carriers lost to a length change warn; unsupported calculators or
 coverage are refused before any applicable user-script process, including its
 interpreter probe. All-skipped sequences use the same integrity behavior as a
 rule without scripts. Only canonical `map` regions enter the protocol; operation
-carriers without access are excluded. Host-observed script writes pass through
-the same classifier admission and restricted-region/integrity policy as mapping
+carriers without access are excluded. After the host range refusal gate,
+admitted script writes pass through the same classifier admission and restricted-region/integrity policy as mapping
 writes, using their named input or output address space. Cancellation or a
 newer run stops subsequent processes and publication. The staged host retains
 cleanup ownership for each invocation.
