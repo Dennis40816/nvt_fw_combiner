@@ -85,6 +85,7 @@ internal sealed partial class ReplacePresentationViewModel
 
     internal void ClearUnavailableContextState()
     {
+        InvalidateCtrlRamInputSelectionState();
         ClearCtrlRamInspectionDisplay();
         ReplaceSlots.Clear();
         ReplaceRegionGroupBuilder.UpdateSlotGroups(ReplaceSlotGroups, [], Text);
@@ -391,6 +392,11 @@ internal sealed partial class ReplacePresentationViewModel
         bool preserveSlotFiles = false,
         IReadOnlyList<FirmwareSlotViewModel>? ctrlRamInputSlots = null)
     {
+        if (ctrlRamInputSlots is null)
+        {
+            // Discovery rebuilds change the input context; accepted inspection display updates do not.
+            InvalidateCtrlRamInputSelectionState();
+        }
         if (IsCtrlRamReplaceModeSelected && ctrlRamInputSlots is null)
         {
             CtrlRamInspectionDisplay display = ResolveCtrlRamDiscoveryDisplay(
