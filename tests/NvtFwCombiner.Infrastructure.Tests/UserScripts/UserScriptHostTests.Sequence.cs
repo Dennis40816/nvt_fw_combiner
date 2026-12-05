@@ -10,13 +10,15 @@ namespace NvtFwCombiner.Infrastructure.Tests.UserScripts;
 /// <summary>Sequence integration reuses the real staged host and existing fake process runner.</summary>
 public sealed partial class UserScriptHostTests
 {
-    /// <summary>The sequence adopts host output and projects exact warning/audit facts without recalculating them.</summary>
-    [Fact]
-    public async Task SequenceReusesHostMutationAuditAndHandsBytesToNextGlobal()
+    /// <summary>Only tail-only growth reaches the next global; an outside write retains facts without reusable bytes.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SequenceReusesHostMutationAuditAndHandsBytesToNextGlobal(bool outsideWrite)
     {
         using TempWorkspace workspace = TempWorkspace.Create("nfc-script-sequence");
         List<byte[]> before = [];
-        byte[] actual = [0, 0, 0, 0, 0, 0, 0, 0, 8, 9];
+        byte[] actual = [0, Convert.ToByte(outsideWrite), 0, 0, 0, 0, 0, 0, 8, 9];
         ScriptRunner runner = new(async (command, token) =>
         {
             before.Add(await ReadBytesAsync(Path.Combine(command.WorkingDirectory, "work.bin"), token));
@@ -27,10 +29,11 @@ public sealed partial class UserScriptHostTests
         string source = workspace.Write("source.py", ScriptSource);
         UserScriptLibraryResult imported = await library.ImportAsync("example.py", source, TestContext.Current.CancellationToken);
         UserScriptIdentity identity = Assert.IsType<UserScriptIdentity>(imported.Identity);
-        UserScriptRequest template = CreateRequest();
+        UserScriptRequest template = CreateRequest([new("work", 0, 1)]);
         UserScriptSequenceStep global = new(identity, template.Language, template.Parameters);
         StagedExternalProcessorHost host = new(workspace.PathFor("staging"), runner,
-            new UserScriptProcessorAdapter(new(), new(false, _ => workspace.PathFor("interpreter")), TimeProvider.System));
+            new UserScriptProcessorAdapter(new(), new(false, _ => workspace.PathFor("interpreter"),
+                supportsStagedFileCustody: true), TimeProvider.System));
         UserScriptSequence sequence = new(host, library);
         UserScriptSequenceRequest request = new(UserScriptRuleKind.User, template.WorkBytes, [], [], [global, global], [],
             (bytes, token) =>
@@ -45,19 +48,29 @@ public sealed partial class UserScriptHostTests
 
         UserScriptSequenceResult result = await sequence.RunAsync(request, TestContext.Current.CancellationToken);
 
-        Assert.Equal(UserScriptSequenceCode.Complete, result.Code);
-        Assert.Equal(actual, result.OutputBytes.ToArray());
+        Assert.Equal(outsideWrite ? UserScriptSequenceCode.ScriptFailed : UserScriptSequenceCode.Complete, result.Code);
+        Assert.Equal(outsideWrite ? [] : actual, result.OutputBytes.ToArray());
         Assert.Equal(new byte[8], before[0]);
-        Assert.Equal(actual, before[1]);
-        Assert.Equal(4, runner.Commands.Count); // One version probe and one script per invocation.
-        Assert.Equal([new UserScriptRange("work", 8, 10)], result.Audit[0].ChangedRanges);
-        Assert.Equal([new UserScriptRange("work", 8, 10)], result.Audit[0].OutsideWriteRanges);
+        Assert.Equal(outsideWrite ? 1 : 2, before.Count);
+        Assert.Equal(outsideWrite ? new byte[8] : actual, before[^1]);
+        Assert.Equal(outsideWrite ? 2 : 4, runner.Commands.Count); // One version probe and one script per invocation.
+        UserScriptRange[] ranges = outsideWrite ? [new("work", 1, 2), new("work", 8, 10)] : [new("work", 8, 10)];
+        Assert.Equal(ranges, result.Audit[0].ChangedRanges);
+        Assert.Equal(ranges, result.Audit[0].OutsideWriteRanges);
         Assert.Equal(2, result.Audit[0].LengthChange);
         Assert.Equal(["dp"], result.Audit[0].ChangedInputSlots);
-        Assert.Equal([UserScriptWarningCode.LengthChanged, UserScriptWarningCode.OutsideWriteRange,
-            UserScriptWarningCode.InputCopyChanged], result.Audit[0].Warnings.Select(warning => warning.Code));
+        UserScriptWarningCode[] warningCodes = outsideWrite
+            ? [UserScriptWarningCode.LengthChanged, UserScriptWarningCode.OutsideWriteRange,
+                UserScriptWarningCode.OutsideWriteRange, UserScriptWarningCode.InputCopyChanged]
+            : [UserScriptWarningCode.LengthChanged, UserScriptWarningCode.OutsideWriteRange, UserScriptWarningCode.InputCopyChanged];
+        Assert.Equal(warningCodes, result.Audit[0].Warnings.Select(warning => warning.Code));
         Assert.Equal(UserScriptPhase.Global, result.Audit[0].Phase);
-        Assert.Equal(result.Audit[0].AfterSha256, result.Audit[1].BeforeSha256);
+        Assert.Equal(outsideWrite ? null : result.Audit[0].AfterSha256, result.Audit[1].BeforeSha256);
+        Assert.Equal(outsideWrite ? UserScriptFailureReason.OutputMutationNotAllowed : null, result.Audit[0].FailureReason);
+        Assert.Equal(outsideWrite ? UserScriptSequenceDisposition.NotStarted : UserScriptSequenceDisposition.Ran, result.Audit[1].Disposition);
+        Assert.Equal(10, result.Audit[0].ResultLength);
+        Assert.Equal(NvtFwCombiner.Domain.CanonicalSha256.Compute(actual), result.Audit[0].AfterSha256);
+        Assert.Empty(Directory.EnumerateDirectories(workspace.PathFor("staging")));
         Assert.Equal(InputSource, Assert.Single(template.Inputs).Bytes.ToArray());
     }
 

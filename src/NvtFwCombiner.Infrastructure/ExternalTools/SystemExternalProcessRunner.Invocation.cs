@@ -21,7 +21,7 @@ public sealed partial class SystemExternalProcessRunner
     /// </summary>
 #pragma warning disable CA1001 // Release() owns disposal and defers it until detached work settles; a synchronous
     // Dispose would break that custody contract.
-    private sealed class Invocation(Process process, ExternalProcessRunnerSeams seams)
+    private sealed class Invocation(Process process, ExternalProcessRunnerSeams seams, IDisposable? launchCustody)
 #pragma warning restore CA1001
     {
         private readonly CancellationTokenSource _readerStop = new();
@@ -40,6 +40,12 @@ public sealed partial class SystemExternalProcessRunner
 
         internal async Task<ExternalProcessResult> ExecuteAsync(TimeSpan timeout, CancellationToken cancellationToken)
         {
+            if (launchCustody is not null)
+            {
+                // The bounded observation below may be canceled before OS exit. Artifact custody cannot be.
+                _ = Track(process.WaitForExitAsync(CancellationToken.None));
+            }
+
             _stdout = Track(seams.Drain(process.StandardOutput, _readerStop.Token));
             _stderr = Track(seams.Drain(process.StandardError, _readerStop.Token));
             _exit = Track(seams.ObserveExit(process, _exitObservationStop.Token));
@@ -300,6 +306,11 @@ public sealed partial class SystemExternalProcessRunner
             failed |= !TryDispose(() => process);
             failed |= !TryDispose(() => _readerStop);
             failed |= !TryDispose(() => _exitObservationStop);
+            if (launchCustody is not null)
+            {
+                failed |= !TryDispose(() => launchCustody);
+            }
+
             return failed;
         }
 
