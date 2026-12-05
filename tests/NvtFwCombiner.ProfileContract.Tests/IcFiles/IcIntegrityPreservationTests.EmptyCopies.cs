@@ -46,11 +46,11 @@ public sealed partial class IcIntegrityPreservationTests
             "missing-seed" => plan with { Steps = [.. plan.Steps.Skip(1)] },
             "mutable-source" => plan with
             {
-                Steps = [seed with { From = seed.To }, plan.Steps[1]],
+                Steps = [seed with { OverlaySources = seed.OverlaySources.SetItem(0, seed.To!) }],
             },
             "scalar-write" => plan with
             {
-                Steps = [seed, plan.Steps[1] with { Kind = IcStepKind.Transform }],
+                Steps = [seed with { Kind = IcStepKind.Transform }],
             },
             "unconditional-writer" => plan with { Post = [footer with { When = new IcWhen([]) }] },
             _ => plan,

@@ -41,6 +41,18 @@ public interface ICompiledAuthoringWorkflowResolver
             "authoring.compilation.captured-prerequisite-unsupported",
             "This authoring resolver does not support captured prerequisite bytes.")]);
     }
+
+    /// <summary>Compiles the complete captured batch through the workflow's existing exact resolver.</summary>
+    CompiledAuthoringWorkflowResolution ResolveExact(
+        string icId,
+        AuthoringRevision authoringRevision,
+        ReadOnlyMemory<byte> capturedPrerequisite,
+        IReadOnlyCollection<string> selectedSlotIds,
+        IReadOnlyCollection<CompiledAuthoringSelectedInput> inputs)
+    {
+        return ResolveExact(icId, authoringRevision, capturedPrerequisite, selectedSlotIds);
+    }
+
 }
 
 /// <summary>Reviewed pre-compilation facts exposed by a compiler adapter.</summary>

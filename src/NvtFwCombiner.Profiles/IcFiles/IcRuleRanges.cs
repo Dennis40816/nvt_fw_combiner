@@ -20,6 +20,11 @@ internal static class IcRuleRanges
             return new IcAddressedRange(absolute.Space, absolute.Range);
         }
 
+        if (endpoint is IcEndpoint.WholeInput)
+        {
+            throw new IcBindingException(new IcFileError(IcFileErrorCode.MissingFact, endpoint.Mark, "whole-input.length"));
+        }
+
         IcEndpoint.Region reference = (IcEndpoint.Region)endpoint;
         if (!regions.TryGetValue(reference.RegionId, out IcRegion? region))
         {

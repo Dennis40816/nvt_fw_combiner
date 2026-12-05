@@ -10,7 +10,7 @@ internal static class BuiltInCanonicalCapabilityPolicy
     internal const string RelativePath =
         "docs/contracts/canonical-capability-policy-v1.json";
     internal const string ExpectedSha256 =
-        "3473ccac2c406f0f03a5de76099646c4f8608012e9fa23b72aad7627ea12d73f";
+        "a42b22f9657003200167b7d4f7084b1a6199b712eaeed678c67e719cfaece98f";
 
     internal static CanonicalCapabilityPolicySnapshot Load()
     {

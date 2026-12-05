@@ -117,7 +117,7 @@ def _proof(checker, tree, file, binding, link, declaration):
                 and all(step['kind'] != 'integrity'
                         for phase in ['pre', 'steps'] for step in plan[phase]),
                 'Standard Merge has an automatic integrity writer' + fail)
-        targets = [('output-image', 0, int(layout['size'], 16))]
+        return overlay_proof(layout, plan, declaration, fail)
     require(all(s == 'output-image' and 0 <= a < b for s, a, b in targets), 'Unsupported preservation address space' + fail)
     region_maps = list(checker.builtin_regions(profile, layout))
     require(region_maps, 'No fixed built-in map proof' + fail)
@@ -237,6 +237,42 @@ def _proof(checker, tree, file, binding, link, declaration):
     require(actual_stages == stages, 'Declared processor stage is not executed' + fail)
     require(sources, 'Header has no named immutable input' + fail)
     return sorted(sources), sorted(stages)
+
+
+def overlay_proof(layout, plan, declaration, fail):
+    """Prove immutable provenance, not CRC correctness, for the selected overlay."""
+    require(not layout['banks'] and not layout.get('bank-processing')
+            and not layout.get('recompute') and not layout['checks']
+            and all(step['kind'] == 'check-non-uniform' for step in plan['pre'])
+            and plan['initial']['kind'] == 'blank' and int(plan['initial']['fill'], 16) == 0xFF
+            and plan['initial']['length'] == {'inputs': 'longest'},
+            'IC header has an unproved writer' + fail)
+    require(len(plan['steps']) == 1, 'IC header has blank or unproved bytes' + fail)
+    step, = plan['steps']
+    envelope = layout['source-envelope']
+    root = envelope['root-region']
+    require(step['kind'] == 'overlay' and not step.get('when')
+            and step['from-fields'] == [] and step['overlap'] == 'reject'
+            and step['to'] == {'space': 'output-image', 'region': root},
+            'IC header has an unproved writer' + fail)
+    regions = {r['id']: r for r in layout['regions']}
+    inputs = {i['id']: i for i in layout['inputs']}
+    length = int(layout['size'], 16)
+    require(addressed(step['to'], regions) == ('output-image', 0, length)
+            and sum(source == {'space': envelope['input']} for source in step['from']) == 1,
+            'IC header has blank or unproved bytes' + fail)
+    sources = []
+    for source in step['from']:
+        slot = source['space']
+        require(slot in inputs and inputs[slot]['required'] and slot in plan['uses-inputs']
+                and 'padding' not in inputs[slot], 'IC header has an unproved writer' + fail)
+        declared = inputs[slot]
+        minimum = min(int(size, 16) for size in declared['sizes']) if declared.get('sizes') else int(declared['min-length'], 16)
+        _, start, end = addressed(source, regions) if 'region' in source else (slot, 0, minimum)
+        require(0 <= start < end <= min(minimum, length), 'IC header has an unproved writer' + fail)
+        sources.append(slot)
+    require(sorted(sources) == sorted(declaration['sources']), 'IC header has an unproved writer' + fail)
+    return sorted(sources), []
 
 
 def effective_layout(checker, tree, file, binding, link):
