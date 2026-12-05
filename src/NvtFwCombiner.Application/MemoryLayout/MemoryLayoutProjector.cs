@@ -314,7 +314,7 @@ public static partial class MemoryLayoutProjector
         SourceEnvelopeExtent envelope)
     {
         long actualEnd = envelope.ActualOutputLength;
-        var projected = new List<ProjectionRegion>();
+        List<ProjectionRegion> projected = [];
         foreach (ProjectionRegion region in templateRegions)
         {
             if (region.Range.Start >= actualEnd)
@@ -329,12 +329,23 @@ public static partial class MemoryLayoutProjector
             });
         }
 
-        if (actualEnd > envelope.LayoutTemplateCapacity)
+        long sourceEnd = Math.Max(envelope.LayoutTemplateCapacity, envelope.ActualSourceLength);
+        if (sourceEnd > envelope.LayoutTemplateCapacity)
         {
             projected.Add(new ProjectionRegion(
                 "preserved-dp-tail",
-                ByteRange.FromStartEndExclusive(envelope.LayoutTemplateCapacity, actualEnd),
+                ByteRange.FromStartEndExclusive(envelope.LayoutTemplateCapacity, sourceEnd),
                 MemoryContentRole.Dp,
+                CanonicalRegion: null,
+                ReplaceRegionGroup.Common,
+                CtrlRamRegionRole.Other));
+        }
+        if (actualEnd > sourceEnd)
+        {
+            projected.Add(new ProjectionRegion(
+                "overlay-output-tail",
+                ByteRange.FromStartEndExclusive(sourceEnd, actualEnd),
+                MemoryContentRole.General,
                 CanonicalRegion: null,
                 ReplaceRegionGroup.Common,
                 CtrlRamRegionRole.Other));

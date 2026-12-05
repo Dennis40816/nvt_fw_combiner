@@ -8,8 +8,12 @@
     <ProjectReference Include="..\..\src\NvtFwCombiner.Domain\NvtFwCombiner.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\NvtFwCombiner.TestSupport\ExclusiveMergeByteOracle.cs"
+             Link="ExclusiveMergeByteOracle.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\FirmwareImageMapTestFactory.cs"
              Link="FirmwareImageMapTestFactory.cs" />
+    <Compile Include="..\NvtFwCombiner.TestSupport\NvtEndFlagTestData.cs"
+             Link="NvtEndFlagTestData.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\CompiledInputSlotTestFactory.cs"
              Link="CompiledInputSlotTestFactory.cs" />
   </ItemGroup>

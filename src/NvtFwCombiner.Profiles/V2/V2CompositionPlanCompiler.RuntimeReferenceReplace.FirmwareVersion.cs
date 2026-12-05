@@ -19,6 +19,13 @@ internal static partial class V2CompositionPlanCompiler
             return RuntimeFirmwareVersionEditLowering.Empty;
         }
 
+        if (resolvedMap.ResolvedMetadataStructures.Any(static structure => structure.LocatorOutcome.UsesNvtEndFlagFallback))
+        {
+            issues.Add(new CompositionIssue(FirmwareNvtEndFlag.FallbackWriteRefusalCode,
+                "Read fallback cannot authorize runtime FWConfig version writes.", "firmware-version"));
+            return RuntimeFirmwareVersionEditLowering.Empty;
+        }
+
         if (!truncatesCtrlRamSources ||
             !hasProcessor ||
             edit.SourceFirmwareVersionAndBarRange.Length != 2 ||
@@ -62,7 +69,6 @@ internal static partial class V2CompositionPlanCompiler
         V2RuntimeReferenceReplaceFirmwareVersionEdit edit,
         out ByteRange[] postbuildWriteRanges)
     {
-        postbuildWriteRanges = [];
         long versionOffset = checked(edit.SourceFirmwareVersionAndBarRange.Start - sourceRegion.Range.Start);
         long subVersionOffset = checked(edit.SourceFirmwareSubVersionRange.Start - sourceRegion.Range.Start);
         ByteRange[] candidates =
@@ -81,13 +87,8 @@ internal static partial class V2CompositionPlanCompiler
                         : Array.Empty<ByteRange>();
                 }),
         ];
-        if (candidates.Length != 2)
-        {
-            return false;
-        }
-
-        postbuildWriteRanges = candidates;
-        return true;
+        postbuildWriteRanges = candidates.Length == 2 ? candidates : [];
+        return candidates.Length == 2;
     }
 
     internal static CompiledValidationRequirement[] CreateRuntimeFirmwareVersionValidations(

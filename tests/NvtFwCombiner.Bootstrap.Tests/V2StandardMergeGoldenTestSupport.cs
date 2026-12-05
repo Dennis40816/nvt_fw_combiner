@@ -115,8 +115,11 @@ internal static class V2StandardMergeGoldenTestSupport
                     item.Value)),
         ];
         var session = new AuthoringSessionState(ExperienceIds.StandardMerge);
+        CompositionHostServices host = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(
+            compiledComposition.V2Details.Provenance.IcIdentity is not null,
+            CanonicalCapabilityCatalogMigrationTests.LoadV2Policy(), TestContext.Current.CancellationToken);
         CompiledAuthoringSessionPreparation prepared =
-            BootstrapTestHost.Services.StandardMergeAuthoring.PrepareSession(
+            host.StandardMergeAuthoring.PrepareSession(
                 session,
                 compiledComposition.V2Details.Provenance.Context.MemberId,
                 selectedInputs);
