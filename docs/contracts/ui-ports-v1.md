@@ -130,6 +130,53 @@ missing name/hash together before execution.
 script-authored messages and skip/applicability dispositions. Translate host warnings
 from enum plus audit facts; render script-authored text as data, never parse host prose.
 
+### Customized Merge run preparation (unwired)
+
+`IUserScriptRunPreparation.PrepareRunAsync(UserScriptRunPreparationRequest, CancellationToken)`
+is implemented by the existing `UserScriptCatalog`. It starts no user script. It reuses
+catalog discovery, which may start version-only probes for configured interpreters before
+consent; default discovery does not probe. Cancellation and catalog failures retain their
+typed `UserScriptStoreFailure` values. Preparation does not lock settings for a future run.
+
+The request owns normalized `AllowedScriptHashes` for this attempt and nullable
+`ExpectedRevision` (null for initial preparation). A mismatch returns
+`UserScriptRunPreparationResult.Refused(StaleRevision)`. `Ready(Preparation)` and
+`ConfirmationRequired(Preparation, Confirmation)` carry the same immutable
+`UserScriptRunPreparation(Revision, Globals, Interpreters)`: ordered existing
+`UserScriptSequenceStep` values with empty parameters, existing timeout defaults and
+path-free interpreter descriptors. Interpreter selection remains the catalog's one known
+interpreter per language; an absent automatic interpreter returns `InterpreterNotFound`.
+`Confirmation` reuses `RuleRunResult.ConfirmationRequired`, containing every missing
+`RuleRunConfirmation("rule.script.approval-required", Subject) { Sha256 }` at once.
+Consent is hash-based, so aliases of allowed bytes need no additional grant.
+
+The screen retries with the confirmed hashes and preparation revision. The accepted
+execution request carries immutable `AllowedScriptHashes` and nullable
+`UserScriptSettingsRevision`. The dormant run-service seam accepts a
+`CompositionRunRequest.UserScriptRequest` containing the existing
+`UserScriptRunPreparationRequest`. Nonempty globals require the confirmed revision.
+The run service prepares through `IUserScriptRunPreparation`, then rechecks that revision
+after sequence source admission and immediately before the sole mapping callback.
+Only Customized Merge accepts this intent; other modes refuse it without execution.
+No intent retains the existing execution path, including CtrlRAM Replace.
+
+`CompositionRunReport.UserScripts` is an optional `CompositionUserScriptRunSummary`.
+Its typed `Preparation` retains the complete preparation result; `Confirmation` and
+`SettingsRevision` give the screen every missing hash and the revision for retry.
+`Sequence`, `Code`, `StoreFailure` and `Audit` retain terminal and host evidence.
+The serialized summary omits the in-memory `Preparation`/`Sequence` objects and their
+output copies; it includes the confirmation, revision, terminal code, store failure and
+ordered audit. Final validation, output size/hash, delivery and publication all consume
+the sequence's final bytes. Script refusal or cancellation publishes no output.
+Mapping operation evidence remains intact when a later script fails. Writable work
+ranges come only from compiled operation declarations, clipped to the current length;
+there is no physical region or field inference. Existing resize behavior is retained.
+
+A new Build collects consent again. The screen stores no consent, passes no executable
+path and classifies no error text. Bootstrap/Desktop registration and accepted-session
+forwarding remain unwired, and no product behavior is enabled by this seam. The scope is
+Customized Merge in 1.3.0; CLI and skipping globals are outside this contract.
+
 The separate language-level settings port is `IUserScriptInterpreterSettingsRepository`;
 `IUserScriptCatalog` does not inherit it. Its exact signatures and result records are:
 

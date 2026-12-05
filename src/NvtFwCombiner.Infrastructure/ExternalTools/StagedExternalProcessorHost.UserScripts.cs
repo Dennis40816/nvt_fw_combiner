@@ -4,7 +4,6 @@ using System.ComponentModel;
 using System.Text;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.UserScripts;
-using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.Infrastructure.UserScripts;
 
 namespace NvtFwCombiner.Infrastructure.ExternalTools;
@@ -49,7 +48,7 @@ public sealed partial class StagedExternalProcessorHost : IUserScriptHost
 
         try
         {
-            UserScriptOutcome? admission = UserScriptProcessorAdapter.Admit(request);
+            UserScriptOutcome? admission = _userScriptAdapter.Admit(request);
             if (admission is not null)
             {
                 return admission;
@@ -76,8 +75,9 @@ public sealed partial class StagedExternalProcessorHost : IUserScriptHost
                     "The staging directory already exists.");
             }
 
-            await UserScriptProcessorAdapter.PrepareAsync(request, runDirectory, cancellationToken).ConfigureAwait(false);
-            return await ExecuteUserScriptAsync(request, interpreter, runDirectory, cancellationToken).ConfigureAwait(false);
+            using StagedArtifactFileLease artifacts = new(staging);
+            await UserScriptProcessorAdapter.PrepareAsync(request, runDirectory, artifacts, cancellationToken).ConfigureAwait(false);
+            return await ExecuteUserScriptAsync(request, interpreter, runDirectory, artifacts, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -107,6 +107,7 @@ public sealed partial class StagedExternalProcessorHost : IUserScriptHost
         UserScriptRequest request,
         ResolvedUserScriptInterpreter interpreter,
         string runDirectory,
+        StagedArtifactFileLease artifacts,
         CancellationToken cancellationToken)
     {
         UserScriptProcessObservation version = await RunUserProcessAsync(
@@ -135,15 +136,14 @@ public sealed partial class StagedExternalProcessorHost : IUserScriptHost
         string scriptPath = Path.Combine(runDirectory, "script", request.Script.Name);
         UserScriptProcessorAdapter.RejectLink(Path.Combine(runDirectory, "script"));
         UserScriptProcessorAdapter.RejectLink(scriptPath);
-        RegularFileGuard.RequirePath(scriptPath);
-        if (!await StagedArtifactFileVerifier.MatchesAsync(scriptPath, request.ScriptBytes, cancellationToken).ConfigureAwait(false))
+        if (!await artifacts.ProtectAsync(scriptPath, request.ScriptBytes, cancellationToken).ConfigureAwait(false))
         {
             return UserScriptOutcome.Unusable(request.Script, UserScriptFailureReason.IdentityMismatch,
                 "The staged script changed before execution.");
         }
 
         UserScriptProcessObservation execution = await RunUserProcessAsync(
-            request, interpreter, runDirectory, interpreter.ScriptArguments(scriptPath), cancellationToken).ConfigureAwait(false);
+            request, interpreter, runDirectory, interpreter.ScriptArguments(scriptPath), cancellationToken, artifacts).ConfigureAwait(false);
         UserScriptExecutionAudit audit = CreateUserScriptAudit(request, execution, versionText, null);
         UserScriptFailureReason? failure = UserProcessFailure(execution.Result);
         return failure is { } failureReason
@@ -157,15 +157,27 @@ public sealed partial class StagedExternalProcessorHost : IUserScriptHost
         ResolvedUserScriptInterpreter interpreter,
         string runDirectory,
         IReadOnlyList<string> arguments,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        StagedArtifactFileLease? artifacts = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         ExternalProcessStartInfo command = new(interpreter.ExecutablePath, runDirectory, arguments,
-            TimeSpan.FromSeconds(request.TimeoutSeconds), UserScriptEnvironment.Create(request.Language, runDirectory));
+            TimeSpan.FromSeconds(request.TimeoutSeconds), UserScriptEnvironment.Create(request.Language, runDirectory))
+        {
+            LaunchCustody = artifacts?.Transfer(),
+        };
         TimeProvider clock = _userScriptAdapter!.TimeProvider;
         long started = clock.GetTimestamp();
-        ExternalProcessResult result = await _processRunner.RunAsync(command, cancellationToken).ConfigureAwait(false);
-        return new(command, result, clock.GetElapsedTime(started));
+        try
+        {
+            ExternalProcessResult result = await _processRunner.RunAsync(command, cancellationToken).ConfigureAwait(false);
+            return new(command, result, clock.GetElapsedTime(started));
+        }
+        finally
+        {
+            // A runner that accepts custody releases it after actual exit, including detached cleanup.
+            command.TakeLaunchCustody()?.Dispose();
+        }
     }
 
     private static UserScriptFailureReason? UserProcessFailure(ExternalProcessResult result)
