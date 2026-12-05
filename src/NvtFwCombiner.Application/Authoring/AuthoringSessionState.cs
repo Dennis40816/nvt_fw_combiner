@@ -12,8 +12,12 @@ public sealed partial class AuthoringSessionState
 {
     private readonly Lock _transitionLock = new();
     private readonly object _publicationIdentity = new();
+    // Protected by _transitionLock; identifies the latest request, not an input revision.
+    private object? _generalMergePreparationIdentity;
     private AuthoringCapabilityCatalogSnapshot? _catalog;
     private ActiveSessionSnapshot? _current;
+    // Protected by _transitionLock; retained only to seed the next empty-session activation.
+    private AuthoringRevision _emptySessionRevision = new(1);
 
     /// <summary>Creates one isolated mode session without process-global state.</summary>
     public AuthoringSessionState(string workflowId)
@@ -28,6 +32,18 @@ public sealed partial class AuthoringSessionState
     /// <summary>Current coherent snapshot, or null before successful activation.</summary>
     public ActiveSessionSnapshot? CurrentSnapshot => Volatile.Read(ref _current);
 
+    /// <summary>Revision to capture for input inspection, including while the session has no publication.</summary>
+    public AuthoringRevision CurrentAuthoringRevision
+    {
+        get
+        {
+            lock (_transitionLock)
+            {
+                return _current?.AuthoringRevision ?? _emptySessionRevision;
+            }
+        }
+    }
+
     /// <summary>
     /// Invalidates the retained canonical publication and every result derived
     /// from it. Hosts use this fail-closed transition before rebinding visible
@@ -37,7 +53,9 @@ public sealed partial class AuthoringSessionState
     {
         lock (_transitionLock)
         {
+            _emptySessionRevision = CurrentAuthoringRevision.Next();
             _catalog = null;
+            _generalMergePreparationIdentity = null;
             Volatile.Write(ref _current, null);
         }
     }
@@ -126,7 +144,7 @@ public sealed partial class AuthoringSessionState
                     previous.CapabilityFingerprint,
                     route.CapabilityFingerprint);
             AuthoringRevision revision = previous is null
-                ? new AuthoringRevision(1)
+                ? _emptySessionRevision
                 : sameSelection && compatibleCapability && sameCompilation && sameSlots
                     ? previous.AuthoringRevision
                     : previous.AuthoringRevision.Next();
@@ -475,7 +493,7 @@ public sealed partial class AuthoringSessionState
         ActiveSessionSnapshot routeIdentity = CreateSnapshot(
             catalog,
             routes[0],
-            _current?.AuthoringRevision ?? new AuthoringRevision(1),
+            CurrentAuthoringRevision,
             ProjectSlots(routes[0], _current),
             draftState,
             draftState is null
