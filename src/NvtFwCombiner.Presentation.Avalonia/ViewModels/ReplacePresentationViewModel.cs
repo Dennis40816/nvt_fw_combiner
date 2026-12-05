@@ -16,14 +16,13 @@ internal sealed partial class ReplacePresentationViewModel : ObservableObject
         _compositionServices = compositionServices ??
             throw new ArgumentNullException(nameof(compositionServices));
         _stateBindings = stateBindings ?? throw new ArgumentNullException(nameof(stateBindings));
+        Issues = new MergeIssuePresentationViewModel(this);
         _firmwareInspection = _compositionServices.FirmwareInspection;
         InspectionLifecycles = new(NotifyCommandStateChanged, string.Empty, CtrlRamReplaceMode, GeneralReplaceMode);
         ShowReplaceSelectionCommand = new RelayCommand(ShowReplaceSelection);
         CloseReplaceSelectionCommand = new RelayCommand(CloseReplaceSelection);
         AddGeneralReplaceMappingCommand = new RelayCommand(AddGeneralReplaceMapping);
-        PreviewReplaceCommand = new AsyncRelayCommand(
-            PreviewReplaceAsync,
-            CanRunReplace);
+        PreviewReplaceCommand = new AsyncRelayCommand(PreviewReplaceAsync, CanRunReplace);
         BuildReplaceCommand = new AsyncRelayCommand(
             RequestBuildFromCommandAsync,
             () => CanBuildReplace);
@@ -34,6 +33,8 @@ internal sealed partial class ReplacePresentationViewModel : ObservableObject
 
     /// <summary>Gets the current localized text used by Replace-only presentation.</summary>
     public ShellTextResources Text => _stateBindings.Text();
+
+    public MergeIssuePresentationViewModel Issues { get; }
 
     public IRelayCommand ShowReplaceSelectionCommand { get; }
 

@@ -344,9 +344,11 @@ public sealed class CtrlRamSelectorLayoutTests
     /// <summary>Replace retains its two-column grid while a narrow output panel spans it below the inputs.</summary>
     private static void AssertOutputPanelAlignment(Window window, Border inputPanel, OutputLayoutPanel outputPanel)
     {
-        Grid layout = Assert.IsType<Grid>(outputPanel.Parent);
+        StackPanel outputColumn = Assert.IsType<StackPanel>(outputPanel.Parent);
+        Assert.Contains("replaceOutputColumn", outputColumn.Classes);
+        Grid layout = Assert.IsType<Grid>(outputColumn.Parent);
         Assert.Equal(2, layout.ColumnDefinitions.Count);
-        if (Grid.GetColumnSpan(outputPanel) == 2)
+        if (Grid.GetColumnSpan(outputColumn) == 2)
         {
             AssertOutputBelowInputs(window, inputPanel, outputPanel);
         }

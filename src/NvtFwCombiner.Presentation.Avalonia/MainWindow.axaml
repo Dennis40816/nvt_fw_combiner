@@ -185,7 +185,7 @@
             <DataTemplate DataType="vm:ReplacePresentationViewModel">
               <Border Container.Name="ReplaceWorkspace" Container.Sizing="Width">
                 <Border.Styles>
-                  <Style Selector="views|OutputLayoutPanel.replaceOutput">
+                  <Style Selector="StackPanel.replaceOutputColumn">
                     <Setter Property="Grid.Row" Value="2" />
                     <Setter Property="Grid.Column" Value="1" />
                   </Style>
@@ -193,7 +193,7 @@
                     <Style Selector=":is(Control).replaceInput">
                       <Setter Property="Grid.ColumnSpan" Value="2" />
                     </Style>
-                    <Style Selector="views|OutputLayoutPanel.replaceOutput">
+                    <Style Selector="StackPanel.replaceOutputColumn">
                       <Setter Property="Grid.Row" Value="3" />
                       <Setter Property="Grid.Column" Value="0" />
                       <Setter Property="Grid.ColumnSpan" Value="2" />
@@ -228,12 +228,14 @@
               Content="{Binding}"
               ContentTemplate="{StaticResource ReplaceModeContentTemplate}" />
 
-          <views:OutputLayoutPanel
-              x:Name="ReplaceOutputLayoutPanel"
-              Classes="replaceOutput"
-              VerticalAlignment="Top"
-              Model="{Binding OutputLayout.Current.Panel}"
-              ReducedMotion="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}" />
+          <StackPanel Classes="replaceOutputColumn" Spacing="{DynamicResource NfcSpace16}" VerticalAlignment="Top">
+            <views:OutputLayoutPanel
+                x:Name="ReplaceOutputLayoutPanel"
+                Classes="replaceOutput" VerticalAlignment="Top"
+                Model="{Binding OutputLayout.Current.Panel}"
+                ReducedMotion="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}" />
+            <views:IssueList Name="ReplaceIssues" Source="{Binding Issues}" IsVisible="{Binding IsCtrlRamReplaceModeSelected}" />
+          </StackPanel>
               </Grid>
               </Border>
             </DataTemplate>
@@ -621,8 +623,8 @@
       </ContentControl.ContentTemplate>
     </ContentControl>
 
-    <ContentControl Grid.RowSpan="5" Content="{Binding Merge.Issues.Projection}"
-                    IsVisible="{Binding Merge.Issues.Projection.IsHexDialogOpen}">
+    <ContentControl Grid.RowSpan="5" Content="{Binding IssueProjection}"
+                    IsVisible="{Binding IssueProjection.IsHexDialogOpen}">
       <ContentControl.ContentTemplate>
         <DataTemplate DataType="vm:MergeIssueProjection" x:DataType="vm:MergeIssueProjection">
           <views:IssueHexRangeModal DataContext="{Binding HexDialog}" />

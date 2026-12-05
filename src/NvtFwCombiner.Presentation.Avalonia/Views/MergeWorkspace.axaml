@@ -46,17 +46,7 @@
           </ContentControl>
           <ContentControl Name="MergeWideIssuesHost" HorizontalContentAlignment="Stretch">
             <Grid Name="MergeIssueColumn" RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource NfcSpace8}">
-              <views:IssueList Name="MergeIssues" Labels="{Binding Text}" Model="{Binding Issues.Projection.Model}"
-                  SelectedKey="{Binding Issues.Projection.SelectedKey, Mode=TwoWay}">
-                <views:IssueList.EmptyMessage>
-                  <MultiBinding Converter="{x:Static views:MergeWorkspace.ReadyIssueMessage}">
-                    <Binding Path="CanBuildMerge" />
-                    <Binding Path="Issues.Projection.Model" />
-                    <Binding Path="IsGeneralMergeModeSelected" />
-                    <Binding Path="Text" />
-                  </MultiBinding>
-                </views:IssueList.EmptyMessage>
-              </views:IssueList>
+              <views:IssueList Name="MergeIssues" Source="{Binding Issues}" />
               <views:MergeIssueToggleButton x:Name="MergeIssueToggle" Grid.Row="1"
                   Classes="semanticAction secondary" HorizontalAlignment="Left" IsVisible="False" />
             </Grid>
