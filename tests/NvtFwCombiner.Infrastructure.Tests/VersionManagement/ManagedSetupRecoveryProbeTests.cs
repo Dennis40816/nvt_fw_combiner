@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.Win32.SafeHandles;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using NvtFwCombiner.Platform.Files;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 

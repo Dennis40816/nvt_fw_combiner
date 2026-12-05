@@ -234,7 +234,7 @@
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/StableLauncherHandoff.cs": 6,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/StableManagedExecutableLaunchLease.cs": 2,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsManagedSetupPathCustody.Native.cs": 2,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.cs": 1,
+        "src/NvtFwCombiner.Platform/Files/WindowsNoFollowPath.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.Promotion.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStableRelativeWriteTree.cs": 2
       }

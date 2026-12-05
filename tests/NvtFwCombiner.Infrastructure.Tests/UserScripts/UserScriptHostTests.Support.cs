@@ -10,7 +10,7 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Infrastructure.Tests.UserScripts;
 
-/// <summary>Shared fake process, approval and file support for user-script protocol tests.</summary>
+/// <summary>Shared fake process and file support for user-script protocol tests.</summary>
 public sealed partial class UserScriptHostTests
 {
     private static readonly byte[] ScriptSource = Encoding.UTF8.GetBytes("# synthetic script\n");
@@ -21,29 +21,32 @@ public sealed partial class UserScriptHostTests
         ReadOnlyMemory<byte>? script = null,
         UserScriptPhase phase = UserScriptPhase.Post,
         int timeout = UserScriptLimits.DefaultTimeoutSeconds,
-        UserScriptLanguage language = UserScriptLanguage.Python)
+        UserScriptLanguage language = UserScriptLanguage.Python,
+        IEnumerable<string>? allowed = null,
+        ReadOnlyMemory<byte>? work = null)
     {
         ReadOnlyMemory<byte> source = script ?? ScriptSource;
         using JsonDocument parameters = JsonDocument.Parse("{\"value\":123}");
         return new("script-test", "SyntheticIC", new("synthetic-rule", "rule.json"), 0, phase,
             parameters.RootElement, new(language == UserScriptLanguage.Python ? "example.py" : "example.ps1", UserScriptProcessorAdapter.Hash(source.Span)),
-            language, source, new byte[8],
+            language, source, work ?? new byte[8],
             [new("visible", new("work", 0, 8), UserScriptRegionAccess.Write),
                 new("hidden", new("work", 0, 1), UserScriptRegionAccess.Hidden)],
             [new("version", new("work", 0, 1), null)],
             [new UserScriptInput("dp", InputSource)],
-            writable ?? [new UserScriptRange("work", 0, 8)], timeout);
+            writable ?? [new UserScriptRange("work", 0, 8)], timeout,
+            allowedScriptHashes: allowed ?? [UserScriptProcessorAdapter.Hash(source.Span)]);
     }
 
     private static StagedExternalProcessorHost CreateHost(
         TempWorkspace workspace,
         ScriptRunner runner,
-        ApprovalStore? approvals = null,
         Func<string, string?>? findExecutable = null)
     {
         return new(Path.Combine(workspace.Root, "staging"), runner,
-            new UserScriptProcessorAdapter(approvals ?? new ApprovalStore(true), new(),
-                new(false, findExecutable ?? (_ => Path.Combine(workspace.Root, "interpreter"))), new ManualTimeProvider()));
+            new UserScriptProcessorAdapter(new(),
+                new(false, findExecutable ?? (_ => Path.Combine(workspace.Root, "interpreter")),
+                    supportsStagedFileCustody: true), new ManualTimeProvider()));
     }
 
     private static async ValueTask WriteBytesAsync(string path, ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
@@ -63,27 +66,6 @@ public sealed partial class UserScriptHostTests
     private static ValueTask WriteResultAsync(string directory, string json, CancellationToken cancellationToken)
     {
         return WriteBytesAsync(Path.Combine(directory, "result.json"), Encoding.UTF8.GetBytes(json), cancellationToken);
-    }
-
-    private sealed class ApprovalStore(bool approved) : IUserScriptApprovalStore
-    {
-        // Mutated only by the owning test's sequential arrange/act flow.
-        private readonly HashSet<string> _approvedHashes = new(StringComparer.Ordinal);
-        private bool _approveAll = approved;
-
-        public ValueTask<bool> IsApprovedAsync(string sha256, CancellationToken cancellationToken)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return ValueTask.FromResult(_approveAll || _approvedHashes.Contains(sha256));
-        }
-
-        public ValueTask ApproveAsync(string sha256, CancellationToken cancellationToken)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            _approveAll = false;
-            _ = _approvedHashes.Add(sha256);
-            return ValueTask.CompletedTask;
-        }
     }
 
     private sealed class ScriptRunner(

@@ -3,13 +3,13 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
 
 namespace NvtFwCombiner.Infrastructure.UserScripts;
 
 /// <summary>Protocol-only preparation and parsing. The staged host owns processes, custody and mutation facts.</summary>
 internal sealed class UserScriptProcessorAdapter(
-    IUserScriptApprovalStore approvals,
     UserScriptInterpreterSettings settings,
     UserScriptInterpreterResolver resolver,
     TimeProvider timeProvider)
@@ -18,7 +18,7 @@ internal sealed class UserScriptProcessorAdapter(
 
     internal TimeProvider TimeProvider { get; } = timeProvider;
 
-    internal async ValueTask<UserScriptOutcome?> AdmitAsync(UserScriptRequest request, CancellationToken cancellationToken)
+    internal UserScriptOutcome? Admit(UserScriptRequest request)
     {
         string expectedExtension = request.Language switch
         {
@@ -38,10 +38,14 @@ internal sealed class UserScriptProcessorAdapter(
             refusal = UserScriptOutcome.Unusable(request.Script, UserScriptFailureReason.IdentityMismatch,
                 "Script content does not match the declared SHA-256.");
         }
-        else if (!request.AllowedScriptHashes.Contains(request.Script.Sha256) &&
-            !await approvals.IsApprovedAsync(request.Script.Sha256, cancellationToken).ConfigureAwait(false))
+        else if (!request.AllowedScriptHashes.Contains(request.Script.Sha256))
         {
             refusal = UserScriptOutcome.RequireApproval(request.Script);
+        }
+        else if (!resolver.SupportsStagedFileCustody)
+        {
+            refusal = UserScriptOutcome.Unusable(request.Script, UserScriptFailureReason.StagingUnavailable,
+                "This platform cannot protect staged user-script files through interpreter execution.");
         }
 
         return refusal;
@@ -52,7 +56,8 @@ internal sealed class UserScriptProcessorAdapter(
         return resolver.Resolve(language, settings);
     }
 
-    internal static async ValueTask PrepareAsync(UserScriptRequest request, string runDirectory, CancellationToken cancellationToken)
+    internal static async ValueTask PrepareAsync(
+        UserScriptRequest request, string runDirectory, StagedArtifactFileLease artifacts, CancellationToken cancellationToken)
     {
         _ = Directory.CreateDirectory(Path.Combine(runDirectory, "inputs"));
         _ = Directory.CreateDirectory(Path.Combine(runDirectory, "script"));
@@ -62,9 +67,10 @@ internal sealed class UserScriptProcessorAdapter(
         {
             await using Stream helper = typeof(UserScriptProcessorAdapter).Assembly.GetManifestResourceStream(
                 "NvtFwCombiner.Infrastructure.UserScripts.nfc_script.py") ?? throw new IOException("Python helper resource is missing.");
-            await using FileStream destination = new(Path.Combine(runDirectory, "script", "nfc_script.py"),
-                FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.Asynchronous);
-            await helper.CopyToAsync(destination, cancellationToken).ConfigureAwait(false);
+            using MemoryStream helperBytes = new();
+            await helper.CopyToAsync(helperBytes, cancellationToken).ConfigureAwait(false);
+            await WriteAsync(Path.Combine(runDirectory, "script", "nfc_script.py"),
+                helperBytes.ToArray(), cancellationToken, artifacts).ConfigureAwait(false);
         }
         foreach (UserScriptInput input in request.Inputs)
         {
@@ -82,7 +88,7 @@ internal sealed class UserScriptProcessorAdapter(
             [.. request.Writable], request.OutputLength);
         await WriteAsync(Path.Combine(runDirectory, "request.json"),
             JsonSerializer.SerializeToUtf8Bytes(document, UserScriptProtocolJson.Default.UserScriptRequestDocument),
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken, artifacts).ConfigureAwait(false);
     }
 
     internal static async ValueTask<(UserScriptWarning[] Warnings, string[] Notes)> ReadResultAsync(
@@ -164,10 +170,18 @@ internal sealed class UserScriptProcessorAdapter(
         }
     }
 
-    private static async ValueTask WriteAsync(string path, ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
+    private static async ValueTask WriteAsync(
+        string path, ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken, StagedArtifactFileLease? artifacts = null)
     {
-        await using FileStream stream = new(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.Asynchronous);
-        await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
+        await using (FileStream stream = new(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.Asynchronous))
+        {
+            await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (artifacts is not null && !await artifacts.ProtectAsync(path, bytes, cancellationToken).ConfigureAwait(false))
+        {
+            throw new IOException("A staged protocol artifact changed before execution.");
+        }
     }
 
     private static string PhaseName(UserScriptPhase phase)

@@ -77,6 +77,17 @@ parses script references only. The unregistered RuleRun adapter projects them
 into the existing [user-script sequence](../user-scripts/README.md); parsing
 alone grants no approval, interpreter authority or production execution route.
 
+For pre, post and global scripts, the host independently audits the complete
+work difference. A changed byte outside the declared writable union within
+`work:[0, min(originalLength, resultLength))` refuses the result with
+`OutputMutationNotAllowed` (owner decision of 2026-12-04). No reusable bytes or
+published output are delivered and later scripts do not run. Both lengths,
+hashes, exact changed/outside ranges, warnings and notes remain in the audit.
+The length rule is unchanged and still open: longer, shorter and empty results
+retain their existing warning/delivery behavior in every phase, including
+global. Appended/removed tails alone do not cause refusal; simultaneous outside
+writes within the common length do. This adds no schema field or length rule.
+
 ## History, content changes and diagnostics
 
 The immutable history index accepts explicit, kind-scoped IC/rule aliases and

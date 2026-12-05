@@ -1,6 +1,8 @@
+using System.Collections.Frozen;
 using System.Collections.ObjectModel;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -18,7 +20,9 @@ public sealed class AcceptedCompositionExecutionRequest(
     string? automaticOutputDirectory = null,
     string? reportPath = null,
     CapabilityActionReadinessSnapshot? actionReadiness = null,
-    CompositionOutputBundleIntent? outputBundle = null)
+    CompositionOutputBundleIntent? outputBundle = null,
+    IEnumerable<string>? allowedScriptHashes = null,
+    long? userScriptSettingsRevision = null)
 {
     /// <summary>Exact immutable authoring session admitted for this run.</summary>
     public ActiveSessionSnapshot AcceptedSession { get; } = CompositionSummaryValue.NotNull(
@@ -65,6 +69,12 @@ public sealed class AcceptedCompositionExecutionRequest(
 
     /// <summary>Optional atomic output-and-accepted-sources folder intent.</summary>
     public CompositionOutputBundleIntent? OutputBundle { get; } = outputBundle;
+
+    /// <summary>Exact consent for this run only; a new Build must collect consent again.</summary>
+    public FrozenSet<string> AllowedScriptHashes { get; } = UserScriptIdentity.OwnAllowedHashes(allowedScriptHashes);
+
+    /// <summary>Global settings revision confirmed for this run; execution must reject a stale revision.</summary>
+    public long? UserScriptSettingsRevision { get; } = userScriptSettingsRevision;
 
     private static ReadOnlyDictionary<string, string> SnapshotSlotPaths(
         IReadOnlyDictionary<string, string> slotPaths)

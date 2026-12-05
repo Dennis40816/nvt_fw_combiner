@@ -7,6 +7,7 @@ internal sealed partial class UserScriptUserFolder
     private bool HasRevisionedContent()
     {
         // The lock and empty import directories can exist before the first reservation.
+        // Legacy approval-file presence prevents revision reset after an upgrade; its contents grant no consent.
         string[] documents = ["script-approvals.json", UserScriptCatalog.GlobalsFileName, UserScriptCatalog.InterpretersFileName];
         foreach (string name in documents)
         {

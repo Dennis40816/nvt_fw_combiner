@@ -13,6 +13,21 @@ _work = bytearray((_folder / "work.bin").read_bytes())
 _warnings = []
 
 
+def input_bytes(name):
+    """Read an original staged input by its exact protocol slot/binding name."""
+    for item in _request["inputs"]:
+        if item["slot"] == name:
+            return (_folder / item["path"]).read_bytes()
+    raise KeyError(f"Unknown input binding: {name}")
+
+
+def output(name):
+    """Return the current work image as a fixed-length view; the host audits writes."""
+    if name != "work":
+        raise KeyError(f"Unknown output keyword: {name}; expected work")
+    return memoryview(_work)
+
+
 def region(name):
     """Return a bounded memoryview; hidden regions fail and read-only views reject writes."""
     item = next((entry for entry in _request["regions"] if entry["name"] == name), None)

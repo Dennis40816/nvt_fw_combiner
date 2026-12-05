@@ -18,7 +18,7 @@ immutable collections; snapshots are replaced whole. Adapters perform IO, preser
 last-good state on failure, and translate existing owner results without revalidating
 their semantics. Undefined enums and unsupported edits are typed refusals.
 Expected cancellation of a method declared here is a refusal, not a successful write.
-Members inherited from `IUserScriptLibrary` and `IUserScriptApprovalRepository` keep their
+Members inherited from `IUserScriptLibrary` keep their
 existing behavior: an adapter throws `OperationCanceledException` there. A cancelled editor call is
 `Unavailable` with `ic.edit.cancelled`, a cancelled catalog call is Refused with `Unavailable`.
 
@@ -93,7 +93,7 @@ Opaque handles must be scoped to their opened declaration. Preserve all non-edit
 
 ## C4: script library and run data
 
-Port: `IUserScriptCatalog` extends existing library and approval-repository ports.
+Port: `IUserScriptCatalog` extends the existing library port.
 New projections: `UserScriptCatalogEntry`, `UserScriptCatalogSnapshot`,
 `UserScriptCatalogResult` (Ready, or Refused with a `UserScriptStoreFailure` and, for a removal,
 `UsedByRules`), `UserScriptGlobalsEdit`, `UserScriptGlobalEntry`, `UserScriptInterpreter`,
@@ -103,15 +103,16 @@ InvalidInterpreterPath.
 `SaveGlobalsAsync` replaces the complete ordered list against `Revision`. `RemoveAsync` removes
 one exact imported version. Timeouts are whole seconds within the host bounds. Interpreters come
 from the application list and expose no path. `UserScriptInterpreter.Version` is nullable:
-null means that the interpreter has not been probed. The revision changes on library,
-approval and global mutations; interpreter settings saves must share this same revision.
+null means that the interpreter has not been probed. The revision changes on library
+and global mutations; interpreter settings saves must share this same revision.
 Run-local skips do not change it.
-`UserScriptCatalog` composes `UserScriptLibrary`, `UserScriptApprovalStore`,
+`UserScriptCatalog` composes `UserScriptLibrary`,
 `UserScriptUserFolder` and `UserScriptInterpreterResolver` without another importer,
 lock, revision mechanism or atomic writer.
-Disposition: **reuse** identity, language, import, approvals, sequence steps and audit;
+Disposition: **reuse** identity, language, import, sequence steps and audit;
 **extend-owner** for enumeration, usage, global settings and removal; **reject-duplicate** importer or consent policy.
-Entries retain name/hash/language, exact-hash approval and explicit `UsedByRules`.
+Entries retain name/hash/language and explicit `UsedByRules`. The read-only
+`Approved` compatibility projection is always false; no catalog can grant consent.
 `UserScriptCatalogSnapshot` ends with optional `bool RuleUsageComplete = false`.
 The formal adapter sets it false: an empty `UsedByRules` list does not prove that a
 version is unused. Production policy is an empty known-rule reader because NFC has
@@ -120,12 +121,61 @@ recent-rule inventory or new rule-source port. `RemoveAsync` still refuses globa
 and every known rule reference. The dormant adapter leaves `LastRun` null.
 Globals retain order. Skips are exact name/hash identities, scoped to the query/run;
 stale skips remain declared but cannot skip a changed hash or rewrite the previous run.
-Import does not approve. Use typed ReadApprovalAsync/SetApprovalAsync, not the inherited
-legacy void approval method. First-run confirmations come from RuleRun/sequence;
-single-run consent uses `RuleRunRequest.AllowedScriptHashes`, independent of storage.
+Owner decision 2026-12-05: every run requires its exact hashes in
+`RuleRunRequest.AllowedScriptHashes`. Import and settings writes never approve.
+The persisted approval ports and operations are removed. Legacy approval files
+are left untouched and cannot admit any run. RuleRun/sequence returns every
+missing name/hash together before execution.
 `RuleRunScriptAudit` retains all existing warning enums, regions/ranges, lengths,
 script-authored messages and skip/applicability dispositions. Translate host warnings
 from enum plus audit facts; render script-authored text as data, never parse host prose.
+
+### Customized Merge run preparation (unwired)
+
+`IUserScriptRunPreparation.PrepareRunAsync(UserScriptRunPreparationRequest, CancellationToken)`
+is implemented by the existing `UserScriptCatalog`. It starts no user script. It reuses
+catalog discovery, which may start version-only probes for configured interpreters before
+consent; default discovery does not probe. Cancellation and catalog failures retain their
+typed `UserScriptStoreFailure` values. Preparation does not lock settings for a future run.
+
+The request owns normalized `AllowedScriptHashes` for this attempt and nullable
+`ExpectedRevision` (null for initial preparation). A mismatch returns
+`UserScriptRunPreparationResult.Refused(StaleRevision)`. `Ready(Preparation)` and
+`ConfirmationRequired(Preparation, Confirmation)` carry the same immutable
+`UserScriptRunPreparation(Revision, Globals, Interpreters)`: ordered existing
+`UserScriptSequenceStep` values with empty parameters, existing timeout defaults and
+path-free interpreter descriptors. Interpreter selection remains the catalog's one known
+interpreter per language; an absent automatic interpreter returns `InterpreterNotFound`.
+`Confirmation` reuses `RuleRunResult.ConfirmationRequired`, containing every missing
+`RuleRunConfirmation("rule.script.approval-required", Subject) { Sha256 }` at once.
+Consent is hash-based, so aliases of allowed bytes need no additional grant.
+
+The screen retries with the confirmed hashes and preparation revision. The accepted
+execution request carries immutable `AllowedScriptHashes` and nullable
+`UserScriptSettingsRevision`. The dormant run-service seam accepts a
+`CompositionRunRequest.UserScriptRequest` containing the existing
+`UserScriptRunPreparationRequest`. Nonempty globals require the confirmed revision.
+The run service prepares through `IUserScriptRunPreparation`, then rechecks that revision
+after sequence source admission and immediately before the sole mapping callback.
+Only Customized Merge accepts this intent; other modes refuse it without execution.
+No intent retains the existing execution path, including CtrlRAM Replace.
+
+`CompositionRunReport.UserScripts` is an optional `CompositionUserScriptRunSummary`.
+Its typed `Preparation` retains the complete preparation result; `Confirmation` and
+`SettingsRevision` give the screen every missing hash and the revision for retry.
+`Sequence`, `Code`, `StoreFailure` and `Audit` retain terminal and host evidence.
+The serialized summary omits the in-memory `Preparation`/`Sequence` objects and their
+output copies; it includes the confirmation, revision, terminal code, store failure and
+ordered audit. Final validation, output size/hash, delivery and publication all consume
+the sequence's final bytes. Script refusal or cancellation publishes no output.
+Mapping operation evidence remains intact when a later script fails. Writable work
+ranges come only from compiled operation declarations, clipped to the current length;
+there is no physical region or field inference. Existing resize behavior is retained.
+
+A new Build collects consent again. The screen stores no consent, passes no executable
+path and classifies no error text. Bootstrap/Desktop registration and accepted-session
+forwarding remain unwired, and no product behavior is enabled by this seam. The scope is
+Customized Merge in 1.3.0; CLI and skipping globals are outside this contract.
 
 The separate language-level settings port is `IUserScriptInterpreterSettingsRepository`;
 `IUserScriptCatalog` does not inherit it. Its exact signatures and result records are:
@@ -146,8 +196,9 @@ must start no process. A null interpreter on a global row continues to mean auto
 saving language settings must not rewrite those rows.
 
 The caller supplies `<localStateDirectory>/user-scripts/`; no storage adapter discovers
-a machine folder. Existing scripts, approvals, globals, revision and lock names remain
-unchanged. `script-interpreters.json` is a strict, source-generated, one-MiB JSON document
+a machine folder. Existing scripts, globals, revision and lock names remain
+unchanged; legacy approval files are preserved without reading their content.
+`script-interpreters.json` is a strict, source-generated, one-MiB JSON document
 with required `schemaVersion` (integer 1), `pythonPath` and `powerShellPath` fields.
 Unknown, duplicate, missing and wrongly typed fields are refused; malformed JSON is
 `Unavailable`, excessive bytes are `TooLarge`, and invalid paths are
@@ -180,8 +231,8 @@ can wait for a running probe.
 
 A stopped import can leave the atomic writer's temporary or lease file beside a version.
 The catalog ignores those names. Any other unknown entry in a script folder returns
-`UnsafePath`. `RemoveAsync` first revokes the approval of the content hash, including other
-names with the same content. The revocation stays when the following deletion fails.
+`UnsafePath`. `RemoveAsync` deletes only the exact unused imported version. It never
+reads, rewrites or removes legacy approval files, including for same-hash aliases.
 
 `UserScriptCatalog` implements both ports. `CompositionHostServices` exposes the same
 instance through `UserScriptCatalog` and `UserScriptInterpreterSettings`.

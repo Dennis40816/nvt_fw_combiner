@@ -23,7 +23,7 @@ public sealed partial class UserScriptHostTests
 {
     private sealed record RuleFixture(RuleRunApplicationStages Stages, TimeProvider Clock, RuleRunRequest Request, SavedRuleDocument Document,
         UserScriptIdentity Pre, UserScriptIdentity Post, UserScriptIdentity Global, UserScriptIdentity Skipped,
-        IcRuleRunAdapter Adapter, UserScriptApprovalStore Approvals)
+        IcRuleRunAdapter Adapter)
     {
         public RuleRunService CreateService()
         {
@@ -35,11 +35,10 @@ public sealed partial class UserScriptHostTests
         bool localScripts = true, bool globalScripts = true, bool allow = true, IcRuleCatalog? supplied = null,
         Func<string, string?>? findExecutable = null, Func<Guid>? createRunNonce = null,
         Func<IUserScriptHost, IUserScriptHost>? decorateHost = null,
-        Func<IcRuleRunAdapter, IRuleRunSource>? decorateSource = null)
+        Func<IcRuleRunAdapter, IRuleRunSource>? decorateSource = null, bool stagedFileCustody = true)
     {
         ManualTimeProvider clock = new();
         UserScriptLibrary library = new(workspace.PathFor("user"), clock);
-        UserScriptApprovalStore approvals = new(workspace.PathFor("user"), clock);
         UserScriptIdentity pre = await ImportRuleScriptAsync(workspace, library, "pre.py");
         UserScriptIdentity post = await ImportRuleScriptAsync(workspace, library, "post.py");
         UserScriptIdentity global = await ImportRuleScriptAsync(workspace, library, "global.py");
@@ -62,16 +61,17 @@ public sealed partial class UserScriptHostTests
         IcRuleRunAdapter adapter = new(catalog, SavedRuleIdHistory.Create([], [], SavedRuleScope.UserRule).Value!,
             [], new LocalFileStore(), new FileContentSnapshotInspector([workspace.Root]), globalScripts: globals, createRunNonce: createRunNonce);
         StagedExternalProcessorHost host = new(workspace.PathFor("staging"), runner,
-            new UserScriptProcessorAdapter(approvals, new(), new(false, findExecutable ?? (_ => workspace.PathFor("interpreter"))), clock));
+            new UserScriptProcessorAdapter(new(), new(false, findExecutable ?? (_ => workspace.PathFor("interpreter")),
+                supportsStagedFileCustody: stagedFileCustody), clock));
         RuleRunApplicationStages stages = new(decorateSource is null ? adapter : decorateSource(adapter),
             new FileContentSnapshotInspector([workspace.Root]), new ProtectedCompositionDestinationProvider(), clock,
-            new SavedRunCheckPolicy(), new UserScriptSequence(decorateHost is null ? host : decorateHost(host), library, approvals));
+            new SavedRunCheckPolicy(), new UserScriptSequence(decorateHost is null ? host : decorateHost(host), library));
         RuleRunRequest request = new(new RuleReference.SavedFile(path), [], [],
             new RuleOutputTarget.Directory(workspace.PathFor("output")))
         {
             AllowedScriptHashes = allow ? ImmutableHashSet.Create(pre.Sha256, post.Sha256, global.Sha256) : [],
         };
-        return new(stages, clock, request, document, pre, post, global, skipped, adapter, approvals);
+        return new(stages, clock, request, document, pre, post, global, skipped, adapter);
     }
 
     private static async Task<UserScriptIdentity> ImportRuleScriptAsync(TempWorkspace workspace, UserScriptLibrary library, string name)
