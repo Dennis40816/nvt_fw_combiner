@@ -313,10 +313,6 @@
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
     <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcSurfaceBrush}" />
   </Style>
-  <Style Selector="Button.versionTableAction">
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
-  </Style>
   <Style Selector="Button.danger">
     <Setter Property="Padding" Value="14,10" />
     <Setter Property="Background" Value="{DynamicResource NfcDangerSurfaceBrush}" />
@@ -426,30 +422,20 @@
     <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
-  <Style Selector="Button.primary TextBlock, Button.primaryRailAction TextBlock">
+  <Style Selector="Button.primary TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
-  <Style Selector="Button.primary:pointerover, Button.primaryRailAction:pointerover">
+  <Style Selector="Button.primary:pointerover">
     <Setter Property="Foreground" Value="{DynamicResource NfcSurfaceBrush}" />
   </Style>
-  <Style Selector="Button.primary:pointerover TextBlock, Button.primaryRailAction:pointerover TextBlock">
+  <Style Selector="Button.primary:pointerover TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource NfcSurfaceBrush}" />
   </Style>
-  <Style Selector="Button.primary:pressed TextBlock, Button.primaryRailAction:pressed TextBlock">
+  <Style Selector="Button.primary:pressed TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource NfcSurfaceBrush}" />
-  </Style>
-  <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource NfcAccentStrongBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcSurfaceBrush}" />
   </Style>
   <Style Selector="Button.primary:disabled TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource NfcTextDisabledBrush}" />
-  </Style>
-  <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource NfcBorderMutedBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderBrush}" />
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcTextDisabledBrush}" />
   </Style>
   <Style Selector="Button.action">
     <Setter Property="MinWidth" Value="72" />
@@ -472,11 +458,11 @@
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
     <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcSurfaceBrush}" />
   </Style>
-  <Style Selector="Button.railAction:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Button.railAction:not(.primary):pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceSubtleBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderBrush}" />
   </Style>
-  <Style Selector="Button.railAction:pressed /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Button.railAction:not(.primary):pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderStrongBrush}" />
   </Style>
@@ -572,45 +558,43 @@
   <Style Selector="Button.railAction:pointerover TextBlock.railActionLabel, Button.railAction:focus-visible TextBlock.railActionLabel">
     <Setter Property="Opacity" Value="1" />
   </Style>
-  <Style Selector="Button.primaryRailAction">
-    <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderLightBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
-  </Style>
-  <Style Selector="Button.primary /template/ ContentPresenter#PART_ContentPresenter, Button.primaryRailAction /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Button.primary /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderLightBrush}" />
     <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
-  <Style Selector="Button.fileRevealAction:pointerover, Button.railAction:pointerover">
+  <Style Selector="Button.fileRevealAction:pointerover, Button.railAction:not(.primary):pointerover">
     <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
-  <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.primaryRailAction:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource NfcAccentBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}" />
     <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcSurfaceBrush}" />
   </Style>
-  <Style Selector="Button.primaryRailAction:pressed /template/ ContentPresenter#PART_ContentPresenter">
+  <!-- State styles follow the resting and hover styles: the later style wins, and a mouse press also keeps hover. -->
+  <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource NfcAccentStrongBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
     <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcSurfaceBrush}" />
   </Style>
-  <Style Selector="Button.railAction:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource NfcBorderMutedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderBrush}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcTextDisabledBrush}" />
+  </Style>
+  <Style Selector="Button.railAction:not(.primary):focus-visible /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
     <Setter Property="BorderThickness" Value="2" />
-  </Style>
-  <Style Selector="Button.primaryRailAction:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
   <Style Selector="Button.railAction.reducedMotion, Button.railAction.reducedMotion /template/ ContentPresenter#PART_ContentPresenter, Button.railAction.reducedMotion TextBlock.railActionLabel">
     <Setter Property="Transitions" Value="{x:Null}" />
   </Style>
-  <Style Selector="Button.railAction:disabled">
+  <Style Selector="Button.railAction:not(.primary):disabled">
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceSubtleBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource NfcTextDisabledBrush}" />
   </Style>
-  <Style Selector="Button.railAction:disabled /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Button.railAction:not(.primary):disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceSubtleBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}" />
     <Setter Property="BorderThickness" Value="2" />
@@ -636,14 +620,14 @@
   <Style Selector="Button.outputRailAction:pointerover Path.railActionIcon">
     <Setter Property="Fill" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
-  <Style Selector="Button.primaryRailAction Path.railActionIcon">
+  <Style Selector="Button.primary Path.railActionIcon">
     <Setter Property="Fill" Value="{DynamicResource NfcAccentStrongBrush}" />
     <Setter Property="Stroke" Value="Transparent" />
   </Style>
-  <Style Selector="Button.primaryRailAction:pointerover Path.railActionIcon">
+  <Style Selector="Button.primary:pointerover Path.railActionIcon">
     <Setter Property="Fill" Value="{DynamicResource NfcSurfaceBrush}" />
   </Style>
-  <Style Selector="Button.primaryRailAction:pressed Path.railActionIcon">
+  <Style Selector="Button.primary:pressed Path.railActionIcon">
     <Setter Property="Fill" Value="{DynamicResource NfcSurfaceBrush}" />
   </Style>
   <Style Selector="Button.outputNameEdit Path">
