@@ -205,7 +205,9 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Equal(TextWrapping.Wrap, notes.TextWrapping);
             AssertSettingsHorizontalFit(notes, viewport);
             Assert.False(vm.Settings.IsVersionConfirmationOpen);
-            Button[] actions = [.. modal.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("versionTableAction"))];
+            Button[] actions = [.. modal.GetVisualDescendants().OfType<Button>().Where(button =>
+                button.DataContext is SettingsVersionRowViewModel &&
+                button.Command == vm.Settings.RequestVersionPrimaryActionCommand)];
             Point firstAction = Assert.IsType<Point>(actions[0].TranslatePoint(default, viewport));
             Assert.All(actions, action =>
             {
