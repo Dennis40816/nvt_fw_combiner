@@ -1,6 +1,6 @@
 # BUG-20261003-application-bootstrap-start-deadline-flake: the Bootstrap start deadline test failed once on a pull-request CI run
 
-Status: suspected
+Status: fixed
 Severity: P3
 Found: 2026-10-03, Claude Code commander (Claude Sonnet 5.5), from the pull-request CI run named under Observed; no local
 reproduction was attempted.
@@ -22,7 +22,7 @@ https://github.com/Dennis40816/nvt_fw_combiner/actions/runs/37122400346/job/1112
 and no hypothesis is claimed. Not investigated: whether the 25 millisecond deadline can expire before the handoff's start is
 observed on a loaded runner, or whether the start count is read before the start call has begun.
 Owner: Claude Code, `feature/1.3.0/bootstrap-deadline-flake`
-Resolution: fixed on 2026-12-05 by the test change merged together with this line. Cause: a test defect. The internal
+Resolution: fixed in `9062e1fa86700b629365237401f79005d501278a` on 2026-12-05 by a test change. Cause: a test defect. The internal
 deadline starts before the handoff is called, so on a delayed runner the experience correctly times out without calling the
 start, and the test assumed a start count of one under a real 25 millisecond clock. The Expected line above overstates the
 contract in that respect. `InstallBootstrapStartHasInternalDeadline` and `InstallRejectsReceiptReturnedAfterAdmissionCutoff`
