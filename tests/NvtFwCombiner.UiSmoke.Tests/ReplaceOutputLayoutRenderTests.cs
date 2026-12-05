@@ -48,11 +48,13 @@ public sealed partial class ReplaceOutputLayoutRenderTests
         await PrepareAsync(host, workspace, state);
         host.Render();
         OutputLayoutPanel panel = host.Panel;
-        Grid layout = Assert.IsType<Grid>(panel.Parent);
+        StackPanel outputColumn = Assert.IsType<StackPanel>(panel.Parent);
+        Assert.Contains("replaceOutputColumn", outputColumn.Classes);
+        Grid layout = Assert.IsType<Grid>(outputColumn.Parent);
         Assert.Equal(2, layout.ColumnDefinitions.Count);
-        Assert.Equal(width == 960 ? 2 : 1, Grid.GetColumnSpan(panel));
-        Assert.Equal(width == 960 ? 3 : 2, Grid.GetRow(panel));
-        Assert.Equal(width == 960 ? 0 : 1, Grid.GetColumn(panel));
+        Assert.Equal(width == 960 ? 2 : 1, Grid.GetColumnSpan(outputColumn));
+        Assert.Equal(width == 960 ? 3 : 2, Grid.GetRow(outputColumn));
+        Assert.Equal(width == 960 ? 0 : 1, Grid.GetColumn(outputColumn));
         Assert.InRange(Math.Abs(panel.Bounds.Width - (width == 960 ? layout.Bounds.Width : 430)), 0, 0.5);
         Assert.InRange(host.Bounds(panel).Right, 1, width);
         Assert.Equal(chinese ? "輸出配置" : "Output layout", panel.FindControl<TextBlock>("LayoutTitle")!.Text);

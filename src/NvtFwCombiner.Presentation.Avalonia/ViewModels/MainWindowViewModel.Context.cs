@@ -43,6 +43,8 @@ internal sealed partial class MainWindowViewModel
         if (pageChanged)
         {
             Merge.Issues.OnPageLeaving();
+            Replace.Issues.OnPageLeaving();
+            OnPropertyChanged(nameof(IssueProjection));
             OnPropertyChanged(nameof(SelectedPage));
             OnPropertyChanged(nameof(IsDeviceContextVisible));
             OnPropertyChanged(nameof(IsCompositionActionRailVisible));
@@ -65,10 +67,8 @@ internal sealed partial class MainWindowViewModel
 
     private bool CanRequestHexEditorSave()
     {
-        return IsHexEditorVisible &&
-               !HexEditorWorkspace.IsTextEntryFocused &&
-               !HexEditorWorkspace.IsInlineEditActive &&
-               HexEditorWorkspace.CanSave;
+        return IsHexEditorVisible && !HexEditorWorkspace.IsTextEntryFocused &&
+               !HexEditorWorkspace.IsInlineEditActive && HexEditorWorkspace.CanSave;
     }
 
     private void RequestHexEditorSave()
