@@ -29,7 +29,7 @@ PYTHON_RUNTIME_EXCLUDED_DIRECTORIES = frozenset(
 # Exact measured baselines, not allowances. Enrollment/growth needs owner approval
 # in the pull request; reductions lower the entry, and below 1,500 it is removed.
 HOTSPOT_LINES: dict[str, int] = {
-    "NvtFwCombiner.Application.Composition.CompositionRunService": 2_161,
+    "NvtFwCombiner.Application.Composition.CompositionRunService": 2_160,
     "NvtFwCombiner.Application.VersionManagement.VersionManagementExperience": 2_440,
     "NvtFwCombiner.Infrastructure.VersionManagement.WindowsStablePathCustody": 2_007,
     "NvtFwCombiner.Presentation.Avalonia.MainWindow": 2_003,
@@ -39,7 +39,7 @@ HOTSPOT_LINES: dict[str, int] = {
     "NvtFwCombiner.Presentation.Avalonia.ViewModels.ShellTextResources": 3_099,
     "NvtFwCombiner.Presentation.Avalonia.ViewModels.SettingsViewModel": 2_178,
     "NvtFwCombiner.Presentation.Avalonia.ViewModels.WorkflowSessionPresentationViewModel": 2_803,
-    "NvtFwCombiner.Profiles.V2.V2CompositionPlanCompiler": 3_400,
+    "NvtFwCombiner.Profiles.V2.V2CompositionPlanCompiler": 3_397,
 }
 HOTSPOT_ENTRY_LINES = 2_000
 HOTSPOT_EXIT_LINES = 1_500

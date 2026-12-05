@@ -84,7 +84,8 @@ public sealed partial class IcMetadataProjectionComparisonTests(ITestOutputHelpe
         int count = IcMetadataComparisonInventory.Rows().Count(row => IsMetadataEqual(MeasureLayout(
             fixture.Catalog.Ics[row.File].Layouts[row.Layout], fixture.Families[row.Family], row.Map)));
 
-        Assert.Equal(161, count);
+        // The 54 fixed end-flag rows retain explicit locator differences from the frozen JSON declarations.
+        Assert.Equal(107, count);
     }
 
     private static bool IsMetadataEqual(string[] differences)

@@ -415,19 +415,12 @@ public sealed partial class FirmwareMetadataStructureResolutionTests
     [Fact]
     public void LocatorOutcomeRequiresCompleteMarkerEvidenceShape()
     {
-        ConstructorInfo constructor = Assert.Single(typeof(FirmwareMetadataLocatorOutcome).GetConstructors(
-            BindingFlags.Instance | BindingFlags.NonPublic));
-        var range = new FirmwareAddressedRange("flash", new ByteRange(0, 1));
+        FirmwareAddressedRange range = new("flash", new ByteRange(0, 1));
 
-        TargetInvocationException countOnly = Assert.Throws<TargetInvocationException>(() =>
-            constructor.Invoke(
-                [FirmwareMetadataLocatorKind.AbsoluteRange, range, 1, null]));
-        TargetInvocationException startOnly = Assert.Throws<TargetInvocationException>(() =>
-            constructor.Invoke(
-                [FirmwareMetadataLocatorKind.AbsoluteRange, range, null, 0L]));
-
-        _ = Assert.IsType<ArgumentException>(countOnly.InnerException);
-        _ = Assert.IsType<ArgumentException>(startOnly.InnerException);
+        _ = Assert.Throws<ArgumentException>(() => new FirmwareMetadataLocatorOutcome(
+            FirmwareMetadataLocatorKind.AbsoluteRange, range, 1, null));
+        _ = Assert.Throws<ArgumentException>(() => new FirmwareMetadataLocatorOutcome(
+            FirmwareMetadataLocatorKind.AbsoluteRange, range, null, 0L));
     }
 
     private static FirmwareFamilyResolutionDefinition Definition(

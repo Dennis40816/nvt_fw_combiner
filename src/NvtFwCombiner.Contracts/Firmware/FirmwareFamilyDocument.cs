@@ -226,6 +226,7 @@ public sealed record FirmwareMapApplicabilityDocument(
 /// <param name="RegionSetIds">Referenced physical region-set identifiers.</param>
 /// <param name="MetadataSetIds">Referenced metadata-set identifiers.</param>
 /// <param name="EvidenceRefs">Evidence manifest references.</param>
+/// <param name="TpReadArea">Optional artifact-local TP search authority; grants no write authority.</param>
 public sealed record FirmwareImageMapDocument(
     string MapId,
     string AddressSpaceId,
@@ -233,7 +234,8 @@ public sealed record FirmwareImageMapDocument(
     string CoveragePolicy,
     IReadOnlyList<string> RegionSetIds,
     IReadOnlyList<string> MetadataSetIds,
-    IReadOnlyList<string> EvidenceRefs);
+    IReadOnlyList<string> EvidenceRefs,
+    FirmwareAddressedRangeDocument? TpReadArea = null);
 
 /// <summary>DTO for applicability attached to one fact-scoped alias.</summary>
 /// <param name="ModeIds">Accepted firmware modes.</param>
