@@ -66,15 +66,9 @@ internal sealed partial class RealScriptCatalogContractFixture : IUserScriptCata
                 InterpreterId = null,
             })],
         };
-        UserScriptApprovalDocument approvals = new()
-        {
-            SchemaVersion = 1,
-            ApprovedSha256 = scripts.Length > 1 ? [scripts[1].Sha256] : [],
-        };
         _ = fixture.Workspace.Write(Path.Combine("user", UserScriptCatalog.GlobalsFileName),
             JsonSerializer.SerializeToUtf8Bytes(globals, UserScriptSettingsJson.Default.UserScriptGlobalsDocument));
-        _ = fixture.Workspace.Write("user/script-approvals.json",
-            JsonSerializer.SerializeToUtf8Bytes(approvals, UserScriptApprovalJson.Default.UserScriptApprovalDocument));
+
     }
 
     private static byte[] Source(int index)

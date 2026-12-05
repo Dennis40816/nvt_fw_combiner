@@ -15,7 +15,7 @@ public sealed partial class UserScriptSequenceTests
         UserScriptSequenceStep second = Step("post2.py");
         UserScriptSequenceStep global = Step("global.py");
         Host host = new() { FailName = second.Script.Name };
-        UserScriptSequence sequence = new(host, new Library(first, second, global), new Approvals());
+        UserScriptSequence sequence = new(host, new Library(first, second, global));
 
         UserScriptSequenceResult result = await sequence.RunAsync(Request(post: [first, second], global: [global]),
             TestContext.Current.CancellationToken);
@@ -46,7 +46,7 @@ public sealed partial class UserScriptSequenceTests
         cancellation.Cancel();
         Host host = new();
         Library library = new();
-        UserScriptSequence sequence = new(host, library, new Approvals());
+        UserScriptSequence sequence = new(host, library);
 
         UserScriptSequenceResult result = await sequence.RunAsync(Request(), cancellation.Token);
 
@@ -72,7 +72,7 @@ public sealed partial class UserScriptSequenceTests
                 return ValueTask.CompletedTask;
             },
         };
-        UserScriptSequence sequence = new(host, new Library(first, second), new Approvals());
+        UserScriptSequence sequence = new(host, new Library(first, second));
 
         UserScriptSequenceResult result = await sequence.RunAsync(Request(post: [first, second]), cancellation.Token);
 
@@ -90,7 +90,7 @@ public sealed partial class UserScriptSequenceTests
         using CancellationTokenSource cancellation = new();
         UserScriptSequenceStep post = Step("post.py");
         Host host = new();
-        UserScriptSequence sequence = new(host, new Library(post), new Approvals());
+        UserScriptSequence sequence = new(host, new Library(post));
 
         UserScriptSequenceResult result = await sequence.RunAsync(Request(post: [post], map: (bytes, _) =>
         {
@@ -108,7 +108,7 @@ public sealed partial class UserScriptSequenceTests
     public async Task MappingFailureReturnsNoOutput()
     {
         Host host = new();
-        UserScriptSequence sequence = new(host, new Library(), new Approvals());
+        UserScriptSequence sequence = new(host, new Library());
 
         UserScriptSequenceResult result = await sequence.RunAsync(Request(map: (_, _) =>
             ValueTask.FromResult(UserScriptMappingResult.Refused("mapping.source-too-short"))), TestContext.Current.CancellationToken);
@@ -119,22 +119,6 @@ public sealed partial class UserScriptSequenceTests
         Assert.Empty(host.Requests);
     }
 
-    /// <summary>Corrupt approval storage is a typed failure and cannot start a script.</summary>
-    [Fact]
-    public async Task ApprovalStorageFailureNeverStartsHost()
-    {
-        UserScriptSequenceStep post = Step("post.py");
-        Host host = new();
-        UserScriptSequence sequence = new(host, new Library(post),
-            new Approvals() { Failure = UserScriptStoreFailure.InvalidApprovalDocument });
-
-        UserScriptSequenceResult result = await sequence.RunAsync(Request(post: [post]), TestContext.Current.CancellationToken);
-
-        Assert.Equal(UserScriptSequenceCode.ApprovalStoreFailure, result.Code);
-        Assert.Equal(UserScriptStoreFailure.InvalidApprovalDocument, result.StoreFailure);
-        Assert.True(result.OutputBytes.IsEmpty);
-        Assert.Empty(host.Requests);
-    }
 
     /// <summary>Unverifiable source stops the sequence during admission.</summary>
     [Fact]
@@ -142,7 +126,7 @@ public sealed partial class UserScriptSequenceTests
     {
         UserScriptSequenceStep post = Step("post.py");
         Host host = new();
-        UserScriptSequence sequence = new(host, new Library() { Failure = UserScriptStoreFailure.HashMismatch }, new Approvals());
+        UserScriptSequence sequence = new(host, new Library() { Failure = UserScriptStoreFailure.HashMismatch });
 
         UserScriptSequenceResult result = await sequence.RunAsync(Request(post: [post]), TestContext.Current.CancellationToken);
 
@@ -158,7 +142,7 @@ public sealed partial class UserScriptSequenceTests
     {
         UserScriptSequenceStep global = Step("global.py");
         Host host = new();
-        UserScriptSequence sequence = new(host, new Library(global), new Approvals());
+        UserScriptSequence sequence = new(host, new Library(global));
 
         UserScriptSequenceResult result = await sequence.RunAsync(Request(global: [global],
             createRequest: invocation => CreateRequest(invocation with { Phase = UserScriptPhase.Post })),
@@ -174,7 +158,7 @@ public sealed partial class UserScriptSequenceTests
     public void StableSequenceCodesHaveCompleteCoverage()
     {
         Assert.Equal([UserScriptSequenceCode.Complete, UserScriptSequenceCode.ApprovalRequired,
-            UserScriptSequenceCode.LibraryFailure, UserScriptSequenceCode.ApprovalStoreFailure,
+            UserScriptSequenceCode.LibraryFailure,
             UserScriptSequenceCode.ScriptFailed, UserScriptSequenceCode.MappingFailed,
             UserScriptSequenceCode.Cancelled, UserScriptSequenceCode.BuiltInScriptsForbidden,
             UserScriptSequenceCode.InvalidStageRequest], Enum.GetValues<UserScriptSequenceCode>());
@@ -201,7 +185,7 @@ public sealed partial class UserScriptSequenceTests
         UserScriptSequenceStep first = Step("first.py");
         UserScriptSequenceStep second = Step("second.py");
         Host host = new() { OutputOverride = [] };
-        UserScriptSequence sequence = new(host, new Library(first, second), new Approvals());
+        UserScriptSequence sequence = new(host, new Library(first, second));
 
         UserScriptSequenceResult result = await sequence.RunAsync(Request(post: [first, second]), TestContext.Current.CancellationToken);
 

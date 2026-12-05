@@ -5,9 +5,13 @@ using NvtFwCombiner.Application.RuleRun;
 
 namespace NvtFwCombiner.Application.UserScripts;
 
-/// <summary>One verified imported version with exact-hash approval and declared rule references.</summary>
+/// <summary>One verified imported version with declared rule references.</summary>
 public sealed record UserScriptCatalogEntry(UserScriptIdentity Script, UserScriptLanguage Language,
-    bool Approved, ImmutableArray<UserScriptRule> UsedByRules);
+    ImmutableArray<UserScriptRule> UsedByRules)
+{
+    /// <summary>Catalogs cannot grant consent; each run must confirm its exact hashes.</summary>
+    public bool Approved { get; }
+}
 
 /// <summary>
 /// Immutable library and per-run global selection. SkippedGlobals uses exact identities, not names.
@@ -23,13 +27,13 @@ public sealed record UserScriptCatalogSnapshot(ImmutableArray<UserScriptCatalogE
     public ImmutableArray<UserScriptInterpreter> Interpreters { get; init; } = Interpreters.IsDefault ? [] : Interpreters;
 }
 
-/// <summary>Catalog query outcomes; a failed approval read cannot produce an approved catalog.</summary>
+/// <summary>Catalog query outcomes without persistent execution consent.</summary>
 public abstract record UserScriptCatalogResult
 {
     private UserScriptCatalogResult() { }
     /// <summary>Complete immutable catalog, including an intentionally empty catalog.</summary>
     public sealed record Ready(UserScriptCatalogSnapshot Snapshot) : UserScriptCatalogResult;
-    /// <summary>A typed storage refusal with no partial approved rows.</summary>
+    /// <summary>A typed storage refusal with no partial rows.</summary>
     public sealed record Refused(UserScriptStoreFailure Failure,
         ImmutableArray<UserScriptRule> UsedByRules = default) : UserScriptCatalogResult
     {
@@ -45,12 +49,12 @@ public abstract record UserScriptCatalogResult
 }
 
 /// <summary>
-/// Extends existing library/approval owners with catalog queries and settings writes, never another runner.
-/// Import and approval failures retain their existing types. First-run prompts come from RuleRun;
+/// Extends the existing library owner with catalog queries and settings writes, never another runner.
+/// Import failures retain their existing types. Every-run prompts come from RuleRun;
 /// the caller passes explicitly confirmed exact hashes through RuleRunRequest.AllowedScriptHashes,
-/// or explicitly persists consent through SetApprovalAsync. A general confirmation is insufficient.
+/// for that run only. A general confirmation and saved approvals are insufficient.
 /// </summary>
-public interface IUserScriptCatalog : IUserScriptLibrary, IUserScriptApprovalRepository
+public interface IUserScriptCatalog : IUserScriptLibrary
 {
     /// <summary>
     /// Lists verified versions and declared usage with a run-local global skip set. Reading never

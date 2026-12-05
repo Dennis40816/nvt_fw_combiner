@@ -2,33 +2,38 @@
 
 using NvtFwCombiner.Application.Tests.UiPorts;
 using NvtFwCombiner.Application.UserScripts;
-using NvtFwCombiner.Infrastructure.UserScripts;
 
 namespace NvtFwCombiner.Infrastructure.Tests.UserScripts;
 
 /// <summary>Approval-document refusals and run-local selections use their actual storage owners.</summary>
 public sealed partial class RealUserScriptCatalogContractTests
 {
-    /// <summary>A corrupt approval file refuses consent and catalog operations while preserving its exact bytes.</summary>
-    [Fact]
-    public async Task InvalidApprovalDocumentCannotGrantApprovalOrRewriteStorage()
+    /// <summary>Legacy approval bytes cannot grant consent and remain untouched even when malformed.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LegacyApprovalDocumentIsIgnoredWithoutRewritingStorage(bool malformed)
     {
         using ScriptCatalogFixture fixture = new();
         UserScriptIdentity script = await fixture.ImportAsync();
-        byte[] corrupt = [0x7B];
-        string path = fixture.Workspace.Write("user/script-approvals.json", corrupt);
+        string json = malformed ? "{" : "{\"schemaVersion\":1,\"approvedSha256\":[\"" + script.Sha256 + "\"]}";
+        byte[] legacy = System.Text.Encoding.UTF8.GetBytes(json);
+        string path = fixture.Workspace.Write("user/script-approvals.json", legacy);
+        UserScriptCatalogSnapshot before = await fixture.ReadAsync();
+        UserScriptSequence sequence = new(new UserScriptCatalogTests.CatalogConsentHost(), fixture.Catalog);
+        using System.Text.Json.JsonDocument parameters = System.Text.Json.JsonDocument.Parse("{}");
+        UserScriptSequenceStep step = new(script, UserScriptLanguage.Python, parameters.RootElement);
+        UserScriptSequenceRequest request = new(UserScriptRuleKind.User, ReadOnlyMemory<byte>.Empty,
+            [], [step], [], [], UiPortSamples.MapScriptBytesAsync, UiPortSamples.CreateScriptRequest);
 
-        UserScriptApprovalResult read = await fixture.Catalog.ReadApprovalAsync(script.Sha256, TestContext.Current.CancellationToken);
-        UserScriptApprovalResult write = await fixture.Catalog.SetApprovalAsync(script.Sha256, true, TestContext.Current.CancellationToken);
-        UserScriptApprovalPersistenceException exception = await Assert.ThrowsAsync<UserScriptApprovalPersistenceException>(() =>
-            fixture.Catalog.ApproveAsync(script.Sha256, TestContext.Current.CancellationToken).AsTask());
+        UserScriptSequenceResult result = await sequence.RunAsync(request, TestContext.Current.CancellationToken);
 
-        Assert.Equal(new UserScriptApprovalResult(false, UserScriptStoreFailure.InvalidApprovalDocument), read);
-        Assert.Equal(read, write);
-        Assert.Equal(UserScriptStoreFailure.InvalidApprovalDocument, exception.Failure);
-        Assert.False(await fixture.Catalog.IsApprovedAsync(script.Sha256, TestContext.Current.CancellationToken));
-        await AssertCatalogStorageRefusedAsync(fixture.Catalog, script, UserScriptStoreFailure.InvalidApprovalDocument);
-        Assert.Equal(corrupt, await ScriptCatalogFixture.ReadBytesAsync(path));
+        Assert.Equal(UserScriptSequenceCode.ApprovalRequired, result.Code);
+        Assert.Equal<string>([script.Sha256], result.MissingApprovalHashes);
+        Assert.Equal(script, Assert.Single(result.Audit).Script);
+        Assert.All(before.Entries, static entry => Assert.False(entry.Approved));
+        AssertCatalogUnchanged(before, await fixture.ReadAsync());
+        Assert.Equal(legacy, await ScriptCatalogFixture.ReadBytesAsync(path));
         Assert.Null((await fixture.Catalog.ReadAsync(script, TestContext.Current.CancellationToken)).Failure);
     }
 
