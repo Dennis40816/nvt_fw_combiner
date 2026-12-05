@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Cli;
@@ -51,8 +52,10 @@ internal static partial class ReplaceCliCommandHandler
         ReadOnlyMemory<byte> acceptedBaseBytes,
         IReadOnlyList<CtrlRamSlotArgument> arguments,
         TextWriter error,
-        [NotNullWhen(true)] out Dictionary<string, string>? slotPaths)
+        [NotNullWhen(true)] out Dictionary<string, string>? slotPaths,
+        out IReadOnlyList<CompositionIssue> issues)
     {
+        issues = [];
         slotPaths = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             [CompositionSlotIds.ReplaceBase] = Path.GetFullPath(basePath),
@@ -64,7 +67,16 @@ internal static partial class ReplaceCliCommandHandler
             acceptedBaseBytes);
         if (slotsByToken.Count == 0)
         {
-            error.WriteLine($"error: no CtrlRAM replacement slots are available for {icId} / {icNumber}");
+            Dictionary<string, byte[]> inputBytes = new(StringComparer.Ordinal)
+            {
+                [CompositionSlotIds.ReplaceBase] = acceptedBaseBytes.ToArray(),
+            };
+            issues = authoring.PrepareSession(new AuthoringSessionState(ExperienceIds.CtrlRamReplace),
+                icId, icNumber, slotPaths, inputBytes).Issues;
+            if (issues.Count == 0)
+            {
+                error.WriteLine($"error: no CtrlRAM replacement slots are available for {icId} / {icNumber}");
+            }
             slotPaths = null;
             return false;
         }

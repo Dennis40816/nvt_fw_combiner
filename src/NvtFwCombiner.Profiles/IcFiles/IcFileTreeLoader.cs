@@ -157,6 +157,7 @@ internal static partial class IcFileTreeLoader
                 Disclosure = IcDisclosureAdmission.Read(document),
                 DisclosurePostbuild = IcDisclosureAdmission.ReadPostbuild(document),
                 IdentityAliases = ReadIdentityAliases(document, documents),
+                MinimumCommonFwVersions = ReadMinimumCommonFwVersions(document),
             };
     }
 
