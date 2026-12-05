@@ -132,6 +132,8 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.Equal(actualPreview.OutputBytes.ToArray(), actualBuild.OutputBytes.ToArray());
         AssertCtrlRamHostBanksPreserved(inputs[CompositionSlotIds.ReplaceBase], draft, expectedCapability,
             [expectedPreview, actualPreview, expectedBuild, actualBuild]);
+        AssertCtrlRamVersionWriteAudit(inputs[CompositionSlotIds.ReplaceBase], actualCapability,
+            [expectedPreview, actualPreview, expectedBuild, actualBuild]);
         if (draft is CtrlRamFirmwareVersionDraftState version)
         {
             AssertStandardVersionRunFacts(expectedPreview, actualPreview, actualCapability.CompiledComposition, version);
@@ -149,6 +151,7 @@ public sealed partial class IcRuleRouteComparisonTests
             JsonNode.Parse(CompositionRunReportJson.Serialize(actualBuild))!.AsObject(),
             Assert.IsType<ResolvedCapability>(expectedBuild.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualBuild.ResolvedCapability));
         Assert.All(inputs, pair => Assert.Equal(hashes[pair.Key], IcRuleComparisonProducts.HashBytes(pair.Value)));
+        Assert.All(paths, pair => Assert.Equal(inputs[pair.Key], IcRuleGoldenExecutionTests.ReadPath(pair.Value)));
     }
 
     private static ActiveSessionSnapshot PrepareCtrlRamHost(CompositionHostServices host, string ic, string number,

@@ -153,9 +153,14 @@ public sealed partial class CompiledRegionAccessContract
         return range.Start % alignment == 0 && range.Length % alignment == 0;
     }
 
-    internal static bool TryResolveGoverningRegionChain(ByteRange range,
+    /// <summary>
+    /// Resolves a range in one validated physical region graph to its root-to-terminal chain.
+    /// Returns false with an empty chain when no region contains the complete range.
+    /// </summary>
+    public static bool TryResolveGoverningRegionChain(ByteRange range,
         IReadOnlyDictionary<string, FirmwareRegion> regions, out FirmwareRegion[] chain)
     {
+        ArgumentNullException.ThrowIfNull(regions);
         FirmwareRegion? deepest = regions.Values.Where(region => region.Range.Contains(range))
             .OrderBy(static region => region.Range.Length).ThenBy(static region => region.RegionId, StringComparer.Ordinal)
             .FirstOrDefault();
