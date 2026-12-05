@@ -6,17 +6,9 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     {
         ArgumentNullException.ThrowIfNull(mapping);
 
-        if (mapping is GeneralMergeMappingViewModel merge)
-        {
-            if (_merge.RemoveGeneralMapping(merge))
-            {
-                InvalidatePickerSelection(mapping);
-            }
-            return;
-        }
-
         bool removed = mapping switch
         {
+            GeneralMergeMappingViewModel merge => _merge.RemoveGeneralMapping(merge),
             GeneralReplaceMappingViewModel replace => _replace.RemoveGeneralMapping(replace),
             _ => false,
         };
@@ -61,7 +53,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             clearSlotProjections: true);
         if (page == ShellPage.Replace)
         {
-            _replace.InvalidateCtrlRamFirmwareVersionContextState();
+            _replace.InvalidateCtrlRamInputSelectionState();
         }
         InvalidateFirmwareIcMismatch();
         InvalidateFirmwareNumberMismatch();
@@ -167,7 +159,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         bool clearsBase = slotsToClear.Contains(_replace.ReplaceBaseSlot);
         if (context.IsReplace)
         {
-            _replace.InvalidateCtrlRamFirmwareVersionContextState();
+            _replace.InvalidateCtrlRamInputSelectionState();
         }
         InvalidateFirmwareInspection(context.Owner, clearBaseProjection: clearsBase);
         InvalidateFirmwareIcMismatch();
@@ -239,7 +231,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
 
         if (context.IsReplace)
         {
-            _replace.InvalidateCtrlRamFirmwareVersionContextState();
+            _replace.InvalidateCtrlRamInputSelectionState();
         }
         InvalidateFirmwareInspection(
             context.Owner,

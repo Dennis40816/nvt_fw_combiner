@@ -8,16 +8,18 @@ internal sealed partial class MainWindowViewModel
     private void ApplySelectedPage(ShellPage page)
     {
         ShellPage previousPage = SelectedPage;
-        PageActivationRollback rollback =
-            WorkflowSession.CapturePageActivationRollback();
+        PageActivationRollback rollback = WorkflowSession.CapturePageActivationRollback();
         bool pageChanged = SelectedPage != page;
         try
         {
-            if (pageChanged)
+            if (pageChanged || page == ShellPage.Replace)
             {
                 WorkflowSession.ValidatePageActivation(page);
-                WorkflowSession.RememberCurrentWorkflowContext();
-                SelectedPage = page;
+                if (pageChanged)
+                {
+                    WorkflowSession.RememberCurrentWorkflowContext();
+                    SelectedPage = page;
+                }
                 WorkflowSession.ActivateWorkflowPageContext(page);
             }
 

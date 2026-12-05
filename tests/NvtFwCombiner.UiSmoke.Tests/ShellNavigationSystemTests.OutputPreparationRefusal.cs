@@ -133,7 +133,7 @@ public sealed partial class ShellNavigationSystemTests
             ActiveSessionSnapshot acceptedSession, CompositionOutputPreparation outputPreparation,
             CompositionIssueSnapshot issues, CancellationToken cancellationToken)
         {
-            Entered.SetResult(acceptedSession);
+            _ = Entered.TrySetResult(acceptedSession);
             await Release.Task.WaitAsync(cancellationToken);
             return await inner.PrepareBundleProposalAsync(acceptedSession, outputPreparation, issues, cancellationToken);
         }
@@ -154,7 +154,7 @@ public sealed partial class ShellNavigationSystemTests
         internal TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public async ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(ActiveSessionSnapshot session, CancellationToken cancellationToken, CtrlRamFirmwareVersionDraftState? edit = null)
         {
-            Entered.SetResult(session);
+            _ = Entered.TrySetResult(session);
             await Release.Task.WaitAsync(cancellationToken);
             return await inner.PrepareBundleProposalAsync(session, cancellationToken, edit);
         }
