@@ -20,9 +20,15 @@ public static class FirmwareConfigChipCountDiagnostics
     public static CompositionIssue? AssessPositive(ReadOnlySpan<byte> prefix, FirmwareNvtEndFlagResolution declaredEndFlag,
         string slot, out byte? count)
     {
+        return AssessPositive(prefix, declaredEndFlag, slot, out count, out _);
+    }
+
+    internal static CompositionIssue? AssessPositive(ReadOnlySpan<byte> prefix, FirmwareNvtEndFlagResolution declaredEndFlag,
+        string slot, out byte? count, out FirmwareConfigMetadata metadata)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(slot);
         count = null;
-        if (!FirmwareConfigMetadataReader.TryReadBackup(prefix, declaredEndFlag, out FirmwareConfigMetadata metadata, out _) ||
+        if (!FirmwareConfigMetadataReader.TryReadBackup(prefix, declaredEndFlag, out metadata, out _) ||
             !metadata.IsFirmwareVersionBarValid)
         {
             return new CompositionIssue(UnreadableIssueCode,
