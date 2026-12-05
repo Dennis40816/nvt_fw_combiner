@@ -33,20 +33,22 @@ internal static partial class IcRuleCompiler
             }
 
             long capacity = selection.Layout.Size.Length!.Value;
-            if (source.Length == capacity)
+            long outputLength = selection.Plan.Initial.Length is { LongestInputLength: true } extent
+                ? ResolveExtent(extent) : source.Length;
+            if (source.Length == capacity && outputLength == capacity)
             {
                 return;
             }
 
             if ((declaration.Reference && source.Length < capacity) ||
-                (!declaration.Reference && binding.ExpectedOuterLengths.Contains(source.Length)))
+                (!declaration.Reference && source.Length != capacity && binding.ExpectedOuterLengths.Contains(source.Length)))
             {
                 throw Error(IcFileErrorCode.InvalidField, CompositionIssueCodes.InputAddressSpaceLengthMismatch);
             }
 
             Envelope = new SourceEnvelopeExtent(binding.SourceSlotId, binding.RootRegionId,
-                binding.LayoutTemplateMapId, capacity, source.Length,
-                binding.ExpectedOuterLengths, binding.UnexpectedLengthIssueCode);
+                binding.LayoutTemplateMapId, capacity, outputLength,
+                binding.ExpectedOuterLengths, binding.UnexpectedLengthIssueCode, source.Length);
         }
 
         private bool _sourceChecksLowered;

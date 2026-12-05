@@ -31,7 +31,10 @@ internal sealed partial record IcFacts(
 
 internal sealed record IcTopology(string Kind, long MinimumCount, long? MaximumCount);
 
-internal sealed record IcExtent(long? Length, string? Reference, string? Setting);
+internal sealed record IcExtent(long? Length, string? Reference, string? Setting)
+{
+    internal bool LongestInputLength { get; init; }
+}
 
 internal sealed record IcLayout(
     string Id,
@@ -212,6 +215,7 @@ internal enum IcStepKind { Copy, Replace, Fill, Patch, Transform, Integrity, Ini
 
 internal abstract record IcEndpoint(string Space, SourceMark Mark)
 {
+    internal sealed record WholeInput(string Space, SourceMark Mark) : IcEndpoint(Space, Mark);
     internal sealed record Region(string Space, string RegionId, long Offset, long? Length, SourceMark Mark) : IcEndpoint(Space, Mark);
     internal sealed record Absolute(string Space, ByteRange Range, SourceMark Mark) : IcEndpoint(Space, Mark);
 }

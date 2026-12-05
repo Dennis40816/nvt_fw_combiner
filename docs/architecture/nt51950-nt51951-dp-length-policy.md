@@ -5,6 +5,39 @@ in the [1.1.10 delivery checklist](../ui/v1.1.10-delivery.md#dp-大小與-warnin
 on 2026-09-23. This document describes Standard Merge. AB Normal has its own
 bank operations and needs separate admission and output evidence.
 
+## Standard overlay amendment, 2026-12-05
+
+The owner authorized one `ExclusiveMerge` over all selected inputs at their
+own addresses. Initialize output-image `[0, M)` to `0xFF`, with `M` the maximum
+captured whole-file length of all selected inputs, before normalization. DP
+and selected optional LDC participate as complete files. TP participates in
+flash `[0xA000, 0x37000)` as the coordinator's interpretation; the owner did not
+state that range word for word. FF contributes no value, equal non-FF values
+warn, and different values fail atomically without output. No new CRC or
+integrity step is introduced; AB Merge remains outside this change.
+
+The three canonical DP capacities, nonstandard-DP template selection, input
+checks, naming and length warnings remain. The source envelope must distinguish
+captured DP length from actual output length: a longer TP or LDC does not make
+the DP longer. Necessary source reads must fit their own sources; output writes
+must fit `M`. The old DP-only `0x37000` output-target minimum does not apply
+when another selected input supplies the required output extent.
+
+The existing LDC minimum length and uniform check of its fixed window remain.
+Whether to remove these checks is an open owner question; removal would admit
+shorter LDC files or suppress the existing uniform-window warning respectively.
+Neither check limits LDC participation. Both existing Golden cases require
+complete comparisons with unchanged expected bytes. Other capacities,
+nonstandard lengths, long TP, selected LDC and N-input tests use independent
+complete-output oracles and confer no Golden certification. Closed public
+gates stay closed.
+
+The following describes the previous DP-only extent and last-writer TP policy;
+those parts are superseded by this amendment. The retained map selection,
+advisory, metadata and evidence rules continue to apply.
+
+## Previous DP-only policy
+
 The canonical Standard maps retain the three confirmed DP container sizes
 `0x40000`, `0x80000`, and `0x100000` for each member. When the captured DP length
 matches one of these sizes, compilation selects its exact map first. Existing

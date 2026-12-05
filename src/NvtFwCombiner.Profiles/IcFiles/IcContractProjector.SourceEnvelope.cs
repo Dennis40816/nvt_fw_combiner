@@ -19,7 +19,9 @@ internal static partial class IcContractProjector
 
         IcResolvedInput source = inputs.First(input => input.SlotId == envelope.Binding.SourceSlotId);
         AddressSpace inputSpace = new(source.BindingId, source.Length, AddressSpaceMutability.Immutable);
-        AddressSpace outputSpace = new(CompositionAddressSpaceIds.OutputImage, source.Length, AddressSpaceMutability.Mutable);
+        long outputLength = selection.Plan.Initial.Length is { LongestInputLength: true }
+            ? IcRuleInputGeometry.LongestCapturedInputLength(inputs, selection.Plan.Mark) : source.Length;
+        AddressSpace outputSpace = new(CompositionAddressSpaceIds.OutputImage, outputLength, AddressSpaceMutability.Mutable);
         IcProjectionIdentityMap identities = new(selection.Ic.IdentityAliases);
         List<CompositionIssue> issues = [];
         foreach (IcPhysicalView view in contract.Views.Where(view =>
