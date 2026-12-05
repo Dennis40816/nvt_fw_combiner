@@ -12,19 +12,19 @@
   </UserControl.Styles>
   <Border Classes="modalSurface" Width="820" MaxWidth="1000" Margin="24"
           Padding="18,10,10,18" HorizontalAlignment="Center" VerticalAlignment="Center">
-    <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8">
+    <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="{DynamicResource NfcSpace8}">
       <TextBlock Classes="modalTitle" Text="{Binding FileName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
       <Button x:Name="CloseButton" Grid.Column="1" Classes="semanticAction closeButton"
               AutomationProperties.Name="{Binding Text.CloseLabel}" Command="{Binding CloseCommand}">
         <Path Data="{StaticResource NfcCloseIconGeometry}" />
       </Button>
-      <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="12">
+      <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace12}">
         <Border Classes="issueListChip" VerticalAlignment="Center">
           <TextBlock Classes="issueListTechnical" Text="{Binding SourceRangeLabel}" />
         </Border>
         <TextBlock Classes="mutedText" Text="{Binding Summary}" VerticalAlignment="Center" />
       </StackPanel>
-      <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Spacing="8">
+      <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Spacing="{DynamicResource NfcSpace8}">
         <Border Classes="compactSurface contentPanel" Margin="0,8,8,0">
           <Grid ColumnDefinitions="*,Auto" MinHeight="300">
             <views:HexViewportControl x:Name="Viewport" Snapshot="{Binding ViewportSnapshot}"
@@ -38,7 +38,7 @@
         </Border>
         <Border x:Name="MissingBytesNotice" Classes="hexInspectorHint error"
                 Margin="0,0,8,0" IsVisible="{Binding HasMissingBytes}" AutomationProperties.LiveSetting="Polite">
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource NfcSpace8}">
             <ContentControl x:Name="MissingIcon" VerticalAlignment="Center" />
             <TextBlock Grid.Column="1" Classes="captionText hexInspectorNotice error" Text="{Binding MissingBytesMessage}"
                        FontFeatures="-calt,-liga" TextWrapping="Wrap" VerticalAlignment="Center" />

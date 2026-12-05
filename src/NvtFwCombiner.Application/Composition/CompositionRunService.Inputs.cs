@@ -114,7 +114,11 @@ public sealed partial class CompositionRunService
                     $"Input bytes for logical binding '{binding.AddressSpaceId}' must exactly match its compiled length (actual {bytes.LongLength} bytes, expected {addressSpaces[binding.AddressSpaceId].Length} bytes).",
                     binding.AddressSpaceId);
                 issues.Add(issue);
-                inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(issue, binding.SlotId, binding.AddressSpaceId));
+                inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(issue, binding.SlotId, binding.AddressSpaceId,
+                    CompiledInputArtifactInspectionService.CreateLengthMismatchEvidence(
+                        binding.AddressSpaceId,
+                        bytes.LongLength,
+                        addressSpaces[binding.AddressSpaceId].Length)?.SourceRange));
             }
 
             return;
@@ -143,7 +147,9 @@ public sealed partial class CompositionRunService
                         CompositionIssueCodes.InputAddressSpaceLengthMismatch,
                         $"Input bytes for address space '{binding.AddressSpaceId}' must exactly match the compiled length (actual {bytes.LongLength} bytes, expected {exact.Bytes} bytes).",
                         binding.AddressSpaceId));
-                    inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(issues[^1], binding.SlotId, binding.AddressSpaceId));
+                    inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(issues[^1], binding.SlotId, binding.AddressSpaceId,
+                        CompiledInputArtifactInspectionService.CreateLengthMismatchEvidence(
+                            binding.AddressSpaceId, bytes.LongLength, exact.Bytes)?.SourceRange));
                     break;
                 case CompiledExactResolvedMapCapacityInputLengthRequirement exact
                     when slot.Normalization is CompiledNoInputNormalization &&
@@ -152,7 +158,9 @@ public sealed partial class CompositionRunService
                         CompositionIssueCodes.InputAddressSpaceLengthMismatch,
                         $"Input bytes for address space '{binding.AddressSpaceId}' must exactly match the resolved-map capacity (actual {bytes.LongLength} bytes, expected {exact.Bytes} bytes).",
                         binding.AddressSpaceId));
-                    inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(issues[^1], binding.SlotId, binding.AddressSpaceId));
+                    inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(issues[^1], binding.SlotId, binding.AddressSpaceId,
+                        CompiledInputArtifactInspectionService.CreateLengthMismatchEvidence(
+                            binding.AddressSpaceId, bytes.LongLength, exact.Bytes)?.SourceRange));
                     break;
                 case CompiledSourceViewCoverageInputLengthRequirement { MaximumBytes: { } maximumBytes }
                     when bytes.LongLength > maximumBytes:
@@ -172,12 +180,8 @@ public sealed partial class CompositionRunService
                     inputDiagnosticIssues.Add(new InputDiagnosticIssue(
                         binding.SlotId,
                         declaredPrefixIssue,
-                        new InputDiagnosticEvidence(
-                            binding.AddressSpaceId,
-                            bytes.LongLength,
-                            declaredEnd,
-                            sourceRange: null,
-                            repeatedByte: null)));
+                        CompiledInputArtifactInspectionService.CreateLengthMismatchEvidence(
+                            binding.AddressSpaceId, bytes.LongLength, declaredEnd)!));
                     break;
                 case CompiledSourceViewCoverageInputLengthRequirement
                     when bytes.LongLength < compiledAddressSpaces[binding.AddressSpaceId].Length:
@@ -193,12 +197,8 @@ public sealed partial class CompositionRunService
                     inputDiagnosticIssues.Add(new InputDiagnosticIssue(
                         binding.SlotId,
                         sourceViewIssue,
-                        new InputDiagnosticEvidence(
-                            binding.AddressSpaceId,
-                            bytes.LongLength,
-                            requiredEndExclusive,
-                            sourceRange: null,
-                            repeatedByte: null)));
+                        CompiledInputArtifactInspectionService.CreateLengthMismatchEvidence(
+                            binding.AddressSpaceId, bytes.LongLength, requiredEndExclusive)!));
                     break;
                 default:
                     break;

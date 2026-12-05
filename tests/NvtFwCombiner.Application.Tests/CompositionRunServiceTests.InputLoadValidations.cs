@@ -68,15 +68,29 @@ public sealed partial class CompositionRunServiceTests
         Assert.True(naming.CanUseAutomaticName);
     }
 
-    /// <summary>Length and TP admission failures retain their slot cause even without range evidence.</summary>
+    /// <summary>Length and TP admission failures share one occurrence with the inspected source location.</summary>
     [Theory]
-    [InlineData(false, CompositionIssueCodes.InputAddressSpaceLengthMismatch)]
-    [InlineData(true, "firmware-config.chip-count-unreadable")]
-    public async Task OutputNameInputErrorSharesTheInspectedOccurrence(bool tpAdmission, string issueCode)
+    [InlineData(false, CompositionIssueCodes.InputAddressSpaceLengthMismatch, 0)]
+    [InlineData(true, "firmware-config.chip-count-unreadable", 0)]
+    [InlineData(false, CompositionIssueCodes.InputSourceViewIncomplete, 1)]
+    [InlineData(false, "TEST_INPUT_REQUIRED_PREFIX_MISSING", 2)]
+    [InlineData(false, CompositionIssueCodes.InputAddressSpaceLengthMismatch, 3)]
+    [InlineData(false, CompositionIssueCodes.InputAddressSpaceLengthMismatch, 4)]
+    public async Task OutputNameInputErrorSharesTheInspectedOccurrence(bool tpAdmission, string issueCode, int lengthPolicy)
     {
         CompiledInputArtifactClass artifactClass = tpAdmission ? CompiledInputArtifactClass.TpFirmware : CompiledInputArtifactClass.Auxiliary;
-        CompositionRunRequest request = CreateUniformInputValidationRequest(CompiledValidationSeverity.Warning, artifactClass);
-        byte[] bytes = tpAdmission ? [1, 2, 3, 4] : [1, 2, 3];
+        CompiledInputLengthRequirement? lengthRequirement = lengthPolicy switch
+        {
+            1 => new CompiledSourceViewCoverageInputLengthRequirement(),
+            2 => new CompiledSourceViewCoverageInputLengthRequirement([4], requiredEndExclusive: 4,
+                shortInputIssueCode: issueCode,
+                unexpectedOuterLengthIssueCode: "TEST_INPUT_OUTER_LENGTH_UNEXPECTED"),
+            3 => new CompiledExactResolvedMapCapacityInputLengthRequirement(4),
+            _ => null,
+        };
+        CompositionRunRequest request = CreateUniformInputValidationRequest(CompiledValidationSeverity.Warning, artifactClass,
+            inputLengthRequirement: lengthRequirement);
+        byte[] bytes = tpAdmission ? [1, 2, 3, 4] : lengthPolicy == 4 ? [1, 2, 3, 4, 5] : [1, 2, 3];
         CompositionRunService service = new(new FakeArtifactReader(new Dictionary<string, byte[]>
         {
             ["uniform-artifact"] = bytes,
@@ -97,7 +111,8 @@ public sealed partial class CompositionRunServiceTests
         CompositionIssue issue = Assert.Single(naming.Issues);
         Assert.Equal(issueCode, issue.Code);
         Assert.Equal(issueCode, inspection.IssueCode);
-        CompositionIssueLocation location = new("input", "input-slot", operationId: "input");
+        ByteRange? expectedRange = tpAdmission || lengthPolicy == 4 ? null : new ByteRange(0, 4);
+        CompositionIssueLocation location = new("input", "input-slot", operationId: "input", sourceRange: expectedRange);
         CompositionIssueCauseRef cause = new(CompositionIssueSource.Input, issueCode, "input-slot", Location: location);
         CompositionIssueOccurrence[] expected = [new(new CompositionIssueOccurrenceId(identity, cause), CompositionIssueSeverity.Error,
             [new CompositionIssueReference(new CompositionIssueCauseRef(CompositionIssueSource.Input, issueCode, "input-slot"),
@@ -107,7 +122,7 @@ public sealed partial class CompositionRunServiceTests
             new CompositionIssueSlotTarget("input-slot"))];
         Assert.Equivalent(expected, snapshot.Occurrences, strict: true);
         Assert.Equal([expected[0].OccurrenceId], Assert.Single(snapshot.Groups).Members);
-        Assert.Null(Assert.Single(snapshot.Occurrences).Locations[0].SourceRange);
+        Assert.Equal(expectedRange, Assert.Single(snapshot.Occurrences).Locations[0].SourceRange);
         Assert.True(slot.BlocksBuild);
         Assert.False(naming.CanUseAutomaticName);
     }
@@ -222,7 +237,8 @@ public sealed partial class CompositionRunServiceTests
     private static CompositionRunRequest CreateUniformInputValidationRequest(
         CompiledValidationSeverity severity,
         CompiledInputArtifactClass artifactClass = CompiledInputArtifactClass.Auxiliary,
-        IReadOnlyList<CompiledValidationRequirement>? validations = null)
+        IReadOnlyList<CompiledValidationRequirement>? validations = null,
+        CompiledInputLengthRequirement? inputLengthRequirement = null)
     {
         AddressSpace[] spaces =
         [
@@ -261,6 +277,7 @@ public sealed partial class CompositionRunServiceTests
                 CompositionKind.Merge),
             "uniform.bin",
             validationRequirements: validations ?? [validation],
+            inputLengthRequirement: inputLengthRequirement,
             nonReferenceArtifactClass: artifactClass);
         return new CompositionRunRequest(
             "run-uniform-input-validation",
