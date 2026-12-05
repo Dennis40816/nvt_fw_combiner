@@ -138,15 +138,14 @@ descendant has stopped.
 ## Identity, approval and audit
 
 Import stores script source in user data. Rules reference imported name plus
-SHA-256. Before any process starts, the host verifies source bytes and queries
-the approval-store port for that exact hash. A new hash returns `ApprovalRequired`;
-it never silently approves or executes. Content changes require approval again.
-Persistent approval storage is implemented behind that port. The dormant CLI
-accepts repeatable `--allow-script <sha256>`: exactly 64 hex characters, with
-case-insensitive input normalized to lowercase. Prefixes, whitespace and other
-forms are refused. Each CLI grant lasts for this run only and is not persisted.
-Existing stored approvals still apply. Missing confirmations include each
-name/hash and the exact `--allow-script` argument to add. `--yes` does not
+SHA-256. Before any process starts, the host verifies source bytes and requires
+that exact hash in the current request's `AllowedScriptHashes`. A missing hash
+returns `ApprovalRequired`; saved approval never admits a run. The owner decision
+of 2026-12-05 applies consent to this run only, even when the next run uses
+identical bytes. The dormant CLI accepts repeatable `--allow-script <sha256>`:
+exactly 64 hex characters, with case-insensitive input normalized to lowercase.
+Prefixes, whitespace and other forms are refused. Missing confirmations include
+each name/hash and the exact `--allow-script` argument to add. `--yes` does not
 approve scripts.
 GUI confirmation and production command dispatch remain integration work.
 
@@ -163,11 +162,10 @@ Names cannot contain path segments or differ only in case from an imported name.
 Links/reparse points are refused. Read verifies the full hash; a changed version
 is imported under a new hash and requires a fresh confirmation.
 
-The same user folder holds strict schema-version-1 `script-approvals.json`:
-`{"schemaVersion":1,"approvedSha256":[]}`. Each entry is an exact lowercase
-SHA-256. The file is bounded to 1 MiB; corrupt, unknown, duplicate or mistyped
-fields never grant approval. Atomic writes and a persistent exclusive lock
-preserve other processes' approvals. Revocation removes only the selected hash.
+Persistent approval storage and its schema/read/write APIs are removed. Existing
+`script-approvals.json` files are never parsed, rewritten or deleted. Their
+presence only preserves the existing catalog revision-loss protection for older
+stores; it cannot grant consent or mark catalog entries approved.
 
 For a user rule, the sequence runs ordered **pre scripts → mapping steps → post
 scripts → global scripts**. Each script receives the actual preceding work bytes.
@@ -201,7 +199,7 @@ declared names (`Pre`, `Post`, `Global`, `SkippedByRule`); protocol phases stay
 lowercase. No-script runs omit this block and retain the exact previous JSON.
 Failed and cancelled RuleRun results retain the completed and failing/cancelled
 script audits without partial output, including mapping exceptions after pre
-scripts. Library/approval failures retain the exact imported name in `subject`
+scripts. Library failures retain the exact imported name in `subject`
 and the typed `storeFailure`; RuleRun script issue codes use kebab-case suffixes.
 A new run isolates exceptions raised by the old run's cancellation observers.
 A caller cancelled while waiting for publication does not wait for another run's

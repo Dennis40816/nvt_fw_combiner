@@ -9,7 +9,6 @@ namespace NvtFwCombiner.Infrastructure.UserScripts;
 
 /// <summary>Protocol-only preparation and parsing. The staged host owns processes, custody and mutation facts.</summary>
 internal sealed class UserScriptProcessorAdapter(
-    IUserScriptApprovalStore approvals,
     UserScriptInterpreterSettings settings,
     UserScriptInterpreterResolver resolver,
     TimeProvider timeProvider)
@@ -18,7 +17,7 @@ internal sealed class UserScriptProcessorAdapter(
 
     internal TimeProvider TimeProvider { get; } = timeProvider;
 
-    internal async ValueTask<UserScriptOutcome?> AdmitAsync(UserScriptRequest request, CancellationToken cancellationToken)
+    internal static UserScriptOutcome? Admit(UserScriptRequest request)
     {
         string expectedExtension = request.Language switch
         {
@@ -38,8 +37,7 @@ internal sealed class UserScriptProcessorAdapter(
             refusal = UserScriptOutcome.Unusable(request.Script, UserScriptFailureReason.IdentityMismatch,
                 "Script content does not match the declared SHA-256.");
         }
-        else if (!request.AllowedScriptHashes.Contains(request.Script.Sha256) &&
-            !await approvals.IsApprovedAsync(request.Script.Sha256, cancellationToken).ConfigureAwait(false))
+        else if (!request.AllowedScriptHashes.Contains(request.Script.Sha256))
         {
             refusal = UserScriptOutcome.RequireApproval(request.Script);
         }

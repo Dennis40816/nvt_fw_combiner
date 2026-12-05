@@ -22,6 +22,6 @@ public sealed record UserScriptGlobalEntry(UserScriptIdentity Script, TimeSpan? 
 /// <summary>
 /// Complete replacement list in execution order and the revision it was read from.
 /// A default Entries array is invalid; an empty array intentionally removes all globals.
-/// Revision changes on library, approval, global or interpreter settings mutations; run-local skips do not change it.
+/// Revision changes on library, global or interpreter settings mutations; run-local skips do not change it.
 /// </summary>
 public sealed record UserScriptGlobalsEdit(ImmutableArray<UserScriptGlobalEntry> Entries, long Revision);
