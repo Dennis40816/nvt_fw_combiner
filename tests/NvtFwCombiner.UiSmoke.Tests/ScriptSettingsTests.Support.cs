@@ -90,7 +90,6 @@ public sealed partial class ScriptSettingsTests
         internal TaskCompletionSource? SaveGate { get; set; }
         internal ImmutableArray<UserScriptInterpreter>? Interpreters { get; set; }
         internal int LibraryRemovals { get; private set; }
-        internal int Approvals { get; private set; }
         internal int Reads { get; private set; }
         internal ImmutableHashSet<UserScriptIdentity>? LastSkipSet { get; private set; }
 
@@ -152,28 +151,6 @@ public sealed partial class ScriptSettingsTests
         public ValueTask<UserScriptLibraryResult> ReadAsync(UserScriptIdentity identity, CancellationToken cancellationToken)
         {
             return Inner.ReadAsync(identity, cancellationToken);
-        }
-
-        public ValueTask<UserScriptApprovalResult> ReadApprovalAsync(string sha256, CancellationToken cancellationToken)
-        {
-            return Inner.ReadApprovalAsync(sha256, cancellationToken);
-        }
-
-        public ValueTask<UserScriptApprovalResult> SetApprovalAsync(string sha256, bool approved, CancellationToken cancellationToken)
-        {
-            Approvals++;
-            return Inner.SetApprovalAsync(sha256, approved, cancellationToken);
-        }
-
-        public ValueTask<bool> IsApprovedAsync(string sha256, CancellationToken cancellationToken)
-        {
-            return Inner.IsApprovedAsync(sha256, cancellationToken);
-        }
-
-        public ValueTask ApproveAsync(string sha256, CancellationToken cancellationToken)
-        {
-            Approvals++;
-            return Inner.ApproveAsync(sha256, cancellationToken);
         }
     }
 }
