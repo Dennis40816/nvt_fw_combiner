@@ -38,7 +38,7 @@ public enum UserScriptRegionAccess
     Hidden,
 }
 
-/// <summary>A script's imported name and exact content identity. Approval is keyed by SHA-256.</summary>
+/// <summary>A script's imported name and exact content identity. Run-local consent is keyed by SHA-256.</summary>
 public sealed record UserScriptIdentity
 {
     /// <summary>Creates a safe imported filename and normalized SHA-256 pair.</summary>

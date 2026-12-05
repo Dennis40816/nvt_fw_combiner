@@ -16,15 +16,15 @@ internal sealed partial class RealScriptCatalogContractFixture
         if (refusal == UserScriptStoreFailure.UnsafePath)
         {
             // Directories exercise the regular-file guards without requiring link privileges.
-            File.Delete(fixture.Workspace.PathFor("user/script-approvals.json"));
-            _ = Directory.CreateDirectory(fixture.Workspace.PathFor("user/script-approvals.json"));
+            File.Delete(fixture.Workspace.PathFor("user/script-globals.json"));
+            _ = Directory.CreateDirectory(fixture.Workspace.PathFor("user/script-globals.json"));
             _ = Directory.CreateDirectory(_sources.PathFor("import.py"));
             return;
         }
 
         if (refusal == UserScriptStoreFailure.TooLarge)
         {
-            _ = fixture.Workspace.Write("user/script-approvals.json", new byte[UserScriptStorageLimits.MaximumApprovalBytes + 1]);
+            _ = fixture.Workspace.Write("user/script-globals.json", new byte[NvtFwCombiner.Infrastructure.UserScripts.UserScriptCatalog.MaximumGlobalsBytes + 1]);
             _ = _sources.Write("import.py", new byte[UserScriptStorageLimits.MaximumSourceBytes + 1]);
             return;
         }
