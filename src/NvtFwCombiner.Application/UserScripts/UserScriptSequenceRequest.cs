@@ -152,6 +152,6 @@ public sealed class UserScriptSequenceRequest
     public FrozenDictionary<string, ReadOnlyMemory<byte>>? InputSlots { get; }
     /// <summary>The existing executor receives all input copies after the pre phase.</summary>
     public Func<IReadOnlyDictionary<string, ReadOnlyMemory<byte>>, CancellationToken, ValueTask<UserScriptMappingResult>>? MapInputsAsync { get; }
-    /// <summary>Validated single-run consent, independent of persistent approval.</summary>
+    /// <summary>Validated consent for this run only.</summary>
     public FrozenSet<string> AllowedScriptHashes { get; }
 }

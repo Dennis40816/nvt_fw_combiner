@@ -97,26 +97,6 @@ public sealed partial class UserScriptCatalogTests
         Assert.Equal<UserScriptGlobalEntry>(before.Globals, current.Globals);
     }
 
-    /// <summary>Approval and revocation through the existing store persist increasing revisions across restarts.</summary>
-    [Fact]
-    public async Task IndependentApprovalMutationsNeverReuseRevision()
-    {
-        using ScriptCatalogFixture fixture = new();
-        UserScriptIdentity script = await fixture.ImportAsync();
-        UserScriptCatalogSnapshot before = await fixture.ReadAsync();
-        UserScriptApprovalStore external = new(fixture.Workspace.PathFor("user"), TimeProvider.System);
-
-        _ = await external.SetApprovalAsync(script.Sha256, true, TestContext.Current.CancellationToken);
-        UserScriptCatalogSnapshot approved = await ScriptCatalogFixture.ReadAsync(fixture.CreateCatalog());
-        _ = await external.SetApprovalAsync(script.Sha256, false, TestContext.Current.CancellationToken);
-        UserScriptCatalogSnapshot revoked = await ScriptCatalogFixture.ReadAsync(fixture.CreateCatalog());
-        UserScriptCatalogResult stale = await fixture.Catalog.SaveGlobalsAsync(new([], before.Revision), TestContext.Current.CancellationToken);
-
-        Assert.True(approved.Revision > before.Revision);
-        Assert.True(revoked.Revision > approved.Revision);
-        Assert.False(Assert.Single(revoked.Entries).Approved);
-        Assert.Equal(UserScriptStoreFailure.StaleRevision, Assert.IsType<UserScriptCatalogResult.Refused>(stale).Failure);
-    }
 
     /// <summary>Cancellation returns typed refusals without changing the saved catalog.</summary>
     [Fact]

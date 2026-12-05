@@ -10,7 +10,7 @@ using ExternalProcessInvocation = NvtFwCombiner.Application.Composition.External
 
 namespace NvtFwCombiner.Application.Tests.UiPorts;
 
-/// <summary>Copyable C4 fake with verified synthetic sources, exact-hash consent and immutable audit data.</summary>
+/// <summary>Copyable C4 fake with verified synthetic sources and immutable audit data.</summary>
 public sealed class FakeUserScriptCatalog : IUserScriptCatalog
 {
     private readonly UserScriptStoreFailure? _refusal;
@@ -18,7 +18,6 @@ public sealed class FakeUserScriptCatalog : IUserScriptCatalog
     // UI-thread-only fixture state; public results always own their collections and bytes.
     private ImmutableArray<UserScriptCatalogEntry> _entries;
     private ImmutableDictionary<UserScriptIdentity, ImmutableArray<byte>> _sources;
-    private ImmutableHashSet<string> _approved;
     private GlobalSettings _settings;
     private readonly ImmutableArray<UserScriptInterpreter> _interpreters =
     [
@@ -36,10 +35,8 @@ public sealed class FakeUserScriptCatalog : IUserScriptCatalog
             static index => Identity("script-" + UiPortSamples.Id(index) + ".py", Source(index)),
             Source);
         _entries = [.. _sources.Keys.OrderBy(static script => script.Name, StringComparer.Ordinal)
-            .Select(static (script, index) => new UserScriptCatalogEntry(script, UserScriptLanguage.Python, false,
+            .Select(static (script, index) => new UserScriptCatalogEntry(script, UserScriptLanguage.Python,
                 index == 0 ? [new UserScriptRule("user-demo", "rule.yaml")] : []))];
-        _approved = _entries.Length > 1 ? ImmutableHashSet.Create(StringComparer.Ordinal, _entries[1].Script.Sha256)
-            : ImmutableHashSet.Create<string>(StringComparer.Ordinal);
         _lastRun = _entries.IsEmpty ? Task.FromResult<RuleRunScriptAudit?>(null) : CreateLastRunAsync(Step(_entries[0]));
         _settings = new([.. _entries.Select(static entry => new UserScriptGlobalEntry(entry.Script))], 0);
     }
@@ -60,7 +57,7 @@ public sealed class FakeUserScriptCatalog : IUserScriptCatalog
 
         RuleRunScriptAudit? lastRun = await _lastRun.ConfigureAwait(false);
         return new UserScriptCatalogResult.Ready(
-            new UserScriptCatalogSnapshot([.. _entries.Select(entry => entry with { Approved = _approved.Contains(entry.Script.Sha256) })],
+            new UserScriptCatalogSnapshot(_entries,
                 _settings.Entries, skippedGlobals, lastRun, _settings.Revision, _interpreters));
     }
 
@@ -207,7 +204,7 @@ public sealed class FakeUserScriptCatalog : IUserScriptCatalog
         {
             _sources = _sources.Add(script, bytes);
             _entries = _entries.Add(new UserScriptCatalogEntry(script,
-                name.EndsWith(".py", StringComparison.Ordinal) ? UserScriptLanguage.Python : UserScriptLanguage.PowerShell, false, []));
+                name.EndsWith(".py", StringComparison.Ordinal) ? UserScriptLanguage.Python : UserScriptLanguage.PowerShell, []));
             _settings = _settings with { Revision = checked(_settings.Revision + 1) };
         }
 
@@ -224,59 +221,6 @@ public sealed class FakeUserScriptCatalog : IUserScriptCatalog
                 ? UserScriptLibraryResult.Success(identity, bytes.AsMemory())
                 : UserScriptLibraryResult.Refused(_sources.Keys.Any(script => script.Name == identity.Name)
                     ? UserScriptStoreFailure.HashMismatch : UserScriptStoreFailure.NotFound));
-    }
-
-    /// <inheritdoc />
-    public ValueTask<UserScriptApprovalResult> ReadApprovalAsync(string sha256, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(sha256);
-        cancellationToken.ThrowIfCancellationRequested();
-        string normalized = NormalizeHash(sha256);
-        return ValueTask.FromResult(_refusal is { } failure ? new UserScriptApprovalResult(false, failure)
-            : new UserScriptApprovalResult(_approved.Contains(normalized)));
-    }
-
-    /// <inheritdoc />
-    public ValueTask<UserScriptApprovalResult> SetApprovalAsync(string sha256, bool approved, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(sha256);
-        cancellationToken.ThrowIfCancellationRequested();
-        string normalized = NormalizeHash(sha256);
-        if (_refusal is { } failure)
-        {
-            return ValueTask.FromResult(new UserScriptApprovalResult(false, failure));
-        }
-
-        if (_approved.Contains(normalized) != approved)
-        {
-            _settings = _settings with { Revision = checked(_settings.Revision + 1) };
-        }
-        _approved = approved ? _approved.Add(normalized) : _approved.Remove(normalized);
-        return ValueTask.FromResult(new UserScriptApprovalResult(approved));
-    }
-
-    /// <inheritdoc />
-    public async ValueTask<bool> IsApprovedAsync(string sha256, CancellationToken cancellationToken)
-    {
-        return (await ReadApprovalAsync(sha256, cancellationToken)).Approved;
-    }
-
-    /// <inheritdoc />
-    public async ValueTask ApproveAsync(string sha256, CancellationToken cancellationToken)
-    {
-        UserScriptApprovalResult result = await SetApprovalAsync(sha256, true, cancellationToken);
-        if (result.Failure is { } failure)
-        {
-            // The void port cannot return the failure; the adapter throws its own IOException here.
-            throw new IOException($"Script approval could not be persisted: {failure}.");
-        }
-    }
-
-    private static string NormalizeHash(string sha256)
-    {
-        return UserScriptIdentity.IsValidSha256(sha256)
-            ? sha256.ToLowerInvariant()
-            : throw new ArgumentException("An exact SHA-256 is required.", nameof(sha256));
     }
 
     private static ImmutableArray<byte> Source(int index)
@@ -297,7 +241,7 @@ public sealed class FakeUserScriptCatalog : IUserScriptCatalog
 
     private async Task<RuleRunScriptAudit?> CreateLastRunAsync(UserScriptSequenceStep step)
     {
-        UserScriptSequence sequence = new(new AuditHost(), this, this);
+        UserScriptSequence sequence = new(new AuditHost(), this);
         UserScriptSequenceRequest request = new(UserScriptRuleKind.User, new ReadOnlyMemory<byte>([0]),
             [], [], [step], [], UiPortSamples.MapScriptBytesAsync, UiPortSamples.CreateScriptRequest,
             allowedScriptHashes: [step.Script.Sha256]);
