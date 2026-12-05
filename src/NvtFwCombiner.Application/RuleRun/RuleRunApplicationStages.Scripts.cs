@@ -102,7 +102,6 @@ internal sealed partial class RuleRunApplicationStages
             UserScriptSequenceCode.Complete => "rule.script.invalid-result",
             UserScriptSequenceCode.ApprovalRequired => "rule.script.approval-required",
             UserScriptSequenceCode.LibraryFailure => "rule.script.library-failure",
-            UserScriptSequenceCode.ApprovalStoreFailure => "rule.script.approval-store-failure",
             UserScriptSequenceCode.ScriptFailed => "rule.script.script-failed",
             UserScriptSequenceCode.MappingFailed => "rule.script.mapping-failed",
             UserScriptSequenceCode.Cancelled => "rule.script.cancelled",

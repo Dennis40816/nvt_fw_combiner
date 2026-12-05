@@ -4,22 +4,19 @@ using System.Collections.Frozen;
 
 namespace NvtFwCombiner.Application.UserScripts;
 
-/// <summary>Pure user-rule orchestration over the library, approval and existing staged-host ports.</summary>
+/// <summary>Pure user-rule orchestration over the library and existing staged-host ports.</summary>
 public sealed class UserScriptSequence
 {
     private readonly IUserScriptHost _host;
     private readonly IUserScriptLibrary _library;
-    private readonly IUserScriptApprovalRepository _approvals;
 
     /// <summary>Reuses the staged host; this type never starts a process or publishes output.</summary>
-    public UserScriptSequence(IUserScriptHost host, IUserScriptLibrary library, IUserScriptApprovalRepository approvals)
+    public UserScriptSequence(IUserScriptHost host, IUserScriptLibrary library)
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(library);
-        ArgumentNullException.ThrowIfNull(approvals);
         _host = host;
         _library = library;
-        _approvals = approvals;
     }
 
     // Preparation seam only: delete the unselected-route guard when the user-rule adapter is
@@ -139,17 +136,7 @@ public sealed class UserScriptSequence
                 continue;
             }
 
-            UserScriptApprovalResult approval = await _approvals.ReadApprovalAsync(hash, cancellationToken).ConfigureAwait(false);
-            if (approval.Failure is { } approvalFailure)
-            {
-                return new(UserScriptSequenceCode.ApprovalStoreFailure, ReadOnlyMemory<byte>.Empty, audit,
-                    storeFailure: approvalFailure, failedScript: step.Step.Script);
-            }
-
-            if (!approval.Approved)
-            {
-                missing.Add(hash);
-            }
+            missing.Add(hash);
         }
 
         return missing.Count == 0 ? null : new(UserScriptSequenceCode.ApprovalRequired, ReadOnlyMemory<byte>.Empty, audit, missing);
@@ -209,7 +196,7 @@ public sealed class UserScriptSequence
             cancellationToken.ThrowIfCancellationRequested();
             if (!usable)
             {
-                // A concurrent revocation can still make the host refuse after aggregate preflight.
+                // The host independently validates the invocation and its request-local consent.
                 return new(ReadOnlyMemory<byte>.Empty, UserScriptSequenceCode.ScriptFailed);
             }
 
