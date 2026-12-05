@@ -286,7 +286,8 @@ internal sealed partial class AbMergeAuthoringExperience
             .InspectBatch(original.SelectedIc, expected.AuthoringRevision, inputs, capability);
         var selection = new CompiledAuthoringSelectionSnapshot(batch.Catalog,
             [.. batch.Statuses.Values.Select(static status => status.SelectionReadiness)], declaration.InputBindings, batch.Issues);
-        if (batch.Issues.Count != 0 || batch.Statuses.Values.Any(static status => status.BlocksBuild))
+        if (batch.Issues.Any(static issue => issue.Severity == CompositionIssueSeverity.Error) ||
+            batch.Statuses.Values.Any(static status => status.BlocksBuild))
         {
             return new(expected, selection, batch, new AuthoringSessionIssue(AuthoringSessionIssueCodes.InvalidPublication,
                 "The retained inputs do not satisfy the updated AB output contract.", ExperienceIds.AbMerge));

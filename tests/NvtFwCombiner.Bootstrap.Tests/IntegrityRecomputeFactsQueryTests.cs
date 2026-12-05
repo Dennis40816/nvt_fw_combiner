@@ -124,8 +124,8 @@ public sealed class IntegrityRecomputeFactsQueryTests
     private static byte[] Nt51926Base(byte major, byte minor, byte additional)
     {
         byte[] image = new byte[BlankLength];
-        const int backupStart = 0x3F000;
-        const int markerStart = 0x3FFFC;
+        const int backupStart = 0x3B000;
+        const int markerStart = 0x3BFFC;
         image[backupStart + FirmwareConfigLayout.FirmwareVersionOffset] = 0x20;
         image[backupStart + FirmwareConfigLayout.FirmwareVersionBarOffset] = 0xDF;
         image[backupStart + FirmwareConfigLayout.CommonFwMajorVersionOffset] = major;

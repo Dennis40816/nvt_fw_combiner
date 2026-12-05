@@ -77,7 +77,10 @@ public sealed partial class IcRuleRouteComparisonTests
         ];
         foreach ((string field, object? expectedValue, object? actualValue) in fields)
         {
-            differences.AddRange(IcContractStructuralComparer.AllDifferences(expectedValue, actualValue, field));
+            differences.AddRange(field == "ResolvedMap.NvtEndFlagResolution"
+                ? IcMetadataComparisonFixture.CompareEndFlagReadRevision(left.ImageMap.MapId, left.NvtEndFlagResolution,
+                    right.NvtEndFlagResolution, field)
+                : IcContractStructuralComparer.AllDifferences(expectedValue, actualValue, field));
         }
         AddIcPhysicalFingerprintDifferences(actual, context, differences);
     }

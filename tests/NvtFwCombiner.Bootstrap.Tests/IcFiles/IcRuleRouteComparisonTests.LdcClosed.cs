@@ -5,6 +5,7 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
+using Xunit.Sdk;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -14,12 +15,13 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group08
     {
-        /// <summary>No-LDC Standard publication keeps only DP/TP slots and the unchanged executable plan.</summary>
+        /// <summary>No-LDC publication retains DP/TP admission and exactly the approved overlay plan differences.</summary>
         [Theory]
         [InlineData(LdcStandard512Layout, 0x80000)]
         [InlineData(LdcStandard1024Layout, 0x100000)]
         public void ClosedLdcStandardPublicationAcceptsTheOriginalInputs(string layout, int length)
         {
+            ArgumentNullException.ThrowIfNull(layout);
             CapabilityRouteIdentity identity = new("NT51951", ExperienceIds.StandardMerge, "selector-free", layout);
             IcBuiltInFirmwareRouteCompilation compiler = new(Comparison.Products.DynamicSource);
 
@@ -35,7 +37,13 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal("ldc-selection", group.GroupId);
             Assert.Equal(0, group.MinimumSelected);
             Assert.Empty(group.SelectedSlotIds);
-            Assert.Empty(NeutralPlanComparison.Compare(original.Plan, published.Composition.Plan));
+            NeutralPlanComparison.AssertStandardOverlayPlan(original.Plan, published.Composition.Plan);
+            CompositionOperation overlay = Assert.Single(published.Composition.Plan.OrderedOperations);
+            CompositionOperation missingTp = CompositionOperation.ExclusiveMerge(overlay.OperationId, overlay.Sequence,
+                overlay.TargetSpaceId, [overlay.ExclusiveMergeSlots[0]], overlay.OverlapPolicy, overlay.Reason);
+            CompositionPlan unproved = new(published.Composition.Plan.Initializations, published.Composition.Plan.OutputSpaceId,
+                published.Composition.Plan.AddressSpaces, [missingTp]);
+            _ = Assert.ThrowsAny<XunitException>(() => NeutralPlanComparison.AssertStandardOverlayPlan(original.Plan, unproved));
             Assert.Empty(CompareNeutralExecution(TransportPlan(original.Plan), TransportPlan(published.Composition.Plan)));
             Assert.DoesNotContain(request.Inputs, static input => input.SlotId == "ldc-input");
         }

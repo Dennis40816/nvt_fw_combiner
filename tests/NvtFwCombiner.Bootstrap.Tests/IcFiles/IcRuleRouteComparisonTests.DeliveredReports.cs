@@ -3,6 +3,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
@@ -110,14 +111,65 @@ public sealed partial class IcRuleRouteComparisonTests
     }
 
     private void AssertReportProjectionEqual(JsonObject expected, JsonObject actual,
-        ResolvedCapability expectedPublication, ResolvedCapability actualPublication)
+        ResolvedCapability expectedPublication, ResolvedCapability actualPublication, byte[]? expectedOutput = null)
     {
         JsonObject left = DeliveredReportComparison.NormalizeDeliveredReport(expected, expectedPublication);
         JsonObject right = DeliveredReportComparison.NormalizeDeliveredReport(actual, actualPublication);
+        if (actualPublication.Identity.WorkflowId == ExperienceIds.StandardMerge &&
+            actualPublication.Identity.IcId is "NT51950" or "NT51951")
+        {
+            NeutralPlanComparison.AssertStandardOverlayPlan(expectedPublication.CompiledComposition.Plan,
+                actualPublication.CompiledComposition.Plan);
+            byte[] primary = expectedOutput ?? File.ReadAllBytes(Path.Combine(
+                expected["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>(),
+                expected["Output"]!["FileName"]!.GetValue<string>()));
+            ApplyStandardOverlayReport(left, primary);
+        }
         if (left["AbMergeFormat"] is JsonObject summary)
         {
             left["AbMergeFormat"] = ExpectedAbFormatSummary(summary, Assert.IsType<JsonObject>(right["AbMergeFormat"]));
         }
         DeliveredReportComparison.AssertEqual(left, right, "Report");
+    }
+
+    private static void ApplyStandardOverlayReport(JsonObject expected, byte[] outputBytes)
+    {
+        const string id = "overlay-selected-inputs";
+        const string reason = "Overlay all selected immutable inputs at their own addresses.";
+        JsonArray operations = expected["Operations"]!.AsArray();
+        Assert.Equal(2, operations.Count);
+        Assert.Equal("copy-dp-container", operations[0]!["OperationId"]!.GetValue<string>());
+        Assert.Equal("overlay-tp", operations[1]!["OperationId"]!.GetValue<string>());
+        JsonObject operation = operations[0]!.DeepClone().AsObject();
+        operation["OperationId"] = id;
+        operation["Kind"] = "ExclusiveMerge";
+        operation["SourceSpaceId"] = null;
+        operation["SourceRange"] = null;
+        operation["Reason"] = reason;
+        ExclusiveMergeSlot[] slots =
+        [
+            new("dp-input", "dp-input", new ByteRange(0, outputBytes.Length), new ByteRange(0, outputBytes.Length)),
+            new("tp-input", "tp-input", new ByteRange(0xA000, 0x2D000), new ByteRange(0xA000, 0x2D000)),
+        ];
+        operation["ExclusiveMergeSlots"] = JsonSerializer.SerializeToNode(slots);
+        operation["ExclusiveMergeWriteRanges"] = new JsonArray(operation["TargetRange"]!.DeepClone());
+        expected["Operations"] = new JsonArray(operation);
+        JsonArray mutations = expected["Mutations"]!.AsArray();
+        Assert.Equal(2, mutations.Count);
+        JsonObject mutation = mutations[0]!.DeepClone().AsObject();
+        byte[] blank = new byte[outputBytes.Length];
+        Array.Fill(blank, (byte)0xFF);
+        mutation["OperationId"] = id;
+        mutation["Kind"] = "ExclusiveMerge";
+        mutation["Reason"] = reason;
+        mutation["ChangedByteCount"] = outputBytes.LongCount(static value => value != 0xFF);
+        mutation["BeforeSha256"] = CanonicalSha256.Compute(blank);
+        mutation["AfterSha256"] = CanonicalSha256.Compute(outputBytes);
+        expected["Mutations"] = new JsonArray(mutation);
+        if (expected["ImageInitialization"] is JsonObject initialization)
+        {
+            Assert.Equal(0, initialization["FillByte"]!.GetValue<int>());
+            initialization["FillByte"] = 255;
+        }
     }
 }

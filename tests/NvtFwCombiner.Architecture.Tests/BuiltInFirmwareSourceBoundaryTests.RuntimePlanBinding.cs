@@ -74,7 +74,7 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
                 (value.Contains("IcRuleCompileRequest", StringComparison.Ordinal) ||
                  value.Contains("IcBankReplaceCompileRequest", StringComparison.Ordinal)))];
         return entries.Count == 9 && parameters.Length == 2 && parameters.All(static value =>
-            !PrebuiltPlanParameter().IsMatch(value)) && BindingConstructionOrAdmission().Count(source) == 13;
+            !PrebuiltPlanParameter().IsMatch(value)) && BindingConstructionOrAdmission().Count(source) == 12;
     }
 
     [GeneratedRegex(@"\bclass\s+IcPublishedPlanBinding\b")]
