@@ -13,6 +13,30 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// </summary>
 public sealed class GeneralSelectedFileExecutionLifecycleTests
 {
+    /// <summary>The V2 Replace route retains compilation while accepting the current same-length selection.</summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task GeneralReplaceSameLengthReselectionRetainsExactCompilation(bool differentPath, bool sameBytes)
+    {
+        CompositionHostServices host = await CanonicalCapabilityCatalogMigrationTests.CreateV2HostAsync(
+            new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools")),
+            IsolatedLocalState.CreateDirectory("general-replace-v2-reselection"), TestContext.Current.CancellationToken);
+        using TempWorkspace workspace = TempWorkspace.Create("general-replace-reselection");
+        string reference = workspace.Write("base.bin", new byte[0x40000]);
+        string first = workspace.Write("first.bin", [1, 2, 3, 4]);
+        string second = differentPath ? workspace.PathFor("second.bin") : first;
+        AuthoringSessionState session = new(ExperienceIds.GeneralReplace);
+        await GeneralMergePreparationTakeoverTests.VerifyReselectionAsync(host, session,
+            path => host.GeneralAuthoring.PrepareReplaceSessionAsync(session, "NT51926",
+                IcNumberSelectionTokens.SingleChip, reference, GeneralTestDraftFactory.CreateReplaceDraft(
+                    [GeneralAuthoringMappingUseCase.CreateGeneralReplaceAuthoringState("mapping-1",
+                        GeneralMappingSourceKind.FileArtifact, path, "0x3E020", "4")]),
+                TestContext.Current.CancellationToken), first, second,
+            sameBytes ? [1, 2, 3, 4] : [5, 6, 7, 8], workspace.PathFor("output.bin"), 0x3E020, 0x40000);
+    }
+
     /// <summary>The canonical preparation path rejects a missing file before accepting a session.</summary>
     [Fact]
     public async Task CanonicalPreparationRejectsUnboundSelectedFile()

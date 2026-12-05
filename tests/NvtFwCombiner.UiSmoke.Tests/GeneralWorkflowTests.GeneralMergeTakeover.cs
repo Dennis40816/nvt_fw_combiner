@@ -1,3 +1,4 @@
+using Avalonia.Headless.XUnit;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -7,6 +8,46 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class GeneralWorkflowTests
 {
+    /// <summary>Same-length reselection reaches Preview and Build with the complete current output.</summary>
+    [AvaloniaTheory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task SelectingSameLengthSourceKeepsBuildAvailable(bool differentPath, bool sameBytes)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("general-merge-same-length");
+        string first = workspace.Write("first.bin", [1, 2, 3, 4]);
+        string second = differentPath ? workspace.PathFor("second.bin") : first;
+        byte[] selectedBytes = sameBytes ? [1, 2, 3, 4] : [5, 6, 7, 8];
+        string outputPath = workspace.PathFor("output.bin");
+        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
+        viewModel.ShowMergeCommand.Execute(null);
+        viewModel.WorkflowSession.SelectedIc = "NT51926";
+        viewModel.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
+        viewModel.Merge.GeneralMergeOutputLength = "0x10";
+        GeneralMergeMappingViewModel mapping = Assert.Single(viewModel.Merge.GeneralMergeMappings);
+        mapping.SourceStartAddress = "0";
+        mapping.TargetStartAddress = "4";
+        mapping.Length = "4";
+        await viewModel.WorkflowSession.SetSlotFileAsync(mapping.MappingId, first, TestContext.Current.CancellationToken);
+        Assert.True(viewModel.Merge.CanBuildMerge, viewModel.Merge.MergeReadinessStatus);
+        await File.WriteAllBytesAsync(second, selectedBytes, TestContext.Current.CancellationToken);
+
+        await viewModel.WorkflowSession.SetSlotFileAsync(mapping.MappingId, second, TestContext.Current.CancellationToken);
+
+        Assert.Equal(FileStamp.FromBytes(selectedBytes), mapping.AcceptedFileStamp);
+        Assert.Equal(WorkflowInspectionAttemptState.Succeeded, viewModel.Merge.Inspection.State);
+        Assert.True(viewModel.Merge.CanBuildMerge, viewModel.Merge.MergeReadinessStatus);
+        await viewModel.Merge.PreviewMergeCommand.ExecuteAsync(null);
+        Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
+        await File.WriteAllBytesAsync(second, [9, 9, 9, 9], TestContext.Current.CancellationToken);
+        await viewModel.Merge.BuildMergeAsync(outputPath);
+        Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
+        byte[] expected = new byte[16];
+        selectedBytes.CopyTo(expected, 4);
+        Assert.Equal(expected, await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken));
+    }
+
     /// <summary>Synthetic source accepted before the on-disk file changes.</summary>
     private static readonly byte[] MergeReselectInitialBytes = [0xA5, 0x5A];
 

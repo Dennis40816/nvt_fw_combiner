@@ -277,6 +277,12 @@ internal sealed class AcceptedSessionExecutionInputs
         ArgumentNullException.ThrowIfNull(compiledComposition);
         ArgumentNullException.ThrowIfNull(acceptedSession);
         ArgumentNullException.ThrowIfNull(plannedBindings);
+        GeneralMappingDraftState draft = acceptedSession.DraftState switch
+        {
+            GeneralMergeDraftState merge => merge.Mappings,
+            GeneralMappingDraftState replace => replace,
+            _ => throw new InvalidOperationException("The accepted General session has no typed mapping draft."),
+        };
         List<InputArtifactBinding> bindings = [];
         Dictionary<string, byte[]> artifacts = new(ArtifactLocatorComparer);
         Dictionary<string, FileStamp> stamps = new(ArtifactLocatorComparer);
@@ -299,27 +305,27 @@ internal sealed class AcceptedSessionExecutionInputs
                 StringComparer.Ordinal.Equals(candidate.DefinitionId, planned.BindingId)) ??
                 throw new InvalidOperationException(
                     $"The accepted session does not contain General input '{planned.BindingId}'.");
-            bool pathMatches = slot.SelectedPath is { } selectedPath &&
-                ArtifactLocatorComparer.Equals(
-                    Path.GetFullPath(selectedPath),
-                    Path.GetFullPath(planned.ArtifactId));
-            if (!pathMatches ||
-                slot.FileStamp is not { } acceptedStamp ||
-                (planned.AcceptedContentStamp is { } plannedStamp &&
-                 plannedStamp != acceptedStamp) ||
+            GeneralMappingDraftRow row = draft.Rows.SingleOrDefault(candidate =>
+                StringComparer.Ordinal.Equals(candidate.MappingId, planned.BindingId) &&
+                candidate.Source.Kind == GeneralMappingSourceKind.FileArtifact) ??
+                throw new InvalidOperationException(
+                    $"The accepted General draft does not contain file input '{planned.BindingId}'.");
+            InputArtifactBinding binding = CreateBinding(
+                compiledComposition,
+                planned.AddressSpaceId,
+                row.Source.Reference,
+                acceptedSession,
+                planned.BindingId);
+            if ((planned.AcceptedContentStamp is { } plannedStamp &&
+                 plannedStamp != binding.AcceptedContentStamp) ||
                 slot.AcceptedByteArray is null)
             {
                 throw new InvalidOperationException(
                     $"General input '{planned.BindingId}' has no current immutable accepted bytes.");
             }
 
-            bindings.Add(CreateCompiledBinding(
-                compiledComposition,
-                planned.AddressSpaceId,
-                planned.ArtifactId,
-                acceptedContentStamp: acceptedStamp));
-
-            AddAcceptedArtifact(artifacts, stamps, bindings[^1], slot.AcceptedByteArray);
+            bindings.Add(binding);
+            AddAcceptedArtifact(artifacts, stamps, binding, slot.AcceptedByteArray);
         }
 
         return ([.. bindings], artifacts);
