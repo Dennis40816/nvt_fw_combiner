@@ -61,7 +61,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             clearSlotProjections: true);
         if (page == ShellPage.Replace)
         {
-            _replace.InvalidateCtrlRamFirmwareVersionContextState();
+            _replace.InvalidateCtrlRamInputSelectionState();
         }
         InvalidateFirmwareIcMismatch();
         InvalidateFirmwareNumberMismatch();
@@ -167,7 +167,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         bool clearsBase = slotsToClear.Contains(_replace.ReplaceBaseSlot);
         if (context.IsReplace)
         {
-            _replace.InvalidateCtrlRamFirmwareVersionContextState();
+            _replace.InvalidateCtrlRamInputSelectionState();
         }
         InvalidateFirmwareInspection(context.Owner, clearBaseProjection: clearsBase);
         InvalidateFirmwareIcMismatch();
@@ -239,7 +239,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
 
         if (context.IsReplace)
         {
-            _replace.InvalidateCtrlRamFirmwareVersionContextState();
+            _replace.InvalidateCtrlRamInputSelectionState();
         }
         InvalidateFirmwareInspection(
             context.Owner,

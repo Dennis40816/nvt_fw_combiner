@@ -257,7 +257,11 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                     items = AttachMergeInspectionLeases(context, items);
                     authoringRevision = context.IsStandardMerge ? _merge.StandardMergeAuthoringRevision
                         : context.IsAbMerge ? _merge.AbMergeAuthoringRevision
-                        : context.IsCtrlRamReplace ? _replace.ReplaceInputAuthoringRevision : authoringRevision;
+                        : authoringRevision;
+                }
+                if (context.IsCtrlRamReplace)
+                {
+                    authoringRevision = _replace.ReplaceInputAuthoringRevision;
                 }
                 var request = new FirmwareInspectionBatchRequest(authoringRevision, icId, number, context, items);
                 foreach (FirmwareInspectionItemRequest item in items.Where(static item =>
