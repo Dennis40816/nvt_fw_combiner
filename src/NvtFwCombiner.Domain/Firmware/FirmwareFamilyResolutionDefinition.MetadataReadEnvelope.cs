@@ -25,9 +25,10 @@ public sealed partial class FirmwareFamilyResolutionDefinition
                     region.RegionId,
                     relative.RegionId)).Range.Start + relative.Offset + structure.LengthBytes),
             FirmwareMarkerRelativeLocator marker => Math.Max(
-                marker.SearchRange.Range.EndExclusive,
-                checked(marker.SearchRange.Range.EndExclusive - marker.MarkerBytes.Length +
-                    marker.ResultOffset + structure.LengthBytes)),
+                FirmwareNvtEndFlag.FromStructures([structure], map)?.TouchRange?.Range.EndExclusive ?? 0,
+                Math.Max(marker.SearchRange.Range.EndExclusive,
+                    checked(marker.SearchRange.Range.EndExclusive - marker.MarkerBytes.Length +
+                        marker.ResultOffset + structure.LengthBytes))),
             FirmwareMetadataFieldSelectedLocator selected => Math.Max(
                 GetMaximumMetadataReadEnd(
                     map,

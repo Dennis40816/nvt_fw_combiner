@@ -24,7 +24,11 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
         ArgumentNullException.ThrowIfNull(edit);
 
         writePlan = null;
-        issue = null;
+        issue = FirmwareConfigMetadataReader.CreateFallbackWriteRefusal(backupMetadata, "firmware-version");
+        if (issue is not null)
+        {
+            return false;
+        }
         if (!backupMetadata.IsFirmwareVersionBarValid)
         {
             issue = new CompositionIssue(

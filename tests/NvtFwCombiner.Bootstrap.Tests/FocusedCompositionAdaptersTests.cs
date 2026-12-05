@@ -193,8 +193,12 @@ public sealed class FocusedCompositionAdaptersTests
 
         Assert.Equal("single", suggestion.NumberToken);
         Assert.Equal("2.0.0", suggestion.CommonFwVersion);
+        // NT51928 has a different declared end flag; use its own layout coordinates.
+        bytes.AsSpan(start, 0x1000).CopyTo(bytes.AsSpan(0x34000));
+        bytes.AsSpan(start + 0xFFC, 4).Clear();
+        string nt51928Path = workspace.Write("nt51928-fw200-single.bin", bytes);
         FirmwareContextSuggestion nt51928Suggestion = Assert.IsType<FirmwareContextSuggestion>(
-            FirmwareInspectionTestSupport.TryReadFirmwareContextSuggestion("NT51928", path));
+            FirmwareInspectionTestSupport.TryReadFirmwareContextSuggestion("NT51928", nt51928Path));
         Assert.Equal("NT51928", nt51928Suggestion.IcId);
         Assert.Equal("single", nt51928Suggestion.NumberToken);
         Assert.Equal("2.0.0", nt51928Suggestion.CommonFwVersion);
