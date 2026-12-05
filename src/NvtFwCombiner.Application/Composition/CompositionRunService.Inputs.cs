@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 
@@ -16,6 +17,7 @@ public sealed partial class CompositionRunService
         List<InputDiagnosticIssue> inputDiagnosticIssues = [];
         List<CompositionOutputNameIssueCause> inputIssueCauses = [];
         List<CompositionIssue> issues = ValidateArtifactBindings(request);
+        List<CompositionIssue> fallbackNotices = [];
         if (issues.Count > 0)
         {
             return new BoundInputs(inputBytes, inputSummaries, issues, [],
@@ -48,10 +50,16 @@ public sealed partial class CompositionRunService
                 request.CompiledComposition.V2Details.InputContract.Slots.Any(slot => slot.SlotId == binding.SlotId && slot.ArtifactClass == CompiledInputArtifactClass.TpFirmware)))
             {
                 if (inputBytes.TryGetValue(binding.AddressSpaceId, out byte[]? bytes) &&
-                    CompiledInputArtifactInspectionService.Inspect(request.CompiledComposition, binding.AddressSpaceId, bytes) is { AdmissionIssue: { } countIssue } inspection)
+                    CompiledInputArtifactInspectionService.Inspect(request.CompiledComposition, binding.AddressSpaceId, bytes) is { } inspection)
                 {
-                    issues.Add(countIssue);
-                    inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(countIssue, binding.SlotId, inspection.DiagnosticEvidence?.AddressSpaceId ?? binding.AddressSpaceId, inspection.DiagnosticEvidence?.SourceRange));
+                    if (inspection.AdmissionIssue is { } countIssue)
+                    {
+                        issues.Add(countIssue);
+                        inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(countIssue, binding.SlotId, inspection.DiagnosticEvidence?.AddressSpaceId ?? binding.AddressSpaceId, inspection.DiagnosticEvidence?.SourceRange));
+                    }
+                    fallbackNotices.AddRange(inspection.Findings
+                        .Where(static finding => finding.Issue?.Code == FirmwareConfigMetadataReader.FallbackNoticeCode)
+                        .Select(static finding => finding.Issue!));
                 }
             }
         }
@@ -61,6 +69,7 @@ public sealed partial class CompositionRunService
                 : CreateSkippedInputLoadValidations(request.CompiledComposition);
         List<CompositionIssue> advisoryIssues =
         [
+            .. fallbackNotices,
             .. inputLoadValidations
                 .Where(static evaluation =>
                     evaluation.Issue is { Severity: not CompositionIssueSeverity.Error })

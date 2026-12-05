@@ -248,15 +248,16 @@ public sealed class FirmwareConfigMetadataReaderTests
 
     /// <summary>A migration-inventory layout keeps the existing compatibility read, ambiguity included.</summary>
     [Theory]
-    [InlineData("51923")]
-    [InlineData("51927")]
-    [InlineData("51929")]
-    public void MigrationInventoryLayoutKeepsTheCompatibilityRead(string ic)
+    [InlineData("51923", false)]
+    [InlineData("51927", false)]
+    [InlineData("51929", true)]
+    public void MigratedAndPendingLayoutsKeepTheirDeclaredReadPolicy(string ic, bool usesCompatibility)
     {
+        ArgumentNullException.ThrowIfNull(ic);
         byte[] image = File.ReadAllBytes(
             CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output"));
         FirmwareNvtEndFlagResolution legacy = BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(CompositionHostServices.CreateBuiltInFirmwareSource(), $"NT{ic}");
-        Assert.True(legacy.UsesLegacyCompatibilityRead);
+        Assert.Equal(usesCompatibility, legacy.UsesLegacyCompatibilityRead);
 
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(image, legacy, out FirmwareConfigMetadata viaResolution,
             out int resolutionCount));
@@ -267,8 +268,9 @@ public sealed class FirmwareConfigMetadataReaderTests
 
         byte[] ambiguous = [.. image];
         WriteEndFlag(ambiguous, 0x100);
-        Assert.False(FirmwareConfigMetadataReader.TryReadBackup(ambiguous, legacy, out _, out resolutionCount));
-        Assert.Equal(2, resolutionCount);
+        Assert.Equal(!usesCompatibility,
+            FirmwareConfigMetadataReader.TryReadBackup(ambiguous, legacy, out _, out resolutionCount));
+        Assert.Equal(usesCompatibility ? 2 : 1, resolutionCount);
     }
 
     /// <summary>NT51926 golden evidence identifies the owner-confirmed 1.4.1 Common FW codebase.</summary>
