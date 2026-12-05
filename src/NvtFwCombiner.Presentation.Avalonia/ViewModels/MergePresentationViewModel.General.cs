@@ -120,6 +120,7 @@ internal sealed partial class MergePresentationViewModel
 
     private void RefreshGeneralMergeAuthoringState()
     {
+        InvalidateAuthoringSessions(GeneralMergeMode);
         bool isAuthorable = HasSelectedIc &&
             _stateBindings.IsWorkflowAuthorable(SelectedIc, GeneralMergeMode);
         foreach (GeneralMergeMappingViewModel mapping in GeneralMergeMappings)
@@ -161,15 +162,10 @@ internal sealed partial class MergePresentationViewModel
             }
             _ = PrepareGeneralMergeSessionAsync(_generalMergeDraft);
         }
-        else
+        else if (_generalMergeAuthoringStates.Count == 0)
         {
-            InspectionLifecycles[GeneralMergeMode].Invalidate();
-            if (_generalMergeAuthoringStates.Count == 0)
-            {
-                // No row holds a file: drop the session, so an inspection still finishing cannot bring it back.
-                _generalMergeSession.InvalidateCanonicalPublication();
-                _generalMergeSession = new(GeneralMergeMode);
-            }
+            // No row holds a file: drop the session, so an inspection still finishing cannot bring it back.
+            _generalMergeSession = new(GeneralMergeMode);
         }
     }
 
