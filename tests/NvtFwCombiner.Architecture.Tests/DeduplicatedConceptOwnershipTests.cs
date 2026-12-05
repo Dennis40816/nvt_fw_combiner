@@ -16,6 +16,7 @@ public sealed class DeduplicatedConceptOwnershipTests
     [InlineData("NvtFwCombiner.Cli", "ReplaceCliCommandHandler.cs", "CliBundleOptions.TryValidateCombination(action, options.Values, error)", 0)]
     [InlineData("NvtFwCombiner.Application/Authoring", "AuthoringInputSlotInspection.cs", "CapabilityRouteIdentity identity,", 1)]
     [InlineData("NvtFwCombiner.Application/Metadata", "*.cs", "pair.First.RegionId == pair.Second.RegionId", 0)]
+    [InlineData("NvtFwCombiner.Application/Capabilities", "RuntimeReferenceCompilationProof*.cs", "context.Geometry.Regions.Single(", 0)]
     [InlineData("NvtFwCombiner.Domain/Composition", "*.cs", "pair.First.RegionId == pair.Second.RegionId", 0)]
     [InlineData("NvtFwCombiner.Infrastructure/Composition", "*.cs", "The General Merge V2 candidate is currently admitted only for explicitly registered members.", 1)]
     [InlineData("NvtFwCombiner.Infrastructure/Composition", "*.cs", "The selected member has no General Merge publication.", 0)]

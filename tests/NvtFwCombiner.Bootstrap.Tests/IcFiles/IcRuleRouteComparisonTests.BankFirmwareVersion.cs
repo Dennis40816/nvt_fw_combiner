@@ -45,6 +45,9 @@ public sealed partial class IcRuleRouteComparisonTests
         [MemberData(nameof(BankFirmwareVersionCases), MemberType = typeof(IcRuleRouteComparisonTests))]
         public async Task BankFirmwareVersionRetainsCompleteV2Results(string routeId, int count, string banks, string edits)
         {
+            ArgumentNullException.ThrowIfNull(routeId);
+            ArgumentNullException.ThrowIfNull(banks);
+            ArgumentNullException.ThrowIfNull(edits);
             using TempWorkspace workspace = TempWorkspace.Create("released-bank-version");
             Dictionary<string, byte[]> inputs = await Comparison.SyntheticAbCtrlRamHostInputsAsync(Comparison.RouteIdentity(routeId).IcId, count, workspace);
             (V2RuntimeReferenceBankReplacePlan expected, IcBankReplaceCompileRequest request, IcRuleSelection rule) =
@@ -63,6 +66,13 @@ public sealed partial class IcRuleRouteComparisonTests
                     operation.Kind == CompositionOperationKind.PatchScalar && operation.TargetSpaceId == $"ab-replace/{bank.BankInstanceId}/work"));
             });
             await Comparison.AssertBankFirmwareVersionRuntimeMatchesV2Async(routeId, expected, request);
+            AbCtrlRamBankSelection selected = banks == "a" ? AbCtrlRamBankSelection.A :
+                banks == "b" ? AbCtrlRamBankSelection.B : AbCtrlRamBankSelection.Both;
+            CtrlRamFirmwareVersionDraftState version = new(0x27, 0x04);
+            AbCtrlRamDraftState draft = new(selected,
+                edits is "a-bank" or "both" ? version : null, edits is "b-bank" or "both" ? version : null);
+            await Comparison.AssertCtrlRamHostRunsEqualAsync(Comparison.RouteIdentity(routeId).IcId,
+                SyntheticAbIcNumber(Comparison.RouteIdentity(routeId).IcId, count), inputs, draft, workspace);
         }
 
         /// <summary>Invalid lengths, regions and bounds retain V2's exact edit refusal on a selected bank.</summary>

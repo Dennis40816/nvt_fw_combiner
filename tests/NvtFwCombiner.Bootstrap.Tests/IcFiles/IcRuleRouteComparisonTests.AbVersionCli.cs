@@ -12,7 +12,7 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group06
     {
-        /// <summary>Every bank/count/edit retains complete V2 CLI delivery or its exact known postbuild refusal.</summary>
+        /// <summary>Every legal bank/count/edit retains complete V2 CLI delivery and unchanged input bytes.</summary>
         [Theory]
         [MemberData(nameof(BankFirmwareVersionCases), MemberType = typeof(IcRuleRouteComparisonTests))]
         public async Task AbVersionCliBuildMatchesV2Async(string routeId, int count, string banks, string edits)
@@ -26,14 +26,6 @@ public sealed partial class IcRuleRouteComparisonTests
             Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, inputs);
             string[] arguments = ["build", .. CtrlRamVersionCliInputs(identity.IcId, SyntheticAbIcNumber(identity.IcId, count), paths),
                 .. AbVersionCliEdits(banks, edits)];
-            if (count > 1)
-            {
-                await Comparison.AssertAbVersionCliRefusalAsync(workspace, arguments, 1,
-                    "The compiled processor write ranges and sections do not match the exact planner-owned postbuild authority.");
-                Assert.All(paths, pair => Assert.Equal(inputs[pair.Key], IcRuleGoldenExecutionTests.ReadPath(pair.Value)));
-                return;
-            }
-
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
 

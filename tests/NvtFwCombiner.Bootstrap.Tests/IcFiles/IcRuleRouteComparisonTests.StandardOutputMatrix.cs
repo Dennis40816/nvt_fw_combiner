@@ -96,23 +96,22 @@ public sealed partial class IcRuleRouteComparisonTests
             await Comparison.AssertCtrlRamHostRunsEqualAsync(ic, number, inputs, draft, workspace);
         }
 
-        /// <summary>Perfect cascade version edits retain the pre-existing V2 preparation refusal and produce no output.</summary>
+        /// <summary>Perfect cascade version edits prepare, preview and build complete V2-equivalent outputs.</summary>
         [Theory]
         [InlineData("S07E", "NT51919")]
         [InlineData("S41E", "NT51929")]
-        public async Task StandardMatrixPerfectVersionPreExistingPreparationRefusalsMatchV2(string row, string ic)
+        public async Task StandardMatrixPerfectVersionPreparationAndOutputsMatchV2(string row, string ic)
         {
             ArgumentNullException.ThrowIfNull(row);
             ArgumentNullException.ThrowIfNull(ic);
             using TempWorkspace workspace = TempWorkspace.Create("standard-matrix-perfect-version");
             Dictionary<string, byte[]> inputs = Comparison.SyntheticPerfectCascadeInputs(ic, 2);
-            CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
-            Comparison.CapturedOutput.WriteLine($"{row} | pre-existing V2 preparation defect; no output support | synthetic Perfect cascade | count=2");
+            Comparison.CapturedOutput.WriteLine($"{row} | synthetic Perfect cascade; not Golden | count=2");
 
-            await Comparison.AssertStandardMatrixPreparationExceptionsEqualAsync(v2, ic, "cascade_2to8", inputs, workspace, StandardMatrixVersionPair(ic, inputs));
+            await Comparison.AssertCtrlRamHostRunsEqualAsync(ic, "cascade_2to8", inputs, StandardMatrixVersionPair(ic, inputs), workspace);
         }
 
-        /// <summary>Every NT51925 version-edit row retains the pre-existing V2 duplicate-patch refusal and produces no output.</summary>
+        /// <summary>Every synthetic NT51925 version-edit row prepares, previews and builds complete V2-equivalent outputs.</summary>
         [Theory]
         [InlineData("S13E", 1, 0x30000, "cascade", 2, "nt51925-ctrlram-fw141-cascade-tp-work-192k")]
         [InlineData("S14E", 1, 0x40000, "cascade", 2, "nt51925-ctrlram-fw141-cascade-full-flash-256k")]
@@ -122,7 +121,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData("S18E", 2, 0x40000, "cascade", 2, "nt51925-ctrlram-fw200-cascade-full-flash-256k")]
         [InlineData("S19E", 2, 0x30000, "single", 1, "nt51925-ctrlram-fw200-single-tp-work-192k")]
         [InlineData("S20E", 2, 0x40000, "single", 1, "nt51925-ctrlram-fw200-single-full-flash-256k")]
-        public async Task StandardMatrixNt51925VersionPreExistingPreparationRefusalsMatchV2(
+        public async Task StandardMatrixNt51925VersionPreparationAndOutputsMatchV2(
             string row, byte major, int capacity, string number, byte count, string mapId)
         {
             ArgumentNullException.ThrowIfNull(row);
@@ -141,14 +140,10 @@ public sealed partial class IcRuleRouteComparisonTests
             ActiveSessionSnapshot session = PrepareCtrlRamHost(v2, "NT51925", number, paths, inputs, null);
             ResolvedCapability capability = Assert.IsType<ResolvedCapability>(session.ExactCapability);
             Assert.Equal(mapId, capability.Identity.MapVariant);
-            Comparison.CapturedOutput.WriteLine($"{row} | pre-existing V2 preparation defect; no output support | synthetic NT51925 | {mapId} | count={count}");
+            Comparison.CapturedOutput.WriteLine($"{row} | synthetic NT51925; not Golden | {mapId} | count={count}");
 
-            (InvalidOperationException expected, InvalidOperationException actual) =
-                await Comparison.AssertStandardMatrixPreparationExceptionsEqualAsync<InvalidOperationException>(v2, "NT51925", number,
-                    inputs, workspace, "Sequence contains more than one matching element", StandardMatrixVersionPair("NT51925", inputs));
-            const string source = "RuntimeReferenceCompilationProof.GetFirmwareVersionBackupWriteRanges";
-            Assert.Contains(source, expected.StackTrace, StringComparison.Ordinal);
-            Assert.Contains(source, actual.StackTrace, StringComparison.Ordinal);
+            await Comparison.AssertCtrlRamHostRunsEqualAsync("NT51925", number, inputs,
+                StandardMatrixVersionPair("NT51925", inputs), workspace);
         }
     }
 
