@@ -155,7 +155,7 @@ public sealed partial class UserScriptHostTests
         CompiledRunRule compiled = new(new AdmittedRunRule(bound, new RuleRunAdmissionState(preparation, null, null), []), lowered.Plan, "built-in");
         RuleRunApplicationStages stages = new(fixture.Adapter, new FileContentSnapshotInspector([workspace.Root]),
             new ProtectedCompositionDestinationProvider(), new ManualTimeProvider(), new SavedRunCheckPolicy(),
-            new UserScriptSequence(CreateHost(workspace, runner), new UserScriptLibrary(workspace.PathFor("user"), new ManualTimeProvider()), fixture.Approvals));
+            new UserScriptSequence(CreateHost(workspace, runner), new UserScriptLibrary(workspace.PathFor("user"), new ManualTimeProvider())));
 
         RuleRunStageResult<ExecutedRunRule> result = await stages.ExecuteAsync(
             new RuleRunContext(request, new AuthoringRevision(1), DateTimeOffset.UnixEpoch), compiled, TestContext.Current.CancellationToken);

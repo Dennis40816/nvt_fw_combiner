@@ -17,11 +17,9 @@ public sealed partial class StagedExternalProcessorHost : IUserScriptHost
     public StagedExternalProcessorHost(
         string stagingRoot,
         IExternalProcessRunner processRunner,
-        IUserScriptApprovalStore approvals,
         UserScriptInterpreterSettings settings,
         TimeProvider? timeProvider = null)
         : this(stagingRoot, processRunner, new UserScriptProcessorAdapter(
-            approvals ?? throw new ArgumentNullException(nameof(approvals)),
             settings ?? throw new ArgumentNullException(nameof(settings)),
             UserScriptInterpreterResolver.Production,
             timeProvider ?? TimeProvider.System))
@@ -51,7 +49,7 @@ public sealed partial class StagedExternalProcessorHost : IUserScriptHost
 
         try
         {
-            UserScriptOutcome? admission = await _userScriptAdapter.AdmitAsync(request, cancellationToken).ConfigureAwait(false);
+            UserScriptOutcome? admission = UserScriptProcessorAdapter.Admit(request);
             if (admission is not null)
             {
                 return admission;
@@ -101,7 +99,7 @@ public sealed partial class StagedExternalProcessorHost : IUserScriptHost
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             return UserScriptOutcome.Unusable(request.Script, UserScriptFailureReason.StagingUnavailable,
-                $"User-script staging or approval storage failed ({exception.GetType().Name}).");
+                $"User-script staging failed ({exception.GetType().Name}).");
         }
     }
 
