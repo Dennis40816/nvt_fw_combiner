@@ -85,9 +85,11 @@ internal static partial class ReplaceCliCommandHandler
                 acceptedBaseBytes,
                 ctrlRamArguments,
                 error,
-                out Dictionary<string, string>? slotPaths))
+                out Dictionary<string, string>? slotPaths,
+                out IReadOnlyList<CompositionIssue> slotIssues))
         {
-            return UsageError;
+            await CliCompositionRunSupport.PrintIssuesAsync(error, slotIssues).ConfigureAwait(false);
+            return slotIssues.Count == 0 ? UsageError : CompositionFailed;
         }
 
         var inputBytes = new Dictionary<string, byte[]>(StringComparer.Ordinal)
