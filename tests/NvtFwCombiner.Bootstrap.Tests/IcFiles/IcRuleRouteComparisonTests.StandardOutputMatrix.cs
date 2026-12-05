@@ -96,20 +96,19 @@ public sealed partial class IcRuleRouteComparisonTests
             await Comparison.AssertCtrlRamHostRunsEqualAsync(ic, number, inputs, draft, workspace);
         }
 
-        /// <summary>Perfect cascade version edits retain the pre-existing V2 preparation refusal and produce no output.</summary>
+        /// <summary>Perfect cascade version edits prepare, preview and build complete V2-equivalent outputs.</summary>
         [Theory]
         [InlineData("S07E", "NT51919")]
         [InlineData("S41E", "NT51929")]
-        public async Task StandardMatrixPerfectVersionPreExistingPreparationRefusalsMatchV2(string row, string ic)
+        public async Task StandardMatrixPerfectVersionPreparationAndOutputsMatchV2(string row, string ic)
         {
             ArgumentNullException.ThrowIfNull(row);
             ArgumentNullException.ThrowIfNull(ic);
             using TempWorkspace workspace = TempWorkspace.Create("standard-matrix-perfect-version");
             Dictionary<string, byte[]> inputs = Comparison.SyntheticPerfectCascadeInputs(ic, 2);
-            CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
-            Comparison.CapturedOutput.WriteLine($"{row} | pre-existing V2 preparation defect; no output support | synthetic Perfect cascade | count=2");
+            Comparison.CapturedOutput.WriteLine($"{row} | synthetic Perfect cascade; not Golden | count=2");
 
-            await Comparison.AssertStandardMatrixPreparationExceptionsEqualAsync(v2, ic, "cascade_2to8", inputs, workspace, StandardMatrixVersionPair(ic, inputs));
+            await Comparison.AssertCtrlRamHostRunsEqualAsync(ic, "cascade_2to8", inputs, StandardMatrixVersionPair(ic, inputs), workspace);
         }
 
         /// <summary>Every NT51925 version-edit row retains the pre-existing V2 duplicate-patch refusal and produces no output.</summary>

@@ -70,7 +70,7 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group06
     {
-        /// <summary>Synthetic version edits at counts two through eight retain the exact V2 postbuild preparation exception.</summary>
+        /// <summary>Synthetic version edits at counts two through eight retain complete V2 output and declared writes.</summary>
         [Theory]
         [MemberData(nameof(EdgeBoundedCascadeVersionCases), MemberType = typeof(IcRuleRouteComparisonTests))]
         public async Task EdgeBoundedCascadeVersionHostsMatchV2(string ic, int count)
@@ -83,7 +83,7 @@ public sealed partial class IcRuleRouteComparisonTests
             CtrlRamFirmwareVersionDraftState draft = new(unchecked((byte)(original.FirmwareVersion + 1)), original.FirmwareSubVersion);
             Comparison.CapturedOutput.WriteLine($"synthetic, not Golden: {ic}/cascade_2to8/native count={count}/version edit");
 
-            await Comparison.AssertPostbuildPreparationRefusalAsync(ic, IcNumberSelectionTokens.CascadeTwoToEight, inputs, draft, workspace);
+            await Comparison.AssertCtrlRamHostRunsEqualAsync(ic, IcNumberSelectionTokens.CascadeTwoToEight, inputs, draft, workspace);
         }
     }
 }
