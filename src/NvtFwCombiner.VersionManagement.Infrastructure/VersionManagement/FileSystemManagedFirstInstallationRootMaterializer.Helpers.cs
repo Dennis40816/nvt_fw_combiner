@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using Microsoft.Win32.SafeHandles;
 using NvtFwCombiner.Application.VersionManagement;
+using NvtFwCombiner.Platform.Files;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -249,7 +250,7 @@ public sealed partial class FileSystemManagedFirstInstallationRootMaterializer
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!WindowsStablePathCustody.HasExpectedType(stream.SafeFileHandle, directory: false))
+        if (!WindowsNoFollowPath.HasExpectedType(stream.SafeFileHandle, directory: false))
         {
             return ExactMarkerDeleteResult.Mismatch;
         }

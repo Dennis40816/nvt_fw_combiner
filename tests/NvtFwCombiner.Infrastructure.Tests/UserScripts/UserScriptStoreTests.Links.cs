@@ -62,25 +62,6 @@ public sealed partial class UserScriptStoreTests
         Assert.Empty(Directory.EnumerateFileSystemEntries(target));
     }
 
-    /// <summary>A valid approval document behind a link never grants approval or receives writes.</summary>
-    [Fact]
-    public async Task LinkedApprovalFileIsNotApproved()
-    {
-        using TempWorkspace workspace = TempWorkspace.Create("nfc-script-links");
-        string json = ApprovalJson(Hash('a'));
-        string target = workspace.Write("target.json", System.Text.Encoding.UTF8.GetBytes(json));
-        _ = Directory.CreateDirectory(workspace.PathFor("user"));
-        CreateLinkOrSkip(() => File.CreateSymbolicLink(workspace.PathFor("user/script-approvals.json"), target));
-        UserScriptApprovalStore store = new(workspace.PathFor("user"), TimeProvider.System);
-
-        UserScriptApprovalResult read = await store.ReadApprovalAsync(Hash('a'), TestContext.Current.CancellationToken);
-        UserScriptApprovalResult write = await store.SetApprovalAsync(Hash('b'), true, TestContext.Current.CancellationToken);
-
-        Assert.Equal(UserScriptStoreFailure.UnsafePath, read.Failure);
-        Assert.False(read.Approved);
-        Assert.Equal(UserScriptStoreFailure.UnsafePath, write.Failure);
-        Assert.Equal(System.Text.Encoding.UTF8.GetBytes(json), await ReadBytesAsync(target));
-    }
 
     private static void CreateLinkOrSkip(Action action)
     {

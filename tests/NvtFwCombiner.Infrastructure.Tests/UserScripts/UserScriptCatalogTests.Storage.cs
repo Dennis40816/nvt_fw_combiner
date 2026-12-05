@@ -111,23 +111,25 @@ public sealed partial class UserScriptCatalogTests
         Assert.Equal(bytes, await ScriptCatalogFixture.ReadBytesAsync(path));
     }
 
-    /// <summary>A corrupt approval document refuses the entire catalog, including an empty library.</summary>
+    /// <summary>Obsolete approval files are neither parsed nor rewritten by catalog reads and settings saves.</summary>
     [Theory]
     [InlineData(0)]
     [InlineData(2)]
-    public async Task FailedApprovalReadNeverReturnsPartialApprovedRows(int count)
+    public async Task LegacyApprovalDocumentDoesNotAffectCatalogOrSettings(int count)
     {
         using ScriptCatalogFixture fixture = new();
         UserScriptCatalogSnapshot before = await fixture.SeedAsync(count);
-        _ = fixture.Workspace.Write("user/script-approvals.json", Encoding.UTF8.GetBytes("{\"schemaVersion\":99,\"approvedSha256\":[]}"));
+        byte[] legacy = Encoding.UTF8.GetBytes("{\"schemaVersion\":99,\"approvedSha256\":[]}");
+        string path = fixture.Workspace.Write("user/script-approvals.json", legacy);
 
-        UserScriptCatalogResult read = await fixture.Catalog.ReadCatalogAsync([], TestContext.Current.CancellationToken);
-        UserScriptCatalogResult save = await fixture.Catalog.SaveGlobalsAsync(new([], before.Revision), TestContext.Current.CancellationToken);
-        UserScriptApprovalResult approval = await fixture.Catalog.SetApprovalAsync(new string('a', 64), true, TestContext.Current.CancellationToken);
+        UserScriptCatalogSnapshot read = await fixture.ReadAsync();
+        UserScriptCatalogSnapshot saved = Assert.IsType<UserScriptCatalogResult.Ready>(
+            await fixture.Catalog.SaveGlobalsAsync(new([], before.Revision), TestContext.Current.CancellationToken)).Snapshot;
 
-        Assert.Equal(UserScriptStoreFailure.InvalidApprovalDocument, Assert.IsType<UserScriptCatalogResult.Refused>(read).Failure);
-        Assert.Equal(UserScriptStoreFailure.InvalidApprovalDocument, Assert.IsType<UserScriptCatalogResult.Refused>(save).Failure);
-        Assert.Equal(new UserScriptApprovalResult(false, UserScriptStoreFailure.InvalidApprovalDocument), approval);
+        AssertUnchanged(before, read);
+        Assert.Empty(saved.Globals);
+        Assert.All(saved.Entries, static entry => Assert.False(entry.Approved));
+        Assert.Equal(legacy, await ScriptCatalogFixture.ReadBytesAsync(path));
     }
 
     /// <summary>A tampered version cannot be listed as a verified entry or removed through an unchecked path.</summary>

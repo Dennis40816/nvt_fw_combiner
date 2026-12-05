@@ -60,15 +60,7 @@ public sealed partial class UserScriptCatalogTests
         finally
         {
             // The existing runner owns termination and process-tree cleanup.
-            await terminate.CancelAsync();
-            try
-            {
-                _ = await child;
-            }
-            catch (OperationCanceledException) when (terminate.IsCancellationRequested)
-            {
-                // Cancellation is expected only after the runner has reclaimed the child.
-            }
+            await CancelCatalogChildAsync(terminate, child);
         }
 
         UserScriptCatalogSnapshot restarted = Assert.IsType<UserScriptCatalogResult.Ready>(
@@ -81,7 +73,7 @@ public sealed partial class UserScriptCatalogTests
         Assert.Equal(UserScriptStoreFailure.StaleRevision, Assert.IsType<UserScriptCatalogResult.Refused>(stale).Failure);
     }
 
-    /// <summary>Child-only test entry uses the existing adapter and blocks at the atomic writer's pre-replace boundary.</summary>
+    /// <summary>Child-only test entry uses the existing adapter and waits for release or termination at the atomic writer's pre-replace boundary.</summary>
     [Fact]
     public async Task CatalogMutationProcessEntry()
     {
@@ -95,7 +87,7 @@ public sealed partial class UserScriptCatalogTests
         UserScriptCatalogSeams seams = new(TimeProvider.System, NoRulesAsync, NoInterpreterVersionAsync);
         if (pipeName is not null)
         {
-            seams = seams with { BeforeGlobalsReplace = token => WaitForTerminationAsync(folder, pipeName, token) };
+            seams = seams with { BeforeGlobalsReplace = token => WaitForParentAsync(folder, pipeName, token) };
         }
 
         UserScriptCatalog catalog = new(folder, seams, new UserScriptInterpreterResolver(false, NoExecutable));
@@ -104,7 +96,7 @@ public sealed partial class UserScriptCatalogTests
         _ = Assert.IsType<UserScriptCatalogResult.Ready>(saved);
     }
 
-    private static async ValueTask WaitForTerminationAsync(string folder, string pipeName, CancellationToken cancellationToken)
+    private static async ValueTask WaitForParentAsync(string folder, string pipeName, CancellationToken cancellationToken)
     {
         Assert.NotEmpty(Directory.EnumerateFiles(folder, ".script-globals.json.*.tmp"));
         using NamedPipeClientStream barrier = new(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
@@ -112,7 +104,20 @@ public sealed partial class UserScriptCatalogTests
         await barrier.WriteAsync(new ReadOnlyMemory<byte>([1]), cancellationToken);
         byte[] signal = new byte[1];
         await barrier.ReadExactlyAsync(signal, cancellationToken);
-        throw new InvalidOperationException("The parent must terminate the child before replacement.");
+        Assert.Equal(1, signal[0]);
+    }
+
+    private static async Task CancelCatalogChildAsync(CancellationTokenSource cancellation, Task<ExternalProcessResult> child)
+    {
+        await cancellation.CancelAsync();
+        try
+        {
+            _ = await child;
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            // The shared runner has reclaimed the cancelled child before returning.
+        }
     }
 
     private static ExternalProcessStartInfo CatalogChildCommand(ScriptCatalogFixture fixture, string? pipeName)
@@ -121,7 +126,7 @@ public sealed partial class UserScriptCatalogTests
             OperatingSystem.IsWindows() ? "NvtFwCombiner.Infrastructure.Tests.exe" : "NvtFwCombiner.Infrastructure.Tests");
         Assert.True(File.Exists(executable), "The test apphost is required for process-boundary evidence.");
         Dictionary<string, string> environment = new(StringComparer.OrdinalIgnoreCase);
-        string[] inherited = ["SystemRoot", "DOTNET_ROOT", "DOTNET_ROOT_X64", "DOTNET_ROOT_X86", "TEMP", "TMP", "TMPDIR", "NFC_TEST_AREA_ROOT"];
+        string[] inherited = ["SystemRoot", "DOTNET_ROOT", "DOTNET_ROOT_X64", "DOTNET_ROOT_X86", "TEMP", "TMP", "TMPDIR", "NFC_TEST_AREA_ROOT", "NFC_TESTDATA_ROOT"];
         foreach (string key in inherited)
         {
             if (Environment.GetEnvironmentVariable(key) is { } value)

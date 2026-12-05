@@ -13,8 +13,6 @@ public enum UserScriptSequenceCode
     ApprovalRequired,
     /// <summary>The library could not verify one of the referenced sources.</summary>
     LibraryFailure,
-    /// <summary>Approval storage could not be read safely.</summary>
-    ApprovalStoreFailure,
     /// <summary>A staged script could not produce usable output.</summary>
     ScriptFailed,
     /// <summary>The existing mapping stage refused output.</summary>
@@ -65,7 +63,7 @@ public sealed class UserScriptSequenceAudit
         BeforeSha256 = execution?.BeforeSha256;
         AfterSha256 = execution?.AfterSha256;
         OriginalLength = outcome?.Mutation?.OriginalLength;
-        ResultLength = outcome?.Kind == UserScriptOutcomeKind.Usable ? outcome.OutputBytes.Length : null;
+        ResultLength = outcome?.Mutation?.ResultLength;
         ChangedRanges = Array.AsReadOnly(outcome?.Mutation?.ChangedRanges.ToArray() ?? []);
         OutsideWriteRanges = Array.AsReadOnly(outcome?.Mutation?.OutsideWriteRanges.ToArray() ?? []);
         ChangedInputSlots = Array.AsReadOnly(outcome?.Mutation?.ChangedInputSlots.ToArray() ?? []);
@@ -100,13 +98,13 @@ public sealed class UserScriptSequenceAudit
     public TimeSpan? Duration { get; }
     /// <summary>SHA-256 of work.bin before the invocation.</summary>
     public string? BeforeSha256 { get; }
-    /// <summary>SHA-256 of adopted work.bin.</summary>
+    /// <summary>SHA-256 of imported work.bin, including refused staged bytes.</summary>
     public string? AfterSha256 { get; }
     /// <summary>Host-observed work length before execution.</summary>
     public long? OriginalLength { get; }
-    /// <summary>Adopted work length after execution.</summary>
+    /// <summary>Imported work length after execution, including refused staged bytes.</summary>
     public long? ResultLength { get; }
-    /// <summary>Length delta, absent when no usable mutation audit exists.</summary>
+    /// <summary>Length delta, absent when no imported mutation audit exists.</summary>
     public long? LengthChange => ResultLength - OriginalLength;
     /// <summary>Exact host-computed work changes in half-open named address spaces.</summary>
     public IReadOnlyList<UserScriptRange> ChangedRanges { get; }
@@ -120,7 +118,7 @@ public sealed class UserScriptSequenceAudit
     public IReadOnlyList<string> Notes { get; }
     /// <summary>Typed staged-host failure.</summary>
     public UserScriptFailureReason? FailureReason { get; }
-    /// <summary>Host disposition, including a refusal after concurrent approval revocation.</summary>
+    /// <summary>Host disposition, including a refusal of the invocation request.</summary>
     public UserScriptOutcomeKind? HostOutcomeKind { get; }
     /// <summary>Bounded stderr evidence.</summary>
     public string? StandardErrorTail { get; }
@@ -151,10 +149,10 @@ public sealed class UserScriptSequenceResult
     public IReadOnlyList<UserScriptSequenceAudit> Audit { get; }
     /// <summary>All unique missing hashes in first-use order.</summary>
     public IReadOnlyList<string> MissingApprovalHashes { get; }
-    /// <summary>Typed library or approval-store failure.</summary>
+    /// <summary>Typed library failure.</summary>
     public UserScriptStoreFailure? StoreFailure { get; }
     /// <summary>Stable mapping-stage failure, if supplied.</summary>
     public string? MappingFailureCode { get; }
-    /// <summary>The exact source or approval identity that refused aggregate preparation.</summary>
+    /// <summary>The exact source identity that refused aggregate preparation.</summary>
     public UserScriptIdentity? FailedScript { get; }
 }
