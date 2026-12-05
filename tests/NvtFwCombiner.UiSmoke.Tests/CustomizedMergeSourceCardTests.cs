@@ -90,8 +90,15 @@ public sealed class CustomizedMergeSourceCardTests
         Assert.True(browse.Focus());
         Tab(host.Window);
         Assert.True(empty.FindControl<Button>("ClearButton")!.IsFocused);
-        TextBox[] editors = [.. empty.GetVisualDescendants().OfType<TextBox>().Where(item => item.IsEffectivelyVisible)];
+        Assert.DoesNotContain(empty.GetVisualDescendants().OfType<TextBox>(), item => item.IsEffectivelyVisible);
+        Tab(host.Window);
+        Assert.True(add.IsFocused);
+        Assert.True(loaded.FindControl<Button>("BrowseButton")!.Focus());
+        Tab(host.Window);
+        Assert.True(loaded.FindControl<Button>("ClearButton")!.IsFocused);
+        TextBox[] editors = [.. loaded.GetVisualDescendants().OfType<TextBox>().Where(item => item.IsEffectivelyVisible)];
         Assert.Equal(3, editors.Length);
+        Border loadedFrame = Frame(loaded);
         foreach (TextBox editor in editors)
         {
             Tab(host.Window);
@@ -99,8 +106,8 @@ public sealed class CustomizedMergeSourceCardTests
             Assert.Equal(FontWeight.Medium, editor.FontWeight);
             Assert.False(string.IsNullOrEmpty(AutomationProperties.GetName(editor)));
             Assert.True(editor.Bounds.Width > 0);
-            Point at = editor.TranslatePoint(default, frame)!.Value;
-            Assert.True(at.X >= 0 && at.X + editor.Bounds.Width <= frame.Bounds.Width + 0.5);
+            Point at = editor.TranslatePoint(default, loadedFrame)!.Value;
+            Assert.True(at.X >= 0 && at.X + editor.Bounds.Width <= loadedFrame.Bounds.Width + 0.5);
         }
         Press(host.Window, empty.FindControl<Button>("ClearButton")!);
         await host.SettleAsync();
