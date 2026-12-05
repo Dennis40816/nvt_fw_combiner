@@ -8,7 +8,7 @@ internal sealed partial class MergePresentationViewModel
     internal AuthoringRevision StandardMergeAuthoringRevision =>
         _standardMergeSession.CurrentSnapshot?.AuthoringRevision ?? new AuthoringRevision(1);
 
-    internal void InvalidateCanonicalCatalogSessions()
+    internal void InvalidateAuthoringSessions()
     {
         _standardMergeSession.InvalidateCanonicalPublication();
         _abMergeSession.InvalidateCanonicalPublication();
@@ -64,20 +64,6 @@ internal sealed partial class MergePresentationViewModel
             SyncStandardMergeMembership(snapshot);
         }
         return completed;
-    }
-
-    internal void ClearStandardMergeAuthoringSelections()
-    {
-        ActiveSessionSnapshot? snapshot = _standardMergeSession.CurrentSnapshot;
-        if (snapshot is null)
-        {
-            return;
-        }
-
-        foreach (AuthoringSlotState slot in snapshot.Slots.Where(static slot => slot.SelectedPath is not null))
-        {
-            _ = _standardMergeSession.SetSlotFile(slot.DefinitionId, null, null);
-        }
     }
 
     internal void RefreshStandardMergeAuthoringState()

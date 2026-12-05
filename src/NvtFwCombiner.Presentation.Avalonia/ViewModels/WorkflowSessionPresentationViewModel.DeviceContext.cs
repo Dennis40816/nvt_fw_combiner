@@ -334,7 +334,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         ApplySelectorPublication(publication);
         if (workflowWasLoaded)
         {
-            _merge.InvalidateCanonicalCatalogSessions();
+            _merge.InvalidateAuthoringSessions();
             _replace.InvalidateCanonicalCatalogSessions();
             InvalidateFirmwareInspection(clearBaseProjection: true, clearSlotProjections: true);
             _replace.InvalidateCtrlRamFirmwareVersionContextState();
