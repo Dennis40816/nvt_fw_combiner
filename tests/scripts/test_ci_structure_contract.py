@@ -167,8 +167,8 @@ class CiStructureContractTests(unittest.TestCase):
         self.assertEqual([], errors_for(workflow))
         for job in ("dotnet-test", "testdata-mirror"):
             for name, change in (
-                ("short", lambda strategy: strategy["matrix"]["shard"].remove("bootstrap-group03")),
-                ("extra-axis", lambda strategy: strategy["matrix"].update(exclude=[{"shard": "ui"}])),
+                ("short", lambda strategy: strategy["matrix"]["shard"].remove("bootstrap-group03-08")),
+                ("extra-axis", lambda strategy: strategy["matrix"].update(exclude=[{"shard": "ui-part1"}])),
                 ("fail-fast", lambda strategy: strategy.update({"fail-fast": True})),
             ):
                 with self.subTest(job=job, case=name):

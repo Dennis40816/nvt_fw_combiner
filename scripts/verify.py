@@ -648,36 +648,57 @@ CI_BOOTSTRAP_PARTS: dict[str, tuple[str, ...]] = {
         for index in range(1, 7)
     },
 }
-CI_DOTNET_SHARDS = {
-    "bootstrap": CI_DOTNET_SHARDS["bootstrap"],
-    **{name: CI_DOTNET_SHARDS["bootstrap"] for name in CI_BOOTSTRAP_PARTS},
-    **{name: projects for name, projects in CI_DOTNET_SHARDS.items() if name != "bootstrap"},
-}
+# Merge measured comparison pairs; three released slots admit two extra UI
+# parts and the slow non-comparison catalog/CLI group without adding a job.
+for merged, originals in (
+    ("bootstrap-group03-08", ("bootstrap-group03", "bootstrap-group08")),
+    ("bootstrap-group04-ec04", ("bootstrap-group04", "bootstrap-edgecounts04")),
+    ("bootstrap-ec02-05", ("bootstrap-edgecounts02", "bootstrap-edgecounts05")),
+):
+    CI_BOOTSTRAP_PARTS[merged] = tuple(
+        term for original in originals for term in CI_BOOTSTRAP_PARTS.pop(original)
+    )
+CI_BOOTSTRAP_PARTS["bootstrap-catalog-cli"] = tuple(
+    f"NvtFwCombiner.Bootstrap.Tests.{type_name}."
+    for type_name in (
+        "IcFiles.IcRuleToolCommandComparisonTests",
+        "PrebuiltProfileCatalogEquivalenceTests",
+        "PrebuiltProfileCatalogRejectionTests",
+        "AbMergeFormatRuntimeTests",
+        "ReplaceCliCommandTests",
+        "SavedRuleCliCommandTests",
+        "AbMergeCliCommandTests",
+        "BundleCliCommandTests",
+        "StandardMergeCliCommandTests",
+        "CliReportReceiptTests",
+    )
+)
 
 
 def ci_bootstrap_filter(shard: str) -> str | None:
     """Project the existing CI shard inventory onto one Bootstrap test filter."""
 
     if shard == "bootstrap":
-        return f"FullyQualifiedName!~{CI_BOOTSTRAP_COMPARISON}"
+        return "&".join(
+            f"FullyQualifiedName!~{term}"
+            for term in (CI_BOOTSTRAP_COMPARISON, *CI_BOOTSTRAP_PARTS["bootstrap-catalog-cli"])
+        )
     if shard in CI_BOOTSTRAP_PARTS:
         return "|".join(f"FullyQualifiedName~{term}" for term in CI_BOOTSTRAP_PARTS[shard])
     return None
 
 
 def ci_bootstrap_partition(discovered: Counter[str]) -> dict[str, Counter[str]]:
-    """Assign every compiled Bootstrap identity exactly once, rejecting new classes."""
+    """Assign every Bootstrap identity once, rejecting unlisted comparison classes."""
 
     parts: dict[str, Counter[str]] = {name: Counter() for name in ("bootstrap", *CI_BOOTSTRAP_PARTS)}
     for identity, count in discovered.items():
-        owners = (
-            ["bootstrap"]
-            if CI_BOOTSTRAP_COMPARISON.lower() not in identity.lower()
-            else [
-                name for name, terms in CI_BOOTSTRAP_PARTS.items()
-                if any(term.lower() in identity.lower() for term in terms)
-            ]
-        )
+        owners = [
+            name for name, terms in CI_BOOTSTRAP_PARTS.items()
+            if any(term.lower() in identity.lower() for term in terms)
+        ]
+        if not owners and CI_BOOTSTRAP_COMPARISON.lower() not in identity.lower():
+            owners = ["bootstrap"]
         if len(owners) != 1:
             raise RuntimeError(f"Bootstrap identity must select exactly one CI shard: {identity!r}: {owners}")
         parts[owners[0]][identity] += count
@@ -700,7 +721,7 @@ def require_ci_bootstrap_discovery(
     return complete
 
 
-def ci_bootstrap_approved_skips(
+def ci_partition_approved_skips(
     project: CiDotnetProject, complete: Counter[str], selected: Counter[str],
 ) -> Counter[str]:
     """Require every approved skip in the complete discovery, then keep this part's."""
@@ -732,52 +753,50 @@ LOCAL_PARTITION_OVERRIDE_ENVIRONMENT_VARIABLES = (
 )
 DOTNET_PARTITION_EVIDENCE_SCHEMA_VERSION = 1
 VSTEST_IDENTIFIER_SEGMENT = r"[A-Za-z_][A-Za-z0-9_]*"
-# Board decision 128: the measured k=3 lists (experiment E2, balanced by class
-# time). The last part is the complement and receives every new type.
+# Board decision 128 declares k=3; the 2026-12-05 ADR 0079 amendment balances
+# these same lists using Release/Coverlet TRX. New types enter the complement.
 UISMOKE_PARTITION_PART_1 = (
+    "AbCtrlRamVisualTests",
     "AbDummyDpControlTests",
     "BinInspectorViewportAdapterTests",
-    "CtrlRamMemoryDisplayFailureTests",
     "CtrlRamMemoryLayoutTests",
+    "CtrlRamWorkflowTests",
     "CustomizedMergeMappingTests",
+    "FirmwareBrowseProcessSmokeTests",
+    "FirmwareInspectionSlotTests",
     "ForegroundLoadingStateTests",
     "GeneralWorkflowTests",
     "HexEditorLoadOrderingTests",
-    "IssueCardProjectionTests",
     "IcFileEditorTests",
     "IcFileModifiedMarksTests",
     "MemoryCoverageBarProjectionTests",
     "MemoryCoverageContentGroupingTests",
+    "MemoryCoverageDpFieldTests",
     "NavigationCheckedStateTests",
-    "OutputConfirmationLabelTests",
-    "OutputConfirmationTests",
-    "OutputConfirmationWarningTests",
+    "RecalculationConfirmFactsTests",
     "ReportHistoryPersistenceTests",
     "ReportInputFeedbackTests",
     "ReportProjectionConcurrencyTests",
     "ReportRawCopyTests",
     "ReportReviewHistoryTests",
-    "RepositoryPathsTests",
     "RunAndHexEditorTests",
     "ScriptSettingsTests",
+    "ShellNavigationSystemTests",
     "ShellScreenInventoryTests",
     "SpaciousPanelTests",
     "ToolchainSettingsTests",
+    "VendorOptionsDialogTests",
     "WorkflowInspectionLifecycleTests",
 )
 UISMOKE_PARTITION_PART_2 = (
-    "AbCtrlRamVisualTests",
     "AbDpMetadataTests",
     "AbMemoryLayoutControlTests",
-    "AbMergeLaunchTests",
-    "AvaloniaApplicationResourceTests",
     "BuildCompletionToastTests",
     "BuildOutcomeTests",
     "CtrlRamDpVersionTests",
     "CtrlRamLaunchTests",
-    "FirmwareDropProcessSmokeTests",
-    "FirmwareInspectionSlotTests",
     "FirmwareMismatchNoticeTests",
+    "HexEditorBorderRoleTests",
     "HomeWorkflowCardVerticalAlignmentDiagnosticTests",
     "LocalStateIsolationTests",
     "LocalStateSaveNoticeTests",
@@ -785,34 +804,100 @@ UISMOKE_PARTITION_PART_2 = (
     "MemoryCoverageLegendTests",
     "MemoryInitializationTextTests",
     "MemoryPostprocessingTextTests",
+    "MergeIssueHostTests",
+    "MergeIssueProjectionTests",
+    "MergeOutputLayoutRenderTests",
     "MergeWorkflowTests",
     "MergeWorkspaceLayoutTests",
     "MergeWorkspaceNarrowTests",
-    "MergeIssueProjectionTests",
-    "MergeIssueHostTests",
     "ModeSelectorBindingTests",
     "NavigationClearModalAccessibilityTests",
     "NavigationFocusIndicatorTests",
+    "Nt51925AdmissionSettingsTests",
+    "OutputConfirmationTests",
     "OutputDeliveryReferenceTests",
     "OutputLayoutPanelGeometryTests",
+    "OutputLayoutPanelRenderTests",
     "ReleaseExampleScreenshots",
+    "ReplaceOutputLayoutRenderTests",
     "ReplaceSurfaceCompatibilityTests",
     "ReportChangesLayoutTests",
     "ReportHexDiffViewportAdapterTests",
+    "ReportImportOutcomeControlTests",
     "ReportWindowedListViewModelTests",
+    "RepositoryPathsTests",
     "RunReportsListTests",
     "StandardMemoryLayoutControlTests",
-    "StandardMergeLaunchTests",
     "SupportMatrixInteractionTests",
     "VersionManagementSettingsTests",
 )
-# Consumed by the local collector only; CI producers stay unfiltered until G2.
+# One declaration for the local collector and hosted CI producers.
 DOTNET_TEST_PARTITIONS: dict[str, DotnetTestPartition] = {
     UISMOKE_TEST_PROJECT: DotnetTestPartition(
         UISMOKE_TEST_PROJECT,
         (UISMOKE_PARTITION_PART_1, UISMOKE_PARTITION_PART_2),
     ),
 }
+
+CI_UI_PARTS: dict[str, DotnetPartitionPart] = {
+    f"ui-part{index}": DotnetPartitionPart(DOTNET_TEST_PARTITIONS[UISMOKE_TEST_PROJECT], index)
+    for index in range(1, DOTNET_TEST_PARTITIONS[UISMOKE_TEST_PROJECT].part_count + 1)
+}
+CI_DOTNET_SHARDS = {
+    "bootstrap": CI_DOTNET_SHARDS["bootstrap"],
+    **{name: CI_DOTNET_SHARDS["bootstrap"] for name in CI_BOOTSTRAP_PARTS},
+    **{name: CI_DOTNET_SHARDS["ui"] for name in CI_UI_PARTS},
+    "core": CI_DOTNET_SHARDS["core"],
+}
+
+
+def ci_dotnet_filter(shard: str) -> str | None:
+    """Use the declared owner of each hosted partition's filter."""
+
+    return (
+        dotnet_partition_filter(CI_UI_PARTS[shard])
+        if shard in CI_UI_PARTS else ci_bootstrap_filter(shard)
+    )
+
+
+def discover_ci_ui_partition(
+    dotnet: str, test_assembly: Path, project: CiDotnetProject, shard: str,
+    results_directory: Path, environment: dict[str, str], log_path: Path,
+) -> tuple[Counter[str], tuple[Path, ...]]:
+    """Admit every real filtered listing with the local exact checker before tests.
+
+    Other parts' admission listings stay local; each producer uploads its own
+    listing pair, and the finalizer repeats the proof across those producers.
+    """
+
+    unfiltered = VstestDiscoveryListing(
+        results_directory / "unfiltered-tests.txt", results_directory / "unfiltered-fqn.txt",
+    )
+    listings: dict[int, VstestDiscoveryListing] = {}
+    for name, part in CI_UI_PARTS.items():
+        directory = results_directory if name == shard else results_directory / "admission" / name
+        directory.mkdir(parents=True, exist_ok=True)
+        listing = VstestDiscoveryListing(
+            directory / "discovered-tests.txt", directory / "discovered-fqn.txt",
+        )
+        expression = dotnet_partition_filter(part)
+        if name != shard:
+            run(
+                dotnet_vstest_discovery_command(dotnet, test_assembly, test_case_filter=expression),
+                environment=environment, log_path=require_fresh_listing_path(listing.display),
+            )
+        run(
+            dotnet_vstest_fully_qualified_discovery_command(
+                dotnet, test_assembly, require_fresh_listing_path(listing.fully_qualified),
+                test_case_filter=expression,
+            ),
+            environment=environment, log_path=log_path,
+        )
+        listings[part.index] = listing
+    inventory = require_exact_partition(
+        DOTNET_TEST_PARTITIONS[project.name], unfiltered, listings, project=project,
+    )
+    return inventory.discovered, (listings[CI_UI_PARTS[shard].index].fully_qualified,)
 
 
 def remaining_timeout(timeout_seconds: float | None = None) -> float | None:
@@ -3109,12 +3194,9 @@ def run_locked_solution_restore(
 def flatten_ci_dotnet_projects() -> tuple[CiDotnetProject, ...]:
     """Return the one closed local/CI project-and-counter inventory."""
 
-    projects = tuple(
-        project
-        for shard, shard_projects in CI_DOTNET_SHARDS.items()
-        if shard not in CI_BOOTSTRAP_PARTS
-        for project in shard_projects
-    )
+    projects = tuple(dict.fromkeys(
+        project for shard_projects in CI_DOTNET_SHARDS.values() for project in shard_projects
+    ))
     paths = tuple(project.relative_path for project in projects)
     names = tuple(project.name for project in projects)
     if (
@@ -6043,6 +6125,8 @@ def require_ci_retry_project(project: CiDotnetProject) -> None:
 def verify_ci_dotnet_test_shard(shard: str) -> None:
     """Run every project in one closed shard and retain all ordinary failures."""
 
+    if shard in CI_UI_PARTS:
+        require_no_local_partition_overrides(os.environ)
     retry_deadline = monotonic() + CI_SHARD_RETRY_BUDGET_SECONDS
     if LANE_DEADLINE.get() is not None:
         retry_deadline = min(retry_deadline, LANE_DEADLINE.get())
@@ -6102,7 +6186,7 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                 )
                 test_assembly = source_output / f"{project.name}.dll"
                 test_assembly_sha256 = sha256_file(test_assembly)
-                test_case_filter = ci_bootstrap_filter(shard)
+                test_case_filter = ci_dotnet_filter(shard)
                 unfiltered = results_directory / "unfiltered-tests.txt"
                 run(
                     dotnet_vstest_discovery_command(dotnet, test_assembly),
@@ -6127,11 +6211,17 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                         environment=environment,
                         log_path=discovery_report,
                     )
-                    complete = require_ci_bootstrap_discovery(
-                        shard, discovery_report, unfiltered, fully_qualified,
-                    )
-                    partition_paths = (unfiltered, fully_qualified)
-                    approved_skips = ci_bootstrap_approved_skips(
+                    if shard in CI_UI_PARTS:
+                        complete, ui_paths = discover_ci_ui_partition(
+                            dotnet, test_assembly, project, shard, results_directory, environment, log_path,
+                        )
+                    else:
+                        complete = require_ci_bootstrap_discovery(
+                            shard, discovery_report, unfiltered, fully_qualified,
+                        )
+                        ui_paths = ()
+                    partition_paths = (unfiltered, fully_qualified, *ui_paths)
+                    approved_skips = ci_partition_approved_skips(
                         project, complete, parse_vstest_discovery(discovery_report),
                     )
                 else:
@@ -6174,6 +6264,12 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                     allow_failed=True,
                     approved_skips=approved_skips,
                 )
+                if shard in CI_UI_PARTS:
+                    require_trx_case_bindings(
+                        results_directory / "test-results.trx",
+                        parse_vstest_fully_qualified_listing(results_directory / "discovered-fqn.txt"),
+                        description=f"{project.name} CI {shard}",
+                    )
                 paths = (*paths, *partition_paths)
                 row["attemptLog"] = ci_relative_path(attempt_log, evidence_root)
                 row["retry"] = None
@@ -6647,8 +6743,11 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
     coverage_sources: list[tuple[str, CiDotnetProject, Path, Path]] = []
     project_counters: list[dict[str, int]] = []
     all_flaky: list[dict[str, str]] = []
-    bootstrap_complete: Counter[str] | None = None
-    bootstrap_selected: Counter[str] = Counter()
+    partition_complete: dict[str, Counter[str]] = {}
+    partition_selected: dict[str, Counter[str]] = {}
+    ui_unfiltered: VstestDiscoveryListing | None = None
+    ui_listings: dict[int, VstestDiscoveryListing] = {}
+    ui_trx: dict[int, Path] = {}
 
     for shard, projects in CI_DOTNET_SHARDS.items():
         artifact_root = artifact_roots[shard]
@@ -6754,7 +6853,7 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
             if manifest_counters != counters:
                 raise RuntimeError(f"{project.name} manifest/TRX counters changed")
             approved_skips = None
-            if ci_bootstrap_filter(shard) is not None:
+            if ci_dotnet_filter(shard) is not None:
                 partition_root = PurePosixPath(
                     "shards", shard, "results", project.name, "attempt-1",
                 )
@@ -6762,16 +6861,31 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
                     (partition_root / name).as_posix()
                     for name in ("unfiltered-tests.txt", "unfiltered-fqn.txt")
                 )
-                complete = require_ci_bootstrap_discovery(
-                    shard, discovery,
-                    *(resolve_ci_evidence_file(artifact_root, path) for path in partition_paths),
+                unfiltered, names = (
+                    resolve_ci_evidence_file(artifact_root, path) for path in partition_paths
                 )
-                if bootstrap_complete is not None and complete != bootstrap_complete:
-                    raise RuntimeError("Bootstrap CI shards disagree on the complete discovery")
-                bootstrap_complete = complete
+                if shard in CI_UI_PARTS:
+                    complete = parse_vstest_discovery(unfiltered)
+                    ui_unfiltered = VstestDiscoveryListing(unfiltered, names)
+                    filtered_fqn = (partition_root / "discovered-fqn.txt").as_posix()
+                    part = CI_UI_PARTS[shard]
+                    ui_listings[part.index] = VstestDiscoveryListing(
+                        discovery, resolve_ci_evidence_file(artifact_root, filtered_fqn),
+                    )
+                    ui_trx[part.index] = trx
+                    require_partition_binding(
+                        set(complete), parse_vstest_fully_qualified_listing(names),
+                        description=f"{project.name} CI complete discovery",
+                    )
+                    expected_paths.add(filtered_fqn)
+                else:
+                    complete = require_ci_bootstrap_discovery(shard, discovery, unfiltered, names)
+                previous = partition_complete.setdefault(project.name, complete)
+                if complete != previous:
+                    raise RuntimeError(f"{project.name} CI shards disagree on the complete discovery")
                 selected = parse_vstest_discovery(discovery)
-                bootstrap_selected.update(selected)
-                approved_skips = ci_bootstrap_approved_skips(project, complete, selected)
+                partition_selected.setdefault(project.name, Counter()).update(selected)
+                approved_skips = ci_partition_approved_skips(project, complete, selected)
                 expected_paths.update(partition_paths)
             require_discovered_test_results(
                 project,
@@ -6848,8 +6962,19 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
             raise RuntimeError(f"{shard} flaky list disagrees with attempt evidence")
         all_flaky.extend(shard_flaky)
 
-    if bootstrap_complete is not None and bootstrap_selected != bootstrap_complete:
-        raise RuntimeError("Bootstrap CI shards do not cover every discovered test exactly once")
+    for name, complete in partition_complete.items():
+        if partition_selected[name] != complete:
+            raise RuntimeError(f"{name} CI shards do not cover every discovered test exactly once")
+    if ui_unfiltered is not None:
+        project = CI_DOTNET_SHARDS[next(iter(CI_UI_PARTS))][0]
+        inventory = require_exact_partition(
+            DOTNET_TEST_PARTITIONS[project.name], ui_unfiltered, ui_listings, project=project,
+        )
+        for number, trx in ui_trx.items():
+            require_trx_case_bindings(
+                trx, inventory.part_fully_qualified[number - 1],
+                description=f"{project.name} CI part {number}",
+            )
     if any(result != "success" for result in job_results.values()):
         raise RuntimeError(f".NET CI producer jobs did not all succeed: {job_results}")
 

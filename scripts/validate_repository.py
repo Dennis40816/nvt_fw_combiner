@@ -1414,11 +1414,23 @@ def _validate_windows_only_ci_topology(path: Path, errors: list[str]) -> None:
 # The guard keeps its own copy of the closed list, so a change in the verifier or
 # in one workflow matrix alone cannot drop tests from a CI run.
 CI_DOTNET_TEST_SHARDS = (
-    "bootstrap",
-    *(f"bootstrap-group{index:02}" for index in range(1, 9)),
-    *(f"bootstrap-edgecounts{index:02}" for index in range(1, 7)),
-    "ui",
-    "core",
+    'bootstrap',
+    'bootstrap-group01',
+    'bootstrap-group02',
+    'bootstrap-group05',
+    'bootstrap-group06',
+    'bootstrap-group07',
+    'bootstrap-edgecounts01',
+    'bootstrap-edgecounts03',
+    'bootstrap-edgecounts06',
+    'bootstrap-group03-08',
+    'bootstrap-group04-ec04',
+    'bootstrap-ec02-05',
+    'bootstrap-catalog-cli',
+    'ui-part1',
+    'ui-part2',
+    'ui-part3',
+    'core',
 )
 
 
@@ -1449,7 +1461,10 @@ def validate_ci_dotnet_verifier_contract(verifier: str, errors: list[str]) -> No
         "CI_DOTNET_SHARDS",
         "def ci_bootstrap_partition(",
         "def require_ci_bootstrap_discovery(",
-        "Bootstrap CI shards do not cover every discovered test exactly once",
+        "def discover_ci_ui_partition(",
+        "require_exact_partition(",
+        "CI_UI_PARTS",
+        "CI shards do not cover every discovered test exactly once",
         "def local_dotnet_vstest_command(",
         '        "--no-restore",',
         '"--Collect:XPlat Code Coverage",',
@@ -1461,7 +1476,7 @@ def validate_ci_dotnet_verifier_contract(verifier: str, errors: list[str]) -> No
     if any(marker not in verifier for marker in required_dotnet_coverage_markers):
         errors.append(
             "canonical verifier must own the closed .NET shard map, exact-assembly "
-            "coverage/TRX collection, the Bootstrap partition proof, and evidence "
+            "coverage/TRX collection, the shared partition proof, and evidence "
             "finalization"
         )
     obsolete_project_execution_markers = (

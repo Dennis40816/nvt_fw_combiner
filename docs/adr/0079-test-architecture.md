@@ -1144,47 +1144,228 @@ timings are recorded by the batch's acceptance runs (board decision 130).
 ## Amendment 2026-12-05: CI Bootstrap partition
 
 Proposed with the 1.3.0 IC switch pull request. It takes effect when the owner
-approves that pull request.
+approves that pull request. This Bootstrap amendment also covers the hosted
+UiSmoke partition described below.
 
 ### Context
 
-The IC switch adds a route comparison class that dominates the Bootstrap test
-time. On 2026-12-04 the owner asked to fix the duration of the complete test
-run. One Bootstrap shard can no longer finish inside the job timeout.
+The IC switch's comparison tests required the original 17 hosted shards.
+Run 47464996780 then cancelled both `ui` jobs at 30.2 minutes. Integration UI
+jobs had varied from 19 to 27 minutes; the switch's complete local Debug run
+executed 3,259 passing cases in 33.8737 minutes. This extends the same partition
+owner to UiSmoke, and keeps the owner's maximum of 17 shards in each producer
+matrix, 17 guard entries and 17 deploy-key jobs.
 
 ### Decision
 
-- The CI producers run Bootstrap as a verified partition: `bootstrap` (every
-  test outside the route comparison class) and one shard for each of its 14
-  nested classes. The two comparison invariants run with group 6.
-  `scripts/verify.py` declares the partition. Workflow YAML lists shard names
-  only, and `scripts/validate_repository.py` requires the same closed list in
-  `dotnet-test` and `testdata-mirror` with fail-fast disabled.
-- Before it runs, each shard binds its filtered discovery to the complete
-  discovery of the assembly it built. The finalizer requires that all Bootstrap
-  shards report the same complete discovery and that together they cover every
-  discovered test exactly once.
-- Three points differ from item 9. The shards are added before shared builds
-  (U4), so each shard builds the project itself. Across shards the binding is
-  the complete discovery, not one assembly hash. The CI partition comes before
-  the T4b activation.
-- Selection by changed paths, "not applicable" producers, pull request coverage
-  per board decision 69 and every other part of T4b stay inactive. Job timeouts,
-  retry rules, permissions, triggers and approved skips do not change. Every
-  approved skip must still exist in the complete discovery, and each shard
-  expects exactly the approved skips of its part.
+- `scripts/verify.py` remains the partition owner. Bootstrap keeps its closed
+  comparison-prefix declaration; three measured pairs are merged and one
+  catalog/CLI part splits the former non-comparison shard. The two comparison
+  invariants still run with group 6. Unknown comparison classes fail closed.
+- Hosted UiSmoke reuses `DOTNET_TEST_PARTITIONS`, `dotnet_partition_filter`,
+  the real display/FQN discovery commands, `require_partition_binding` and
+  `require_exact_partition`. There is no second UiSmoke type list, filter
+  builder or exactness checker. After measuring all three real CI-command
+  parts, whole-type swaps rebalance these same lists, retaining their 31/41
+  listed-type counts. In particular, `FirmwareInspectionSlotTests` moves from
+  part 2 to part 1; the complete current lists remain solely in the verifier.
+  New types still enter the complement, part 3. Local runs use these same lists.
+- Before executing its own part, each UI producer discovers the complete
+  assembly and every real filtered display/FQN listing and passes the existing
+  exact checker. Admission-only listings for the other parts remain local.
+  Each producer uploads its own filtered display/FQN pair and complete pair.
+  The finalizer repeats the exact check using the three producers' own pairs,
+  requires identical complete discovery across producers (including theory
+  multiplicity), and reconciles each TRX to that part's real FQNs. Bootstrap
+  and UI share complete-discovery agreement, Counter union and approved-skip
+  projection in the existing collector/finalizer. Missing, empty, overlapping,
+  duplicated, misassigned or incomplete parts fail closed before coverage.
+- Caller-set `NFC_VISUAL_OUTPUT_DIR`, `NFC_VISUAL_STAGE`,
+  `NFC_UI_REFERENCE_CAPTURE_DIR` and `NFC_REPORT_VISUAL_INPUT` fail before work,
+  including empty values. The compiled-type writer scan still requires one
+  writer type for each fixed evidence directory. Hosted parts have independent
+  runners; local validation runs them sequentially in heavy-work slots.
+- Workflow YAML lists names only. `validate_repository.py` independently
+  requires the identical closed list in both matrices, with fail-fast disabled.
+  The aggregate required checks remain `policy / polytail`,
+  `python-worker / verify` and `dotnet / build-test`.
+- Differences from item 9: these partitions precede shared builds (U4) and
+  T4b/G2 activation; every shard builds its own project. Cross-runner binding
+  uses equal complete discovery, rather than an identical assembly hash;
+  each producer still verifies its own built snapshot. Differences from U5:
+  three runners reuse the measured local declaration, rather than two runners,
+  and activation precedes U4/G2. This supersedes the local amendment's pending
+  CI activation wording, not its local execution contract. Sealed change records
+  remain evidence of their dated source, including their former `ui` shard.
+- Selection by changed paths, not-applicable producers, coverage policy,
+  release Golden, timeouts, lane limits, decision-191 retry budgets/rules,
+  permissions, triggers, approved skips, upload naming convention and aggregate
+  verdict remain unchanged. Failed-FQN retries still require complete initial
+  evidence and are recorded as flaky; partition admission grants no retry.
 
-### Consequences
+### Closed shard lists and hosted check names
 
-- CI uses more runner minutes and more concurrent jobs.
-- A new test in the comparison class must belong to one declared shard, or
-  every Bootstrap shard fails.
-- The CI wall time is not measured until the first run.
+Old (17): `bootstrap`, `bootstrap-group01` through `bootstrap-group08`,
+`bootstrap-edgecounts01` through `bootstrap-edgecounts06`, `ui`, `core`.
+
+New (17), in matrix/guard order:
+
+```text
+bootstrap
+bootstrap-group01
+bootstrap-group02
+bootstrap-group05
+bootstrap-group06
+bootstrap-group07
+bootstrap-edgecounts01
+bootstrap-edgecounts03
+bootstrap-edgecounts06
+bootstrap-group03-08
+bootstrap-group04-ec04
+bootstrap-ec02-05
+bootstrap-catalog-cli
+ui-part1
+ui-part2
+ui-part3
+core
+```
+
+Both `dotnet / test (<shard>)` and
+`testdata / nvt-testdata mirror (<shard>)` change at these entries:
+
+| Removed names | Replacement names |
+| --- | --- |
+| `bootstrap-group03`, `bootstrap-group08` | `bootstrap-group03-08` |
+| `bootstrap-group04`, `bootstrap-edgecounts04` | `bootstrap-group04-ec04` |
+| `bootstrap-edgecounts02`, `bootstrap-edgecounts05` | `bootstrap-ec02-05` |
+| `ui` | `ui-part1`, `ui-part2`, `ui-part3` |
+| none | `bootstrap-catalog-cli` (tests formerly in `bootstrap`) |
+
+The two shortened names keep every hosted shard name at 22 characters or fewer, the length of the former
+longest name. A 30 character name made the local aggregate evidence paths exceed 260 characters on a
+Windows host without long path support, and two repository script tests failed there.
+
+The two workflow matrices and their checked-in template change; no required
+aggregate status-check name changes. Evidence artifact names follow the same
+per-shard `dotnet-test-<shard>-evidence-attempt-<n>` convention.
+
+### Measurement and projections
+
+Evidence: public run 47464996780's job/step records and the repository-copy
+producers' retained `shard.log`, `attempt.log` and TRX. The mirror does not upload
+those detailed artifacts; its per-test/restore/build split is unknown. A whole
+job duration must not be treated as test time.
+
+| Original part | Job minutes | VSTest command minutes | Other job minutes |
+| --- | ---: | ---: | ---: |
+| group03 | 10.2 | 5.38 | 4.82 |
+| group08 | 10.2 | 5.79 | 4.41 |
+| group04 | 10.8 | 6.04 | 4.76 |
+| edgecounts04 | 12.8 | 8.42 | 4.38 |
+| edgecounts02 | 12.9 | 8.13 | 4.77 |
+| edgecounts05 | 10.8 | 7.07 | 3.73 |
+| bootstrap | 27.5 | 21.89 | 5.61 |
+
+The selected comparison parts' logs measure locked restore at 5.8–12.9 s,
+project build at 92.8–121.1 s and complete FQN discovery at 26.1–39.6 s.
+Other overhead includes package verification, display discovery, checkout,
+SDK install, artifact processing and cleanup. Use the observed conservative
+5.61-minute overhead once per merged repository-copy job, rather than adding
+whole jobs. For group03-08, also retain a conservative mirror estimate:
+11.7 + 13.4 minus only the smallest measured repeatable overhead (3.73) =
+21.4 minutes. Mirror restore/build/discovery components could not be retrieved
+without authentication, so this is an assumption, not a measured mirror split.
+
+Projected minutes below use that overhead plus the measured VSTest commands
+for merged parts. Bootstrap's two parts use the original 21.89-minute VSTest
+wall time scaled by each part's summed TRX class durations (a concurrency-based
+estimate, not measured split wall time). The catalog/CLI list contains 43.8%
+of summed Bootstrap case time. UI's final estimate uses the measured Release/Coverlet parts below. Each
+class's summed TRX duration is scaled by its original part's VSTest command
+wall time divided by that part's summed case durations, then whole types are
+swapped between parts. This accounts for overlapping test durations without
+pretending their raw sum is serial wall time. The resulting estimate is
+1,084.0/1,083.9/1,083.9 s (18.1 minutes) of VSTest time per part, with projected
+case counts 983/686/1,590. This is a scheduling estimate, not an assertion.
+
+The cancelled hosted UI artifact retained a 19.3 s locked restore and 111.7 s
+Release build. The first local UI build took 78.7 s; all eight local partition
+discoveries took 14.3 s. The local command's remaining non-test/non-build/
+non-restore/non-discovery time was about 26.5 s. Applying the observed build
+ratio 111.7/78.7 to discovery and that remaining work, then adding the actual
+hosted restore/build and 43.8 s outside the evidence step, estimates 3.9 minutes
+of hosted UI overhead. This is a cross-machine calibration assumption, not a
+measured partitioned hosted job. In particular, 20-minute UI jobs are not
+established by these measurements; the balanced projection is near 22 minutes.
+
+These projections
+need hosted confirmation and do not guarantee a maximum. Unchanged jobs use
+the higher observed repository/mirror duration.
+
+| New shard | Projected minutes |
+| --- | ---: |
+| bootstrap | 17.9 |
+| bootstrap-group01 | 14.1 |
+| bootstrap-group02 | 13.7 |
+| bootstrap-group05 | 12.8 |
+| bootstrap-group06 | 11.6 |
+| bootstrap-group07 | 12.6 |
+| bootstrap-edgecounts01 | 12.2 |
+| bootstrap-edgecounts03 | 12.5 |
+| bootstrap-edgecounts06 | 14.3 |
+| bootstrap-group03-08 | 21.4 (repository estimate 16.8) |
+| bootstrap-group04-ec04 | 20.1 |
+| bootstrap-ec02-05 | 20.8 |
+| bootstrap-catalog-cli | 15.2 |
+| ui-part1 | 22.0 |
+| ui-part2 | 22.0 |
+| ui-part3 | 22.0 |
+| core | 16.3 |
+
+UI's slowest historical classes are `CtrlRamWorkflowTests` (170.002 s),
+`ShellNavigationSystemTests` (156.070 s), `FirmwareInspectionSlotTests`
+(137.877 s), `CtrlRamMemoryLayoutTests` (107 s) and `RunAndHexEditorTests`
+(98.028 s). The first candidate's historical class-duration sums were 831.7/889.8/919.0 s;
+its real measured parts were 815.7/1,302.2/1,134.0 s, so part 2 required the
+further rebalance described above.
+Compared with merge base 5882534ace69, the one added executed class is
+`ReportReloadParityTests`: 98 cases and 51.280 s, 1.94% of summed UI case time.
+This does not isolate new cases in existing classes. Whether tests existing
+before the switch became slower is **unknown**: no matched before/after
+per-case timing evidence was available.
 
 ### Verification
 
 `tests/scripts/test_verify_orchestration.py`,
 `tests/scripts/test_ci_dotnet_retry.py`,
 `tests/scripts/test_coverage_ci_contract.py` and
-`tests/scripts/test_ci_structure_contract.py` cover the partition, the
-finalizer union check and the closed shard lists.
+`tests/scripts/test_ci_structure_contract.py` cover admission before execution,
+the exact finalizer, theory multiplicity, negative evidence, override rejection,
+fixed-directory writers, retries, paired coverage and the closed matrices.
+Local real CI-command execution and validation limitations are recorded in the
+lane's root report; projections are not a hosted CI pass.
+
+First measured candidate (local SDK 10.0.303, Release with Coverlet):
+
+| Part | Cases / passed / failed / skipped | VSTest seconds | Command seconds / exit |
+| --- | --- | ---: | --- |
+| ui-part1 | 802 / 802 / 0 / 0 | 815.7 | 938.516 / 1 |
+| ui-part2 | 859 / 859 / 0 / 0 | 1,302.2 | 1,360.923 / 1 |
+| ui-part3 | 1,598 / 1,598 / 0 / 0 | 1,134.0 | 1,190.230 / 1 |
+
+All 3,259 cases passed, with complete discovery bound before execution. All
+three canonical commands nevertheless failed their unchanged terminal SDK
+check: the system SDK was 10.0.303, while CI requires 10.0.301. Their failed
+manifests are preserved. This is not a CI pass or execution evidence for the
+subsequently rebalanced lists. The repository SDK was then installed as
+10.0.301 without changing `global.json`; further real executions require the
+owner to extend the lane's four-run allowance.
+
+In these measured instrumented runs the slowest class-duration sums were
+`ShellNavigationSystemTests` 304.520 s, `CtrlRamWorkflowTests` 289.128 s,
+`FirmwareInspectionSlotTests` 265.454 s, `ReplaceOutputLayoutRenderTests`
+239.024 s and `BuildOutcomeTests` 195.358 s. The added class
+`ReportReloadParityTests` contributed 115.581 s of the summed 4,815.354 case
+seconds (2.40%). These overlapping sums are not exclusive class wall times.
+The longest observed class span was 808.645 s (13.5 minutes); no indivisible class
+has been shown to make the requested partition impossible.

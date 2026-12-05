@@ -9,8 +9,12 @@ retains three stable required checks:
 - `dotnet / build-test`
 
 The stable .NET verdict is an always-run finalizer over one full Release-build
-producer and the three `bootstrap`, `ui`, and `core` Windows test shards. The
-closed project map, expected counters, commands, manifest validation, coverage
+producer and 17 closed Windows test shards: 13 Bootstrap parts, three UiSmoke
+parts (`ui-part1`, `ui-part2`, `ui-part3`) and `core`. Both test matrices share
+that closed list with fail-fast disabled. The [ADR 0079 amendment](../../docs/adr/0079-test-architecture.md#amendment-2026-12-05-ci-bootstrap-partition)
+lists the merged Bootstrap names and every changed hosted producer check name;
+the three required aggregate names above remain stable. The closed project map,
+discovered counters, commands, manifest validation, coverage
 aggregation, complete discovery-reconciled GoldenRegression execution, and the
 fixture gate remain owned only by
 `scripts/verify.py`; the workflow contains no project list or test filter.

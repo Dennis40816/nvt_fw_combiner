@@ -29,6 +29,7 @@ Later changes remain assigned by the canonical roadmap.
 
 ### Fixed
 
+- Run hosted UiSmoke as the existing verified three-part partition and rebalance Bootstrap within the same 17 test jobs, preserving exact discovery, coverage and retry evidence under the existing time limits.
 - Keep 1.3.0 release manifests readable by installed 1.2.x verifiers: store the embedded IC receipt digest in the existing provenance asset, while preserving the required profile and schema bundle digests. Packaging and standalone smoke still compare the persisted digest with the built executable. Frozen 1.2.0/1.2.1 closed schemas cover both manifest shapes; actual legacy-verifier package validation remains a host release gate.
 - Standard Merge, AB Merge and CtrlRAM Replace now block Build, in the application and in the CLI, before creating output when a selected file no longer matches its accepted length and SHA-256 or cannot be read. Select the file again to use its new content. Preview and the General workflows are unchanged.
 
