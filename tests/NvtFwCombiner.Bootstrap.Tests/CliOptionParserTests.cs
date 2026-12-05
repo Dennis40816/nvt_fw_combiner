@@ -35,6 +35,7 @@ public sealed class CliOptionParserTests
             (["--unknown"], "error: unknown option '--unknown'"),
             (["--profile"], "error: option '--profile' requires a value"),
             (["--profile", "--overwrite"], "error: option '--profile' requires a value"),
+            (["--profile", "--release"], "error: option '--profile' requires a value"),
         ];
 
         foreach ((string[] args, string expectedError) in cases)
@@ -51,5 +52,24 @@ public sealed class CliOptionParserTests
             Assert.False(parsed);
             Assert.Equal(expectedError + Environment.NewLine, error.ToString());
         }
+    }
+
+    /// <summary>Other shared-parser commands still reject unknown option-like values.</summary>
+    [Theory]
+    [InlineData("standard-merge", "build")]
+    [InlineData("ab-merge", "build")]
+    [InlineData("ctrlram-replace", "build")]
+    [InlineData("workflows", "list")]
+    public async Task OtherCommandsKeepStrictOptionLikeValueRefusal(string command, string action)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(action);
+
+        CliRunResult result = await CliTestHarness.RunAsync(
+            [command, action, "--profile", "--release"], TestContext.Current.CancellationToken);
+
+        Assert.Equal(64, result.ExitCode);
+        Assert.Equal($"error: option '--profile' requires a value{Environment.NewLine}", result.Error);
+        Assert.Empty(result.Output);
     }
 }

@@ -43,6 +43,19 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
                 admission.Issues);
         }
 
+        HashSet<string> declaredSlots = ReadSlotTemplateIds(root, []);
+        declaredSlots.UnionWith(admissionContext.InputPolicies.Select(static policy => policy.SlotId));
+        foreach (string slotId in slotsById.Keys)
+        {
+            if (!declaredSlots.Contains(slotId))
+            {
+                return Failed(Issue(
+                    SavedRuleIssueCodes.MappingRowSourceReference,
+                    $"Saved Rule v2 supplied slot '{slotId}' is not declared by the rule or its exact Parent.",
+                    "$.slotTemplates"));
+            }
+        }
+
         SavedRuleV2MappingProjection? projection = ProjectMappings(
             root,
             slotsById,
