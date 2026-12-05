@@ -84,6 +84,10 @@ internal sealed partial class TrustedProfileBundleCatalog
             local.CapacityBytes, null, [new FirmwareArtifactPayload(CompositionAddressSpaceIds.ReferenceBase, bankLocalBytes)]);
         FirmwareMetadataStructureResolution resolution = family.ResolveMetadataStructure(
             local.MapId, $"{local.MemberId.ToLowerInvariant()}-fwconfig-backup-envelope", input);
+        if (resolution.Resolved?.LocatorOutcome.UsesNvtEndFlagFallback == true)
+        {
+            throw new ArgumentException(FirmwareNvtEndFlag.FallbackWriteRefusalCode);
+        }
         ulong? count = resolution.Resolved?.DecodedStructure.Facts.SingleOrDefault(static fact =>
             fact.FieldId == "chip-count")?.Value.UnsignedIntegerValue;
         return resolution.Status == FirmwareMetadataStructureResolutionStatus.Resolved

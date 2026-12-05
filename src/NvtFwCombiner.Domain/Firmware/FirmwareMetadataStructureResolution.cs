@@ -74,7 +74,8 @@ public sealed class FirmwareMetadataLocatorOutcome
         FirmwareMetadataLocatorKind locatorKind,
         FirmwareAddressedRange resolvedRange,
         int? markerMatchCount = null,
-        long? selectedMarkerStart = null)
+        long? selectedMarkerStart = null,
+        bool usesNvtEndFlagFallback = false)
     {
         ClosedEnum.ThrowIfUndefined(locatorKind, "Unknown metadata locator kind.");
 
@@ -99,7 +100,11 @@ public sealed class FirmwareMetadataLocatorOutcome
         LocatorKind = locatorKind;
         MarkerMatchCount = markerMatchCount;
         SelectedMarkerStart = selectedMarkerStart;
+        UsesNvtEndFlagFallback = usesNvtEndFlagFallback;
     }
+
+    /// <summary>A moved NVT flag supplies read evidence only, without changing write authority.</summary>
+    public bool UsesNvtEndFlagFallback { get; }
 
     /// <summary>Closed locator kind that produced this outcome.</summary>
     public FirmwareMetadataLocatorKind LocatorKind { get; }
