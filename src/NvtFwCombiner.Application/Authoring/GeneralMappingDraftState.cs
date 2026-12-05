@@ -436,17 +436,17 @@ public sealed record GeneralMappingDraftState : AuthoringDraftState
     public bool HasSameValue(GeneralMappingDraftState other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        return HasSameRows(other, includeAcceptedFileStamps: true);
+        return HasSameRows(other, includeFileIdentity: true);
     }
 
     /// <summary>
     /// Returns true when both drafts compile the same mapping semantics. Accepted
-    /// file stamps are inspection evidence and deliberately excluded.
+    /// file paths and stamps are selection evidence and deliberately excluded.
     /// </summary>
     public bool HasSameCompilationInputs(GeneralMappingDraftState other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        return HasSameRows(other, includeAcceptedFileStamps: false);
+        return HasSameRows(other, includeFileIdentity: false);
     }
 
     /// <summary>
@@ -493,25 +493,26 @@ public sealed record GeneralMappingDraftState : AuthoringDraftState
 
     private bool HasSameRows(
         GeneralMappingDraftState other,
-        bool includeAcceptedFileStamps)
+        bool includeFileIdentity)
     {
         return _rows.Length == other._rows.Length &&
             Equals(SavedRuleResourcePolicy, other.SavedRuleResourcePolicy) &&
             _rows.Zip(other._rows).All(pair =>
-                HasSameRow(pair.First, pair.Second, includeAcceptedFileStamps));
+                HasSameRow(pair.First, pair.Second, includeFileIdentity));
     }
 
     private static bool HasSameRow(
         GeneralMappingDraftRow left,
         GeneralMappingDraftRow right,
-        bool includeAcceptedFileStamps)
+        bool includeFileIdentity)
     {
         return StringComparer.Ordinal.Equals(left.MappingId, right.MappingId) &&
             left.OperationKind == right.OperationKind &&
             left.Source.Kind == right.Source.Kind &&
-            StringComparer.Ordinal.Equals(left.Source.Reference, right.Source.Reference) &&
+            ((!includeFileIdentity && left.Source.Kind == GeneralMappingSourceKind.FileArtifact) ||
+                StringComparer.Ordinal.Equals(left.Source.Reference, right.Source.Reference)) &&
             StringComparer.Ordinal.Equals(left.Source.InlineValue, right.Source.InlineValue) &&
-            (!includeAcceptedFileStamps ||
+            (!includeFileIdentity ||
                 left.Source.AcceptedFileStamp == right.Source.AcceptedFileStamp) &&
             left.SourceRange == right.SourceRange &&
             StringComparer.Ordinal.Equals(

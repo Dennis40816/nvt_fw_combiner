@@ -6,6 +6,33 @@ namespace NvtFwCombiner.Application.Tests.Authoring;
 /// <summary>Verifies the canonical typed General mapping draft and range codec.</summary>
 public sealed class GeneralMappingDraftStateTests
 {
+    /// <summary>File selection identity changes the draft without changing compilation inputs.</summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void FileReselectionPreservesCompilationInputs(bool differentPath, bool sameBytes)
+    {
+        GeneralMappingDraftRow initial = FileRow("mapping", ExplicitMappingOperationKind.CopyRange,
+            new ByteRange(0, 4), new ByteRange(4, 4)).WithAcceptedFileStamp(FileStamp.FromBytes([1, 2, 3, 4]));
+        GeneralMappingDraftRow selected = initial.RebindSelectedFile(differentPath ? "second.bin" : "dp.bin")
+            .WithAcceptedFileStamp(FileStamp.FromBytes(sameBytes ? [1, 2, 3, 4] : [5, 6, 7, 8]));
+        GeneralMappingDraftState before = new([initial]);
+        GeneralMappingDraftState after = new([selected]);
+
+        Assert.True(before.HasSameCompilationInputs(after));
+        Assert.True(after.HasSameCompilationInputs(before));
+        Assert.False(before.HasSameValue(after));
+        Assert.False(before.HasSameCompilationInputs(new GeneralMappingDraftState(
+            [FileRow("mapping", ExplicitMappingOperationKind.CopyRange, new ByteRange(0, 4), new ByteRange(5, 4))])));
+        Assert.False(before.HasSameCompilationInputs(new GeneralMappingDraftState(
+            [FileRow("mapping", ExplicitMappingOperationKind.ReplaceRange, new ByteRange(0, 4), new ByteRange(4, 4))])));
+        Assert.False(new GeneralMappingDraftState([CreateRow(ExplicitMappingOperationKind.ReplaceRange,
+            GeneralMappingSource.HexOverwrite("AA"))]).HasSameCompilationInputs(
+            new GeneralMappingDraftState([CreateRow(ExplicitMappingOperationKind.ReplaceRange,
+                GeneralMappingSource.HexOverwrite("BB"))])));
+    }
+
     /// <summary>Draft snapshots retain typed facts without caller-owned collection aliases.</summary>
     [Fact]
     public void DraftDefensivelyCopiesRowsAndPreservesCanonicalFacts()

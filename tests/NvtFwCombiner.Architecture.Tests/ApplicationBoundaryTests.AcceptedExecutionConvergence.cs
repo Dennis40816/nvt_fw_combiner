@@ -18,6 +18,7 @@ public sealed partial class ApplicationBoundaryTests
 
         AssertContainsAll(application, "CompositionRunService", "AcceptedSessionExecutionInputs.Create",
             ") CreateBindings(", ") CreateGeneralBindings(");
+        AssertDoesNotContainAny(application, "Path.GetFullPath(planned.ArtifactId)");
         AssertContainsAll(execution,
             "internal sealed class CompositionExecutionExperience : ICompositionExecution",
             "AcceptedSessionCompositionExecution.ExecuteAsync", "GetAcceptedAbMergeTopologySelection",
