@@ -220,7 +220,6 @@ public sealed partial class ScriptSettingsTests
         Assert.Equal("added.ps1", vm.Rows[^1].Name);
         Assert.False(vm.Rows[^1].CatalogEntry.Approved);
         Assert.Equal((await SnapshotAsync(catalog)).Globals, vm.Rows.Select(row => row.Entry));
-        Assert.Equal(0, catalog.Approvals);
         Assert.NotNull(catalog.LastSkipSet);
         Assert.Empty(catalog.LastSkipSet);
     }

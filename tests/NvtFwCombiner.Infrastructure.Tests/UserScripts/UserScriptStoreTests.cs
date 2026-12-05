@@ -1,6 +1,5 @@
 // Copyright (c) 2026. All rights reserved.
 
-using System.Text;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Infrastructure.UserScripts;
 using NvtFwCombiner.TestSupport;
@@ -173,18 +172,4 @@ public sealed partial class UserScriptStoreTests
         return bytes.ToArray();
     }
 
-    private static string Hash(char digit)
-    {
-        return new string(digit, 64);
-    }
-
-    private static string ApprovalJson(params string[] hashes)
-    {
-        return "{\"schemaVersion\":1,\"approvedSha256\":[" + string.Join(',', hashes.Select(hash => "\"" + hash + "\"")) + "]}";
-    }
-
-    private static void WriteApprovals(TempWorkspace workspace, string json)
-    {
-        _ = workspace.Write("user/script-approvals.json", Encoding.UTF8.GetBytes(json));
-    }
 }
