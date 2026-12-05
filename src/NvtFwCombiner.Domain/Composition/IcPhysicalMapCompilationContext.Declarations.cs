@@ -51,7 +51,7 @@ public sealed partial class IcPhysicalMapCompilationContext
         bool HasExactArtifact(FirmwareArtifactIdentity actual)
         {
             FirmwareArtifactIdentity? expected = artifactIdentity ?? capturedArtifacts.FirstOrDefault(artifact => artifact.ArtifactId == actual.ArtifactId);
-            long expectedLength = sourceEnvelope?.ActualOutputLength ?? geometry.CapacityBytes;
+            long expectedLength = sourceEnvelope?.ActualSourceLength ?? geometry.CapacityBytes;
             return expected is not null && actual == expected && actual.LengthBytes == expectedLength;
         }
     }
