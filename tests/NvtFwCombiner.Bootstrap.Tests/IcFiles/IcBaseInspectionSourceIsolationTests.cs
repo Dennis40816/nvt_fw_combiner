@@ -19,13 +19,13 @@ public sealed class IcBaseInspectionSourceIsolationTests
         Assert.True(result["v2Refused"]!.GetValue<bool>());
         JsonObject expected = JsonNode.Parse("""
             {
-              "NT51917": {"succeeded":true,"legacy":true,"space":null,"start":null,"length":null},
+              "NT51917": {"succeeded":true,"legacy":false,"space":"flash","start":217084,"length":4},
               "NT51919": {"succeeded":true,"legacy":true,"space":null,"start":null,"length":null},
-              "NT51923": {"succeeded":true,"legacy":true,"space":null,"start":null,"length":null},
+              "NT51923": {"succeeded":true,"legacy":false,"space":"flash","start":245756,"length":4},
               "NT51925": {"succeeded":true,"legacy":false,"space":"flash","start":196604,"length":4},
-              "NT51926": {"succeeded":true,"legacy":true,"space":null,"start":null,"length":null},
-              "NT51927": {"succeeded":true,"legacy":true,"space":null,"start":null,"length":null},
-              "NT51928": {"succeeded":true,"legacy":true,"space":null,"start":null,"length":null},
+              "NT51926": {"succeeded":true,"legacy":false,"space":"flash","start":245756,"length":4},
+              "NT51927": {"succeeded":true,"legacy":false,"space":"flash","start":217084,"length":4},
+              "NT51928": {"succeeded":true,"legacy":false,"space":"flash","start":217084,"length":4},
               "NT51929": {"succeeded":true,"legacy":true,"space":null,"start":null,"length":null},
               "NT51932": {"succeeded":true,"legacy":true,"space":null,"start":null,"length":null},
               "NT51950": {"succeeded":true,"legacy":false,"space":"flash","start":225276,"length":4},

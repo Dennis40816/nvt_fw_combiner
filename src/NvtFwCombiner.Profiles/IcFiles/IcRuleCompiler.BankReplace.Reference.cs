@@ -188,13 +188,26 @@ internal static partial class IcRuleCompiler
 
         FirmwareMetadataField decoder = new(field.Id, countRange.Start, 1,
             FirmwareMetadataEncoding.UnsignedInteger, FirmwareMetadataByteOrder.LittleEndian);
+        FirmwareMetadataStructure[] structures = [.. IcMetadataProjector.Project(local.Layout).Structures];
         Dictionary<string, int> counts = new(StringComparer.Ordinal);
         foreach (IcRegion bank in views.Values)
         {
-            int markerStart = checked((int)(bank.Range.Start + search.Range.Start));
-            int countStart = checked((int)(bank.Range.Start + result.Start + countRange.Start));
-            if (!reference.Bytes.Slice(markerStart, marker.Bytes.Length).SequenceEqual(marker.Bytes.AsSpan()) ||
-                !decoder.TryDecode(reference.Bytes.Slice(countStart, 1), out FirmwareMetadataValue? value) ||
+            IcBank declaredBank = selection.Layout.Banks.First(item => item.Id == bank.Id);
+            IcRegion tp = selection.Layout.Regions[declaredBank.TpCodeRegion!];
+            FirmwareAddressedRange touchRange = new(within.Space,
+                new ByteRange(checked(tp.Range.Start - declaredBank.Start), tp.Range.Length));
+            FirmwareNvtEndFlag? declaration = FirmwareNvtEndFlag.FromStructures(structures, touchRange: touchRange);
+            FirmwareNvtEndFlagResolution endFlag = declaration is null
+                ? FirmwareNvtEndFlagResolution.Unresolved : FirmwareNvtEndFlagResolution.Declared(declaration);
+            ReadOnlySpan<byte> bankBytes = reference.Bytes.Slice(checked((int)bank.Range.Start), checked((int)bank.Range.Length));
+            long? found = FirmwareNvtEndFlag.Locate(bankBytes, endFlag, out _, out bool usedFallback);
+            if (usedFallback)
+            {
+                throw BankError(selection, IcFileErrorCode.UnsupportedPlan, FirmwareNvtEndFlag.FallbackWriteRefusalCode);
+            }
+            int countStart = checked((int)((found ?? search.Range.Start) + marker.Offset + countRange.Start));
+            if (found is null ||
+                !decoder.TryDecode(bankBytes.Slice(countStart, 1), out FirmwareMetadataValue? value) ||
                 value.UnsignedIntegerValue is not { } nativeCount)
             {
                 throw BankError(selection, IcFileErrorCode.InvalidCompilation, PartialBankCountMismatchPrefix + bank.Id);

@@ -4,21 +4,25 @@ namespace NvtFwCombiner.Domain.Firmware;
 /// The layout-declared NVT end-flag position (<c>00 4E 56 54</c>) right after the FWConfig Backup region, the TP
 /// section end minus 4 (NVT-END-FLAG-1113-01, owner decisions 30/35/37, ADR 0076). A map declares it when every
 /// canonical FWConfig Backup NVT marker-relative locator it selects has a search range exactly as long as the
-/// marker at the same position, unique selection and the <c>-0xFFC</c> Backup offset. Only that position counts;
-/// a complete marker anywhere else is neither counted nor rejected. The position is in the coordinates of the
+/// marker at the same position, unique selection and the <c>-0xFFC</c> Backup offset. The declared position wins;
+/// otherwise the shared locator searches only an explicitly declared TP code area. The position is in the coordinates of the
 /// artifact the locators bind (a Base, a TP input, or one bank of an AB image). It is projected only from profile
 /// declarations, never from filenames or Golden observations.
 /// </summary>
-public sealed record FirmwareNvtEndFlag
+public sealed partial record FirmwareNvtEndFlag
 {
     /// <summary>Signed distance from the marker start to the FWConfig Backup start (terminal byte minus 0xFFF).</summary>
     public const long BackupStartOffsetFromMarker = -0xFFC;
 
     private static readonly byte[] Marker = [0x00, 0x4E, 0x56, 0x54];
 
-    private FirmwareNvtEndFlag(FirmwareAddressedRange position)
+    private FirmwareNvtEndFlag(FirmwareAddressedRange position, FirmwareAddressedRange? touchRange)
     {
+        DomainInvariant.Reject(touchRange is not null &&
+            (touchRange.AddressSpaceId != position.AddressSpaceId || !touchRange.Range.Contains(position.Range)),
+            "The TP read area must contain the declared end flag in the same address space.", nameof(touchRange));
         Position = position;
+        TouchRange = touchRange;
     }
 
     /// <summary>Complete NVT end-flag bytes.</summary>
@@ -27,17 +31,36 @@ public sealed record FirmwareNvtEndFlag
     /// <summary>Declared half-open end-flag range, exactly the marker length, in a named address space.</summary>
     public FirmwareAddressedRange Position { get; }
 
+    /// <summary>Declared TP code area in artifact coordinates; null when the layout supplies no such fact.</summary>
+    public FirmwareAddressedRange? TouchRange { get; }
+
     /// <summary>
     /// Projects the end flag declared by one map's selected structures. Null when the map selects no NVT locator or
     /// declares only bounded search ranges (layouts without a declared end flag keep the compatibility read).
     /// </summary>
-    internal static FirmwareNvtEndFlag? FromStructures(IEnumerable<FirmwareMetadataStructure> structures)
+    internal static FirmwareNvtEndFlag? FromStructures(IEnumerable<FirmwareMetadataStructure> structures,
+        FirmwareImageMap? map = null, FirmwareAddressedRange? touchRange = null)
     {
         FirmwareMarkerRelativeLocator[] locators = NvtLocators(structures);
         return locators.Length != 0 && locators.All(IsEndFlagLocator) &&
             locators.All(locator => locator.SearchRange == locators[0].SearchRange)
-            ? new FirmwareNvtEndFlag(locators[0].SearchRange)
+            ? new FirmwareNvtEndFlag(locators[0].SearchRange,
+                touchRange ?? map?.TpReadArea ?? ResolveTouchRange(map, locators[0].SearchRange))
             : null;
+    }
+
+    private static FirmwareAddressedRange? ResolveTouchRange(FirmwareImageMap? map, FirmwareAddressedRange position)
+    {
+        FirmwareRegion[] regions = [.. map?.Regions.Where(region => region.Owner == FirmwareRegionOwner.Tp &&
+            region.Kind == FirmwareRegionKind.Code && region.Range.Contains(position.Range)) ?? []];
+        return regions is [FirmwareRegion touch]
+            ? new FirmwareAddressedRange(position.AddressSpaceId, touch.Range)
+            : null;
+    }
+
+    internal FirmwareNvtEndFlag WithoutTouchRange()
+    {
+        return new FirmwareNvtEndFlag(Position, null);
     }
 
     /// <summary>Rejects a map that declares an end flag for only some NVT locators or at different positions.</summary>
@@ -110,8 +133,14 @@ public sealed record FirmwareNvtEndFlagResolution
     {
         ArgumentNullException.ThrowIfNull(candidates);
         FirmwareNvtEndFlagResolution[] resolved = [.. candidates];
-        return resolved.Length != 0 && resolved[0].Succeeded && resolved.All(candidate => candidate == resolved[0])
-            ? resolved[0]
+        if (resolved.Length != 0 && resolved[0].Succeeded && resolved.All(candidate => candidate == resolved[0]))
+        {
+            return resolved[0];
+        }
+        // Disagreement about fallback authority must not remove an agreed declared-hit read.
+        return resolved.Length != 0 && resolved[0].EndFlag is { } endFlag &&
+            resolved.All(candidate => candidate.Succeeded && candidate.EndFlag?.Position == endFlag.Position)
+            ? Declared(endFlag.WithoutTouchRange())
             : Unresolved;
     }
 }
