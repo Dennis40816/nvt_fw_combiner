@@ -114,6 +114,47 @@ internal static partial class NeutralPlanComparison
         return [.. differences];
     }
 
+    internal static PlanDifference[] StandardOverlayDifferences(long length)
+    {
+        return [new PlanDifference("initializations[0].fillByte", "0", "255"),
+            new PlanDifference("operations[0].kind", "CopyRange", "ExclusiveMerge"),
+            new PlanDifference("operations[0].sourceSpaceId", "dp-input", null),
+            new PlanDifference("operations[0].sourceRange", $"[0, {length})/{length}", null),
+            new PlanDifference("operations[1].operation", "CopyRange", null)];
+    }
+
+    internal static void AssertStandardOverlayPlan(CompositionPlan expected, CompositionPlan actual)
+    {
+        long length = expected.OutputInitialization.Capacity;
+        Assert.Equal(StandardOverlayDifferences(length), Compare(expected, actual));
+        CompositionOperation overlay = Assert.Single(actual.OrderedOperations);
+        Assert.Equal("overlay-selected-inputs", overlay.OperationId);
+        Assert.Equal(100, overlay.Sequence);
+        Assert.Equal("Overlay all selected immutable inputs at their own addresses.", overlay.Reason);
+        Assert.Equal(
+            [("dp-input", "dp-input", new ByteRange(0, length), new ByteRange(0, length)),
+             ("tp-input", "tp-input", new ByteRange(0xA000, 0x2D000), new ByteRange(0xA000, 0x2D000))],
+            overlay.ExclusiveMergeSlots.Select(static slot =>
+                (slot.SlotId, slot.SourceSpaceId, slot.SourceWindow, slot.DestinationRange)));
+    }
+
+    internal static string PublishedPlanFingerprint(string routeId, CompositionPlan expected, CompositionPlan actual)
+    {
+        // ADR 0089 adopted these six templates; all other declarations retain the V2 product pin.
+        if (routeId is
+            "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-256k" or
+            "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k" or
+            "route-7-nt51950-14-standard-merge-13-selector-free-28-nt51950-standard-merge-1024k" or
+            "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k" or
+            "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k" or
+            "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k")
+        {
+            AssertStandardOverlayPlan(expected, actual);
+            return CompiledComposition.FingerprintRulePlan(actual);
+        }
+        return CompiledComposition.FingerprintRulePlan(expected);
+    }
+
     internal static ImmutableArray<PlanDifference> CompareNaming(
         string? expectedTemplate, bool expectedAllowOverride,
         string? actualTemplate, bool actualAllowOverride)
