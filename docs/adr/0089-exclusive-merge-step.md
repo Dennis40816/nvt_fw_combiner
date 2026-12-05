@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-30
 - Owner decision: 2026-11-30 16:27
-- Scope: Domain plan and engine contract; NT51951 is the only planned adopter in 1.3.0
+- Scope: Domain plan and engine contract; NT51950 and NT51951 Standard Merge adoption in 1.3.0
 - Builds on: ADR 0031, ADR 0043, ADR 0087
 
 ## Context
@@ -69,6 +69,36 @@ behavioral tests and independent review are host gates, not claimed by local edi
 
 ## Adoption and evidence
 
+### Standard Merge amendment, 2026-12-05
+
+The owner authorized NT51950 and NT51951 Standard Merge to use one shared
+`ExclusiveMerge` for all selected inputs. Each source participates at its own
+addresses; an omitted participation range means the complete captured file.
+Initialize output-image `[0, M)` to `0xFF`, where `M` is the maximum captured
+whole-file length of all selected inputs, before input normalization. Apply the
+existing empty, equal-value warning and atomic different-value refusal rules
+to every participating source together. No TP, IC or LDC-specific merge branch
+is permitted. The union of participation ranges remains the write authority.
+
+The coordinator interprets TP participation as flash `[0xA000, 0x37000)`;
+the owner did not state this range word for word. DP and selected LDC participate
+as complete files. Existing input checks and nonstandard-length warnings stay,
+including the minimum LDC length and its fixed-window uniform-content warning.
+Whether those two LDC checks should later change remains an owner question.
+
+This amendment supersedes the NT51951-only adoption restriction below and the
+DP-bound output-length rule for these Standard routes. AB Merge is excluded.
+It introduces no CRC or integrity operation and opens no closed public gate.
+Unknown integrity remains unknown. Both `51950-dp-256k` and `51951-dp-512k`
+require complete candidate-versus-existing-expected output comparisons. Changed
+bytes or newly refused selections, beyond the authorized different-value
+refusal, are findings requiring disposition, not parity claims. Other capacities,
+selected LDC and synthetic cases require independent complete-output oracles;
+those checks do not confer Golden certification.
+
+The following paragraphs record the original adoption boundary, superseded
+only for the two Standard Merge members by this amendment.
+
 This change wires no profile, IC file or route. Existing routes, fills and outputs
 remain unchanged. NT51951 alone may adopt the step in 1.3.0 after its separate
 input, range, integrity and complete Golden gates pass. This ADR supplies no LDC,
@@ -88,6 +118,6 @@ review; firmware adoption also requires independent Golden and write-range evide
 
 ## Alternatives
 
-A whole-file compare violates source-window authority. Comparing before placement
+Comparing outside a declared participation window violates source-window authority. Comparing before placement
 creates false TPB conflicts. Last-write-wins accepts ambiguous content. A script
 or another executor duplicates semantics. These alternatives are rejected.

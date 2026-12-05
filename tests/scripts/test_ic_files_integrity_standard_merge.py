@@ -39,7 +39,7 @@ def test_empty_locations_prove_all_output_bytes(route_checker, standard_route):
 def test_missing_dp_seed_refuses_blank_output_bytes(route_checker, standard_route):
     tree, file, binding, link = standard_route
     plan = next(p for p in tree.rules[binding['rule']]['plans'] if p['id'] == link['plan'])
-    plan['steps'] = [s for s in plan['steps'] if s['id'] != 'copy-dp-container']
+    plan['steps'] = []
     with pytest.raises(ValueError, match='IC header has blank or unproved bytes'):
         route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
 
@@ -47,7 +47,7 @@ def test_missing_dp_seed_refuses_blank_output_bytes(route_checker, standard_rout
 def test_mutable_source_refuses_preservation(route_checker, standard_route):
     tree, file, binding, link = standard_route
     plan = next(p for p in tree.rules[binding['rule']]['plans'] if p['id'] == link['plan'])
-    plan['steps'][0]['from']['space'] = 'output-image'
+    plan['steps'][0]['from'][0]['space'] = 'output-image'
     with pytest.raises(ValueError, match='IC header has an unproved writer'):
         route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
 
@@ -55,7 +55,7 @@ def test_mutable_source_refuses_preservation(route_checker, standard_route):
 def test_scalar_write_refuses_preservation(route_checker, standard_route):
     tree, file, binding, link = standard_route
     plan = next(p for p in tree.rules[binding['rule']]['plans'] if p['id'] == link['plan'])
-    plan['steps'][1]['kind'] = 'transform'
+    plan['steps'][0]['kind'] = 'transform'
     with pytest.raises(ValueError, match='IC header has an unproved writer'):
         route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
 

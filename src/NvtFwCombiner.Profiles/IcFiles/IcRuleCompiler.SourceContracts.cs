@@ -15,12 +15,19 @@ internal static partial class IcRuleCompiler
         {
             IcSourceContracts.Validate(selection.Layout);
             IcSourceContracts.ValidatePlan(selection.Layout, selection.Plan);
-            if (selection.Layout.SourceEnvelope is not { } declaration)
+            IcSourceEnvelope? declaration = selection.Layout.SourceEnvelope;
+            SourceEnvelopeProfileBinding? binding = declaration?.Binding;
+            if (binding is null && selection.Plan.Initial is
+                { Length.LongestInputLength: true, Input: { } slot, Root: { } root } &&
+                selection.Layout.Inputs[slot] is { Sizes.IsEmpty: false } input)
+            {
+                binding = new SourceEnvelopeProfileBinding(slot, selection.Layout.Id, root, false,
+                    input.Sizes, CompositionIssueCodes.InputAddressSpaceLengthUnexpected);
+            }
+            if (binding is null)
             {
                 return;
             }
-
-            SourceEnvelopeProfileBinding binding = declaration.Binding;
             IcResolvedInput[] sources = [.. request.Inputs.Where(input => input.SlotId == binding.SourceSlotId)];
             if (sources.Length == 0 && binding.AllowsAbsentSource)
             {
@@ -33,20 +40,28 @@ internal static partial class IcRuleCompiler
             }
 
             long capacity = selection.Layout.Size.Length!.Value;
-            if (source.Length == capacity)
+            // Fixed layouts retain their existing input-length admission. The
+            // envelope here only records output growth caused by another input.
+            if (declaration is null && source.Length != capacity)
+            {
+                return;
+            }
+            long outputLength = selection.Plan.Initial.Length is { LongestInputLength: true } extent
+                ? ResolveExtent(extent) : source.Length;
+            if (source.Length == capacity && outputLength == capacity)
             {
                 return;
             }
 
-            if ((declaration.Reference && source.Length < capacity) ||
-                (!declaration.Reference && binding.ExpectedOuterLengths.Contains(source.Length)))
+            if ((declaration is { Reference: true } && source.Length < capacity) ||
+                (declaration is { Reference: false } && source.Length != capacity && binding.ExpectedOuterLengths.Contains(source.Length)))
             {
                 throw Error(IcFileErrorCode.InvalidField, CompositionIssueCodes.InputAddressSpaceLengthMismatch);
             }
 
             Envelope = new SourceEnvelopeExtent(binding.SourceSlotId, binding.RootRegionId,
-                binding.LayoutTemplateMapId, capacity, source.Length,
-                binding.ExpectedOuterLengths, binding.UnexpectedLengthIssueCode);
+                binding.LayoutTemplateMapId, capacity, outputLength,
+                binding.ExpectedOuterLengths, binding.UnexpectedLengthIssueCode, source.Length);
         }
 
         private bool _sourceChecksLowered;

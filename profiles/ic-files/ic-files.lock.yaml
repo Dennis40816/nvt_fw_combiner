@@ -40,7 +40,7 @@
   uses: ["ic/nt51929.yaml", "rules/ab-merge.nt51929.yaml", "rules/ab-replace.nt51929.yaml", "rules/ctrlram-replace.nt51929.yaml", "rules/general-merge.yaml", "rules/standard-merge.yaml"]
 -
   path: "catalog/routes-nt51950-part1.yaml"
-  sha256: "f9660dc76e36ddde546d249166ec73273dfd39cf7b124ab847b526b1bcc4b934"
+  sha256: "bed8cedb1f2ed1b09a7e7b392bb550dc598d648f823d1e978c13121e49f09285"
   uses: ["ic/nt51950.yaml", "rules/ab-merge.nt51950.yaml", "rules/ctrlram-replace.nt51950.yaml", "rules/general-merge.yaml", "rules/standard-merge.yaml"]
 -
   path: "catalog/routes-nt51950-part2.yaml"
@@ -48,7 +48,7 @@
   uses: ["ic/nt51950.yaml", "rules/ab-replace.nt51950-and-nt51951.yaml"]
 -
   path: "catalog/routes-nt51951-part1.yaml"
-  sha256: "063df19327fafe9295efe28a96b824aac1b868e684bc2c9682047693ec177738"
+  sha256: "f55b3bcf80240e6fac71cf1763c03e27cebda85de3b75758044841e8bb3a7775"
   uses: ["ic/nt51951.yaml", "rules/ab-merge.nt51951.yaml", "rules/ab-replace.nt51950-and-nt51951.yaml", "rules/ctrlram-replace.nt51951.yaml", "rules/general-merge.yaml", "rules/standard-merge.yaml"]
 -
   path: "definitions/dpcmi.yaml"
@@ -288,7 +288,7 @@
   uses: []
 -
   path: "rules/standard-merge.yaml"
-  sha256: "56c24781de33af17b08948e2dd7fb9e3865e90bb2c5c19446d8539897f9dceff"
+  sha256: "9425903a36d3a25eba97ca0a3754a91b0d8a6cec94a5057d3db6c140c87b8d1c"
   uses: ["tools/integrity-methods.yaml"]
 -
   path: "tools/integrity-methods.yaml"
