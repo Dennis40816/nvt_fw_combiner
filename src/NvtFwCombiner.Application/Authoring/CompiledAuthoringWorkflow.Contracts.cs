@@ -103,17 +103,18 @@ public sealed record CompiledAuthoringSessionPreparation(
 
     /// <summary>True only when the exact inspected bytes are current and execution-ready.</summary>
     public bool Succeeded => SessionIssue is null &&
-        Selection.Issues.Count == 0 &&
+        !Selection.Issues.Any(static issue => issue.Severity == CompositionIssueSeverity.Error) &&
         Inspection is not null &&
         Snapshot?.HasCurrentInputInspection == true;
 
     /// <summary>Exact compiler issues from selection or inspection, in their original order.</summary>
     public IReadOnlyList<CompositionIssue> Issues =>
-        Inspection?.Issues.Count > 0
+        Inspection?.Issues.Any(static issue => issue.Severity == CompositionIssueSeverity.Error) == true
             ? Inspection.Issues
             : Inspection is not null
                 ?
                 [
+                    .. Inspection.Issues,
                     .. Inspection.Statuses.Values
                         .Where(static status =>
                             status.BlocksBuild &&

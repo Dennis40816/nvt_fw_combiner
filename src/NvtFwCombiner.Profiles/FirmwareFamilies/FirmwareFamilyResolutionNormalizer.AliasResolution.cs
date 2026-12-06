@@ -397,7 +397,9 @@ internal static partial class FirmwareFamilyResolutionNormalizer
                         metadata,
                         factApplicability,
                         aliasApplicabilities),
-                    map.Document.EvidenceRefs));
+                    map.Document.EvidenceRefs,
+                    map.Document.TpReadArea is { } tpReadArea
+                        ? NormalizeAddressedRange(tpReadArea, $"{map.Path}.tpReadArea") : null));
         }
 
         return result;

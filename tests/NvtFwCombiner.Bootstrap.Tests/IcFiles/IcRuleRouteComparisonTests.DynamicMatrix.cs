@@ -167,7 +167,10 @@ public sealed partial class IcRuleRouteComparisonTests
                         ? actual.V2Details.Provenance.DefinitionContentHash : bank.DefinitionContentHash));
                 continue;
             }
-            differences.AddRange(IcContractStructuralComparer.AllDifferences(expectedValue, actualValue, field));
+            differences.AddRange(field == "Physical.NvtEndFlagResolution"
+                ? IcMetadataComparisonFixture.CompareEndFlagReadRevision(left.MapId, left.NvtEndFlagResolution,
+                    right.NvtEndFlagResolution, field)
+                : IcContractStructuralComparer.AllDifferences(expectedValue, actualValue, field));
         }
     }
 }
