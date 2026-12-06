@@ -199,8 +199,7 @@
               <Binding ElementName="Root" Path="Display.Title" />
             </MultiBinding>
           </ToolTip.Tip>
-          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                     FontSize="17" Text="&#xE74D;" />
+          <views:TrashIcon FontSize="17" />
         </Button>
       </StackPanel>
 
