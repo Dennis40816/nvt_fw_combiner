@@ -138,8 +138,9 @@ public sealed class StandardMergeWorkbenchGoldenTests
         Assert.Equal(
             $"NT51929_FlashCode_D2004T0100_{resolvedAtUtc.ToLocalTime():yyyyMMdd}.bin",
             result.OutputFileName);
+        // Overlay rule-closure identity and end-flag tree/receipt custody both contribute.
         Assert.Equal(
-            "d91768659ccd70244fd5c7a93f7a7e9393550362588ae47dd524a84d62b31c2e",
+            "bab57437c7f2fc69b0c76a73fd5fd96a4091cc69b13b5d8d06778444fdf6906f",
             root.GetProperty("CompilationFingerprint").GetString());
         Assert.Equal(
             ["dp-input", "tp-input"],
