@@ -60,7 +60,11 @@ public sealed partial class FirmwareInspectionSnapshotTests
             ? proposal.CreateIntent(workspace.Root, "bundle")
             : null;
         byte[] expectedOutput = conflict ? [] : [1, 2, 1, 2];
-        string[] expectedIssues = conflict ? [CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch] : [];
+        string[] expectedIssues = conflict
+            ? build
+                ? [CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch, GeneralSelectedFileWarningCodes.Changed]
+                : [CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch]
+            : [];
 
         CompositionRunResult result = await host.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(accepted,
@@ -132,7 +136,11 @@ public sealed partial class FirmwareInspectionSnapshotTests
             : null;
         Assert.Contains(conflict ? CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch : "Status: Succeeded",
             conflict ? error.ToString() + report?.RootElement.GetRawText() : output.ToString(), StringComparison.Ordinal);
-        Assert.Equal(reportRequested ? [CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch] : [],
+        Assert.Equal(reportRequested
+                ? build
+                    ? [CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch, GeneralSelectedFileWarningCodes.Changed]
+                    : [CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch]
+                : [],
             report?.RootElement.GetProperty("Issues").EnumerateArray().Select(static issue => issue.GetProperty("Code").GetString()) ?? []);
     }
 
