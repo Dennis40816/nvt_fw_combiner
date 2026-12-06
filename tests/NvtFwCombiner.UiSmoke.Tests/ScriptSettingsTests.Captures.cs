@@ -104,7 +104,7 @@ public sealed partial class ScriptSettingsTests
         Assert.Equal(new PixelSize(width, height), frame.PixelSize);
     }
 
-    /// <summary>Interpreters are a separate read-only page whose metadata comes only from the catalog.</summary>
+    /// <summary>Interpreters retain catalog metadata beside the independent path settings.</summary>
     [AvaloniaTheory]
     [InlineData(1440, 900)]
     [InlineData(980, 640)]
@@ -112,7 +112,8 @@ public sealed partial class ScriptSettingsTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("script-interpreters-capture");
         RecordingCatalog catalog = new();
-        await using MergeOutputLayoutTestHost host = await HostAsync(workspace, catalog, width, height);
+        await using MergeOutputLayoutTestHost host = await HostAsync(workspace, catalog, width, height,
+            interpreterSettings: new RecordingInterpreterSettings());
         ScriptSettingsViewModel vm = await SelectScriptsAsync(host);
         // The base has no child destination; capture its combined page for the before picture.
         bool hasInterpreters = Enum.TryParse("Interpreters", out SettingsSection destination);
@@ -120,16 +121,22 @@ public sealed partial class ScriptSettingsTests
         {
             host.Shell.Settings.SelectSectionCommand.Execute(destination);
             await vm.LoadCommand.ExecutionTask!;
+            await vm.InterpreterEditor.LoadCommand.ExecutionTask!;
         }
         CaptureSettings(host, $"settings-interpreters-{width}x{height}-en-light", false);
 
-        // The base lacks both the separate destination and a control-free metadata page.
+        // Metadata still comes from the catalog; the editor uses its own settings receipt.
         Assert.True(hasInterpreters);
         ScriptInterpretersPage page = Assert.Single(host.Window.GetVisualDescendants().OfType<ScriptInterpretersPage>(),
             control => control.IsEffectivelyVisible);
-        Assert.DoesNotContain(page.GetVisualDescendants().OfType<Control>(), control => !control.IsEffectivelyEnabled);
-        Assert.Empty(page.GetVisualDescendants().OfType<TextBox>());
-        Assert.Empty(page.GetVisualDescendants().OfType<Button>());
+        Button emptyClear = page.FindControl<Button>("PowerShellClearAction")!;
+        Assert.True(string.IsNullOrEmpty(page.FindControl<TextBox>("PowerShellInterpreter")!.Text));
+        Assert.False(emptyClear.IsEffectivelyEnabled);
+        Assert.All(page.GetVisualDescendants().OfType<Control>(), control =>
+            Assert.Equal(!ReferenceEquals(control, emptyClear) && !control.GetVisualAncestors().Contains(emptyClear),
+                control.IsEffectivelyEnabled));
+        Assert.Equal(2, page.GetVisualDescendants().OfType<TextBox>().Count());
+        Assert.Equal(6, page.GetVisualDescendants().OfType<Button>().Count());
         Assert.Empty(page.GetVisualDescendants().OfType<ComboBox>());
         Assert.Equal("Interpreter settings are not enabled yet.", vm.Text.InterpreterSettingsUnavailable);
         _ = Assert.Single(page.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("statusNotice"));

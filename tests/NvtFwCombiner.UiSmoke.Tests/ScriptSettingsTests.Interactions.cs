@@ -179,9 +179,9 @@ public sealed partial class ScriptSettingsTests
         host.Render();
         ScriptInterpretersPage page = Assert.Single(host.Window.GetVisualDescendants().OfType<ScriptInterpretersPage>(),
             control => control.IsEffectivelyVisible);
-        Assert.Empty(page.GetVisualDescendants().OfType<TextBox>());
+        Assert.DoesNotContain(page.GetVisualDescendants().OfType<TextBox>(), box => box.IsEffectivelyVisible);
         Assert.Contains(page.GetVisualDescendants().OfType<TextBlock>(),
-            text => text.Text == vm.Text.InterpreterSettingsUnavailable);
+            text => text.IsEffectivelyVisible && text.Text == vm.Text.InterpreterSettingsUnavailable);
         // An empty table with only its header would not say that no interpreter is there.
         Assert.Contains(page.GetVisualDescendants().OfType<TextBlock>(),
             text => text.IsEffectivelyVisible && text.Text == vm.Text.Unavailable);

@@ -12,18 +12,24 @@
           Stroke="{DynamicResource NfcTextMutedBrush}" StrokeThickness="1.5" StrokeLineCap="Round" Stretch="Uniform"
           Focusable="True" behaviors:FocusToolTipBehavior.IsEnabled="True"
           ToolTip.Tip="{Binding Text.Explanation}" AutomationProperties.Name="{Binding Text.Explanation}" />
-      <Button Grid.Column="3" Classes="semanticAction primary" x:Name="AddScriptAction" Content="{Binding Text.Add}"
+      <Button Grid.Column="3" Classes="semanticAction" x:Name="AddScriptAction" Content="{Binding Text.Add}"
+          Classes.primary="{Binding !CanRecoverInterpreter}" Classes.secondary="{Binding CanRecoverInterpreter}"
           AutomationProperties.Name="{Binding Text.Add}" IsEnabled="{Binding CanAdd}" Click="Add_OnClick" />
     </Grid>
     <Border Classes="statusNotice" Classes.error="{Binding HasError}" Classes.warning="{Binding ShowsMissingInterpreter}"
         Classes.info="{Binding ShowsInformation}"
         Padding="12">
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
-        <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center"
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <!-- The gaps sit on the optional icon and button, so a hidden one leaves no indent. -->
+        <Path Width="16" Height="16" Margin="0,0,12,0" Data="{DynamicResource SettingsInformationIconGeometry}" Stretch="Uniform"
+            Stroke="{DynamicResource NfcDangerTextBrush}" StrokeThickness="1.5" VerticalAlignment="Center" IsVisible="{Binding HasError}">
+          <Path.RenderTransform><RotateTransform Angle="180" /></Path.RenderTransform>
+        </Path>
+        <TextBlock Grid.Column="1" Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center"
             AutomationProperties.Name="{Binding Notice}" AutomationProperties.LiveSetting="Polite" />
-        <Button Grid.Column="1" Classes="semanticAction secondary" Content="{Binding CommonText.RetryLabel}"
-            AutomationProperties.Name="{Binding CommonText.RetryLabel}" IsVisible="{Binding NeedsReload}"
-            IsEnabled="{Binding !IsBusy}" Command="{Binding LoadCommand}" />
+        <Button Grid.Column="2" x:Name="OpenInterpretersAction" Margin="12,0,0,0" Classes="semanticAction primary" Content="{Binding Text.Interpreters}"
+            AutomationProperties.Name="{Binding Text.Interpreters}" IsVisible="{Binding CanRecoverInterpreter}"
+            Command="{Binding OpenInterpretersCommand}" />
       </Grid>
     </Border>
     <Border Classes="panelSurface" Padding="0" ClipToBounds="True">
@@ -92,6 +98,12 @@
         <TextBlock Grid.Row="2" Margin="12" Classes="supportingText" Text="{Binding Text.Loading}"
             IsVisible="{Binding IsLoading}" AutomationProperties.LiveSetting="Polite" />
         <TextBlock Grid.Row="2" Margin="12" Classes="supportingText" Text="{Binding Text.Empty}" IsVisible="{Binding IsEmpty}" />
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="12" IsVisible="{Binding IsUnavailable}">
+          <TextBlock Classes="supportingText" Text="{Binding Text.Unavailable}" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Classes="semanticAction secondary" Content="{Binding CommonText.RetryLabel}"
+              AutomationProperties.Name="{Binding CommonText.RetryLabel}" IsEnabled="{Binding !IsBusy}"
+              Command="{Binding LoadCommand}" />
+        </Grid>
       </Grid>
     </Border>
   </StackPanel>
