@@ -31,6 +31,12 @@ internal sealed class ScriptTextResources(ShellLanguage language)
     public string ExecutionDisabled => Pick("Scripts do not run yet.", "指令碼目前不會執行。");
     public string StaleReloaded => Pick("The script list changed. Reloaded the latest list.", "指令碼清單已變更。已重新載入最新清單。");
     public string MissingInterpreter => Pick("An interpreter required by a global script is unavailable.", "全域指令碼所需的解譯器無法使用。");
+    public string Automatic => Pick("Automatic", "自動探索");
+    public string BrowseInterpreter => Pick("Choose interpreter EXE", "選擇解譯器 EXE");
+    public string ClearInterpreter => Pick("Clear interpreter path", "清除解譯器路徑");
+    public string Save => Pick("Save", "儲存");
+    public string Cancel => Pick("Cancel", "取消");
+    public string InterpreterSettingsReloaded => Pick("Interpreter settings changed. Reloaded the latest settings.", "解譯器設定已變更。已重新載入最新設定。");
 
     public string Failure(UserScriptStoreFailure failure)
     {
