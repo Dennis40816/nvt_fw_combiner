@@ -23,6 +23,8 @@ public sealed class Nt51925CanonicalGoldenTests
     [Fact]
     public async Task Fw200StandardMergeMatchesTheCompleteOwnerOutput()
     {
+        RequireTestDataMirror();
+
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase(
             ExperienceIds.StandardMerge, StandardMergeCaseId, CaseRoot);
         _ = CanonicalGoldenTestData.RequireDisposition(
@@ -53,6 +55,8 @@ public sealed class Nt51925CanonicalGoldenTests
     [Fact]
     public async Task Fw200CtrlRamReplaceMatchesOutsideTheFourDeclaredCrcWords()
     {
+        RequireTestDataMirror();
+
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase(
             ExperienceIds.CtrlRamReplace, CtrlRamCaseId, CaseRoot);
         CanonicalGoldenTestDisposition disposition = CanonicalGoldenTestData.RequireDisposition(
@@ -92,6 +96,8 @@ public sealed class Nt51925CanonicalGoldenTests
     [Fact]
     public void Fw1xStandardMergeRejectsTheOwnerTpWithZeroChipCount()
     {
+        RequireTestDataMirror();
+
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectEvidenceCase(
             ExperienceIds.StandardMerge, RejectionCaseId, CaseRoot);
         JsonElement rejection = goldenCase.GetProperty("expectedRejection");
@@ -119,6 +125,14 @@ public sealed class Nt51925CanonicalGoldenTests
             StringComparer.Ordinal.Equals(issue.Code, rejection.GetProperty("issueCode").GetString()) &&
             StringComparer.Ordinal.Equals(issue.Severity, CompositionIssueSeverity.Error));
         AssertArtifactsUnchanged(goldenCase);
+    }
+
+    private static void RequireTestDataMirror()
+    {
+        if (!RepositoryPaths.IsTestDataRootConfigured)
+        {
+            Assert.Skip("nvt-testdata mirror is not configured, the mirror job runs this case");
+        }
     }
 
     private static Dictionary<string, string> StandardMergeSlots(JsonElement goldenCase)

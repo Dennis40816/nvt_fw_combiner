@@ -57,7 +57,7 @@ public sealed class WorkflowPageHeaderTests
         {
             Assert.InRange(header.Bounds.Width, 1, 700);
             Assert.True(host.Bounds(actions).Top >= host.Bounds(title).Bottom + 11.5);
-            Assert.InRange(Math.Abs(host.Bounds(actions).Left - host.Bounds(title).Left), 0, 0.5);
+            Assert.InRange(Math.Abs(host.Bounds(actions).Right - host.Bounds(header).Right), 0, 0.5);
         }
         else
         {

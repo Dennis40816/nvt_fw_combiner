@@ -3399,6 +3399,25 @@ def private_reference_skip_identities(project: CiDotnetProject) -> tuple[str, ..
     return PRIVATE_REFERENCE_BOOTSTRAP_SKIPS
 
 
+# Owner 2026-12-06 20:14: 「核准」 the NT51925 skip group in plain shards. Plain producers lack the
+# mirror. Producers with NFC_TESTDATA_ROOT configured must execute these Golden tests.
+NT51925_GOLDEN_BOOTSTRAP_SKIPS = (
+    "NvtFwCombiner.Bootstrap.Tests.Nt51925CanonicalGoldenTests.Fw200StandardMergeMatchesTheCompleteOwnerOutput",
+    "NvtFwCombiner.Bootstrap.Tests.Nt51925CanonicalGoldenTests.Fw200CtrlRamReplaceMatchesOutsideTheFourDeclaredCrcWords",
+    "NvtFwCombiner.Bootstrap.Tests.Nt51925CanonicalGoldenTests.Fw1xStandardMergeRejectsTheOwnerTpWithZeroChipCount",
+)
+
+
+def nt51925_golden_skip_identities(project: CiDotnetProject) -> tuple[str, ...]:
+    """Return the NT51925 Golden tests that need the absent test-data mirror."""
+
+    if project.name != "NvtFwCombiner.Bootstrap.Tests":
+        return ()
+    if os.environ.get("NFC_TESTDATA_ROOT", "").strip():
+        return ()
+    return NT51925_GOLDEN_BOOTSTRAP_SKIPS
+
+
 def approved_platform_skip_identities(
     project: CiDotnetProject,
     producer_platform: str,
@@ -3415,7 +3434,11 @@ def approved_platform_skip_identities(
         )
     else:
         raise RuntimeError(f"unsupported .NET producer platform: {producer_platform}")
-    identities = (*identities, *private_reference_skip_identities(project))
+    identities = (
+        *identities,
+        *private_reference_skip_identities(project),
+        *nt51925_golden_skip_identities(project),
+    )
     return Counter(canonical_vstest_identity(identity) for identity in identities)
 
 

@@ -39,14 +39,16 @@ import validate_repository as REPOSITORY_VALIDATOR  # noqa: E402
 
 
 PRIVATE_REFERENCE_BOOTSTRAP_SKIPS = MODULE.PRIVATE_REFERENCE_BOOTSTRAP_SKIPS
+NT51925_GOLDEN_BOOTSTRAP_SKIPS = MODULE.NT51925_GOLDEN_BOOTSTRAP_SKIPS
 
 
 class VerifyOrchestrationTests(unittest.TestCase):
     def setUp(self) -> None:
-        # CI evidence fixtures predate the private-reference skips; the dedicated test restores them.
-        private_skips = patch.object(MODULE, "PRIVATE_REFERENCE_BOOTSTRAP_SKIPS", ())
-        private_skips.start()
-        self.addCleanup(private_skips.stop)
+        # Synthetic CI fixtures omit external-data cases; dedicated tests restore each inventory.
+        for name in ("PRIVATE_REFERENCE_BOOTSTRAP_SKIPS", "NT51925_GOLDEN_BOOTSTRAP_SKIPS"):
+            skips = patch.object(MODULE, name, ())
+            skips.start()
+            self.addCleanup(skips.stop)
 
     def test_structure_preflight_reports_missing_pyyaml_before_lane(self) -> None:
         output = io.StringIO()
@@ -6706,6 +6708,143 @@ class VerifyOrchestrationTests(unittest.TestCase):
             self.assertEqual(
                 Counter(),
                 MODULE.approved_platform_skip_identities(bootstrap, "windows"),
+            )
+
+    def test_nt51925_golden_skips_require_an_absent_or_blank_mirror_on_every_producer(
+        self,
+    ) -> None:
+        expected = Counter(
+            (
+                "NvtFwCombiner.Bootstrap.Tests.Nt51925CanonicalGoldenTests.Fw200StandardMergeMatchesTheCompleteOwnerOutput",
+                "NvtFwCombiner.Bootstrap.Tests.Nt51925CanonicalGoldenTests.Fw200CtrlRamReplaceMatchesOutsideTheFourDeclaredCrcWords",
+                "NvtFwCombiner.Bootstrap.Tests.Nt51925CanonicalGoldenTests.Fw1xStandardMergeRejectsTheOwnerTpWithZeroChipCount",
+            )
+        )
+        bootstrap = MODULE.CI_DOTNET_SHARDS["bootstrap"][0]
+        with patch.object(
+            MODULE, "NT51925_GOLDEN_BOOTSTRAP_SKIPS", NT51925_GOLDEN_BOOTSTRAP_SKIPS
+        ):
+            for configured in (None, "", " \t ", "configured"):
+                with patch.dict(os.environ):
+                    os.environ.pop("NFC_TESTDATA_ROOT", None)
+                    if configured is not None:
+                        os.environ["NFC_TESTDATA_ROOT"] = configured
+                    for producer in ("windows", "non-windows"):
+                        with self.subTest(configured=configured, producer=producer):
+                            platform = (
+                                Counter(
+                                    MODULE.canonical_vstest_identity(identity)
+                                    for identity in MODULE.WINDOWS_PROCESSOR_BOOTSTRAP_SKIPS
+                                )
+                                if producer == "non-windows" else Counter()
+                            )
+                            golden = Counter() if configured == "configured" else expected
+                            self.assertEqual(
+                                platform + golden,
+                                MODULE.approved_platform_skip_identities(bootstrap, producer),
+                            )
+                            for project in MODULE.flatten_ci_dotnet_projects():
+                                if project.name != bootstrap.name:
+                                    self.assertEqual(
+                                        Counter(),
+                                        MODULE.approved_platform_skip_identities(project, producer),
+                                        project.name,
+                                    )
+
+    def test_nt51925_golden_reconciliation_requires_exact_skips_or_mirror_passes(
+        self,
+    ) -> None:
+        bootstrap = MODULE.CI_DOTNET_SHARDS["bootstrap"][0]
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.object(
+                MODULE, "NT51925_GOLDEN_BOOTSTRAP_SKIPS", NT51925_GOLDEN_BOOTSTRAP_SKIPS
+            ),
+        ):
+            discovery = Path(temporary) / "discovered-tests.txt"
+            trx = Path(temporary) / "test-results.trx"
+            for configured in (None, "", " \t ", "configured"):
+                with patch.dict(os.environ):
+                    os.environ.pop("NFC_TESTDATA_ROOT", None)
+                    if configured is not None:
+                        os.environ["NFC_TESTDATA_ROOT"] = configured
+                    for producer in ("windows", "non-windows"):
+                        with self.subTest(configured=configured, producer=producer):
+                            platform = (
+                                MODULE.WINDOWS_PROCESSOR_BOOTSTRAP_SKIPS
+                                if producer == "non-windows" else ()
+                            )
+                            identities = (*platform, *NT51925_GOLDEN_BOOTSTRAP_SKIPS)
+                            golden_outcome = (
+                                "Passed" if configured == "configured" else "NotExecuted"
+                            )
+                            outcomes = (
+                                *("NotExecuted" for _ in platform),
+                                *(golden_outcome for _ in NT51925_GOLDEN_BOOTSTRAP_SKIPS),
+                            )
+                            self.write_vstest_discovery(discovery, identities)
+                            self.write_ci_trx(
+                                trx, total=len(identities),
+                                skipped=outcomes.count("NotExecuted"),
+                                identities=identities, outcomes=outcomes,
+                            )
+                            MODULE.require_discovered_test_results(
+                                bootstrap, discovery, trx,
+                                MODULE.parse_trx_counters(trx), producer,
+                            )
+                            # A mirror skip or an extra plain-producer skip must fail closed.
+                            rejected = (
+                                identities if configured == "configured"
+                                else (
+                                    *identities,
+                                    "NvtFwCombiner.Bootstrap.Tests.Other.Unlisted",
+                                )
+                            )
+                            self.write_vstest_discovery(discovery, rejected)
+                            self.write_ci_trx(
+                                trx, total=len(rejected), skipped=len(rejected),
+                                identities=rejected,
+                            )
+                            with self.assertRaisesRegex(RuntimeError, "unapproved skipped"):
+                                MODULE.require_discovered_test_results(
+                                    bootstrap, discovery, trx,
+                                    MODULE.parse_trx_counters(trx), producer,
+                                )
+
+    def test_nt51925_golden_ci_skips_project_onto_the_plain_bootstrap_shard(
+        self,
+    ) -> None:
+        bootstrap = MODULE.CI_DOTNET_SHARDS["bootstrap"][0]
+        complete = Counter((*self.ci_bootstrap_cases(), *NT51925_GOLDEN_BOOTSTRAP_SKIPS))
+        parts = MODULE.ci_bootstrap_partition(complete)
+        with (
+            patch.object(
+                MODULE, "NT51925_GOLDEN_BOOTSTRAP_SKIPS", NT51925_GOLDEN_BOOTSTRAP_SKIPS
+            ),
+            patch.dict(os.environ),
+        ):
+            os.environ.pop("NFC_TESTDATA_ROOT", None)
+            for shard, selected in parts.items():
+                with self.subTest(shard=shard):
+                    self.assertEqual(
+                        (
+                            Counter(NT51925_GOLDEN_BOOTSTRAP_SKIPS)
+                            if shard == "bootstrap" else Counter()
+                        ),
+                        MODULE.ci_partition_approved_skips(bootstrap, complete, selected),
+                    )
+            for identity in NT51925_GOLDEN_BOOTSTRAP_SKIPS:
+                with (
+                    self.subTest(missing=identity),
+                    self.assertRaisesRegex(RuntimeError, "approved skipped tests are missing"),
+                ):
+                    MODULE.ci_partition_approved_skips(
+                        bootstrap, complete - Counter((identity,)), parts["bootstrap"]
+                    )
+            os.environ["NFC_TESTDATA_ROOT"] = "configured"
+            self.assertEqual(
+                Counter(),
+                MODULE.ci_partition_approved_skips(bootstrap, complete, parts["bootstrap"]),
             )
 
     def test_compiled_inventory_admits_only_exact_producer_platform_skips(self) -> None:
