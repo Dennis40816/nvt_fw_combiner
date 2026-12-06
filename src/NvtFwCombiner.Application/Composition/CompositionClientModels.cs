@@ -193,6 +193,9 @@ public sealed record FirmwareInspectionSnapshot(
     /// <summary>Exact typed authoring issues that prevented this input batch from compiling.</summary>
     public IReadOnlyList<CompositionIssue> AuthoringCompilationIssues { get; init; } = [];
 
+    /// <summary>Source-specific producer findings retained when exact compilation is refused.</summary>
+    public IReadOnlyList<CompiledInputArtifactInspectionFinding> AuthoringCompilationFindings { get; init; } = [];
+
     /// <summary>Typed non-terminal CtrlRAM Base discovery result.</summary>
     public CtrlRamBaseDiscoveryReadiness CtrlRamBaseDiscoveryReadiness { get; init; }
 
@@ -236,6 +239,9 @@ public sealed record FirmwareInspectionStatusBatch(
 {
     /// <summary>Complete reference facts and the effective authoring draft for this batch.</summary>
     public CtrlRamBaseInspection? CtrlRamBaseInspection { get; init; }
+
+    /// <summary>Source-specific diagnostics from a refused exact compilation.</summary>
+    public IReadOnlyList<CompiledInputArtifactInspectionFinding> Findings { get; init; } = [];
 
     public static FirmwareInspectionStatusBatch Empty { get; } =
         new(null, new Dictionary<string, AuthoringInputSlotStatus>(StringComparer.Ordinal), []);

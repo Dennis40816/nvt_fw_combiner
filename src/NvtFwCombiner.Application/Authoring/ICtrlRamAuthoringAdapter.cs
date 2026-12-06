@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 
 #pragma warning disable CS1591 // Infrastructure adapter contracts are not end-user API.
@@ -68,7 +69,8 @@ public sealed class CtrlRamAuthoringCompilation
     public CtrlRamAuthoringCompilation(
         ResolvedCapability? capability,
         IReadOnlyDictionary<string, string> expectedPaths,
-        IEnumerable<CompositionIssue> issues)
+        IEnumerable<CompositionIssue> issues,
+        IEnumerable<CompiledInputArtifactInspectionFinding>? findings = null)
     {
         ArgumentNullException.ThrowIfNull(expectedPaths);
         ArgumentNullException.ThrowIfNull(issues);
@@ -76,7 +78,11 @@ public sealed class CtrlRamAuthoringCompilation
         ExpectedPaths = new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(
             new Dictionary<string, string>(expectedPaths, StringComparer.Ordinal));
         Issues = Array.AsReadOnly([.. issues]);
+        Findings = Array.AsReadOnly<CompiledInputArtifactInspectionFinding>([.. findings ?? []]);
     }
+
+    /// <summary>Source-specific diagnostics published by the same compilation attempt.</summary>
+    public IReadOnlyList<CompiledInputArtifactInspectionFinding> Findings { get; }
 
     public ResolvedCapability? Capability { get; }
 
