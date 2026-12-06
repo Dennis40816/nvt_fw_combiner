@@ -30,8 +30,15 @@ public sealed partial class CtrlRamIssueTests
     {
         host.Shell.WorkflowSession.SelectedIc = ic;
         host.Shell.WorkflowSession.SelectedNumber = "single";
+        byte[] baseImage = CreateUiAbTpImage(0x42, 0, 2, 0, 0, 0x1234);
+        if (ic == "NT51926")
+        {
+            // NT51926 declares its Backup at 0x3B000 and its end flag at 0x3BFFC.
+            baseImage.AsSpan(UiTpBackupStart, 0x1000).CopyTo(baseImage.AsSpan(0x3B000));
+            baseImage.AsSpan(UiTpBackupStart, 0x1000).Clear();
+        }
         await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.ReplaceBase,
-            workspace.Write("base.bin", CreateUiAbTpImage(0x42, 0, 2, 0, 0, 0x1234)), TestContext.Current.CancellationToken);
+            workspace.Write("base.bin", baseImage), TestContext.Current.CancellationToken);
         await host.Shell.WorkflowSession.SetSlotFileAsync("replace-ctrlram-nf",
             workspace.Write("nf-ctrlram.bin", CreateHexPattern(0x5000)), TestContext.Current.CancellationToken);
         await host.Shell.WorkflowSession.SetSlotFileAsync("replace-ctrlram-normal",

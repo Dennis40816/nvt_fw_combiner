@@ -25,7 +25,7 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
         });
     }
 
-    /// <summary>Every declaration must equal its current V2 product; ungenerated declarations fail.</summary>
+    /// <summary>Every declaration pins its V2 product or the exact adopted overlay template; ungenerated declarations fail.</summary>
     [Fact]
     public void EveryDeclaredPlanFingerprintEqualsCurrentV2Product()
     {
@@ -37,7 +37,7 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
             IcPublishedRoute route = Assert.Single(products.Catalog.PublishedRoutes, route => route.RouteId == row.RouteId);
             IcCatalogSelectionDeclaration selection = route.Publication.Selections[row.SelectionIndex];
             Assert.NotNull(row.V2PlanFingerprint);
-            Assert.Equal(row.V2PlanFingerprint, selection.V2PlanFingerprint);
+            Assert.Equal(row.PublishedPlanFingerprint ?? row.V2PlanFingerprint, selection.V2PlanFingerprint);
         });
     }
 
@@ -54,7 +54,7 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
                 IcRuleRouteComparisonTests.IcRuleRouteComparisonResult result;
                 try
                 {
-                    result = comparison.CompareSelection(products.Catalog, identity, route, selection);
+                    result = comparison.CompareSelection(products.Catalog, identity, route, selection, bindPublishedTemplate: true);
                 }
                 catch (Exception error) when (error is InvalidDataException or InvalidOperationException or
                     ArgumentException or KeyNotFoundException or OverflowException or IcBindingException)
@@ -63,12 +63,12 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
                     result = new IcRuleRouteComparisonTests.IcRuleRouteComparisonResult("BLOCKED", false, error.Message);
                 }
                 rows.Add(new PublishedPlanFingerprintRow(route.RouteId, index, selection.File, selection.Binding,
-                    selection.Layout, selection.Plan, result.V2PlanFingerprint, result.Status, result.Detail));
+                    selection.Layout, selection.Plan, result.V2PlanFingerprint, result.PublishedPlanFingerprint, result.Status, result.Detail));
             }
         }
         return rows.ToImmutable();
     }
 
     private sealed record PublishedPlanFingerprintRow(string RouteId, int SelectionIndex, string File,
-        string Binding, string Layout, string Plan, string? V2PlanFingerprint, string Status, string Detail);
+        string Binding, string Layout, string Plan, string? V2PlanFingerprint, string? PublishedPlanFingerprint, string Status, string Detail);
 }

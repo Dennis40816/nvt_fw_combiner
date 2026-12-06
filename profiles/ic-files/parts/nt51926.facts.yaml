@@ -230,7 +230,7 @@ fact-sets:
           space: "reference-base"
           search:
             space: "reference-base"
-            start: "0x0"
+            start: "0x3BFFC"
             end: "0x3C000"
           bytes: "004e5654"
           offset: -4092

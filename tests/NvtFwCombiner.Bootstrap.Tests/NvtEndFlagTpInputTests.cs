@@ -15,7 +15,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// input without any marker, even when a complete Backup ends elsewhere. The AB TP A/B cases are in
 /// <see cref="AbMergeGoldenRegressionTests"/> (they reuse its Combiner harness).
 /// </summary>
-public sealed class NvtEndFlagTpInputTests
+public sealed partial class NvtEndFlagTpInputTests
 {
     private const int EndFlagStart = 0x36FFC;
     private const int BackupStart = 0x36000;
