@@ -55,8 +55,18 @@ public sealed partial class CompositionRunServiceTests
         Assert.Equal(OperationRunStatus.Succeeded, operation.Status);
         Assert.Same(issue, Assert.Single(operationIssues));
         Assert.Null(result.Report.Operations[1].Issues);
-        Assert.Equal(JsonSerializer.Serialize(issue), JsonSerializer.Serialize(json.RootElement.GetProperty("Issues")[0]));
-        Assert.Equal(JsonSerializer.Serialize(issue), JsonSerializer.Serialize(json.RootElement.GetProperty("Operations")[0].GetProperty("Issues")[0]));
+        Assert.Empty(issue.Arguments);
+        string expectedIssueJson = JsonSerializer.Serialize(new
+        {
+            issue.Code,
+            issue.Message,
+            issue.Severity,
+            issue.OperationId,
+            issue.ExclusiveMergeOverlap,
+            issue.MessageArguments,
+        });
+        Assert.Equal(expectedIssueJson, JsonSerializer.Serialize(json.RootElement.GetProperty("Issues")[0]));
+        Assert.Equal(expectedIssueJson, JsonSerializer.Serialize(json.RootElement.GetProperty("Operations")[0].GetProperty("Issues")[0]));
     }
 
     /// <summary>Verifies synthetic standard merge preview returns output, hash, operations, and report metadata.</summary>

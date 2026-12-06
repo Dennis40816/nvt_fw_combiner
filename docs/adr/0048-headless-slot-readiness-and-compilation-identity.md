@@ -283,3 +283,13 @@ severity, blocker order and action availability remain unchanged.
   ownership, a duplicate inspector, and workflow-specific replacement services.
 - Any accepted-input, firmware-range, byte, or processor-authority difference
   stops the R2 ticket and requires firmware-owner R3 review and evidence.
+
+## Dated clarification (2026-11-30, owner decision 16:27)
+
+General Merge's references above to ADR 0044's reopen/refusal policy are
+superseded by that ADR's dated clarification: Build performs one identity-only
+check per distinct selected path and emits per-row nonblocking changed or
+unavailable warnings while executing accepted bytes. Preview adds no identity
+check. General Replace and all other workflows keep their present behavior.
+See [the report contract](../contracts/composition-report-v1.md#general-merge-selected-file-warnings-130)
+for typed warning fields and transport.

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Collections.Immutable;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Ports;
@@ -24,63 +23,6 @@ internal sealed record ProcessorLeaseAdmission(
 /// </summary>
 internal static partial class AcceptedSessionCompositionExecution
 {
-    /// <summary>
-    /// Reopens fixed-workflow selections for identity only before Build admission
-    /// (owner decisions 203 and 311). Execution still consumes accepted bytes.
-    /// </summary>
-    internal static async ValueTask<ImmutableArray<CompositionIssue>> CheckSelectedFilesAsync(
-        IReadOnlyList<InputArtifactBinding> bindings,
-        ISelectedFileContentInspector inspector,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(bindings);
-        ArgumentNullException.ThrowIfNull(inspector);
-        List<CompositionIssue> issues = [];
-        foreach (InputArtifactBinding binding in bindings)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            FileStamp acceptedStamp = binding.AcceptedContentStamp ??
-                throw new InvalidOperationException(
-                    $"Input binding '{binding.BindingId}' has no accepted content identity.");
-            try
-            {
-                SelectedFileContentInspection current = await inspector.InspectAsync(
-                        binding.ArtifactId,
-                        Math.Max(1, acceptedStamp.AcceptedLength),
-                        cancellationToken,
-                        SelectedFileContentInspectionMode.IdentityOnly)
-                    .ConfigureAwait(false);
-                if (current.FileStamp != acceptedStamp)
-                {
-                    issues.Add(new CompositionIssue(
-                        CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch,
-                        $"Artifact binding '{binding.BindingId}' no longer matches its accepted length and SHA-256; the run was not started.",
-                        binding.BindingId));
-                }
-            }
-            catch (Exception exception) when (
-                exception is SelectedFileSizeLimitExceededException or SelectedFileChangedDuringInspectionException)
-            {
-                issues.Add(new CompositionIssue(
-                    CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch,
-                    $"Artifact binding '{binding.BindingId}' changed length or content during verification; the run was not started.",
-                    binding.BindingId));
-            }
-            catch (Exception exception) when (
-                exception is IOException or UnauthorizedAccessException or
-                    System.Security.SecurityException or ArgumentException or NotSupportedException)
-            {
-                issues.Add(new CompositionIssue(
-                    CompositionPlanningIssueCodes.InputArtifactReadFailed,
-                    $"Unable to read artifact binding '{binding.BindingId}' ({exception.GetType().Name}); it may be missing or locked by another program. The run was not started.",
-                    binding.BindingId));
-            }
-        }
-
-        cancellationToken.ThrowIfCancellationRequested();
-        return [.. issues];
-    }
-
     /// <summary>
     /// Admits one accepted run at a single point before any destination is prepared (ADR 0072,
     /// 2026-09-26 amendment). It captures the immutable inputs, requires the catalog to still publish
@@ -152,6 +94,10 @@ internal static partial class AcceptedSessionCompositionExecution
             NamingInstant = namingInstant,
             AcceptedGeneralMappingDraft = acceptedGeneralMappingDraft,
             AbMergeFormat = abMergeFormat,
+            IssueSnapshotIdentity = new CompositionIssueSnapshotIdentity(
+                inputs.Session.WorkflowId, inputs.Session.SelectedRouteId,
+                inputs.Session.AuthoringRevision, inputs.Session.ResolutionToken,
+                build ? CompositionIssueStage.Build : CompositionIssueStage.Preview, runId),
         };
         var service = new CompositionRunService(
             inputs.Reader,
