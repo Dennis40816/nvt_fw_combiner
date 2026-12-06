@@ -125,7 +125,8 @@ public sealed partial class CompiledAuthoringWorkflowService
         string icId,
         AuthoringRevision authoringRevision,
         IReadOnlyCollection<string> selectedSlotIds,
-        ReadOnlyMemory<byte> capturedPrerequisite)
+        ReadOnlyMemory<byte> capturedPrerequisite,
+        IReadOnlyCollection<CompiledAuthoringSelectedInput>? inputs = null)
     {
         CompiledAuthoringWorkflowDiscovery discovery = _resolver.Discover(icId);
         ValidateDiscovery(discovery);
@@ -147,8 +148,9 @@ public sealed partial class CompiledAuthoringWorkflowService
             ProjectInputBindings(discovery);
         string[] selected = NormalizeSlotIds(selectedSlotIds, bindings);
         byte[] capturedBytes = capturedPrerequisite.ToArray();
-        CompiledAuthoringWorkflowResolution exact = _resolver.ResolveExact(
-            icId, authoringRevision, capturedBytes, selected);
+        CompiledAuthoringWorkflowResolution exact = inputs is null
+            ? _resolver.ResolveExact(icId, authoringRevision, capturedBytes, selected)
+            : _resolver.ResolveExact(icId, authoringRevision, capturedBytes, selected, inputs);
         if (!exact.Succeeded || !ContainsEverySelectedSlot(exact.Capability, selected) ||
             !MatchesDiscovery(discovery, exact.Capability))
         {

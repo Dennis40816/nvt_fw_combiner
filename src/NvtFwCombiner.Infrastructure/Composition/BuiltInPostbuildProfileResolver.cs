@@ -21,7 +21,7 @@ internal static class BuiltInPostbuildProfileResolver
             ? BuiltInFirmwareInspection.TryReadBaseCommonFwVersion(firmwareSource, projection, icId, basePath, out commonFwVersion)
             : BuiltInFirmwareInspection.TryReadFirmwareConfigBackupMetadata(firmwareSource, projection, icId, baseImage, out FirmwareConfigMetadata metadata) &&
                 (commonFwVersion = metadata.CommonFwVersion) is not null;
-        return BuiltInCommonFwSelector.TrySelect(
+        return BuiltInCommonFwSelector.TrySelectCtrlRam(
             icId,
             hasCommonFwVersion,
             commonFwVersion,

@@ -84,7 +84,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
              CompositionPlanningIssueCodes.ReplaceCtrlRamSourceUnavailable,
              CompositionPlanningIssueCodes.ReplaceCtrlRamNoRegionInput],
             inspection.Issues.Select(static issue => issue.Code));
-        Assert.Equal("b-bank: NT51929 Common FW 0.0.0 is below the minimum supported version 1.0.0.", inspection.Issues[0].Message);
+        Assert.Equal("b-bank: NT51929 Common FW 0.0.0 is below the minimum supported version 2.0.0.", inspection.Issues[0].Message);
         Assert.Equal(2, results.Count);
         Assert.All(results, static result =>
         {

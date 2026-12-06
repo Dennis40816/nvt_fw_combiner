@@ -6,7 +6,7 @@ using NvtFwCombiner.Infrastructure.Composition;
 namespace NvtFwCombiner.Infrastructure.Tests.Composition;
 
 /// <summary>Tests the one selector that every flow uses to pick the postbuild profile and the TP flash map.</summary>
-public sealed class BuiltInCommonFwSelectorTests
+public sealed partial class BuiltInCommonFwSelectorTests
 {
     /// <summary>NT51925 Common FW 1.x selects the owner-declared first slot.</summary>
     [Theory]

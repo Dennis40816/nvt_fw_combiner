@@ -250,11 +250,12 @@ public interface ICtrlRamAuthoring
         string icId,
         string number);
 
-    /// <summary>Gets CtrlRAM discovery from one already admitted immutable base snapshot.</summary>
+    /// <summary>Gets CtrlRAM discovery from the first selected bank of one immutable base snapshot.</summary>
     CtrlRamInspectionDisplay GetDiscoveryDisplayFromAcceptedBase(
         string icId,
         string number,
-        ReadOnlyMemory<byte> acceptedBaseBytes);
+        ReadOnlyMemory<byte> acceptedBaseBytes,
+        AbCtrlRamBankSelection? banks = null);
 
     /// <summary>Prepares one exact CtrlRAM Replace session from immutable inputs.</summary>
     CtrlRamAuthoringSessionPreparation PrepareSession(

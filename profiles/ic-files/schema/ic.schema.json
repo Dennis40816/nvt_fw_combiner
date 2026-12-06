@@ -18,6 +18,14 @@
       "minItems": 1,
       "uniqueItems": true
     },
+    "minimum-common-fw-version": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+      },
+      "description": "Per-IC Common FW floor for CtrlRAM Replace. Keys must belong to ic; omitted ICs use 1.0.0. Components are bytes; a declared floor must match the lowest start when distinct version intervals exist."
+    },
     "region-containment": {
       "enum": [
         "strict",

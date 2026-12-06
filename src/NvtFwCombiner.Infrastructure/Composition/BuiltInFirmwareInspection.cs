@@ -512,6 +512,12 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             return false;
         }
 
+        if (BuiltInCommonFwSelector.TryGetMinimumVersionIssue(IcIdentifier.Normalize(icId), commonFwVersion, out _))
+        {
+            postbuildProfile = null;
+            return false;
+        }
+
         IReadOnlyList<LegacyCombinerPostbuildProfile> profiles =
             BuiltInPostbuildProfileCatalog.GetProfiles(
                 IcIdentifier.Normalize(icId));

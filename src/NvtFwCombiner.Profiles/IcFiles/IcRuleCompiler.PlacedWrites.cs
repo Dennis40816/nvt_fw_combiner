@@ -85,7 +85,7 @@ internal static partial class IcRuleCompiler
             }
 
             Validations.AddRange(PostbuildPlacementRules.CreateRulePlacementValidations(policy, reference.BindingId));
-            AdmitDeclaredSourceValidation(policy);
+            IcSourceContracts.AdmitHostPolicy(selection, request, policy, Validations);
         }
     }
 }
