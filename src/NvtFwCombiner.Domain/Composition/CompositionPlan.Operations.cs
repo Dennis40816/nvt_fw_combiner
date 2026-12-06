@@ -14,6 +14,10 @@ public sealed partial class CompositionPlan
                 nameof(OrderedOperations));
 
             ValidateOperationReferences(operation);
+            if (operation.Kind == CompositionOperationKind.AppendVendorFooter)
+            {
+                ValidateVendorFooter(operation);
+            }
             ValidateOperationOverlap(operation, priorWrites);
             priorWrites.Add(operation);
         }
