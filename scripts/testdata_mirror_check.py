@@ -33,12 +33,13 @@ REPOSITORY_NAME = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 ROOT_NAME = re.compile(r"[A-Za-z0-9_.-]+")
 REPORT_LIMIT = 20
 
-# Root entries of the nvt-testdata mirror root that are not repository test data.
+# Entries relative to the nvt-testdata mirror root that are not repository test data.
 # Each entry is one file or one whole directory, named exactly. Keep this list short.
 FOREIGN_MIRROR_ENTRIES: tuple[tuple[PurePosixPath, str], ...] = (
     (PurePosixPath(".gitattributes"), "Keeps the mirror bytes binary in nvt-testdata. Permanent."),
     (PurePosixPath("docs"), "Older nfc/docs copy. Delete this entry after the nvt-testdata cleanup."),
     (PurePosixPath("testdata"), "Older nfc/testdata copy. Delete this entry after the nvt-testdata cleanup."),
+    (PurePosixPath("golden/canonical/NT51925"), "NT51925 owner Golden cases are nvt-testdata only. Permanent; owner decision 2026-11-28 item 9d."),
 )
 FOREIGN_MIRROR_PATHS = frozenset(path for path, _ in FOREIGN_MIRROR_ENTRIES)
 
