@@ -99,6 +99,10 @@ public sealed partial class CompiledComposition
             AppendField(builder, "source-envelope.slot", envelope.SourceSlotId);
             AppendField(builder, "source-envelope.root", envelope.RootRegionId);
             AppendInteger(builder, "source-envelope.actual-length", envelope.ActualOutputLength);
+            if (envelope.ActualSourceLength != envelope.ActualOutputLength)
+            {
+                AppendInteger(builder, "source-envelope.source-length", envelope.ActualSourceLength);
+            }
             AppendField(builder, "source-envelope.warning", envelope.UnexpectedLengthIssueCode);
             AppendList(builder, "source-envelope.expected-length", envelope.ExpectedOuterLengths,
                 AppendInteger);

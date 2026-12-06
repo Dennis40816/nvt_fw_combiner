@@ -278,6 +278,18 @@ internal static partial class UiCompositionRunner
 
     private static MemoryPlanSource MemorySource(MemoryLayoutSegment segment, ShellTextResources text)
     {
+        if (segment.SourceSpaceId is null)
+        {
+            MemoryPlanSource[] contributors = [.. segment.ContributingOperations
+                .SelectMany(static operation => operation.ExclusiveMergeSlots)
+                .Select(static slot => ArtifactSource(MemoryLayoutProjector.GetArtifactKind(slot.SourceSpaceId), slot.SourceSpaceId))];
+            if (contributors.Length > 0)
+            {
+                return new(MemoryPlanSourceKind.Localized, string.Join(
+                    text.MemoryContributingSourceSeparator, contributors.Select(text.GetMemoryPlanSourceLabel)));
+            }
+        }
+
         (bool isInitialization, string value, _) = text.GetMemoryUnassignedSource(segment.InitializationFillByte);
         return segment.IsReferenceContent
                 ? new(MemoryPlanSourceKind.BaseFirmware)

@@ -113,8 +113,10 @@ public sealed partial class FirmwareInspectionSlotTests
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51950";
+        byte[] dp = new byte[0x40000];
+        dp.AsSpan(0xA000, 0x2D000).Fill(0xFF);
         await viewModel.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeDp,
-            workspace.Write("dp.bin", new byte[0x40000]), TestContext.Current.CancellationToken);
+            workspace.Write("dp.bin", dp), TestContext.Current.CancellationToken);
         await viewModel.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeTp,
             workspace.Write("tp.bin", CreateUiAbTpImage(0x81, 0, 1, 4, 1, 0x5102)), TestContext.Current.CancellationToken);
 

@@ -110,7 +110,7 @@ internal sealed partial class StandardMergeAuthoringExperience :
             new StandardMergeAuthoringResolver(this));
     }
 
-    private sealed class StandardMergeAuthoringResolver(
+    private sealed partial class StandardMergeAuthoringResolver(
         StandardMergeAuthoringExperience owner)
         : ICompiledAuthoringWorkflowResolver
     {
