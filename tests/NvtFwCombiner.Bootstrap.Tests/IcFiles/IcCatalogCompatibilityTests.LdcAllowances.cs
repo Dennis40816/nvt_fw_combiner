@@ -59,7 +59,7 @@ public sealed partial class IcCatalogCompatibilityTests
             route.Axes.MapVariant == map && route.Axes.WorkflowId == workflow);
         IcCatalogSelectedFacts[] selections = [.. route.Selections.Where(static selection =>
             !selection.Identity.BindingId.Contains("@format=", StringComparison.Ordinal))];
-        Assert.Equal(workflow == "ab-merge" ? 2 : 1, selections.Length);
+        Assert.Equal(workflow == "ab-merge" ? 4 : 1, selections.Length);
         foreach (IcCatalogSelectedFacts selection in selections)
         {
             ImmutableArray<IcInput> inputs = mutation switch

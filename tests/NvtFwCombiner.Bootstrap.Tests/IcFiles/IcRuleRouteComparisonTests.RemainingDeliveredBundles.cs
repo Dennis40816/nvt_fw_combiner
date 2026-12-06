@@ -42,8 +42,7 @@ public sealed partial class IcRuleRouteComparisonTests
             (JsonObject expected, ResolvedCapability expectedPublication) = await BuildWorkflowDeliveryAsync(v2, workspace, "v2", workflow, options);
             (JsonObject actual, ResolvedCapability actualPublication) = await BuildWorkflowDeliveryAsync(current, workspace, "ic", workflow, options);
 
-            DeliveredReportComparison.AssertEqual(DeliveredReportComparison.NormalizeDeliveredReport(expected, expectedPublication),
-                DeliveredReportComparison.NormalizeDeliveredReport(actual, actualPublication), "Report");
+            Comparison.AssertReportProjectionEqual(expected, actual, expectedPublication, actualPublication);
             AssertDeliveredBundlesEqual(expected, actual);
         }
 
@@ -64,8 +63,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
             Assert.Equal(Path.GetFileName(expected["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>()),
                 Path.GetFileName(actual["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>()));
-            DeliveredReportComparison.AssertEqual(DeliveredReportComparison.NormalizeDeliveredReport(expected, expectedPublication),
-                DeliveredReportComparison.NormalizeDeliveredReport(actual, actualPublication), "Report");
+            Comparison.AssertReportProjectionEqual(expected, actual, expectedPublication, actualPublication);
             AssertDeliveredBundlesEqual(expected, actual);
         }
 
