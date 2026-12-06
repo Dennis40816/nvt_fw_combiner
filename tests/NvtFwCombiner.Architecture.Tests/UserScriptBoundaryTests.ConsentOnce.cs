@@ -8,6 +8,34 @@ namespace NvtFwCombiner.Architecture.Tests;
 /// <summary>Prevents reintroducing persisted script approval through a second admission path.</summary>
 public sealed partial class UserScriptBoundaryTests
 {
+    /// <summary>Both preparation and RuleRun project script prompts through one confirmation owner.</summary>
+    [Fact]
+    public void ScriptConfirmationProjectionHasOneOwner()
+    {
+        (string Path, string Source)[] sources = ReadProductionSources(RepositoryPaths.FindRepositoryRoot());
+
+        Assert.Equal(["src/NvtFwCombiner.Application/RuleRun/RuleRunContracts.cs"],
+            sources.Where(source => ScriptConfirmationConstructor().IsMatch(source.Source)).Select(static source => source.Path));
+        // A target-typed construction names no type, so every use of the prompt code is counted as well.
+        Assert.Equal(
+            [
+                "src/NvtFwCombiner.Application/RuleRun/RuleRunApplicationStages.Scripts.cs:1",
+                "src/NvtFwCombiner.Application/RuleRun/RuleRunContracts.cs:1",
+            ],
+            sources.Select(static source => (source.Path, ScriptConfirmationCode().Count(source.Source)))
+                .Where(static use => use.Item2 > 0)
+                .Select(static use => $"{use.Path}:{use.Item2}")
+                .Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>The guard detects another inline projection of the same prompt code.</summary>
+    [Fact]
+    public void ScriptConfirmationGuardDetectsInlineCopy()
+    {
+        Assert.Matches(ScriptConfirmationConstructor(), "new RuleRunConfirmation(\"rule.script.approval-required\", name)");
+        Assert.Matches(ScriptConfirmationCode(), "RuleRunConfirmation confirmation = new(\"rule.script.approval-required\", name);");
+    }
+
     /// <summary>No production script approval store, writer or reader may survive the single-run decision.</summary>
     [Fact]
     public void PersistedScriptApprovalHasNoProductionOwner()
@@ -44,4 +72,10 @@ public sealed partial class UserScriptBoundaryTests
 
     [GeneratedRegex(@"\b(?:I?UserScriptApproval\w*|ReadApprovalAsync|SetApprovalAsync|IsApprovedAsync|ApproveAsync|approvedSha256)\b")]
     private static partial Regex PersistedApprovalSymbol();
+
+    [GeneratedRegex("new\\s+RuleRunConfirmation\\s*\\(\\s*\"rule\\.script\\.approval-required\"")]
+    private static partial Regex ScriptConfirmationConstructor();
+
+    [GeneratedRegex("\"rule\\.script\\.approval-required\"")]
+    private static partial Regex ScriptConfirmationCode();
 }

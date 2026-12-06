@@ -122,11 +122,20 @@ A warning has a non-empty message and optionally one known region **or** one
 checked work range. Notes are strings. Script ranges annotate warnings only;
 the host computes mutation ranges independently.
 
-A successful script's actual work.bin is usable even when its length changes
-or it writes outside the writable union. Both produce warnings. The report gives
-old/new lengths and exact uncovered changed ranges. A removed tail uses original
-work addresses; an appended tail uses resulting work addresses. Empty work.bin
-is a length change; missing work.bin is unusable. Input-copy changes are never
+For pre, post and global scripts, a host-observed changed byte outside the
+declared writable union within `[0, min(originalLength, resultLength))` in
+`work` refuses the entire result with `OutputMutationNotAllowed`. No bytes are
+returned for reuse, later scripts do not run, and RuleRun publishes no output.
+The refused audit retains both lengths, hashes, exact changed/outside ranges,
+warnings and notes (owner decision of 2026-12-04).
+
+The length rule is unchanged and remains open for owner decision. Longer,
+shorter and empty work.bin results retain their existing warning and delivery
+behavior in every phase, including global. Appended or removed tails alone do
+not cause refusal; a simultaneous outside write within the common length does.
+The report gives old/new lengths and exact uncovered changed ranges. A removed
+tail uses original work addresses; an appended tail uses resulting work
+addresses. Missing work.bin remains unusable. Input-copy changes are never
 adopted.
 
 The script timeout defaults to 60 seconds and accepts 1 through 600 seconds.
@@ -214,8 +223,8 @@ mismatches and carriers lost to a length change warn; unsupported calculators or
 coverage are refused before any applicable user-script process, including its
 interpreter probe. All-skipped sequences use the same integrity behavior as a
 rule without scripts. Only canonical `map` regions enter the protocol; operation
-carriers without access are excluded. Host-observed script writes pass through
-the same classifier admission and restricted-region/integrity policy as mapping
+carriers without access are excluded. After the host range refusal gate,
+admitted script writes pass through the same classifier admission and restricted-region/integrity policy as mapping
 writes, using their named input or output address space. Cancellation or a
 newer run stops subsequent processes and publication. The staged host retains
 cleanup ownership for each invocation.
@@ -228,16 +237,66 @@ operating-system sandbox. Approve only source you trust.
 
 The staged `nfc_script` Python module provides `region(name)` (bounded memoryview,
 read-only when declared), `field(name)` (decoded value or None),
-`warn(message, region=None)` and `save()` (work.bin and result.json). Scripts can
+`input_bytes(name)` (immutable original input bytes), `output(name)` (a
+fixed-length memoryview of the current work image), `warn(message, region=None)`
+and `save()` (work.bin and result.json). Scripts can
 bypass these conveniences; the host still audits work.bin.
 
 [Python example](example.py) and [PowerShell example](example.ps1) modify one
 synthetic byte in a writable `demo` region. The Python example reads
 `demo.version`. These are examples, not built-in firmware rules.
 
+### Customized Merge global example
+
+[`customized-merge.py`](customized-merge.py) reads the original `payload` input
+by binding name, reads the already built image by the output keyword `work`,
+and XORs two bytes in the declared writable `work` range `[2, 4)`. Its indexed
+writes keep the image length. Import this file through the existing script
+library, select it as a global script and confirm its exact hash for that run
+when the Customized Merge route is connected. This is an experimental helper
+example; the process test does not prove page dispatch, consent or publication.
+The production-route integration gap described above remains.
+
+Names are exact and case-sensitive:
+
+- **Original input:** `input_bytes("payload")` looks up `inputs[].slot` and reads
+  that entry's staged `path`. For a Customized Merge mapping, use its existing
+  `InputArtifactBinding.BindingId`, which is the row's `MappingId` (for example,
+  `payload`). The planner's separate source address-space name is
+  `<MappingId>-input` (for example, `payload-input`); it is **not** the binding
+  name. Neither the selected filename nor a guessed firmware type is a binding.
+  See [General Merge mapping construction](../../src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.GeneralMerge.Mapping.cs).
+  The route must supply accepted original snapshots with those binding names as
+  protocol slots. The helper reads the staged originals, not modified pre-step
+  bytes or the selected file's host path.
+- **Built output:** `output("work")` exposes the current `work.bin` buffer used
+  by the existing protocol. `work` is its only output keyword; the host currently
+  transmits no product-name dictionary or `flashcode` alias. The helper does not
+  invent one from regions, filenames or IC facts. The returned view reads and
+  edits the same buffer that `region()` and `save()` use. It cannot resize that
+  buffer, but it does not constrain writes to `writable`; the host independently
+  refuses changed bytes outside the declared union. Raw file writes still have
+  the existing, unresolved length policy.
+
+An unknown input raises `KeyError: 'Unknown input binding: <name>'`; an unknown
+output raises `KeyError: 'Unknown output keyword: <name>; expected work'`.
+The example stops without saving when a lookup fails. A non-zero process exit
+makes the host result unusable.
+
+For the synthetic fixture, original `payload` is `10 20 30 40`, the built image
+is `A0 A1 01 02 A4 A5`, and the complete expected result is
+`A0 A1 11 22 A4 A5`. The host must declare `writable` as
+`[{"addressSpace":"work","start":2,"end":4}]`. The test checks the whole image,
+unchanged original, unchanged length and exact changed offsets, using a real
+Python process and the existing minimal child environment. It also checks
+unknown names, immutable input bytes and rejected view resizing. Host refusal
+of an outside-range write remains covered by the existing host tests; this
+Python test does not impersonate the host audit.
+
 After loading the fixed NFC test-area environment, run:
 
 ```text
+python -B -m unittest discover -s tests/scripts -p test_customized_merge_script_example.py -v
 python -B -m unittest discover -s tests/scripts -p test_user_script_examples.py -v
 python -B -m unittest discover -s tests/scripts -p test_user_script_environment.py -v
 ```
