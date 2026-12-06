@@ -4,9 +4,34 @@
 - Date: 2026-11-30
 - Proposes to amend: ADR 0031, Build-plan authority, decision 9, for NT51951 only
 - Depends on: ADR 0089
-- Evidence deadline: 2026-12-02; otherwise defer to release 1.3.1
+- Schedule amendment: 2026-12-05; LDC work belongs to 1.3.0, with public gates retained
 
 ## Context
+
+## Standard Merge decision, 2026-12-05
+
+For NT51950 and NT51951 Standard Merge, the owner selected the shared overlay
+rule in [ADR 0089](0089-exclusive-merge-step.md#standard-merge-amendment-2026-12-05).
+Every selected input participates in the same operation at its own addresses.
+The default participation is the complete file; TP uses flash
+`[0xA000, 0x37000)` as the coordinator's interpretation, not an owner-verbatim
+range. Output length is the maximum captured selected whole-file length and
+initial fill is `0xFF`. LDC remains optional and participates as a whole file.
+It can extend the output; the former LDC-at-most-DP assumption is superseded.
+
+Existing input checks remain, including the LDC minimum length and uniform
+check of its fixed window. These checks do not limit merge participation to
+that window. Removing either check needs a separate owner decision: it would
+respectively admit shorter files or stop warning on uniform window contents.
+No new CRC step or integrity fact is introduced. Public LDC gates remain
+closed until their declared evidence and integrity requirements pass. AB is
+outside this amendment. LDC is scheduled for 1.3.0; a date grants no support.
+
+The proposal below records the earlier boundary. Its DP-bound capacity,
+fixed-window-only participation and 1.3.1 fallback are superseded for Standard
+Merge only; its outstanding independent firmware evidence remains outstanding.
+
+### Original context
 
 ADR 0031 says: "Unlike NT51928, LDC is already packaged inside each IC's DP
 payload and therefore creates no separate CtrlRAM or DP input." This proposal
