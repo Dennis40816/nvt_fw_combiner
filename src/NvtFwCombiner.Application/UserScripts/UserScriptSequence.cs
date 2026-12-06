@@ -60,7 +60,7 @@ public sealed class UserScriptSequence
                 audit, cancellationToken, slots).ConfigureAwait(false);
             if (pre.Code is { } preFailure)
             {
-                return Finish(preFailure, audit);
+                return Finish(preFailure, audit, pre.StoreFailure);
             }
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -87,14 +87,14 @@ public sealed class UserScriptSequence
                 audit, cancellationToken).ConfigureAwait(false);
             if (post.Code is { } postFailure)
             {
-                return Finish(postFailure, audit);
+                return Finish(postFailure, audit, post.StoreFailure);
             }
 
             StageResult global = await RunPhaseAsync(UserScriptPhase.Global, post.Bytes, request, plan, sources,
                 audit, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             return global.Code is { } globalFailure
-                ? Finish(globalFailure, audit)
+                ? Finish(globalFailure, audit, global.StoreFailure)
                 : new(UserScriptSequenceCode.Complete, global.Bytes, audit);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -197,7 +197,7 @@ public sealed class UserScriptSequence
             if (!usable)
             {
                 // The host independently validates the invocation and its request-local consent.
-                return new(ReadOnlyMemory<byte>.Empty, UserScriptSequenceCode.ScriptFailed);
+                return new(ReadOnlyMemory<byte>.Empty, UserScriptSequenceCode.ScriptFailed, outcome.StoreFailure);
             }
 
             current = outcome.OutputBytes;
@@ -246,12 +246,14 @@ public sealed class UserScriptSequence
         return [.. plan];
     }
 
-    private static UserScriptSequenceResult Finish(UserScriptSequenceCode code, List<UserScriptSequenceAudit> audit)
+    private static UserScriptSequenceResult Finish(UserScriptSequenceCode code, List<UserScriptSequenceAudit> audit,
+        UserScriptStoreFailure? storeFailure = null)
     {
-        return new(code, ReadOnlyMemory<byte>.Empty, audit);
+        return new(code, ReadOnlyMemory<byte>.Empty, audit, storeFailure: storeFailure);
     }
 
     private sealed record PlannedStep(UserScriptSequenceStep Step, UserScriptPhase Phase, int Number,
         UserScriptSequenceDisposition Disposition);
-    private sealed record StageResult(ReadOnlyMemory<byte> Bytes, UserScriptSequenceCode? Code);
+    private sealed record StageResult(ReadOnlyMemory<byte> Bytes, UserScriptSequenceCode? Code,
+        UserScriptStoreFailure? StoreFailure = null);
 }

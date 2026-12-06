@@ -22,13 +22,14 @@ public sealed partial class UserScriptHostTests
         UserScriptPhase phase = UserScriptPhase.Post,
         int timeout = UserScriptLimits.DefaultTimeoutSeconds,
         UserScriptLanguage language = UserScriptLanguage.Python,
-        IEnumerable<string>? allowed = null)
+        IEnumerable<string>? allowed = null,
+        ReadOnlyMemory<byte>? work = null)
     {
         ReadOnlyMemory<byte> source = script ?? ScriptSource;
         using JsonDocument parameters = JsonDocument.Parse("{\"value\":123}");
         return new("script-test", "SyntheticIC", new("synthetic-rule", "rule.json"), 0, phase,
             parameters.RootElement, new(language == UserScriptLanguage.Python ? "example.py" : "example.ps1", UserScriptProcessorAdapter.Hash(source.Span)),
-            language, source, new byte[8],
+            language, source, work ?? new byte[8],
             [new("visible", new("work", 0, 8), UserScriptRegionAccess.Write),
                 new("hidden", new("work", 0, 1), UserScriptRegionAccess.Hidden)],
             [new("version", new("work", 0, 1), null)],
@@ -44,7 +45,8 @@ public sealed partial class UserScriptHostTests
     {
         return new(Path.Combine(workspace.Root, "staging"), runner,
             new UserScriptProcessorAdapter(new(),
-                new(false, findExecutable ?? (_ => Path.Combine(workspace.Root, "interpreter"))), new ManualTimeProvider()));
+                new(false, findExecutable ?? (_ => Path.Combine(workspace.Root, "interpreter")),
+                    supportsStagedFileCustody: true), new ManualTimeProvider()));
     }
 
     private static async ValueTask WriteBytesAsync(string path, ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)

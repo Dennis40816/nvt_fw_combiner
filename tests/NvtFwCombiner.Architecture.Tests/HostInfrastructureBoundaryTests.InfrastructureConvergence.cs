@@ -36,8 +36,9 @@ public sealed partial class HostInfrastructureBoundaryTests
             Assert.DoesNotContain("Directory.Delete", processor, StringComparison.Ordinal);
         }
 
-        Assert.Contains("Interlocked.Exchange(ref _ownedPath, null)", stagingFileSystem, StringComparison.Ordinal);
-        Assert.Contains("Directory.Delete(path, recursive: true);", stagingFileSystem, StringComparison.Ordinal);
+        Assert.Contains("Interlocked.Exchange(ref _owner, null)", stagingFileSystem, StringComparison.Ordinal);
+        Assert.Contains("Interlocked.Decrement(ref owner.References) != 0", stagingFileSystem, StringComparison.Ordinal);
+        Assert.Contains("Directory.Delete(owner.Path, recursive: true);", stagingFileSystem, StringComparison.Ordinal);
         Assert.Contains("catch (IOException)\n        {\n        }", stagingFileSystem, StringComparison.Ordinal);
         Assert.Contains("catch (UnauthorizedAccessException)\n        {\n        }", stagingFileSystem, StringComparison.Ordinal);
     }

@@ -16,7 +16,13 @@ internal static class StagedArtifactFileVerifier
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
 
-        await using var stream = new FileStream(
+        await using FileStream stream = OpenRead(path);
+        return await MatchesAsync(stream, expectedBytes, cancellationToken).ConfigureAwait(false);
+    }
+
+    internal static FileStream OpenRead(string path)
+    {
+        return new FileStream(
             path,
             new FileStreamOptions
             {
@@ -25,6 +31,15 @@ internal static class StagedArtifactFileVerifier
                 Share = FileShare.Read,
                 Options = FileOptions.Asynchronous | FileOptions.SequentialScan,
             });
+    }
+
+    /// <summary>Compares through a caller-owned handle that remains open after verification.</summary>
+    internal static async ValueTask<bool> MatchesAsync(
+        FileStream stream,
+        ReadOnlyMemory<byte> expectedBytes,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
         if (stream.Length != expectedBytes.Length)
         {
             return false;

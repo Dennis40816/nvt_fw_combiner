@@ -51,6 +51,7 @@ public sealed partial class UserScriptSequenceTests
         internal Dictionary<UserScriptIdentity, byte[]> Sources { get; } = [];
         internal UserScriptStoreFailure? Failure { get; init; }
         internal int Reads { get; private set; }
+        internal Action? BeforeRead { get; init; }
 
         internal Library(params UserScriptSequenceStep[] steps)
         {
@@ -70,6 +71,7 @@ public sealed partial class UserScriptSequenceTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             Reads++;
+            BeforeRead?.Invoke();
             return ValueTask.FromResult(Failure is { } failure
                 ? UserScriptLibraryResult.Refused(failure)
                 : UserScriptLibraryResult.Success(identity, Sources[identity]));
@@ -82,7 +84,9 @@ public sealed partial class UserScriptSequenceTests
         internal List<UserScriptRequest> Requests { get; } = [];
         internal Func<UserScriptRequest, CancellationToken, ValueTask>? BeforeRunAsync { get; init; }
         internal string? FailName { get; init; }
+        internal UserScriptStoreFailure? StoreFailure { get; init; }
         internal byte[]? OutputOverride { get; init; }
+        internal Func<UserScriptRequest, UserScriptMutationAudit>? Mutation { get; init; }
         internal ManualTimeProvider Clock { get; } = new();
 
         public async ValueTask<UserScriptOutcome> RunUserScriptAsync(UserScriptRequest request, CancellationToken cancellationToken)
@@ -101,8 +105,8 @@ public sealed partial class UserScriptSequenceTests
                 "synthetic-version", FailName == request.Script.Name ? 7 : 0, Clock.GetElapsedTime(start), "stderr",
                 Hash(request.WorkBytes.Span), Hash(output));
             return FailName == request.Script.Name
-                ? UserScriptOutcome.Unusable(request.Script, UserScriptFailureReason.NonZeroExit, "synthetic-failure", execution)
-                : UserScriptOutcome.FromAudit(output, new(request.WorkBytes.Length, [], [], []), execution,
+                ? UserScriptOutcome.Unusable(request.Script, UserScriptFailureReason.NonZeroExit, "synthetic-failure", execution, StoreFailure)
+                : UserScriptOutcome.FromAudit(output, Mutation?.Invoke(request) ?? new(request.WorkBytes.Length, [], [], []), execution,
                     [new UserScriptWarning(UserScriptWarningCode.Script, "synthetic-warning")], ["synthetic-note"]);
         }
 
