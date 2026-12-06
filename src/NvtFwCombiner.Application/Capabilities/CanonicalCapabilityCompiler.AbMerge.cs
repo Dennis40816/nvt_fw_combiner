@@ -23,7 +23,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
             return false;
         }
 
-        if (!_dynamicCompiler.TryGetAbAuthoringDefinition(current.Route.Identity,
+        if (!_dynamicCompiler.Value.TryGetAbAuthoringDefinition(current.Route.Identity,
                 out CanonicalAbAuthoringDefinition? candidate, out issues) || candidate is null || issues.Count != 0)
         {
             if (issues.Count == 0)

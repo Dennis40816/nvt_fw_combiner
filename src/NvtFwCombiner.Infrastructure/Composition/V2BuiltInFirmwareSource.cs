@@ -1,6 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
@@ -12,6 +13,8 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class V2BuiltInFirmwareSource : IBuiltInFirmwareSource
 {
+    public BuiltInProfileAdmission? Current => BuiltInProfileAdmissionStatus.Instance.Current;
+
     public BuiltInFirmwareSourceResult<BuiltInFirmwareCatalogBindings> CreateCatalogBindings()
     {
         return new BuiltInFirmwareSourceResult<BuiltInFirmwareCatalogBindings>.Available(new(

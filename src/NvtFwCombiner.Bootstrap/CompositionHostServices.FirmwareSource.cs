@@ -13,8 +13,7 @@ namespace NvtFwCombiner.Bootstrap;
 
 public sealed partial class CompositionHostServices
 {
-    internal IBuiltInProfileAdmissionStatus FirmwareAdmissionStatus =>
-        _builtInFirmwareSource.ReadAdmissionStatus().Require();
+    internal IBuiltInProfileAdmissionStatus FirmwareAdmissionStatus => _builtInFirmwareSource;
 
     // The sole production selection point; a refusal must never choose V2.
     internal static IBuiltInFirmwareSource CreateBuiltInFirmwareSource()
@@ -25,7 +24,7 @@ public sealed partial class CompositionHostServices
     internal static CanonicalCapabilityCatalogSource CreateCanonicalCapabilityCatalogSource(
         IBuiltInFirmwareSource firmwareSource, Func<CanonicalCapabilityPolicySnapshot>? loadPolicy)
     {
-        BuiltInFirmwareCatalogBindings bindings = firmwareSource.CreateCatalogBindings().Require();
+        BuiltInFirmwareCatalogBindings bindings = firmwareSource.CreateDeferredCatalogBindings();
         return new CanonicalCapabilityCatalogSource(
             loadPolicy ?? bindings.LoadPolicy,
             bindings.IsDynamicRoute,
