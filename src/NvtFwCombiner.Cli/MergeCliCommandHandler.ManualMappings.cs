@@ -8,7 +8,7 @@ namespace NvtFwCombiner.Cli;
 internal static partial class MergeCliCommandHandler
 {
     private static bool TryCreateGeneralMergeDraft(
-        ParsedOptions options,
+        ParsedCliOptions options,
         ISavedRuleAuthoring authoring,
         string icId,
         TextWriter error,
