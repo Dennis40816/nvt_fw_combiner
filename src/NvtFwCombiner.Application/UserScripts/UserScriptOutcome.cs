@@ -37,10 +37,12 @@ public enum UserScriptFailureReason
     UnreadableOutput,
     /// <summary>An optional result.json is linked, too large, malformed or unreadable.</summary>
     UnreadableResult,
-    /// <summary>A private staging folder could not be acquired or prepared.</summary>
+    /// <summary>Private staging could not be acquired, prepared or protected through interpreter execution.</summary>
     StagingUnavailable,
     /// <summary>The selected language or source extension is unsupported.</summary>
     UnsupportedScript,
+    /// <summary>The staged output changes existing work bytes outside the declared write ranges.</summary>
+    OutputMutationNotAllowed,
 }
 
 /// <summary>Warning classification owned by the Application protocol.</summary>
@@ -68,7 +70,11 @@ public sealed record UserScriptMutationAudit(
     long OriginalLength,
     IReadOnlyList<UserScriptRange> ChangedRanges,
     IReadOnlyList<UserScriptRange> OutsideWriteRanges,
-    IReadOnlyList<string> ChangedInputSlots);
+    IReadOnlyList<string> ChangedInputSlots)
+{
+    /// <summary>Host-observed imported length, retained even when the output is refused.</summary>
+    public long? ResultLength { get; init; }
+}
 
 /// <summary>Execution evidence. Interpreter version is null until a version probe supplies a verified observation.</summary>
 public sealed record UserScriptExecutionAudit(
@@ -128,7 +134,7 @@ public sealed class UserScriptOutcome
     public IReadOnlyList<UserScriptWarning> Warnings { get; }
     /// <summary>Script-authored report-only notes.</summary>
     public IReadOnlyList<string> Notes { get; }
-    /// <summary>Independent host audit, when a usable output was imported.</summary>
+    /// <summary>Independent host audit, including an imported output that was refused.</summary>
     public UserScriptMutationAudit? Mutation { get; }
     /// <summary>Process evidence, when a process completed.</summary>
     public UserScriptExecutionAudit? Execution { get; }
@@ -149,7 +155,7 @@ public sealed class UserScriptOutcome
         return new(UserScriptOutcomeKind.Unusable, script, reason, detail, ReadOnlyMemory<byte>.Empty, [], [], null, execution);
     }
 
-    /// <summary>Adopts host-observed bytes and turns length, range and input-copy facts into warnings.</summary>
+    /// <summary>Refuses outside writes within the common length while retaining all host facts and length warnings.</summary>
     public static UserScriptOutcome FromAudit(
         ReadOnlyMemory<byte> output,
         UserScriptMutationAudit mutation,
@@ -161,6 +167,7 @@ public sealed class UserScriptOutcome
         ArgumentNullException.ThrowIfNull(execution);
         ArgumentNullException.ThrowIfNull(scriptWarnings);
         ArgumentNullException.ThrowIfNull(notes);
+        mutation = mutation with { ResultLength = output.Length };
         List<UserScriptWarning> warnings = [.. scriptWarnings];
         if (output.Length != mutation.OriginalLength)
         {
@@ -174,6 +181,12 @@ public sealed class UserScriptOutcome
             Range: range)));
         warnings.AddRange(mutation.ChangedInputSlots.Select(slot => new UserScriptWarning(
             UserScriptWarningCode.InputCopyChanged, $"Script changed input copy '{slot}'; these changes were ignored.")));
-        return new(UserScriptOutcomeKind.Usable, execution.Script, null, null, output, warnings, notes, mutation, execution);
+        // Resize tails keep their existing warning-only behavior in every phase.
+        long sharedLength = Math.Min(mutation.OriginalLength, output.Length);
+        return mutation.OutsideWriteRanges.Any(range => range.Start < sharedLength)
+            ? new(UserScriptOutcomeKind.Unusable, execution.Script, UserScriptFailureReason.OutputMutationNotAllowed,
+                "Script output changes existing work bytes outside the declared write ranges.",
+                ReadOnlyMemory<byte>.Empty, warnings, notes, mutation, execution)
+            : new(UserScriptOutcomeKind.Usable, execution.Script, null, null, output, warnings, notes, mutation, execution);
     }
 }

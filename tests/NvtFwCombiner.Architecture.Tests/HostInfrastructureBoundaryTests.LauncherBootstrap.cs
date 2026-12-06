@@ -430,7 +430,8 @@ public sealed partial class HostInfrastructureBoundaryTests
         string stableCustody = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.cs") +
             ReadText(
-                "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.Native.cs");
+                "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.Native.cs") +
+            ReadText("src/NvtFwCombiner.Platform/Files/WindowsNoFollowPath.Native.cs");
         string appProcess = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/AnonymousPipeManagedApplicationProcess.cs");
         string launcherProcess = ReadText(

@@ -80,9 +80,10 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.Contains("private static bool TryResolveIc", manualMappings, StringComparison.Ordinal);
         Assert.Contains("private static bool TryCreateDraftFromSavedRule", savedRules, StringComparison.Ordinal);
         Assert.Contains("authoring.LoadGeneralMergeSavedRule", savedRules, StringComparison.Ordinal);
-        Assert.Contains("private static bool TryParseOptions", options, StringComparison.Ordinal);
+        Assert.DoesNotContain("private static bool TryParseOptions", options, StringComparison.Ordinal);
+        Assert.Contains("CliOptionParser.TryParse", dispatch, StringComparison.Ordinal);
         Assert.Contains("private static bool RequireOption", options, StringComparison.Ordinal);
-        Assert.Contains("private sealed record ParsedOptions", options, StringComparison.Ordinal);
+        Assert.DoesNotContain("private sealed record ParsedOptions", options, StringComparison.Ordinal);
         Assert.Contains("private static async Task PrintResultAsync", result, StringComparison.Ordinal);
         Assert.Contains("private static async Task PrintReportIssuesAsync", result, StringComparison.Ordinal);
         Assert.DoesNotContain("WriteReportAsync", result, StringComparison.Ordinal);

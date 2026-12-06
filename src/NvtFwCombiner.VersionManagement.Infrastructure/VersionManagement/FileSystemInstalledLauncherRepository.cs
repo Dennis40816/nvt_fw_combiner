@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using NvtFwCombiner.Application.VersionManagement;
+using NvtFwCombiner.Platform.Files;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 

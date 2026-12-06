@@ -10,6 +10,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -237,6 +238,42 @@ public sealed class CustomizedMergeSourceCardTests
             Assert.Contains(host.Panel.GetVisualDescendants().OfType<TextBlock>(), text =>
                 text.IsEffectivelyVisible && text.Text?.Contains(title, StringComparison.Ordinal) == true);
         }
+    }
+
+    /// <summary>Removing a loaded card preserves only the surviving source in the accepted draft and layout.</summary>
+    [AvaloniaFact]
+    public async Task RemovingLoadedSourceKeepsOnlyTheSurvivingMapping()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("source-card-remove-loaded");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadGeneralAsync(workspace);
+        GeneralMergeMappingViewModel removed = Assert.Single(host.Shell.Merge.GeneralMergeMappings);
+        host.Shell.Merge.AddGeneralMergeMappingCommand.Execute(null);
+        GeneralMergeMappingViewModel survivor = host.Shell.Merge.GeneralMergeMappings[^1];
+        survivor.TargetStartAddress = "0x8000";
+        survivor.Length = "0x4";
+        await host.Shell.WorkflowSession.SetSlotFileAsync(survivor.MappingId,
+            workspace.Write("survivor.bin", [0x20, 0x21, 0x22, 0x23]), TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+        GeneralMergeDraftState before = Assert.IsType<GeneralMergeDraftState>(host.Shell.Merge.CurrentIssueSession!.DraftState);
+        GeneralMappingDraftRow expected = Assert.Single(before.Mappings.Rows, row => row.MappingId == survivor.MappingId);
+        FirmwareSlotCard card = Assert.Single(Cards(host), item => ReferenceEquals(item.DataContext, removed));
+
+        Press(host.Window, card.FindControl<Button>("ClearButton")!);
+        await host.SettleAsync();
+
+        Assert.Same(survivor, Assert.Single(host.Shell.Merge.GeneralMergeMappings));
+        Assert.Same(survivor, Assert.Single(Cards(host)).DataContext);
+        Assert.Equal(1, survivor.Index);
+        GeneralMergeDraftState after = Assert.IsType<GeneralMergeDraftState>(host.Shell.Merge.CurrentIssueSession!.DraftState);
+        Assert.Equal(before.OutputInitializer, after.OutputInitializer);
+        Assert.True(new GeneralMappingDraftState([expected]).HasSameValue(after.Mappings));
+        MemoryCoverageSegmentViewModel write = Assert.Single(host.Shell.Merge.OutputLayout.Current.CoverageSegments,
+            static segment => segment.IsSelectedForWrite);
+        Assert.Equal(survivor.MappingId, write.SourceSlotId);
+        Assert.True(host.Shell.Merge.GeneralMergeAdmission!.IsAdmitted);
+        Assert.True(host.Shell.Merge.CanBuildMerge);
+        Assert.True(host.Shell.Merge.PreviewMergeCommand.CanExecute(null));
     }
 
     private static void AssertActions(FirmwareSlotCard card)

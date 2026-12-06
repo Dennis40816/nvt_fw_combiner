@@ -28,7 +28,17 @@ internal static partial class MergeCliCommandHandler
             return UsageError;
         }
 
-        if (!TryParseOptions(args[1..], action == "build", error, out ParsedOptions options))
+        string[] valueOptions = action == "build"
+            ? ["--profile", "--size", "--fill", "--mapping", "--rule", "--slot", "--output", "--report", CliBundleOptions.ParentOption, CliBundleOptions.NameOption]
+            : ["--profile", "--size", "--fill", "--mapping", "--rule", "--slot", "--report", CliBundleOptions.ParentOption, CliBundleOptions.NameOption];
+        if (!CliOptionParser.TryParse(
+                args[1..],
+                valueOptions,
+                ["--mapping", "--slot"],
+                [],
+                error,
+                out ParsedCliOptions options,
+                allowUnrecognizedOptionValues: true))
         {
             return UsageError;
         }

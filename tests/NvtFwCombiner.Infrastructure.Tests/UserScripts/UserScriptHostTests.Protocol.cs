@@ -100,6 +100,7 @@ public sealed partial class UserScriptHostTests
             Assert.Equal("hidden", root.GetProperty("regions")[1].GetProperty("access").GetString());
             Assert.Equal(JsonValueKind.Null, root.GetProperty("fields")[0].GetProperty("value").ValueKind);
             Assert.Equal(8, root.GetProperty("outputLength").GetInt64());
+            Assert.Equal("work", root.GetProperty("outputKeyword").GetString());
             JsonElement input = root.GetProperty("inputs")[0];
             Assert.Equal("inputs/dp.bin", input.GetProperty("path").GetString());
             Assert.Equal(3, input.GetProperty("length").GetInt64());
