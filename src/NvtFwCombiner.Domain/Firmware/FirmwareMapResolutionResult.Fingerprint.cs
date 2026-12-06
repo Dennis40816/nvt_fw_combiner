@@ -94,6 +94,10 @@ public sealed partial class FirmwareFamilyResolutionDefinition
                 AppendAddressedRange(builder, $"{prefix}.locator.range", locator.ResolvedRange);
                 AppendNullableInteger(builder, $"{prefix}.locator.marker-match-count", locator.MarkerMatchCount);
                 AppendNullableInteger(builder, $"{prefix}.locator.selected-marker-start", locator.SelectedMarkerStart);
+                if (locator.UsesNvtEndFlagFallback)
+                {
+                    AppendField(builder, $"{prefix}.locator.nvt-end-flag-fallback", "true");
+                }
                 if (includeDefinitionIdentity)
                 {
                     AppendField(
