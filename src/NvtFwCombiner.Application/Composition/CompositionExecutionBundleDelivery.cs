@@ -211,7 +211,9 @@ internal static class CompositionOutputBundleSourcePlanner
         ActiveSessionSnapshot session,
         ICompositionArtifactIdentityPolicy identityPolicy)
     {
-        return Canonicalize(CreateCandidates(session), identityPolicy);
+        // Distinct General Merge captures stay visible; run admission owns the typed conflict refusal.
+        return Canonicalize(CreateCandidates(session), identityPolicy,
+            preserveConflictingCaptures: session.WorkflowId == ExperienceIds.GeneralMerge);
     }
 
     internal static IReadOnlyList<CompositionOutputBundleSourceCandidate> CreateCandidates(
@@ -231,12 +233,22 @@ internal static class CompositionOutputBundleSourcePlanner
                         AcceptedSessionExecutionInputs.ResolveReferenceImageAddressSpaceId(compiled))
                     : AcceptedSessionExecutionInputs.CreateGeneralBindings(compiled, session,
                         plan.InputBindings, plan.VirtualArtifacts);
-            return Array.AsReadOnly(bindings.Select(binding => new CompositionOutputBundleSourceCandidate(
-                binding.AddressSpaceId,
-                compiled.V2Details.InputContract.SpaceBindings.Single(input => input.AddressSpaceId == binding.AddressSpaceId).SlotId,
-                binding.ArtifactId,
-                binding.AcceptedContentStamp ?? FileStamp.FromBytes(artifacts[binding.ArtifactId]),
-                artifacts[binding.ArtifactId])).ToArray());
+            return Array.AsReadOnly(bindings.Select(binding =>
+            {
+                byte[] bytes = artifacts[binding.ArtifactId];
+                if (session.WorkflowId == ExperienceIds.GeneralMerge && binding.AcceptedContentStamp is not null)
+                {
+                    InputArtifactBinding planned = plan.InputBindings.Single(input => input.AddressSpaceId == binding.AddressSpaceId);
+                    bytes = session.Slots.Single(slot => slot.DefinitionId == planned.BindingId).AcceptedByteArray!;
+                }
+
+                return new CompositionOutputBundleSourceCandidate(
+                    binding.AddressSpaceId,
+                    compiled.V2Details.InputContract.SpaceBindings.Single(input => input.AddressSpaceId == binding.AddressSpaceId).SlotId,
+                    binding.ArtifactId,
+                    binding.AcceptedContentStamp ?? FileStamp.FromBytes(bytes),
+                    bytes);
+            }).ToArray());
         }
         Dictionary<string, AuthoringInputSlotStatus> statuses = session.InputSlotStatuses
             .Where(static status => status.AcceptedByteArray is not null)
@@ -275,7 +287,8 @@ internal static class CompositionOutputBundleSourcePlanner
 
     internal static IReadOnlyList<CompositionExecutionBundleSource> Canonicalize(
         IEnumerable<CompositionOutputBundleSourceCandidate> candidates,
-        ICompositionArtifactIdentityPolicy identityPolicy)
+        ICompositionArtifactIdentityPolicy identityPolicy,
+        bool preserveConflictingCaptures = false)
     {
         ArgumentNullException.ThrowIfNull(candidates);
         ArgumentNullException.ThrowIfNull(identityPolicy);
@@ -298,7 +311,8 @@ internal static class CompositionOutputBundleSourcePlanner
             CompositionExecutionBundleSource? duplicate = sources.FirstOrDefault(source =>
                 StringComparer.Ordinal.Equals(
                     source.AcceptedIdentity,
-                    identity.CanonicalIdentity));
+                    identity.CanonicalIdentity) &&
+                (!preserveConflictingCaptures || source.FileStamp == candidate.FileStamp));
             if (duplicate is not null)
             {
                 if (duplicate.FileStamp != candidate.FileStamp ||

@@ -4,7 +4,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Configuration;
-using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Application.VersionManagement;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -84,7 +83,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
         IVersionManagementExperience? versionManagement = null,
         Func<CancellationToken, Task<IEventBufferFormatConfigurationSession>>? eventBufferFormatConfigurationSessionFactory = null,
         Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? toolchainRuntimeConfigurationSessionFactory = null,
-        IUserScriptCatalog? userScripts = null)
+        PresentationHostServices? hostServices = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(appVersion);
         _appVersion = appVersion;
@@ -93,7 +92,10 @@ internal sealed partial class SettingsViewModel : ObservableObject
         _eventBufferFormatConfigurationSessionFactory = eventBufferFormatConfigurationSessionFactory;
         _toolchainSessionFactory = toolchainRuntimeConfigurationSessionFactory;
         SupportMatrix = new SupportMatrixPresentationViewModel(supportMatrixQuery);
-        Scripts = userScripts is null ? null : new ScriptSettingsViewModel(userScripts, textProvider);
+        Scripts = hostServices?.UserScriptCatalog is not { } userScripts ? null
+            : new ScriptSettingsViewModel(userScripts, textProvider,
+                section => SelectedSection = section != SettingsSection.Scripts || IsInterpretersSelected
+                    ? section : SelectedSection, hostServices.UserScriptInterpreterSettings);
     }
 
     public ObservableCollection<SettingSummaryViewModel> OverviewRows { get; } = [];
@@ -251,10 +253,8 @@ internal sealed partial class SettingsViewModel : ObservableObject
             BeginToolchainLoad();
         }
 
-        if ((section is SettingsSection.Scripts or SettingsSection.Interpreters) && Scripts is { } scripts)
-        {
-            _ = scripts.LoadCommand.ExecuteAsync(null);
-        }
+        // Catalog refusal must not gate the independent interpreter settings read.
+        Scripts?.BeginSectionLoad(section);
         SelectedSection = section;
     }
 }

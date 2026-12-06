@@ -154,7 +154,11 @@ internal sealed partial class IcRuleRunAdapter(
             {
                 IcRuleSelector.ApplySetting(facts, setting, "setting.", selection.Plan.Mark);
             }
-            selection = selection with { Facts = facts.ToImmutable() };
+            selection = selection with
+            {
+                Facts = facts.ToImmutable(),
+                Plan = resolved.Saved is null ? selection.Plan : IcRuleSelector.ResolveInitializer(selection.Plan, facts),
+            };
             IcRuleRuntimeContext? runtime = resolved.Saved is null && admitBuiltIn is not null
                 ? await admitBuiltIn(request, inputs, selection, token).ConfigureAwait(false) : null;
             IcRuleCompileRequest compilation = runtime?.Compilation ?? new IcRuleCompileRequest(

@@ -1,13 +1,64 @@
 <UserControl xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
+    xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
+    xmlns:converters="using:Avalonia.Data.Converters"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     x:Class="NvtFwCombiner.Presentation.Avalonia.Views.ScriptInterpretersPage"
-    x:DataType="vm:ScriptSettingsViewModel">
+    x:DataType="vm:ScriptInterpretersViewModel">
   <StackPanel Width="{Binding $parent[UserControl].Bounds.Width}" MaxWidth="880" HorizontalAlignment="Left" Spacing="{DynamicResource NfcSpace16}">
     <TextBlock Classes="sectionTitle" Text="{Binding Text.Interpreters}" />
-    <Border Classes="statusNotice info" Padding="12">
-      <TextBlock Text="{Binding Text.InterpreterSettingsUnavailable}" TextWrapping="Wrap" />
+    <Border Classes="statusNotice info" Classes.error="{Binding HasError}" Padding="12" IsVisible="{Binding HasNotice}">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource NfcSpace12}">
+        <Path Width="16" Height="16" Data="{DynamicResource SettingsInformationIconGeometry}" Stretch="Uniform"
+            Stroke="{DynamicResource NfcDangerTextBrush}" StrokeThickness="1.5" VerticalAlignment="Center" IsVisible="{Binding HasError}">
+          <Path.RenderTransform><RotateTransform Angle="180" /></Path.RenderTransform>
+        </Path>
+        <TextBlock Grid.Column="1" Text="{Binding Notice}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Grid>
     </Border>
+    <StackPanel Spacing="{DynamicResource NfcSpace16}" IsVisible="{Binding HasSettings}" IsEnabled="{Binding CanEdit}">
+      <StackPanel Spacing="{DynamicResource NfcSpace8}">
+        <TextBlock Text="Python" />
+        <Grid ColumnDefinitions="*,32,32" ColumnSpacing="{DynamicResource NfcSpace8}">
+          <TextBox x:Name="PythonInterpreter" Classes="buildSettingInput editable" FontFamily="{DynamicResource NfcTechnicalFontFamily}"
+              Text="{Binding PythonPath, Mode=TwoWay}" PlaceholderText="{Binding Text.Automatic}" AutomationProperties.Name="Python" />
+          <Button x:Name="PythonBrowseAction" Grid.Column="1" Classes="semanticAction inlineEdit"
+              Width="32" Height="32" MinWidth="32" MaxWidth="32" MinHeight="32" MaxHeight="32" VerticalAlignment="Center"
+              Tag="python-main" Click="Browse_OnClick" ToolTip.Tip="{Binding Text.BrowseInterpreter}"
+              AutomationProperties.Name="{Binding Text.BrowseInterpreter}" behaviors:FocusToolTipBehavior.IsEnabled="True">
+            <views:FolderIcon />
+          </Button>
+          <Button x:Name="PythonClearAction" Grid.Column="2" Classes="semanticAction inlineEdit"
+              IsEnabled="{Binding PythonPath, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
+              Width="32" Height="32" MinWidth="32" MaxWidth="32" MinHeight="32" MaxHeight="32" VerticalAlignment="Center"
+              Tag="python-main" Click="Clear_OnClick" ToolTip.Tip="{Binding Text.ClearInterpreter}"
+              AutomationProperties.Name="{Binding Text.ClearInterpreter}" behaviors:FocusToolTipBehavior.IsEnabled="True">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" Text="&#xE74D;" />
+          </Button>
+        </Grid>
+      </StackPanel>
+      <StackPanel Spacing="{DynamicResource NfcSpace8}">
+        <TextBlock Text="PowerShell" />
+        <Grid ColumnDefinitions="*,32,32" ColumnSpacing="{DynamicResource NfcSpace8}">
+          <TextBox x:Name="PowerShellInterpreter" Classes="buildSettingInput editable" FontFamily="{DynamicResource NfcTechnicalFontFamily}"
+              Text="{Binding PowerShellPath, Mode=TwoWay}" PlaceholderText="{Binding Text.Automatic}" AutomationProperties.Name="PowerShell" />
+          <Button x:Name="PowerShellBrowseAction" Grid.Column="1" Classes="semanticAction inlineEdit"
+              Width="32" Height="32" MinWidth="32" MaxWidth="32" MinHeight="32" MaxHeight="32" VerticalAlignment="Center"
+              Tag="powershell-main" Click="Browse_OnClick" ToolTip.Tip="{Binding Text.BrowseInterpreter}"
+              AutomationProperties.Name="{Binding Text.BrowseInterpreter}" behaviors:FocusToolTipBehavior.IsEnabled="True">
+            <views:FolderIcon />
+          </Button>
+          <Button x:Name="PowerShellClearAction" Grid.Column="2" Classes="semanticAction inlineEdit"
+              IsEnabled="{Binding PowerShellPath, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
+              Width="32" Height="32" MinWidth="32" MaxWidth="32" MinHeight="32" MaxHeight="32" VerticalAlignment="Center"
+              Tag="powershell-main" Click="Clear_OnClick" ToolTip.Tip="{Binding Text.ClearInterpreter}"
+              AutomationProperties.Name="{Binding Text.ClearInterpreter}" behaviors:FocusToolTipBehavior.IsEnabled="True">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" Text="&#xE74D;" />
+          </Button>
+        </Grid>
+      </StackPanel>
+    </StackPanel>
     <Border Classes="panelSurface" Padding="0" ClipToBounds="True">
       <StackPanel>
         <Grid x:Name="InterpreterTableHeader" ColumnDefinitions="200,*" ColumnSpacing="{DynamicResource NfcSpace12}" Height="32" Margin="16,0">
@@ -17,8 +68,8 @@
               Foreground="{DynamicResource NfcTextSecondaryBrush}" VerticalAlignment="Center" Text="{Binding Text.Version}" />
         </Grid>
         <TextBlock Classes="supportingText" Margin="16,12" Text="{Binding Text.Unavailable}"
-            IsVisible="{Binding HasNoInterpreters}" />
-        <ItemsControl ItemsSource="{Binding Interpreters}" ItemContainerTheme="{StaticResource StretchContentPresenterTheme}">
+            IsVisible="{Binding Scripts.HasNoInterpreters}" />
+        <ItemsControl ItemsSource="{Binding Scripts.Interpreters}" ItemContainerTheme="{StaticResource StretchContentPresenterTheme}">
           <ItemsControl.ItemTemplate>
             <DataTemplate DataType="vm:ScriptInterpreterRowViewModel">
               <Border Height="56" BorderThickness="0,2,0,0" BorderBrush="{DynamicResource NfcBorderMutedBrush}" Padding="16,0">
@@ -34,5 +85,10 @@
         </ItemsControl>
       </StackPanel>
     </Border>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource NfcSpace8}">
+      <Button Classes="semanticAction secondary" Content="{Binding Text.Cancel}" Command="{Binding CancelCommand}" />
+      <Button x:Name="SaveInterpretersAction" Classes="semanticAction primary" Content="{Binding Text.Save}"
+          IsVisible="{Binding HasSettings}" Command="{Binding SaveCommand}" />
+    </StackPanel>
   </StackPanel>
 </UserControl>

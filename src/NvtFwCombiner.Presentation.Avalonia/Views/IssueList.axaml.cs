@@ -82,6 +82,10 @@ public sealed partial class IssueList : UserControl
         {
             return;
         }
+        if (change.Property == SourceProperty)
+        {
+            BindSource();
+        }
         if (change.Property == ModelProperty || change.Property == LabelsProperty || change.Property == EmptyMessageProperty)
         {
             Rebuild();

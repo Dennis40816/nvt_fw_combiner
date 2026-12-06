@@ -64,7 +64,7 @@ internal sealed partial class MainWindowViewModel
             hostServices.VersionManagement,
             hostServices.EventBufferFormatConfigurationSessionFactory,
             hostServices.ToolchainRuntimeConfigurationSessionFactory,
-            hostServices.UserScriptCatalog)
+            hostServices)
         {
             ToolchainAppliedAsync = ReloadRuntimeEnvironmentAndRefreshReadinessAsync,
         };
@@ -75,9 +75,7 @@ internal sealed partial class MainWindowViewModel
         OutputDelivery.PropertyChanged += OutputDelivery_OnPropertyChanged;
         BuildResult = new BuildResultViewModel(_fileRevealService, NotifyFileRevealFailed);
         BuildResult.PropertyChanged += BuildResult_OnPropertyChanged;
-        Merge = new MergePresentationViewModel(
-            _compositionServices,
-            () => Text,
+        Merge = new MergePresentationViewModel(_compositionServices, () => Text,
             new MergeStateBindings(
                 () => WorkflowSession!.GetWorkflowPageIc(WorkflowInspectionOwner.Merge),
                 () => WorkflowSession!.GetWorkflowPageNumber(WorkflowInspectionOwner.Merge),
@@ -103,9 +101,7 @@ internal sealed partial class MainWindowViewModel
                 () => RefreshCommandState(),
                 OutputDelivery));
         Merge.PropertyChanged += Merge_OnPropertyChanged;
-        Merge.Issues.Projection.PropertyChanged += (_, _) => NotifyCompositionActionRailVisibilityChanged();
-        Replace = new ReplacePresentationViewModel(
-            _compositionServices,
+        Replace = new ReplacePresentationViewModel(_compositionServices,
             new ReplaceStateBindings(
                 () => Text,
                 () => WorkflowSession!.GetWorkflowPageIc(WorkflowInspectionOwner.Replace),
@@ -116,7 +112,7 @@ internal sealed partial class MainWindowViewModel
                 IsGlobalBuildBlocked,
                 IsWorkflowLoaded,
                 static slot => slot.InspectedFileLength,
-                GetSelectedReplaceBaseInspection,
+                () => Replace!.ReplaceBaseSlot.CurrentInspectionProjection,
                  () => Reports!,
                  RunCompositionAsync,
                  ShowDiagnosticPreviewAsync,
@@ -127,6 +123,10 @@ internal sealed partial class MainWindowViewModel
                 () => RefreshCommandState(refreshReplaceReadiness: false),
                 OutputDelivery));
         Replace.PropertyChanged += Replace_OnPropertyChanged;
+        foreach (MergeIssueProjection projection in new[] { Merge.Issues.Projection, Replace.Issues.Projection })
+        {
+            projection.PropertyChanged += (_, _) => NotifyCompositionActionRailVisibilityChanged();
+        }
         SelectedLanguage = language == ShellLanguage.ChineseTraditional ? "Traditional Chinese" : "English";
         Reports = new ReportPresentationViewModel(() => Text, Replace.CloseSelectionForRun);
         Reports.PropertyChanged += Reports_OnPropertyChanged;

@@ -14,7 +14,8 @@ public sealed partial class ScriptSettingsTests
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope",
         Justification = "The returned existing host owns the window and disposes it in DisposeAsync.")]
     private static async Task<MergeOutputLayoutTestHost> HostAsync(TempWorkspace workspace,
-        IUserScriptCatalog? catalog = null, int width = 1440, int height = 900, bool dark = false, bool chinese = false)
+        IUserScriptCatalog? catalog = null, int width = 1440, int height = 900, bool dark = false, bool chinese = false,
+        IUserScriptInterpreterSettingsRepository? interpreterSettings = null)
     {
         PresentationHostServices services = await ReportControlTestHost.CreateServicesAsync(workspace);
         PresentationHostServices staged = new(services.Composition, services.FileReveal, services.SupportMatrix,
@@ -22,7 +23,8 @@ public sealed partial class ScriptSettingsTests
             services.CanonicalCatalogLoader, services.ExternalEnvironmentLoader, services.LocalFiles,
             services.LocalStateDirectory, services.VersionManagement, services.ManagedApplicationStartup,
             services.StableLauncherHandoff, services.EventBufferFormatConfigurationSessionFactory,
-            services.ToolchainRuntimeConfigurationSessionFactory, userScriptCatalog: catalog);
+            services.ToolchainRuntimeConfigurationSessionFactory, userScriptCatalog: catalog,
+            userScriptInterpreterSettings: interpreterSettings);
         MainWindow? window = null;
         try
         {

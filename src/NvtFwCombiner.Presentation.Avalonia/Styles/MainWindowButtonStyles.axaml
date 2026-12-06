@@ -261,6 +261,10 @@
   <Style Selector="Button.inlineEdit:disabled Path">
     <Setter Property="Stroke" Value="{DynamicResource NfcTextDisabledBrush}" />
   </Style>
+  <!-- Icon-font glyphs of the same role must look disabled too. -->
+  <Style Selector="Button.inlineEdit:disabled TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextDisabledBrush}" />
+  </Style>
   <Style Selector="Button.sourceEditButton">
     <Setter Property="MinWidth" Value="40" />
     <Setter Property="Padding" Value="0" />
