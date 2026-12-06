@@ -36,6 +36,17 @@ internal sealed record IcDependencyGraph(ImmutableDictionary<string, ImmutableHa
                     }
                 }
             }
+            if (path.StartsWith("catalog/", StringComparison.Ordinal))
+            {
+                foreach (YamlNode route in Items(document, "routes"))
+                {
+                    ids.Add(("published-route", Text(route, "route-id")), path);
+                }
+                foreach (YamlNode vendor in Items(document, "vendors"))
+                {
+                    ids.Add(("vendor", Text(vendor, "id")), path);
+                }
+            }
         }
 
         ImmutableDictionary<string, ImmutableHashSet<string>>.Builder edges =
@@ -98,6 +109,13 @@ internal sealed record IcDependencyGraph(ImmutableDictionary<string, ImmutableHa
         }
         else if (path.StartsWith("catalog/", StringComparison.Ordinal))
         {
+            foreach (YamlNode capability in Items(document, "vendor-capabilities"))
+            {
+                references.Add(("file", (YamlScalar)Required(capability, "method-table")));
+                references.Add(("run", (YamlScalar)Required(capability, "run")));
+                references.Add(("vendor", (YamlScalar)Required(capability, "vendor")));
+                references.AddRange(Items(capability, "route-refs").Select(static route => ("published-route", (YamlScalar)route)));
+            }
             foreach (YamlNode selection in Items(document, "routes").SelectMany(static route => Items(route, "selections")))
             {
                 references.Add(("file", (YamlScalar)Required(selection, "file")));
