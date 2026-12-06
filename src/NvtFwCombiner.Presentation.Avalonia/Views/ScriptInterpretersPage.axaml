@@ -34,7 +34,7 @@
               Width="32" Height="32" MinWidth="32" MaxWidth="32" MinHeight="32" MaxHeight="32" VerticalAlignment="Center"
               Tag="python-main" Click="Clear_OnClick" ToolTip.Tip="{Binding Text.ClearInterpreter}"
               AutomationProperties.Name="{Binding Text.ClearInterpreter}" behaviors:FocusToolTipBehavior.IsEnabled="True">
-            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" Text="&#xE74D;" />
+            <views:TrashIcon FontSize="17" />
           </Button>
         </Grid>
       </StackPanel>
@@ -54,7 +54,7 @@
               Width="32" Height="32" MinWidth="32" MaxWidth="32" MinHeight="32" MaxHeight="32" VerticalAlignment="Center"
               Tag="powershell-main" Click="Clear_OnClick" ToolTip.Tip="{Binding Text.ClearInterpreter}"
               AutomationProperties.Name="{Binding Text.ClearInterpreter}" behaviors:FocusToolTipBehavior.IsEnabled="True">
-            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" Text="&#xE74D;" />
+            <views:TrashIcon FontSize="17" />
           </Button>
         </Grid>
       </StackPanel>

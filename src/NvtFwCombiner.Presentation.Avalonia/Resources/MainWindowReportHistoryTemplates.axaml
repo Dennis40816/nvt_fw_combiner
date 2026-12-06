@@ -46,7 +46,7 @@
             <Binding Path="SequenceLabel" /><Binding Path="Title" />
           </MultiBinding>
         </ToolTip.Tip>
-        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="20" Text="&#xE74D;" />
+        <views:TrashIcon FontSize="20" />
       </Button>
       <Border Grid.ColumnSpan="6" IsHitTestVisible="False" VerticalAlignment="Bottom" Height="1" Background="{DynamicResource NfcBorderMutedBrush}" />
     </Grid>

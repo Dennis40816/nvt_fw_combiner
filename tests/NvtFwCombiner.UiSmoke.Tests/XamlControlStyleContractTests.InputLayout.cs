@@ -438,7 +438,8 @@ public sealed partial class XamlControlStyleContractTests
 
             Point emptyBrowseSurfaceOrigin = Assert.IsType<Point>(
                 browseSurface.TranslatePoint(default, selector));
-            TextBlock clearIcon = Assert.IsType<TextBlock>(clear.Content);
+            TrashIcon trash = Assert.IsType<TrashIcon>(clear.Content);
+            TextBlock clearIcon = Assert.Single(trash.GetVisualDescendants().OfType<TextBlock>());
             Color disabledColor = Color.Parse(useDarkTheme ? "#64748B" : "#94A3B8");
             Assert.True(clear.IsVisible);
             Assert.False(clear.IsEnabled);
