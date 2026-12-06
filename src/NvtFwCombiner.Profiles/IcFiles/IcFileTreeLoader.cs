@@ -10,13 +10,13 @@ internal static partial class IcFileTreeLoader
 {
     // The future host supplies a single read-only snapshot. No path in a source
     // document is ever opened; includes resolve only against this snapshot.
-    internal static IcFileResult<IcRuleCatalog> Load(IEnumerable<IcFileSource> sources)
+    internal static IcFileResult<IcRuleCatalog> Load(IEnumerable<IcFileSource> sources, Action<string>? schemaBuilt = null)
     {
         try
         {
             Dictionary<string, string> text = SnapshotSources(sources);
 
-            ImmutableDictionary<string, YamlMapping> documents = ReadDocuments(text);
+            ImmutableDictionary<string, YamlMapping> documents = ReadDocuments(text, schemaBuilt);
             if (!documents.Keys.Any(static path => path.StartsWith("ic/", StringComparison.Ordinal)))
             {
                 throw new IcBindingException(new IcFileError(IcFileErrorCode.EmptyDocument, new SourceMark(1, 1), "ic"));
@@ -50,7 +50,7 @@ internal static partial class IcFileTreeLoader
         }
     }
 
-    private static ImmutableDictionary<string, YamlMapping> ReadDocuments(Dictionary<string, string> text)
+    private static ImmutableDictionary<string, YamlMapping> ReadDocuments(Dictionary<string, string> text, Action<string>? schemaBuilt = null)
     {
         ImmutableDictionary<string, YamlMapping>.Builder documents = ImmutableDictionary.CreateBuilder<string, YamlMapping>(StringComparer.Ordinal);
         Dictionary<string, string> kinds = new(StringComparer.Ordinal)
@@ -62,31 +62,47 @@ internal static partial class IcFileTreeLoader
             ["tools"] = "tool",
             ["catalog"] = "routes",
         };
-        foreach ((string path, string content) in text.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
+        Dictionary<string, JsonDocument> schemas = new(StringComparer.Ordinal);
+        try
         {
-            if (path.StartsWith("schema/", StringComparison.Ordinal))
+            foreach ((string path, string content) in text.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
             {
-                continue;
-            }
+                if (path.StartsWith("schema/", StringComparison.Ordinal))
+                {
+                    continue;
+                }
 
-            string folder = path.Split('/')[0];
-            if (!kinds.TryGetValue(folder, out string? kind) ||
-                (!path.EndsWith(".yaml", StringComparison.Ordinal) && !path.EndsWith(".yml", StringComparison.Ordinal)) ||
-                !text.TryGetValue($"schema/{kind}.schema.json", out string? schemaText))
+                string folder = path.Split('/')[0];
+                if (!kinds.TryGetValue(folder, out string? kind) ||
+                    (!path.EndsWith(".yaml", StringComparison.Ordinal) && !path.EndsWith(".yml", StringComparison.Ordinal)) ||
+                    !text.TryGetValue($"schema/{kind}.schema.json", out string? schemaText))
+                {
+                    throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidDocument, new SourceMark(1, 1), path));
+                }
+
+                IcFileResult<YamlNode> parsed = RestrictedYamlReader.Read(content);
+                if (parsed is IcFileResult<YamlNode>.Failure failure)
+                {
+                    throw new IcBindingException(failure.Error with { Mark = failure.Error.Mark with { SourcePath = path } });
+                }
+
+                YamlMapping document = Map(WithSource(Value(parsed), path));
+                if (!schemas.TryGetValue(schemaText, out JsonDocument? schema))
+                {
+                    schema = ReadSourceSchema(schemaText, text);
+                    schemas.Add(schemaText, schema);
+                    schemaBuilt?.Invoke(schemaText);
+                }
+                IcSchemaValidator.Validate(document, schema.RootElement);
+                documents.Add(path, document);
+            }
+        }
+        finally
+        {
+            foreach (JsonDocument schema in schemas.Values)
             {
-                throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidDocument, new SourceMark(1, 1), path));
+                schema.Dispose();
             }
-
-            IcFileResult<YamlNode> parsed = RestrictedYamlReader.Read(content);
-            if (parsed is IcFileResult<YamlNode>.Failure failure)
-            {
-                throw new IcBindingException(failure.Error with { Mark = failure.Error.Mark with { SourcePath = path } });
-            }
-
-            YamlMapping document = Map(WithSource(Value(parsed), path));
-            using JsonDocument schema = ReadSourceSchema(schemaText, text);
-            IcSchemaValidator.Validate(document, schema.RootElement);
-            documents.Add(path, document);
         }
 
         return documents.ToImmutable();
