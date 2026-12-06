@@ -87,6 +87,18 @@ public sealed partial class IcRestoredRouteV2EvidenceTests
             Assert.Equal(key, IcRuleRouteComparisonFixture.SelectionKey(route, addition));
         }
 
-        return route;
+        if (route.RouteId is not (
+            "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k" or
+            "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k" or
+            "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k"))
+        {
+            return route;
+        }
+        // The accepted size-independent rule adds one optional source to each frozen Standard selection.
+        IcRuleInventorySelection standard = Assert.Single(route.Selections) with { Plan = "standard-merge-for-nt51951-with-ldc" };
+        return route with
+        {
+            Selections = [standard, standard with { Facts = standard.Facts.Add("ldc-input", IcFactValue.String("selected")) }],
+        };
     }
 }

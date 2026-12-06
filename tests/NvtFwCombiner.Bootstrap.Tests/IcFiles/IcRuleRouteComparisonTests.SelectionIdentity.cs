@@ -23,7 +23,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(keys.Length, keys.Distinct(StringComparer.Ordinal).Count());
         }
 
-        /// <summary>All original rows retain their exact four-component key, including date pins and both-bank rows.</summary>
+        /// <summary>All original rows retain their complete identity with the declared LDC discriminator.</summary>
         [Fact]
         public void OriginalSelectionConsumerKeysRemainUnchanged()
         {
@@ -31,11 +31,13 @@ public sealed partial class IcRuleRouteComparisonTests
                 [.. IcRuleRouteComparisonFixture.LoadRoutes().SelectMany(route => route.Selections
                     .Where(static selection => !selection.Facts.TryGetValue("setting.banks", out IcFactValue? banks) || banks.Text == "both")
                     .Where(selection => !IcRuleRouteComparisonFixture.SelectionKey(route, selection).Contains("|without=", StringComparison.Ordinal))
+                    .Where(selection => route.IcId != "NT51951" || !selection.Facts.ContainsKey("ldc-input"))
                     .Select(selection => (route, selection)))];
 
             Assert.Equal(99, original.Length);
             Assert.All(original, static item => Assert.Equal(
-                $"{item.Route.RouteId}|{item.Selection.Binding}|{item.Selection.Layout}|{item.Selection.Plan}",
+                $"{item.Route.RouteId}|{item.Selection.Binding}|{item.Selection.Layout}|{item.Selection.Plan}" +
+                    (item.Selection.Facts.ContainsKey("ldc-input") ? "|with=ldc-input" : string.Empty),
                 IcRuleRouteComparisonFixture.SelectionKey(item.Route, item.Selection)));
         }
 

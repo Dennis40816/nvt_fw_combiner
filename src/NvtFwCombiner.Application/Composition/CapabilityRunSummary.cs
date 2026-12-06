@@ -54,7 +54,7 @@ public sealed class CapabilityRunSummary
             capability.Identity.RouteId,
             capability.CapabilityFingerprint,
             capability.Publication.Value,
-            capability.Evidence.Value);
+            CapabilityWorkflowReadinessProjector.ExecutionEvidence(capability));
     }
 }
 

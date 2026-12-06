@@ -1,3 +1,5 @@
+using NvtFwCombiner.Domain.Composition;
+
 namespace NvtFwCombiner.Application.Capabilities;
 
 /// <summary>Focused workflow disclosure derived from one canonical capability publication.</summary>
@@ -8,7 +10,7 @@ public sealed record CapabilityWorkflowReadiness(
     string Reason,
     string OpenCondition)
 {
-    /// <summary>True when the exact route has reviewed golden, alias, or synthetic evidence.</summary>
+    /// <summary>True when the exact route has reviewed golden or alias evidence.</summary>
     public bool HasReviewedEvidence => !IsUnverified;
 
     /// <summary>Derived verification fact; it never changes authoring or execution admission.</summary>
@@ -26,11 +28,20 @@ public static class CapabilityWorkflowReadinessProjector
     {
         return evidenceStatus switch
         {
-            CapabilityEvidenceStatus.ContractOnly or CapabilityEvidenceStatus.Missing => true,
-            CapabilityEvidenceStatus.DirectGolden or CapabilityEvidenceStatus.ApprovedAlias or
-                CapabilityEvidenceStatus.SyntheticOracle => false,
+            CapabilityEvidenceStatus.ContractOnly or CapabilityEvidenceStatus.Missing or
+                CapabilityEvidenceStatus.SyntheticOracle => true,
+            CapabilityEvidenceStatus.DirectGolden or CapabilityEvidenceStatus.ApprovedAlias => false,
             _ => throw new ArgumentOutOfRangeException(nameof(evidenceStatus), evidenceStatus, null),
         };
+    }
+
+    // The existing route Golden does not contain a standalone NT51951 LDC.
+    // Keep its route evidence intact and disclose the selected execution scope.
+    internal static CapabilityEvidenceStatus ExecutionEvidence(ResolvedCapability capability)
+    {
+        return capability.Identity is { IcId: "NT51951", WorkflowId: ExperienceIds.StandardMerge } &&
+            capability.CompiledComposition.V2Details.InputContract.Slots.Any(static slot => slot.Role == "ldc")
+            ? CapabilityEvidenceStatus.SyntheticOracle : capability.Evidence.Value;
     }
 
     /// <summary>Stable report token; verified retains its exact evidence class separately.</summary>
