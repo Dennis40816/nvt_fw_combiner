@@ -1,0 +1,131 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+using System.Text.Json;
+using NvtFwCombiner.Application.FlashMaps;
+using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.TestSupport;
+
+namespace NvtFwCombiner.Bootstrap.Tests;
+
+/// <summary>CtrlRAM refusal locations come from the original source contracts without tightening admission.</summary>
+public sealed class CtrlRamBlockingLocationTests
+{
+    /// <summary>A nonzero source-offset failure points at the exact block, rather than its firmware destination.</summary>
+    [Fact]
+    public void NonzeroOffsetPublishesExactSourceBlock()
+    {
+        byte[] reference = Reference("nt51927-3chip-self-20260705");
+        BuiltInCtrlRamAuthoringAdapter.CtrlRamReplaceRunContext context = Context("NT51927", "3", reference,
+            "replace-ctrlram-nf", new byte[8]);
+        CompiledInputArtifactInspectionFinding finding = Assert.Single(context.Findings,
+            static finding => finding.Identity.IssueCode == CompositionIssueCodes.InputAddressSpaceLengthMismatch);
+        Assert.Equal(new CompositionIssueLocation("replace-ctrlram-nf", "replace-ctrlram-nf",
+            operationId: "replace-ctrlram-nf", sourceRange: new ByteRange(0xFD0, 0xFC0)), finding.ToLocation());
+        Assert.Same(Assert.Single(context.ValidationIssues), finding.Issue);
+        Assert.Contains("nonzero source offset", finding.Issue!.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Partial active records include their full required prefix, including the preserved tail.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(0x910)]
+    [InlineData(0x13FF)]
+    public void ShortRecordPublishesCompleteActivePrefix(int length)
+    {
+        BuiltInCtrlRamAuthoringAdapter.CtrlRamReplaceRunContext context = Context("NT51951", "cascade",
+            Reference("nt51951-fw200-cascade2-auto-prj-599-20260731"), "replace-ctrlram-diff", new byte[length]);
+        CompiledInputArtifactInspectionFinding finding = Assert.Single(context.Findings);
+        Assert.Equal(new ByteRange(0, 0x1400), finding.ToLocation().SourceRange);
+        Assert.Equal("replace-ctrlram-diff", finding.ToLocation().AddressSpaceId);
+        Assert.Equal(length, finding.DiagnosticEvidence!.ActualLength);
+        Assert.Equal(0x1400, finding.DiagnosticEvidence.RequiredEndExclusive);
+        Assert.Contains("complete active records", finding.Issue!.Message, StringComparison.Ordinal);
+        Assert.Same(Assert.Single(context.ValidationIssues), finding.Issue);
+    }
+
+    /// <summary>An empty selected source retains its refusal without a made-up byte range.</summary>
+    [Fact]
+    public void EmptySourceKeepsNoRange()
+    {
+        BuiltInCtrlRamAuthoringAdapter.CtrlRamReplaceRunContext context = Context("NT51951", "cascade",
+            Reference("nt51951-fw200-cascade2-auto-prj-599-20260731"), "replace-ctrlram-diff", []);
+        CompiledInputArtifactInspectionFinding finding = Assert.Single(context.Findings);
+        Assert.Null(finding.ToLocation().SourceRange);
+        Assert.Equal(0, finding.DiagnosticEvidence!.ActualLength);
+        Assert.Contains("must not be empty", finding.Issue!.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>A count-invariant source with offset zero still accepts a short nonempty prefix.</summary>
+    [Fact]
+    public void LegalShortSourceRemainsLegal()
+    {
+        BuiltInCtrlRamAuthoringAdapter.CtrlRamReplaceRunContext context = Context("NT51927", "3",
+            Reference("nt51927-3chip-self-20260705"), "replace-ctrlram-vn", [0xA5]);
+        Assert.DoesNotContain(context.ValidationIssues, static issue => issue.Code == CompositionIssueCodes.InputAddressSpaceLengthMismatch);
+        Assert.Empty(context.Findings);
+        Assert.Equal(1, context.SelectedSourceLengths["vn"]);
+    }
+
+    /// <summary>Zero-count rejection before a derived command plan still retains the canonical byte.</summary>
+    [Fact]
+    public void DerivedZeroCountRetainsBaseByteBeforePlanResolution()
+    {
+        byte[] reference = Reference("nt51951-fw200-cascade2-auto-prj-599-20260731");
+        Assert.True(FirmwareConfigMetadataReader.TryReadBackup(reference, out FirmwareConfigMetadata metadata));
+        reference[checked((int)metadata.StructureStart + FirmwareConfigLayout.ChipNumberOffset)] = 0;
+        BuiltInCtrlRamAuthoringAdapter.CtrlRamReplaceRunContext context = Context("NT51951", "cascade", reference,
+            "replace-ctrlram-diff", new byte[0x1400]);
+        CompiledInputArtifactInspectionFinding finding = Assert.Single(context.Findings);
+        Assert.Equal(FirmwareConfigChipCountDiagnostics.RequiredIssueCode, finding.Issue!.Code);
+        Assert.Equal(new ByteRange(metadata.StructureStart + FirmwareConfigLayout.ChipNumberOffset, 1), finding.ToLocation().SourceRange);
+        Assert.Equal(CompositionAddressSpaceIds.ReferenceBase, finding.ToLocation().AddressSpaceId);
+        Assert.Equal(CompositionSlotIds.ReplaceBase, finding.ToLocation().SlotId);
+    }
+
+    /// <summary>Base capacity failures identify the complete required source view without changing the refusal.</summary>
+    [Fact]
+    public void ShortBasePublishesRequiredCapacity()
+    {
+        byte[] original = Reference("nt51927-3chip-self-20260705");
+        Assert.True(FirmwareConfigMetadataReader.TryReadBackup(original, out FirmwareConfigMetadata metadata));
+        byte[] reference = new byte[0x2000];
+        original.AsSpan(0, 0x100).CopyTo(reference);
+        original.AsSpan(checked((int)metadata.StructureStart), 0x1000).CopyTo(reference.AsSpan(0x1000));
+        BuiltInCtrlRamAuthoringAdapter.CtrlRamReplaceRunContext context = Context("NT51927", "3", reference,
+            "replace-ctrlram-vn", [0xA5]);
+        CompiledInputArtifactInspectionFinding finding = Assert.Single(context.Findings);
+        Assert.Equal(CompositionIssueCodes.InputAddressSpaceLengthMismatch, finding.Issue!.Code);
+        Assert.Contains("required at least", finding.Issue.Message, StringComparison.Ordinal);
+        Assert.Equal(CompositionAddressSpaceIds.ReferenceBase, finding.ToLocation().AddressSpaceId);
+        Assert.Equal(CompositionSlotIds.ReplaceBase, finding.ToLocation().SlotId);
+        Assert.Equal(0x2000, finding.DiagnosticEvidence!.ActualLength);
+        Assert.Equal(new ByteRange(0, finding.DiagnosticEvidence.RequiredEndExclusive!.Value), finding.ToLocation().SourceRange);
+    }
+
+    private static BuiltInCtrlRamAuthoringAdapter.CtrlRamReplaceRunContext Context(
+        string ic, string number, byte[] reference, string slot, byte[] source)
+    {
+        Dictionary<string, string> paths = new(StringComparer.Ordinal)
+        {
+            [CompositionSlotIds.ReplaceBase] = "base.bin",
+            [slot] = "replacement.bin",
+        };
+        Dictionary<string, byte[]> bytes = new(StringComparer.Ordinal)
+        {
+            [CompositionSlotIds.ReplaceBase] = reference,
+            [slot] = source,
+        };
+        return BuiltInCtrlRamAuthoringAdapter.CreateCtrlRamReplaceRunContext(CompositionHostServices.CreateBuiltInFirmwareSource(),
+            BootstrapTestHost.Canonical.Projection, ic, number, paths, null, bytes);
+    }
+
+    private static byte[] Reference(string caseId)
+    {
+        JsonElement fixture = caseId == "nt51927-3chip-self-20260705"
+            ? CanonicalGoldenTestData.LoadDirectEvidenceCase("ctrlram-replace", caseId)
+            : CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", caseId);
+        JsonElement artifact = fixture.GetProperty("artifacts").EnumerateArray().Single(static artifact =>
+            artifact.GetProperty("artifactId").GetString() is CompositionAddressSpaceIds.ReferenceBase or "tp-firmware-input");
+        return File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(artifact));
+    }
+}
