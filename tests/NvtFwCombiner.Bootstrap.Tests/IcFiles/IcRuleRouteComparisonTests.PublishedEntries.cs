@@ -1,8 +1,10 @@
 // Copyright (c) 2026. All rights reserved.
 
+using System.Globalization;
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Cli;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
@@ -57,8 +59,10 @@ public sealed partial class IcRuleRouteComparisonTests
             v2, workflow, options, workspace, "cli-v2", false);
         (CliRunResult actualPreview, JsonObject actualPreviewReport, ResolvedCapability actualPreviewPublication) = await RunPublishedCliAsync(
             current, workflow, options, workspace, "cli-ic", false);
+        expectedPreview = await ProjectOverlayCliPreviewAsync(expectedPreview, expectedPreviewReport,
+            expectedPreviewPublication.Identity, preview.OutputBytes.ToArray());
         Assert.Equal(expectedPreview, actualPreview);
-        AssertReportProjectionEqual(expectedPreviewReport, actualPreviewReport, expectedPreviewPublication, actualPreviewPublication);
+        AssertReportProjectionEqual(expectedPreviewReport, actualPreviewReport, expectedPreviewPublication, actualPreviewPublication, preview.OutputBytes.ToArray());
         AssertPublishedCliOutputMatchesService(preview, actualPreviewReport);
 
         (CliRunResult expectedBuild, JsonObject expectedBuildReport, ResolvedCapability expectedBuildPublication) = await RunPublishedCliAsync(
@@ -72,6 +76,42 @@ public sealed partial class IcRuleRouteComparisonTests
         string directory = actualBuildReport["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>();
         Assert.Equal(build.OutputBytes.ToArray(), IcRuleGoldenExecutionTests.ReadPath(
             Path.Combine(directory, build.OutputFileName)));
+    }
+
+    private static async Task<CliRunResult> ProjectOverlayCliPreviewAsync(CliRunResult expected,
+        JsonObject report, CapabilityRouteIdentity identity, byte[] outputBytes)
+    {
+        if (NeutralPlanComparison.StandardOverlayCapacity(identity.RouteId) is null)
+        {
+            return expected;
+        }
+        string before = await PrintReportMutationsAsync(report);
+        JsonObject projected = report.DeepClone().AsObject();
+        DeliveredReportComparison.ApplyStandardOverlayReport(projected, outputBytes);
+        string after = await PrintReportMutationsAsync(projected);
+        Assert.Contains(before, expected.Output, StringComparison.Ordinal);
+        return expected with { Output = expected.Output.Replace(before, after, StringComparison.Ordinal) };
+    }
+
+    private static async Task<string> PrintReportMutationsAsync(JsonObject report)
+    {
+        MutationRunSummary[] mutations =
+        [
+            .. report["Mutations"]!.AsArray().Select(static item =>
+            {
+                JsonObject row = item!.AsObject();
+                JsonObject range = row["TargetRange"]!.AsObject();
+                return new MutationRunSummary(row["OperationId"]!.GetValue<string>(),
+                    Enum.Parse<CompositionOperationKind>(row["Kind"]!.GetValue<string>()),
+                    row["TargetSpaceId"]!.GetValue<string>(),
+                    new ByteRange(range["Start"]!.GetValue<long>(), range["Length"]!.GetValue<long>()),
+                    row["ChangedByteCount"]!.GetValue<long>(), row["BeforeSha256"]!.GetValue<string>(),
+                    row["AfterSha256"]!.GetValue<string>(), row["Reason"]!.GetValue<string>());
+            }),
+        ];
+        using StringWriter writer = new(CultureInfo.InvariantCulture);
+        await CliCompositionRunSupport.PrintMutationsAsync(mutations, writer);
+        return writer.ToString();
     }
 
     private static async Task<(CliRunResult Run, JsonObject Report, ResolvedCapability Publication)> RunPublishedCliAsync(
