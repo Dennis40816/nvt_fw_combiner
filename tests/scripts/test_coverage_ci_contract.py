@@ -154,7 +154,9 @@ class CoverageCiContractTests(unittest.TestCase):
             producer = jobs["dotnet-test"]
             self.assertEqual(list(CI_DOTNET_SHARDS), producer["strategy"]["matrix"]["shard"])
             self.assertIs(False, producer["strategy"]["fail-fast"])
-            self.assertEqual(30, producer["timeout-minutes"])
+            # Only the UiSmoke shards need more time than 30 minutes on a slow hosted runner.
+            timeout = "${{ startsWith(matrix.shard, 'ui-') && 40 || 30 }}"
+            self.assertEqual(timeout, producer["timeout-minutes"])
             self.assertNotIn("continue-on-error", producer)
             execute = next(step for step in producer["steps"] if "--ci-dotnet-test-shard" in step.get("run", ""))
             self.assertNotIn("if", execute)
@@ -163,7 +165,7 @@ class CoverageCiContractTests(unittest.TestCase):
             mirror = jobs["testdata-mirror"]
             self.assertEqual(list(CI_DOTNET_SHARDS), mirror["strategy"]["matrix"]["shard"])
             self.assertIs(False, mirror["strategy"]["fail-fast"])
-            self.assertEqual(30, mirror["timeout-minutes"])
+            self.assertEqual(timeout, mirror["timeout-minutes"])
         self.assertIn("python scripts/verify.py --ci-dotnet-build", workflow)
         self.assertIn(
             "python scripts/verify.py --ci-dotnet-test-shard ${{ matrix.shard }}",
