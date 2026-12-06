@@ -16,7 +16,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Exercises v1 loading, source binding, user checks and publication together.</summary>
-public sealed class RuleRunSavedRuleTests
+public sealed partial class RuleRunSavedRuleTests
 {
     /// <summary>User steps can overlap restricted regions and retain warnings without inheriting TP length blocks.</summary>
     [Fact]
