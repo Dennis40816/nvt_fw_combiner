@@ -133,7 +133,7 @@ public sealed record CapabilityAdmissionSnapshot
             authoringRevision,
             capability.Authoring.Value,
             capability.ExecutionAdmitted,
-            capability.Evidence.Value,
+            CapabilityWorkflowReadinessProjector.ExecutionEvidence(capability),
             capability.Publication.Value,
             compilationEligibility: capability.CompiledComposition.Eligibility);
     }

@@ -259,9 +259,9 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
         CompiledComposition composition, ResolvedCapabilityRoute route, long capacity)
     {
         return composition.V2Details.Provenance.Context is
-            IPhysicalCompilationContext { SourceEnvelope: null, ModeId: ExperienceIds.StandardMerge } context &&
+            IPhysicalCompilationContext { ModeId: ExperienceIds.StandardMerge } context &&
             context.Geometry.CapacityBytes == capacity &&
-            composition.Plan.OutputInitialization.Capacity == capacity &&
+            (context.SourceEnvelope?.ActualSourceLength ?? composition.Plan.OutputInitialization.Capacity) == capacity &&
             StringComparer.Ordinal.Equals(
                 context.MapId, route.Identity.MapVariant);
     }

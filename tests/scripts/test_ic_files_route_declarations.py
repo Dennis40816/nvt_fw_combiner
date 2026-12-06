@@ -145,15 +145,24 @@ def test_standard_publication_trace_matches_each_compiled_layout(sources, ic, la
     assert trace is not None, row["route-id"]
     actual = [(item["operation-id"], item["sequence"], item["reason"])
               for item in trace["operations"] if layout in item.get("layouts", [layout])]
-    expected = [(step["id"], operations[step["id"]]["sequence"], operations[step["id"]]["reason"])
-                for step in steps if step["kind"] not in ("initialize", "check-non-uniform")]
+    if any(step["kind"] == "overlay" for step in steps):
+        assert [step["id"] for step in steps
+                if step["kind"] not in ("initialize", "check-non-uniform")] == ["overlay-selected-inputs"]
+        expected = [("overlay-selected-inputs", 100,
+                     "Overlay all selected immutable inputs at their own addresses.")]
+    else:
+        expected = [(step["id"], operations[step["id"]]["sequence"], operations[step["id"]]["reason"])
+                    for step in steps if step["kind"] not in ("initialize", "check-non-uniform")]
     assert actual == expected
     validations = {item["issueCode"]: item for item in source.get("validations", [])}
-    assert [(item["rule-id"], item["issue-code"], item["view-id"])
-            for item in trace["validations"] if layout in item.get("layouts", [layout])] == [
+    expected_validations = [
         (validations[step["diagnostic"]]["ruleId"], step["diagnostic"],
          validations[step["diagnostic"]]["viewId"])
         for step in steps if step["kind"] == "check-non-uniform"]
+    if ic == 'NT51951':
+        expected_validations.append(('ldc-content-plausibility', 'LDC_UNIFORM_CONTENT_WARNING', 'ldc-source'))
+    assert [(item["rule-id"], item["issue-code"], item["view-id"])
+            for item in trace["validations"] if layout in item.get("layouts", [layout])] == expected_validations
 
 
 def standard_layout(sources, ic, layout):
