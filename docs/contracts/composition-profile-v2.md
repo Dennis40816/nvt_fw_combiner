@@ -76,6 +76,14 @@ direct normalizer calls do not form a supported intake path.
 
 ### Source envelope in schema 2.16
 
+This section defines the legacy profile-JSON contract. The 1.3.0 IC-source
+overlay candidate in [ADR 0089](../adr/0089-exclusive-merge-step.md#standard-merge-amendment-2026-12-05)
+uses the existing Domain executor with separate captured-source and output
+extents; it does not extend schema 2.16 or authorize changing legacy profile
+JSON. Its longest-selected-input initializer and whole-input endpoints require
+IC-source schema/declaration admission and publication identity evidence before
+route adoption. Existing schema 2.16 source envelopes remain DP-bound below.
+
 `sourceEnvelopeBinding` is an opt-in resolved-map Merge declaration for one unnormalized DP
 input. It names the existing layout-template map, full-root region, DP source slot, absent-source
 policy, standard outer lengths, and an unexpected-length warning code. The output-image space
