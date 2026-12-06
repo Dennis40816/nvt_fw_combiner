@@ -27,6 +27,36 @@ Canonical schema: [`composition-report-v1.schema.json`](composition-report-v1.sc
 
 ## Application Run Report Semantic Extension
 
+### General Merge selected-file warnings (1.3.0)
+
+Under the owner decision of 2026-11-30 16:27, General Merge (Customized Merge)
+checks each distinct selected path's length and SHA-256 once at Build start,
+through the selected-file inspector in identity-only mode. Current bytes never
+enter composition. Each affected mapping row has its own warning in `Issues`,
+even when rows share a path. Preview and preparation add no identity check.
+Cancellation creates no warning result.
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `authoring.general.selected-file-changed` | `warning` | Stable current length or SHA differs from the accepted identity. |
+| `authoring.general.selected-file-unavailable` | `warning` | No stable current identity is available: missing, unreadable or unstable path. |
+
+`OperationId` is the mapping row id. `Arguments` is an immutable ordered array:
+`[rowId, fileName, acceptedShaPrefix, currentShaPrefix]`. The filename has no
+directory. SHA prefixes contain 12 lowercase hexadecimal characters; unavailable
+current SHA is an empty string. Existing issues have empty arguments. These
+additive Application fields do not change the frozen canonical report-v1 schema.
+
+Input summaries, output hash, naming and write ranges still describe accepted
+bytes. Warnings never block output or replace accepted content. Every Build
+checks afresh; restored accepted content or explicit reselection clears the
+warning. `CompositionRunResult.IssueSnapshot` binds warnings to the accepted
+revision/publication and exact run, retaining the original issue in
+`CompositionIssueSelectedFileDetail`. The shared projector accepts scoped issues
+for the screen's combined list. CLI prints successful warnings even when JSON
+was written. Other workflows retain their present behavior.
+
+
 ### Saved Rule executing parent (1.14.0 x64)
 
 `GeneralAdmission.SavedRule.Parent` retains the exact parent declared by the

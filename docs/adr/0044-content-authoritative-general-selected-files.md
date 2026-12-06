@@ -7,6 +7,21 @@
 - Risk: R2 reproducibility and Application contract
 - Builds on: ADR 0001, ADR 0003, ADR 0005, ADR 0015, ADR 0019
 
+## Dated clarification (2026-11-30, owner decision 16:27)
+
+General Merge (shown as Customized Merge) supersedes this ADR's run-bound
+reread/refusal policy: Build checks each distinct selected path's current length
+and SHA-256 once in identity-only mode, emits nonblocking per-row changed or
+unavailable warnings, and always executes the immutable accepted bytes. Missing,
+unreadable and unstable paths are unavailable; cancellation remains cancellation.
+Preview and preparation add no identity check. Each Build checks afresh, so
+restoring accepted content or explicitly selecting current content clears the
+warning. General Replace and the other workflows keep their present behavior.
+The earlier decision below records the original contract; the current warning
+codes, ordered arguments and report transport are defined in
+[the report contract](../contracts/composition-report-v1.md#general-merge-selected-file-warnings-130)
+and the dated clarification in `SPEC.md`.
+
 ## Context
 
 The shared General mapping draft established one Start + Length seam for

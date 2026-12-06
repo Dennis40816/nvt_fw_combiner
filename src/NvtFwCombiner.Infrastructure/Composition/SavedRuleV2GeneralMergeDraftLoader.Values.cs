@@ -65,7 +65,8 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
             range = new ByteRange(start, length);
             return true;
         }
-        catch (ArgumentOutOfRangeException)
+        catch (Exception exception) when (
+            exception is ArgumentOutOfRangeException or OverflowException)
         {
             issues.Add(Issue(
                 SavedRuleIssueCodes.RangeOverflow,
