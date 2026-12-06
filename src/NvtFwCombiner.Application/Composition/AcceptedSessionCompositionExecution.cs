@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -124,7 +125,10 @@ internal static partial class AcceptedSessionCompositionExecution
         CancellationToken cancellationToken,
         AbMergeFormatRunSummary? abMergeFormat = null,
         CompositionOutputBundleCommitArtifact? intermediate = null,
-        DateTimeOffset? namingInstant = null)
+        DateTimeOffset? namingInstant = null,
+        IUserScriptRunPreparation? userScriptPreparation = null,
+        UserScriptSequence? userScripts = null,
+        UserScriptRunPreparationRequest? userScriptRequest = null)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
@@ -144,7 +148,8 @@ internal static partial class AcceptedSessionCompositionExecution
             generalAdmission: generalAdmission,
             outputNamingInspection: outputNaming?.Inspection,
             outputNamingAdmission: outputNaming?.Admission,
-            resolvedCapability: inputs.Capability)
+            resolvedCapability: inputs.Capability,
+            userScriptRequest: userScriptRequest)
         {
             PreparedOutputName = bundleDelivery?.PreparedOutputName,
             BundleDelivery = bundleDelivery,
@@ -158,7 +163,9 @@ internal static partial class AcceptedSessionCompositionExecution
             clock,
             outputWriter,
             inputs.Processor,
-            deliveryWriter);
+            deliveryWriter,
+            userScriptPreparation,
+            userScripts);
         return await service
             .PreviewOrBuildAsync(request, build, progress, cancellationToken)
             .ConfigureAwait(false);
@@ -325,7 +332,16 @@ internal sealed class AcceptedSessionExecutionInputs
             }
 
             bindings.Add(binding);
-            AddAcceptedArtifact(artifacts, stamps, binding, slot.AcceptedByteArray);
+            if (acceptedSession.WorkflowId == ExperienceIds.GeneralMerge)
+            {
+                // Mapping captures are independent. The run service checks every binding's
+                // accepted stamp against this one reader snapshot, including cache hits.
+                _ = artifacts.TryAdd(binding.ArtifactId, slot.AcceptedByteArray);
+            }
+            else
+            {
+                AddAcceptedArtifact(artifacts, stamps, binding, slot.AcceptedByteArray);
+            }
         }
 
         return ([.. bindings], artifacts);

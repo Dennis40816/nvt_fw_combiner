@@ -106,6 +106,8 @@ public sealed class UserScriptRequest
     public ReadOnlyMemory<byte> ScriptBytes { get; }
     /// <summary>Owned input-slot copy for pre, or composed image for post/global.</summary>
     public ReadOnlyMemory<byte> WorkBytes { get; }
+    /// <summary>The sole output keyword for the current work.bin image.</summary>
+    public const string OutputKeyword = "work";
     /// <summary>Canonical region facts, including access.</summary>
     public IReadOnlyList<UserScriptRegion> Regions { get; }
     /// <summary>Canonical field facts with decoded values.</summary>

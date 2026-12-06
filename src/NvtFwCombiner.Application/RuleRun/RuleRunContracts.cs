@@ -65,6 +65,12 @@ public sealed record RuleRunConfirmation(string Code, string Subject)
     /// <summary>Exact script digest when script consent is needed, otherwise absent.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Sha256 { get; init; }
+
+    internal static ImmutableArray<RuleRunConfirmation> ForScripts(IEnumerable<UserScriptIdentity> scripts)
+    {
+        return [.. scripts.Distinct().Select(static script => new RuleRunConfirmation("rule.script.approval-required", script.Name)
+        { Sha256 = script.Sha256 })];
+    }
 }
 
 /// <summary>Prepared audit evidence; publication is represented only by the final receipt.</summary>
