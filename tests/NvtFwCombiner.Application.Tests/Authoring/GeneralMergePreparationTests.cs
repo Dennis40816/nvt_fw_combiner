@@ -10,7 +10,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Application.Tests.Authoring;
 
 /// <summary>General Merge read failures preserve all mapping issues and the accepted session.</summary>
-public sealed class GeneralMergePreparationTests
+public sealed partial class GeneralMergePreparationTests
 {
     /// <summary>Every unreadable mapping is reported without adopting a readable peer.</summary>
     [Fact]

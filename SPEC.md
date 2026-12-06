@@ -1579,7 +1579,24 @@ to each `0.10.x` version.
   path's current length and SHA-256 with its accepted stamp and refuse any
   difference. Execution uses accepted bytes; current path content never enters
   execution. Preview does not check paths. There is no repeat metadata decode
-  or Build-confirmation lease reread. General retains ADR 0044.
+  or Build-confirmation lease reread. General Replace keeps its present behavior.
+  **Dated clarification (2026-11-30, owner decision 16:27):** General Merge
+  (shown as Customized Merge) checks current length and SHA-256 at Build start,
+  once per distinct selected path, using identity-only inspection. A changed
+  length or SHA-256 produces one nonblocking
+  `authoring.general.selected-file-changed` warning per selected row. Missing,
+  unreadable or unstable paths produce
+  `authoring.general.selected-file-unavailable`, without a fabricated current
+  hash. All affected rows are reported together; cancellation remains cancellation.
+  Warnings carry row id, plain file name and accepted/current SHA prefixes
+  (12 lowercase hexadecimal characters; unavailable current prefix is empty).
+  Execution always uses accepted bytes. Preview and preparation perform no
+  additional identity check; explicit selection/Reload still captures content.
+  Each Build checks afresh: restored accepted content or a new selection clears
+  the warning. Typed issue snapshots, Application report JSON and CLI text retain
+  the warnings. This supersedes ADR 0044's General Merge run-bound reread/refusal
+  wording and its references in ADRs 0048 and 0049. No other workflow's checks,
+  output bytes, names or write ranges change.
 - The 2026-08-09 memory-projection decision makes the Application
   `MemoryLayoutProjector` the only owner of semantic memory and input-slot
   projection. It consumes the exact accepted session and its canonical
@@ -1945,11 +1962,12 @@ to each `0.10.x` version.
     materializes the inspected length into the draft; compilation never
     re-derives it.
     Each accepted file uses one content-authoritative `FileStamp` of byte
-    length plus SHA-256. A content change preserves editable rows but
-    invalidates inspection, layout, Preview, and readiness until explicit
-    Reload/Rebind; Build verifies the same identity immediately before
-    consuming the immutable run snapshot. A materialized full-file length never
-    silently follows a changed file.
+    length plus SHA-256. Explicit selection/Reload/Rebind updates that identity
+    and invalidates derived publications while preserving editable rows.
+    General Merge Build warns about external path changes and executes accepted
+    bytes under the 2026-11-30 clarification above; General Replace retains its
+    present lifecycle. A materialized full-file length never silently follows
+    a changed file.
     One output occupancy ledger rejects every intersection between
     user-authored File, Hex Overwrite, and Hex Fill target ranges and reports
     both mapping ids plus the exact half-open intersection. A profile-owned

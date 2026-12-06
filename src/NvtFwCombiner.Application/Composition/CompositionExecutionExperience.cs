@@ -164,6 +164,11 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 composition,
                 session,
                 plan.InputBindings);
+        IReadOnlyList<CompositionIssue> selectedFileIssues = request.Build
+            ? await AcceptedSessionCompositionExecution.CheckSelectedFilesAsync(
+                AcceptedSessionCompositionExecution.CreateGeneralSelectionCheckBindings(bindings, plan.InputBindings),
+                _contentInspector, cancellationToken, warnChanges: true).ConfigureAwait(false)
+            : [];
         return await RunCompiledCompositionAsync(
             "ui-merge-general",
                 composition,
@@ -176,7 +181,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 progress,
                 additionalProtectedPaths: [],
                 additionalDelivery: null,
-                advisoryIssues: null,
+                advisoryIssues: selectedFileIssues,
                 generalExecution: (plan.Admission, draft.Mappings),
                 capability,
                 cancellationToken)
