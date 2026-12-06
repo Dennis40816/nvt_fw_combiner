@@ -206,7 +206,7 @@ public static class CompiledInputArtifactInspectionService
             CompositionIssue? countIssue = FirmwareConfigChipCountDiagnostics.AssessPositive(
                 sourceBytes.Span.Slice(checked((int)accepted.Start), checked((int)accepted.Length)),
                 CompiledInputArtifactObservationService.DeclaredNvtEndFlag(composition), addressSpaceId, out _,
-                out FirmwareConfigMetadata metadata);
+                out InputDiagnosticEvidence? countEvidence, out FirmwareConfigMetadata metadata);
             if (countIssue is not null)
             {
                 inspection = inspection with
@@ -214,6 +214,7 @@ public static class CompiledInputArtifactInspectionService
                     Severity = CompiledInputArtifactInspectionSeverity.Blocking,
                     IssueCode = countIssue.Code,
                     AdmissionIssue = countIssue,
+                    DiagnosticEvidence = countEvidence,
                     IssueOperationId = countIssue.OperationId,
                     BlocksBuild = true,
                     NextAction = CompiledInputArtifactInspectionNextAction.SelectCompatibleInput,

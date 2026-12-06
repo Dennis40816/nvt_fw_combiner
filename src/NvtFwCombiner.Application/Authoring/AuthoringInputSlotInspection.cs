@@ -33,7 +33,8 @@ public sealed class AuthoringInputSlotStatus
             preContentIssue = null,
         SelectedFileContentInspection? capturedSource = null,
         CapabilityActionBlocker? configurationBlocker = null,
-        IEnumerable<AuthoringTpSvnObservation>? tpSvnObservations = null)
+        IEnumerable<AuthoringTpSvnObservation>? tpSvnObservations = null,
+        IEnumerable<CompiledInputArtifactInspectionFinding>? preCompilationFindings = null)
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(selectionReadiness);
@@ -112,7 +113,7 @@ public sealed class AuthoringInputSlotStatus
                 ? CompiledInputArtifactInspectionNextAction.SelectReadableInput
                 : _inspectionAdvisories.FirstOrDefault()?.NextAction ??
                     inspection?.NextAction ?? CompiledInputArtifactInspectionNextAction.None);
-        InspectionFindings = Array.AsReadOnly(CreateInspectionFindings());
+        InspectionFindings = Array.AsReadOnly<CompiledInputArtifactInspectionFinding>([.. CreateInspectionFindings(), .. preCompilationFindings ?? []]);
         TpSvnObservations = Array.AsReadOnly<AuthoringTpSvnObservation>([.. tpSvnObservations ?? []]);
     }
 
@@ -177,7 +178,8 @@ public sealed class AuthoringInputSlotStatus
             CapabilityFingerprint, CompilationFingerprint, SelectionReadiness, AddressSpaceId,
             InspectionLifecycle, FileStamp, Inspection, SelectedPathHint, Observation,
             acceptedBytes: null, preContentIssue: PreContentIssue, capturedSource: CapturedSource,
-            configurationBlocker: ConfigurationBlocker, tpSvnObservations: observations)
+            configurationBlocker: ConfigurationBlocker, tpSvnObservations: observations,
+            preCompilationFindings: Inspection is null ? InspectionFindings : null)
         {
             AcceptedByteArray = this.AcceptedByteArray,
         };
@@ -522,7 +524,8 @@ public static class AuthoringInputSlotInspectionService
         ResolvedCapabilityRoute route, AuthoringRevision authoringRevision,
         string slotId, string addressSpaceId, string issueCode, string reason,
         FileStamp? fileStamp, string selectedPathHint, SelectedFileContentInspection? capturedSource = null,
-        CapabilityActionBlocker? configurationBlocker = null)
+        CapabilityActionBlocker? configurationBlocker = null,
+        IEnumerable<CompiledInputArtifactInspectionFinding>? findings = null)
     {
         ArgumentNullException.ThrowIfNull(route);
         ArgumentException.ThrowIfNullOrWhiteSpace(slotId);
@@ -534,7 +537,8 @@ public static class AuthoringInputSlotInspectionService
             false, reason, new InputSelectionNextAction(InputSelectionNextActionKind.CorrectSelection, slotId), issueCode);
         return new AuthoringInputSlotStatus(route.Identity, route.ResolutionToken, authoringRevision, route.CapabilityFingerprint,
             compilationFingerprint: null, readiness, addressSpaceId, inspectionLifecycle: null, fileStamp,
-            inspection: null, selectedPathHint, capturedSource: capturedSource, configurationBlocker: configurationBlocker);
+            inspection: null, selectedPathHint, capturedSource: capturedSource, configurationBlocker: configurationBlocker,
+            preCompilationFindings: findings);
     }
 
     private static AuthoringInputSlotStatus Create(

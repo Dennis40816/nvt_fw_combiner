@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -27,15 +28,17 @@ internal sealed record AbMergeFormatSelection(
 
 /// <summary>A terminal format selection or blocking issues, never a partial fallback.</summary>
 internal sealed class AbMergeFormatAdmissionResult(
-    AbMergeFormatSelection? selection, IEnumerable<CompositionIssue> issues)
+    AbMergeFormatSelection? selection, IEnumerable<CompositionIssue> issues,
+    IEnumerable<CompiledInputArtifactInspectionFinding>? findings = null)
 {
     internal AbMergeFormatSelection? Selection { get; } = selection;
     internal IReadOnlyList<CompositionIssue> Issues { get; } = Array.AsReadOnly(issues.ToArray());
+    internal IReadOnlyList<CompiledInputArtifactInspectionFinding> Findings { get; } = Array.AsReadOnly<CompiledInputArtifactInspectionFinding>([.. findings ?? []]);
     internal bool Succeeded => Selection is not null && Issues.Count == 0;
 }
 
 /// <summary>Chooses a declared AB map from canonical primary facts and admitted configuration.</summary>
-internal static class AbMergeFormatAdmission
+internal static partial class AbMergeFormatAdmission
 {
     // Transitional, provenance-checked adapter. Classification exists only in the discovery overload.
     internal static AbMergeFormatAdmissionResult Assess(
@@ -133,7 +136,7 @@ internal static class AbMergeFormatAdmission
         // Pair equality is independent of whether this family exposes a topology selector.
         AbMergeTopologyAdmissionResult topologyAdmission = AbMergeTopologyAdmission.AssessCommonAcceptedPair(
             inputCandidates, tpA.Bytes.ToArray(), tpB.Bytes.ToArray(), selectedTopology);
-        if (!topologyAdmission.Succeeded) { return new(null, topologyAdmission.Issues); }
+        if (!topologyAdmission.Succeeded) { return new(null, topologyAdmission.Issues, topologyAdmission.Findings); }
 
         AbFormatMapResolutionResult resolved = AbFormatMapResolver.Resolve(family, memberId, configuration,
             rawA, rawB, selectedTopology, topologyAdmission.TpAChipCount, topologyAdmission.TpBChipCount);
@@ -141,7 +144,8 @@ internal static class AbMergeFormatAdmission
             ? new(new(selected.MapId, selected.FormatId, selected.DisplayName,
                 rawA, rawB, state!.Generation, state.SourceSha256!, family.FamilyId, family.FamilyVersion,
                 family.FamilyContentHash, primaryA, primaryB), [])
-            : new(null, resolved.Issues);
+            : new(null, resolved.Issues, resolved.Issues is [{ Code: "AB_FORMAT_MISMATCH" } issue]
+                ? [PrimaryFinding(issue, primaryA, policy.PrimaryBindings.FieldId), PrimaryFinding(issue, primaryB, policy.PrimaryBindings.FieldId)] : []);
     }
 
     private static EventBufferFormatConfiguration? AdmitCurrentConfiguration(
