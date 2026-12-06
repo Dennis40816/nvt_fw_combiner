@@ -63,7 +63,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             : WorkflowInspectionOwner.Replace);
         if (page == ShellPage.Merge)
         {
-            _merge.ClearStandardMergeAuthoringSelections();
+            _merge.InvalidateAuthoringSessions();
             FirmwareSlotViewModel[] mergeSlots =
             [
                 .. _merge.MergeSlots
@@ -178,18 +178,16 @@ internal sealed partial class WorkflowSessionPresentationViewModel
 
         if (context.IsMerge)
         {
+            _merge.InvalidateAuthoringSessions();
             _merge.RefreshMergeMemoryMapState();
+        }
+        else if (clearsBase && context.IsCtrlRamReplace)
+        {
+            _replace.ClearCtrlRamBaseSelectionState(preserveOtherSelections);
         }
         else
         {
-            if (clearsBase && context.IsCtrlRamReplace)
-            {
-                _replace.ClearCtrlRamBaseSelectionState(preserveOtherSelections);
-            }
-            else
-            {
-                _replace.RefreshReplaceMemoryMapState();
-            }
+            _replace.RefreshReplaceMemoryMapState();
         }
 
         NotifySlotFileOutputNames();
