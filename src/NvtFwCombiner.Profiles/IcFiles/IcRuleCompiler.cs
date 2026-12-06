@@ -114,7 +114,8 @@ internal static partial class IcRuleCompiler
                     envelope: Envelope is { } envelope &&
                         input.SlotId == envelope.SourceSlotId ? envelope : null,
                     isExactCapacity: selection.Layout.SourceEnvelope is { Reference: false } declaredEnvelope &&
-                        input.SlotId == declaredEnvelope.Binding.SourceSlotId && input.Length == selection.Layout.Size.Length));
+                        input.SlotId == declaredEnvelope.Binding.SourceSlotId && input.Length == selection.Layout.Size.Length,
+                    preserveWholeInput: IcRuleInputGeometry.WholeInputTemplateLength(selection, input.SlotId) is not null));
             }
 
             foreach (string slot in selection.Plan.UsesInputs)
@@ -151,6 +152,10 @@ internal static partial class IcRuleCompiler
                 else if (step.Kind == IcStepKind.Integrity)
                 {
                     AppendProcessor(step);
+                }
+                else if (step.Kind == IcStepKind.Overlay)
+                {
+                    AppendOverlay(step);
                 }
                 else if (step.Kind == IcStepKind.CheckNonUniform)
                 {
@@ -194,7 +199,7 @@ internal static partial class IcRuleCompiler
             {
                 throw Error(IcFileErrorCode.MissingFact, initial.Input);
             }
-            if (initial.SizeWithoutSource is { } withoutSource)
+            if (initial.SizeWithoutSource is { } withoutSource && initial.Length is not { LongestInputLength: true })
             {
                 length = source is not null ? Spaces[source.BindingId].Length : ResolveExtent(withoutSource);
             }
@@ -245,7 +250,7 @@ internal static partial class IcRuleCompiler
                 : Spaces.TryGetValue(addressed.Space, out AddressSpace? declared) && declared.Mutability == AddressSpaceMutability.Mutable
                     ? addressed.Space : throw Error(IcFileErrorCode.DanglingReference, addressed.Space);
             IcAddressedRange resolved = endpoint is IcEndpoint.Region { Offset: 0, Length: null } reference && reference.RegionId == selection.Plan.Initial.Root &&
-                selection.Plan.Initial.SizeWithoutSource is not null
+                (selection.Plan.Initial.SizeWithoutSource is not null || selection.Plan.Initial.Length is { LongestInputLength: true })
                 ? new IcAddressedRange(space, new ByteRange(addressed.Range.Start, Spaces[CompositionAddressSpaceIds.OutputImage].Length))
                 : addressed with { Space = space };
             return Envelope is not null && !Spaces[space].Contains(resolved.Range)
@@ -261,7 +266,9 @@ internal static partial class IcRuleCompiler
 
         private long ResolveExtent(IcExtent extent)
         {
-            return extent.Length ?? (extent.Reference is { } reference
+            return extent.LongestInputLength
+                ? IcRuleInputGeometry.LongestCapturedInputLength(selection, request.Inputs)
+                : extent.Length ?? (extent.Reference is { } reference
                 ? reference == "output" ? ResolveExtent(selection.Layout.Size) : selection.Layout.Extents[reference]
                 : extent.Setting is { } setting && selection.Facts.TryGetValue("setting." + setting, out IcFactValue? value)
                     ? checked((long)Value(HexRangeParser.ParseUnsigned(value.Text, selection.Plan.Mark)))
