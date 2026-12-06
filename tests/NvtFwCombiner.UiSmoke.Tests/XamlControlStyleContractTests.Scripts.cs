@@ -19,7 +19,10 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains(notice.Descendants(), element => (string?)element.Attribute("Text") == "{Binding Notice}");
         // The base's three disabled placeholders and interpreter section violate these removal checks.
         Assert.DoesNotContain(page.Descendants().Attributes(), attribute => attribute.Value is
-            "ScriptContractAction" or "PythonInterpreter" or "PythonBrowseAction" or "PowerShellInterpreter" or "{Binding Text.Interpreters}");
+            "ScriptContractAction" or "PythonInterpreter" or "PythonBrowseAction" or "PowerShellInterpreter");
+        XElement recovery = Assert.Single(notice.Descendants(), element => (string?)element.Attribute("Command") == "{Binding OpenInterpretersCommand}");
+        Assert.Equal("{Binding CanRecoverInterpreter}", (string?)recovery.Attribute("IsVisible"));
+        Assert.Contains("primary", (string?)recovery.Attribute("Classes"));
         Assert.DoesNotContain(page.Descendants().Attributes("IsEnabled"), attribute => attribute.Value == "False");
         Assert.Contains(page.Descendants(), element => (string?)element.Attribute("IsEnabled") == "{Binding CanAdd}");
         Assert.Contains(page.Descendants(), element => (string?)element.Attribute("IsEnabled") == "{Binding CanEdit}");
@@ -44,20 +47,33 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal("{DynamicResource NfcTextSecondaryBrush}", (string?)detail.Attribute("Foreground"));
     }
 
-    /// <summary>The interpreter surface renders only metadata, with no disabled settings controls.</summary>
+    /// <summary>The editor retains catalog metadata and adds only the approved language path controls.</summary>
     [Fact]
-    public void ScriptInterpretersStructureContainsOnlyReadOnlyCatalogMetadata()
+    public void ScriptInterpretersStructureRetainsMetadataAndAddsPathRecovery()
     {
         XDocument page = XDocument.Parse(ReadPresentationFile("Views/ScriptInterpretersPage.axaml"));
-        // The base has no separate page, and its combined surface contains disabled path/browse controls.
-        Assert.DoesNotContain(page.Descendants(), element => element.Name.LocalName is "Button" or "TextBox" or "ComboBox");
-        Assert.Empty(page.Descendants().Attributes("IsEnabled"));
+        Assert.DoesNotContain(page.Descendants(), element => element.Name.LocalName == "ComboBox");
+        XElement[] inputs = [.. page.Descendants().Where(element => element.Name.LocalName == "TextBox")];
+        Assert.Equal(2, inputs.Length);
+        Assert.Equal(["{Binding PythonPath, Mode=TwoWay}", "{Binding PowerShellPath, Mode=TwoWay}"],
+            inputs.Select(input => (string?)input.Attribute("Text")));
+        Assert.All(inputs, input => Assert.Equal("{Binding Text.Automatic}", (string?)input.Attribute("PlaceholderText")));
+        XElement[] icons = [.. page.Descendants().Where(element => ((string?)element.Attribute("Classes"))?.Contains("inlineEdit", StringComparison.Ordinal) == true)];
+        Assert.Equal(4, icons.Length);
+        Assert.Equal(["python-main", "python-main", "powershell-main", "powershell-main"], icons.Select(icon => (string?)icon.Attribute("Tag")));
+        Assert.All(icons, icon =>
+        {
+            Assert.Equal("32", (string?)icon.Attribute("Width"));
+            Assert.Equal("32", (string?)icon.Attribute("Height"));
+            Assert.NotNull(icon.Attribute("ToolTip.Tip"));
+        });
         _ = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Classes") == "statusNotice info");
-        Assert.Contains(page.Descendants(), element => (string?)element.Attribute("ItemsSource") == "{Binding Interpreters}");
+        Assert.Contains(page.Descendants(), element => (string?)element.Attribute("ItemsSource") == "{Binding Scripts.Interpreters}");
         Assert.Contains(page.Descendants(), element => (string?)element.Attribute("Text") == "{Binding Name}");
         Assert.Contains(page.Descendants(), element => (string?)element.Attribute("Text") == "{Binding Version}");
-        Assert.DoesNotContain(page.Descendants().Attributes(), attribute => attribute.Value is "Python" or "PowerShell" or "3.14" or "7.6");
-        XElement[] grids = [.. page.Descendants().Where(element => element.Name.LocalName == "Grid")];
+        Assert.DoesNotContain(page.Descendants().Attributes(), attribute => attribute.Value is "3.14" or "7.6");
+        XElement[] grids = [.. page.Descendants().Where(element => element.Name.LocalName == "Grid" &&
+            (string?)element.Attribute("ColumnDefinitions") == "200,*")];
         Assert.Equal(2, grids.Length);
         Assert.Equal((string?)grids[0].Attribute("ColumnDefinitions"), (string?)grids[1].Attribute("ColumnDefinitions"));
         Assert.Equal((string?)grids[0].Attribute("ColumnSpacing"), (string?)grids[1].Attribute("ColumnSpacing"));

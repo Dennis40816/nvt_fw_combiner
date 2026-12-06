@@ -623,10 +623,10 @@
           </ContentControl.DataTemplates>
         </ContentControl>
 
-        <ContentControl Content="{Binding Settings.Scripts}" IsVisible="{Binding Settings.IsInterpretersSelected}"
+        <ContentControl Content="{Binding Settings.Scripts.InterpreterEditor}" IsVisible="{Binding Settings.IsInterpretersSelected}"
             HorizontalContentAlignment="Stretch">
           <ContentControl.DataTemplates>
-            <DataTemplate DataType="vm:ScriptSettingsViewModel">
+            <DataTemplate DataType="vm:ScriptInterpretersViewModel">
               <views:ScriptInterpretersPage />
             </DataTemplate>
           </ContentControl.DataTemplates>

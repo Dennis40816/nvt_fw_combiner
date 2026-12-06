@@ -8,7 +8,9 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 /// <summary>Projects catalog receipts; global edits never approve, execute or delete imported versions.</summary>
 internal sealed partial class ScriptSettingsViewModel(
-    IUserScriptCatalog catalog, Func<ShellTextResources> textProvider) : ObservableObject
+    IUserScriptCatalog catalog, Func<ShellTextResources> textProvider,
+    Action<SettingsSection>? selectSection = null,
+    IUserScriptInterpreterSettingsRepository? interpreterSettings = null) : ObservableObject
 {
     private UserScriptCatalogSnapshot? _snapshot;
     private UserScriptStoreFailure? _failure;
@@ -23,12 +25,21 @@ internal sealed partial class ScriptSettingsViewModel(
     public bool CanAdd => CanEdit && CanPickFile;
     public bool IsEmpty => _snapshot is not null && Rows.Count == 0 && !IsLoading;
     public bool HasError => _failure is not null;
+    public bool CanRecoverInterpreter => _failure == UserScriptStoreFailure.InterpreterNotFound;
+    public bool IsUnavailable => NeedsReload && !IsLoading;
+    public ScriptInterpretersViewModel InterpreterEditor => field ??= new(interpreterSettings,
+        this, textProvider, () => selectSection?.Invoke(SettingsSection.Scripts));
+    public IRelayCommand OpenInterpretersCommand => field ??= new RelayCommand(() =>
+    {
+        BeginSectionLoad(SettingsSection.Interpreters);
+        selectSection?.Invoke(SettingsSection.Interpreters);
+    });
     private bool HasMissingInterpreter => _snapshot is { } snapshot && Rows.Any(row =>
         !snapshot.Interpreters.Any(interpreter => interpreter.Language == row.CatalogEntry.Language &&
             (row.Entry.Interpreter is null || row.Entry.Interpreter == interpreter.Id)));
     public bool ShowsMissingInterpreter => !HasError && !_staleReloaded && HasMissingInterpreter;
     public bool ShowsInformation => !HasError && !ShowsMissingInterpreter;
-    public bool HasNoInterpreters => _snapshot is { Interpreters.Length: 0 };
+    public bool HasNoInterpreters => Interpreters.Count == 0;
     public string Notice => _failure is { } failure ? Text.Failure(failure)
         : _staleReloaded ? Text.StaleReloaded
         : HasMissingInterpreter ? Text.MissingInterpreter : Text.ExecutionDisabled;
@@ -48,11 +59,13 @@ internal sealed partial class ScriptSettingsViewModel(
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
+    [NotifyPropertyChangedFor(nameof(IsUnavailable))]
     public partial bool IsLoading { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanEdit))]
     [NotifyPropertyChangedFor(nameof(CanAdd))]
+    [NotifyPropertyChangedFor(nameof(IsUnavailable))]
     public partial bool NeedsReload { get; private set; }
 
     [ObservableProperty]
@@ -72,9 +85,32 @@ internal sealed partial class ScriptSettingsViewModel(
     }
 
     [RelayCommand]
-    private Task LoadAsync()
+    private async Task LoadAsync()
     {
-        return IsBusy ? Task.CompletedTask : OperateAsync(async () => { _ = await ReloadAsync(); });
+        _ = await ReloadCatalogAsync();
+    }
+
+    public void BeginSectionLoad(SettingsSection section)
+    {
+        if (section is SettingsSection.Scripts or SettingsSection.Interpreters)
+        {
+            _ = LoadCommand.ExecuteAsync(null);
+        }
+        if (section == SettingsSection.Interpreters)
+        {
+            _ = InterpreterEditor.LoadCommand.ExecuteAsync(null);
+        }
+    }
+
+    public async Task<bool> ReloadCatalogAsync()
+    {
+        if (IsBusy)
+        {
+            return false;
+        }
+        bool ready = false;
+        await OperateAsync(async () => ready = await ReloadAsync());
+        return ready;
     }
 
     private async Task<bool> ReloadAsync()
@@ -225,6 +261,7 @@ internal sealed partial class ScriptSettingsViewModel(
     {
         OnPropertyChanged(nameof(Notice));
         OnPropertyChanged(nameof(HasError));
+        OnPropertyChanged(nameof(CanRecoverInterpreter));
         OnPropertyChanged(nameof(ShowsMissingInterpreter));
         OnPropertyChanged(nameof(ShowsInformation));
     }
