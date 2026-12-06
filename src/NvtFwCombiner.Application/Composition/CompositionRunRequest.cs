@@ -10,7 +10,7 @@ using NvtFwCombiner.Domain.Firmware;
 namespace NvtFwCombiner.Application.Composition;
 
 /// <summary>Application request for previewing or building a compiled composition profile.</summary>
-public sealed class CompositionRunRequest
+public sealed partial class CompositionRunRequest
 {
     /// <summary>Creates a run request with one compiled composition, input bindings, and runtime output options.</summary>
     public CompositionRunRequest(

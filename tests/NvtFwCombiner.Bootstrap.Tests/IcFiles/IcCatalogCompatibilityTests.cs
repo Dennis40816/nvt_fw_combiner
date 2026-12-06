@@ -21,9 +21,9 @@ public sealed partial class IcCatalogCompatibilityTests(IcCatalogBaselineFixture
 
         Assert.Equal(94, fixture.Baseline.Routes.Length);
         Assert.Equal(94, projection.Routes.Length);
-        Assert.False(joined.Succeeded);
-        Assert.Empty(joined.Routes);
-        Assert.Equal(4, joined.Issues.Length);
+        Assert.True(joined.Succeeded);
+        Assert.Equal(94, joined.Routes.Length);
+        Assert.Empty(joined.Issues);
         IcCatalogCompatibilityComparison.AssertIssues(IcCatalogCompatibilityComparison.BaselineIssues,
             report.Pins.Select(static pin => pin.IcValue).OfType<IcCatalogIssue>());
         Assert.Equal(113, projection.Routes.Sum(static route => route.Selections.Length));

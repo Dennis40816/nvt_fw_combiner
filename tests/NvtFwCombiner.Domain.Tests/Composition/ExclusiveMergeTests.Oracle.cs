@@ -59,7 +59,9 @@ public sealed partial class ExclusiveMergeTests
             }
         }
         byte fill = seed % 2 == 0 ? (byte)0 : (byte)0xFF;
-        byte[] output = [.. grid.Select(values => values.Count == 0 ? fill : values[0].Value)];
+        byte[] output = ExclusiveMergeByteOracle.Evaluate(16, fill,
+            [.. slots.Select(slot => (inputs[slot.SourceSpaceId], checked((int)slot.SourceWindow.Start),
+                checked((int)slot.DestinationRange.Start), checked((int)slot.SourceWindow.Length)))]);
         string[] signatures = [.. grid.Select(static values => values.Count < 2 ? string.Empty
             : (values.Select(static value => value.Value).Distinct().Skip(1).Any() ? "error:" : "warning:") +
                 string.Join(',', values.Select(static value => value.Slot)))];

@@ -7,16 +7,21 @@ namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 /// <summary>Standard source envelopes retain binding-scoped preservation without inventing header locations.</summary>
 public sealed partial class IcIntegrityPreservationTests
 {
-    /// <summary>Only the declared 256k binding preserves bytes; raw and unbound layouts remain unknown.</summary>
+    /// <summary>All six bindings preserve DP/TP provenance; raw and unbound layouts remain unknown.</summary>
     [Theory]
-    [InlineData("nt51950")]
-    [InlineData("nt51951")]
-    public void StandardMerge5195xPreservationRequiresItsExactBinding(string ic)
+    [InlineData("nt51950", "256k")]
+    [InlineData("nt51950", "512k")]
+    [InlineData("nt51950", "1024k")]
+    [InlineData("nt51951", "256k")]
+    [InlineData("nt51951", "512k")]
+    [InlineData("nt51951", "1024k")]
+    public void StandardMerge5195xPreservationRequiresItsExactBinding(string ic, string capacity)
     {
         ArgumentNullException.ThrowIfNull(ic);
+        ArgumentNullException.ThrowIfNull(capacity);
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
         IcFacts facts = catalog.Ics["ic/" + ic + ".yaml"];
-        IcRuleBinding binding = facts.Bindings[ic + "-standard-merge-dp-perspective@" + ic + "-standard-merge-256k"];
+        IcRuleBinding binding = facts.Bindings[ic + "-standard-merge-dp-perspective@" + ic + "-standard-merge-" + capacity];
         IcPlanBinding link = Assert.Single(binding.Plans);
         IcLayout raw = facts.Layouts[link.LayoutId];
 
@@ -33,7 +38,22 @@ public sealed partial class IcIntegrityPreservationTests
         Assert.Equal("unknown", Assert.Single(unbound.Integrity, static item => item.Id == "header-crc").Kind);
         Assert.NotEmpty(IcMetadataProjector.UnknownIntegrityErrors(unbound));
         Assert.Empty(IcMetadataProjector.UnknownIntegrityErrors(selected));
-        Assert.Empty(Assert.Single(facts.Bindings[ic + "-standard-merge-dp-perspective@" + ic + "-standard-merge-512k"].Plans).Integrity);
-        Assert.Empty(Assert.Single(facts.Bindings[ic + "-standard-merge-dp-perspective@" + ic + "-standard-merge-1024k"].Plans).Integrity);
+    }
+
+    /// <summary>The new binding proof grants no integrity disposition to selected LDC content.</summary>
+    [Theory]
+    [InlineData("512k")]
+    [InlineData("1024k")]
+    public void StandardMergeSelectedLdcRetainsUnknownIntegrity(string capacity)
+    {
+        ArgumentNullException.ThrowIfNull(capacity);
+        IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
+        IcFacts facts = catalog.Ics["ic/nt51951.yaml"];
+        IcRuleBinding binding = facts.Bindings["nt51951-standard-merge-dp-perspective@nt51951-standard-merge-" + capacity];
+        IcRuleSelection selected = IcFileAssertions.Success(IcRuleSelector.Select(catalog, "NT51951", binding.Id,
+            new Dictionary<string, IcFactValue> { ["dp-input"] = IcFactValue.Boolean(true), ["ldc-input"] = IcFactValue.Boolean(true) }));
+
+        Assert.Equal("unknown", Assert.Single(selected.Layout.Integrity, static item => item.Id == "header-crc").Kind);
+        Assert.NotEmpty(IcMetadataProjector.UnknownIntegrityErrors(selected.Layout));
     }
 }
