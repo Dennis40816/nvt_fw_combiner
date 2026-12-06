@@ -71,10 +71,9 @@ internal sealed partial class RuleRunApplicationStages
         RuleRunScriptAudit audit = new([.. result.Audit]);
         return result.Code == UserScriptSequenceCode.ApprovalRequired
             ? RuleRunStageResult<ExecutedRunRule>.Stop(context, new RuleRunResult.ConfirmationRequired(
-                [.. result.Audit.Where(step => step.Disposition == UserScriptSequenceDisposition.NotStarted &&
+                RuleRunConfirmation.ForScripts(result.Audit.Where(step => step.Disposition == UserScriptSequenceDisposition.NotStarted &&
                     result.MissingApprovalHashes.Contains(step.Script.Sha256, StringComparer.Ordinal))
-                    .Select(static step => new RuleRunConfirmation("rule.script.approval-required", step.Script.Name)
-                    { Sha256 = step.Script.Sha256 }).Distinct()]))
+                    .Select(static step => step.Script))))
             : result.Code == UserScriptSequenceCode.Cancelled
             ? RuleRunStageResult<ExecutedRunRule>.Stop(context, new RuleRunResult.Cancelled() { UserScripts = audit })
             : result.Code == UserScriptSequenceCode.Complete && mapping is not null

@@ -6,7 +6,7 @@ using NvtFwCombiner.Application.UserScripts;
 namespace NvtFwCombiner.Infrastructure.UserScripts;
 
 /// <summary>One dormant settings adapter over the existing library and folder custody.</summary>
-internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScriptInterpreterSettingsRepository
+internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScriptInterpreterSettingsRepository, IUserScriptRunPreparation
 {
     private readonly UserScriptLibrary _library;
     private readonly UserScriptUserFolder _folder;

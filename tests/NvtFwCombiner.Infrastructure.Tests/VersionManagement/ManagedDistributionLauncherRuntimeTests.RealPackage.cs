@@ -1,6 +1,7 @@
+using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
-using System.Text.Json.Nodes;
+using NvtFwCombiner.Platform.Files;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -250,7 +251,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
             },
             repositoryStagingDeleteOpenStatusOverride: actual =>
                 ++deleteOpenCount == 1
-                    ? WindowsStablePathCustody.NativeMethods.StatusSharingViolation
+                    ? WindowsNoFollowPath.NativeMethods.StatusSharingViolation
                     : actual);
         using var payload = new TestPayloadCapture(PayloadIdentity());
 
@@ -299,7 +300,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
                 return ValueTask.CompletedTask;
             },
             repositoryStagingDeleteOpenStatusOverride: _ =>
-                WindowsStablePathCustody.NativeMethods.StatusSharingViolation);
+                WindowsNoFollowPath.NativeMethods.StatusSharingViolation);
         using var payload = new TestPayloadCapture(PayloadIdentity());
 
         ManagedFirstInstallationMaterializationResult result = await materializer.MaterializeAsync(
@@ -323,10 +324,10 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
 
     /// <summary>Access denial and unclassified native failures are terminal, never retryable.</summary>
     [Theory]
-    [InlineData(WindowsStablePathCustody.NativeMethods.StatusAccessDenied)]
-    [InlineData(WindowsStablePathCustody.NativeMethods.StatusObjectNameNotFound)]
-    [InlineData(WindowsStablePathCustody.NativeMethods.StatusObjectPathNotFound)]
-    [InlineData(WindowsStablePathCustody.NativeMethods.StatusDeletePending)]
+    [InlineData(WindowsNoFollowPath.NativeMethods.StatusAccessDenied)]
+    [InlineData(WindowsNoFollowPath.NativeMethods.StatusObjectNameNotFound)]
+    [InlineData(WindowsNoFollowPath.NativeMethods.StatusObjectPathNotFound)]
+    [InlineData(WindowsNoFollowPath.NativeMethods.StatusDeletePending)]
     [InlineData(unchecked((int)0xC0000001))]
     public async Task TerminalRepositoryStagingNativeStatusFailsWithoutRetry(int nativeStatus)
     {
@@ -377,7 +378,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
             new FileSystemManagedVersionRepository(),
             repositoryStagingCleanupAttemptObserved: (_, state) => attemptStates.Add(state),
             repositoryOwnedDeletionObservationStatusOverride: _ =>
-                WindowsStablePathCustody.NativeMethods.StatusAccessDenied);
+                WindowsNoFollowPath.NativeMethods.StatusAccessDenied);
         using var payload = new TestPayloadCapture(PayloadIdentity());
 
         ManagedFirstInstallationMaterializationResult result = await materializer.MaterializeAsync(
@@ -397,8 +398,8 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
 
     /// <summary>Either native not-found result proves the exact owned deletion completed.</summary>
     [Theory]
-    [InlineData(WindowsStablePathCustody.NativeMethods.StatusObjectNameNotFound)]
-    [InlineData(WindowsStablePathCustody.NativeMethods.StatusObjectPathNotFound)]
+    [InlineData(WindowsNoFollowPath.NativeMethods.StatusObjectNameNotFound)]
+    [InlineData(WindowsNoFollowPath.NativeMethods.StatusObjectPathNotFound)]
     public async Task OwnedRepositoryStagingNativeAbsenceCompletesInstallation(int nativeStatus)
     {
         if (!OperatingSystem.IsWindows())
@@ -754,22 +755,22 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         string repositoryStaging,
         bool deleteOnClose)
     {
-        uint access = WindowsStablePathCustody.NativeMethods.ReadAttributes |
-            WindowsStablePathCustody.NativeMethods.Synchronize |
-            (deleteOnClose ? WindowsStablePathCustody.NativeMethods.Delete : 0);
-        uint share = WindowsStablePathCustody.NativeMethods.ShareRead |
-            WindowsStablePathCustody.NativeMethods.ShareWrite |
-            (deleteOnClose ? WindowsStablePathCustody.NativeMethods.ShareDelete : 0);
-        uint flags = WindowsStablePathCustody.NativeMethods.BackupSemantics |
-            WindowsStablePathCustody.NativeMethods.OpenReparsePoint |
-            (deleteOnClose ? WindowsStablePathCustody.NativeMethods.DeleteOnClose : 0);
+        uint access = WindowsNoFollowPath.NativeMethods.ReadAttributes |
+            WindowsNoFollowPath.NativeMethods.Synchronize |
+            (deleteOnClose ? WindowsNoFollowPath.NativeMethods.Delete : 0);
+        uint share = WindowsNoFollowPath.NativeMethods.ShareRead |
+            WindowsNoFollowPath.NativeMethods.ShareWrite |
+            (deleteOnClose ? WindowsNoFollowPath.NativeMethods.ShareDelete : 0);
+        uint flags = WindowsNoFollowPath.NativeMethods.BackupSemantics |
+            WindowsNoFollowPath.NativeMethods.OpenReparsePoint |
+            (deleteOnClose ? WindowsNoFollowPath.NativeMethods.DeleteOnClose : 0);
         Microsoft.Win32.SafeHandles.SafeFileHandle handle =
-            WindowsStablePathCustody.NativeMethods.CreateFile(
+            WindowsNoFollowPath.NativeMethods.CreateFile(
                 repositoryStaging,
                 access,
                 share,
                 0,
-                WindowsStablePathCustody.NativeMethods.OpenExisting,
+                WindowsNoFollowPath.NativeMethods.OpenExisting,
                 flags,
                 0);
         if (handle.IsInvalid)

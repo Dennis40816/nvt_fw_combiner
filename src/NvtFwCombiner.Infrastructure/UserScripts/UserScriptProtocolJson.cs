@@ -15,6 +15,7 @@ internal sealed record UserScriptRequestDocument(
     UserScriptField[] Fields,
     UserScriptInputDocument[] Inputs,
     UserScriptRange[] Writable,
+    string OutputKeyword,
     long OutputLength);
 
 internal sealed record UserScriptStepDocument(int Number, string Phase, JsonElement Parameters);
