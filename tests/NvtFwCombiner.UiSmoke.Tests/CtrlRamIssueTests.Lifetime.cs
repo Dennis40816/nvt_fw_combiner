@@ -24,7 +24,10 @@ public sealed partial class CtrlRamIssueTests
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
         await LoadIssuesAsync(host, workspace, change == "mode" ? "NT51926" : "NT51950");
         MergeIssueProjection projection = host.Shell.Replace.Issues.Projection;
-        IssueListItem warning = projection.Model!.Issues.Single(item => item.HexLocations.Count > 0);
+        Assert.True(projection.Model is not null,
+            $"AcceptedSession={host.Shell.Replace.CaptureRunContext(ExperienceIds.CtrlRamReplace).AcceptedSession is not null}; " +
+            string.Join("; ", host.Shell.Replace.ReplaceBaseSlot.InputAuthoringIssues.Select(issue => $"{issue.Code}: {issue.Message}")));
+        IssueListItem warning = projection.Model.Issues.Single(item => item.HexLocations.Count > 0);
         projection.SelectedKey = warning.Key;
         warning.HexLocations[0].Open();
         Assert.True(projection.IsHexDialogOpen);
