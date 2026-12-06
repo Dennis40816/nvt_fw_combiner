@@ -13,6 +13,15 @@ public sealed partial class IcRuleOutputBytesTests
 {
     private static async Task<byte[]> ExecuteAsync(PreparedProduct product, CompositionPlan plan)
     {
+        CompositionExecutionResult result = await ExecuteResultAsync(product, plan);
+        RequireNoIssues(result.Issues, NotRunReason.ExecutionFailed);
+        return result.Status == CompositionExecutionStatus.Succeeded
+            ? result.OutputBytes.ToArray()
+            : throw new OutputBytesUnavailableException(NotRunReason.ExecutionFailed, result.Status.ToString());
+    }
+
+    private static async Task<CompositionExecutionResult> ExecuteResultAsync(PreparedProduct product, CompositionPlan plan)
+    {
         // Every execution owns its external staging identity. The product refuses an already owned directory.
         string runId = $"ic-output-bytes-{Guid.NewGuid():N}";
         CompiledComposition composition = product.Composition;
@@ -49,11 +58,12 @@ public sealed partial class IcRuleOutputBytesTests
         // input loading, bank references, process limits and staging as the product.
         CompositionExecutionResult result = await runner.Execute(request, inputs, commands,
             new CompositionRunProgressPublisher(request, false, null), TestContext.Current.CancellationToken, plan);
-        RequireNoIssues(result.Issues, NotRunReason.ExecutionFailed);
+        Assert.All(product.Bytes, pair => Assert.Equal(Hash(pair.Value), Hash(ReadFile(product.Paths[pair.Key]))));
         if (result.Status != CompositionExecutionStatus.Succeeded)
         {
-            throw new OutputBytesUnavailableException(NotRunReason.ExecutionFailed, result.Status.ToString());
+            return result;
         }
+        RequireNoIssues(result.Issues, NotRunReason.ExecutionFailed);
         if (lease is not null)
         {
             Assert.True(ExternalProcessorEnvironmentTestSupport.IsCurrent(lease.Generation));
@@ -66,7 +76,6 @@ public sealed partial class IcRuleOutputBytesTests
         }
         RequireNoIssues(runner.EvaluateFinal(composition, inputs.InputBytes, result.OutputBytes)
             .Where(static evaluation => evaluation.Issue is not null).Select(static evaluation => evaluation.Issue!), NotRunReason.ExecutionFailed);
-        Assert.All(product.Bytes, pair => Assert.Equal(Hash(pair.Value), Hash(ReadFile(product.Paths[pair.Key]))));
-        return result.OutputBytes.ToArray();
+        return result;
     }
 }
