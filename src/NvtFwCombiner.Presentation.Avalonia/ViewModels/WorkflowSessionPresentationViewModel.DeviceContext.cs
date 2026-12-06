@@ -334,14 +334,10 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         ApplySelectorPublication(publication);
         if (workflowWasLoaded)
         {
-            _merge.InvalidateCanonicalCatalogSessions();
+            _merge.InvalidateAuthoringSessions();
             _replace.InvalidateCanonicalCatalogSessions();
             InvalidateFirmwareInspection(clearBaseProjection: true, clearSlotProjections: true);
             _replace.InvalidateCtrlRamFirmwareVersionContextState();
-        }
-
-        if (workflowWasLoaded)
-        {
             // A fresh token invalidates both page projections even when the
             // retained selector values did not change. The active page is
             // rebuilt below; the hidden page is rebuilt on its next activation.
@@ -355,6 +351,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             {
                 if (ActiveWorkflowOwner == WorkflowInspectionOwner.Merge)
                 {
+                    _merge.RefreshMergeMemoryMapState(refreshAuthoring: false);
                     _merge.PublishFullContext();
                 }
                 else if (ActiveWorkflowOwner == WorkflowInspectionOwner.Replace)

@@ -22,15 +22,15 @@ public sealed class CanonicalFullImageMetadataTests
     // 02597d709affd69adfbd92fac4a9a75f245385fb7c0954a5de1c86035e7babf6 (50/51)
     // Profile purposes are intentionally reduced to Inspection; source identity is now family/view,
     // with both bundle/family hashes. No expected locator/target is derived from the new views.
-    // NVT-END-FLAG-1113-01 (ADR 0076) amends only the NT51950/NT51951 FWConfig search range: from the
-    // template range [0xA000, 0x37000) to the layout-declared NVT end flag [0x36FFC, 0x37000).
+    // ADR 0076 amends the fixed-layout FWConfig search ranges to exact end-flag declarations.
+    // The 2026-12-05 amendment adds a separate TP read fallback without moving these declarations.
 
     /// <summary>All fifteen old member/capacity cases retain selected targets, physical ranges and terminal display facts.</summary>
     [Theory]
-    [InlineData("NT51923", 0x40000, 0x3E014, "firmware-config-general-parameters", 0, 0x3C000)]
-    [InlineData("NT51926", 0x40000, 0x3E014, "firmware-config-general-parameters", 0, 0x3C000)]
-    [InlineData("NT51917", 0x40000, 0x3C01C, "firmware-config-general-parameters", 0, 0x35000)]
-    [InlineData("NT51927", 0x40000, 0x3C01C, "firmware-config-general-parameters", 0, 0x35000)]
+    [InlineData("NT51923", 0x40000, 0x3E014, "firmware-config-general-parameters", 0x3BFFC, 4)]
+    [InlineData("NT51926", 0x40000, 0x3E014, "firmware-config-general-parameters", 0x3BFFC, 4)]
+    [InlineData("NT51917", 0x40000, 0x3C01C, "firmware-config-general-parameters", 0x34FFC, 4)]
+    [InlineData("NT51927", 0x40000, 0x3C01C, "firmware-config-general-parameters", 0x34FFC, 4)]
     [InlineData("NT51919", 0x40000, 0x0401A, null, 0, 0)]
     [InlineData("NT51929", 0x40000, 0x0401A, null, 0, 0)]
     [InlineData("NT51932", 0x40000, 0x0401A, null, 0, 0)]
@@ -92,7 +92,7 @@ public sealed class CanonicalFullImageMetadataTests
             FirmwareMarkerRelativeLocator locator = Assert.IsType<FirmwareMarkerRelativeLocator>(config.StructureDefinition.Locator);
             Assert.Equal(new ByteRange(searchStart, searchLength), locator.SearchRange.Range);
             Assert.Equal(-4092, locator.ResultOffset);
-            WriteConfig(image, searchStart == 0 ? 0x1000 : 0x36000, 1);
+            WriteConfig(image, checked((int)(searchStart + locator.ResultOffset)), 1);
         }
         image[dpcmiStart] = 0x2E;
         image[dpcmiStart + 1] = 0x03;
@@ -102,6 +102,7 @@ public sealed class CanonicalFullImageMetadataTests
         Assert.Equal(new ByteRange(dpcmiStart, 3), facts.ResolvedRange);
         Assert.Equal("030A", facts.VersionToken);
         Assert.Equal((ushort)1070, facts.JiraNumber);
+        Assert.Empty(snapshot.Notices);
         Assert.All(snapshot.Results, entry => Assert.Equal(MetadataInspectionState.Value, entry.State));
     }
 

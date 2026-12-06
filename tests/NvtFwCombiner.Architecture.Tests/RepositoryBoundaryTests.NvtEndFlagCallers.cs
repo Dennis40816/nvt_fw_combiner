@@ -46,4 +46,23 @@ public sealed partial class RepositoryBoundaryTests
 
     [GeneratedRegex(@"FirmwareConfigMetadataReader\.TryReadBackup\(\s*[^,()]+(?:\([^()]*\))?\s*,\s*out\b")]
     private static partial Regex UndeclaredBackupReadRegex();
+
+    /// <summary>The two former bounded scans cannot grow back beside the shared Domain scan.</summary>
+    [Fact]
+    public void NvtEndFlagSearchHasOneImplementation()
+    {
+        string reader = ReadText("src/NvtFwCombiner.Application/FlashMaps/FirmwareConfigMetadataReader.cs");
+        string metadata = ReadText("src/NvtFwCombiner.Domain/Firmware/FirmwareFamilyResolutionDefinition.MetadataResolution.cs");
+        string owner = ReadText("src/NvtFwCombiner.Domain/Firmware/FirmwareNvtEndFlag.Locate.cs");
+
+        Assert.DoesNotContain("TryReadBackupWithin(", reader, StringComparison.Ordinal);
+        Assert.DoesNotContain("private static MarkerMatches FindMarkerMatches(", metadata, StringComparison.Ordinal);
+        Assert.Contains("FirmwareNvtEndFlag.Locate(", reader, StringComparison.Ordinal);
+        Assert.Contains("FirmwareNvtEndFlag.Locate(", metadata, StringComparison.Ordinal);
+        Assert.Equal(1, MarkerScanDefinitionRegex().Count(owner));
+        Assert.Equal(2, MarkerScanDefinitionRegex().Count(owner + owner));
+    }
+
+    [GeneratedRegex(@"public static \(int Count, long FirstStart, long LastStart\) FindMarkerMatches\(")]
+    private static partial Regex MarkerScanDefinitionRegex();
 }

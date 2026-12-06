@@ -283,7 +283,7 @@ internal sealed partial class MergePresentationViewModel
             return;
         }
 
-        InspectionLifecycles[_selectedMergeMode].Invalidate();
+        InvalidateAuthoringSessions(_selectedMergeMode, inspectionOnly: true);
         _selectedMergeMode = mode;
         _stateBindings.PublishAcceptedModeContext();
         _stateBindings.RefreshNumberChoices();
@@ -355,7 +355,7 @@ internal sealed partial class MergePresentationViewModel
     {
         if (!string.IsNullOrWhiteSpace(previousMode))
         {
-            InspectionLifecycles[previousMode].Invalidate();
+            InvalidateAuthoringSessions(previousMode, inspectionOnly: true);
         }
         PublishCatalogReconciledMergeMode();
     }
@@ -394,7 +394,7 @@ internal sealed partial class MergePresentationViewModel
         {
             if (previousMode.Length > 0)
             {
-                InspectionLifecycles[previousMode].Invalidate();
+                InvalidateAuthoringSessions(previousMode, inspectionOnly: true);
             }
             _catalogReconciliationPreviousMode = null;
         }
