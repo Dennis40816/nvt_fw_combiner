@@ -4,6 +4,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -25,7 +26,8 @@ public sealed class CompositionRunRequest
         GeneralAuthoringAdmissionSummary? generalAdmission = null,
         AcceptedOutputNamingInspection? outputNamingInspection = null,
         OutputNamingAdmissionIdentity? outputNamingAdmission = null,
-        ResolvedCapability? resolvedCapability = null)
+        ResolvedCapability? resolvedCapability = null,
+        UserScriptRunPreparationRequest? userScriptRequest = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
         ArgumentNullException.ThrowIfNull(compiledComposition);
@@ -62,6 +64,7 @@ public sealed class CompositionRunRequest
         OutputNamingInspection = outputNamingInspection;
         OutputNamingAdmission = outputNamingAdmission;
         ResolvedCapability = resolvedCapability;
+        UserScriptRequest = userScriptRequest;
     }
 
     /// <summary>Stable run id for reports and diagnostics.</summary>
@@ -101,6 +104,9 @@ public sealed class CompositionRunRequest
 
     /// <summary>Publication-bound capability that owns report metadata for this exact compilation.</summary>
     public ResolvedCapability? ResolvedCapability { get; }
+
+    /// <summary>Optional globals and run-local consent intent; supported only for Customized Merge.</summary>
+    public UserScriptRunPreparationRequest? UserScriptRequest { get; }
 
     /// <summary>Prepared canonical bundle name captured from the exact accepted naming publication.</summary>
     internal OutputNameResolution? PreparedOutputName { get; set; }

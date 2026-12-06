@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -11,6 +12,8 @@ public sealed partial class CompositionRunService
     private readonly ICompositionOutputWriter? _outputWriter;
     private readonly IExternalProcessor? _externalProcessor;
     private readonly ICompositionDeliveryWriter? _deliveryWriter;
+    private readonly IUserScriptRunPreparation? _userScriptPreparation;
+    private readonly UserScriptSequence? _userScripts;
 
     /// <summary>Creates a run service with read-only preview support.</summary>
     public CompositionRunService(IArtifactReader artifactReader, ISystemClock clock)
@@ -43,7 +46,9 @@ public sealed partial class CompositionRunService
         ISystemClock clock,
         ICompositionOutputWriter? outputWriter,
         IExternalProcessor? externalProcessor,
-        ICompositionDeliveryWriter? deliveryWriter)
+        ICompositionDeliveryWriter? deliveryWriter,
+        IUserScriptRunPreparation? userScriptPreparation = null,
+        UserScriptSequence? userScripts = null)
     {
         ArgumentNullException.ThrowIfNull(artifactReader);
         ArgumentNullException.ThrowIfNull(clock);
@@ -53,6 +58,8 @@ public sealed partial class CompositionRunService
         _outputWriter = outputWriter;
         _externalProcessor = externalProcessor;
         _deliveryWriter = deliveryWriter;
+        _userScriptPreparation = userScriptPreparation;
+        _userScripts = userScripts;
     }
 
     /// <summary>
@@ -256,16 +263,27 @@ public sealed partial class CompositionRunService
         }
         var executedCommandsByOperationId = new Dictionary<string, IReadOnlyList<ExternalProcessInvocation>>(StringComparer.Ordinal);
         CompositionExecutionResult execution;
+        CompositionExecutionResult? mappingExecution = null;
+        CompositionUserScriptRunSummary? userScripts = null;
         if (preparationIssues.Length == 0)
         {
             progressPublisher.Report(CompositionRunPhase.ExecutingComposition);
-            execution = await ExecutePlanAsync(
-                    request,
-                    boundInputs,
-                    executedCommandsByOperationId,
-                    progressPublisher,
-                    cancellationToken)
-                .ConfigureAwait(false);
+            if (request.UserScriptRequest is not null)
+            {
+                (execution, mappingExecution, userScripts) = await ExecuteWithUserScriptsAsync(
+                    request, boundInputs, executedCommandsByOperationId, progressPublisher, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                execution = await ExecutePlanAsync(
+                        request,
+                        boundInputs,
+                        executedCommandsByOperationId,
+                        progressPublisher,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
         }
         else
         {
@@ -317,6 +335,10 @@ public sealed partial class CompositionRunService
         if (commitOutput && runStatus == CompositionExecutionStatus.Succeeded)
         {
             progressPublisher.Report(CompositionRunPhase.CommittingOutput);
+            if (request.UserScriptRequest is not null)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+            }
             CompositionOutputCommitReceipt receipt;
             if (bundledDeliveryPlan is not null || request.PreparedIntermediate is not null)
             {
@@ -427,7 +449,7 @@ public sealed partial class CompositionRunService
 
         DateTimeOffset completedAtUtc = _clock.UtcNow;
         progressPublisher.Report(CompositionRunPhase.PreparingReport, committedOutputId);
-        CompositionRunReport report = CreateReport(
+        CompositionRunReport report = CompositionRunReport.CreateReport(
             request,
             execution,
             boundInputs.InputSummaries,
@@ -446,7 +468,9 @@ public sealed partial class CompositionRunService
             ],
             executedCommandsByOperationId: executedCommandsByOperationId,
             bundleDelivery: bundleDeliverySummary,
-            inputDiagnosticIssues: boundInputs.InputDiagnosticIssues);
+            inputDiagnosticIssues: boundInputs.InputDiagnosticIssues,
+            userScripts: userScripts,
+            mappingExecution: mappingExecution);
 
         (string? inspectionOutputSpaceId, string? inspectionReferenceSpaceId, byte[]? inspectionReferenceBytes) = GetInspectionReference(
             request,

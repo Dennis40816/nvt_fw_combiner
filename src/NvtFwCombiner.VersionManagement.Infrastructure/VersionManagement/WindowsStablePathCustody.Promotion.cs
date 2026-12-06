@@ -1,5 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Win32.SafeHandles;
+using NvtFwCombiner.Platform.Files;
+using static NvtFwCombiner.Platform.Files.WindowsNoFollowPath;
+using NativeMethods = NvtFwCombiner.Platform.Files.WindowsNoFollowPath.NativeMethods;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -29,13 +32,13 @@ internal sealed partial class WindowsStablePathCustody
                 volumeRoot,
                 parent,
                 handles,
-                identities,
-                out SafeFileHandle? parentHandle);
-            if (ancestorIssue != WindowsStableCustodyIssue.None || parentHandle is null)
+                identities);
+            if (ancestorIssue != WindowsStableCustodyIssue.None)
             {
                 DisposeHandles(handles);
                 return WindowsStableCustodyResult.Failure(ancestorIssue);
             }
+            SafeFileHandle parentHandle = handles[^1];
             string name = Path.GetFileName(filePath);
             int status = OpenRelative(
                 parentHandle,
@@ -119,13 +122,13 @@ internal sealed partial class WindowsStablePathCustody
                 volumeRoot,
                 parent,
                 handles,
-                identities,
-                out SafeFileHandle? parentHandle);
-            if (ancestorIssue != WindowsStableCustodyIssue.None || parentHandle is null)
+                identities);
+            if (ancestorIssue != WindowsStableCustodyIssue.None)
             {
                 DisposeHandles(handles);
                 return WindowsStableCustodyResult.Failure(ancestorIssue);
             }
+            SafeFileHandle parentHandle = handles[^1];
             int status = OpenRelative(
                 parentHandle,
                 Path.GetFileName(root),
@@ -715,12 +718,12 @@ internal sealed partial class WindowsStablePathCustody
                 volumeRoot,
                 parent,
                 handles,
-                identities,
-                out SafeFileHandle? parentHandle);
-            if (issue != WindowsStableCustodyIssue.None || parentHandle is null)
+                identities);
+            if (issue != WindowsStableCustodyIssue.None)
             {
                 return false;
             }
+            SafeFileHandle parentHandle = handles[^1];
             string name = Path.GetFileName(root);
             int first = OpenRelative(
                 parentHandle,
@@ -775,12 +778,12 @@ internal sealed partial class WindowsStablePathCustody
                 volumeRoot,
                 parent,
                 handles,
-                identities,
-                out SafeFileHandle? parentHandle);
-            if (issue != WindowsStableCustodyIssue.None || parentHandle is null)
+                identities);
+            if (issue != WindowsStableCustodyIssue.None)
             {
                 return false;
             }
+            SafeFileHandle parentHandle = handles[^1];
             string name = Path.GetFileName(file);
             int first = OpenRelative(
                 parentHandle,

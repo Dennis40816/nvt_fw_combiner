@@ -61,6 +61,31 @@ public sealed partial class AuthoringSessionState
     }
 
     /// <summary>
+    /// Revokes pending leases and accepted derived results while retaining the
+    /// canonical selection, draft and input facts for diagnosis and reauthoring.
+    /// </summary>
+    public void InvalidateDerivedPublications()
+    {
+        lock (_transitionLock)
+        {
+            if (_current is null)
+            {
+                return;
+            }
+
+            ActiveSessionSnapshot snapshot = CopySnapshot(
+                _current,
+                _current.AuthoringRevision.Next(),
+                _current.Slots,
+                _current.DraftState,
+                _current.DraftCapabilityFingerprint,
+                [],
+                _current.InputSlotStatuses);
+            Volatile.Write(ref _current, snapshot);
+        }
+    }
+
+    /// <summary>
     /// Activates one canonical publication, preserving only compatible selected
     /// paths and clearing all derived publications.
     /// </summary>

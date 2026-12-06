@@ -81,6 +81,7 @@ public static class CompositionRunReportJson
             AbMergeFormatReportJsonContext.Default,
             SourceEnvelopeRunReportJsonContext.Default,
             CapabilityRunReportJsonContext.Default,
+            UserScriptRunReportJsonContext.Default,
             new DefaultJsonTypeInfoResolver
             {
                 Modifiers = { OmitAbsentIssueDetails },

@@ -12,6 +12,20 @@ public sealed class ConceptOwnerRatchetTests
 {
     private const string BaselinePath = "docs/architecture/concept-owner-baselines.json";
 
+    /// <summary>Merge diagnosis cannot add snapshot fields beyond the existing AB readiness consumer.</summary>
+    [Fact]
+    public void MergeSessionSnapshotHasNoPresentationFieldCopy()
+    {
+        Regex field = new(@"\bprivate\s+(?:readonly\s+)?ActiveSessionSnapshot\??\s+(\w+)\s*[;=]",
+            RegexOptions.CultureInvariant, TimeSpan.FromSeconds(5));
+        string source = string.Join('\n', Directory.EnumerateFiles(
+            Path.Combine(Root.FullName, "src/NvtFwCombiner.Presentation.Avalonia/ViewModels"),
+            "MergePresentationViewModel*.cs").Select(File.ReadAllText));
+
+        Assert.Equal(["_abMergeReadinessSession"], field.Matches(source).Select(static match => match.Groups[1].Value));
+        Assert.Equal(2, field.Count(source + "private ActiveSessionSnapshot? duplicate;"));
+    }
+
     /// <summary>IC and V2 cannot restore separate unknown input selection diagnostics.</summary>
     [Fact]
     public void UnknownInputSelectionKeepsOneCompilerOwner()
