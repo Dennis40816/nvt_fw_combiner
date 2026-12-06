@@ -8,6 +8,46 @@ namespace NvtFwCombiner.Application.Tests;
 
 public sealed partial class CompositionRunServiceTests
 {
+    /// <summary>A cached shared artifact cannot bypass the later binding's accepted length or hash.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BuildValidatesEverySharedArtifactBindingStamp(bool sameLength)
+    {
+        byte[] sharedBytes = [0x11, 0x22, 0x33, 0x44];
+        FileStamp accepted = FileStamp.FromBytes(sharedBytes);
+        FileStamp conflicting = new(
+            sameLength ? accepted.AcceptedLength : accepted.AcceptedLength - 1,
+            sameLength ? new string('0', 64) : accepted.Sha256);
+        CountingArtifactReader reader = new(sharedBytes);
+        FakeOutputWriter writer = new();
+        CompositionRunService service = new(reader,
+            new FakeClock([FirstTimestamp, SecondTimestamp]), writer);
+        CompositionRunRequest request = CreateRequest(bindings:
+        [
+            new InputArtifactBinding(
+                "dp-input", "dp-safe", "shared-artifact", "dp-input.bin",
+                CompiledInputArtifactClass.Auxiliary, acceptedContentStamp: accepted),
+            new InputArtifactBinding(
+                "tp-input", "tp-safe", "shared-artifact", "tp-input.bin",
+                CompiledInputArtifactClass.Auxiliary, acceptedContentStamp: conflicting),
+        ]);
+
+        CompositionRunResult result = await service.BuildAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
+        Assert.Equal(1, reader.ReadCount);
+        CompositionIssue issue = Assert.Single(result.Report.Issues);
+        Assert.Equal(CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch, issue.Code);
+        Assert.Equal("tp-input", issue.OperationId);
+        Assert.Equal("dp-input", Assert.Single(result.Report.Inputs).AddressSpaceId);
+        Assert.True(result.OutputBytes.IsEmpty);
+        Assert.False(result.Report.Output.Committed);
+        Assert.Null(result.CommittedOutputId);
+        Assert.False(writer.WasCalled);
+        Assert.Empty(writer.OutputBytes);
+    }
+
     /// <summary>Build verifies the accepted content stamp before composition consumes mutated bytes.</summary>
     [Fact]
     public async Task BuildFailsClosedWhenAcceptedArtifactChangesAtTheSameLength()
