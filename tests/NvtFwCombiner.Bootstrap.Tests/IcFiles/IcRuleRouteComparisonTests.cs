@@ -104,7 +104,8 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
 
     internal IcRuleRouteComparisonResult CompareSelection(
         IcRuleCatalog catalog, CapabilityRouteIdentity identity,
-        IcRuleInventoryRoute route, IcRuleInventorySelection inventorySelection, bool compareComposition = false)
+        IcRuleInventoryRoute route, IcRuleInventorySelection inventorySelection, bool compareComposition = false,
+        bool bindPublishedTemplate = false)
     {
         if (!route.Workflow.StartsWith("standard-merge", StringComparison.Ordinal) &&
             !route.Workflow.StartsWith("ctrlram-replace", StringComparison.Ordinal) &&
@@ -186,6 +187,8 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
                 static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
         {
             V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan),
+            PublishedPlanFingerprint = bindPublishedTemplate
+                ? NeutralPlanComparison.PublishedPlanFingerprint(identity.RouteId, existing.Plan, compiled.Plan) : null,
             Projection = CompareContractProjection(existing, rule, compiled, request.Inputs),
         };
     }
@@ -371,6 +374,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
     internal sealed record IcRuleRouteComparisonResult(string Status, bool Compared, string Detail)
     {
         internal string? V2PlanFingerprint { get; init; }
+        internal string? PublishedPlanFingerprint { get; init; }
         internal IcContractProjectionComparisonResult? Projection { get; init; }
     }
 }

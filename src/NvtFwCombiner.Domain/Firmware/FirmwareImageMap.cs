@@ -23,7 +23,8 @@ public sealed class FirmwareImageMap
         FirmwareImageMapCoveragePolicy coveragePolicy,
         IEnumerable<FirmwareMapFactBinding<FirmwareRegionSet>> regionSetBindings,
         IEnumerable<FirmwareMapFactBinding<FirmwareMetadataSet>> metadataSetBindings,
-        IEnumerable<string> evidenceRefs)
+        IEnumerable<string> evidenceRefs,
+        FirmwareAddressedRange? tpReadArea = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(mapId);
         ArgumentException.ThrowIfNullOrWhiteSpace(addressSpaceId);
@@ -57,6 +58,10 @@ public sealed class FirmwareImageMap
 
         Array.Sort(regions, FirmwareRangeOrdering.Compare);
         Geometry = new FirmwareMapGeometry(addressSpaceId, applicability.CapacityBytes, regions);
+        DomainInvariant.Reject(tpReadArea is not null &&
+            (tpReadArea.AddressSpaceId != addressSpaceId || tpReadArea.Range.EndExclusive > Geometry.CapacityBytes),
+            "The TP read area must lie inside the map's named address space.", nameof(tpReadArea));
+        TpReadArea = tpReadArea;
         string[] evidenceRefsSnapshot = ImmutableStringSnapshot.Create(
             evidenceRefs,
             nameof(evidenceRefs),
@@ -76,6 +81,9 @@ public sealed class FirmwareImageMap
 
     /// <summary>Physical geometry independent of family, bundle and profile identity.</summary>
     public FirmwareMapGeometry Geometry { get; }
+
+    /// <summary>Artifact-local TP search authority, independent of physical write constraints.</summary>
+    internal FirmwareAddressedRange? TpReadArea { get; }
 
     /// <summary>Stable canonical image-map identifier.</summary>
     public string MapId { get; }

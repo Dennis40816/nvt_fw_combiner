@@ -477,7 +477,7 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
             CreateSlotPaths(evidence, referencePath, evidence.DiffDlm.Path),
             workspace.PathFor("must-not-exist.bin"));
 
-        Assert.Contains(issues, static issue => issue.Code == PreparationNotAdmitted);
+        Assert.Contains(issues, static issue => issue.Code == NvtFwCombiner.Domain.Firmware.FirmwareNvtEndFlag.FallbackWriteRefusalCode);
     }
 
     /// <summary>The registered, hash-pinned Combiner differs from the owner tool only in the four approved CRC words.</summary>

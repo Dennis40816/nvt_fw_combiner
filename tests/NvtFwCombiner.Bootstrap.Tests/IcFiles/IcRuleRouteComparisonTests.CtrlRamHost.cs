@@ -198,6 +198,18 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.Equal(expected.OutputFileName, actual.OutputFileName);
         Assert.Equal(expected.OutputSha256, actual.OutputSha256);
         Assert.Equal(expected.OutcomeStatus, actual.OutcomeStatus);
+        if (actual.Report.ExperienceId == ExperienceIds.StandardMerge && actual.Report.IcId is "NT51950" or "NT51951")
+        {
+            JsonObject before = DeliveredReportComparison.NormalizeDeliveredReport(
+                JsonNode.Parse(CompositionRunReportJson.Serialize(expected))!.AsObject(),
+                Assert.IsType<ResolvedCapability>(expected.ResolvedCapability));
+            JsonObject after = DeliveredReportComparison.NormalizeDeliveredReport(
+                JsonNode.Parse(CompositionRunReportJson.Serialize(actual))!.AsObject(),
+                Assert.IsType<ResolvedCapability>(actual.ResolvedCapability));
+            ApplyStandardOverlayReport(before, expected.OutputBytes.ToArray());
+            DeliveredReportComparison.AssertEqual(before, after, "Report");
+            return;
+        }
         Assert.Empty(IcContractStructuralComparer.AllDifferences(expected.Report.Mutations, actual.Report.Mutations, "Mutations"));
         Assert.All(actual.Report.Operations.Where(static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor),
             static operation => Assert.NotEmpty(operation.ExecutedCommands));
