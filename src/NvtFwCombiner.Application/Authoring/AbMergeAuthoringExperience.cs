@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Configuration;
+using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -90,12 +91,14 @@ internal sealed partial class AbMergeAuthoringExperience :
                 "AB format authoring requires the canonical family declarations.", nameof(retainedSession));
         }
         (ResolvedCapabilityRoute route, CanonicalAbAuthoringDefinition definition) = GetAbDeclarations(icId, topology);
-        return definition.Family.AbFormatPolicy is null
+        CompiledAuthoringSelectionSnapshot snapshot = definition.Family.AbFormatPolicy is null
             ? CreateAbMergeAuthoringService(topology, _compiler, dpMode)
                 .ProjectSelection(icId, authoringRevision, selectedSlotIds, acceptedFileStamps, retainedSession)
             : retained is not null && retained.Identity.IcId == route.Identity.IcId &&
                 retained.Identity.WorkflowId == ExperienceIds.AbMerge &&
                 retainedIsCurrent &&
+                definition.AuxiliaryGroupMemberSlotIds.All(id => selectedSlotIds.Contains(id, StringComparer.Ordinal) ==
+                    retained.CompiledComposition.V2Details.InputContract.Slots.Any(slot => slot.SlotId == id)) &&
                 retained.CompiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext { TopologyRequirement: { } requirement } &&
                 requirement.Matches(topology) &&
                 retained.CompiledComposition.V2Details.InputContract.Slots.Any(slot =>
@@ -103,6 +106,16 @@ internal sealed partial class AbMergeAuthoringExperience :
                 ? new CompiledAuthoringWorkflowService(new AbMergeAuthoringResolver(topology, _compiler, dpMode, retained))
                     .ProjectSelection(icId, authoringRevision, selectedSlotIds, acceptedFileStamps, retainedSession)
                 : DeclarationSelection(route, definition, selectedSlotIds, dpMode);
+        CompiledAuthoringInputBinding[] missingAuxiliary = [.. definition.InputBindings.Where(binding =>
+            definition.AuxiliaryGroupMemberSlotIds.Contains(binding.SlotId, StringComparer.Ordinal) &&
+            !snapshot.InputBindings.Any(input => input.SlotId == binding.SlotId))];
+        return snapshot with
+        {
+            InputBindings = [.. snapshot.InputBindings, .. missingAuxiliary],
+            Slots = [.. snapshot.Slots, .. missingAuxiliary.Select(static binding => new InputSelectionMemberReadiness(
+                binding.SlotId, false, ResolvedChildReadiness.PendingInput, CanSelect: true,
+                Reason: null, NextAction: null, IsRequired: false))],
+        };
     }
 
     /// <summary>Atomically prepares one exact AB Merge session from immutable inputs.</summary>

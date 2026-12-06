@@ -400,12 +400,6 @@ layouts:
         start: "0x41000"
         end: "0x5D000"
         origin: "operation"
-      -
-        id: "ldc-b-code"
-        space: "output-image"
-        start: "0xC1000"
-        end: "0xDD000"
-        origin: "operation"
     fields:
       -
         id: "version-info"
@@ -531,7 +525,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-fields-tp-svn"
-        region-refs: ["unmapped-prefix", "customer-info", "tp-overlay", "slice-pre-check-non-uniform-dp-input-from-dp-input", "slice-pre-check-non-uniform-tp-input-from-tp-input", "slice-steps-overlay-tp-from-tp-input", "slice-steps-overlay-tp-to-output-image"]
+        region-refs: ["unmapped-prefix", "customer-info", "tp-overlay", "slice-pre-check-non-uniform-dp-input-from-dp-input", "slice-pre-check-non-uniform-tp-input-from-tp-input", "slice-steps-overlay-tp-from-tp-input"]
         field-refs: ["firmware-config-general-parameters", "firmware-config-dp-replace", "nt51951-dpcmi-standard-merge", "nt51951-dpcmi-dp-replace", "tp-svn"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -617,7 +611,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-fields-tp-svn"
-        region-refs: ["unmapped-prefix", "customer-info", "tp-overlay", "slice-pre-check-non-uniform-dp-input-from-dp-input", "slice-pre-check-non-uniform-tp-input-from-tp-input", "slice-steps-overlay-tp-from-tp-input", "slice-steps-overlay-tp-to-output-image"]
+        region-refs: ["unmapped-prefix", "customer-info", "tp-overlay", "slice-pre-check-non-uniform-dp-input-from-dp-input", "slice-pre-check-non-uniform-tp-input-from-tp-input", "slice-steps-overlay-tp-from-tp-input"]
         field-refs: ["firmware-config-general-parameters", "firmware-config-dp-replace", "nt51951-dpcmi-standard-merge", "nt51951-dpcmi-dp-replace", "tp-svn"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -694,7 +688,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-regions-and-fields-tp-svn"
-        region-refs: ["unmapped-prefix", "customer-info", "tp-overlay", "slice-pre-check-non-uniform-dp-input-from-dp-input", "slice-pre-check-non-uniform-tp-input-from-tp-input", "slice-steps-overlay-tp-from-tp-input", "slice-steps-overlay-tp-to-output-image"]
+        region-refs: ["unmapped-prefix", "customer-info", "tp-overlay", "slice-pre-check-non-uniform-dp-input-from-dp-input", "slice-pre-check-non-uniform-tp-input-from-tp-input", "slice-steps-overlay-tp-from-tp-input"]
         field-refs: ["firmware-config-general-parameters", "firmware-config-dp-replace", "nt51951-dpcmi-standard-merge", "nt51951-dpcmi-dp-replace", "tp-svn"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -1586,7 +1580,7 @@ rules:
           -
             id: "header-crc"
             kind: "preserve"
-            reason: "Rule-scoped V2 Standard Merge preservation: copy the complete immutable DP input, then overlay TP at output-image [0xA000,0x37000), including resized source envelopes. No CRC/header calculation or processor runs; CRC validity is not claimed."
+            reason: "Rule-scoped Standard Merge preservation for DP and TP only: retain immutable input content through the FF-initialized overlay, including extended output. Selected optional sources remain unknown. No header/CRC verification or recalculation is claimed."
             sources: ["dp-input", "tp-input"]
             processor-stages: []
             write-locations: []
@@ -1609,6 +1603,14 @@ rules:
         layout: "nt51951-standard-merge-512k"
         plan: "standard-merge-for-nt51951-with-ldc"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped Standard Merge preservation for DP and TP only: retain immutable input content through the FF-initialized overlay, including extended output. Selected optional sources remain unknown. No header/CRC verification or recalculation is claimed."
+            sources: ["dp-input", "tp-input"]
+            processor-stages: []
+            write-locations: []
     contract: "nt51951-standard-merge-with-ldc"
   -
     id: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k"
@@ -1629,6 +1631,14 @@ rules:
         layout: "nt51951-standard-merge-1024k"
         plan: "standard-merge-for-nt51951-with-ldc"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped Standard Merge preservation for DP and TP only: retain immutable input content through the FF-initialized overlay, including extended output. Selected optional sources remain unknown. No header/CRC verification or recalculation is claimed."
+            sources: ["dp-input", "tp-input"]
+            processor-stages: []
+            write-locations: []
     contract: "nt51951-standard-merge-with-ldc"
   -
     id: "nt51951-ctrlram-replace-fw1x-cascade@nt51951-ctrlram-fw1x-cascade-tp-work"
