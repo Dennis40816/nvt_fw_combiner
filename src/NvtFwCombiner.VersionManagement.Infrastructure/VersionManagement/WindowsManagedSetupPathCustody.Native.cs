@@ -1,6 +1,7 @@
 using Microsoft.Win32.SafeHandles;
 using NvtFwCombiner.Application.VersionManagement;
-using NativeMethods = NvtFwCombiner.Infrastructure.VersionManagement.WindowsStablePathCustody.NativeMethods;
+using NvtFwCombiner.Platform.Files;
+using NativeMethods = NvtFwCombiner.Platform.Files.WindowsNoFollowPath.NativeMethods;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -8,7 +9,7 @@ internal sealed partial class WindowsManagedSetupPathCustody
 {
     private static bool IsPlainDirectory(SafeFileHandle handle)
     {
-        return WindowsStablePathCustody.HasExpectedType(handle, directory: true);
+        return WindowsNoFollowPath.HasExpectedType(handle, directory: true);
     }
 
     private static bool MarkDeleteOnClose(SafeFileHandle handle)
@@ -25,7 +26,7 @@ internal sealed partial class WindowsManagedSetupPathCustody
 
     private static bool IsSingleFileName(string value)
     {
-        return WindowsStablePathCustody.IsSingleComponent(value);
+        return WindowsNoFollowPath.IsSingleComponent(value);
     }
 
     internal static int GetRenameFileNameOffset(int pointerSize)
@@ -158,7 +159,7 @@ internal sealed partial class WindowsManagedSetupPathCustody
         uint createDisposition,
         out SafeFileHandle handle)
     {
-        return WindowsStablePathCustody.CreateRelative(
+        return WindowsNoFollowPath.CreateRelative(
             parent,
             name,
             desiredAccess,

@@ -250,7 +250,7 @@ public sealed partial class CompositionRunServiceTests
             icNumberSelection: new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]));
     }
 
-    private sealed class FakeExternalProcessor : IExternalProcessor
+    internal sealed class FakeExternalProcessor : IExternalProcessor
     {
         private readonly Func<ExternalProcessorRequest, ExternalProcessorResult> _transform;
 
