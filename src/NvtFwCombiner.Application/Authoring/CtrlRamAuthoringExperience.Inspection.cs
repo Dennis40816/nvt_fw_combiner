@@ -123,7 +123,7 @@ internal sealed partial class CtrlRamAuthoringExperience
         CtrlRamBaseInspection? baseInspection = selectedInputBytes.TryGetValue(CompositionSlotIds.ReplaceBase, out byte[]? referenceBytes)
             ? _artifactClassification.ResolveCtrlRamBase(icId, capability, referenceBytes, reference.CtrlRamRequest!.Draft, _adapter)
             : null;
-        if (baseInspection?.Issues.Count > 0)
+        if (baseInspection?.Issues.Any(static issue => issue.Severity == CompositionIssueSeverity.Error) == true)
         {
             return FirmwareInspectionStatusBatch.Empty with { Issues = baseInspection.Issues, CtrlRamBaseInspection = baseInspection };
         }
@@ -168,6 +168,7 @@ internal sealed partial class CtrlRamAuthoringExperience
                 return FirmwareInspectionStatusBatch.Empty with
                 {
                     Issues = remainingIssues,
+                    Findings = compilation.Findings,
                     CtrlRamBaseInspection = baseInspection,
                     CtrlRamBaseDiscovery = baseOnlyDiscovery
                         ? new CtrlRamBaseDiscoveryResult(

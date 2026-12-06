@@ -30,6 +30,22 @@ public sealed record CompiledInputArtifactInspectionFinding(
     InputDiagnosticEvidence? DiagnosticEvidence,
     CompositionIssue? Issue = null)
 {
+    /// <summary>Retains one producer issue and its exact source evidence without changing admission.</summary>
+    public static CompiledInputArtifactInspectionFinding FromIssue(
+        CompositionIssue issue, string slotId, string addressSpaceId, InputDiagnosticEvidence? evidence = null)
+    {
+        ArgumentNullException.ThrowIfNull(issue);
+        return new(new(slotId, addressSpaceId, issue.Code, evidence?.SourceRange, issue.OperationId),
+            issue.Severity, CompiledInputArtifactInspectionNextAction.SelectCompatibleInput, evidence, issue);
+    }
+
+    /// <summary>Projects only the source coordinates published by this finding's owner.</summary>
+    public CompositionIssueLocation ToLocation(string? operationId = null)
+    {
+        return new(DiagnosticEvidence?.AddressSpaceId ?? Identity.AddressSpaceId,
+            Identity.SlotId, operationId: operationId ?? Issue?.OperationId, sourceRange: Identity.SourceRange);
+    }
+
     internal static CompiledInputArtifactInspectionFinding FromSummary(
         CompiledInputArtifactInspectionResult inspection)
     {

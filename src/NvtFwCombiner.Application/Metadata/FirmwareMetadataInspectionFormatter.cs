@@ -11,12 +11,14 @@ public sealed class FormattedMetadataInspectionSnapshot
     internal FormattedMetadataInspectionSnapshot(
         ResolutionToken resolutionToken,
         long authoringRevision,
-        IEnumerable<FormattedMetadataStructure> structures)
+        IEnumerable<FormattedMetadataStructure> structures,
+        IReadOnlyList<CompositionIssue> notices)
     {
         ArgumentNullException.ThrowIfNull(structures);
         ResolutionToken = resolutionToken;
         AuthoringRevision = authoringRevision;
         Structures = Array.AsReadOnly([.. structures]);
+        Notices = Array.AsReadOnly([.. notices]);
     }
 
     /// <summary>Capability publication token used by the source inspection.</summary>
@@ -27,6 +29,9 @@ public sealed class FormattedMetadataInspectionSnapshot
 
     /// <summary>Formatted entries in canonical metadata-plan order.</summary>
     public IReadOnlyList<FormattedMetadataStructure> Structures { get; }
+
+    /// <summary>Nonblocking read notices retained from the exact inspected artifacts.</summary>
+    public IReadOnlyList<CompositionIssue> Notices { get; }
 }
 
 /// <summary>One formatted metadata-plan entry with optional resolved geometry.</summary>
@@ -114,7 +119,8 @@ public static class FirmwareMetadataInspectionFormatter
             snapshot.Results
                 .Where(static result => result.PlanEntry.Definition.Purposes.Contains(
                     MetadataReferencePurpose.Formatting))
-                .Select(FormatStructure));
+                .Select(FormatStructure),
+            snapshot.Notices);
     }
 
     private static FormattedMetadataStructure FormatStructure(MetadataInspectionResult result)
