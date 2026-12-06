@@ -286,10 +286,12 @@ class CiFailureDetailsTests(unittest.TestCase):
 
 class CiDotnetRetryTests(unittest.TestCase):
     def setUp(self):
-        # The fake Bootstrap discovery does not list the private-reference tests.
-        private_skips = patch.object(MODULE, "PRIVATE_REFERENCE_BOOTSTRAP_SKIPS", ())
-        private_skips.start()
-        self.addCleanup(private_skips.stop)
+        # The fake Bootstrap discovery lists neither the private-reference tests nor the
+        # NT51925 Golden tests, so both approved skip groups are emptied here.
+        for name in ("PRIVATE_REFERENCE_BOOTSTRAP_SKIPS", "NT51925_GOLDEN_BOOTSTRAP_SKIPS"):
+            skips = patch.object(MODULE, name, ())
+            skips.start()
+            self.addCleanup(skips.stop)
 
     @contextmanager
     def shard(self, scenario, *, bug_text="Probe.Tests.Case1"):
