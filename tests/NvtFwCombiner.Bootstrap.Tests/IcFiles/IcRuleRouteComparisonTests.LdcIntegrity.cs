@@ -12,13 +12,13 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs comparison cases through the existing shared helper owner.</summary>
     public sealed partial class Group06
     {
-        /// <summary>Display output and its processor transport receive copies only, never scalar or integrity writes.</summary>
+        /// <summary>Standard display coverage belongs to one overlay, with no new scalar or processor writes.</summary>
         [Theory]
         [InlineData(LdcStandard512Layout, true)]
         [InlineData(LdcStandard1024Layout, true)]
         [InlineData(LdcAbLayout, true)]
         [InlineData(LdcAbLayout, false)]
-        public void LdcRangesHaveOnlyCopyWriters(string layout, bool includeDp)
+        public void LdcRangesHaveOnlyOverlayWriters(string layout, bool includeDp)
         {
             if (Comparison.AssertUnpublishedAbLdcRefusal(layout, true, includeDp))
             {
@@ -27,11 +27,13 @@ public sealed partial class IcRuleRouteComparisonTests
 
             (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, true, includeDp);
             IcCompiledRulePlan compiled = Comparison.CompileLdcCase(rule, request);
-            ByteRange[] displayRanges = layout == LdcAbLayout
-                ? [new ByteRange(0x41000, 0x1C000), new ByteRange(0xC1000, 0x1C000)]
-                : [new ByteRange(0x41000, 0x1C000)];
-
-            AssertLdcWriteAuthority(compiled.Plan.OrderedOperations, displayRanges);
+            CompositionOperation overlay = Assert.Single(compiled.Plan.OrderedOperations);
+            Assert.Equal(CompositionOperationKind.ExclusiveMerge, overlay.Kind);
+            Assert.Equal([new ByteRange(0, compiled.Plan.OutputInitialization.Capacity)], overlay.DeclaredWriteRanges);
+            Assert.Equal(new ByteRange(0, 0x5D000), Assert.Single(overlay.ExclusiveMergeSlots,
+                static slot => slot.SlotId == "ldc-input").SourceWindow);
+            Assert.DoesNotContain(compiled.Plan.OrderedOperations, static operation =>
+                operation.Kind == CompositionOperationKind.RunExternalProcessor);
         }
 
         /// <summary>The AB processor may read both display ranges but can write only the three existing checksum words.</summary>
@@ -110,7 +112,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(includeLdc, compiled.Plan.AddressSpaces.Any(static space => space.AddressSpaceId == "ldc-input"));
         }
 
-        /// <summary>Existing no-LDC fingerprints remain binding and cannot certify the new candidate's display copies.</summary>
+        /// <summary>Published no-LDC templates remain binding and cannot admit a selected LDC contributor.</summary>
         [Theory]
         [InlineData(LdcStandard512Layout, false)]
         [InlineData(LdcStandard512Layout, true)]
