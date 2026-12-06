@@ -107,6 +107,7 @@ public sealed partial class ApplicationBoundaryTests
         string externalProcessors = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionRunService.ExternalProcessors.cs");
         string reports = ReadText("src/NvtFwCombiner.Application/Composition/CompositionRunService.Reports.cs");
+        string reportModel = ReadText("src/NvtFwCombiner.Application/Composition/CompositionRunReport.cs");
         string hashing = ReadText("src/NvtFwCombiner.Application/Composition/CompositionRunService.Hashing.cs");
         string inputs = ReadText("src/NvtFwCombiner.Application/Composition/CompositionRunService.Inputs.cs");
         string outputDifferences = ReadText(
@@ -134,8 +135,9 @@ public sealed partial class ApplicationBoundaryTests
         Assert.Contains("ExecutePlanAsync", externalProcessors, StringComparison.Ordinal);
         Assert.Contains("TransformExternalProcessorAsync", externalProcessors, StringComparison.Ordinal);
         Assert.Contains("ExternalProcessorRequest", externalProcessors, StringComparison.Ordinal);
-        Assert.Contains("private static CompositionRunReport CreateReport", reports, StringComparison.Ordinal);
-        Assert.Contains("private static MutationRunSummary ToMutationSummary", reports, StringComparison.Ordinal);
+        Assert.Contains("internal static CompositionRunReport CreateReport", reportModel, StringComparison.Ordinal);
+        Assert.Contains("private static MutationRunSummary ToMutationSummary", reportModel, StringComparison.Ordinal);
+        Assert.DoesNotContain("static CompositionRunReport CreateReport", reports, StringComparison.Ordinal);
         Assert.Contains("private static OperationRunSummary ToOperationSummary", reports, StringComparison.Ordinal);
         Assert.Contains("private static string ToSha256Hex", hashing, StringComparison.Ordinal);
         Assert.Contains("SHA256.HashData", hashing, StringComparison.Ordinal);
@@ -237,7 +239,7 @@ public sealed partial class ApplicationBoundaryTests
     public void OutputDifferenceVerdictPrecedesTheCommitGate()
     {
         string root = ReadText("src/NvtFwCombiner.Application/Composition/CompositionRunService.cs");
-        string reports = ReadText("src/NvtFwCombiner.Application/Composition/CompositionRunService.Reports.cs");
+        string reportModel = ReadText("src/NvtFwCombiner.Application/Composition/CompositionRunReport.cs");
         int differences = root.IndexOf("OutputDifferenceSummary[] outputDifferences", StringComparison.Ordinal);
         int verdict = root.IndexOf("bool outputDifferencesAccepted", StringComparison.Ordinal);
         int runStatus = root.IndexOf("CompositionExecutionStatus runStatus", StringComparison.Ordinal);
@@ -247,8 +249,8 @@ public sealed partial class ApplicationBoundaryTests
         Assert.Contains("CreateOutputDifferenceIssues(outputDifferences)", root, StringComparison.Ordinal);
         Assert.Contains("outputDifferences.All(static difference => difference.IsAccepted)", root, StringComparison.Ordinal);
         Assert.Contains("finalOutputAccepted && outputDifferencesAccepted", root, StringComparison.Ordinal);
-        Assert.DoesNotContain("CreateOutputDifferences(request", reports, StringComparison.Ordinal);
-        Assert.DoesNotContain("CreateOutputDifferenceIssues(outputDifferences)", reports, StringComparison.Ordinal);
+        Assert.DoesNotContain("CreateOutputDifferences(request", reportModel, StringComparison.Ordinal);
+        Assert.DoesNotContain("CreateOutputDifferenceIssues(outputDifferences)", reportModel, StringComparison.Ordinal);
     }
 
     /// <summary>Authoring state keeps only the canonical session and mapping transitions.</summary>

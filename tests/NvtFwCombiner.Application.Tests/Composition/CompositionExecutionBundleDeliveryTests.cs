@@ -225,6 +225,43 @@ public sealed class CompositionExecutionBundleDeliveryTests
                 new CaseInsensitiveIdentityPolicy()));
     }
 
+    /// <summary>General Merge proposals retain distinct captures and deduplicate repeated identical captures.</summary>
+    [Fact]
+    public void PlannerPreservesConflictingCaptureIdentitiesInBindingOrder()
+    {
+        byte[] first = [1, 2];
+        byte[] second = [1, 3];
+        FileStamp firstStamp = FileStamp.FromBytes(first);
+        FileStamp secondStamp = FileStamp.FromBytes(second);
+        CompositionOutputBundleSourceCandidate[] candidates =
+        [
+            new("first", "first-slot", "same.bin", firstStamp, first),
+            new("second", "second-slot", "same.bin", secondStamp, second),
+            new("second-again", "second-slot", "same.bin", secondStamp, second),
+            new("first-again", "first-slot", "same.bin", firstStamp, first),
+        ];
+
+        IReadOnlyList<CompositionExecutionBundleSource> actual = CompositionOutputBundleSourcePlanner.Canonicalize(
+            candidates, new CaseInsensitiveIdentityPolicy(), preserveConflictingCaptures: true);
+
+        Assert.Equal([("first", "first-slot", "SAME.BIN", firstStamp), ("second", "second-slot", "SAME.BIN", secondStamp)],
+            actual.Select(static source => (source.Summary.BindingId, source.Summary.SlotId, source.AcceptedIdentity, source.FileStamp)));
+        Assert.Equal(first, actual[0].Bytes.ToArray());
+        Assert.Equal(second, actual[1].Bytes.ToArray());
+    }
+
+    /// <summary>Retaining conflicts never permits a capture whose bytes disagree with its own stamp.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PlannerRejectsBytesThatDoNotMatchTheirAcceptedStamp(bool preserveConflictingCaptures)
+    {
+        CompositionOutputBundleSourceCandidate candidate = new("input", "slot", "source.bin", FileStamp.FromBytes([1, 2]), [1, 3]);
+
+        _ = Assert.Throws<InvalidOperationException>(() => CompositionOutputBundleSourcePlanner.Canonicalize(
+            [candidate], new CaseInsensitiveIdentityPolicy(), preserveConflictingCaptures));
+    }
+
     private sealed class CaseInsensitiveIdentityPolicy : ICompositionArtifactIdentityPolicy
     {
         public CompositionAcceptedArtifactIdentity Resolve(string artifactLocator)

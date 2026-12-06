@@ -8,7 +8,8 @@ internal static class CliOptionParser
         IReadOnlyCollection<string> repeatableValueOptions,
         IReadOnlyCollection<string> flagOptions,
         TextWriter error,
-        out ParsedCliOptions parsed)
+        out ParsedCliOptions parsed,
+        bool allowUnrecognizedOptionValues = false)
     {
         Dictionary<string, string> values = new(StringComparer.Ordinal);
         Dictionary<string, List<string>> multiValues = new(StringComparer.Ordinal);
@@ -31,7 +32,10 @@ internal static class CliOptionParser
                 return Fail($"error: unknown option '{name}'", error, out parsed);
             }
 
-            if (index + 1 >= args.Length || args[index + 1].StartsWith("--", StringComparison.Ordinal))
+            if (index + 1 >= args.Length ||
+                (args[index + 1].StartsWith("--", StringComparison.Ordinal) &&
+                 (!allowUnrecognizedOptionValues || valueOptions.Contains(args[index + 1]) ||
+                  flagOptions.Contains(args[index + 1]))))
             {
                 return Fail($"error: option '{name}' requires a value", error, out parsed);
             }

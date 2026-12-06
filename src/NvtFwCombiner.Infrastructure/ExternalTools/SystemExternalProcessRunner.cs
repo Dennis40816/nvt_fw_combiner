@@ -83,7 +83,7 @@ public sealed partial class SystemExternalProcessRunner : IExternalProcessRunner
         }
 
         // Ownership of the reservation passes to the invocation, which releases it exactly once.
-        var invocation = new Invocation(process, _seams);
+        Invocation invocation = new(process, _seams, startInfo.TakeLaunchCustody());
         try
         {
             return await invocation.ExecuteAsync(startInfo.Timeout, cancellationToken).ConfigureAwait(false);
