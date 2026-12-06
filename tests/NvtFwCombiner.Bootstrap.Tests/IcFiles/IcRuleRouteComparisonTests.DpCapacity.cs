@@ -22,6 +22,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k")]
         public void StandardMergeDpCapacityRouteMatchesExistingPlan(string routeId)
         {
+            ArgumentNullException.ThrowIfNull(routeId);
             IcRuleCatalog catalog = Comparison.Products.Catalog;
             IcRuleInventoryRoute route = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes(),
                 candidate => candidate.RouteId == routeId);
@@ -34,7 +35,10 @@ public sealed partial class IcRuleRouteComparisonTests
                 IcRuleRouteComparisonResult result = Comparison.CompareSelection(catalog, identity, route, selection);
                 Comparison.CapturedOutput.WriteLine($"{routeId} | {selection.Binding} | {result.Status} | {result.Detail}");
                 Assert.True(result.Compared, result.Detail);
-                Assert.Equal("PASS", result.Status);
+                Assert.Equal("DIFF", result.Status);
+                long length = catalog.Ics[selection.File].Layouts[selection.Layout].Size.Length!.Value;
+                Assert.Equal(string.Join("; ", NeutralPlanComparison.StandardOverlayDifferences(length).Select(
+                    static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")), result.Detail);
             });
         }
     }

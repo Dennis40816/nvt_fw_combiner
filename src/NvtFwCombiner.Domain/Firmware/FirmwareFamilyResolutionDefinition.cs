@@ -136,7 +136,8 @@ public sealed partial class FirmwareFamilyResolutionDefinition
     /// </summary>
     public FirmwareNvtEndFlagResolution ResolveNvtEndFlag(string mapId)
     {
-        return FirmwareNvtEndFlag.FromStructures(GetStructuresForMap(mapId)) is { } endFlag
+        return FirmwareNvtEndFlag.FromStructures(GetStructuresForMap(mapId),
+            _imageMaps.First(map => map.MapId == mapId)) is { } endFlag
             ? FirmwareNvtEndFlagResolution.Declared(endFlag)
             : FirmwareNvtEndFlagMigration.LegacyCompatibilityFamilyIds.Contains(FamilyId)
                 ? FirmwareNvtEndFlagResolution.LegacyCompatibility
