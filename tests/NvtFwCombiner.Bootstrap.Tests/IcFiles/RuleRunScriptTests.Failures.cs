@@ -10,6 +10,32 @@ namespace NvtFwCombiner.Infrastructure.Tests.UserScripts;
 /// <summary>Failure and generation boundaries retain one publisher and one process owner.</summary>
 public sealed partial class UserScriptHostTests
 {
+    /// <summary>Global and processor scripts without custody start no process and preserve the published destination.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NonWindowsCustodyRefusesRuleRunWithoutPublication(bool global)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        ScriptRunner runner = new();
+        RuleFixture fixture = await RuleAsync(workspace, runner,
+            localScripts: !global, globalScripts: global, stagedFileCustody: false);
+        using RuleRunService service = fixture.CreateService();
+        string destination = workspace.Write("output/example.bin", [0xA5]);
+
+        RuleRunResult result = await service.RunAsync(fixture.Request, TestContext.Current.CancellationToken);
+
+        Assert.Empty(runner.Commands);
+        RuleRunResult.Failed failed = Assert.IsType<RuleRunResult.Failed>(result);
+        Assert.Equal("rule.script.script-failed", failed.Code);
+        RuleRunScriptAudit audit = Assert.IsType<RuleRunScriptAudit>(failed.UserScripts);
+        Assert.Equal(UserScriptFailureReason.StagingUnavailable, audit.Steps[0].FailureReason);
+        Assert.Equal(UserScriptSequenceDisposition.Failed, audit.Steps[0].Disposition);
+        Assert.Equal([0xA5], await ReadBytesAsync(destination, TestContext.Current.CancellationToken));
+        Assert.Equal(destination, Assert.Single(Directory.EnumerateFiles(workspace.PathFor("output"))));
+        Assert.False(Directory.Exists(workspace.PathFor("staging")));
+    }
+
     /// <summary>Nonzero exits and timeouts never replace an existing output.</summary>
     [Theory]
     [InlineData(7, false)]

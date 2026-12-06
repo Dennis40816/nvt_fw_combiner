@@ -2,6 +2,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -17,6 +18,8 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
     private readonly ISystemClock _clock;
     private readonly AbMergeAuthoringExperience _abMergeAuthoring;
     private readonly ISelectedFileContentInspector _contentInspector;
+    private readonly IUserScriptRunPreparation? _userScriptPreparation;
+    private readonly UserScriptSequence? _userScripts;
 
     internal CompositionExecutionExperience(
         ICanonicalCapabilityQuery capabilities,
@@ -25,7 +28,9 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         Func<long, bool> externalProcessorGenerationIsCurrent,
         ISystemClock clock,
         AbMergeAuthoringExperience abMergeAuthoring,
-        ISelectedFileContentInspector contentInspector)
+        ISelectedFileContentInspector contentInspector,
+        IUserScriptRunPreparation? userScriptPreparation = null,
+        UserScriptSequence? userScripts = null)
     {
         _capabilities = capabilities ?? throw new ArgumentNullException(nameof(capabilities));
         _destinations = destinations ?? throw new ArgumentNullException(nameof(destinations));
@@ -36,6 +41,8 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _abMergeAuthoring = abMergeAuthoring ?? throw new ArgumentNullException(nameof(abMergeAuthoring));
         _contentInspector = contentInspector ?? throw new ArgumentNullException(nameof(contentInspector));
+        _userScriptPreparation = userScriptPreparation;
+        _userScripts = userScripts;
     }
 
     /// <inheritdoc />
@@ -463,7 +470,12 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 cancellationToken,
                 abMergeFormat,
                 intermediate,
-                namingInstant)
+                namingInstant,
+                _userScriptPreparation,
+                _userScripts,
+                request.AcceptedSession.WorkflowId == ExperienceIds.GeneralMerge && _userScriptPreparation is not null
+                    ? new UserScriptRunPreparationRequest(request.UserScriptSettingsRevision, request.AllowedScriptHashes)
+                    : null)
             .ConfigureAwait(false);
     }
 

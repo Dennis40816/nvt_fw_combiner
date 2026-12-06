@@ -25,7 +25,8 @@ public sealed class UserScriptRequest
         IEnumerable<UserScriptInput> inputs,
         IEnumerable<UserScriptRange> writable,
         int timeoutSeconds = UserScriptLimits.DefaultTimeoutSeconds,
-        IEnumerable<string>? allowedScriptHashes = null)
+        IEnumerable<string>? allowedScriptHashes = null,
+        long? expectedSettingsRevision = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ic);
         ArgumentNullException.ThrowIfNull(rule);
@@ -71,7 +72,8 @@ public sealed class UserScriptRequest
         Writable = Array.AsReadOnly(writable.ToArray());
         TimeoutSeconds = timeoutSeconds;
         AllowedScriptHashes = UserScriptIdentity.OwnAllowedHashes(allowedScriptHashes);
-        if (Inputs.Select(input => input.Slot).Distinct(StringComparer.OrdinalIgnoreCase).Count() != Inputs.Count ||
+        ExpectedSettingsRevision = expectedSettingsRevision;
+        if (UserScriptInput.FindUnsupportedSlot(Inputs.Select(static input => input.Slot)) is not null ||
             Regions.Select(region => region.Name).Distinct(StringComparer.Ordinal).Count() != Regions.Count ||
             Fields.Select(field => field.Name).Distinct(StringComparer.Ordinal).Count() != Fields.Count)
         {
@@ -106,6 +108,8 @@ public sealed class UserScriptRequest
     public ReadOnlyMemory<byte> ScriptBytes { get; }
     /// <summary>Owned input-slot copy for pre, or composed image for post/global.</summary>
     public ReadOnlyMemory<byte> WorkBytes { get; }
+    /// <summary>The sole output keyword for the current work.bin image.</summary>
+    public const string OutputKeyword = "work";
     /// <summary>Canonical region facts, including access.</summary>
     public IReadOnlyList<UserScriptRegion> Regions { get; }
     /// <summary>Canonical field facts with decoded values.</summary>
@@ -121,6 +125,9 @@ public sealed class UserScriptRequest
 
     /// <summary>Exact-hash consent for this invocation only; execution never persists these grants.</summary>
     public FrozenSet<string> AllowedScriptHashes { get; }
+
+    /// <summary>Confirmed catalog revision required by a settings-backed invocation; never an executable path.</summary>
+    public long? ExpectedSettingsRevision { get; }
 
     internal static bool IsPlainId(string? value)
     {

@@ -7,9 +7,12 @@ namespace NvtFwCombiner.Infrastructure.UserScripts;
 /// <summary>One argument-list interpreter resolution, with discovery injected for hermetic host tests.</summary>
 internal sealed partial class UserScriptInterpreterResolver(
     bool windows,
-    Func<string, string?> findExecutable)
+    Func<string, string?> findExecutable,
+    bool? supportsStagedFileCustody = null)
 {
     internal static UserScriptInterpreterResolver Production { get; } = new(OperatingSystem.IsWindows(), FindExecutable);
+
+    internal bool SupportsStagedFileCustody { get; } = supportsStagedFileCustody ?? windows;
 
     internal static bool IsConfiguredPathValid(string? path)
     {
@@ -41,7 +44,7 @@ internal sealed partial class UserScriptInterpreterResolver(
             windows && language == UserScriptLanguage.Python ? ["-3"] : [], language);
     }
 
-    private static string? FindExecutable(string name)
+    internal static string? FindExecutable(string name)
     {
         if (Path.IsPathFullyQualified(name))
         {

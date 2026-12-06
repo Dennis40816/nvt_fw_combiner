@@ -1,7 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Win32.SafeHandles;
 using NvtFwCombiner.Application.VersionManagement;
-using NativeMethods = NvtFwCombiner.Infrastructure.VersionManagement.WindowsStablePathCustody.NativeMethods;
+using NvtFwCombiner.Platform.Files;
+using NativeMethods = NvtFwCombiner.Platform.Files.WindowsNoFollowPath.NativeMethods;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -328,7 +329,7 @@ internal sealed partial class WindowsManagedSetupPathCustody : IDisposable
                 return new(ManagedSetupStagingCleanupState.Absent);
             }
             if (status != NativeMethods.StatusSuccess || !IsPlainDirectory(handle) ||
-                !WindowsStablePathCustody.TryGetIdentity(
+                !WindowsNoFollowPath.TryGetIdentity(
                     handle,
                     out WindowsStablePathIdentity identity))
             {
@@ -382,7 +383,7 @@ internal sealed partial class WindowsManagedSetupPathCustody : IDisposable
             }
             bool plain = status == NativeMethods.StatusSuccess && IsPlainDirectory(handle);
             WindowsStablePathIdentity actualIdentity = default;
-            bool hasIdentity = plain && WindowsStablePathCustody.TryGetIdentity(
+            bool hasIdentity = plain && WindowsNoFollowPath.TryGetIdentity(
                 handle,
                 out actualIdentity);
             if (status != NativeMethods.StatusSuccess || !plain || !hasIdentity ||
@@ -452,7 +453,7 @@ internal sealed partial class WindowsManagedSetupPathCustody : IDisposable
                 return new(ManagedSetupStagingCleanupState.OwnedDeletionPending, expectedIdentity);
             }
             if (status != NativeMethods.StatusSuccess || !IsPlainDirectory(handle) ||
-                !WindowsStablePathCustody.TryGetIdentity(
+                !WindowsNoFollowPath.TryGetIdentity(
                     handle,
                     out WindowsStablePathIdentity actualIdentity) ||
                 actualIdentity != expectedIdentity)

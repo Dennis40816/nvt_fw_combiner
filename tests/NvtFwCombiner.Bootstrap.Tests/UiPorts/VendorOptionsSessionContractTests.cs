@@ -249,6 +249,39 @@ public abstract class VendorOptionsSessionContractTests
         Assert.Null(session.SelectedVendor);
     }
 
+    /// <summary>Republishing an equal context retains accepted edits and the current typed refusal silently.</summary>
+    [Fact]
+    public void EqualContextRetainsSelectionAndSettingsWithoutNotification()
+    {
+        IVendorOptionsSession session = Session();
+        session.SelectedVendor = Vendors[0];
+        session.SetChoice(FooterId, VendorFooterOptionIds.Method, Methods[^1].Value);
+        session.SetToggle(FooterId, VendorFooterOptionIds.Enabled, true);
+        session.SetChoice(FooterId, VendorFooterOptionIds.Method, "foreign");
+        VendorCapability accepted = Assert.Single(session.Capabilities);
+        UiPortMessage? problem = session.Problem;
+        int notifications = 0;
+        session.Changed += (_, _) => notifications++;
+
+        SetContext(session, [.. Vendors], Declarations([Footer()]));
+
+        Assert.Equal(0, notifications);
+        Assert.Same(Vendors[0], session.SelectedVendor);
+        Assert.Same(accepted, Assert.Single(session.Capabilities));
+        Assert.Same(problem, session.Problem);
+    }
+
+    /// <summary>Grouping follows the port order while retaining declaration order within each kind.</summary>
+    [Fact]
+    public void VendorGroupsUsePortOrderAndPreserveDeclarationOrderWithinGroup()
+    {
+        VendorChoice anotherPanel = new("another-panel", VendorKind.PanelMaker, "Another panel");
+        VendorChoice[] scrambled = [Vendors[2], anotherPanel, Vendors[1], Vendors[0]];
+        IVendorOptionsSession session = CreateSession(scrambled, Declarations([Footer()]));
+
+        Assert.Equal<VendorChoice>([anotherPanel, Vendors[0], Vendors[1], Vendors[2]], session.Vendors);
+    }
+
     private static Dictionary<string, IReadOnlyList<VendorCapability>> Declarations(IReadOnlyList<VendorCapability> capabilities)
     {
         return Vendors.ToDictionary(static vendor => vendor.Id, _ => capabilities, StringComparer.Ordinal);

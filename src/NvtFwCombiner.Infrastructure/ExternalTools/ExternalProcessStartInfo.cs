@@ -5,6 +5,18 @@ namespace NvtFwCombiner.Infrastructure.ExternalTools;
 /// <summary>Process launch request prepared by infrastructure from an approved manifest or script.</summary>
 public sealed class ExternalProcessStartInfo
 {
+    private IDisposable? _launchCustody;
+
+    internal IDisposable? LaunchCustody
+    {
+        init => _launchCustody = value;
+    }
+
+    internal IDisposable? TakeLaunchCustody()
+    {
+        return Interlocked.Exchange(ref _launchCustody, null);
+    }
+
     /// <summary>Creates a process launch request with an argument list, not a shell command line.</summary>
     public ExternalProcessStartInfo(
         string executablePath,
