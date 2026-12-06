@@ -245,9 +245,9 @@ plans:
     uses-inputs: ["dp-input", "tp-input"]
     initial:
       kind: "blank"
-      fill: "0x0"
+      fill: "0xFF"
       length:
-        extent: "output"
+        inputs: "longest"
       input: "dp-input"
       root: "dp-container"
       size-without-source:
@@ -276,25 +276,19 @@ plans:
         diagnostic: "TP_UNIFORM_CONTENT_WARNING"
     steps:
       -
-        kind: "copy"
-        id: "copy-dp-container"
+        kind: "overlay"
+        id: "overlay-selected-inputs"
         overlap: "reject"
         from:
-          space: "dp-input"
-          region: "dp-container"
+          -
+            space: "dp-input"
+          -
+            space: "tp-input"
+            region: "slice-steps-overlay-tp-from-tp-input"
         to:
           space: "output-image"
           region: "dp-container"
-      -
-        kind: "copy"
-        id: "overlay-tp"
-        overlap: "replace-existing"
-        from:
-          space: "tp-input"
-          region: "slice-steps-overlay-tp-from-tp-input"
-        to:
-          space: "output-image"
-          region: "slice-steps-overlay-tp-to-output-image"
+        from-fields: []
     post:
       -
         kind: "integrity"
@@ -309,9 +303,9 @@ plans:
     uses-inputs: ["dp-input", "tp-input", "ldc-input"]
     initial:
       kind: "blank"
-      fill: "0x0"
+      fill: "0xFF"
       length:
-        extent: "output"
+        inputs: "longest"
       input: "dp-input"
       root: "dp-container"
       size-without-source:
@@ -350,38 +344,21 @@ plans:
         diagnostic: "LDC_UNIFORM_CONTENT_WARNING"
     steps:
       -
-        kind: "copy"
-        id: "copy-dp-container"
+        kind: "overlay"
+        id: "overlay-selected-inputs"
         overlap: "reject"
         from:
-          space: "dp-input"
-          region: "dp-container"
+          -
+            space: "dp-input"
+          -
+            space: "tp-input"
+            region: "slice-steps-overlay-tp-from-tp-input"
+          -
+            space: "ldc-input"
         to:
           space: "output-image"
           region: "dp-container"
-      -
-        kind: "copy"
-        id: "overlay-tp"
-        overlap: "replace-existing"
-        from:
-          space: "tp-input"
-          region: "slice-steps-overlay-tp-from-tp-input"
-        to:
-          space: "output-image"
-          region: "slice-steps-overlay-tp-to-output-image"
-      -
-        kind: "copy"
-        id: "copy-ldc"
-        when:
-          fact: "ldc-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "ldc-input"
-          region: "ldc-code"
-        to:
-          space: "output-image"
-          region: "ldc-code"
+        from-fields: []
     post:
       -
         kind: "integrity"
@@ -847,5 +824,9 @@ contracts:
         id: "tp-overlay-output"
         space: "output-image"
         region: "tp-overlay"
+      -
+        id: "ldc-source"
+        space: "ldc-input"
+        region: "ldc-code"
     extends: "nt51928-standard-merge-gen-flash-nt51928-standard-merge-512k"
 default-contract: "nt51950-standard-merge-dp-perspective"

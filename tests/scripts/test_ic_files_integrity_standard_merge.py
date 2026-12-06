@@ -1,5 +1,5 @@
 # Copyright (c) 2026. All rights reserved.
-"""Prove the two Standard Merge envelopes copy bytes without CRC/header writes."""
+"""Prove all six Standard Merge DP/TP bindings without CRC/header writes."""
 from __future__ import annotations
 
 import copy
@@ -9,13 +9,14 @@ import pytest
 from test_ic_files_integrity import route_checker as route_checker
 
 
-@pytest.fixture(params=['nt51950', 'nt51951'])
+@pytest.fixture(params=[(ic, size) for ic in ['nt51950', 'nt51951']
+                       for size in ['256k', '512k', '1024k']])
 def standard_route(route_checker, request):
     tree = route_checker.Tree(route_checker.HERE)
-    ic = request.param
+    ic, size = request.param
     file = 'ic/' + ic + '.yaml'
     binding = next(b for b in tree.documents[file]['rules']
-                   if b['id'] == ic + '-standard-merge-dp-perspective@' + ic + '-standard-merge-256k')
+                   if b['id'] == ic + '-standard-merge-dp-perspective@' + ic + '-standard-merge-' + size)
     link, = binding['plan-bindings']
     return tree, file, binding, link
 
@@ -25,7 +26,8 @@ def test_empty_locations_prove_all_output_bytes(route_checker, standard_route):
     effective = route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
     header, = [i for i in effective['integrity'] if i['id'] == 'header-crc']
     assert header['kind'] == 'preserve'
-    assert header['sources'] == ['dp-input', 'tp-input']
+    assert header['sources'] == (['dp-input', 'ldc-input', 'tp-input']
+                                 if file == 'ic/nt51951.yaml' else ['dp-input', 'tp-input'])
     assert header['processor-stages'] == []
     assert header['write-locations'] == []
     raw = tree.layout(file, link['layout'])
@@ -39,7 +41,7 @@ def test_empty_locations_prove_all_output_bytes(route_checker, standard_route):
 def test_missing_dp_seed_refuses_blank_output_bytes(route_checker, standard_route):
     tree, file, binding, link = standard_route
     plan = next(p for p in tree.rules[binding['rule']]['plans'] if p['id'] == link['plan'])
-    plan['steps'] = [s for s in plan['steps'] if s['id'] != 'copy-dp-container']
+    plan['steps'] = []
     with pytest.raises(ValueError, match='IC header has blank or unproved bytes'):
         route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
 
@@ -47,7 +49,7 @@ def test_missing_dp_seed_refuses_blank_output_bytes(route_checker, standard_rout
 def test_mutable_source_refuses_preservation(route_checker, standard_route):
     tree, file, binding, link = standard_route
     plan = next(p for p in tree.rules[binding['rule']]['plans'] if p['id'] == link['plan'])
-    plan['steps'][0]['from']['space'] = 'output-image'
+    plan['steps'][0]['from'][0]['space'] = 'output-image'
     with pytest.raises(ValueError, match='IC header has an unproved writer'):
         route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
 
@@ -55,19 +57,17 @@ def test_mutable_source_refuses_preservation(route_checker, standard_route):
 def test_scalar_write_refuses_preservation(route_checker, standard_route):
     tree, file, binding, link = standard_route
     plan = next(p for p in tree.rules[binding['rule']]['plans'] if p['id'] == link['plan'])
-    plan['steps'][1]['kind'] = 'transform'
+    plan['steps'][0]['kind'] = 'transform'
     with pytest.raises(ValueError, match='IC header has an unproved writer'):
         route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
 
 
-def test_other_layout_cannot_borrow_empty_location_proof(route_checker, standard_route):
+def test_unproved_source_cannot_borrow_empty_location_proof(route_checker, standard_route):
     tree, file, binding, link = standard_route
-    other = next(b for b in tree.documents[file]['rules']
-                 if b['id'] == binding['id'].replace('256k', '512k'))
-    other_link, = other['plan-bindings']
-    other_link['integrity'] = copy.deepcopy(link['integrity'])
-    with pytest.raises(ValueError, match='Empty header locations require the scoped Standard Merge copy proof'):
-        route_checker.integrity_checks.effective_layout(route_checker, tree, file, other, other_link)
+    raw = tree.layout(file, link['layout'])
+    next(i for i in raw['inputs'] if i['id'] == 'dp-input')['required'] = False
+    with pytest.raises(ValueError, match='IC header has blank or unproved bytes'):
+        route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
 
 
 def test_builtin_processor_refuses_empty_location_proof(route_checker, standard_route, monkeypatch):
@@ -85,4 +85,11 @@ def test_unconditional_ic_integrity_writer_is_refused(route_checker, standard_ro
     plan = next(p for p in tree.rules[binding['rule']]['plans'] if p['id'] == link['plan'])
     plan['post'][0].pop('when')
     with pytest.raises(ValueError, match='Standard Merge has an automatic integrity writer'):
+        route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
+
+
+def test_selected_optional_source_requires_its_own_provenance(route_checker, standard_route):
+    tree, file, binding, link = standard_route
+    link['integrity'][0]['sources'].append('unproved-source')
+    with pytest.raises(ValueError, match='IC header has an unproved writer'):
         route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)

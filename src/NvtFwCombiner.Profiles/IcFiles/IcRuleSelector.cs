@@ -53,7 +53,7 @@ internal static partial class IcRuleSelector
                 ApplySetting(active, setting, "option.", plan.Mark);
             }
 
-            IcRuleSelection selection = new(ic, binding, IcRuleBinder.IntegrityLayout(ic.Layouts[layoutId], link, rule, ic, catalog.Invocations), plan,
+            IcRuleSelection selection = new(ic, binding, IcRuleBinder.IntegrityLayout(ic.Layouts[layoutId], link, rule, ic, catalog.Invocations, active), plan,
                 rule.Naming[link.NamingId], active.ToImmutable())
             {
                 Contract = (binding.ContractId ?? rule.DefaultContractId) is { } contractId
