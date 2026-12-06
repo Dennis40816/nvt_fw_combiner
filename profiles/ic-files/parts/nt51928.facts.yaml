@@ -201,7 +201,7 @@ fact-sets:
           space: "reference-base"
           search:
             space: "reference-base"
-            start: "0x0"
+            start: "0x34FFC"
             end: "0x35000"
           bytes: "004e5654"
           offset: -4092
@@ -1916,7 +1916,7 @@ fact-sets:
           space: "tp-input"
           search:
             space: "tp-input"
-            start: "0x0"
+            start: "0x34FFC"
             end: "0x35000"
           bytes: "004e5654"
           offset: -4092

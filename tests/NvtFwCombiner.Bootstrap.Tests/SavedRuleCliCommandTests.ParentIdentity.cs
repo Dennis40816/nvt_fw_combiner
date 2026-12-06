@@ -20,7 +20,7 @@ public sealed partial class SavedRuleCliCommandTests
         ArgumentNullException.ThrowIfNull(profileId);
         // YAML route profiles and logical-family-id supply the names and profile
         // version. The locked source union H3 pins all three content hashes.
-        const string treeDigest = "cd080d2dede53779a48419db74ad266bccf597cbb30f800897f7a5a53a87f14e";
+        const string treeDigest = "1ed25966192ef069a31a8aeb5065346eb9e28b1d44b97146ba4df42cf2f4541c";
         SavedRuleParentIdentity expected = new(bundleId, "1.0.0", treeDigest, profileId, "0.1.0", treeDigest,
             "nt51950-nt51951-dp-perspective", "1.0.0", treeDigest, "logical-output");
 

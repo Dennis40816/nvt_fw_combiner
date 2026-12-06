@@ -1,4 +1,6 @@
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.FlashMaps;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Metadata;
@@ -237,6 +239,15 @@ public sealed class MetadataInspectionSnapshot
 
     /// <summary>Exact artifact identities evaluated by this snapshot.</summary>
     public IReadOnlyList<FirmwareArtifactIdentity> ArtifactIdentities { get; }
+
+    /// <summary>One nonblocking fallback notice per artifact and found position, regardless of metadata bindings.</summary>
+    public IReadOnlyList<CompositionIssue> Notices => [.. Results
+        .Select(static result => result.Resolution?.Resolved)
+        .OfType<FirmwareResolvedMetadataStructure>()
+        .Where(static resolved => resolved.LocatorOutcome.UsesNvtEndFlagFallback)
+        .DistinctBy(static resolved => (resolved.ArtifactIdentity, resolved.LocatorOutcome.SelectedMarkerStart))
+        .Select(static resolved => FirmwareConfigMetadataReader.CreateFallbackNoticeAt(
+            resolved.LocatorOutcome.SelectedMarkerStart!.Value, resolved.ArtifactIdentity.ArtifactId))];
 
     /// <summary>Entry results in canonical plan order.</summary>
     public IReadOnlyList<MetadataInspectionResult> Results { get; }

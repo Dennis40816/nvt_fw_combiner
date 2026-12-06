@@ -12,8 +12,7 @@ public sealed partial class CompositionRunService
         ReadOnlyMemory<byte> outputBytes)
     {
         var evaluations = new List<FinalOutputValidationEvaluation>();
-        // NVT-END-FLAG-1113-01: FWConfig Backup checks read at the validated layout's declared NVT end flag, so a
-        // marker in a captured envelope tail or anywhere else never counts; a failed declaration is unreadable.
+        // Read fallback never relocates final-output version or processor placement authority.
         FirmwareNvtEndFlagResolution endFlag = compiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext mapBound
             ? mapBound.NvtEndFlagResolution
             : FirmwareNvtEndFlagResolution.Unresolved;
@@ -46,7 +45,7 @@ public sealed partial class CompositionRunService
                         requirement.RuleId,
                         requirement.Stage,
                         ValidationRunStatus.Failed,
-                        requirement.Severity,
+                        issue.Code == FirmwareNvtEndFlag.FallbackWriteRefusalCode ? CompiledValidationSeverity.Error : requirement.Severity,
                         issue.Code),
                     issue));
                 continue;
@@ -89,21 +88,14 @@ public sealed partial class CompositionRunService
     {
         string severity = CompositionIssueSeverity.FromCompiled(requirement.Severity);
         return !FirmwareConfigMetadataReader.TryReadBackup(
-                outputBytes, endFlag, out FirmwareConfigMetadata backupMetadata, out _) ||
-            !backupMetadata.IsFirmwareVersionBarValid
-            ? new CompositionIssue(
-                requirement.InvalidIssueCode,
-                "Final output has no valid TP FW version metadata in the canonical NVT FWConfig Backup.",
-                requirement.RuleId,
-                severity)
-            : backupMetadata.FirmwareVersion != requirement.FirmwareVersion ||
-              backupMetadata.FirmwareSubVersion != requirement.FirmwareSubVersion
-                ? new CompositionIssue(
-                    requirement.IssueCode,
-                    "Final output NVT FWConfig Backup version does not match the compiled TP FW version edit.",
-                    requirement.RuleId,
-                    severity)
-                : null;
+            outputBytes, endFlag, out FirmwareConfigMetadata backupMetadata, out _) || !backupMetadata.IsFirmwareVersionBarValid
+            ? new CompositionIssue(requirement.InvalidIssueCode,
+                "Final output has no valid TP FW version metadata in the canonical NVT FWConfig Backup.", requirement.RuleId, severity)
+            : FirmwareConfigMetadataReader.CreateFallbackWriteRefusal(backupMetadata, requirement.RuleId) ??
+                (backupMetadata.FirmwareVersion != requirement.FirmwareVersion || backupMetadata.FirmwareSubVersion != requirement.FirmwareSubVersion
+                    ? new CompositionIssue(requirement.IssueCode,
+                        "Final output NVT FWConfig Backup version does not match the compiled TP FW version edit.", requirement.RuleId, severity)
+                    : null);
     }
 
     private static CompositionIssue? ValidateFirmwareConfigBackupPlacementAuthority(
@@ -125,6 +117,10 @@ public sealed partial class CompositionRunService
                 CompositionIssueSeverity.Error);
         }
 
+        if (FirmwareConfigMetadataReader.CreateFallbackWriteRefusal(backupMetadata, requirement.RuleId) is { } outputRefusal)
+        {
+            return outputRefusal;
+        }
         var backupEnvelope = new ByteRange(
             backupMetadata.StructureStart,
             requirement.BackupLength);
@@ -163,6 +159,10 @@ public sealed partial class CompositionRunService
                 CompositionIssueSeverity.Error);
         }
 
+        if (FirmwareConfigMetadataReader.CreateFallbackWriteRefusal(referenceBackupMetadata, requirement.RuleId) is { } referenceRefusal)
+        {
+            return referenceRefusal;
+        }
         var referenceBackupEnvelope = new ByteRange(
             referenceBackupMetadata.StructureStart,
             requirement.BackupLength);
@@ -199,19 +199,13 @@ public sealed partial class CompositionRunService
         FirmwareNvtEndFlagResolution endFlag,
         CompiledFirmwareConfigBackupExpectedAddressValidation requirement)
     {
-        // Unchanged: an unreadable Backup is reported by the placement-authority error, not by this warning.
-        return !FirmwareConfigMetadataReader.TryReadBackup(
-                   outputBytes,
-                   endFlag,
-                   out FirmwareConfigMetadata backupMetadata,
-                   out _) ||
-               backupMetadata.StructureStart == requirement.ExpectedStart
+        return !FirmwareConfigMetadataReader.TryReadBackup(outputBytes, endFlag, out FirmwareConfigMetadata backupMetadata, out _)
             ? null
-            : new CompositionIssue(
-                requirement.IssueCode,
-                $"Postbuild placed FWConfig Backup at 0x{backupMetadata.StructureStart:X}; IC Count predicts 0x{requirement.ExpectedStart:X}. The actual address remains inside compiled authority.",
-                requirement.RuleId,
-                CompositionIssueSeverity.Warning);
+            : FirmwareConfigMetadataReader.CreateFallbackWriteRefusal(backupMetadata, requirement.RuleId) ??
+                (backupMetadata.StructureStart == requirement.ExpectedStart ? null : new CompositionIssue(
+                    requirement.IssueCode,
+                    $"Postbuild placed FWConfig Backup at 0x{backupMetadata.StructureStart:X}; IC Count predicts 0x{requirement.ExpectedStart:X}. The actual address remains inside compiled authority.",
+                    requirement.RuleId, CompositionIssueSeverity.Warning));
     }
 
     internal sealed record FinalOutputValidationEvaluation(
