@@ -3,7 +3,7 @@ using NvtFwCombiner.Domain.Composition;
 namespace NvtFwCombiner.Application.Composition;
 
 /// <summary>Path-free, compiler-owned evidence for one input issue retained by Preview and Build reports.</summary>
-public sealed record InputDiagnosticEvidence
+public sealed partial record InputDiagnosticEvidence
 {
     /// <summary>Creates immutable evidence without retaining source paths or source content.</summary>
     public InputDiagnosticEvidence(

@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -20,14 +21,22 @@ public static class FirmwareConfigChipCountDiagnostics
     public static CompositionIssue? AssessPositive(ReadOnlySpan<byte> prefix, FirmwareNvtEndFlagResolution declaredEndFlag,
         string slot, out byte? count)
     {
-        return AssessPositive(prefix, declaredEndFlag, slot, out count, out _);
+        return AssessPositive(prefix, declaredEndFlag, slot, out count, out _, out _);
+    }
+
+    /// <summary>Assesses IC Count and retains the exact decoded Chip_Num byte, including positive counts.</summary>
+    public static CompositionIssue? AssessPositive(ReadOnlySpan<byte> prefix, FirmwareNvtEndFlagResolution declaredEndFlag,
+        string slot, out byte? count, out InputDiagnosticEvidence? evidence)
+    {
+        return AssessPositive(prefix, declaredEndFlag, slot, out count, out evidence, out _);
     }
 
     internal static CompositionIssue? AssessPositive(ReadOnlySpan<byte> prefix, FirmwareNvtEndFlagResolution declaredEndFlag,
-        string slot, out byte? count, out FirmwareConfigMetadata metadata)
+        string slot, out byte? count, out InputDiagnosticEvidence? evidence, out FirmwareConfigMetadata metadata)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(slot);
         count = null;
+        evidence = null;
         if (!FirmwareConfigMetadataReader.TryReadBackup(prefix, declaredEndFlag, out metadata, out _) ||
             !metadata.IsFirmwareVersionBarValid)
         {
@@ -35,10 +44,18 @@ public static class FirmwareConfigChipCountDiagnostics
                 $"{slot}: IC Count is unreadable; no unambiguous valid canonical NVT FWConfig Backup.", slot);
         }
         count = metadata.ChipNumber;
+        evidence = ChipNumberEvidence(metadata, slot);
         return count == 0
             ? CreateZeroIssue(metadata, FirmwareConfigChipCountRequirement.RequiredPositive, slot,
                 $"{slot}: IC Count was read as 0; TP firmware inputs require a positive count.")
             : null;
+    }
+
+    /// <summary>Publishes the canonical Chip_Num byte in the caller's source coordinates.</summary>
+    public static InputDiagnosticEvidence ChipNumberEvidence(FirmwareConfigMetadata metadata, string addressSpaceId)
+    {
+        return new(addressSpaceId, null, null,
+            new ByteRange(checked(metadata.StructureStart + FirmwareConfigLayout.ChipNumberOffset), 1), null);
     }
 
     /// <summary>Non-blocking issue code for a zero IC Count that is not consumed by the route.</summary>

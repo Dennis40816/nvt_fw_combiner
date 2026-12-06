@@ -196,6 +196,8 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                     InputSlotStatus = ctrlRamStatus,
                     InputSlotCatalog = ctrlRamInputBatch.Catalog,
                     AuthoringCompilationIssues = input.CtrlRamReplaceAddressSpaceId == CompositionAddressSpaceIds.ReferenceBase ? ctrlRamInputBatch.Issues : [],
+                    AuthoringCompilationFindings = Array.AsReadOnly<CompiledInputArtifactInspectionFinding>([.. ctrlRamInputBatch.Findings.Where(finding =>
+                        finding.Identity.AddressSpaceId == input.CtrlRamReplaceAddressSpaceId)]),
                     CtrlRamBaseInspection = input.CtrlRamReplaceAddressSpaceId == CompositionAddressSpaceIds.ReferenceBase
                         ? ctrlRamInputBatch.CtrlRamBaseInspection : null,
                     CtrlRamBaseDiscoveryReadiness =
