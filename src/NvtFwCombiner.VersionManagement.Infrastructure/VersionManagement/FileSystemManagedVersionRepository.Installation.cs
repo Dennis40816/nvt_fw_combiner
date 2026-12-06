@@ -1,7 +1,8 @@
-using System.IO.Compression;
 using System.Diagnostics.CodeAnalysis;
+using System.IO.Compression;
 using System.Text.Json;
 using NvtFwCombiner.Application.VersionManagement;
+using NvtFwCombiner.Platform.Files;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 

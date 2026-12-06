@@ -14,8 +14,8 @@ EXAMPLES = Path(__file__).resolve().parents[2] / "docs" / "user-scripts"
 POWERSHELL = shutil.which("pwsh") or (shutil.which("powershell") if os.name == "nt" else None)
 
 
-class ScriptExamples(unittest.TestCase):
-    """Behavioral examples and helper access checks in disposable staging folders."""
+class ScriptExampleFixture(unittest.TestCase):
+    """Shared disposable staging for real-process example and helper tests."""
 
     def setUp(self):
         declared = os.environ.get("NFC_TEST_AREA_ROOT")
@@ -39,6 +39,7 @@ class ScriptExamples(unittest.TestCase):
             "inputs": [],
             "writable": [{"addressSpace": "work", "start": 0, "end": 2}],
             "outputLength": 4,
+            "outputKeyword": "work",
         }
         (self.folder / "request.json").write_text(json.dumps(self.request), encoding="utf-8")
         (self.folder / "work.bin").write_bytes(bytes(4))
@@ -47,6 +48,10 @@ class ScriptExamples(unittest.TestCase):
     def run_script(self, command):
         # Watchdog only, never an assertion about performance.
         return subprocess.run(command, cwd=self.folder, capture_output=True, text=True, timeout=60, check=False)
+
+
+class ScriptExamples(ScriptExampleFixture):
+    """Behavioral examples and helper access checks in disposable staging folders."""
 
     def test_python_example(self):
         shutil.copyfile(EXAMPLES / "example.py", self.folder / "example.py")

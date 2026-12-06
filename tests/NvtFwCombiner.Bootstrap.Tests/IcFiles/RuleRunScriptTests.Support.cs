@@ -35,7 +35,7 @@ public sealed partial class UserScriptHostTests
         bool localScripts = true, bool globalScripts = true, bool allow = true, IcRuleCatalog? supplied = null,
         Func<string, string?>? findExecutable = null, Func<Guid>? createRunNonce = null,
         Func<IUserScriptHost, IUserScriptHost>? decorateHost = null,
-        Func<IcRuleRunAdapter, IRuleRunSource>? decorateSource = null)
+        Func<IcRuleRunAdapter, IRuleRunSource>? decorateSource = null, bool stagedFileCustody = true)
     {
         ManualTimeProvider clock = new();
         UserScriptLibrary library = new(workspace.PathFor("user"), clock);
@@ -61,7 +61,8 @@ public sealed partial class UserScriptHostTests
         IcRuleRunAdapter adapter = new(catalog, SavedRuleIdHistory.Create([], [], SavedRuleScope.UserRule).Value!,
             [], new LocalFileStore(), new FileContentSnapshotInspector([workspace.Root]), globalScripts: globals, createRunNonce: createRunNonce);
         StagedExternalProcessorHost host = new(workspace.PathFor("staging"), runner,
-            new UserScriptProcessorAdapter(new(), new(false, findExecutable ?? (_ => workspace.PathFor("interpreter"))), clock));
+            new UserScriptProcessorAdapter(new(), new(false, findExecutable ?? (_ => workspace.PathFor("interpreter")),
+                supportsStagedFileCustody: stagedFileCustody), clock));
         RuleRunApplicationStages stages = new(decorateSource is null ? adapter : decorateSource(adapter),
             new FileContentSnapshotInspector([workspace.Root]), new ProtectedCompositionDestinationProvider(), clock,
             new SavedRunCheckPolicy(), new UserScriptSequence(decorateHost is null ? host : decorateHost(host), library));

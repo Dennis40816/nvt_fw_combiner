@@ -2,7 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-11-30
-- Scope: 1.3.0 protocol, library, sequence and dormant RuleRun integration; no production route activation
+- Scope: 1.3.0 protocol, library, sequence, dormant RuleRun integration and Customized Merge Application route
 - Related: ADR 0002, ADR 0081, staged external processor host (#709)
 
 ## Context and owner authority
@@ -13,9 +13,46 @@ changes user-rule blocks into warnings except where no output can be produced:
 "擋都改成警告" ("Change blocks to warnings"). At 08:43 the owner chose
 "B：只套自訂規則" ("B: apply only to custom rules") for global scripts.
 
-These lanes prepare the protocol, user-data stores and dormant sequence only. Existing AGENTS.md, SPEC.md and built-in
-processing policy remain unchanged. They must be amended under their own gates
-before any production selector enables this path.
+The owner decision of 2026-12-04 supersedes the outside-write warning policy:
+pre, post and global results are refused when changed bytes within the common
+original/result length lie outside declared work ranges. The length rule was
+reopened and is still undecided; this change preserves its existing behavior
+for all three phases, including appended/removed tails and empty results.
+
+The earlier lanes prepared the protocol, user-data stores and dormant sequence.
+This branch now wires only the Customized Merge Application route described
+below, within the owner's rulings: globals only on Customized Merge, consent
+each time, command line later, and an experimental feature with a real example.
+This records the branch's implementation scope; it does not accept this entire
+Proposed ADR or amend AGENTS.md, SPEC.md or built-in processing policy.
+
+## Current Customized Merge wiring (2026-12-06)
+
+`CompositionExecutionExperience.ExecuteGeneralMergeAsync` supplies the accepted
+session's retained bindings and run-local consent to `CompositionRunService`.
+The existing catalog prepares the ordered globals; `UserScriptSequence` runs
+them after the one mapping executor, through `StagedExternalProcessorHost`.
+The existing final validation and atomic publisher consume only complete usable
+sequence output. Standard Merge, AB Merge, CtrlRAM Replace and General Replace
+do not select scripts. The CLI and dormant RuleRun service are not activated.
+
+Consent is required for each run's exact hashes and confirmed settings revision;
+it is never saved. Each invocation checks that revision before selecting its
+interpreter settings; stale settings stop the sequence without publication.
+For a fresh attempt, an observed empty global list follows the base composition
+path without a writable settings lock, revision ledger or interpreter dependency. An unreadable
+global-list document still refuses because emptiness cannot be established.
+A retry carrying a confirmed revision retains the read-only stale-revision check,
+including when globals have since been removed.
+Unsupported retained input-slot names are refused with a binding-specific issue
+before returning a consent request; names are never rewritten.
+
+There is no script settings, consent or recovery screen yet. This is Application
+route wiring, not a claim that the page exposes a complete usable script flow.
+The real example is [customized-merge.py](../user-scripts/customized-merge.py).
+CLI activation, the future screen's design/scope, acceptance of this ADR as a
+whole, the open length rule and any expansion to other routes require their
+own owner decisions and applicable review/evidence gates.
 
 ## Proposed decision
 
@@ -32,9 +69,31 @@ source, resolves only Python or PowerShell from settings/platform defaults and
 launches argument lists. Inputs are never adopted from changed staged copies.
 
 Exit failure, timeout, missing interpreter, incomplete cleanup or unreadable
-output/result makes output unusable. Length changes and exact writes outside
-declared work ranges remain usable with warnings for user scripts only.
+output/result makes output unusable. In pre, post and global, an outside write
+within `work:[0, min(originalLength, resultLength))` returns
+`OutputMutationNotAllowed` and no reusable bytes. The audit retains imported
+lengths, hashes, ranges, warnings and notes even on refusal; later scripts and
+publication stop. Length changes retain their existing warning/delivery behavior;
+the length rule remains open. Appended/removed tails alone do not refuse output.
 Built-in processors retain fail-closed write authority.
+
+The coordinating decision of 2026-12-06 requires reliable staged-file custody
+for user scripts. On non-Windows platforms, user-script admission returns the
+existing `StagingUnavailable` reason before the host discovers an interpreter,
+probes its version, starts a script process or publishes output. This applies to
+pre/post processor scripts and global scripts, including configured interpreter
+paths. The settings catalog is outside this refusal: its discovery may still run
+a version-only probe of a configured interpreter, with no staged script. Windows
+custody and other external processors retain their existing behavior; Unix
+custody is not implemented.
+
+Implementation admission: `UserScriptProcessorAdapter.Admit` is extended as the
+single user-script admission owner (`extend-owner`). It reuses the injectable
+platform fact in `UserScriptInterpreterResolver` (`reuse`), and the Application
+`UserScriptFailureReason.StagingUnavailable` category (`reuse`). No second
+platform detector, process runner, custody implementation or publisher is added.
+The resolver's custody fact defaults from that platform fact; tests can inject
+it independently to exercise Windows custody with unchanged interpreter arguments.
 
 `result.json` is optional, bounded to 64 KiB, strictly typed and rejects symbolic
 links/reparse points, unknown and duplicate fields. Script warning annotations
@@ -46,7 +105,7 @@ defines fields, examples, limits and audit behavior.
 The owner approved a whitelist for user scripts only. Both the version probe and
 script execution use it. Legacy Combiner and the runtime trust probe retain full
 inheritance. This environment decision does not accept the entire Proposed ADR
-or enable a production user-script selector.
+or authorize any route beyond the current Customized Merge wiring above.
 
 The complete inherited operating-system list is **`SystemRoot`**, copied only
 when present in the host process. The table evaluates every candidate against
@@ -125,11 +184,13 @@ patch; no Git mutation or nested review is authorized in this lane.
 ## Library, approvals and sequence preparation (2026-11-30)
 
 The sequence lane is based on `feature/1.3.0/script-env` at `7ddbd9659`.
-This is an R2 Application/Infrastructure contract extension, with no production
-selector, Saved Rule model dependency, firmware/profile edit or output publisher.
+At that lane's recorded version this was an R2 Application/Infrastructure
+contract extension, with no production selector, Saved Rule model dependency,
+firmware/profile edit or output publisher.
 The host owns compilation, behavioral execution and independent review of the
 local patch; this lane does not commit, run dotnet or start another reviewer.
-The ADR remains **Proposed**. Its policy amendments below still gate activation.
+The ADR remains **Proposed**. The current limited wiring above supersedes the
+earlier blanket no-selector description; the dormant RuleRun route remains unselected.
 
 Implementation admission for `feature/1.3.0/script-seq`:
 
@@ -188,15 +249,17 @@ refusal. Each host invocation independently requires the exact hash in its own r
 Globals use protocol phase `global`; skip matches the exact imported name and
 hash. All globals are `NotApplicable` for built-in rules, including Standard,
 AB and Replace. A built-in request with local scripts is refused before any
-script or mapping. The dormant architecture assertion has a deletion condition:
-replace only the no-production-selector assertion when accepted ADR amendments
-and a user-rule adapter land; retain built-in/library negative controls.
+script or mapping. The current architecture assertion permits only the exact
+Customized Merge Application wiring. RuleRun remains dormant, and built-in,
+library and other-selector negative controls remain required.
 
 Cancellation is checked during admission, before/after mapping and between
 scripts, and the same token reaches the host during execution. Failure or
 cancellation returns no output bytes and preserves earlier audit evidence.
-Warnings remain usable: actual work.bin is adopted; changed input copies are
-ignored by the existing host. No new integrity or warning classifier is added.
+Warnings alone do not make a result unusable: a usable result adopts the actual
+work.bin. A write outside the declared range is refused and adopts nothing.
+Changed input copies are ignored by the existing host. No new integrity or
+warning classifier is added.
 
 ### Immutable audit and stable codes
 
@@ -246,9 +309,11 @@ Replace this AGENTS.md text:
 with:
 
 > The host independently diffs before/after bytes. Built-in processors reject
-> writes outside declared ranges. For user Saved Rule scripts only, exact
-> outside-range writes and length changes produce warnings and the actual
-> work.bin bytes are adopted when all usability checks pass. Input-copy changes
+> writes outside declared ranges. For user Saved Rule scripts in pre, post and
+> global, outside writes within the common original/result length refuse the
+> result with no reusable output while retaining the host audit. Length changes
+> keep their existing warning/delivery behavior and remain an open owner
+> decision; appended/removed tails alone do not refuse output. Input-copy changes
 > are ignored and reported. Process failures or unreadable output/result cannot
 > produce usable output.
 
@@ -275,9 +340,10 @@ access; user confirmation must disclose this before activation. Helper access
 rules provide convenience only. Script signing, a marketplace, bundled user
 interpreters and arbitrary executable languages are excluded.
 
-Rejecting all outside-range changes would contradict the accepted warning
-decision. Launching scripts from a second host would duplicate process and audit
-ownership. Allowing scripts in trusted IC data would cross the declared trust
+The earlier outside-write warning policy is superseded by the 2026-12-04
+refusal decision. Extending refusal to length changes would settle an open owner
+question and is excluded. Launching scripts from a second host would duplicate
+process and audit ownership. Allowing scripts in trusted IC data would cross the declared trust
 boundary. All are rejected.
 
 This protocol adds no support claims, firmware algorithms, profile facts, output
@@ -302,7 +368,7 @@ review remain outstanding.
 | `IcRuleRunAdapter` | `extend-owner` | One request builder projects compiled geometry and canonical fields, delegating scalar decoding to `FirmwareMetadataField.TryDecode`. |
 | `UserRuleCheckClassifier`, saved check policy | `extend-owner` | Consume host findings directly; evaluate supported final checks after the last script. |
 | `RunCliArgumentParser`, source-generated report | `extend-owner` | Repeatable exact-hash consent and an optional audit block. |
-| Built-in/IC/production composition roots | `reject-duplicate` | No script dependency or registration is introduced. |
+| Built-in/IC/RuleRun composition roots | `reject-duplicate` | No RuleRun script registration is introduced; Customized Merge uses the separate limited wiring above. |
 
 The [saved-rule contract](../contracts/saved-rule-v1.md) owns positional phase
 defaults. Pre scripts replace only their explicitly selected invocation-local
@@ -326,9 +392,10 @@ scalar locations use existing checked region resolution and Domain decoding.
 Unsupported/dynamic locations or decoders remain declared fields with null
 location/value; no new marker decoder or firmware algorithm is invented.
 
-Check runs after the final script. Host outside writes, changed lengths,
-ignored input-copy edits and script messages are warnings in the existing
-classifier. Known final integrity mismatches or carriers made unreadable by a length change
+Check runs after the final usable script. Outside writes within the common
+length are refused before Check. Tail-only outside ranges, changed lengths,
+ignored input-copy edits and script messages keep their existing warnings in
+the classifier; this does not decide the open length rule. Known final integrity mismatches or carriers made unreadable by a length change
 are warnings; unavailable coverage
 or unsupported calculators remain typed refusals. The existing pure calculator
 owns checksum/digest bytes. Explicit validation requirements retain their
@@ -352,11 +419,11 @@ Removed dead behavior: the adapter's unconditional script refusal, the
 binder's built-in cast over script steps and the CLI reserved-grant refusal.
 The obsolete reserved-grant test is replaced by actual transient-consent tests.
 Compatibility sequence callbacks still have callers and are retained.
-Production not-registered guards remain; exact adapter allowances and built-in
+RuleRun not-registered guards remain; exact adapter allowances and built-in
 negative controls are extended. No AGENTS/SPEC amendment or activation waiver
 is implied.
 
-## Verification and activation gates
+## Verification and further activation gates
 
 - Fake-process tests cover timeout, exit failure, cleanup failure, missing
   interpreter, exact outside ranges, length changes, bounded/typed JSON, input
@@ -372,7 +439,8 @@ is implied.
   both languages and all three phases with a synthetic secret in the host.
   Legacy characterization requires a null override and unchanged inheritance.
   Snapshot, empty-override, Windows case and duplicate-key tests are required.
-- The lane's test-area preflight found no user-level `NFC_TEST_AREA_ROOT` and
+- Historical environment-lane evidence: its test-area preflight found no
+  user-level `NFC_TEST_AREA_ROOT` and
   stopped before starting any test. Process-level configuration was not used as
   a substitute. No C# build/test, Python example or whitelist smoke ran here.
 - Required review: independent R2 architecture/contract review, affected tests,

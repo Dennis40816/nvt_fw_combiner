@@ -121,7 +121,7 @@ public sealed class UserScriptInput
     /// <summary>Creates an input snapshot with a safe slot identifier.</summary>
     public UserScriptInput(string slot, ReadOnlyMemory<byte> bytes)
     {
-        if (!UserScriptRequest.IsPlainId(slot) || slot.Length > 120)
+        if (!IsValidSlot(slot))
         {
             throw new ArgumentException("Input slot must be a plain identifier.", nameof(slot));
         }
@@ -134,6 +134,17 @@ public sealed class UserScriptInput
     public string Slot { get; }
     /// <summary>Owned original bytes.</summary>
     public ReadOnlyMemory<byte> Bytes { get; }
+
+    internal static string? FindUnsupportedSlot(IEnumerable<string> slots)
+    {
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+        return slots.FirstOrDefault(slot => !IsValidSlot(slot) || !seen.Add(slot));
+    }
+
+    private static bool IsValidSlot(string? slot)
+    {
+        return slot is { Length: <= 120 } && UserScriptRequest.IsPlainId(slot);
+    }
 }
 
 /// <summary>Settings-selected interpreter paths; null uses platform discovery. Values are single executable paths.</summary>

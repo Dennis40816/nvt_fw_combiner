@@ -257,4 +257,56 @@ public sealed partial class UserScriptHostTests
         Assert.Empty(Directory.EnumerateDirectories(workspace.PathFor("staging")));
     }
 
+
+    /// <summary>Refusal in any phase retains imported facts, stops later scripts and publishes no reusable output.</summary>
+    [Theory]
+    [InlineData("pre", false, 0, 2)]
+    [InlineData("pre", true, 0, 2)]
+    [InlineData("post", false, 1, 4)]
+    [InlineData("post", true, 1, 4)]
+    [InlineData("global", false, 2, 6)]
+    [InlineData("global", true, 2, 6)]
+    public async Task RuleRunOutsideWriteRefusesPublicationInEveryPhase(string targetPhase, bool existingOutput, int failedStep, int commands)
+    {
+        ArgumentNullException.ThrowIfNull(targetPhase);
+        using TempWorkspace workspace = TempWorkspace.Create();
+        byte[] changed = [];
+        ScriptRunner runner = new(async (command, token) =>
+        {
+            using JsonDocument protocol = JsonDocument.Parse(await ReadBytesAsync(Path.Combine(command.WorkingDirectory, "request.json"), token));
+            if (protocol.RootElement.GetProperty("step").GetProperty("phase").GetString() == targetPhase)
+            {
+                changed = await ReadBytesAsync(Path.Combine(command.WorkingDirectory, "work.bin"), token);
+                changed[^1] = 9;
+                await WriteBytesAsync(Path.Combine(command.WorkingDirectory, "work.bin"), changed, token);
+            }
+        });
+        RuleFixture fixture = await RuleAsync(workspace, runner);
+        _ = workspace.Write("input.bin", [1, 2]);
+        string destination = existingOutput ? workspace.Write("output/example.bin", [0xA5]) : workspace.PathFor("output/example.bin");
+        using RuleRunService service = fixture.CreateService();
+
+        RuleRunResult.Failed result = Assert.IsType<RuleRunResult.Failed>(await service.RunAsync(fixture.Request, TestContext.Current.CancellationToken));
+
+        Assert.Equal("rule.script.script-failed", result.Code);
+        RuleRunScriptAudit audit = Assert.IsType<RuleRunScriptAudit>(result.UserScripts);
+        UserScriptSequenceAudit failed = audit.Steps[failedStep];
+        Assert.Equal(UserScriptSequenceDisposition.Failed, failed.Disposition);
+        Assert.Equal(UserScriptFailureReason.OutputMutationNotAllowed, failed.FailureReason);
+        Assert.Equal(changed.Length, failed.OriginalLength);
+        Assert.Equal(changed.Length, failed.ResultLength);
+        Assert.Equal(0, failed.LengthChange);
+        Assert.Equal(NvtFwCombiner.Domain.CanonicalSha256.Compute(changed), failed.AfterSha256);
+        Assert.Equal([new UserScriptRange("work", changed.Length - 1, changed.Length)], failed.ChangedRanges);
+        Assert.Equal(failed.ChangedRanges, failed.OutsideWriteRanges);
+        Assert.Contains(failed.Warnings, static warning => warning.Code == UserScriptWarningCode.OutsideWriteRange);
+        Assert.All(audit.Steps.Take(failedStep), static step => Assert.Equal(UserScriptSequenceDisposition.Ran, step.Disposition));
+        Assert.All(audit.Steps.Skip(failedStep + 1).Where(static step => step.Disposition != UserScriptSequenceDisposition.SkippedByRule),
+            static step => Assert.Equal(UserScriptSequenceDisposition.NotStarted, step.Disposition));
+        Assert.Equal(commands, runner.Commands.Count);
+        Assert.Equal(existingOutput, File.Exists(destination));
+        Assert.Equal(existingOutput ? [0xA5] : [], existingOutput ? await ReadBytesAsync(destination, TestContext.Current.CancellationToken) : []);
+        Assert.Equal(existingOutput ? [destination] : [], Directory.GetFiles(workspace.PathFor("output")));
+        Assert.Empty(Directory.EnumerateDirectories(workspace.PathFor("staging")));
+    }
 }

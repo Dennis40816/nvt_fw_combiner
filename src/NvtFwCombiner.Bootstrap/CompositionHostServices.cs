@@ -112,6 +112,13 @@ public sealed partial class CompositionHostServices
             artifactIdentityPolicy,
             bundleDestinationValidator,
             abMergeAuthoring.AssessAcceptedFormatAsync);
+        string userScriptsDirectory = Path.Combine(localStateDirectory, "user-scripts");
+        string scriptStagingDirectory = Path.Combine(userScriptsDirectory, "staging");
+        SystemExternalProcessRunner scriptRunner = new();
+        StagedExternalProcessorHost scriptProbeHost = new(new ExternalCombinerToolRegistry([]),
+            AppContext.BaseDirectory, scriptStagingDirectory, scriptRunner, [], null);
+        _userScripts = scriptProbeHost.CreateUserScriptCatalog(userScriptsDirectory, TimeProvider.System,
+            static (_, _) => ValueTask.FromResult(ImmutableArray<UserScriptRule>.Empty));
         CompositionExecution = new CompositionExecutionExperience(
             catalog,
             new ProtectedCompositionDestinationProvider(),
@@ -120,18 +127,14 @@ public sealed partial class CompositionHostServices
                 ExternalProcessorEnvironmentLease lease = externalEnvironment.AcquireCurrent();
                 return new(lease.Generation, lease.Processor);
             },
-              externalEnvironment.IsCurrent,
-              new SystemClock(),
-              abMergeAuthoring,
-              contentInspector);
+            externalEnvironment.IsCurrent,
+            new SystemClock(),
+            abMergeAuthoring,
+            contentInspector,
+            _userScripts,
+            new UserScriptSequence(new StagedExternalProcessorHost(scriptStagingDirectory, scriptRunner, _userScripts), _userScripts));
         RawBinaryEditorFileSessions = new RawBinaryEditorFileSessionFactory();
         LocalFiles = localFiles ?? new LocalFileStore();
-        string userScriptsDirectory = Path.Combine(localStateDirectory, "user-scripts");
-        StagedExternalProcessorHost scriptProbeHost = new(new ExternalCombinerToolRegistry([]),
-            AppContext.BaseDirectory, Path.Combine(userScriptsDirectory, "staging"),
-            new SystemExternalProcessRunner(), [], null);
-        _userScripts = scriptProbeHost.CreateUserScriptCatalog(userScriptsDirectory, TimeProvider.System,
-            static (_, _) => ValueTask.FromResult(ImmutableArray<UserScriptRule>.Empty));
     }
 
     /// <summary>Gets the one directory this host graph reads and writes its per-user local-state files under.</summary>

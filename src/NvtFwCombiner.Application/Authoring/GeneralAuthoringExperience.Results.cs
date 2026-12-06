@@ -30,9 +30,13 @@ internal sealed partial class GeneralAuthoringExperience
     }
 
     private static GeneralAuthoringSessionPreparation Failed(
-        GeneralSelectedFileInspectionIssue issue)
+        IReadOnlyList<GeneralSelectedFileInspectionIssue> issues)
     {
-        return Failed(issue.Message, issue.DefinitionId, issue.Code);
+        CompositionIssue[] compositionIssues =
+        [
+            .. issues.Select(static issue => new CompositionIssue(issue.Code, issue.Message, issue.DefinitionId)),
+        ];
+        return Failed(compositionIssues);
     }
 
     private static GeneralAuthoringSessionPreparation Failed(

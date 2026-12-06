@@ -5,20 +5,25 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Architecture.Tests;
 
-/// <summary>Guards the dormant sequence seam and the built-in/library trust boundary.</summary>
+/// <summary>Guards the accepted composition sequence seam and the built-in/library trust boundary.</summary>
 public sealed partial class UserScriptBoundaryTests
 {
     private const string SequenceOwner = "src/NvtFwCombiner.Application/UserScripts/UserScriptSequence.cs";
+    private static readonly string[] SequenceOwners = [SequenceOwner,
+        "src/NvtFwCombiner.Application/RuleRun/RuleRunApplicationStages.cs",
+        "src/NvtFwCombiner.Application/Composition/CompositionRunService.cs",
+        "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs",
+        "src/NvtFwCombiner.Application/Composition/AcceptedSessionCompositionExecution.cs",
+        "src/NvtFwCombiner.Bootstrap/CompositionHostServices.cs"];
 
-    /// <summary>No production caller selects the sequence before the accepted policy/rule integration.</summary>
+    /// <summary>Only the declared sequence owners can select the accepted execution seam.</summary>
     [Fact]
-    public void SequenceHasNoProductionSelectors()
+    public void SequenceHasOnlyDeclaredProductionSelectors()
     {
         string root = RepositoryPaths.FindRepositoryRoot();
         (string Path, string Source)[] sources = ReadProductionSources(root);
 
-        string[] allowedOwners = [SequenceOwner, "src/NvtFwCombiner.Application/RuleRun/RuleRunApplicationStages.cs"];
-        Assert.Equal(allowedOwners.Order(StringComparer.Ordinal),
+        Assert.Equal(SequenceOwners.Order(StringComparer.Ordinal),
             sources.Where(source => SequenceSymbol().IsMatch(source.Source))
             .Select(source => source.Path).Order(StringComparer.Ordinal));
         Assert.Empty(FindForbiddenSequenceReferences(sources));
@@ -34,6 +39,11 @@ public sealed partial class UserScriptBoundaryTests
     [InlineData("src/NvtFwCombiner.Application/UserRulesExtra/Adapter.cs")]
     [InlineData("src/NvtFwCombiner.Application/RuleRun/RuleRunApplicationStages.BuiltIn.cs")]
     [InlineData("src/NvtFwCombiner.Application/RuleRun/Nested/RuleRunApplicationStages.cs")]
+    [InlineData("src/NvtFwCombiner.Application/Composition/Nested/CompositionRunService.cs")]
+    [InlineData("src/NvtFwCombiner.Application/Composition/CompositionRunService.Copy.cs")]
+    [InlineData("src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.Copy.cs")]
+    [InlineData("src/NvtFwCombiner.Application/Composition/Nested/AcceptedSessionCompositionExecution.cs")]
+    [InlineData("src/NvtFwCombiner.Bootstrap/CompositionHostServices.Copy.cs")]
     public void SequenceGuardRejectsBuiltInAndUnrelatedCallers(string path)
     {
         Assert.Equal([path], FindForbiddenSequenceReferences([(path, "new UserScriptSequence(host, library, approvals)")]));
@@ -45,6 +55,7 @@ public sealed partial class UserScriptBoundaryTests
     {
         Assert.Empty(FindForbiddenSequenceReferences(
             [(SequenceOwner, "class UserScriptSequence"),
+                ("src/NvtFwCombiner.Application/Composition/CompositionRunService.cs", "UserScriptSequence sequence;"),
                 ("src/NvtFwCombiner.Application/UserRules/ScriptAdapter.cs", "UserScriptSequence sequence;")]));
     }
 
@@ -81,11 +92,9 @@ public sealed partial class UserScriptBoundaryTests
 
     private static string[] FindForbiddenSequenceReferences(IEnumerable<(string Path, string Source)> sources)
     {
-        // Delete the no-selector assertion only with accepted ADR 0086 amendments and a user-rule
-        // adapter. Keep the built-in exclusion and negative controls after that migration.
+        // Exact sequence owners only; this does not register the separate RuleRun service.
         return [.. sources.Where(source => SequenceSymbol().IsMatch(source.Source))
-            .Where(source => source.Path != SequenceOwner &&
-                source.Path != "src/NvtFwCombiner.Application/RuleRun/RuleRunApplicationStages.cs" &&
+            .Where(source => !SequenceOwners.Contains(source.Path, StringComparer.Ordinal) &&
                 !source.Path.StartsWith("src/NvtFwCombiner.Application/UserRules/", StringComparison.Ordinal))
             .Select(source => source.Path).Order(StringComparer.Ordinal)];
     }
