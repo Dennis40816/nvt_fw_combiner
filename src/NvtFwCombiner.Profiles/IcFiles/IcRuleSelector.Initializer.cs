@@ -16,7 +16,7 @@ internal static partial class IcRuleSelector
             .ToImmutableDictionary(static setting => "setting." + setting.Id, static setting => setting.Default!, StringComparer.Ordinal);
     }
 
-    private static IcRulePlan ResolveInitializer(IcRulePlan plan, ImmutableDictionary<string, IcFactValue>.Builder active)
+    internal static IcRulePlan ResolveInitializer(IcRulePlan plan, ImmutableDictionary<string, IcFactValue>.Builder active)
     {
         return !plan.Settings.Any(static setting => setting.Type == "fill-byte") ? plan
             : plan is { Kind: ExperienceIds.GeneralMerge, Initial.Kind: IcInitialKind.Blank }
