@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.ExternalTools;
@@ -21,6 +22,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
     {
         var selection = IcNumberSelection.FromToken(number);
         List<CompositionIssue> validationIssues = [];
+        List<CompiledInputArtifactInspectionFinding> findings = [];
         List<CompositionIssue> advisoryIssues = [];
         LegacyCombinerPostbuildProfile? postbuildProfile = null;
         LegacyCombinerPostbuildCommandPlan? commandPlan = null;
@@ -73,6 +75,10 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                         out FirmwareConfigMetadata parsedFirmwareConfig))
                 {
                     baseFirmwareConfig = parsedFirmwareConfig;
+                    if (FirmwareConfigMetadataReader.CreateFallbackWriteRefusal(parsedFirmwareConfig, "postbuild") is { } fallbackRefusal)
+                    {
+                        validationIssues.Add(fallbackRefusal);
+                    }
                 }
             }
         }
@@ -100,6 +106,12 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                             selection, baseFirmwareConfig, out commandPlan, out CompositionIssue? selectionIssue))
                     {
                         validationIssues.Add(selectionIssue!);
+                        if (selectionIssue!.Code == FirmwareConfigChipCountDiagnostics.RequiredIssueCode && baseFirmwareConfig is { } metadata)
+                        {
+                            findings.Add(CompiledInputArtifactInspectionFinding.FromIssue(selectionIssue, CompositionSlotIds.ReplaceBase,
+                                CompositionAddressSpaceIds.ReferenceBase, FirmwareConfigChipCountDiagnostics.ChipNumberEvidence(
+                                    metadata, CompositionAddressSpaceIds.ReferenceBase)));
+                        }
                     }
                 }
                 catch (ArgumentException exception)
@@ -144,6 +156,9 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             if (StringComparer.Ordinal.Equals(chipCountIssue.Severity, CompositionIssueSeverity.Error))
             {
                 validationIssues.Add(chipCountIssue);
+                findings.Add(CompiledInputArtifactInspectionFinding.FromIssue(chipCountIssue, CompositionSlotIds.ReplaceBase,
+                    CompositionAddressSpaceIds.ReferenceBase, FirmwareConfigChipCountDiagnostics.ChipNumberEvidence(
+                        chipCountMetadata, CompositionAddressSpaceIds.ReferenceBase)));
             }
             else
             {
@@ -254,6 +269,12 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                             ? $"DiffDLM source is missing active record '{missingActiveDlmBlock.BlockId}' ending at 0x{checked(missingActiveDlmBlock.SourceOffset + missingActiveDlmBlock.FirmwareRange.Length):X}."
                         : $"CtrlRAM source '{source.SourceFileName}' is too short for nonzero source offset 0x{unsafeBlock!.SourceOffset:X} and section length {unsafeBlock.FirmwareRange.Length} bytes.",
                     slotId));
+                LegacyCombinerBlockArgument? incompleteBlock = missingActiveDlmBlock ?? unsafeBlock;
+                ByteRange? sourceRange = length <= 0 ? null
+                    : missingCompleteActiveRecord ? new ByteRange(0, requiredActiveRecordPrefix!.Value)
+                    : new ByteRange(incompleteBlock!.SourceOffset, incompleteBlock.FirmwareRange.Length);
+                findings.Add(CompiledInputArtifactInspectionFinding.FromIssue(validationIssues[^1], slotId, slotId,
+                    new InputDiagnosticEvidence(slotId, length, sourceRange?.EndExclusive, sourceRange, null)));
                 continue;
             }
 
@@ -271,6 +292,9 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                     CompositionIssueCodes.InputAddressSpaceLengthMismatch,
                     $"Base firmware BIN is too short for {icId} / {number} CtrlRAM postbuild (actual {baseLength} bytes, required at least {requiredCapacity} bytes).",
                     CompositionSlotIds.ReplaceBase));
+                findings.Add(CompiledInputArtifactInspectionFinding.FromIssue(validationIssues[^1], CompositionSlotIds.ReplaceBase,
+                    CompositionAddressSpaceIds.ReferenceBase, new InputDiagnosticEvidence(CompositionAddressSpaceIds.ReferenceBase,
+                        baseLength, requiredCapacity, new ByteRange(0, requiredCapacity), null)));
             }
             else
             {
@@ -340,7 +364,10 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             selectedSources,
             selectedSourceLengths,
             validationIssues,
-            advisoryIssues);
+            advisoryIssues)
+        {
+            Findings = Array.AsReadOnly(findings.ToArray()),
+        };
     }
 
     internal sealed record CtrlRamReplaceRunContext(
@@ -356,5 +383,8 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
         IReadOnlyList<TpCtrlRamPostbuildSource> SelectedSources,
         IReadOnlyDictionary<string, long> SelectedSourceLengths,
         IReadOnlyList<CompositionIssue> ValidationIssues,
-        IReadOnlyList<CompositionIssue> AdvisoryIssues);
+        IReadOnlyList<CompositionIssue> AdvisoryIssues)
+    {
+        internal IReadOnlyList<CompiledInputArtifactInspectionFinding> Findings { get; init; } = [];
+    }
 }

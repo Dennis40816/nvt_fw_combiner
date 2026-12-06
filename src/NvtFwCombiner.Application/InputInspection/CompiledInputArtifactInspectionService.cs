@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.InputInspection;
 
@@ -200,21 +201,37 @@ public static class CompiledInputArtifactInspectionService
         inspection = ApplySourceEnvelopeWarning(details, slot, inspection) with { IssueOperationId = addressSpaceId };
         inspection = PublishSummary(inspection);
         if (!inspection.BlocksBuild && slot.ArtifactClass == CompiledInputArtifactClass.TpFirmware &&
-            inspection.AcceptedSnapshotRange is { } accepted &&
-            FirmwareConfigChipCountDiagnostics.AssessPositive(
-                sourceBytes.Span.Slice(checked((int)accepted.Start), checked((int)accepted.Length)),
-                CompiledInputArtifactObservationService.DeclaredNvtEndFlag(composition), addressSpaceId, out _) is { } countIssue)
+            inspection.AcceptedSnapshotRange is { } accepted)
         {
-            inspection = inspection with
+            CompositionIssue? countIssue = FirmwareConfigChipCountDiagnostics.AssessPositive(
+                sourceBytes.Span.Slice(checked((int)accepted.Start), checked((int)accepted.Length)),
+                CompiledInputArtifactObservationService.DeclaredNvtEndFlag(composition), addressSpaceId, out _,
+                out InputDiagnosticEvidence? countEvidence, out FirmwareConfigMetadata metadata);
+            if (countIssue is not null)
             {
-                Severity = CompiledInputArtifactInspectionSeverity.Blocking,
-                IssueCode = countIssue.Code,
-                AdmissionIssue = countIssue,
-                IssueOperationId = countIssue.OperationId,
-                BlocksBuild = true,
-                NextAction = CompiledInputArtifactInspectionNextAction.SelectCompatibleInput,
-            };
-            inspection = PublishSummary(inspection);
+                inspection = inspection with
+                {
+                    Severity = CompiledInputArtifactInspectionSeverity.Blocking,
+                    IssueCode = countIssue.Code,
+                    AdmissionIssue = countIssue,
+                    DiagnosticEvidence = countEvidence,
+                    IssueOperationId = countIssue.OperationId,
+                    BlocksBuild = true,
+                    NextAction = CompiledInputArtifactInspectionNextAction.SelectCompatibleInput,
+                };
+                inspection = PublishSummary(inspection);
+            }
+            else if (FirmwareConfigMetadataReader.CreateFallbackNotice(metadata, addressSpaceId) is { } notice)
+            {
+                long found = checked(metadata.StructureStart - FirmwareNvtEndFlag.BackupStartOffsetFromMarker);
+                inspection = inspection with
+                {
+                    Findings = [.. inspection.Findings, new CompiledInputArtifactInspectionFinding(
+                        new CompiledInputArtifactFindingIdentity(inspection.SlotId, addressSpaceId, notice.Code,
+                            new ByteRange(found, FirmwareNvtEndFlag.MarkerBytes.Length), addressSpaceId),
+                        CompositionIssueSeverity.Warning, CompiledInputArtifactInspectionNextAction.None, null, notice)],
+                };
+            }
         }
         return CompiledReferenceBankInspection.Inspect(composition, addressSpaceId, sourceBytes,
             ApplyInputLoadValidation(composition, addressSpaceId, sourceBytes, inspection));

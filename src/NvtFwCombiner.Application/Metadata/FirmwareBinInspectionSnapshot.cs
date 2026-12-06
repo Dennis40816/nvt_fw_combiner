@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Metadata;
@@ -68,11 +69,13 @@ public sealed class FirmwareBinInspectionSnapshot
     private FirmwareBinInspectionSnapshot(
         ResolutionToken resolutionToken,
         long authoringRevision,
-        IEnumerable<FirmwareBinInspectionStructure> structures)
+        IEnumerable<FirmwareBinInspectionStructure> structures,
+        IReadOnlyList<CompositionIssue> notices)
     {
         ResolutionToken = resolutionToken;
         AuthoringRevision = authoringRevision;
         Structures = Array.AsReadOnly([.. structures]);
+        Notices = Array.AsReadOnly([.. notices]);
     }
 
     /// <summary>Capability publication token evaluated by the source inspection.</summary>
@@ -83,6 +86,9 @@ public sealed class FirmwareBinInspectionSnapshot
 
     /// <summary>Ready resolved structures in canonical metadata-plan order.</summary>
     public IReadOnlyList<FirmwareBinInspectionStructure> Structures { get; }
+
+    /// <summary>Nonblocking source-location notices carried by the common formatter.</summary>
+    public IReadOnlyList<CompositionIssue> Notices { get; }
 
     /// <summary>Formats one exact inspection and slices only hash-matched evaluated artifacts.</summary>
     public static FirmwareBinInspectionSnapshot Create(
@@ -127,7 +133,8 @@ public sealed class FirmwareBinInspectionSnapshot
             ? new FirmwareBinInspectionSnapshot(
                 formatted.ResolutionToken,
                 formatted.AuthoringRevision,
-                structures)
+                structures,
+                formatted.Notices)
             : throw new ArgumentException(
                 "BIN inspection requires at least one ready resolved metadata structure.",
                 nameof(inspection));

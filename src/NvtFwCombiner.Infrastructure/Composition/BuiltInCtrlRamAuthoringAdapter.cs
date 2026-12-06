@@ -141,7 +141,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
                 out IReadOnlyList<CompositionIssue> issues,
                 purpose)
             ? new CtrlRamAuthoringCompilation(capability, expectedPaths, [])
-            : new CtrlRamAuthoringCompilation(null, expectedPaths, issues);
+            : new CtrlRamAuthoringCompilation(null, expectedPaths, issues, context.Findings);
     }
 
     public bool IsAcceptedCapability(
