@@ -126,7 +126,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.False(viewModel.RunSession.IsRunInProgress);
     }
 
-    private sealed class HeldOutputPreparation(ICompositionOutputNaming inner) : ICompositionOutputNaming
+    internal sealed class HeldOutputPreparation(ICompositionOutputNaming inner) : ICompositionOutputNaming
     {
         /// <summary>Holds snapshot-aware preparation, which Merge uses once it has published issues.</summary>
         public async ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(

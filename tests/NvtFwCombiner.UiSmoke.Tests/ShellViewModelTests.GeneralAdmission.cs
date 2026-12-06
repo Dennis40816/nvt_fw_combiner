@@ -349,6 +349,8 @@ public sealed partial class GeneralWorkflowTests
         private int _preparationCount;
         private bool _armReplacePreparation;
 
+        internal bool DelayMergePreparation { get; set; } = true;
+
         internal Task FirstPreparationStarted => _firstPreparationStarted.Task;
         internal Task FirstPreparationCompleted => _firstPreparationCompleted.Task;
         internal void ArmReplacePreparation()
@@ -392,7 +394,7 @@ public sealed partial class GeneralWorkflowTests
             // check and progress report.
             CancellationToken token = ignoreCancellation ? CancellationToken.None : cancellationToken;
             progress = ignoreCancellation ? null : progress;
-            if (!delayReplace && Interlocked.Increment(ref _preparationCount) == 1)
+            if (!delayReplace && DelayMergePreparation && Interlocked.Increment(ref _preparationCount) == 1)
             {
                 _firstPreparationStarted.SetResult();
                 await _releaseFirstPreparation.Task.WaitAsync(token).ConfigureAwait(false);
