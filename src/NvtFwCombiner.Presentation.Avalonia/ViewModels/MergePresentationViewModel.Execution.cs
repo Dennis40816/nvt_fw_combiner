@@ -213,12 +213,13 @@ internal sealed partial class MergePresentationViewModel
             throw new InvalidOperationException("AB Merge requires one accepted exact profile.");
         CapabilityActionReadinessSnapshot? readiness = await _compositionServices.AbMergeAuthoring
             .GetActionReadinessAsync(session, CancellationToken.None);
-        if (context.IsPublicationCurrent && ReferenceEquals(session, _abMergeSession.CurrentSnapshot))
+        if (!IsAcceptedMergeSessionCurrent(context))
         {
-            _abMergeActionReadiness = readiness;
-            _abMergeReadinessSession = session;
-            RefreshCommandState();
+            return;
         }
+        _abMergeActionReadiness = readiness;
+        _abMergeReadinessSession = session;
+        RefreshCommandState();
         if (readiness is null || !(build ? readiness.Build : readiness.Preview).IsAvailable)
         {
             CapabilityActionBlocker? blocker = (build ? readiness?.Build : readiness?.Preview)?.PrimaryBlocker;
