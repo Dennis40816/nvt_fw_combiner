@@ -32,7 +32,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal("max-width:700", (string?)compact.Attribute("Query"));
         XElement compactActions = Assert.Single(compact.Elements(), element =>
             (string?)element.Attribute("Selector") == "Grid.workflowHeaderActions");
-        foreach ((string property, string value) in new[] { ("Grid.Column", "0"), ("Grid.Row", "1"), ("Grid.ColumnSpan", "2"), ("HorizontalAlignment", "Left") })
+        foreach ((string property, string value) in new[] { ("Grid.Column", "0"), ("Grid.Row", "1"), ("Grid.ColumnSpan", "2"), ("HorizontalAlignment", "Right") })
         {
             Assert.Equal(value, (string?)Assert.Single(compactActions.Elements(), element =>
                 (string?)element.Attribute("Property") == property).Attribute("Value"));

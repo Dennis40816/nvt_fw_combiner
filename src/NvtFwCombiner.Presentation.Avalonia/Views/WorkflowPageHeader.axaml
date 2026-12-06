@@ -21,7 +21,7 @@
           <Setter Property="Grid.Column" Value="0" />
           <Setter Property="Grid.Row" Value="1" />
           <Setter Property="Grid.ColumnSpan" Value="2" />
-          <Setter Property="HorizontalAlignment" Value="Left" />
+          <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
       </ContainerQuery>
     </Border.Styles>
@@ -31,36 +31,35 @@
         <TextBlock Classes="pageTitle" Text="{Binding Title, ElementName=Root}" />
         <TextBlock Classes="pageSubtitle" Text="{Binding Subtitle, ElementName=Root}" TextWrapping="Wrap" />
       </StackPanel>
-      <Grid x:Name="HeaderActions" Classes="workflowHeaderActions" ColumnDefinitions="Auto,Auto"
-          VerticalAlignment="Center">
-        <StackPanel Spacing="{DynamicResource NfcFieldSpacing}" ToolTip.Tip="{Binding ModeTooltip, ElementName=Root}">
-          <TextBlock Classes="fieldLabel" Text="{Binding ModeLabel, ElementName=Root}" />
-          <Grid ColumnDefinitions="158,Auto" ColumnSpacing="6">
-            <ComboBox x:Name="ModeSelector" Width="158" MinHeight="32"
-                AutomationProperties.Name="{Binding ModeLabel, ElementName=Root}"
-                ItemsSource="{Binding ModeChoices, ElementName=Root}"
-                SelectedItem="{Binding SelectedMode, ElementName=Root, Mode=TwoWay}">
-              <ComboBox.ItemTemplate>
-                <DataTemplate>
-                  <TextBlock Text="{Binding Converter={x:Static converters:WorkflowModeDisplayConverters.DisplayName}}" />
-                </DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
-            <!-- The slot fits the widest label, so the selector does not move when the mode changes. -->
-            <Grid Grid.Column="1" x:Name="EvidenceSlot" MinWidth="112" x:DataType="vm:WorkflowEvidenceBadge"
-                DataContext="{Binding Evidence, ElementName=Root}">
-              <Label Classes="compactBadge neutralBadge reportBadge success" HorizontalAlignment="Left"
-                  Content="{Binding Label}" IsVisible="{Binding IsGoldenVerified}" ToolTip.Tip="{Binding Tooltip}" />
-              <Label Classes="compactBadge neutralBadge reportBadge review" HorizontalAlignment="Left"
-                  Content="{Binding Label}" IsVisible="{Binding IsReview}" ToolTip.Tip="{Binding Tooltip}" />
-              <Label Classes="compactBadge neutralBadge reportBadge info" HorizontalAlignment="Left"
-                  Content="{Binding Label}" IsVisible="{Binding IsUnavailable}" ToolTip.Tip="{Binding Tooltip}" />
-            </Grid>
-          </Grid>
-        </StackPanel>
-        <ContentControl x:Name="ActionsHost" Grid.Column="1" Margin="12,0,0,0"
+      <Grid x:Name="HeaderActions" Classes="workflowHeaderActions" ColumnDefinitions="Auto,Auto,Auto"
+          HorizontalAlignment="Right" VerticalAlignment="Center">
+        <!-- The selector is anchored at the frame edge; evidence width changes are absorbed to its left. -->
+        <Grid x:Name="EvidenceSlot" MinHeight="32" Margin="0,0,6,0" VerticalAlignment="Bottom"
+            x:DataType="vm:WorkflowEvidenceBadge" DataContext="{Binding Evidence, ElementName=Root}">
+          <Label Classes="compactBadge neutralBadge reportBadge success" HorizontalAlignment="Left"
+              Content="{Binding Label}" IsVisible="{Binding IsGoldenVerified}" ToolTip.Tip="{Binding Tooltip}" />
+          <Label Classes="compactBadge neutralBadge reportBadge review" HorizontalAlignment="Left"
+              Content="{Binding Label}" IsVisible="{Binding IsReview}" ToolTip.Tip="{Binding Tooltip}" />
+          <Label Classes="compactBadge neutralBadge reportBadge info" HorizontalAlignment="Left"
+              Content="{Binding Label}" IsVisible="{Binding IsUnavailable}" ToolTip.Tip="{Binding Tooltip}" />
+        </Grid>
+        <ContentControl x:Name="ActionsHost" Grid.Column="1" Margin="0,0,12,0"
             Content="{Binding Actions, ElementName=Root}"
             IsVisible="{Binding Actions, ElementName=Root, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <StackPanel Grid.Column="2" Spacing="{DynamicResource NfcFieldSpacing}"
+            ToolTip.Tip="{Binding ModeTooltip, ElementName=Root}">
+          <TextBlock Classes="fieldLabel" Text="{Binding ModeLabel, ElementName=Root}" />
+          <ComboBox x:Name="ModeSelector" Width="158" MinHeight="32"
+              AutomationProperties.Name="{Binding ModeLabel, ElementName=Root}"
+              ItemsSource="{Binding ModeChoices, ElementName=Root}"
+              SelectedItem="{Binding SelectedMode, ElementName=Root, Mode=TwoWay}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Converter={x:Static converters:WorkflowModeDisplayConverters.DisplayName}}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
       </Grid>
     </Grid>
   </Border>
