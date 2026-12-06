@@ -184,7 +184,7 @@ jobs:
     name: dotnet / test (${{ matrix.shard }})
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: ${{ startsWith(matrix.shard, 'ui-') && 40 || 30 }}
     strategy:
       fail-fast: false
       matrix:
@@ -290,7 +290,7 @@ jobs:
     name: testdata / nvt-testdata mirror (${{ matrix.shard }})
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: ${{ startsWith(matrix.shard, 'ui-') && 40 || 30 }}
     strategy:
       fail-fast: false
       matrix:
