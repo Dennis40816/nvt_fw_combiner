@@ -14,12 +14,23 @@ def required(row, profile):
 
 
 def value(profile, layouts=None):
+    overlay = layouts and all(plan['steps'] and
+                              all(step['kind'] == 'overlay' for step in plan['steps'])
+                              for plan in layouts.values())
     trace = {
         "operations": [{"operation-id": item["operationId"], "sequence": item["sequence"],
                         "reason": item["reason"]} for item in profile["operations"]],
         "validations": [{"rule-id": item["ruleId"], "issue-code": item["issueCode"],
                          "view-id": item["viewId"]} for item in profile.get("validations", [])],
     }
+    if overlay:
+        trace['operations'] = [{'operation-id': 'overlay-selected-inputs', 'sequence': 100,
+                                'reason': 'Overlay all selected immutable inputs at their own addresses.'}]
+        ldc = next((step for plan in layouts.values() for step in plan['pre']
+                    if step.get('from') == {'space': 'ldc-input', 'region': 'ldc-code'}), None)
+        if ldc:
+            trace['validations'].append({'rule-id': ldc['id'], 'issue-code': ldc['diagnostic'],
+                                         'view-id': 'ldc-source'})
     if layouts:
         for field, identity, plan_identity in (("operations", "operation-id", "id"),
                                               ("validations", "issue-code", "diagnostic")):
@@ -35,12 +46,18 @@ def value(profile, layouts=None):
 
 
 def layout_plans(row, documents):
-    if row["workflow"] != "standard-merge" or len(row["selections"]) == 1:
+    if row["workflow"] != "standard-merge":
         return None
     rules = {document["rule"]: document for document in documents.values() if "rule" in document}
-    return {selection["layout"]: next(plan for plan in rules[selection["rule"]]["plans"]
-                                      if plan["id"] == selection["plan"])
-            for selection in row["selections"]}
+    plans = {selection["layout"]: copy.deepcopy(next(plan for plan in rules[selection["rule"]]["plans"]
+                                                    if plan["id"] == selection["plan"]))
+             for selection in row["selections"]}
+    for layout, plan in plans.items():
+        plan['pre'] = [step for step in plan['pre']
+                       if step.get('when', {}).get('kind') != 'present' or any(
+                           step['when']['fact'] in selection['facts'] for selection in row['selections']
+                           if selection['layout'] == layout)]
+    return plans
 
 
 def check_membership(row, layout, plan, facts, matches):
@@ -69,8 +86,12 @@ def check_membership(row, layout, plan, facts, matches):
                 input_id = when["fact"]
                 declared = inputs.get(input_id, {})
                 if (input_id in plan["uses-inputs"] and declared.get("required") is False
-                        and declared.get("count", {}).get("min") == 0 and step["id"] in operations):
-                    expected.append(step["id"])
+                        and declared.get("count", {}).get("min") == 0):
+                    if step['kind'] == 'check-non-uniform' and any(
+                            item['issue-code'] == step['diagnostic'] for item in trace['validations']):
+                        validations.append(step['diagnostic'])
+                    elif step["id"] in operations:
+                        expected.append(step["id"])
         if Counter(operations) != Counter(expected):
             raise ValueError("StaticTrace.Operations membership differs: " + layout["id"])
         if Counter(item["issue-code"] for item in trace["validations"]

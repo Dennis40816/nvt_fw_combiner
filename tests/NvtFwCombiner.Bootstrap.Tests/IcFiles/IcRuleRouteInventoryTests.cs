@@ -23,7 +23,7 @@ public sealed partial class IcRuleRouteInventoryTests
         Assert.Equal(99, IcRuleRouteComparisonFixture.LoadFrozenRoutes().Sum(static route => route.Selections.Length));
         Assert.Equal(203, actual.Length);
         Assert.Equal(expected, actual);
-        Assert.Equal(113, IcRuleRouteComparisonFixture.LoadRoutes().Sum(static route => route.Selections.Length));
+        Assert.Equal(116, IcRuleRouteComparisonFixture.LoadRoutes().Sum(static route => route.Selections.Length));
         Assert.All(IcRuleRouteComparisonFixture.LoadRoutes(), static route => Assert.NotEmpty(route.Selections));
     }
 

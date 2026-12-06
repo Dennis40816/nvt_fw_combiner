@@ -118,6 +118,8 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                 continue;
             }
             IReadOnlyCollection<string>? selectedSlots = declarationOnly && explicitMapId is not null && slots is null &&
+                row.Publication.Selections.Count(candidate => candidate.BindingId == declaration.BindingId &&
+                    candidate.LayoutId == declaration.LayoutId) == 1 &&
                 identity.WorkflowId == ExperienceIds.StandardMerge && selection.Contract is { } contract
                 ? IcContractProjector.ProjectActiveInputSlotIds(selection, contract) : slots;
             IcMetadataViewSource[] sources = [.. row.Profiles.Where(static profile => !profile.MetadataPlan.IsDefault)

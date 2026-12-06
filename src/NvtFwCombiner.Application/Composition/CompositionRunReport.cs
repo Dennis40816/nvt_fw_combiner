@@ -203,11 +203,12 @@ public sealed class SourceEnvelopeRunSummary
         LayoutTemplateMapId = envelope.LayoutTemplateMapId;
         LayoutTemplateCapacity = envelope.LayoutTemplateCapacity;
         ActualOutputLength = envelope.ActualOutputLength;
+        ActualSourceLength = envelope.ActualSourceLength;
         ExpectedOuterLengths = Array.AsReadOnly([.. envelope.ExpectedOuterLengths]);
         UnexpectedLengthIssueCode = envelope.UnexpectedLengthIssueCode;
     }
 
-    /// <summary>Captured DP slot that determined actual output length.</summary>
+    /// <summary>Captured source slot used for the canonical layout template.</summary>
     public string SourceSlotId { get; }
     /// <summary>Canonical full-container region used for template anchors.</summary>
     public string RootRegionId { get; }
@@ -215,7 +216,9 @@ public sealed class SourceEnvelopeRunSummary
     public string LayoutTemplateMapId { get; }
     /// <summary>Canonical layout template capacity in bytes.</summary>
     public long LayoutTemplateCapacity { get; }
-    /// <summary>Actual captured DP and compiled output length in bytes.</summary>
+    /// <summary>Actual captured source length in bytes.</summary>
+    public long ActualSourceLength { get; }
+    /// <summary>Compiled output length in bytes.</summary>
     public long ActualOutputLength { get; }
     /// <summary>Declared standard lengths used only for the advisory.</summary>
     public IReadOnlyList<long> ExpectedOuterLengths { get; }

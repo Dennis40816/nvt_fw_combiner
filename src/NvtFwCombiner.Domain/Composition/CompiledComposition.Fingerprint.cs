@@ -58,6 +58,10 @@ public sealed partial class CompiledComposition
             AppendField(builder, "source-envelope.source-slot-id", envelope.SourceSlotId);
             AppendField(builder, "source-envelope.root-region-id", envelope.RootRegionId);
             AppendInteger(builder, "source-envelope.actual-length", envelope.ActualOutputLength);
+            if (envelope.ActualSourceLength != envelope.ActualOutputLength)
+            {
+                AppendInteger(builder, "source-envelope.source-length", envelope.ActualSourceLength);
+            }
         }
 
         return CompleteV2Fingerprint(
