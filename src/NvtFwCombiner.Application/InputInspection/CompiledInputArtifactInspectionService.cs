@@ -203,13 +203,14 @@ public static class CompiledInputArtifactInspectionService
             inspection.AcceptedSnapshotRange is { } accepted &&
             FirmwareConfigChipCountDiagnostics.AssessPositive(
                 sourceBytes.Span.Slice(checked((int)accepted.Start), checked((int)accepted.Length)),
-                CompiledInputArtifactObservationService.DeclaredNvtEndFlag(composition), addressSpaceId, out _) is { } countIssue)
+                CompiledInputArtifactObservationService.DeclaredNvtEndFlag(composition), addressSpaceId, out _, out InputDiagnosticEvidence? countEvidence) is { } countIssue)
         {
             inspection = inspection with
             {
                 Severity = CompiledInputArtifactInspectionSeverity.Blocking,
                 IssueCode = countIssue.Code,
                 AdmissionIssue = countIssue,
+                DiagnosticEvidence = countEvidence,
                 IssueOperationId = countIssue.OperationId,
                 BlocksBuild = true,
                 NextAction = CompiledInputArtifactInspectionNextAction.SelectCompatibleInput,

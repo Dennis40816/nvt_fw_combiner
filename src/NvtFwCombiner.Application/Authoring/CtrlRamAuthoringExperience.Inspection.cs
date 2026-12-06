@@ -168,6 +168,7 @@ internal sealed partial class CtrlRamAuthoringExperience
                 return FirmwareInspectionStatusBatch.Empty with
                 {
                     Issues = remainingIssues,
+                    Findings = compilation.Findings,
                     CtrlRamBaseInspection = baseInspection,
                     CtrlRamBaseDiscovery = baseOnlyDiscovery
                         ? new CtrlRamBaseDiscoveryResult(

@@ -2,6 +2,7 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -11,7 +12,8 @@ internal sealed partial class AbMergeAuthoringExperience
 {
     private sealed record FormatResolution(ResolvedCapabilityRoute DiscoveryRoute,
         CanonicalAbAuthoringDefinition Definition, ResolvedCapability? Capability,
-        AbMergeFormatSelection? Format, IReadOnlyList<CompositionIssue> Issues);
+        AbMergeFormatSelection? Format, IReadOnlyList<CompositionIssue> Issues,
+        IReadOnlyList<CompiledInputArtifactInspectionFinding>? Findings = null);
 
     private (ResolvedCapabilityRoute Route, CanonicalAbAuthoringDefinition Definition) GetAbDeclarations(
         string icId, TopologySelection? topology)
@@ -129,7 +131,7 @@ internal sealed partial class AbMergeAuthoringExperience
                 declarationRoute.Identity.IcId, state, topology, artifacts, candidates);
             if (!admitted.Succeeded)
             {
-                return new(declarationRoute, definition, null, null, admitted.Issues);
+                return new(declarationRoute, definition, null, null, admitted.Issues, admitted.Findings);
             }
             format = admitted.Selection!;
             ResolvedCapabilityRoute[] matches = [.. _catalog.GetCurrentSnapshot().DynamicRoutes.Where(candidate =>
@@ -163,19 +165,21 @@ internal sealed partial class AbMergeAuthoringExperience
                 [new FirmwareArtifactPayload(CompositionAddressSpaceIds.DpAbInput, dpBytes.Span)],
                 selectedSlots, out _, out capability, out issues, topology);
         }
+        AbMergeTopologyAdmissionResult? topologyAdmission = null;
         if (capability is not null && issues.Count == 0 && definition.Family.AbFormatPolicy is null &&
             normalized.FirstOrDefault(input => definition.InputBindings.Any(binding => binding.SlotId == input.SlotId &&
                 binding.AddressSpaceId == CompositionAddressSpaceIds.TpAInput))?.Bytes is { } tpA &&
             normalized.FirstOrDefault(input => definition.InputBindings.Any(binding => binding.SlotId == input.SlotId &&
                 binding.AddressSpaceId == CompositionAddressSpaceIds.TpBInput))?.Bytes is { } tpB)
         {
-            issues = AbMergeTopologyAdmission.AssessAcceptedPair(capability.CompiledComposition, tpA, tpB, topology)?.Issues ?? [];
+            topologyAdmission = AbMergeTopologyAdmission.AssessAcceptedPair(capability.CompiledComposition, tpA, tpB, topology);
+            issues = topologyAdmission?.Issues ?? [];
         }
         return _catalog.GetCurrentSnapshot().ResolutionToken != declarationRoute.ResolutionToken ||
             (capability is not null && capability.ResolutionToken != declarationRoute.ResolutionToken)
             ? StaleAbPublication(declarationRoute, definition)
             : capability is null || issues.Count != 0
-            ? new(declarationRoute, definition, null, format, issues)
+            ? new(declarationRoute, definition, null, format, issues, topologyAdmission?.Findings)
             : format is not null && (capability.CompiledComposition.V2Details.Provenance.Context as IPhysicalCompilationContext)?.MapId != format.MapId
             ? new(declarationRoute, definition, null, format,
                 [new CompositionIssue("AB_FORMAT_ROUTE_MISMATCH", "The compiled output differs from the admitted format.")])
