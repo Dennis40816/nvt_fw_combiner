@@ -101,6 +101,15 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
                     omitted = copy.deepcopy(present)
                     del omitted["facts"]["dp-ab-input"]
                     expected_selections.append(omitted)
+            if (identity == "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k"
+                    and any(view['id'] == 'ldc-source'
+                            for contract in documents['rules/ab-merge.nt51951.yaml']['contracts']
+                            if contract['id'] == 'nt51951-ab-merge-with-ldc'
+                            for view in contract.get('views', []))):
+                expected_selections.extend([
+                    {**copy.deepcopy(selection), 'facts': {**selection['facts'], 'ldc-input': 'present'}}
+                    for selection in expected_selections.copy()
+                    if selection['facts'].get('fields.nt51950-partial-family-ab-event-buffer') == 'common'])
         require(legacy_selections == expected_selections,
                 "Checked route selections differ from IC declaration: " + identity)
         require(row["ic"] == copied[identity]["ic"], "Checked route IC differs: " + identity)

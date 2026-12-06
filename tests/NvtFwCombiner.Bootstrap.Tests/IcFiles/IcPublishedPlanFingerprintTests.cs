@@ -10,14 +10,14 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Generates and checks the declared current V2 executable-plan bindings.</summary>
 public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, IcRuleComparisonProducts products)
 {
-    /// <summary>Prints all 113 real V2 plan fingerprints through the existing product comparison paths.</summary>
+    /// <summary>Prints all 115 product or approved overlay template fingerprints through their existing comparison owners.</summary>
     [Fact]
     public void GeneratePublishedV2PlanFingerprintRows()
     {
         ImmutableArray<PublishedPlanFingerprintRow> rows = CapturePublishedPlanFingerprints();
 
         Assert.Equal(94, rows.Select(static row => row.RouteId).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(113, rows.Length);
+        Assert.Equal(115, rows.Length);
         Assert.All(rows, row =>
         {
             output.WriteLine(JsonSerializer.Serialize(row));
@@ -25,19 +25,19 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
         });
     }
 
-    /// <summary>Every declaration must equal its current V2 product; ungenerated declarations fail.</summary>
+    /// <summary>Every declaration pins its V2 product or the exact adopted overlay template; ungenerated declarations fail.</summary>
     [Fact]
     public void EveryDeclaredPlanFingerprintEqualsCurrentV2Product()
     {
         ImmutableArray<PublishedPlanFingerprintRow> rows = CapturePublishedPlanFingerprints();
 
-        Assert.Equal(113, rows.Length);
+        Assert.Equal(115, rows.Length);
         Assert.All(rows, row =>
         {
             IcPublishedRoute route = Assert.Single(products.Catalog.PublishedRoutes, route => route.RouteId == row.RouteId);
             IcCatalogSelectionDeclaration selection = route.Publication.Selections[row.SelectionIndex];
             Assert.NotNull(row.V2PlanFingerprint);
-            Assert.Equal(row.V2PlanFingerprint, selection.V2PlanFingerprint);
+            Assert.Equal(row.PublishedPlanFingerprint ?? row.V2PlanFingerprint, selection.V2PlanFingerprint);
         });
     }
 
@@ -54,7 +54,10 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
                 IcRuleRouteComparisonTests.IcRuleRouteComparisonResult result;
                 try
                 {
-                    result = comparison.CompareSelection(products.Catalog, identity, route, selection);
+                    result = route.IcId == "NT51951" && route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal) && selection.Facts.ContainsKey("ldc-input")
+                        ? comparison.ComparePublishedLdcAbTemplate(Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
+                            IcRuleSelector.Select(products.Catalog, route.IcId, selection.Binding, selection.Facts)).Value)
+                        : comparison.CompareSelection(products.Catalog, identity, route, selection, bindPublishedTemplate: true);
                 }
                 catch (Exception error) when (error is InvalidDataException or InvalidOperationException or
                     ArgumentException or KeyNotFoundException or OverflowException or IcBindingException)
@@ -63,12 +66,12 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
                     result = new IcRuleRouteComparisonTests.IcRuleRouteComparisonResult("BLOCKED", false, error.Message);
                 }
                 rows.Add(new PublishedPlanFingerprintRow(route.RouteId, index, selection.File, selection.Binding,
-                    selection.Layout, selection.Plan, result.V2PlanFingerprint, result.Status, result.Detail));
+                    selection.Layout, selection.Plan, result.V2PlanFingerprint, result.PublishedPlanFingerprint, result.Status, result.Detail));
             }
         }
         return rows.ToImmutable();
     }
 
     private sealed record PublishedPlanFingerprintRow(string RouteId, int SelectionIndex, string File,
-        string Binding, string Layout, string Plan, string? V2PlanFingerprint, string Status, string Detail);
+        string Binding, string Layout, string Plan, string? V2PlanFingerprint, string? PublishedPlanFingerprint, string Status, string Detail);
 }

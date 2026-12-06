@@ -73,12 +73,12 @@ internal static partial class IcPublishedRouteAdmission
         {
             return [.. steps.Select(step =>
             {
-                if (!IcRuleSelector.Matches(step.When, selection.Facts, step.Mark))
+                bool active = IcRuleSelector.Matches(step.When, selection.Facts, step.Mark);
+                if (!active &&
+                    !(selection.Plan.Kind == ExperienceIds.AbMerge &&
+                      IcRuleSelector.InactiveOptionalInputs(step, selection)))
                 {
-                    if (step.When.Conditions is [WhenCondition<IcFactValue>.Present present] &&
-                        selection.Plan.UsesInputs.Contains(present.FactId, StringComparer.Ordinal) &&
-                        selection.Layout.Inputs.TryGetValue(present.FactId, out IcInput? input) &&
-                        !input.Required && input.MinimumCount == 0)
+                    if (IcRuleSelector.OmittedOptionalInput(step, selection) is not null)
                     {
                         foreach (IcPublishedOperationTrace omitted in trace.Operations.Where(candidate => candidate.OperationId == step.Id))
                         {
@@ -98,9 +98,11 @@ internal static partial class IcPublishedRouteAdmission
                 {
                     IcAddressedRange source = IcRuleRanges.Resolve(selection.Layout, step.From!);
                     IcPublishedValidationTrace[] matches = [.. trace.Validations.Where(candidate =>
-                        candidate.IssueCode == step.Diagnostic && selection.Contract is { } contract &&
-                        contract.Views.Any(view => view.Id == candidate.ViewId &&
-                            IcRuleRanges.Resolve(selection.Layout, view.Range) == source))];
+                        candidate.IssueCode == step.Diagnostic &&
+                        (active ? selection.Contract is { } contract &&
+                         contract.Views.Any(view => view.Id == candidate.ViewId &&
+                             IcRuleRanges.Resolve(selection.Layout, view.Range) == source)
+                         : candidate.RuleId == step.Id))];
                     return matches is [IcPublishedValidationTrace validation] && validations.Add(validation.RuleId)
                         ? step with { Id = validation.RuleId }
                         : throw new IcBindingException(new IcFileError(IcFileErrorCode.MissingFact, step.Mark, "StaticTrace.Validations"));

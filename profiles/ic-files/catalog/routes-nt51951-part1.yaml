@@ -7,7 +7,7 @@ routes:
     ic-count-variant: "selector-free"
     map-variant: "nt51951-ab-merge-1024k"
     request-facts: []
-    discriminator-facts: ["fields.nt51950-partial-family-ab-event-buffer", "dp-ab-input"]
+    discriminator-facts: ["fields.nt51950-partial-family-ab-event-buffer", "dp-ab-input", "ldc-input"]
     profiles:
       -
         profile-id: "nt51951-ab-merge"
@@ -127,6 +127,10 @@ routes:
               sequence: 400
               reason: "Copy the relocated TPB native section into its named B placement."
             -
+              operation-id: "merge-ab-with-ldc"
+              sequence: 450
+              reason: "Overlay the selected AB and optional LDC inputs before bank transport."
+            -
               operation-id: "copy-a-bank-to-combiner-work"
               sequence: 500
               reason: "Materialize the completed A output bank in the private Combiner transport image."
@@ -150,7 +154,11 @@ routes:
               operation-id: "import-postbuild-b-crc"
               sequence: 820
               reason: "Import only the verified TPB CRC postbuild field."
-          validations: []
+          validations:
+            -
+              rule-id: "ldc-content-plausibility"
+              issue-code: "LDC_UNIFORM_CONTENT_WARNING"
+              view-id: "ldc-source"
     selections:
       -
         file: "ic/nt51951.yaml"
@@ -193,6 +201,35 @@ routes:
           tp-b-input: "present"
           fields.nt51950-partial-family-ab-event-buffer: "common"
         v2-plan-fingerprint: "8b09fc412a609608a70b066f77bd832be5b9956baf7e6eedecb6179d96590ab6"
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ab-merge@nt51951-ab-merge-1024k"
+        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        rule: "ab-merge.nt51951"
+        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        facts:
+          ic-count: 1
+          reference-base.length: 1048576
+          dp-ab-input: "present"
+          tp-a-input: "present"
+          tp-b-input: "present"
+          ldc-input: "present"
+          fields.nt51950-partial-family-ab-event-buffer: "common"
+        v2-plan-fingerprint: "1e8a093ab2fc32c755c7bdf3888677479cbdcbf0bc672f85b86057120e9263ac"
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ab-merge@nt51951-ab-merge-1024k"
+        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        rule: "ab-merge.nt51951"
+        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        facts:
+          ic-count: 1
+          reference-base.length: 1048576
+          tp-a-input: "present"
+          tp-b-input: "present"
+          ldc-input: "present"
+          fields.nt51950-partial-family-ab-event-buffer: "common"
+        v2-plan-fingerprint: "315bc029b97e6c25b8cb04387691a818843ad808c2837794de0b321cfe6550f2"
   -
     route-id: "route-7-nt51951-15-ctrlram-replace-4-1-ic-39-nt51951-ctrlram-fw200-single-full-flash"
     ic: "NT51951"
@@ -547,13 +584,9 @@ routes:
         static-trace:
           operations:
             -
-              operation-id: "copy-dp-container"
+              operation-id: "overlay-selected-inputs"
               sequence: 100
-              reason: "Copy the selected NT51951 full DP Perspective container into the output image."
-            -
-              operation-id: "overlay-tp"
-              sequence: 200
-              reason: "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."
+              reason: "Overlay all selected immutable inputs at their own addresses."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -575,7 +608,7 @@ routes:
           reference-base.length: 1048576
           tp-input: "present"
           dp-input: "present"
-        v2-plan-fingerprint: "b4979f7559e4351b28a7b40822cb9a7ed8a1abdc9e7ccddfb74a4a5f559a94c9"
+        v2-plan-fingerprint: "6e425a4e4c2d90f7561a3c9d228e89e5141bd6250c41951274d2ba9a8f4e5cf6"
   -
     route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k"
     ic: "NT51951"
@@ -705,13 +738,9 @@ routes:
         static-trace:
           operations:
             -
-              operation-id: "copy-dp-container"
+              operation-id: "overlay-selected-inputs"
               sequence: 100
-              reason: "Copy the selected NT51951 full DP Perspective container into the output image."
-            -
-              operation-id: "overlay-tp"
-              sequence: 200
-              reason: "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."
+              reason: "Overlay all selected immutable inputs at their own addresses."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -733,7 +762,7 @@ routes:
           reference-base.length: 262144
           tp-input: "present"
           dp-input: "present"
-        v2-plan-fingerprint: "333eee8d0e94de6b4bd15bec64a40a3102bc38a62bdfe1eae1b57c5df4bc8d95"
+        v2-plan-fingerprint: "81d6cc6e9e08299149c48a3a68fc7095d8bdc5d016db0bccda044c8e6718578a"
   -
     route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k"
     ic: "NT51951"
@@ -863,13 +892,9 @@ routes:
         static-trace:
           operations:
             -
-              operation-id: "copy-dp-container"
+              operation-id: "overlay-selected-inputs"
               sequence: 100
-              reason: "Copy the selected NT51951 full DP Perspective container into the output image."
-            -
-              operation-id: "overlay-tp"
-              sequence: 200
-              reason: "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."
+              reason: "Overlay all selected immutable inputs at their own addresses."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -891,7 +916,7 @@ routes:
           reference-base.length: 524288
           tp-input: "present"
           dp-input: "present"
-        v2-plan-fingerprint: "b389125be2df04e7c499a799ae1f5e151c7aaf3007cf7bb2e02540ed15b84c50"
+        v2-plan-fingerprint: "053fd8bfc69dd3979bf24fb3b4b01a0beff86b745ca2c90fe764f208d0fc38b9"
   -
     route-id: "route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k"
     ic: "NT51951"

@@ -33,10 +33,10 @@ public sealed class CapabilityDisclosureTests
         Assert.Equal(chinese ? "未驗證" : "Unverified", text.SupportMatrixContractOnlyLabel);
         Assert.Equal(chinese ? "部分未驗證" : "Some unverified", text.SupportMatrixReviewRequiredLabel);
         foreach (CapabilityEvidenceStatus evidence in new[]
-                 { CapabilityEvidenceStatus.ContractOnly, CapabilityEvidenceStatus.Missing })
+                 { CapabilityEvidenceStatus.ContractOnly, CapabilityEvidenceStatus.Missing, CapabilityEvidenceStatus.SyntheticOracle })
         {
             var disclosure = new CapabilityWorkflowReadiness(true, true, evidence, "policy", "review");
-            Assert.Equal(chinese ? "未驗證" : "Unverified", text.GetWorkflowEvidenceLabel(disclosure));
+            Assert.Equal(chinese ? "未認證" : "Unverified", text.GetWorkflowEvidenceLabel(disclosure));
             Assert.Equal(chinese ? "這個輸出沒有獨立的 Golden 結果。" : "This output has no independent Golden result.",
                 VerificationText.OutputNotice(text, disclosure));
             Assert.Empty(VerificationText.OutputNotice(text, disclosure with { HasExactRoute = false }));
@@ -53,6 +53,8 @@ public sealed class CapabilityDisclosureTests
     [InlineData(true, CapabilityEvidenceStatus.ContractOnly)]
     [InlineData(false, CapabilityEvidenceStatus.Missing)]
     [InlineData(true, CapabilityEvidenceStatus.Missing)]
+    [InlineData(false, CapabilityEvidenceStatus.SyntheticOracle)]
+    [InlineData(true, CapabilityEvidenceStatus.SyntheticOracle)]
     public void CapabilityReportSummaryRoundTripsWithoutReinterpretingPolicy(
         bool chinese, CapabilityEvidenceStatus evidence)
     {
@@ -81,10 +83,11 @@ public sealed class CapabilityDisclosureTests
         ReportReviewViewModel loaded = ReportReviewViewModel.FromJson(json, "synthetic-report.json", language: language);
         ReportReviewViewModel typed = ReportReviewViewModel.FromReportCancellable(
             report, false, "synthetic-report", null, null, language, TestContext.Current.CancellationToken);
-        Assert.Equal(text.SupportMatrixEvidenceValue(evidence), loaded.VerificationStatusLabel);
+        Assert.Equal(text.GetWorkflowEvidenceLabel(new(true, true, evidence, "policy", "review")), loaded.VerificationStatusLabel);
         Assert.Equal(typed.VerificationSummary, loaded.VerificationSummary);
         string separator = text.Language == ShellLanguage.ChineseTraditional ? "：" : ": ";
-        Assert.Equal($"{VerificationText.FieldLabel(text)}{separator}{text.SupportMatrixEvidenceValue(evidence)}",
+        string evidenceDetail = chinese ? $"（{text.SupportMatrixEvidenceValue(evidence)}）" : $" ({text.SupportMatrixEvidenceValue(evidence)})";
+        Assert.Equal($"{VerificationText.FieldLabel(text)}{separator}{VerificationText.Unverified(text)}{evidenceDetail}",
             loaded.VerificationSummary);
         Assert.Equal(report.Output.FileName, loaded.OutputFileName);
         Assert.Equal(report.Output.Sha256, loaded.OutputSha256);

@@ -38,23 +38,24 @@ public sealed partial class IcRuleRouteComparisonTests
                 "NT51951", ExperienceIds.StandardMerge, "selector-free"));
         }
 
-        /// <summary>AB authoring retains closed declarations without requesting their absent input slot.</summary>
+        /// <summary>AB authoring offers one optional auxiliary input beside the unchanged DP mode group.</summary>
         [Fact]
-        public void ClosedLdcAbAuthoringRetainsTheUnofferedMember()
+        public void OptionalLdcAbAuthoringOffersOneAuxiliaryMember()
         {
             CapabilityRouteIdentity identity = new("NT51951", ExperienceIds.AbMerge, "selector-free", "nt51951-ab-merge-1024k");
             CanonicalAbAuthoringDefinition definition = Comparison.Products.DynamicSource.ReadAbAuthoringDefinition(identity).Require();
             Assert.Equal(["dp-ab-input"], definition.SelectionGroupMemberSlotIds);
-            Assert.Contains("ldc-input", definition.UnofferedAuxiliaryGroupMemberSlotIds);
-            Assert.DoesNotContain(definition.InputBindings, static binding => binding.SlotId == "ldc-input");
+            Assert.DoesNotContain("ldc-input", definition.UnofferedAuxiliaryGroupMemberSlotIds);
+            Assert.Equal(["ldc-input"], definition.AuxiliaryGroupMemberSlotIds);
+            _ = Assert.Single(definition.InputBindings, static binding => binding.SlotId == "ldc-input");
         }
 
-        /// <summary>Standard and AB omit only unoffered members while retaining every semantic declaration.</summary>
+        /// <summary>Standard stays closed and AB offers exactly its two approved optional selection groups.</summary>
         [Theory]
         [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-512k")]
         [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-1024k")]
         [InlineData(ExperienceIds.AbMerge, "nt51951-ab-merge-1024k")]
-        public void ClosedLdcPublicationOffersTheSameSelectionsAsV2(string workflow, string map)
+        public void LdcPublicationOffersOnlyDeclaredSelections(string workflow, string map)
         {
             ArgumentNullException.ThrowIfNull(workflow);
             ArgumentNullException.ThrowIfNull(map);
@@ -63,8 +64,10 @@ public sealed partial class IcRuleRouteComparisonTests
             CanonicalDynamicRoute expected = Comparison.Products.LoadDynamicPublication(identity);
 
             Assert.Contains("ldc-input", actual.CompilationContract.SemanticBindingIds);
-            Assert.Equal(expected.CompilationContract.OfferedSelectionGroupMemberSlotIds,
-                actual.CompilationContract.OfferedSelectionGroupMemberSlotIds);
+            string[] offered = workflow == ExperienceIds.AbMerge
+                ? [.. expected.CompilationContract.OfferedSelectionGroupMemberSlotIds, "ldc-input"]
+                : [.. expected.CompilationContract.OfferedSelectionGroupMemberSlotIds];
+            Assert.Equal(offered, actual.CompilationContract.OfferedSelectionGroupMemberSlotIds);
             Assert.Equal(Comparison.Products.Policy.Routes.First(route => route.Identity == identity).CapabilityFingerprint,
                 actual.CapabilityFingerprint);
         }

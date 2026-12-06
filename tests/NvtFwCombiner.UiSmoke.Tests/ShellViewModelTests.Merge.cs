@@ -191,6 +191,7 @@ public sealed partial class MergeWorkflowTests
                 CompositionAddressSpaceIds.DpAbInput,
                 CompositionAddressSpaceIds.TpAInput,
                 CompositionAddressSpaceIds.TpBInput,
+                CompositionAddressSpaceIds.LdcInput,
             ],
             viewModel.Merge.MergeSlots.Select(static slot => slot.SlotId));
 
