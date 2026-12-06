@@ -6,7 +6,8 @@ public sealed class CompositionIssue(
     string message,
     string? operationId = null,
     string severity = CompositionIssueSeverity.Error,
-    ExclusiveMergeOverlapDiagnostic? exclusiveMergeOverlap = null)
+    ExclusiveMergeOverlapDiagnostic? exclusiveMergeOverlap = null,
+    IReadOnlyList<string>? arguments = null)
 {
     /// <summary>Stable machine-readable issue code.</summary>
     public string Code { get; } = RequiredValue.NotBlank(code);
@@ -25,6 +26,9 @@ public sealed class CompositionIssue(
 
     /// <summary>Stable arguments for an overlap message code, absent for other issue kinds.</summary>
     public IReadOnlyDictionary<string, string>? MessageArguments => ExclusiveMergeOverlap?.MessageArguments;
+
+    /// <summary>Immutable ordered formatting arguments published by the issue owner.</summary>
+    public IReadOnlyList<string> Arguments { get; } = Array.AsReadOnly<string>(arguments is null ? [] : [.. arguments]);
 
     private static string RequireSeverity(string severity)
     {
