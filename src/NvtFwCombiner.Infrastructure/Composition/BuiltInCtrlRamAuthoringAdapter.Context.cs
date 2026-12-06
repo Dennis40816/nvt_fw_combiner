@@ -73,6 +73,10 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                         out FirmwareConfigMetadata parsedFirmwareConfig))
                 {
                     baseFirmwareConfig = parsedFirmwareConfig;
+                    if (FirmwareConfigMetadataReader.CreateFallbackWriteRefusal(parsedFirmwareConfig, "postbuild") is { } fallbackRefusal)
+                    {
+                        validationIssues.Add(fallbackRefusal);
+                    }
                 }
             }
         }

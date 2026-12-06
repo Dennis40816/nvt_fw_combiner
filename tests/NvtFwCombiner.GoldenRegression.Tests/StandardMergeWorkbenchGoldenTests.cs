@@ -139,7 +139,7 @@ public sealed class StandardMergeWorkbenchGoldenTests
             $"NT51929_FlashCode_D2004T0100_{resolvedAtUtc.ToLocalTime():yyyyMMdd}.bin",
             result.OutputFileName);
         Assert.Equal(
-            "ab8829a5c2b07106f1f4e961ec345e7ba37d207d6be607c070daafee54d2648f",
+            "d91768659ccd70244fd5c7a93f7a7e9393550362588ae47dd524a84d62b31c2e",
             root.GetProperty("CompilationFingerprint").GetString());
         Assert.Equal(
             ["dp-input", "tp-input"],
