@@ -43,10 +43,9 @@ public static partial class CompositionIssueSnapshotProjector
             bool isSummary = ReferenceEquals(finding, summary);
             string? operationId = finding.Issue?.OperationId ?? (isSummary ? inspection!.IssueOperationId : null);
             List<CompositionIssueLocation> locations = [];
-            if (finding.Identity.SourceRange is { } source)
+            if (finding.Identity.SourceRange is not null)
             {
-                locations.Add(new CompositionIssueLocation(finding.DiagnosticEvidence?.AddressSpaceId ?? finding.Identity.AddressSpaceId,
-                    slot.SlotId, operationId: operationId, sourceRange: source));
+                locations.Add(finding.ToLocation(operationId));
             }
             if (isSummary && inspection!.IgnoredTrailingRange is { } trailing)
             {

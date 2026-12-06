@@ -92,8 +92,20 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                     bankId == "a-bank" ? draft.AVersion : draft.BVersion, inputs, purpose);
                 if (local.ValidationIssues.Count != 0)
                 {
-                    return new(null, expected, local.ValidationIssues.Select(issue =>
-                        new CompositionIssue(issue.Code, $"{bankId}: {issue.Message}", issue.OperationId, issue.Severity)));
+                    Dictionary<CompositionIssue, CompositionIssue> issues = local.ValidationIssues.ToDictionary(
+                        static issue => issue, issue => new CompositionIssue(issue.Code, $"{bankId}: {issue.Message}", issue.OperationId, issue.Severity));
+                    return new(null, expected, local.ValidationIssues.Select(issue => issues[issue]), local.Findings.Select(finding =>
+                    {
+                        InputDiagnosticEvidence? evidence = finding.DiagnosticEvidence is { AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase } localEvidence
+                            ? localEvidence.TranslateSource(CompositionAddressSpaceIds.ReferenceBase, range.Start, bytes.LongLength)
+                            : finding.DiagnosticEvidence;
+                        return finding with
+                        {
+                            Identity = finding.Identity with { SourceRange = evidence?.SourceRange },
+                            DiagnosticEvidence = evidence,
+                            Issue = issues[finding.Issue!],
+                        };
+                    }));
                 }
                 foreach ((string key, string value) in CreateExpectedPaths(local, slotPaths))
                 {

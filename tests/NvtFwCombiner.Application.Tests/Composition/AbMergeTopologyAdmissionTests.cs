@@ -5,7 +5,7 @@ using NvtFwCombiner.Domain.Firmware;
 namespace NvtFwCombiner.Application.Tests.Composition;
 
 /// <summary>Checks pair count equality separately from the optional single/cascade selector.</summary>
-public sealed class AbMergeTopologyAdmissionTests
+public sealed partial class AbMergeTopologyAdmissionTests
 {
     /// <summary>Cascade is a classification, not a replacement for each artifact's actual count.</summary>
     [Theory]

@@ -11,17 +11,13 @@ internal static class VerifiedBankReferenceInputs
     {
         return evidence is null || evidence.AddressSpaceId != bank.LocalComposition.Plan.OutputInitialization.ReferenceSpaceId
             ? evidence
-            : new InputDiagnosticEvidence(evidence.AddressSpaceId,
-                evidence.ActualLength.HasValue ? referenceLength : null,
-                evidence.RequiredEndExclusive is { } end ? checked(bank.OutputRange.Start + end) : null,
-                ProjectSourceRange(bank, evidence.AddressSpaceId, evidence.SourceRange),
-                evidence.RepeatedByte);
+            : evidence.TranslateSource(evidence.AddressSpaceId, bank.OutputRange.Start, referenceLength);
     }
 
     internal static ByteRange? ProjectSourceRange(CompiledReferenceBank bank, string addressSpaceId, ByteRange? range)
     {
-        return addressSpaceId == bank.LocalComposition.Plan.OutputInitialization.ReferenceSpaceId && range is { } source
-            ? new ByteRange(checked(bank.OutputRange.Start + source.Start), source.Length)
+        return addressSpaceId == bank.LocalComposition.Plan.OutputInitialization.ReferenceSpaceId
+            ? InputDiagnosticEvidence.TranslateSourceRange(range, bank.OutputRange.Start)
             : range;
     }
 
