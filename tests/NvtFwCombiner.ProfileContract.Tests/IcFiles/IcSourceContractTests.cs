@@ -66,14 +66,19 @@ public sealed class IcSourceContractTests
         Assert.Equal("DP_NONSTANDARD_SIZE_WARNING", source.UnexpectedInputLengthIssueCode);
     }
 
-    /// <summary>The byte before mandatory TP coverage cannot form an executable source envelope.</summary>
+    /// <summary>A longer selected TP supplies the output extent without extending the captured DP.</summary>
     [Fact]
-    public void EnvelopeBeforeRequiredWriteEndFailsClosed()
+    public void LongerTpSuppliesOutputExtentBeyondDp()
     {
         (IcRuleCatalog catalog, IcRuleSelection selection) = StandardSelection();
 
-        _ = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection, StandardRequest(0x36FFF)),
-            IcFileErrorCode.InvalidCompilation);
+        IcRuleCompileRequest request = StandardRequest(0x40000);
+        request = request with { Inputs = request.Inputs.SetItem(1, request.Inputs[1] with { Length = 0x110000 }) };
+        IcCompiledRulePlan compiled = IcFileAssertions.Success(IcRuleCompiler.Compile(catalog, selection, request));
+
+        Assert.Equal(0x110000, compiled.Plan.OutputInitialization.Capacity);
+        Assert.Equal(0x40000, compiled.SourceEnvelope?.ActualSourceLength);
+        Assert.Equal(0x110000, compiled.SourceEnvelope?.ActualOutputLength);
     }
 
     /// <summary>The complete active stride is required even when every writable DLM byte is present.</summary>
