@@ -138,7 +138,7 @@ public sealed class ResolvedMapV2CompilationContext : MapBoundV2CompilationConte
     public override SourceEnvelopeExtent? SourceEnvelope { get; }
 }
 
-/// <summary>Closed actual extent of one immutable DP and its explicitly declared canonical layout template.</summary>
+/// <summary>Captured source and output extents with their explicitly declared canonical layout template.</summary>
 public sealed class SourceEnvelopeExtent
 {
     internal SourceEnvelopeExtent(
@@ -148,7 +148,8 @@ public sealed class SourceEnvelopeExtent
         long layoutTemplateCapacity,
         long actualOutputLength,
         IReadOnlyList<long> expectedOuterLengths,
-        string unexpectedLengthIssueCode)
+        string unexpectedLengthIssueCode,
+        long? actualSourceLength = null)
     {
         SourceSlotId = RequiredValue.NotBlank(sourceSlotId);
         RootRegionId = RequiredValue.NotBlank(rootRegionId);
@@ -157,6 +158,10 @@ public sealed class SourceEnvelopeExtent
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(actualOutputLength);
         LayoutTemplateCapacity = layoutTemplateCapacity;
         ActualOutputLength = actualOutputLength;
+        ActualSourceLength = actualSourceLength ?? actualOutputLength;
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(ActualSourceLength, nameof(actualSourceLength));
+        DomainInvariant.Reject(ActualSourceLength > ActualOutputLength,
+            "The captured source cannot extend beyond its output envelope.", nameof(actualSourceLength));
         ExpectedOuterLengths = Array.AsReadOnly(InputLengthPolicyLimits.SnapshotExpectedOuterLengths(
             expectedOuterLengths, nameof(expectedOuterLengths)));
         UnexpectedLengthIssueCode = RequiredValue.NotBlank(unexpectedLengthIssueCode);
@@ -174,7 +179,9 @@ public sealed class SourceEnvelopeExtent
     public string LayoutTemplateMapId { get; }
     /// <summary>Physical template capacity, not actual output capacity.</summary>
     public long LayoutTemplateCapacity { get; }
-    /// <summary>Exact accepted immutable DP length and compiled output length.</summary>
+    /// <summary>Exact captured immutable source length, independent of other selected inputs.</summary>
+    public long ActualSourceLength { get; }
+    /// <summary>Compiled output length, which can include longer selected inputs.</summary>
     public long ActualOutputLength { get; }
     /// <summary>Advisory, non-filtering standard outer lengths.</summary>
     public IReadOnlyList<long> ExpectedOuterLengths { get; }

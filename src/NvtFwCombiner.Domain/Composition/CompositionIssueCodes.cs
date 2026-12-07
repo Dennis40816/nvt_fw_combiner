@@ -3,6 +3,12 @@ namespace NvtFwCombiner.Domain.Composition;
 /// <summary>Stable issue codes emitted by the shared composition engine.</summary>
 public static class CompositionIssueCodes
 {
+    /// <summary>A footer execution has no captured run instant.</summary>
+    public const string ExecutionVendorFooterTimestampRequired = "execution.vendor-footer.timestamp-required";
+
+    /// <summary>The declared footer calculator refused execution.</summary>
+    public const string ExecutionVendorFooterFailed = "execution.vendor-footer.failed";
+
     /// <summary>Equal non-empty exclusive merge contributors produce usable output with a warning.</summary>
     public const string ExecutionExclusiveMergeEqualValues = "execution.exclusive-merge.equal-values";
 

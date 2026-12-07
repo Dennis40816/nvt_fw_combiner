@@ -658,7 +658,7 @@ def test_repository_ic_files_pass_both_engines_without_writes(
     before = snapshot(IC_FILES)
     result = run_checker(IC_FILES, *arguments)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "75 documents / 6 document types" in result.stdout
+    assert "76 documents / 6 document types" in result.stdout
     assert "170 rule/layout pairs" in result.stdout
     assert "94 canonical routeId values once; 38 exact expected IDs" in result.stdout
     assert "PASS built-in processor stages: 82 bindings; 100 rule/layout pairs" in result.stdout
@@ -724,6 +724,7 @@ def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
         "ic_files_disclosure.py",
         "ic_files_profile_checks.py",
         "ic_files_version_info.py",
+        "ic_files_vendor_options.py",
         "ic_files.py",
         "ic_override_fmt.py",
         "ic_files_refs.json",

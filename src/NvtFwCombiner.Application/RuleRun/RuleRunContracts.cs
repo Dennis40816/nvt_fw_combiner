@@ -6,6 +6,7 @@ using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.RuleRun;
 
@@ -57,6 +58,9 @@ public sealed record RuleRunRequest(
 {
     /// <summary>Exact-hash consent scoped to this run; general confirmation never grants script execution.</summary>
     public ImmutableHashSet<string> AllowedScriptHashes { get; init; } = [];
+
+    /// <summary>Captured vendor selection; null preserves the original output and plan.</summary>
+    public VendorFooterIntent? FooterIntent { get; init; }
 }
 
 /// <summary>A stable confirmation identity with its affected subject.</summary>

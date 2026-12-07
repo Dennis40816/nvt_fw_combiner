@@ -195,7 +195,7 @@ internal static partial class V2CompositionPlanCompiler
                 inactiveInputSpaces.Contains(views[operation.TargetViewId].SpaceId),
             CompositionOperationKind.FillRange or CompositionOperationKind.PatchScalar => inactiveInputSpaces.Contains(views[operation.TargetViewId].SpaceId),
             CompositionOperationKind.RunExternalProcessor => false,
-            CompositionOperationKind.ExclusiveMerge => throw new InvalidOperationException("V2 does not declare an exclusive merge."),
+            CompositionOperationKind.ExclusiveMerge or CompositionOperationKind.AppendVendorFooter => throw new InvalidOperationException("V2 does not declare an exclusive merge."),
             _ => throw new InvalidOperationException("Unknown canonical operation kind."),
         };
     }
@@ -236,7 +236,7 @@ internal static partial class V2CompositionPlanCompiler
                     viewIds.UnionWith(legacy.StagedArtifactBindings.Select(static binding => binding.SourceViewId));
                 }
                 break;
-            case CompositionOperationKind.ExclusiveMerge:
+            case CompositionOperationKind.ExclusiveMerge or CompositionOperationKind.AppendVendorFooter:
             default:
                 throw new InvalidOperationException("Unknown canonical operation kind.");
         }
