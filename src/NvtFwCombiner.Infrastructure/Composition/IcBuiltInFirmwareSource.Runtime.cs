@@ -16,14 +16,19 @@ internal sealed partial class IcBuiltInFirmwareSource
             : ValidateDeclaredAssociation();
         return refusal is not null
             ? new BuiltInFirmwareSourceResult<BuiltInFirmwareCatalogBindings>.Refused(refusal)
-            : new BuiltInFirmwareSourceResult<BuiltInFirmwareCatalogBindings>.Available(new(
+            : new BuiltInFirmwareSourceResult<BuiltInFirmwareCatalogBindings>.Available(AssembleCatalogBindings());
+    }
+
+    private BuiltInFirmwareCatalogBindings AssembleCatalogBindings()
+    {
+        return new(
             () => _policy.Value,
             _compilation.IsRuntimeDynamic,
             identity => ReadCompiledRoute(identity).Require(),
             () => identity => ReadDynamicRoute(identity).Require(),
             (definitions, dynamicDefinitions) => CreateCapabilityDisclosure(definitions, dynamicDefinitions).Require(),
             IReadOnlyList<MetadataPlanDefinition> () => CreateFullImageMetadataPlans().Require(),
-            PreloadRuntimeDependencies));
+            PreloadRuntimeDependencies);
     }
 
     public BuiltInFirmwareSourceResult<ICanonicalDynamicCompilationAdapter> CreateDynamicCompiler()
@@ -38,7 +43,7 @@ internal sealed partial class IcBuiltInFirmwareSource
     internal void PreloadRuntimeDependencies(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _ = _catalog.Value.Require();
+        _ = CreateCatalogBindings().Require();
         cancellationToken.ThrowIfCancellationRequested();
     }
 
