@@ -52,6 +52,23 @@ def test_changed_selection_is_rejected(sources):
         declarations.admit(documents, *sources[1:])
 
 
+@pytest.mark.parametrize('mutation', ['missing', 'desay', 'extra'])
+def test_optional_ab_selections_are_exact(sources, mutation):
+    documents = copy.deepcopy(sources[0])
+    row = next(row for document in documents.values() if 'routes' in document
+               for row in document['routes']
+               if row['ic'] == 'NT51951' and row['workflow'] == 'ab-merge')
+    if mutation == 'missing':
+        row['selections'].pop()
+    elif mutation == 'desay':
+        next(selection for selection in row['selections']
+             if '@format=desay' in selection['binding'])['facts']['ldc-input'] = 'present'
+    else:
+        row['selections'].append(copy.deepcopy(row['selections'][-1]))
+    with pytest.raises(ValueError, match='Checked route selections differ'):
+        declarations.admit(documents, *sources[1:])
+
+
 def test_missing_route_is_rejected(sources):
     documents = copy.deepcopy(sources[0])
     next(iter(documents.values()))["routes"].pop()
@@ -145,8 +162,14 @@ def test_standard_publication_trace_matches_each_compiled_layout(sources, ic, la
     assert trace is not None, row["route-id"]
     actual = [(item["operation-id"], item["sequence"], item["reason"])
               for item in trace["operations"] if layout in item.get("layouts", [layout])]
-    expected = [(step["id"], operations[step["id"]]["sequence"], operations[step["id"]]["reason"])
-                for step in steps if step["kind"] not in ("initialize", "check-non-uniform")]
+    if any(step["kind"] == "overlay" for step in steps):
+        assert [step["id"] for step in steps
+                if step["kind"] not in ("initialize", "check-non-uniform")] == ["overlay-selected-inputs"]
+        expected = [("overlay-selected-inputs", 100,
+                     "Overlay all selected immutable inputs at their own addresses.")]
+    else:
+        expected = [(step["id"], operations[step["id"]]["sequence"], operations[step["id"]]["reason"])
+                    for step in steps if step["kind"] not in ("initialize", "check-non-uniform")]
     assert actual == expected
     validations = {item["issueCode"]: item for item in source.get("validations", [])}
     assert [(item["rule-id"], item["issue-code"], item["view-id"])

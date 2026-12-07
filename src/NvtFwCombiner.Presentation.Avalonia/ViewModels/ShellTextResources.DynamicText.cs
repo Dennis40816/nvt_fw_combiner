@@ -91,9 +91,6 @@ internal sealed partial class ShellTextResources
     {
         return mode switch
         {
-            ExperienceIds.CtrlRamReplace => SelectLanguage(
-                "Base firmware",
-                "基底韌體"),
             ExperienceIds.GeneralReplace => SelectLanguage(
                 "Base firmware (FlashCode)",
                 "基底韌體 (FlashCode)"),
@@ -205,6 +202,7 @@ internal sealed partial class ShellTextResources
             "dp-ab" => "DP_AB BIN",
             "tp-a" => "TPA BIN",
             "tp-b" => "TPB BIN",
+            "ldc" => "LDC BIN",
             _ => throw new InvalidOperationException($"Unknown AB input role '{role}'."),
         };
     }
@@ -219,6 +217,7 @@ internal sealed partial class ShellTextResources
                 "dp-ab" => SelectLanguage("Complete two-bank DP container.", "完整雙 bank DP container。"),
                 "tp-a" => SelectLanguage("Touch payload for bank A.", "Bank A 的 Touch payload。"),
                 "tp-b" => SelectLanguage("Touch payload for bank B.", "Bank B 的 Touch payload。"),
+                "ldc" => MergeLdcSlotDescription,
                 _ => throw new InvalidOperationException($"Unknown AB input role '{input.Role}'."),
             };
             return role + SelectLanguage(" Size requirements are available after format detection.", " 偵測格式後顯示尺寸需求。");
@@ -235,6 +234,7 @@ internal sealed partial class ShellTextResources
             "tp-b" => SelectLanguage(
                 $"Touch payload for bank B; relocation uses the compiled plan. Required prefix: {size}.",
                 $"Bank B 的 Touch payload；relocation 由 compiled plan 定義。必要 prefix：{size}。"),
+            "ldc" => MergeLdcSlotDescription,
             _ => throw new InvalidOperationException($"Unknown AB input role '{input.Role}'."),
         };
     }

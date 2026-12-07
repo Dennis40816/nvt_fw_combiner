@@ -30,7 +30,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PIN_VALUE = re.compile(rb'(?m)(^ *v2-plan-fingerprint: ")[0-9a-f]*("$)')
 
 
-def apply_rows(log: str, root: Path, *, replace_stale: bool = False) -> int:
+def apply_rows(
+    log: str, root: Path, *, replace_stale: bool = False, route_id: str | None = None
+) -> int:
     documents = {
         path: YamlDocument(path, path.read_bytes())
         for path in sorted((root / "catalog").glob("*.yaml"))
@@ -40,13 +42,18 @@ def apply_rows(log: str, root: Path, *, replace_stale: bool = False) -> int:
         for document in documents.values()
         for route in document.root.value["routes"].value
         for index, selection in enumerate(route.value["selections"].value)
+        if route_id is None or route.value["route-id"].value == route_id
     }
+    if not selections:
+        raise ValueError(f"Undeclared route: {route_id}")
     seen = set()
     for line in log.splitlines():
         start = line.find('{"RouteId":')
         if start < 0:
             continue
         row = json.loads(line[start:], object_pairs_hook=unique_pairs)
+        if route_id is not None and row["RouteId"] != route_id:
+            continue
         key = row["RouteId"], row["SelectionIndex"]
         if key in seen or key not in selections:
             raise ValueError(f"Duplicate or undeclared selection: {key}")
@@ -95,6 +102,10 @@ def main() -> int:
         help="Detailed console output from the fingerprint generator test",
     )
     parser.add_argument(
+        "--route-id",
+        help="Apply every selection of this route only; other routes remain unchanged",
+    )
+    parser.add_argument(
         "--replace-stale",
         action="store_true",
         help="Replace existing pins after reviewing the cause of each V2 plan change",
@@ -105,6 +116,7 @@ def main() -> int:
             args.log.read_text(encoding="utf-8-sig"),
             ROOT / "profiles/ic-files",
             replace_stale=args.replace_stale,
+            route_id=args.route_id,
         )
     except (FormatError, OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"{error}\n")

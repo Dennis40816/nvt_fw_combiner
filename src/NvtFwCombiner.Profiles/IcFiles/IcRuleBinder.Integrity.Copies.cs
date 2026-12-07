@@ -6,56 +6,59 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal static partial class IcRuleBinder
 {
-    // Empty Standard Merge locations need a complete immutable seed and overlay
-    // proof. Other shared rules retain their logical mapping or bank-local stage proof.
-    private static void ProveEmptyPreservation(IcLayout layout, IcRulePlan? plan, IcIntegrity preservation,
-        IReadOnlyDictionary<string, IcInvocation>? invocations)
+    // Empty locations retain immutable input provenance through the one overlay.
+    // This does not claim CRC correctness or assign header locations.
+    private static bool ProveEmptyPreservation(IcLayout layout, IcRulePlan? plan, IcIntegrity preservation,
+        IReadOnlyDictionary<string, IcInvocation>? invocations, IReadOnlyDictionary<string, IcFactValue>? facts)
     {
         if (layout.Size.Length is not { } length || plan is not { Kind: ExperienceIds.StandardMerge } ||
-            layout.SourceEnvelope is not { Reference: false } envelope ||
+            layout.SourceEnvelope is { Reference: true } ||
             !layout.Banks.IsEmpty || !layout.BankProcessing.IsEmpty || layout.Recompute is not null ||
             !layout.Checks.IsEmpty || !preservation.ProcessorStages.IsEmpty ||
             !plan.UserMappings.IsEmpty || !plan.OptionDefaults.IsEmpty ||
+            plan.Initial is not
+            {
+                Kind: IcInitialKind.Blank, Fill: 0xFF, Length.LongestInputLength: true,
+                Input: { } seed, Root: { } root
+            } ||
+            !layout.Inputs.TryGetValue(seed, out IcInput? seedInput) || !seedInput.Required ||
             plan.Pre.Any(static step => step.Kind != IcStepKind.CheckNonUniform) ||
-            plan.Steps is not [IcStep seed, IcStep overlay])
+            plan.Steps is not [IcStep { Kind: IcStepKind.Overlay } overlay] ||
+            !overlay.When.Conditions.IsEmpty || !overlay.FromFields.IsEmpty || !overlay.OverlayPlacements.IsEmpty ||
+            overlay.Overlap != OverlapPolicy.Reject ||
+            overlay.To is not IcEndpoint.Region { Space: CompositionAddressSpaceIds.OutputImage, Offset: 0, Length: null } target ||
+            target.RegionId != root ||
+            IcRuleRanges.Resolve(layout, target).Range != new ByteRange(0, length) ||
+            overlay.OverlaySources.Count(endpoint => endpoint is IcEndpoint.WholeInput &&
+                endpoint.Space == seed) != 1 ||
+            !preservation.Sources.Order(StringComparer.Ordinal).SequenceEqual(
+                overlay.OverlaySources.Where(source => layout.Inputs.TryGetValue(source.Space, out IcInput? input) && input.Required)
+                    .Select(static source => source.Space).Order(StringComparer.Ordinal)))
         {
             throw ErrorAt(layout, preservation.Id);
         }
 
-        ProvePreservedCopy(layout, seed, preservation);
-        ProvePreservedCopy(layout, overlay, preservation);
-        ByteRange output = new(0, length);
-        IcAddressedRange seedSource = IcRuleRanges.Resolve(layout, seed.From!);
-        IcAddressedRange overlaySource = IcRuleRanges.Resolve(layout, overlay.From!);
-        IcAddressedRange overlayTarget = IcRuleRanges.Resolve(layout, overlay.To!);
-        string[] sources = [seedSource.Space, overlaySource.Space];
-        if (seed.From is not IcEndpoint.Region { Offset: 0, Length: null } from ||
-            seed.To is not IcEndpoint.Region { Offset: 0, Length: null } to ||
-            from.RegionId != envelope.Binding.RootRegionId || to.RegionId != from.RegionId ||
-            seedSource.Space != envelope.Binding.SourceSlotId || seedSource.Range != output ||
-            seed.Overlap != OverlapPolicy.Reject || overlay.Overlap != OverlapPolicy.ReplaceExisting ||
-            overlaySource.Space == seedSource.Space || !output.Contains(overlayTarget.Range) ||
-            !IcRuleInputGeometry.CreateDeclaredRuleInputAddressSpace(layout.Inputs[overlaySource.Space], overlay.Mark)
-                .Contains(overlaySource.Range) ||
-            !preservation.Sources.Order(StringComparer.Ordinal).SequenceEqual(
-                sources.Order(StringComparer.Ordinal)))
+        foreach (IcEndpoint source in overlay.OverlaySources)
         {
-            throw ErrorAt(layout, preservation.Id);
+            if (!layout.Inputs.TryGetValue(source.Space, out IcInput? input) ||
+                input.Padding is not null || !plan.UsesInputs.Contains(source.Space, StringComparer.Ordinal))
+            {
+                throw ErrorAt(layout, preservation.Id);
+            }
+            AddressSpace declared = IcRuleInputGeometry.CreateDeclaredRuleInputAddressSpace(input, source.Mark);
+            ByteRange range = source is IcEndpoint.WholeInput ? new ByteRange(0, declared.Length)
+                : IcRuleRanges.Resolve(layout, source).Range;
+            if (!declared.Contains(range) || !new ByteRange(0, length).Contains(range))
+            {
+                throw ErrorAt(layout, preservation.Id);
+            }
         }
 
         ProveOptionalFooter(layout, plan, preservation.Id, invocations);
-    }
-
-    private static void ProvePreservedCopy(IcLayout layout, IcStep step, IcIntegrity preservation)
-    {
-        if (step.Kind != IcStepKind.Copy || !step.When.Conditions.IsEmpty ||
-            step.From is not { } from || step.To is not { Space: CompositionAddressSpaceIds.OutputImage } to ||
-            !layout.Inputs.TryGetValue(from.Space, out IcInput? input) || !input.Required ||
-            input.Padding is not null || !preservation.Sources.Contains(from.Space, StringComparer.Ordinal) ||
-            IcRuleRanges.Resolve(layout, from).Range.Length != IcRuleRanges.Resolve(layout, to).Range.Length)
-        {
-            throw ErrorAt(layout, preservation.Id);
-        }
+        // Optional sources have no preservation evidence. An unselected capture
+        // does not participate; selecting it leaves the raw integrity unknown.
+        return !overlay.OverlaySources.Any(source => !layout.Inputs[source.Space].Required &&
+            facts?.ContainsKey(source.Space) == true);
     }
 
     private static void ProveOptionalFooter(IcLayout layout, IcRulePlan plan, string id,

@@ -56,6 +56,7 @@ internal sealed partial class AbMergeAuthoringExperience
             first.Family.FamilyContentHash == next.Family.FamilyContentHash && first.InputBindings.SequenceEqual(next.InputBindings) &&
             first.TpAInputBinding == next.TpAInputBinding && first.TpBInputBinding == next.TpBInputBinding &&
             first.SelectionGroupMemberSlotIds.SequenceEqual(next.SelectionGroupMemberSlotIds, StringComparer.Ordinal) &&
+            first.AuxiliaryGroupMemberSlotIds.SequenceEqual(next.AuxiliaryGroupMemberSlotIds, StringComparer.Ordinal) &&
             first.UnofferedAuxiliaryGroupMemberSlotIds.SequenceEqual(next.UnofferedAuxiliaryGroupMemberSlotIds, StringComparer.Ordinal);
     }
 
@@ -101,7 +102,8 @@ internal sealed partial class AbMergeAuthoringExperience
         }
         AbMergeFormatSelection? format = null;
         ResolvedCapabilityRoute route = declarationRoute;
-        IReadOnlyCollection<string> selectedSlots = dpMode == AbMergeDpMode.Dummy ? [] : definition.SelectionGroupMemberSlotIds;
+        IReadOnlyCollection<string> selectedSlots = [.. dpMode == AbMergeDpMode.Dummy ? [] : definition.SelectionGroupMemberSlotIds,
+            .. normalized.Select(static input => input.SlotId).Where(id => definition.AuxiliaryGroupMemberSlotIds.Contains(id, StringComparer.Ordinal))];
         if (definition.Family.AbFormatPolicy is not null)
         {
             var candidates = new List<CompiledComposition>();
@@ -132,6 +134,13 @@ internal sealed partial class AbMergeAuthoringExperience
                 return new(declarationRoute, definition, null, null, admitted.Issues);
             }
             format = admitted.Selection!;
+            if (format.FormatId != definition.Family.AbFormatPolicy.CommonFormatId &&
+                selectedSlots.Any(id => definition.AuxiliaryGroupMemberSlotIds.Contains(id, StringComparer.Ordinal)))
+            {
+                return new(declarationRoute, definition, null, format,
+                    [new CompositionIssue(InputSelectionReadinessIssueCodes.SelectionNotApplicable,
+                        "The selected AB format does not offer auxiliary inputs.")]);
+            }
             ResolvedCapabilityRoute[] matches = [.. _catalog.GetCurrentSnapshot().DynamicRoutes.Where(candidate =>
                 candidate.Identity.WorkflowId == ExperienceIds.AbMerge &&
                 candidate.Identity.IcId == declarationRoute.Identity.IcId &&
@@ -209,7 +218,8 @@ internal sealed partial class AbMergeAuthoringExperience
         return new(AuthoringCapabilityCatalogSnapshot.FromDynamicRoute(route, bindings.Select(static binding => binding.SlotId)),
             [.. bindings.Select(binding => new InputSelectionMemberReadiness(binding.SlotId,
                 selectedSlotIds.Contains(binding.SlotId, StringComparer.Ordinal), ResolvedChildReadiness.PendingInput,
-                CanSelect: true, Reason: null, NextAction: null, IsRequired: true))], bindings, issues ?? []);
+                CanSelect: true, Reason: null, NextAction: null,
+                IsRequired: !definition.AuxiliaryGroupMemberSlotIds.Contains(binding.SlotId, StringComparer.Ordinal)))], bindings, issues ?? []);
     }
 
     /// <summary>Captures config and bytes before exact compilation; no fallback to a previously accepted format.</summary>

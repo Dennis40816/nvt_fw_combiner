@@ -94,7 +94,7 @@ public sealed partial class IcRuleRouteComparisonTests
             ActiveSessionSnapshot actualSession = Assert.IsType<ActiveSessionSnapshot>(actual.Snapshot);
             ResolvedCapability left = Assert.IsType<ResolvedCapability>(expectedSession.ExactCapability);
             ResolvedCapability right = Assert.IsType<ResolvedCapability>(actualSession.ExactCapability);
-            Assert.Empty(NeutralPlanComparison.Compare(left.CompiledComposition.Plan, right.CompiledComposition.Plan));
+            NeutralPlanComparison.AssertStandardOverlayPlan(left.CompiledComposition.Plan, right.CompiledComposition.Plan);
             Assert.Equal(left.CompiledComposition.V2Details.Provenance.PhysicalContext.NvtEndFlagResolution,
                 right.CompiledComposition.V2Details.Provenance.PhysicalContext.NvtEndFlagResolution);
             await AssertStandard5195xInspectionEqualAsync(ic, v2, current, paths, left, right);
@@ -109,7 +109,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Empty(IcContractStructuralComparer.AllDifferences(expectedRun.Report.Issues, actualRun.Report.Issues, "Issues"));
             Comparison.AssertReportProjectionEqual(JsonNode.Parse(CompositionRunReportJson.Serialize(expectedRun))!.AsObject(),
                 JsonNode.Parse(CompositionRunReportJson.Serialize(actualRun))!.AsObject(),
-                Assert.IsType<ResolvedCapability>(expectedRun.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualRun.ResolvedCapability));
+                Assert.IsType<ResolvedCapability>(expectedRun.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualRun.ResolvedCapability), expectedRun.OutputBytes.ToArray());
             Comparison.CapturedOutput.WriteLine($"{ic}: DP length 0x{length:X} (reference DP 0x{original.Length:X}); output 0x{actualRun.OutputBytes.Length:X}; " +
                 $"V2 SHA256 {expectedRun.OutputSha256}; IC SHA256 {actualRun.OutputSha256}; {actualRun.OutputFileName}; " +
                 "complete V2 output/report comparison; resized inputs are not Golden.");
