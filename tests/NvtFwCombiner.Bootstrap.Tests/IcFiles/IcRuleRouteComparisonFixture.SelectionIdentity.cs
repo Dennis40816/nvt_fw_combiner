@@ -17,6 +17,10 @@ internal static partial class IcRuleRouteComparisonFixture
         {
             return key + "|without=" + optionalInput;
         }
+        if (selection.Facts.ContainsKey("ldc-input"))
+        {
+            return key + "|with=ldc-input";
+        }
         // B-only rows share their layout and plan with the original both-bank rows. Preserve every legacy key.
         return selection.Facts.TryGetValue("setting.banks", out IcFactValue? banks) && banks.Text == "b"
             ? key + "|setting.banks=b" : key;
@@ -27,6 +31,7 @@ internal static partial class IcRuleRouteComparisonFixture
     {
         return declaration.BindingId == bindingId && declaration.LayoutId == layoutId && declaration.PlanId == planId &&
             declaration.Facts.ContainsKey("dp-ab-input") == facts.ContainsKey("dp-ab-input") &&
+            declaration.Facts.ContainsKey("ldc-input") == facts.ContainsKey("ldc-input") &&
             declaration.Facts.All(pair => facts.TryGetValue(pair.Key, out IcFactValue? value) && pair.Value == value);
     }
 }

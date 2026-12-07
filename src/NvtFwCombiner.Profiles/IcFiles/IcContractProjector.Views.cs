@@ -30,8 +30,8 @@ internal static partial class IcContractProjector
             {
                 slot = input.ArtifactClass switch
                 {
-                    CompiledInputArtifactClass.ReferenceImage => slot.ResolveCompositeReferenceCapacity(envelope.ActualOutputLength),
-                    CompiledInputArtifactClass.DpFirmware => slot.ResolveSourceEnvelopeLength(envelope.ActualOutputLength),
+                    CompiledInputArtifactClass.ReferenceImage => slot.ResolveCompositeReferenceCapacity(envelope.ActualSourceLength),
+                    CompiledInputArtifactClass.DpFirmware => slot.ResolveSourceEnvelopeLength(envelope.ActualSourceLength),
                     CompiledInputArtifactClass.TpFirmware or
                         CompiledInputArtifactClass.Auxiliary or CompiledInputArtifactClass.CtrlRamReplacement =>
                         throw new IcBindingException(new IcFileError(IcFileErrorCode.UnsupportedPlan, selection.Plan.Mark, "InputContract.SourceEnvelope")),
@@ -112,6 +112,19 @@ internal static partial class IcContractProjector
             .Select(static binding => binding.Definition.AddressSpaceId)];
         foreach (IcPhysicalView view in contract.Views.Where(view => !inactiveSpaces.Contains(view.Space)))
         {
+            // An operation region in an immutable input is source-only, like a V2 region-template-range view.
+            // It must fit its declared input and grants no physical write access.
+            if (selection.Layout.Inputs.TryGetValue(view.Space, out IcInput? sourceInput) && view.Range is IcEndpoint.Region source &&
+                selection.Layout.Regions.TryGetValue(source.RegionId, out IcRegion? sourceRegion) &&
+                sourceRegion.Origin == "operation" && sourceRegion.Space == view.Space)
+            {
+                if (!IcRuleInputGeometry.CreateDeclaredRuleInputAddressSpace(sourceInput, source.Mark)
+                    .Contains(IcRuleRanges.Resolve(selection.Layout, view.Range).Range))
+                {
+                    throw new IcBindingException(new IcFileError(IcFileErrorCode.RegionOutsideLayout, selection.Plan.Mark, view.Id));
+                }
+                continue;
+            }
             // An admitted full-container envelope is not a map-backed physical view.
             // Fixed slices, and reference Replace views, retain their canonical region chains.
             if (sourceEnvelope is not null && selection.Layout.SourceEnvelope is { Reference: false } &&
