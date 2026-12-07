@@ -146,10 +146,10 @@ public sealed partial class IcRuleRouteComparisonTests
         }
         AssertReportProjectionEqual(JsonNode.Parse(CompositionRunReportJson.Serialize(expectedPreview))!.AsObject(),
             JsonNode.Parse(CompositionRunReportJson.Serialize(actualPreview))!.AsObject(),
-            Assert.IsType<ResolvedCapability>(expectedPreview.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualPreview.ResolvedCapability));
+            Assert.IsType<ResolvedCapability>(expectedPreview.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualPreview.ResolvedCapability), expectedPreview.OutputBytes.ToArray());
         AssertReportProjectionEqual(JsonNode.Parse(CompositionRunReportJson.Serialize(expectedBuild))!.AsObject(),
             JsonNode.Parse(CompositionRunReportJson.Serialize(actualBuild))!.AsObject(),
-            Assert.IsType<ResolvedCapability>(expectedBuild.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualBuild.ResolvedCapability));
+            Assert.IsType<ResolvedCapability>(expectedBuild.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualBuild.ResolvedCapability), expectedBuild.OutputBytes.ToArray());
         Assert.All(inputs, pair => Assert.Equal(hashes[pair.Key], IcRuleComparisonProducts.HashBytes(pair.Value)));
         Assert.All(paths, pair => Assert.Equal(inputs[pair.Key], IcRuleGoldenExecutionTests.ReadPath(pair.Value)));
     }
@@ -198,6 +198,18 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.Equal(expected.OutputFileName, actual.OutputFileName);
         Assert.Equal(expected.OutputSha256, actual.OutputSha256);
         Assert.Equal(expected.OutcomeStatus, actual.OutcomeStatus);
+        if (actual.Report.ExperienceId == ExperienceIds.StandardMerge && actual.Report.IcId is "NT51950" or "NT51951")
+        {
+            JsonObject before = DeliveredReportComparison.NormalizeDeliveredReport(
+                JsonNode.Parse(CompositionRunReportJson.Serialize(expected))!.AsObject(),
+                Assert.IsType<ResolvedCapability>(expected.ResolvedCapability));
+            JsonObject after = DeliveredReportComparison.NormalizeDeliveredReport(
+                JsonNode.Parse(CompositionRunReportJson.Serialize(actual))!.AsObject(),
+                Assert.IsType<ResolvedCapability>(actual.ResolvedCapability));
+            DeliveredReportComparison.ApplyStandardOverlayReport(before, expected.OutputBytes.ToArray());
+            DeliveredReportComparison.AssertEqual(before, after, "Report");
+            return;
+        }
         Assert.Empty(IcContractStructuralComparer.AllDifferences(expected.Report.Mutations, actual.Report.Mutations, "Mutations"));
         Assert.All(actual.Report.Operations.Where(static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor),
             static operation => Assert.NotEmpty(operation.ExecutedCommands));

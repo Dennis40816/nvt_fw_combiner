@@ -66,7 +66,15 @@ internal static partial class IcRuleBinder
     {
         return node is YamlScalar
             ? new IcExtent(Hex(node), null, null)
-            : new IcExtent(null, OptionalText(node, "extent"), OptionalText(node, "setting"));
+            : new IcExtent(null, OptionalText(node, "extent"), OptionalText(node, "setting"))
+            {
+                LongestInputLength = OptionalText(node, "inputs") switch
+                {
+                    null => false,
+                    "longest" => true,
+                    _ => throw Error(node, IcFileErrorCode.InvalidField, "length.inputs"),
+                },
+            };
     }
 
     internal static IcWhen When(YamlNode? node)
@@ -156,7 +164,9 @@ internal static partial class IcRuleBinder
             From = Optional(node, "from") is YamlMapping from ? Endpoint(from) : null,
             To = Optional(node, "to") is YamlMapping to ? Endpoint(to) : null,
             InitializeTargetSpace = kind == IcStepKind.Initialize ? Text(node, "to") : null,
-            OverlaySources = kind == IcStepKind.Overlay ? [.. Items(node, "from").Select(Endpoint)] : [],
+            OverlaySources = kind == IcStepKind.Overlay ? [.. Items(node, "from").Select(source =>
+                Optional(source, "region") is null && Optional(source, "start") is null
+                    ? new IcEndpoint.WholeInput(Text(source, "space"), source.Mark) : Endpoint(source))] : [],
             Fill = Optional(node, "fill") is { } fill ? Fill(fill) : null,
             Scalar = Optional(node, "scalar") is YamlScalar scalar ? scalar.Text : null,
             Encoding = OptionalText(node, "encoding"),
