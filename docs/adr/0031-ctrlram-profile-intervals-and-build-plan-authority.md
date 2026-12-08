@@ -26,6 +26,18 @@ The runtime model must answer those questions independently.
 
 ## Decision
 
+### Standard Merge amendment, 2026-12-05
+
+[ADR 0089](0089-exclusive-merge-step.md#standard-merge-amendment-2026-12-05)
+and [ADR 0090](0090-nt51951-separate-ldc-slot.md#standard-merge-decision-2026-12-05)
+supersede decision 9's packaged-LDC-only statement for NT51951 Standard Merge.
+Optional selected LDC participates as a complete, address-aligned input in the
+same `ExclusiveMerge` as DP and TP. Output length is the longest selected
+captured file and initial fill is `0xFF`. Existing input checks remain; no new
+CRC, integrity fact or public support is implied. AB Merge and CtrlRAM routing
+retain their existing contracts. TP participation `[0xA000, 0x37000)` is the
+coordinator's interpretation, not an owner-verbatim range.
+
 ### IC family identity
 
 1. Family membership is selected only from the normalized requested IC id and explicit
@@ -39,9 +51,13 @@ The runtime model must answer those questions independently.
 
 1. Only runtime postbuild profiles participate in production selection. Evidence-only profiles are
    retained for regression and investigation but never create a production version boundary.
-2. The minimum production Common FW generation is `1.0.0`.
-3. One runtime profile for an IC covers the complete `[1.0.0, infinity)` interval. Common FW is not
-   required to select that profile; a readable value below `1.0.0` is invalid, while missing or
+2. The minimum production Common FW generation is `1.0.0`. For CtrlRAM Replace only, the IC file
+   may declare a higher `minimum-common-fw-version`. NT51919, NT51929, NT51932, NT51950 and
+   NT51951 declare `2.0.0`; other ICs retain the current floor. The higher floor does not add
+   refusals to Standard Merge, AB Merge, General Replace or integrity recompute, and removes no routes.
+   When distinct version intervals exist, the declared minimum must equal their lowest start.
+3. One runtime profile for an IC covers the complete `[minimum, infinity)` interval. Common FW is not
+   required to select that profile; a readable value below the applicable minimum is invalid, while missing or
    unreadable informational metadata does not by itself block the only plan.
 4. With multiple owner-provided runtime profiles, sort their effective versions. The first profile
    covers `[1.0.0, nextEffectiveVersion)`, each following profile starts at its declared effective

@@ -41,8 +41,10 @@ public sealed partial class CanonicalCatalogBoundaryTests
 
         const string declarationPortSignature =
             "CtrlRamInspectionDisplay GetDiscoveryDisplay(\n        string icId,\n        string number);";
-        const string acceptedPortSignature =
+        const string acceptedAdapterPortSignature =
             "CtrlRamInspectionDisplay GetDiscoveryDisplayFromAcceptedBase(\n        string icId,\n        string number,\n        ReadOnlyMemory<byte> acceptedBaseBytes);";
+        const string acceptedPortSignature =
+            "CtrlRamInspectionDisplay GetDiscoveryDisplayFromAcceptedBase(\n        string icId,\n        string number,\n        ReadOnlyMemory<byte> acceptedBaseBytes,\n        AbCtrlRamBankSelection? banks = null);";
         const string declarationAdapterSignature =
             "public CtrlRamInspectionDisplay GetDiscoveryDisplay(\n        string icId,\n        string number)";
         const string acceptedAdapterSignature =
@@ -60,7 +62,7 @@ public sealed partial class CanonicalCatalogBoundaryTests
         Assert.Contains(declarationPortSignature, applicationPort, StringComparison.Ordinal);
         Assert.Contains(declarationPortSignature, adapterPort, StringComparison.Ordinal);
         Assert.Contains(acceptedPortSignature, applicationPort, StringComparison.Ordinal);
-        Assert.Contains(acceptedPortSignature, adapterPort, StringComparison.Ordinal);
+        Assert.Contains(acceptedAdapterPortSignature, adapterPort, StringComparison.Ordinal);
         Assert.Contains(declarationAdapterSignature, adapter, StringComparison.Ordinal);
         Assert.Contains(acceptedAdapterSignature, adapter, StringComparison.Ordinal);
         Assert.Contains("acceptedBaseBytes.Span", adapter, StringComparison.Ordinal);

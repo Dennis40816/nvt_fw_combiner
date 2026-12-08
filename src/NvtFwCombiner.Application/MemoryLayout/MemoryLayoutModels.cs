@@ -742,9 +742,12 @@ public sealed partial class MemoryLayoutSnapshot
                 ? (segment.CanonicalRegion is not null &&
                    canonicalRegions.Any(region => ReferenceEquals(region, segment.CanonicalRegion))) ||
                   (sourceEnvelope is not null && segment.CanonicalRegion is null &&
-                   segment.ContentRole == MemoryContentRole.Dp &&
                    segment.Range.Start >= sourceEnvelope.LayoutTemplateCapacity &&
-                   segment.Range.EndExclusive <= sourceEnvelope.ActualOutputLength)
+                   segment.Range.EndExclusive <= sourceEnvelope.ActualOutputLength &&
+                   ((segment.ContentRole == MemoryContentRole.Dp &&
+                     segment.Range.EndExclusive <= sourceEnvelope.ActualSourceLength) ||
+                    (segment.ContentRole == MemoryContentRole.General &&
+                     segment.Range.Start >= sourceEnvelope.ActualSourceLength)))
                 : segment.CanonicalRegion is null;
             if (!StringComparer.Ordinal.Equals(segment.AddressSpaceId, addressSpaceId) ||
                 segment.Range.Start != expectedStart ||
