@@ -24,7 +24,7 @@ internal static partial class IcRuleBinder
             !layout.Inputs.TryGetValue(seed, out IcInput? seedInput) || !seedInput.Required ||
             plan.Pre.Any(static step => step.Kind != IcStepKind.CheckNonUniform) ||
             plan.Steps is not [IcStep { Kind: IcStepKind.Overlay } overlay] ||
-            !overlay.When.Conditions.IsEmpty || !overlay.FromFields.IsEmpty ||
+            !overlay.When.Conditions.IsEmpty || !overlay.FromFields.IsEmpty || !overlay.OverlayPlacements.IsEmpty ||
             overlay.Overlap != OverlapPolicy.Reject ||
             overlay.To is not IcEndpoint.Region { Space: CompositionAddressSpaceIds.OutputImage, Offset: 0, Length: null } target ||
             target.RegionId != root ||

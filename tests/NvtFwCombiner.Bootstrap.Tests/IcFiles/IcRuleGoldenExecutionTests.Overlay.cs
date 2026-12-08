@@ -55,7 +55,7 @@ public sealed partial class IcRuleGoldenExecutionTests
         }
     }
 
-    /// <summary>Every public Standard route extends for long TP and preserves atomic conflict refusal.</summary>
+    /// <summary>Every public Standard route confines TP to its window and preserves atomic conflict refusal.</summary>
     [Theory]
     [InlineData("51950-dp-256k", 0x40000, false)]
     [InlineData("51950-dp-256k", 0x80000, false)]
@@ -90,7 +90,7 @@ public sealed partial class IcRuleGoldenExecutionTests
             dp[0xA005] = 1;
             tp[0xA005] = 2;
         }
-        byte[] expected = ExclusiveMergeByteOracle.Evaluate(tp.Length, 0xFF,
+        byte[] expected = ExclusiveMergeByteOracle.Evaluate(dpLength, 0xFF,
             [(dp, 0, 0, dp.Length), (tp, 0xA000, 0xA000, 0x2D000)]);
         using TempWorkspace workspace = TempWorkspace.Create("nfc-public-long-tp-overlay");
         Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, inputs);
@@ -110,7 +110,7 @@ public sealed partial class IcRuleGoldenExecutionTests
             [("dp-input", "dp-input", new ByteRange(0, dpLength), new ByteRange(0, dpLength)),
              ("tp-input", "tp-input", new ByteRange(0xA000, 0x2D000), new ByteRange(0xA000, 0x2D000))],
             overlay.ExclusiveMergeSlots.Select(static slot => (slot.SlotId, slot.SourceSpaceId, slot.SourceWindow, slot.DestinationRange)));
-        Assert.Equal(tp.Length, plan.OutputInitialization.Capacity);
+        Assert.Equal(dpLength, plan.OutputInitialization.Capacity);
         Assert.Equal(0xFF, plan.OutputInitialization.FillByte);
         CompositionRunResult actual = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(session, paths, false), new CompositionRunProgressFeed(),
@@ -149,11 +149,11 @@ public sealed partial class IcRuleGoldenExecutionTests
             ["dp-input", "tp-input"], null, null).Require();
 
         Assert.Empty(NeutralPlanComparison.Compare(baseline.Composition.Plan, actual.Composition.Plan));
-        Assert.Equal(tp.Length, actual.Composition.Plan.OutputInitialization.Capacity);
+        Assert.Equal(dpLength, actual.Composition.Plan.OutputInitialization.Capacity);
         Assert.DoesNotContain(Assert.Single(actual.Composition.Plan.OrderedOperations).ExclusiveMergeSlots,
             static slot => slot.SlotId == "ldc-input");
         Assert.DoesNotContain(actual.Composition.Plan.AddressSpaces, static space => space.AddressSpaceId == "ldc-input");
-        byte[] expected = ExclusiveMergeByteOracle.Evaluate(tp.Length, 0xFF,
+        byte[] expected = ExclusiveMergeByteOracle.Evaluate(dpLength, 0xFF,
             [(dp, 0, 0, dp.Length), (tp, 0xA000, 0xA000, 0x2D000)]);
         CompositionExecutionResult result = CompositionEngine.Execute(actual.Composition.Plan,
             new CompositionExecutionInput(new Dictionary<string, byte[]> { ["dp-input"] = dp, ["tp-input"] = tp }));

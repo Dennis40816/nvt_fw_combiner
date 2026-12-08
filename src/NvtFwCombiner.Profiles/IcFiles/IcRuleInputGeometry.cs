@@ -7,15 +7,23 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal static class IcRuleInputGeometry
 {
-    internal static long LongestCapturedInputLength(IcRuleSelection selection, ImmutableArray<IcResolvedInput> inputs)
+    internal static long OverlayOutputLength(IcRuleSelection selection, ImmutableArray<IcResolvedInput> inputs)
     {
+        bool banked = !selection.Layout.Banks.IsEmpty;
         long[] lengths = [.. inputs.Where(input =>
             selection.Layout.Inputs.TryGetValue(input.SlotId, out IcInput? declaration) &&
-            (declaration.Required || selection.Facts.ContainsKey(input.SlotId)))
+            (declaration.Required || selection.Facts.ContainsKey(input.SlotId)) &&
+            // Without banks every captured input supplies the extent, so a longer TP
+            // extends Standard Merge output. Bank windows fit the declared layout.
+            (!banked || input.SlotId == selection.Plan.Initial.Input ||
+                WholeInputTemplateLength(selection, input.SlotId) is not null))
             .Select(static input => input.Length)];
-        return lengths.Length == 0
+        long length = lengths.Length == 0 ? 0 : lengths.Max();
+        // Bank transport also requires its complete banks in Dummy mode.
+        length = banked ? Math.Max(selection.Layout.Size.Length!.Value, length) : length;
+        return length == 0
             ? throw new IcBindingException(new IcFileError(IcFileErrorCode.MissingFact, selection.Plan.Mark, "length.inputs"))
-            : lengths.Max();
+            : length;
     }
 
     internal static long? WholeInputTemplateLength(IcRuleSelection selection, string source)

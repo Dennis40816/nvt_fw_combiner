@@ -7,16 +7,16 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>Closed auxiliary inputs stay outside AB authoring and are refused when supplied.</summary>
+/// <summary>Optional AB auxiliary inputs follow the published common-format declaration.</summary>
 public sealed partial class AbMergeFormatRuntimeTests
 {
-    /// <summary>Normal and Dummy reach the exact route with offered inputs and refuse an unoffered LDC file.</summary>
+    /// <summary>Normal and Dummy reach the exact route with or without the optional LDC file.</summary>
     [Theory]
     [InlineData(AbMergeDpMode.Normal, false)]
     [InlineData(AbMergeDpMode.Normal, true)]
     [InlineData(AbMergeDpMode.Dummy, false)]
     [InlineData(AbMergeDpMode.Dummy, true)]
-    public async Task ClosedLdcAbAuthoringRefusesUnofferedInputAsync(AbMergeDpMode mode, bool supplyLdc)
+    public async Task OptionalLdcAbAuthoringAcceptsOfferedInputAsync(AbMergeDpMode mode, bool supplyLdc)
     {
         using TempWorkspace workspace = TempWorkspace.Create("ab-closed-ldc");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
@@ -29,11 +29,17 @@ public sealed partial class AbMergeFormatRuntimeTests
         CompiledAuthoringSessionPreparation prepared = await host.AbMergeAuthoring.PrepareSessionAsync(
             new AuthoringSessionState(ExperienceIds.AbMerge), "NT51951", null, inputs, mode, TestContext.Current.CancellationToken);
 
-        Assert.Equal(!supplyLdc, prepared.Succeeded);
-        string[] expectedIssues = supplyLdc ? ["AB_FORMAT_INPUT_INVALID"] : [];
-        Assert.Equal(expectedIssues, prepared.Issues.Select(static issue => issue.Code));
-        Assert.Equal(supplyLdc ? null : "nt51951-ab-merge-1024k", prepared.Snapshot?.ExactCapability?.Identity.MapVariant);
-        Assert.DoesNotContain(prepared.Selection.InputBindings, static binding => binding.SlotId == "ldc-input");
+        Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(static issue => issue.Message)));
+        Assert.Empty(prepared.Issues);
+        Assert.Equal("nt51951-ab-merge-1024k", prepared.Snapshot?.ExactCapability?.Identity.MapVariant);
+        CompiledAuthoringSelectionSnapshot picker = host.AbMergeAuthoring.GetAuthoringSnapshot("NT51951", null,
+            [.. inputs.Select(static input => input.SlotId)],
+            inputs.ToDictionary(static input => input.SlotId, static input => FileStamp.FromBytes(input.Bytes!.Value.Span), StringComparer.Ordinal),
+            prepared.Snapshot!.AuthoringRevision, prepared.Snapshot, mode);
+        _ = Assert.Single(picker.InputBindings, static binding => binding.SlotId == "ldc-input");
+        Assert.False(Assert.Single(picker.Slots, static slot => slot.SlotId == "ldc-input").IsRequired);
+        Assert.Equal(supplyLdc, prepared.Snapshot.ExactCapability!.CompiledComposition.V2Details.InputContract.Slots.Any(
+            static slot => slot.SlotId == "ldc-input"));
     }
 
     /// <summary>The production CLI Dummy path needs only TP-A and TP-B on the closed NT51951 route.</summary>

@@ -73,25 +73,24 @@ public sealed partial class IcRuleOverlayTests
         Assert.Equal(baseline.OutputBytes.ToArray(), result.OutputBytes.ToArray());
     }
 
-    /// <summary>A long windowed input affects output length without contributing outside its declared window.</summary>
+    /// <summary>A long windowed input contributes only its declared window without extending output.</summary>
     [Fact]
-    public void LongWindowedInputUsesCapturedLengthBeforeNormalization()
+    public void LongWindowedInputDoesNotExtendOutputBeyondItsParticipation()
     {
         (IcRuleSelection selection, IcRuleCompileRequest request) = Example([16, 32]);
         selection = Window(selection, 1, new ByteRange(4, 4));
         Dictionary<string, byte[]> inputs = Inputs(request);
         inputs["source-1"][4] = 0;
         inputs["source-1"][31] = 9;
-        byte[] expected = ExclusiveMergeByteOracle.Evaluate(32, 0xFF,
+        byte[] expected = ExclusiveMergeByteOracle.Evaluate(16, 0xFF,
             [(inputs["source-0"], 0, 0, 16), (inputs["source-1"], 4, 4, 4)]);
 
         IcCompiledRulePlan compiled = Compile(selection, request);
         CompositionExecutionResult result = CompositionEngine.Execute(compiled.Plan, new CompositionExecutionInput(inputs));
 
-        Assert.Equal(32, compiled.Plan.OutputInitialization.Capacity);
+        Assert.Equal(16, compiled.Plan.OutputInitialization.Capacity);
         Assert.Equal(8, Assert.Single(compiled.Plan.AddressSpaces, static space => space.AddressSpaceId == "source-1").Length);
-        Assert.Equal(16, compiled.SourceEnvelope?.ActualSourceLength);
-        Assert.Equal(32, compiled.SourceEnvelope?.ActualOutputLength);
+        Assert.Null(compiled.SourceEnvelope);
         Assert.Equal(expected, result.OutputBytes.ToArray());
     }
 

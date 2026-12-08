@@ -220,6 +220,10 @@ def _proof(checker, tree, file, binding, link, declaration):
                     actual_stages.add(stage)
                     actual_coverage.extend(addressed(r, actual_regions) for r in tree.invocations[step['run']]['may-write'])
                 continue
+            if step['kind'] == 'overlay' and ab_contract:
+                # The exact conditional overlay was audited above. It supplies
+                # no new header-preservation evidence for selected LDC bytes.
+                continue
             if step['kind'] in {'copy', 'transform'}:
                 endpoint = step.get('to', step.get('at'))
                 require(endpoint is not None, 'Unresolved IC write' + fail)
@@ -262,7 +266,7 @@ def overlay_proof(layout, plan, declaration, fail):
     sources = []
     for source in step['from']:
         slot = source['space']
-        require(slot in inputs and slot in plan['uses-inputs']
+        require('at' not in source and slot in inputs and slot in plan['uses-inputs']
                 and not isinstance(inputs[slot]['too-short'], dict), 'IC header has an unproved writer' + fail)
         declared = inputs[slot]
         minimum = min(int(size, 16) for size in declared['sizes']) if declared.get('sizes') else int(declared['min-length'], 16)

@@ -28,7 +28,7 @@ public sealed class AbMergeAuthoringDefinitionTests
         Assert.Equal("profile.v2.builtin-bundle-load-failed", Assert.Single(issues).Code);
     }
 
-    /// <summary>Declaration membership matches real normal compilation without projecting output geometry.</summary>
+    /// <summary>Declaration membership distinguishes offered auxiliaries from active compiled inputs.</summary>
     [Theory]
     [InlineData("NT51950", "1-ic", "nt51950-ab-merge-maps", true)]
     [InlineData("NT51950", "2-plus-ic", "nt51950-ab-cascade-maps", true)]
@@ -66,10 +66,20 @@ public sealed class AbMergeAuthoringDefinitionTests
         Assert.Empty(issues);
         Assert.NotNull(normal);
         Assert.Equal(normal.V2Details.InputContract.SpaceBindings.Select(binding => (binding.SlotId, binding.AddressSpaceId)).Order(),
+            declaration.InputBindings.Where(binding => !declaration.AuxiliaryGroupMemberSlotIds.Contains(binding.SlotId, StringComparer.Ordinal))
+                .Select(binding => (binding.SlotId, binding.AddressSpaceId)).Order());
+        Assert.True(compiler.TryCompilePublishedDynamicCapability(route.Identity, null,
+            [.. declaration.SelectionGroupMemberSlotIds, .. declaration.AuxiliaryGroupMemberSlotIds],
+            out CompiledComposition? withAuxiliaries, out _, out issues, route.AbMergeTopologyChoice?.Selection));
+        Assert.Empty(issues);
+        Assert.NotNull(withAuxiliaries);
+        Assert.Equal(withAuxiliaries.V2Details.InputContract.SpaceBindings.Select(binding => (binding.SlotId, binding.AddressSpaceId)).Order(),
             declaration.InputBindings.Select(binding => (binding.SlotId, binding.AddressSpaceId)).Order());
-        Assert.Equal(route.CompilationContract.OfferedSelectionGroupMemberSlotIds, declaration.SelectionGroupMemberSlotIds);
+        Assert.Equal(route.CompilationContract.OfferedSelectionGroupMemberSlotIds,
+            declaration.SelectionGroupMemberSlotIds.Concat(declaration.AuxiliaryGroupMemberSlotIds).Order(StringComparer.Ordinal));
         Assert.Equal(route.CompilationContract.SemanticBindingIds,
-            declaration.SelectionGroupMemberSlotIds.Concat(declaration.UnofferedAuxiliaryGroupMemberSlotIds).Order(StringComparer.Ordinal));
+            declaration.SelectionGroupMemberSlotIds.Concat(declaration.AuxiliaryGroupMemberSlotIds)
+                .Concat(declaration.UnofferedAuxiliaryGroupMemberSlotIds).Order(StringComparer.Ordinal));
     }
 
     /// <summary>Candidate declarations are available without pretending a new executable route is published.</summary>
