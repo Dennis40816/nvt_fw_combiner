@@ -16,7 +16,7 @@ def audit(checker, tree, profile, layout, plan, regions, addressed, require, fai
               if s['kind'] not in {'initialize', 'check-non-uniform'}]
     # Both format bindings share this declaration, even when LDC is not selected.
     # This allowance audits declarations only; it grants no publication authority.
-    if (len(expected) == 10 and len(actual) == 12 and file == 'ic/nt51951.yaml'
+    if (len(expected) == 10 and len(actual) == 11 and file == 'ic/nt51951.yaml'
             and binding['id'] in {'nt51951-ab-merge@nt51951-ab-merge-1024k',
                                   'nt51951-ab-merge@nt51951-ab-merge-1024k@format=desay'}
             and any(row.get('routeId') ==
@@ -26,22 +26,26 @@ def audit(checker, tree, profile, layout, plan, regions, addressed, require, fai
                             and selection['layout'] == layout['id']
                             and selection['plan'] == plan['id'] for selection in row['selections'])
                     for row in tree.routes['routes'])):
-        # Exact positions put the two copies after TP overlays and before bank transport.
-        for index, identity, target, start, end in [
-                (4, 'copy-ldc', 'ldc-code', 0x41000, 0x5D000),
-                (5, 'copy-ldc-b', 'ldc-b-code', 0xC1000, 0xDD000)]:
-            step = actual[index]
-            require(step == {
-                'kind': 'copy', 'id': identity,
-                'when': {'fact': 'ldc-input', 'kind': 'present'},
-                'overlap': 'replace-existing',
-                'from': {'space': 'ldc-input', 'region': 'ldc-code'},
-                'to': {'space': 'output-image', 'region': target},
-            }, 'AB LDC copy declaration or order differs' + fail)
-            require(addressed(step['from'], actual_regions) == ('ldc-input', 0x41000, 0x5D000)
-                    and addressed(step['to'], actual_regions) == ('output-image', start, end),
-                    'AB LDC copy boundaries differ' + fail)
-        actual = actual[:4] + actual[6:]
+        overlay = actual[4]
+        require(overlay == {
+            'kind': 'overlay', 'id': 'merge-ab-with-ldc',
+            'when': {'fact': 'ldc-input', 'kind': 'present'}, 'overlap': 'reject',
+            'from': [{'space': 'dp-ab-input'}, actual[1]['from'],
+                     dict(actual[3]['from'], at=actual[3]['to']), {'space': 'ldc-input'}],
+            'to': {'space': 'output-image', 'region': 'ab-image'}, 'from-fields': [],
+        }, 'AB LDC overlay declaration or order differs' + fail)
+        require(addressed(overlay['to'], actual_regions) == ('output-image', 0, int(layout['size'], 16)),
+                'AB LDC overlay boundaries differ' + fail)
+        actual = [dict(step) for step in actual[:4] + actual[5:]]
+        for index in [0, 1, 3]:
+            absent = {'fact': 'ldc-input', 'kind': 'absent'}
+            expected_when = [{'fact': 'dp-ab-input', 'kind': 'present'}, absent] if index == 0 else absent
+            require(actual[index].get('when') == expected_when,
+                    'AB no-LDC copy condition differs' + fail)
+            if index == 0:
+                actual[index]['when'] = expected_when[0]
+            else:
+                actual[index].pop('when')
     require(len(actual) == len(expected), 'AB operation count differs from built-in plan' + fail)
     require(not any(s['kind'] == 'initialize' for phase in ['steps', 'post'] for s in plan[phase]),
             'AB workspace initialized after pre phase' + fail)

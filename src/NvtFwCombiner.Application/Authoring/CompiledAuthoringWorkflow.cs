@@ -58,7 +58,8 @@ public sealed partial class CompiledAuthoringWorkflowService
                     icId,
                     session.CurrentAuthoringRevision,
                     [.. selected.Select(static input => input.SlotId)],
-                    capturedDp)
+                    capturedDp,
+                    selected)
                 : ProjectSelection(
                     icId,
                     session.CurrentAuthoringRevision,
@@ -204,7 +205,8 @@ public sealed partial class CompiledAuthoringWorkflowService
                         icId,
                         authoringRevision,
                         prerequisiteInput!.Bytes!.Value,
-                        selectedSlotIds)
+                        selectedSlotIds,
+                        selected)
                     : _resolver.ResolveExact(
                         icId,
                         authoringRevision,
@@ -506,26 +508,22 @@ public sealed partial class CompiledAuthoringWorkflowService
                     StringComparer.Ordinal.Equals(slot.DefinitionId, routePrerequisiteSlotId) &&
                     slot.SelectedPath is not null)) ||
             session.Slots.Where(slot => slot.SelectedPath is not null &&
-                    (routePrerequisiteSlotId is null ||
-                        StringComparer.Ordinal.Equals(slot.DefinitionId, routePrerequisiteSlotId)))
+                (routePrerequisiteSlotId is null || slot.DefinitionId == routePrerequisiteSlotId ||
+                    slot.Lifecycle != AuthoringSlotLifecycle.Error))
                 .Any(static slot => slot.FileStamp is null ||
                     slot.Lifecycle is not (
                         AuthoringSlotLifecycle.Verified or
-                        AuthoringSlotLifecycle.Warning)))
+                        AuthoringSlotLifecycle.Warning or
+                        AuthoringSlotLifecycle.Error)))
         {
             return null;
         }
 
-        var retainedStamps = session.Slots
-            .Where(slot => slot.SelectedPath is not null && slot.FileStamp is not null &&
-                (routePrerequisiteSlotId is null ||
-                    StringComparer.Ordinal.Equals(slot.DefinitionId, routePrerequisiteSlotId)))
+        Dictionary<string, FileStamp> retainedStamps = session.Slots
+            .Where(static slot => slot.SelectedPath is not null && slot.FileStamp is not null)
             .ToDictionary(static slot => slot.DefinitionId, static slot => slot.FileStamp!.Value,
                 StringComparer.Ordinal);
-        return (routePrerequisiteSlotId is null
-                ? retainedStamps.Count == acceptedFileStamps.Count
-                : retainedStamps.Count == 1 &&
-                    retainedStamps.ContainsKey(routePrerequisiteSlotId)) &&
+        return retainedStamps.Count == acceptedFileStamps.Count &&
             retainedStamps.All(pair => acceptedFileStamps.GetValueOrDefault(pair.Key) == pair.Value)
                 ? capability
                 : null;

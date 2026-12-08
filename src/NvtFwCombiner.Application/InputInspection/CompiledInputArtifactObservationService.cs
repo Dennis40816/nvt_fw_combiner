@@ -98,6 +98,7 @@ internal static class CompiledInputArtifactObservationService
     private const string ReferenceBaseRole = "reference-base";
     private const string TpARole = "tp-a";
     private const string TpBRole = "tp-b";
+    private const string LdcRole = "ldc";
     private static readonly IReadOnlyList<(CompiledInputVersionKind Kind, string RegionId)> s_dpVersionCarriers =
         Array.AsReadOnly<(CompiledInputVersionKind Kind, string RegionId)>(
         [
@@ -157,6 +158,7 @@ internal static class CompiledInputArtifactObservationService
                 CompiledInputVersionKind.TpB,
                 acceptedSnapshot,
                 endFlag)],
+            LdcRole => [],
             _ => throw new InvalidOperationException(
                 $"AB Code naming declares unsupported compiled input role '{slot.Role}'."),
         };

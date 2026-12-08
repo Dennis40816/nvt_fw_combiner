@@ -161,3 +161,45 @@ def test_explicit_refresh_refuses_non_pin_yaml_changes(rows, monkeypatch):
         apply.apply_rows(log(rows), BASE, replace_stale=True)
 
     assert writes == []
+
+
+def test_scoped_route_ignores_other_rows_and_preserves_their_pins(rows, monkeypatch):
+    route_id = rows[0]["RouteId"]
+    original = copy.deepcopy(rows)
+    for row in rows:
+        if row["RouteId"] != route_id:
+            row["Status"] = "DIFF"
+    writes = []
+    monkeypatch.setattr(apply, "replace_all", writes.append)
+    monkeypatch.setattr(apply, "format_tree", lambda *args, **kwargs: 0)
+
+    assert apply.apply_rows(log(rows), BASE, route_id=route_id) == 0
+
+    for path, (before, after) in writes[0].items():
+        old = YamlDocument(path, before).root.plain()
+        new = YamlDocument(path, after).root.plain()
+        assert [r for r in old["routes"] if r["route-id"] != route_id] == [
+            r for r in new["routes"] if r["route-id"] != route_id
+        ]
+    assert rows[0] == original[0]
+
+
+@pytest.mark.parametrize("change", ["missing", "duplicate", "blocked", "unknown"])
+def test_scoped_route_still_requires_complete_passing_rows(rows, monkeypatch, change):
+    route_id = rows[0]["RouteId"]
+    selected = [row for row in rows if row["RouteId"] == route_id]
+    if change == "missing":
+        rows.remove(selected[-1])
+    elif change == "duplicate":
+        rows.append(copy.deepcopy(selected[0]))
+    elif change == "blocked":
+        selected[0]["Status"] = "BLOCKED"
+    else:
+        route_id = "missing-route"
+    writes = []
+    monkeypatch.setattr(apply, "replace_all", writes.append)
+
+    with pytest.raises(ValueError):
+        apply.apply_rows(log(rows), BASE, route_id=route_id)
+
+    assert writes == []

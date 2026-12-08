@@ -8,7 +8,7 @@ public sealed record CapabilityWorkflowReadiness(
     string Reason,
     string OpenCondition)
 {
-    /// <summary>True when the exact route has reviewed golden, alias, or synthetic evidence.</summary>
+    /// <summary>True when the exact route has direct Golden or approved alias evidence.</summary>
     public bool HasReviewedEvidence => !IsUnverified;
 
     /// <summary>Derived verification fact; it never changes authoring or execution admission.</summary>
@@ -26,9 +26,9 @@ public static class CapabilityWorkflowReadinessProjector
     {
         return evidenceStatus switch
         {
-            CapabilityEvidenceStatus.ContractOnly or CapabilityEvidenceStatus.Missing => true,
-            CapabilityEvidenceStatus.DirectGolden or CapabilityEvidenceStatus.ApprovedAlias or
-                CapabilityEvidenceStatus.SyntheticOracle => false,
+            CapabilityEvidenceStatus.ContractOnly or CapabilityEvidenceStatus.Missing or
+                CapabilityEvidenceStatus.SyntheticOracle => true,
+            CapabilityEvidenceStatus.DirectGolden or CapabilityEvidenceStatus.ApprovedAlias => false,
             _ => throw new ArgumentOutOfRangeException(nameof(evidenceStatus), evidenceStatus, null),
         };
     }
