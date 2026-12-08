@@ -128,7 +128,8 @@ public sealed partial class IcRuleRouteComparisonTests
             (IcRuleCatalog catalog, IcRuleSelection selection) = Comparison.EnvelopeSelection(ic, layout);
             CapabilityRouteIdentity identity = new(ic, ExperienceIds.StandardMerge, "selector-free", layout);
             IcPublishedRoute row = Assert.Single(catalog.PublishedRoutes, row => row.RouteId == identity.RouteId);
-            IcCatalogSelectionDeclaration declaration = Assert.Single(row.Publication.Selections) with
+            IcCatalogSelectionDeclaration declaration = Assert.Single(row.Publication.Selections,
+                static item => !item.Facts.ContainsKey("ldc-input")) with
             {
                 V2PlanFingerprint = missing ? string.Empty : new string('0', 64),
             };

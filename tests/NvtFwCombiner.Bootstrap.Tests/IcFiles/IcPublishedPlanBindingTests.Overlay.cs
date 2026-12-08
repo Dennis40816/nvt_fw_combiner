@@ -58,7 +58,7 @@ public sealed partial class IcPublishedPlanBindingTests
         IcPublishedRoute route = Assert.Single(catalog.PublishedRoutes, row =>
             row.Publication.Axes.IcId == icId && row.Publication.Axes.WorkflowId == ExperienceIds.StandardMerge &&
             row.Publication.Axes.MapVariant == mapId);
-        IcCatalogSelectionDeclaration declaration = Assert.Single(route.Publication.Selections);
+        IcCatalogSelectionDeclaration declaration = Assert.Single(route.Publication.Selections, static selection => !selection.Facts.ContainsKey("ldc-input"));
         IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
             IcRuleSelector.Select(catalog, icId, declaration.BindingId, declaration.Facts)).Value;
         IcRuleCompileRequest request = new(
@@ -88,7 +88,7 @@ public sealed partial class IcPublishedPlanBindingTests
         IcPublishedRoute route = Assert.Single(catalog.PublishedRoutes, row =>
             row.Publication.Axes.IcId == icId && row.Publication.Axes.WorkflowId == ExperienceIds.StandardMerge &&
             row.Publication.Axes.MapVariant == mapId);
-        IcCatalogSelectionDeclaration declaration = Assert.Single(route.Publication.Selections) with
+        IcCatalogSelectionDeclaration declaration = Assert.Single(route.Publication.Selections, static selection => !selection.Facts.ContainsKey("ldc-input")) with
         {
             V2PlanFingerprint = new string('0', 64),
         };

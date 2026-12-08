@@ -13,6 +13,33 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group07
     {
+        /// <summary>Accepted LDC offers remain exact for all Standard maps and the closed AB route.</summary>
+        [Theory]
+        [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-256k")]
+        [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-512k")]
+        [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-1024k")]
+        [InlineData(ExperienceIds.AbMerge, "nt51951-ab-merge-1024k")]
+        public void DeliveredInspectionLdcOffersRejectChangedMembership(string workflow, string map)
+        {
+            ArgumentNullException.ThrowIfNull(workflow);
+            ArgumentNullException.ThrowIfNull(map);
+            CapabilityRouteIdentity identity = new("NT51951", workflow, "selector-free", map);
+            CanonicalCapabilityCompilationContract v2 = Comparison.Products.LoadDynamicPublication(identity).CompilationContract;
+            CanonicalCapabilityCompilationContract ic = Comparison.Products.DynamicSource.ReadDynamicRoute(identity).Require().CompilationContract;
+            string[] unoffered = [.. ic.SemanticBindingIds.Except(ic.OfferedSelectionGroupMemberSlotIds, StringComparer.Ordinal)];
+            string[] changedUnoffered = unoffered.Contains("ldc-input", StringComparer.Ordinal)
+                ? [.. unoffered.Except(["ldc-input"], StringComparer.Ordinal)] : [.. unoffered, "ldc-input"];
+            CanonicalCapabilityCompilationContract changed = new(ic.ProfileId, ic.ProfileVersion,
+                ic.TrustedDefinitionSha256, ic.AllowedMapVariantIds, ic.CompilerSemanticId, ic.SemanticBindingIds,
+                ic.AllowsLogicalOutput, ic.DeclaredLogicalFamilyId, changedUnoffered)
+            {
+                IcSourceTree = ic.IcSourceTree,
+            };
+            Comparison.AssertInspectionCompilationContracts(identity, v2, ic);
+
+            _ = Assert.ThrowsAny<XunitException>(() => Comparison.AssertInspectionCompilationContracts(identity, v2, changed));
+        }
+
         /// <summary>Every source-independent contract field and binding remains part of parity.</summary>
         [Theory]
         [InlineData("profile", false)]

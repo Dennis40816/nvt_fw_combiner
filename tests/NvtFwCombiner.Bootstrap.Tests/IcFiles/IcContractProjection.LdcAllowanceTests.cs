@@ -9,6 +9,7 @@ public sealed partial class IcRuleRouteComparisonTests
 {
     private const string LdcBankSingleRoute = "route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k";
     private const string LdcBankCascadeRoute = "route-7-nt51951-15-ctrlram-replace-4-2-ic-22-nt51951-ab-merge-1024k";
+    private const string LdcSlots256Path = "/routes/route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k/selections/nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k/nt51951-standard-merge-256k/input-slots";
     private const string LdcSlots512Path = "/routes/route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k/selections/nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k/nt51951-standard-merge-512k/input-slots";
     private const string LdcSlots1024Path = "/routes/route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k/selections/nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k/nt51951-standard-merge-1024k/input-slots";
 
@@ -18,8 +19,8 @@ public sealed partial class IcRuleRouteComparisonTests
     public static TheoryData<string, string, string, string, string, string> LdcAllowanceCounterexamples()
     {
         TheoryData<string, string, string, string, string, string> cases = [];
-        string[] keys = [LdcBankSingleRoute, LdcBankCascadeRoute, LdcSlots512Path, LdcSlots1024Path, LdcSlotsAb1024Path,
-            LdcPublication512Key, LdcPublication1024Key, LdcPublicationAbKey, LdcAbWithoutDpKey];
+        string[] keys = [LdcBankSingleRoute, LdcBankCascadeRoute, LdcSlots256Path, LdcSlots512Path, LdcSlots1024Path, LdcSlotsAb1024Path,
+            LdcPublication256Key, LdcPublication512Key, LdcPublication1024Key, LdcPublicationAbKey, LdcAbWithoutDpKey];
         foreach (string key in keys)
         {
             PlanDifference approved = Assert.Single(ExpectedLdcDifferences(key));
@@ -28,12 +29,12 @@ public sealed partial class IcRuleRouteComparisonTests
             cases.Add(key, key, approved.Path + ".OtherField", approved.Expected!, approved.Actual!, "field");
             cases.Add(key, key, approved.Path, "0", approved.Actual!, "old");
             cases.Add(key, key, approved.Path, approved.Expected!, "3", "new");
-            if (key is LdcPublication512Key or LdcPublication1024Key or LdcPublicationAbKey)
+            if (key is LdcPublication256Key or LdcPublication512Key or LdcPublication1024Key or LdcPublicationAbKey)
             {
                 cases.Add(key, key, approved.Path, approved.Expected!, "tp-input", "new");
                 cases.Add(key, key, approved.Path, approved.Expected!, "ldc-input, extra-input", "new");
             }
-            if (key is LdcSlots512Path or LdcSlots1024Path)
+            if (key is LdcSlots256Path or LdcSlots512Path or LdcSlots1024Path)
             {
                 cases.Add(key, key, approved.Path, "[\"tp-input\",\"dp-input\"]", approved.Actual!, "old");
                 cases.Add(key, key, approved.Path, approved.Expected!, "[\"tp-input\",\"dp-input\",\"ldc-input\"]", "new");
@@ -83,10 +84,12 @@ public sealed partial class IcRuleRouteComparisonTests
         [Theory]
         [InlineData(LdcBankSingleRoute)]
         [InlineData(LdcBankCascadeRoute)]
+        [InlineData(LdcSlots256Path)]
         [InlineData(LdcSlots512Path)]
         [InlineData(LdcSlots1024Path)]
         [InlineData(LdcSlotsAb1024Path)]
         [InlineData(LdcPublication512Key)]
+        [InlineData(LdcPublication256Key)]
         [InlineData(LdcPublication1024Key)]
         [InlineData(LdcPublicationAbKey)]
         [InlineData(LdcAbWithoutDpKey)]

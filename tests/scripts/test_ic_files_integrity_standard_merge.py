@@ -26,7 +26,8 @@ def test_empty_locations_prove_all_output_bytes(route_checker, standard_route):
     effective = route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
     header, = [i for i in effective['integrity'] if i['id'] == 'header-crc']
     assert header['kind'] == 'preserve'
-    assert header['sources'] == ['dp-input', 'tp-input']
+    assert header['sources'] == (['dp-input', 'ldc-input', 'tp-input']
+                                 if file == 'ic/nt51951.yaml' else ['dp-input', 'tp-input'])
     assert header['processor-stages'] == []
     assert header['write-locations'] == []
     raw = tree.layout(file, link['layout'])
@@ -84,4 +85,11 @@ def test_unconditional_ic_integrity_writer_is_refused(route_checker, standard_ro
     plan = next(p for p in tree.rules[binding['rule']]['plans'] if p['id'] == link['plan'])
     plan['post'][0].pop('when')
     with pytest.raises(ValueError, match='Standard Merge has an automatic integrity writer'):
+        route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
+
+
+def test_selected_optional_source_requires_its_own_provenance(route_checker, standard_route):
+    tree, file, binding, link = standard_route
+    link['integrity'][0]['sources'].append('unproved-source')
+    with pytest.raises(ValueError, match='IC header has an unproved writer'):
         route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
