@@ -101,8 +101,10 @@ binding-scoped DP/TP preservation proof to all six Standard routes without LDC.
 Output extension retains the input header/CRC content as the old implementation
 did; it creates no verification or recomputation duty and claims no verified
 CRC. The proof follows the initializer and immutable input contracts, including
-fixed layouts without a source envelope. Raw layouts remain `unknown`; selected
-optional content does not inherit the DP/TP proof. Metadata admission and the
+fixed layouts without a source envelope. Raw layouts remain `unknown`. Selected
+optional content does not inherit the DP/TP proof; it needs its own
+preservation proof ([ADR 0090](0090-nt51951-separate-ldc-slot.md#integrity-and-evidence)).
+Metadata admission and the
 complete template plan pin remain mandatory. Firmware-owner acceptance on the
 pull request remains required. The existing DP source-view coverage refusal is
 independent of output growth and remains in force.

@@ -27,6 +27,11 @@ public sealed partial class IcRuleOutputBytesTests
         {
             return false;
         }
+        if (catalog.Ics[seed.File].Layouts[seed.Layout].Inputs.Values.Any(input =>
+            !input.Required && seed.Facts.ContainsKey(input.Id) && !product.Bytes.ContainsKey(input.Id)))
+        {
+            return false;
+        }
         const string formatFact = "fields.nt51950-partial-family-ab-event-buffer";
         return !seed.Facts.TryGetValue(formatFact, out IcFactValue? format) || format.Text == product.Format;
     }

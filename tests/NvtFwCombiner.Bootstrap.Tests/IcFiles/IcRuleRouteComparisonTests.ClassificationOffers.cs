@@ -14,11 +14,12 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group05
     {
-        /// <summary>Closed LDC declarations preserve complete Standard classification parity with V2.</summary>
+        /// <summary>Optional LDC declarations preserve complete Standard classification parity with V2.</summary>
         [Theory]
+        [InlineData(0x40000)]
         [InlineData(0x80000)]
         [InlineData(0x100000)]
-        public async Task ClosedLdcStandardClassificationMatchesV2(int capacity)
+        public async Task OptionalLdcStandardClassificationMatchesV2(int capacity)
         {
             CompositionHostServices ic = await Comparison.CtrlRamHostAsync(true);
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
@@ -34,7 +35,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(CompiledFirmwareArtifactKind.FlashCode, expected.Kind);
             Assert.Equal(expected.Kind, actual.Kind);
             Assert.Equal(expected.Signals, actual.Signals);
-            Assert.Empty(ic.Compiler.GetPublishedDynamicSelectionGroupMemberSlotIds(
+            Assert.Equal(["ldc-input"], ic.Compiler.GetPublishedDynamicSelectionGroupMemberSlotIds(
                 "NT51951", ExperienceIds.StandardMerge, "selector-free"));
         }
 
@@ -49,12 +50,13 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.DoesNotContain(definition.InputBindings, static binding => binding.SlotId == "ldc-input");
         }
 
-        /// <summary>Standard and AB omit only unoffered members while retaining every semantic declaration.</summary>
+        /// <summary>Standard offers LDC while AB retains its unoffered declaration.</summary>
         [Theory]
+        [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-256k")]
         [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-512k")]
         [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-1024k")]
         [InlineData(ExperienceIds.AbMerge, "nt51951-ab-merge-1024k")]
-        public void ClosedLdcPublicationOffersTheSameSelectionsAsV2(string workflow, string map)
+        public void LdcPublicationOffersOnlyAcceptedStandardSelections(string workflow, string map)
         {
             ArgumentNullException.ThrowIfNull(workflow);
             ArgumentNullException.ThrowIfNull(map);
@@ -63,8 +65,7 @@ public sealed partial class IcRuleRouteComparisonTests
             CanonicalDynamicRoute expected = Comparison.Products.LoadDynamicPublication(identity);
 
             Assert.Contains("ldc-input", actual.CompilationContract.SemanticBindingIds);
-            Assert.Equal(expected.CompilationContract.OfferedSelectionGroupMemberSlotIds,
-                actual.CompilationContract.OfferedSelectionGroupMemberSlotIds);
+            Comparison.AssertInspectionCompilationContracts(identity, expected.CompilationContract, actual.CompilationContract);
             Assert.Equal(Comparison.Products.Policy.Routes.First(route => route.Identity == identity).CapabilityFingerprint,
                 actual.CapabilityFingerprint);
         }
