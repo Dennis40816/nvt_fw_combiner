@@ -162,6 +162,20 @@ def test_prebuilt_pack_corresponds_to_packaged_json(tmp_path: Path, mutation: st
         assert "Prebuilt catalog" in output, output
 
 
+@pytest.mark.parametrize(
+    ("version", "expected"),
+    [("1.1.13", "prebuilt"), ("1.2.1", "prebuilt"), ("1.2.2", "prebuilt"), ("1.3.0", "embedded-ic"), ("1.4.0", "embedded-ic")],
+)
+def test_catalog_probe_expects_the_admission_source_of_the_release_version(version: str, expected: str) -> None:
+    result = run_release_functions(
+        "smoke-release.ps1",
+        ("Get-ExpectedCatalogProbeAdmissionSource",),
+        f"Get-ExpectedCatalogProbeAdmissionSource -ProductVersion ([version]'{version}')",
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.strip() == expected
+
+
 @pytest.mark.parametrize("mutation", ["valid", "missing", "damaged", "oversized"])
 def test_packager_requires_regenerated_pack_bytes(tmp_path: Path, mutation: str) -> None:
     _, pack, _, _ = catalog_fixture(tmp_path)
