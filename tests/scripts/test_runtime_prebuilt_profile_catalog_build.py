@@ -299,8 +299,8 @@ class CatalogOutputLifecycleTests(unittest.TestCase):
             # A CI test job has no package cache; locked restore then uses the configured feeds.
             sources = ["--source", str(cache)] if cache.is_dir() else []
 
-            def run(*args):
-                return run_command(["dotnet", *map(str, args)], cwd=root, folder=root, timeout=240)
+            def run(*args, timeout=240):
+                return run_command(["dotnet", *map(str, args)], cwd=root, folder=root, timeout=timeout)
 
             # The copied tree has no NuGet.config, and this job restores nothing first.
             fetched = run_command(
@@ -394,10 +394,11 @@ class CatalogOutputLifecycleTests(unittest.TestCase):
                            "-p:NuGetAudit=false", "-p:PublishReadyToRun=true")
             self.assertEqual(0, restored.returncode, restored.stdout + restored.stderr)
             published = root / "published"
+            # The ReadyToRun composite publish is the slowest step: a loaded hosted runner needs more than 240 s.
             result = run("publish", desktop, "-c", "Release", "-r", "win-x64", "--no-restore",
                          "--self-contained", "true", "-o", published,
                          "-p:PublishSingleFile=true", "-p:EnableCompressionInSingleFile=true",
-                         "-p:PublishReadyToRun=true", "-p:PublishReadyToRunComposite=true")
+                         "-p:PublishReadyToRun=true", "-p:PublishReadyToRunComposite=true", timeout=600)
             self.assertEqual(0, result.returncode, result.stdout + result.stderr)
             for dependency in ("Domain", "Platform", "Contracts", "Application", "Profiles", "Infrastructure"):
                 self.assertEqual(1, result.stdout.count(f"NvtFwCombiner.{dependency} -> "),
