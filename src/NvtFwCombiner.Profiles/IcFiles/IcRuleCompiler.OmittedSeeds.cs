@@ -24,8 +24,7 @@ internal static partial class IcRuleCompiler
                     seed.To is not IcEndpoint.Region { Offset: 0, Length: null } to ||
                     !selection.Layout.Inputs.TryGetValue(from.Space, out IcInput? input) ||
                     !selection.Plan.UsesInputs.Contains(input.Id, StringComparer.Ordinal) ||
-                    seed.When.Conditions is not [WhenCondition<IcFactValue>.Present present] ||
-                    !StringComparer.Ordinal.Equals(present.FactId, input.Id) ||
+                    IcRuleSelector.OmittedOptionalInput(seed, selection)?.Id != input.Id ||
                     request.Inputs.Any(binding => binding.SlotId == input.Id) ||
                     IcRuleSelector.Matches(seed.When, selection.Facts, seed.Mark))
                 {

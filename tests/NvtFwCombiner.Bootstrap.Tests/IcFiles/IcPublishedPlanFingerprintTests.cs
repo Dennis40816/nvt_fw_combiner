@@ -10,14 +10,14 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Generates and checks the declared current V2 executable-plan bindings.</summary>
 public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, IcRuleComparisonProducts products)
 {
-    /// <summary>Prints all 113 real V2 plan fingerprints through the existing product comparison paths.</summary>
+    /// <summary>Prints all 115 product or approved overlay template fingerprints through their existing comparison owners.</summary>
     [Fact]
     public void GeneratePublishedV2PlanFingerprintRows()
     {
         ImmutableArray<PublishedPlanFingerprintRow> rows = CapturePublishedPlanFingerprints();
 
         Assert.Equal(94, rows.Select(static row => row.RouteId).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(113, rows.Length);
+        Assert.Equal(115, rows.Length);
         Assert.All(rows, row =>
         {
             output.WriteLine(JsonSerializer.Serialize(row));
@@ -31,7 +31,7 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
     {
         ImmutableArray<PublishedPlanFingerprintRow> rows = CapturePublishedPlanFingerprints();
 
-        Assert.Equal(113, rows.Length);
+        Assert.Equal(115, rows.Length);
         Assert.All(rows, row =>
         {
             IcPublishedRoute route = Assert.Single(products.Catalog.PublishedRoutes, route => route.RouteId == row.RouteId);
@@ -54,7 +54,10 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
                 IcRuleRouteComparisonTests.IcRuleRouteComparisonResult result;
                 try
                 {
-                    result = comparison.CompareSelection(products.Catalog, identity, route, selection, bindPublishedTemplate: true);
+                    result = route.IcId == "NT51951" && route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal) && selection.Facts.ContainsKey("ldc-input")
+                        ? comparison.ComparePublishedLdcAbTemplate(Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
+                            IcRuleSelector.Select(products.Catalog, route.IcId, selection.Binding, selection.Facts)).Value)
+                        : comparison.CompareSelection(products.Catalog, identity, route, selection, bindPublishedTemplate: true);
                 }
                 catch (Exception error) when (error is InvalidDataException or InvalidOperationException or
                     ArgumentException or KeyNotFoundException or OverflowException or IcBindingException)

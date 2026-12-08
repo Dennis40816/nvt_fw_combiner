@@ -13,6 +13,22 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group07
     {
+        /// <summary>AB offers the approved auxiliary LDC member and still rejects changed offered groups on either source.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void DeliveredAbInspectionParityRejectsChangedOfferedGroups(bool changeIc)
+        {
+            CapabilityRouteIdentity identity = new("NT51951", ExperienceIds.AbMerge, "selector-free", "nt51951-ab-merge-1024k");
+            CanonicalCapabilityCompilationContract v2 = Comparison.Products.LoadDynamicPublication(identity).CompilationContract;
+            CanonicalCapabilityCompilationContract ic = Comparison.Products.DynamicSource.ReadDynamicRoute(identity).Require().CompilationContract;
+            CanonicalCapabilityCompilationContract changed = ChangeInspectionContract(changeIc ? ic : v2, "offered");
+            Comparison.AssertInspectionCompilationContracts(identity, v2, ic);
+
+            _ = Assert.ThrowsAny<XunitException>(() => Comparison.AssertInspectionCompilationContracts(identity,
+                changeIc ? v2 : changed, changeIc ? changed : ic));
+        }
+
         /// <summary>Every source-independent contract field and binding remains part of parity.</summary>
         [Theory]
         [InlineData("profile", false)]

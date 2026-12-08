@@ -17,7 +17,7 @@ internal static class VerificationText
     /// <summary>Short badge text for a route whose output has no independent Golden evidence.</summary>
     public static string Unverified(ShellTextResources text)
     {
-        return Pick(text, "Unverified", "未驗證");
+        return Pick(text, "Unverified", "未認證");
     }
 
     /// <summary>Plain-language sentence shown next to the output of an unverified route.</summary>
@@ -42,14 +42,18 @@ internal static class VerificationText
     public static (string StatusLabel, string Summary) ForReport(ShellLanguage language, CapabilityRunSummary? capability)
     {
         ShellTextResources text = ShellTextResources.For(language);
+        bool unverified = capability is not null && CapabilityWorkflowReadinessProjector.IsUnverified(capability.Evidence);
         string label = capability is null ? Pick(text, "Not recorded", "未記錄")
-            : CapabilityWorkflowReadinessProjector.IsUnverified(capability.Evidence)
-                ? text.SupportMatrixEvidenceValue(capability.Evidence)
+            : unverified
+                ? Unverified(text)
                 : Pick(
                     text,
                     $"{text.SupportMatrixReviewedEvidenceLabel} ({text.SupportMatrixEvidenceValue(capability.Evidence)})",
                     $"{text.SupportMatrixReviewedEvidenceLabel}（{text.SupportMatrixEvidenceValue(capability.Evidence)}）");
-        return (label, $"{FieldLabel(text)}{Pick(text, ": ", "：")}{label}");
+        string evidence = unverified
+            ? Pick(text, $" ({text.SupportMatrixEvidenceValue(capability!.Evidence)})", $"（{text.SupportMatrixEvidenceValue(capability.Evidence)}）")
+            : string.Empty;
+        return (label, $"{FieldLabel(text)}{Pick(text, ": ", "：")}{label}{evidence}");
     }
 
     private static string Pick(ShellTextResources text, string english, string traditionalChinese)

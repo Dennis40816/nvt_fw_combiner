@@ -20,33 +20,40 @@ internal static partial class IcRuleCompiler
             List<ExclusiveMergeSlot> slots = [];
             foreach (IcEndpoint endpoint in step.OverlaySources)
             {
-                if (!selection.Layout.Inputs.TryGetValue(endpoint.Space, out IcInput? declaration) ||
-                    !selection.Plan.UsesInputs.Contains(endpoint.Space, StringComparer.Ordinal))
+                bool artifact = selection.Layout.Inputs.TryGetValue(endpoint.Space, out IcInput? declaration);
+                if (artifact && !selection.Plan.UsesInputs.Contains(endpoint.Space, StringComparer.Ordinal))
                 {
                     throw Error(IcFileErrorCode.DanglingReference, endpoint.Space);
                 }
 
                 bool selected = selection.Facts.ContainsKey(endpoint.Space);
                 bool captured = request.Inputs.Any(input => input.SlotId == endpoint.Space);
-                if (!declaration.Required && selected && !captured)
+                if (artifact && !declaration!.Required && selected && !captured)
                 {
                     throw Error(IcFileErrorCode.InvalidField, endpoint.Space);
                 }
-                if (!declaration.Required && !selected)
+                if (artifact && !declaration!.Required && !selected)
                 {
                     continue;
                 }
 
-                IcResolvedInput input = Input(endpoint.Space);
+                string binding = artifact ? Input(endpoint.Space).BindingId : endpoint.Space;
+                if (!Spaces.TryGetValue(binding, out AddressSpace? sourceSpace))
+                {
+                    throw Error(IcFileErrorCode.DanglingReference, endpoint.Space);
+                }
                 IcAddressedRange source = endpoint is IcEndpoint.WholeInput
-                    ? new IcAddressedRange(input.BindingId, new ByteRange(0, input.Length))
+                    ? new IcAddressedRange(binding, new ByteRange(0, sourceSpace.Length))
                     : Range(endpoint);
-                if (!Spaces[input.BindingId].Contains(source.Range) || !destination.Range.Contains(source.Range))
+                IcAddressedRange placement = step.OverlayPlacements.TryGetValue(endpoint.Space, out IcEndpoint? at)
+                    ? Range(at) : new IcAddressedRange(destination.Space, source.Range);
+                if (!sourceSpace.Contains(source.Range) || placement.Space != destination.Space ||
+                    placement.Range.Length != source.Range.Length || !destination.Range.Contains(placement.Range))
                 {
                     throw Error(IcFileErrorCode.RegionOutsideParent, endpoint.Space);
                 }
 
-                slots.Add(new ExclusiveMergeSlot(endpoint.Space, input.BindingId, source.Range, source.Range));
+                slots.Add(new ExclusiveMergeSlot(endpoint.Space, binding, source.Range, placement.Range));
             }
 
             string id = step.Id ?? $"step-{Operations.Count.ToString(CultureInfo.InvariantCulture)}";

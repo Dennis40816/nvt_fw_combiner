@@ -27,6 +27,8 @@ internal static partial class IcRuleRouteComparisonFixture
     {
         return declaration.BindingId == bindingId && declaration.LayoutId == layoutId && declaration.PlanId == planId &&
             declaration.Facts.ContainsKey("dp-ab-input") == facts.ContainsKey("dp-ab-input") &&
+            (declaration.Facts.ContainsKey("ldc-input") == facts.ContainsKey("ldc-input") ||
+             !bindingId.StartsWith("nt51951-ab-merge@", StringComparison.Ordinal)) &&
             declaration.Facts.All(pair => facts.TryGetValue(pair.Key, out IcFactValue? value) && pair.Value == value);
     }
 }
