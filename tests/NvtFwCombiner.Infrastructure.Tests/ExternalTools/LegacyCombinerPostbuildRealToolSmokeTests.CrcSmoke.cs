@@ -30,7 +30,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
 
         try
         {
-            byte[] goldenBytes = File.ReadAllBytes(FindGoldenExpectedOutput("51927"));
+            byte[] goldenBytes = File.ReadAllBytes(FindGoldenExpectedOutput("51927", "nt51927-gen-flash"));
             ExternalCombinerToolManifest manifest = LoadManifest(
                 Path.Combine(toolRoot, "legacy-combiner", "1.14.0", "manifest.json"));
             Assert.Equal(

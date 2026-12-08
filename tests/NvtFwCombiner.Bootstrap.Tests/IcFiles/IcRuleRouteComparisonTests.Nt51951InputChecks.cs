@@ -334,7 +334,7 @@ public sealed partial class IcRuleRouteComparisonTests
     private static Dictionary<string, byte[]> Nt51951CheckInputs(string scenario)
     {
         Dictionary<string, byte[]> bytes = V2StandardMergeGoldenTestSupport.ReadInputs(
-            V2StandardMergeGoldenTestSupport.ReadGoldenCase("51951").GetProperty("inputs"));
+            V2StandardMergeGoldenTestSupport.ReadGoldenCase("51951", "51951-dp-512k").GetProperty("inputs"));
         byte[] tp = bytes["tp-input"];
         // Frozen TP-input coordinates from 742052913d5eb0526beac318bd1a6afe320f5f12:
         // profile end flag [0x36FFC, 0x37000), Backup start 0x36000;

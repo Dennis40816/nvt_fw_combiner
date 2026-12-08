@@ -14,7 +14,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task FirmwareInspectionPublicationWaitsForWindowDecision(bool finalClose)
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        string dpPath = golden.ManifestPath(golden.CaseByIc("51926")
+        string dpPath = golden.ManifestPath(golden.CaseByIc("51926", "nt51926-gen-flash")
             .GetProperty("inputs").GetProperty("dp-input"));
         using var entered = new ManualResetEventSlim();
         using var release = new ManualResetEventSlim();
@@ -65,7 +65,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-base-replacement-race");
-        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926"));
+        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926", "nt51926-gen-flash"));
         using var firstBaseStarted = new ManualResetEventSlim();
         using var releaseFirstBase = new ManualResetEventSlim();
         int batches = 0;

@@ -20,7 +20,7 @@ public sealed class StandardMemoryLayoutControlTests
     {
         using var workspace = TempWorkspace.Create("standard-memory-controls");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, width, height, dark, chinese);
-        await host.LoadStandardAsync("NT51928");
+        await host.LoadStandardAsync("NT51928", "nt51928-gen-flash");
         Assert.Equal(3, host.Shell.Merge.MergeSlots.Count(static slot => slot.HasFile));
         CtrlRamSelectorLayoutTests.AssertMergePanelAlignment(host.Window);
         string?[] paths = [.. host.Shell.Merge.MergeSlots.Select(static slot => slot.FilePath)];

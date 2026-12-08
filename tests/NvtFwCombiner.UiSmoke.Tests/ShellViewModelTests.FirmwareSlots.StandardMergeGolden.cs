@@ -16,7 +16,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-nt51951-dp-first");
-        JsonElement goldenCase = golden.CaseByIc("51951");
+        JsonElement goldenCase = golden.CaseByIc("51951", "51951-dp-512k");
         string canonicalDpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("dp-input"));
         string canonicalTpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("tp-input"));
         byte[] originalDp = File.ReadAllBytes(canonicalDpPath);

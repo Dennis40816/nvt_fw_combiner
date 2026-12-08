@@ -12,6 +12,7 @@ public sealed partial class CompositionOperation
                 OverlapPolicy, FillByte, _patchBytes, ScalarTransform, ExternalProcessorInvocation, Reason, Provenance)
             {
                 ExclusiveMergeSlots = ExclusiveMergeSlots,
+                VendorFooterMethod = VendorFooterMethod,
             };
     }
 }
