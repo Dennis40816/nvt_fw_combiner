@@ -58,6 +58,10 @@ public sealed partial class CompiledComposition
             AppendField(builder, "source-envelope.source-slot-id", envelope.SourceSlotId);
             AppendField(builder, "source-envelope.root-region-id", envelope.RootRegionId);
             AppendInteger(builder, "source-envelope.actual-length", envelope.ActualOutputLength);
+            if (envelope.ActualSourceLength != envelope.ActualOutputLength)
+            {
+                AppendInteger(builder, "source-envelope.source-length", envelope.ActualSourceLength);
+            }
         }
 
         return CompleteV2Fingerprint(
@@ -289,6 +293,11 @@ public sealed partial class CompiledComposition
         AppendField(builder, $"{prefix}.patch-bytes", Convert.ToHexString(operation.PatchBytes.Span).ToLowerInvariant());
         AppendScalarTransform(builder, prefix, operation.ScalarTransform);
         AppendExclusiveMerge(builder, prefix, operation);
+        if (operation.VendorFooterMethod is { } footer)
+        {
+            AppendInteger(builder, $"{prefix}.vendor-footer.method", footer.Code);
+            AppendField(builder, $"{prefix}.vendor-footer.algorithm", footer.Algorithm);
+        }
     }
 
     private static void AppendScalarTransform(

@@ -144,7 +144,7 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         string capability = products.Policy.Routes.First(route => route.Identity == identity).CapabilityFingerprint;
         string key = MapBoundComparisonKey(identity, actual);
-        List<PlanDifference> differences = CompositionDifferences(expected.BindCapabilityFingerprint(capability), actual);
+        List<PlanDifference> differences = PublishedCompositionDifferences(identity, expected.BindCapabilityFingerprint(capability), actual);
         Assert.True(MatchesExpectedDifferences(key, [.. differences]), key + " | " + string.Join("; ", differences));
         AssertRouteMetadataEqual(identity, expectedMetadata, actualMetadata);
     }

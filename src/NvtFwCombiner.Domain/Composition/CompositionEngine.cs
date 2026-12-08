@@ -56,9 +56,11 @@ public static partial class CompositionEngine
             }
             else
             {
-                CompositionIssue? hostIssue = operation.Kind == CompositionOperationKind.ExclusiveMerge
-                    ? ApplyExclusiveMerge(operation, normalizedInputs.InputBytes, mutableBuffers, cancellationToken)
-                    : ApplyHostOperation(operation, normalizedInputs.InputBytes, mutableBuffers);
+                CompositionIssue? hostIssue = operation.Kind == CompositionOperationKind.AppendVendorFooter
+                    ? ApplyVendorFooter(operation, targetBuffer, input.StartedAtLocal, cancellationToken)
+                    : operation.Kind == CompositionOperationKind.ExclusiveMerge
+                        ? ApplyExclusiveMerge(operation, normalizedInputs.InputBytes, mutableBuffers, cancellationToken)
+                        : ApplyHostOperation(operation, normalizedInputs.InputBytes, mutableBuffers);
                 if (hostIssue is not null)
                 {
                     issues.Add(hostIssue);
@@ -73,6 +75,7 @@ public static partial class CompositionEngine
             mutations.Add(CreateMutationRecord(operation, before, after));
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         return CompositionExecutionResult.Succeeded(
             mutableBuffers[plan.OutputSpaceId],
             mutations,
