@@ -140,7 +140,9 @@ internal sealed class MergeIssueProjection : ObservableObject
         // Keep the list's group sentence, but show each occurrence so rows and the badge count agree.
         return [.. (projection.Model?.Issues ?? []).Where(static item => item.Severity == IssueListSeverity.Warning)
             .SelectMany(item => projection._rows[item.Key].Select(occurrence => new OutputConfirmationWarningRow(
-                string.Join(" · ", MergeIssueText.LocationChips([occurrence], text, locationName)), item.Sentence)))];
+                string.Join(" · ", MergeIssueText.LocationChips([occurrence], text, locationName)),
+                occurrence.Details.OfType<CompositionIssueSelectedFileDetail>().FirstOrDefault() is { } selected
+                    ? text.FormatGeneralSelectedFileWarning(selected.Issue) : item.Sentence)))];
     }
 
     /// <summary>An error stays on its own surface until the list carries an error for that input.</summary>
