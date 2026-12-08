@@ -12,8 +12,8 @@ public sealed partial class IcIntegrityPreservationTests
     {
         TheoryData<string, string> cases = [];
         string[] ics = ["nt51950", "nt51951"];
-        string[] changes = ["missing-seed", "mutable-source", "scalar-write", "other-layout",
-            "processor", "unconditional-writer", "bank", "rebase", "recompute", "shared-other-layout"];
+        string[] changes = ["missing-seed", "mutable-source", "scalar-write", "unproved-seed",
+            "processor", "unconditional-writer", "bank", "rebase", "recompute", "unproved-shared-seed"];
         foreach (string ic in ics)
         {
             foreach (string change in changes)
@@ -46,18 +46,21 @@ public sealed partial class IcIntegrityPreservationTests
             "missing-seed" => plan with { Steps = [.. plan.Steps.Skip(1)] },
             "mutable-source" => plan with
             {
-                Steps = [seed with { From = seed.To }, plan.Steps[1]],
+                Steps = [seed with { OverlaySources = seed.OverlaySources.SetItem(0, seed.To!) }],
             },
             "scalar-write" => plan with
             {
-                Steps = [seed, plan.Steps[1] with { Kind = IcStepKind.Transform }],
+                Steps = [seed with { Kind = IcStepKind.Transform }],
             },
             "unconditional-writer" => plan with { Post = [footer with { When = new IcWhen([]) }] },
             _ => plan,
         };
         layout = change switch
         {
-            "other-layout" or "shared-other-layout" => facts.Layouts[link.LayoutId.Replace("256k", "512k", StringComparison.Ordinal)],
+            "unproved-seed" or "unproved-shared-seed" => layout with
+            {
+                Inputs = layout.Inputs.SetItem("dp-input", layout.Inputs["dp-input"] with { Required = false }),
+            },
             "bank" => layout with { Banks = [new IcBank("unproved-bank", 0)] },
             "rebase" => layout with
             {
@@ -72,8 +75,8 @@ public sealed partial class IcIntegrityPreservationTests
             Invocations = catalog.Invocations.SetItem(footer.Run!, catalog.Invocations.Values.OfType<IcExternalInvocation>().First()),
         } : catalog;
         rule = rule with { Plans = rule.Plans.SetItem(plan.Id, plan) };
-        rule = change == "shared-other-layout" ? rule with { Integrity = link.Integrity } : rule;
-        link = change == "shared-other-layout" ? link with { Integrity = [] } : link;
+        rule = change == "unproved-shared-seed" ? rule with { Integrity = link.Integrity } : rule;
+        link = change == "unproved-shared-seed" ? link with { Integrity = [] } : link;
 
         IcBindingException error = Assert.Throws<IcBindingException>(() =>
             IcRuleBinder.IntegrityLayout(layout, link with { LayoutId = layout.Id }, rule, facts, catalog.Invocations));

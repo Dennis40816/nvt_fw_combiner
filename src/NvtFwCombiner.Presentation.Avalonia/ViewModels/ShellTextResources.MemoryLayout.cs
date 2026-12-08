@@ -65,6 +65,7 @@ internal sealed partial class ShellTextResources
     public string MemoryTargetAddressLabel => SelectLanguage("Target Addr", "目標位址");
     public string MemoryAddressSpaceLabel => SelectLanguage("Address space", "位址空間");
     public string MemorySourceLabel => SelectLanguage("Source", "來源");
+    public string MemoryContributingSourceSeparator => SelectLanguage(" + ", "、");
     public string MemoryInitializationLabel => SelectLanguage("Initialization", "初始化");
     public string MemorySourceNotAssignedLabel => SelectLanguage("Not assigned", "未指定");
     public string MemoryNoPlannedWritesDetail => SelectLanguage("No writes planned for this range.", "目前計畫沒有寫入此範圍。");
@@ -189,8 +190,7 @@ internal sealed partial class ShellTextResources
             MemoryPlanSourceKind.Tpa => "TPA",
             MemoryPlanSourceKind.OverlapError =>
                 SelectLanguage("Overlap error", "範圍重疊錯誤"),
-            MemoryPlanSourceKind.Technical or MemoryPlanSourceKind.Localized =>
-                source.DisplayText!,
+            MemoryPlanSourceKind.Technical or MemoryPlanSourceKind.Localized => source.DisplayText!,
             _ => throw new ArgumentOutOfRangeException(nameof(source), source.Kind, null),
         };
     }

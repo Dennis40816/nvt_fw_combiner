@@ -23,7 +23,7 @@ public sealed partial class IcCatalogCompatibilityTests
         CanonicalCapabilityPolicyRoute policy = Assert.Single(fixture.Policy.Routes, row =>
             row.Identity.IcId == route.Axes.IcId && row.Identity.WorkflowId == route.Axes.WorkflowId &&
             row.Identity.MapVariant == route.Axes.MapVariant && row.Identity.IcCountVariant == route.Axes.IcCountVariant);
-        IcCatalogSelectedFacts selection = Assert.Single(route.Selections);
+        IcCatalogSelectedFacts selection = Assert.Single(route.Selections, static candidate => !candidate.SelectionFacts.ContainsKey("ldc-input"));
 
         IcCatalogPolicyProjectionResult result = IcCatalogPolicyProjection.Join(
             projection with { Routes = [route] }, fixture.Policy with { Routes = [policy] });
