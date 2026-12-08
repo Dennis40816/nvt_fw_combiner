@@ -16,6 +16,8 @@
     <ProjectReference Include="..\NvtFwCombiner.TestSupport\NvtFwCombiner.TestSupport.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\NvtFwCombiner.Infrastructure.Tests\IcFiles\IcTreeResourceFixture*.cs"
+             Link="IcFiles\%(Filename)%(Extension)" />
     <Compile Include="..\NvtFwCombiner.ProfileContract.Tests\IcFiles\IcMetadataStructuralComparer.cs"
              Link="IcFiles\IcMetadataStructuralComparer.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\BuiltInFirmwareComparisonTestSupport.cs"

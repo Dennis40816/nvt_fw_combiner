@@ -15,15 +15,14 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
 {
     private const string SelectorFreeIcCountVariant = "selector-free";
     private readonly ICanonicalCapabilityQuery _catalog;
-    private readonly ICanonicalDynamicCompilationAdapter _dynamicCompiler;
+    private readonly Lazy<ICanonicalDynamicCompilationAdapter> _dynamicCompiler;
 
     internal CanonicalCapabilityCompilerAdapter(
         ICanonicalCapabilityQuery catalog,
         ICanonicalDynamicCompilationAdapter dynamicCompiler)
+        : this(catalog, () => dynamicCompiler)
     {
-        _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
-        _dynamicCompiler = dynamicCompiler ??
-            throw new ArgumentNullException(nameof(dynamicCompiler));
+        ArgumentNullException.ThrowIfNull(dynamicCompiler);
     }
 
     internal bool TryCompilePublishedStandardMergeCapability(
@@ -213,7 +212,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
             return StaleCapturedCompilation(out composition, out resolvedCapability, out issues);
         }
 
-        _dynamicCompiler.Compile(
+        _dynamicCompiler.Value.Compile(
             route.Identity,
             requestedMapCapacity,
             capturedArtifacts,
@@ -298,7 +297,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
         string workflowId,
         out IReadOnlyList<CompositionIssue> issues)
     {
-        return _dynamicCompiler.GetMapCapacities(
+        return _dynamicCompiler.Value.GetMapCapacities(
             IcIdentifier.Normalize(icId),
             workflowId,
             out issues);
@@ -406,7 +405,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
                     return false;
                 }
             }
-            else if (_dynamicCompiler.TryGetSourceEnvelopeMapVariant(
+            else if (_dynamicCompiler.Value.TryGetSourceEnvelopeMapVariant(
                     publishedRoute.Identity.IcId,
                     publishedRoute.Identity.WorkflowId,
                     sourceLength: null,
@@ -487,7 +486,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
         composition = null;
         resolvedCapability = null;
         if (explicitMapId is not null &&
-            (_dynamicCompiler.GetMapSelectionPrerequisite(route.Identity.IcId, route.Identity.WorkflowId) is null ||
+            (_dynamicCompiler.Value.GetMapSelectionPrerequisite(route.Identity.IcId, route.Identity.WorkflowId) is null ||
              !route.CompilationContract.AllowedMapVariantIds.Contains(explicitMapId, StringComparer.Ordinal)))
         {
             issues = [new CompositionIssue("profile.v2.compile.map-selection-invalid",
@@ -498,12 +497,12 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
         MetadataPlanDefinition? metadataPlan;
         if (explicitMapId is not null)
         {
-            _dynamicCompiler.Compile(route.Identity, requestedMapCapacity, [], selectedInputSlotIds, explicitMapId,
+            _dynamicCompiler.Value.Compile(route.Identity, requestedMapCapacity, [], selectedInputSlotIds, explicitMapId,
                 out compiled, out metadataPlan, out issues, requestedTopology);
         }
         else
         {
-            _dynamicCompiler.Compile(
+            _dynamicCompiler.Value.Compile(
                 route.Identity,
                 requestedMapCapacity,
                 selectedInputSlotIds,
