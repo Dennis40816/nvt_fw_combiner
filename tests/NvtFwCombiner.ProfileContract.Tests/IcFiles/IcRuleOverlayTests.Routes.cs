@@ -42,7 +42,7 @@ public sealed partial class IcRuleOverlayTests
             inputs["ldc-input"][^1] = 4;
             windows.Add((inputs["ldc-input"], 0, 0, ldcLength));
         }
-        byte[] expected = ExclusiveMergeByteOracle.Evaluate(Math.Max(dpLength, Math.Max(tpLength, ldcLength)), 0xFF, windows);
+        byte[] expected = ExclusiveMergeByteOracle.Evaluate(Math.Max(dpLength, ldcLength), 0xFF, windows);
 
         IcCompiledRulePlan compiled = IcFileAssertions.Success(IcRuleCompiler.Compile(catalog, selection, request));
         CompositionExecutionResult result = CompositionEngine.Execute(compiled.Plan, new CompositionExecutionInput(inputs));

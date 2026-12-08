@@ -187,6 +187,8 @@ internal sealed partial class IcBuiltInFirmwarePublication
         }
         CanonicalCapabilityCompilationContract compiled = publication.CompilationContract;
         string[] unofferedMembers = UnofferedGroupMembers(contract, selected.Require());
+        string[] auxiliaryMembers = [.. compiled.OfferedSelectionGroupMemberSlotIds.Where(id =>
+            IcContractProjector.IsAuxiliaryGroupMember(contract, id))];
         List<CompiledAuthoringInputBinding> bindings = [];
         foreach (CompositionInputSlotDefinition input in contract.Inputs.Where(input => !unofferedMembers.Contains(input.SlotId, StringComparer.Ordinal)))
         {
@@ -209,7 +211,8 @@ internal sealed partial class IcBuiltInFirmwarePublication
         {
             return new BuiltInFirmwareSourceResult<CanonicalAbAuthoringDefinition>.Available(new(compiled.ProfileId,
                 compiled.ProfileVersion, compiled.TrustedDefinitionSha256, owner, bindings, tpA, tpB,
-                compiled.SemanticBindingIds.Except(unofferedMembers, StringComparer.Ordinal), unofferedMembers));
+                compiled.OfferedSelectionGroupMemberSlotIds.Except(auxiliaryMembers, StringComparer.Ordinal),
+                unofferedMembers, auxiliaryMembers));
         }
         catch (ArgumentException)
         {

@@ -7,7 +7,7 @@ routes:
     ic-count-variant: "selector-free"
     map-variant: "nt51951-ab-merge-1024k"
     request-facts: []
-    discriminator-facts: ["fields.nt51950-partial-family-ab-event-buffer", "dp-ab-input"]
+    discriminator-facts: ["fields.nt51950-partial-family-ab-event-buffer", "dp-ab-input", "ldc-input"]
     profiles:
       -
         profile-id: "nt51951-ab-merge"
@@ -127,6 +127,10 @@ routes:
               sequence: 400
               reason: "Copy the relocated TPB native section into its named B placement."
             -
+              operation-id: "merge-ab-with-ldc"
+              sequence: 450
+              reason: "Overlay the selected AB and optional LDC inputs before bank transport."
+            -
               operation-id: "copy-a-bank-to-combiner-work"
               sequence: 500
               reason: "Materialize the completed A output bank in the private Combiner transport image."
@@ -150,7 +154,11 @@ routes:
               operation-id: "import-postbuild-b-crc"
               sequence: 820
               reason: "Import only the verified TPB CRC postbuild field."
-          validations: []
+          validations:
+            -
+              rule-id: "ldc-content-plausibility"
+              issue-code: "LDC_UNIFORM_CONTENT_WARNING"
+              view-id: "ldc-source"
     selections:
       -
         file: "ic/nt51951.yaml"
@@ -193,6 +201,35 @@ routes:
           tp-b-input: "present"
           fields.nt51950-partial-family-ab-event-buffer: "common"
         v2-plan-fingerprint: "8b09fc412a609608a70b066f77bd832be5b9956baf7e6eedecb6179d96590ab6"
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ab-merge@nt51951-ab-merge-1024k"
+        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        rule: "ab-merge.nt51951"
+        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        facts:
+          ic-count: 1
+          reference-base.length: 1048576
+          dp-ab-input: "present"
+          tp-a-input: "present"
+          tp-b-input: "present"
+          ldc-input: "present"
+          fields.nt51950-partial-family-ab-event-buffer: "common"
+        v2-plan-fingerprint: "1e8a093ab2fc32c755c7bdf3888677479cbdcbf0bc672f85b86057120e9263ac"
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ab-merge@nt51951-ab-merge-1024k"
+        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        rule: "ab-merge.nt51951"
+        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        facts:
+          ic-count: 1
+          reference-base.length: 1048576
+          tp-a-input: "present"
+          tp-b-input: "present"
+          ldc-input: "present"
+          fields.nt51950-partial-family-ab-event-buffer: "common"
+        v2-plan-fingerprint: "315bc029b97e6c25b8cb04387691a818843ad808c2837794de0b321cfe6550f2"
   -
     route-id: "route-7-nt51951-15-ctrlram-replace-4-1-ic-39-nt51951-ctrlram-fw200-single-full-flash"
     ic: "NT51951"

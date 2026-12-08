@@ -525,6 +525,31 @@
       ],
       "additionalProperties": false
     },
+    "overlaySource": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "space": { "type": "string", "minLength": 1 },
+            "region": { "type": "string", "minLength": 1 },
+            "offset": { "type": "string", "pattern": "^0x[0-9A-Fa-f]+$" },
+            "length": { "type": "string", "pattern": "^0x[0-9A-Fa-f]+$" },
+            "at": { "$ref": "#/$defs/regionEndpoint" }
+          },
+          "required": ["space", "region"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "space": { "type": "string", "minLength": 1 },
+            "at": { "$ref": "#/$defs/regionEndpoint" }
+          },
+          "required": ["space"],
+          "additionalProperties": false
+        }
+      ]
+    },
     "setting": {
       "oneOf": [
         {
@@ -924,15 +949,7 @@
             "from": {
               "type": "array",
               "items": {
-                "oneOf": [
-                  { "$ref": "#/$defs/regionEndpoint" },
-                  {
-                    "type": "object",
-                    "properties": { "space": { "type": "string", "minLength": 1 } },
-                    "required": ["space"],
-                    "additionalProperties": false
-                  }
-                ]
+                "$ref": "#/$defs/overlaySource"
               },
               "minItems": 1
             },

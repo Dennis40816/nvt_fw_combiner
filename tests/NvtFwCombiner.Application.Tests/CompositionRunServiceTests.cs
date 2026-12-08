@@ -509,7 +509,7 @@ public sealed partial class CompositionRunServiceTests
     [Theory]
     [InlineData(CapabilityEvidenceStatus.DirectGolden, false, "verified")]
     [InlineData(CapabilityEvidenceStatus.ApprovedAlias, false, "verified")]
-    [InlineData(CapabilityEvidenceStatus.SyntheticOracle, false, "verified")]
+    [InlineData(CapabilityEvidenceStatus.SyntheticOracle, true, "unverified")]
     [InlineData(CapabilityEvidenceStatus.ContractOnly, true, "unverified")]
     [InlineData(CapabilityEvidenceStatus.Missing, true, "unverified")]
     public void VerificationIsDerivedFromTheExistingEvidenceClass(
@@ -530,6 +530,8 @@ public sealed partial class CompositionRunServiceTests
     [InlineData(true, CapabilityEvidenceStatus.ContractOnly)]
     [InlineData(false, CapabilityEvidenceStatus.Missing)]
     [InlineData(true, CapabilityEvidenceStatus.Missing)]
+    [InlineData(false, CapabilityEvidenceStatus.SyntheticOracle)]
+    [InlineData(true, CapabilityEvidenceStatus.SyntheticOracle)]
     public async Task PreviewAndBuildKeepOutputIdentityWhenDisclosureIsCaptured(
         bool build, CapabilityEvidenceStatus evidence)
     {
