@@ -3578,13 +3578,72 @@ def _written_command(sequence: int, command: Mapping[str, Any]) -> dict[str, Any
     }
 
 
+def _exclusive_merge_range(raw: Any, space: str) -> dict[str, Any]:
+    """Read a non-null ByteRange without giving its descriptive envelope authority."""
+    try:
+        result = _pascal_range(raw, space)
+        if type(raw["Length"]) is not int:
+            _fail("PARITY_PROVENANCE_INVALID")
+        _range(result, expected_space=space, capacities={}, unexecuted=True)
+    except (ParityError, KeyError, TypeError):
+        _fail("PARITY_PROVENANCE_INVALID")
+    return result
+
+
+def _exclusive_merge_issue(raw: Any) -> dict[str, Any]:
+    """Keep structured CompositionIssue facts; presentation text remains unconsumed."""
+    def message_arguments(value: Any) -> dict[str, str]:
+        if (not isinstance(value, Mapping)
+                or any(not isinstance(key, str) or not isinstance(item, str) for key, item in value.items())):
+            _fail("PARITY_PROVENANCE_INVALID")
+        return dict(value)
+
+    required = {"Code", "Message", "Severity", "OperationId"}
+    optional = {"ExclusiveMergeOverlap", "MessageArguments", "Arguments"}
+    if (not isinstance(raw, Mapping) or not required <= raw.keys() or raw.keys() - required - optional
+            or any(not isinstance(raw[key], str) for key in ("Code", "Message", "Severity"))
+            or raw["Severity"] not in ("info", "warning", "error")
+            or (raw["OperationId"] is not None and not isinstance(raw["OperationId"], str))):
+        _fail("PARITY_PROVENANCE_INVALID")
+    result = {"code": raw["Code"], "severity": raw["Severity"]}
+    if "Arguments" in raw:
+        if not isinstance(raw["Arguments"], list) or any(not isinstance(item, str) for item in raw["Arguments"]):
+            _fail("PARITY_PROVENANCE_INVALID")
+        result["arguments"] = list(raw["Arguments"])
+    if "MessageArguments" in raw:
+        result["messageArguments"] = message_arguments(raw["MessageArguments"])
+    if "ExclusiveMergeOverlap" in raw:
+        overlap = raw["ExclusiveMergeOverlap"]
+        if (not isinstance(overlap, Mapping)
+                or set(overlap) != {"TargetSpaceId", "Ranges", "TotalRangeCount", "MessageArguments", "IsTruncated"}
+                or not isinstance(overlap["TargetSpaceId"], str) or not overlap["TargetSpaceId"].strip()
+                or not isinstance(overlap["Ranges"], list) or type(overlap["TotalRangeCount"]) is not int
+                or type(overlap["IsTruncated"]) is not bool):
+            _fail("PARITY_PROVENANCE_INVALID")
+        ranges = []
+        for row in overlap["Ranges"]:
+            if (not isinstance(row, Mapping) or set(row) != {"Range", "SlotIds"}
+                    or not isinstance(row["SlotIds"], list)
+                    or any(not isinstance(slot, str) for slot in row["SlotIds"])):
+                _fail("PARITY_PROVENANCE_INVALID")
+            ranges.append({"range": _exclusive_merge_range(row["Range"], overlap["TargetSpaceId"]),
+                           "slotIds": list(row["SlotIds"])})
+        result["exclusiveMergeOverlap"] = {
+            "targetSpaceId": overlap["TargetSpaceId"], "ranges": ranges,
+            "totalRangeCount": overlap["TotalRangeCount"], "isTruncated": overlap["IsTruncated"],
+            "messageArguments": message_arguments(overlap["MessageArguments"]),
+        }
+    return result
+
+
 def _normalize_raw_operation(raw: Mapping[str, Any], *, written_commands: bool = False) -> dict[str, Any]:
     """Project one raw operation row; `written_commands` is the 1.x comparator's opt-in.
 
     By default (the terminal path, unchanged) an executable stands directly in `external-tools`,
     absolute arguments stand directly in the working directory and no command repeats. With
     `written_commands` each command follows `_written_command`, and a repeated command keeps its
-    place in the sequence.
+    place in the sequence. The legacy member set remains valid; only ExclusiveMerge may add
+    its slots and destination union, together, with optional operation issues.
     """
     required = {
         "OperationId", "Sequence", "Kind", "Status", "SourceSpaceId", "SourceRange",
@@ -3592,7 +3651,11 @@ def _normalize_raw_operation(raw: Mapping[str, Any], *, written_commands: bool =
         "ProcessorAllowedReadRanges", "ProcessorAllowedWriteRanges", "ExecutedCommands",
         "Reason", "Provenance",
     }
-    if set(raw) != required:
+    extensions = set(raw) - required
+    exclusive = {"ExclusiveMergeSlots", "ExclusiveMergeWriteRanges"}
+    if (not required <= raw.keys()
+            or (extensions and (raw["Kind"] != "ExclusiveMerge"
+                                or extensions not in (exclusive, exclusive | {"Issues"})))):
         _fail("PARITY_PROVENANCE_INVALID")
     target_space = raw["TargetSpaceId"]
     result: dict[str, Any] = {
@@ -3604,6 +3667,27 @@ def _normalize_raw_operation(raw: Mapping[str, Any], *, written_commands: bool =
         "reason": raw["Reason"],
         "provenance": {"kind": raw["Provenance"]["Kind"], "sourceId": raw["Provenance"]["SourceId"], "sourceVersion": raw["Provenance"]["SourceVersion"]},
     }
+    if extensions:
+        if (not isinstance(raw["ExclusiveMergeSlots"], list)
+                or not isinstance(raw["ExclusiveMergeWriteRanges"], list)):
+            _fail("PARITY_PROVENANCE_INVALID")
+        slots = []
+        for slot in raw["ExclusiveMergeSlots"]:
+            if (not isinstance(slot, Mapping)
+                    or set(slot) != {"SlotId", "SourceSpaceId", "SourceWindow", "DestinationRange"}
+                    or any(not isinstance(slot[key], str) or not slot[key].strip()
+                           for key in ("SlotId", "SourceSpaceId"))):
+                _fail("PARITY_PROVENANCE_INVALID")
+            slots.append({"slotId": slot["SlotId"], "sourceSpaceId": slot["SourceSpaceId"],
+                          "sourceWindow": _exclusive_merge_range(slot["SourceWindow"], slot["SourceSpaceId"]),
+                          "destinationRange": _exclusive_merge_range(slot["DestinationRange"], target_space)})
+        result["exclusiveMergeSlots"] = slots
+        result["exclusiveMergeWriteRanges"] = [
+            _exclusive_merge_range(row, target_space) for row in raw["ExclusiveMergeWriteRanges"]]
+        if "Issues" in raw:
+            if not isinstance(raw["Issues"], list):
+                _fail("PARITY_PROVENANCE_INVALID")
+            result["issues"] = [_exclusive_merge_issue(issue) for issue in raw["Issues"]]
     commands = raw["ExecutedCommands"]
     if raw["ProcessorId"] is None:
         if raw["ToolBindingId"] is not None or raw["ProcessorAllowedReadRanges"] or raw["ProcessorAllowedWriteRanges"] or commands:
