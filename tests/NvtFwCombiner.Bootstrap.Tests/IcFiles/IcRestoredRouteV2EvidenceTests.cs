@@ -42,6 +42,24 @@ public sealed partial class IcRestoredRouteV2EvidenceTests(ITestOutputHelper out
             () => ApplyReviewedSelections(ApplyReviewedSelections(route))));
     }
 
+    /// <summary>The three accepted optional-LDC additions cannot silently accept an already updated frozen route.</summary>
+    [Theory]
+    [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k")]
+    [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k")]
+    [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k")]
+    public void ReviewedLdcAdditionsRejectAnAlreadyUpdatedFrozenRoute(string routeId)
+    {
+        ArgumentNullException.ThrowIfNull(routeId);
+        IcRuleInventoryRoute frozen = Assert.Single(IcRuleRouteComparisonFixture.LoadFrozenRoutes(), route => route.RouteId == routeId);
+
+        IcRuleInventoryRoute reviewed = ApplyReviewedSelections(frozen);
+
+        Assert.Equal(2, reviewed.Selections.Length);
+        Assert.Equal("standard-merge-for-nt51951-with-ldc", reviewed.Selections[0].Plan);
+        Assert.Equal(reviewed.Selections[0].Facts.Add("ldc-input", IcFactValue.String("selected")), reviewed.Selections[1].Facts);
+        _ = Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => ApplyReviewedSelections(reviewed));
+    }
+
     /// <summary>Each explicit selection must retain its complete independent facts and reach both real compilers.</summary>
     [Theory]
     [MemberData(nameof(RestoredSelectionCases))]

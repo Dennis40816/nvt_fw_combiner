@@ -267,9 +267,9 @@ def overlay_proof(layout, plan, declaration, fail):
         declared = inputs[slot]
         minimum = min(int(size, 16) for size in declared['sizes']) if declared.get('sizes') else int(declared['min-length'], 16)
         _, start, end = addressed(source, regions) if 'region' in source else (slot, 0, minimum)
-        require(0 <= start < end <= min(minimum, length), 'IC header has an unproved writer' + fail)
-        if declared['required']:
-            sources.append(slot)
+        require(0 <= start < end <= minimum and ('region' not in source or end <= length),
+                'IC header has an unproved writer' + fail)
+        sources.append(slot)
     require(sum(source == {'space': seed} for source in step['from']) == 1,
             'IC header has blank or unproved bytes' + fail)
     require(sorted(sources) == sorted(declaration['sources']), 'IC header has an unproved writer' + fail)
