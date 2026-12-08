@@ -111,12 +111,16 @@ class VerifyOrchestrationTests(unittest.TestCase):
 
     def test_release_golden_plan_covers_every_direct_canonical_case(self) -> None:
         with patch.object(MODULE, "current_dotnet_producer_platform", return_value="windows"):
-            projects, cases = MODULE.release_golden_plan()
+            projects, cases, categories = MODULE.release_golden_plan()
         self.assertEqual(
             {"NvtFwCombiner.Bootstrap.Tests", "NvtFwCombiner.GoldenRegression.Tests"},
             {project.name for project in projects},
         )
         self.assertEqual(26, len(cases))  # Independent inventory at this revision.
+        self.assertEqual(set(cases), set(categories["output-compared"]))
+        self.assertEqual(3, len(categories["input-only"]))
+        self.assertEqual(12, len(categories["alias"]))
+        self.assertEqual([], categories["expected-refusal"])
         self.assertEqual(
             (("NvtFwCombiner.Bootstrap.Tests", "Nt51950OsdPublicHostMatchesOwnerCertifiedGoldenAsync"),),
             cases["nt51950-ab-osd-d03t02-20260924"],
@@ -161,6 +165,203 @@ class VerifyOrchestrationTests(unittest.TestCase):
         ):
             MODULE.verify_dotnet(release_golden=True)
         build.assert_not_called()
+
+    def test_release_golden_ledger_plan_counts_follow_main_and_private_manifests(self) -> None:
+        bootstrap = "NvtFwCombiner.Bootstrap.Tests"
+        declarations = (
+            ("public-output", "direct-full-output", False),
+            ("inputs", "input-only-evidence", False),
+            ("alias", "fact-scoped-alias", False),
+            ("private-output", "allowed-byte-difference", True),
+            ("next-owner-output", "direct-full-output", True),
+            ("private-refusal", "input-only-evidence", True),
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            testdata = Path(temporary)
+            canonical = testdata / "golden/canonical"
+            for private in (False, True):
+                root = canonical / "NT51925" if private else canonical
+                root.mkdir(parents=True, exist_ok=True)
+                entries = []
+                for case_id, kind, is_private in declarations:
+                    if is_private != private:
+                        continue
+                    document = {
+                        "caseId": case_id,
+                        "directGolden": kind in {"direct-full-output", "allowed-byte-difference"},
+                        "testDisposition": {
+                            "kind": kind,
+                            "evidenceRefs": [f"tests/{bootstrap}/Cases.cs#{case_id}"],
+                        },
+                    }
+                    if case_id == "private-refusal":
+                        document["expectedRejection"] = {"issueCode": "typed-refusal"}
+                    path = f"{case_id}.json"
+                    (root / path).write_text(json.dumps(document), encoding="utf-8")
+                    entries.append({"caseId": case_id, "manifestPath": path})
+                (root / "manifest.json").write_text(json.dumps({"cases": entries}), encoding="utf-8")
+            with (
+                patch.dict(os.environ, {"NFC_TESTDATA_ROOT": str(testdata)}),
+                patch.object(MODULE, "resolve_testdata_root", return_value=testdata),
+                patch.object(MODULE, "validate_canonical_golden"),
+                patch.object(MODULE, "current_dotnet_producer_platform", return_value="windows"),
+            ):
+                for strict in (False, True):
+                    _projects, cases, categories = MODULE.release_golden_plan(require_private_golden=strict)
+                    self.assertEqual(4, len(cases))
+            self.assertEqual({"public-output", "private-output", "next-owner-output", "private-refusal"}, set(cases))
+            self.assertEqual({
+                "output-compared": ["public-output", "private-output", "next-owner-output"],
+                "expected-refusal": ["private-refusal"],
+                "input-only": ["inputs"], "alias": ["alias"],
+            }, categories)
+
+    def test_release_golden_strict_option_rejects_private_skips_before_build(self) -> None:
+        for configured in (None, "", " \t "):
+            with (
+                self.subTest(configured=configured), patch.dict(os.environ),
+                patch.object(MODULE, "NT51925_GOLDEN_BOOTSTRAP_SKIPS", NT51925_GOLDEN_BOOTSTRAP_SKIPS),
+                patch.object(MODULE, "current_dotnet_producer_platform", return_value="windows"),
+                patch.object(MODULE, "run_dotnet_build_plan") as build,
+                self.assertRaisesRegex(RuntimeError, "requires NFC_TESTDATA_ROOT.*Fw200StandardMerge"),
+            ):
+                os.environ.pop("NFC_TESTDATA_ROOT", None)
+                if configured is not None:
+                    os.environ["NFC_TESTDATA_ROOT"] = configured
+                MODULE.verify_dotnet(release_golden=True, require_private_golden=True)
+            build.assert_not_called()
+
+    def test_release_golden_strict_option_requires_release_mode_and_reaches_owner(self) -> None:
+        for flags in ([], ["--structure-only"], ["--ci-dotnet-build"], ["--internal-lane=dotnet"]):
+            with self.subTest(flags=flags), self.assertRaisesRegex(SystemExit, "requires --release-golden"):
+                MODULE.execute_verification(MODULE.parse_args(["--require-private-golden", *flags]))
+        for strict in (False, True):
+            with patch.object(MODULE, "verify_dotnet") as verify, contextlib.redirect_stdout(io.StringIO()):
+                arguments = ["--release-golden", *(["--require-private-golden"] if strict else [])]
+                self.assertEqual(0, MODULE.execute_verification(MODULE.parse_args(arguments)))
+            verify.assert_called_once_with(release_golden=True, require_private_golden=strict)
+
+    def test_release_golden_ledger_records_counts_and_approved_private_skips(self) -> None:
+        cases = {case_id: (("Golden.Tests", symbol),) for case_id, symbol in (
+            ("output", "Compare"), ("refusal", "Reject"),
+        )}
+        categories = {
+            "output-compared": ["output"], "expected-refusal": ["refusal"],
+            "input-only": ["inputs"], "alias": ["alias"],
+        }
+        with (
+            tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ),
+            patch.object(MODULE, "NT51925_GOLDEN_BOOTSTRAP_SKIPS", NT51925_GOLDEN_BOOTSTRAP_SKIPS),
+        ):
+            os.environ.pop("NFC_TESTDATA_ROOT", None)
+            root = Path(temporary)
+            self.write_ci_trx(root / "Golden.Tests/results.trx", total=2, skipped=0,
+                              identities=("Golden.Tests.Cases.Compare", "Golden.Tests.Cases.Reject"))
+            MODULE.require_release_golden_results(root, cases, categories)
+            ledger = json.loads((root / "release-golden-ledger.json").read_text(encoding="utf-8"))
+            self.assertTrue(ledger["succeeded"])
+            self.assertEqual(list(NT51925_GOLDEN_BOOTSTRAP_SKIPS), ledger["approvedSkippedTests"])
+            self.assertEqual([], ledger["failures"])
+            for category, ids in categories.items():
+                required = category in {"output-compared", "expected-refusal"}
+                self.assertEqual({
+                    "declaredCaseIds": ids, "declaredCount": 1, "required": required,
+                    "executedPassedCaseIds": ids if required else [],
+                    "executedPassedCount": 1 if required else 0,
+                }, ledger["categories"][category])
+
+    def test_release_golden_ledger_retains_missing_failed_and_skipped_case_ids(self) -> None:
+        method = "Golden.Tests.Cases.Compare"
+        cases = {case_id: (("Golden.Tests", "Compare"),) for case_id in ("first", "second")}
+        categories = {"output-compared": list(cases)}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for outcome in (None, "Failed", "NotExecuted"):
+                with self.subTest(outcome=outcome):
+                    identities = (method + '(caseId: "first")',)
+                    outcomes = ("Passed",)
+                    if outcome is not None:
+                        identities += (method + '(caseId: "second")',)
+                        outcomes += (outcome,)
+                    self.write_ci_trx(root / "Golden.Tests/results.trx", total=len(identities),
+                                      skipped=outcomes.count("NotExecuted"),
+                                      identities=identities, outcomes=outcomes)
+                    with self.assertRaisesRegex(RuntimeError, "second"):
+                        MODULE.require_release_golden_results(root, cases, categories)
+                    ledger = json.loads((root / "release-golden-ledger.json").read_text(encoding="utf-8"))
+                    self.assertFalse(ledger["succeeded"])
+                    self.assertEqual(["first"], ledger["categories"]["output-compared"]["executedPassedCaseIds"])
+                    self.assertEqual(2, ledger["categories"]["output-compared"]["declaredCount"])
+                    self.assertEqual(1, ledger["categories"]["output-compared"]["executedPassedCount"])
+
+    def test_release_golden_ledger_is_written_for_missing_or_invalid_project_trx(self) -> None:
+        cases = {"missing-case": (("Golden.Tests", "Compare"),)}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for invalid in (False, True):
+                with self.subTest(invalid=invalid):
+                    if invalid:
+                        project = root / "Golden.Tests"
+                        project.mkdir()
+                        (project / "results.trx").write_text("invalid XML", encoding="utf-8")
+                    with self.assertRaisesRegex(RuntimeError, "missing-case"):
+                        MODULE.require_release_golden_results(root, cases)
+                    ledger = json.loads((root / "release-golden-ledger.json").read_text(encoding="utf-8"))
+                    self.assertFalse(ledger["succeeded"])
+                    self.assertEqual(0, ledger["categories"]["output-compared"]["executedPassedCount"])
+
+    def test_release_golden_ledger_requires_every_reference_for_one_case(self) -> None:
+        cases = {"certified-case": (("Golden.Tests", "Compare"), ("Golden.Tests", "CheckRanges"))}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.write_ci_trx(root / "Golden.Tests/results.trx", total=2, skipped=0,
+                              identities=("Golden.Tests.Cases.Compare", "Golden.Tests.Cases.CheckRanges"),
+                              outcomes=("Passed", "Failed"))
+            with self.assertRaisesRegex(RuntimeError, "certified-case"):
+                MODULE.require_release_golden_results(root, cases)
+            ledger = json.loads((root / "release-golden-ledger.json").read_text(encoding="utf-8"))
+            self.assertEqual(1, ledger["categories"]["output-compared"]["declaredCount"])
+            self.assertEqual(0, ledger["categories"]["output-compared"]["executedPassedCount"])
+
+    def test_release_golden_ledger_records_collection_and_cleanup_failure(self) -> None:
+        project = MODULE.CiDotnetProject("tests/Golden.Tests/Golden.Tests.csproj")
+        cases = {"certified-case": ((project.name, "Compare"),)}
+        categories = {"output-compared": list(cases)}
+        for failing_step in ("collect_local_dotnet_coverage", "cleanup_dotnet_batch"):
+            with self.subTest(failing_step=failing_step), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                self.write_ci_trx(root / "Golden.Tests/results.trx", total=1, skipped=0,
+                                  identities=("Golden.Tests.Cases.Compare",))
+                with (
+                    patch.object(MODULE, "release_golden_plan", return_value=((project,), cases, categories)),
+                    patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
+                    patch.object(MODULE, "reset_coverage_directory", return_value=root),
+                    patch.object(MODULE, "dotnet_batch_environment", return_value={}),
+                    patch.object(MODULE, "run_dotnet_build_plan"),
+                    patch.object(MODULE, "collect_local_dotnet_coverage"),
+                    patch.object(MODULE, "cleanup_dotnet_batch"),
+                    patch.object(MODULE, failing_step, side_effect=RuntimeError("run evidence failed")),
+                    self.assertRaisesRegex(RuntimeError, "run evidence failed"),
+                ):
+                    MODULE.verify_dotnet(release_golden=True)
+                ledger = json.loads((root / "release-golden-ledger.json").read_text(encoding="utf-8"))
+                self.assertFalse(ledger["succeeded"])
+                self.assertIn("run evidence failed", ledger["failures"][0])
+                self.assertEqual(["certified-case"], ledger["categories"]["output-compared"]["executedPassedCaseIds"])
+
+    def test_release_golden_ledger_rejects_skipped_expected_refusal_with_private_root(self) -> None:
+        cases = {"owner-refusal": (("Golden.Tests", "Reject"),)}
+        categories = {"expected-refusal": list(cases)}
+        with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ, {"NFC_TESTDATA_ROOT": "configured"}):
+            root = Path(temporary)
+            self.write_ci_trx(root / "Golden.Tests/results.trx", total=1, skipped=1,
+                              identities=("Golden.Tests.Cases.Reject",))
+            with self.assertRaisesRegex(RuntimeError, "owner-refusal.*NotExecuted"):
+                MODULE.require_release_golden_results(root, cases, categories)
+            ledger = json.loads((root / "release-golden-ledger.json").read_text(encoding="utf-8"))
+            self.assertFalse(ledger["succeeded"])
+            self.assertEqual([], ledger["approvedSkippedTests"])
+            self.assertEqual(0, ledger["categories"]["expected-refusal"]["executedPassedCount"])
 
     def test_release_golden_rejects_conflicting_modes(self) -> None:
         for flag in ("--all", "--skip-python", "--skip-dotnet", "--skip-structure",
@@ -264,10 +465,11 @@ class VerifyOrchestrationTests(unittest.TestCase):
             ),
         )
         cases = {"certified-case": (("NvtFwCombiner.GoldenRegression.Tests", "Compare"),)}
+        categories = {"output-compared": list(cases)}
         with tempfile.TemporaryDirectory() as temporary:
             coverage = Path(temporary)
             with (
-                patch.object(MODULE, "release_golden_plan", return_value=(projects, cases)),
+                patch.object(MODULE, "release_golden_plan", return_value=(projects, cases, categories)),
                 patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
                 patch.object(MODULE, "reset_coverage_directory", return_value=coverage),
                 patch.object(MODULE, "dotnet_batch_environment", return_value={}),
@@ -283,7 +485,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
         )
         self.assertEqual(projects, collect.call_args.kwargs["projects"])
         self.assertFalse(collect.call_args.kwargs["collect_coverage"])
-        require_results.assert_called_once_with(coverage, cases)
+        require_results.assert_called_once_with(coverage, cases, categories, run_failure=None)
 
     def test_release_golden_build_plan_keeps_sdk_restore_and_full_solution_release_build(self) -> None:
         with (
