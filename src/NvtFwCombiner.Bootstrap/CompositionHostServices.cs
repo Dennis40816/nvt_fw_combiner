@@ -208,7 +208,7 @@ public sealed partial class CompositionHostServices
             CreateCanonicalCapabilityCatalogSource(builtInFirmwareSource, loadPolicy));
         CanonicalCapabilityCompilerAdapter compiler = new(
             catalog,
-            builtInFirmwareSource.CreateDynamicCompiler().Require());
+            () => builtInFirmwareSource.CreateDynamicCompiler().Require());
         return new CompositionHostServices(
             catalog,
             compiler,

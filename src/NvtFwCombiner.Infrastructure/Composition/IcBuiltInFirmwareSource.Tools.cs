@@ -2,11 +2,9 @@
 
 using System.Collections.Immutable;
 using System.Globalization;
-using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.Ports;
-using NvtFwCombiner.Infrastructure.Diagnostics;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Profiles.IcFiles;
 
@@ -16,13 +14,9 @@ internal sealed partial class IcBuiltInFirmwareSource
 {
     public BuiltInFirmwareSourceResult<IBuiltInProfileAdmissionStatus> ReadAdmissionStatus()
     {
-        if (_catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused)
-        {
-            return new BuiltInFirmwareSourceResult<IBuiltInProfileAdmissionStatus>.Refused(refused.Refusal);
-        }
-        BuiltInProfileAdmissionStatus status = new();
-        status.Publish(new BuiltInProfileAdmission(BuiltInProfileAdmissionSource.EmbeddedIc));
-        return new BuiltInFirmwareSourceResult<IBuiltInProfileAdmissionStatus>.Available(status);
+        return _catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused
+            ? new BuiltInFirmwareSourceResult<IBuiltInProfileAdmissionStatus>.Refused(refused.Refusal)
+            : new BuiltInFirmwareSourceResult<IBuiltInProfileAdmissionStatus>.Available(this);
     }
 
     private BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan> ReadDynamicPostbuild(
