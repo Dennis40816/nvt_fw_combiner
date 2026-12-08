@@ -133,16 +133,12 @@ internal sealed partial class MergePresentationViewModel
         }
 
         IReadOnlyList<AuthoringMappingState> states = CreateGeneralMergeAuthoringStates();
-        _generalMergeDraft =
-            isAuthorable &&
-            states.Count > 0 &&
-            TryResolveGeneralMergeOutputInitializer(out GeneralMergeInitializer? initializer) &&
-            GeneralAuthoringMappingUseCase.TryCreateGeneralMergeAuthoringDraft(
-                states,
-                out GeneralMappingDraftState? mappings,
-                out _)
-                ? GeneralMergeAuthoringUseCase.CreateDraft(initializer!, mappings!)
-                : null;
+        GeneralMergeDraftPreparation? preparation = isAuthorable
+            ? GeneralMergeAuthoringUseCase.PrepareDraft(
+                GeneralMergeOutputLength, GeneralMergeOutputFillByte, states)
+            : null;
+        Issues.AcceptGeneralDraft(preparation);
+        _generalMergeDraft = states.Count > 0 ? preparation?.Draft : null;
         if (_generalMergeDraft is not null)
         {
             if (string.Equals(
@@ -154,12 +150,7 @@ internal sealed partial class MergePresentationViewModel
                 _preparedGeneralMergeAdmissionIc = null;
                 _preparedGeneralMergeAdmission = null;
             }
-            else
-            {
-                _generalMergeAdmission = _compositionServices.GeneralAuthoring.GetMergeAdmission(
-                    SelectedIc,
-                    _generalMergeDraft);
-            }
+            // Preparation owns admission after capture; a pending stamp is not a missing resource.
             _ = PrepareGeneralMergeSessionAsync(_generalMergeDraft);
         }
         else if (states.Count == 0)
@@ -178,6 +169,7 @@ internal sealed partial class MergePresentationViewModel
         _preparedGeneralMergeAdmission = null;
         IReadOnlyList<AuthoringMappingState> states = CreateGeneralMergeAuthoringStates();
         if (states.Count == 0 ||
+            states.Any(static state => state.Mapping?.Source.AcceptedFileStamp is null) ||
             !GeneralMergeAuthoringUseCase.TryResolveOutputInitializer(
                 outputLength,
                 outputFillByte,

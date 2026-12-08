@@ -216,6 +216,11 @@
                   PlaceholderText="{Binding Text.OutputFillBytePlaceholder}" />
             </StackPanel>
           </Grid>
+          <Border Classes="firmwareSlotFact error" Padding="8,6"
+              IsVisible="{Binding Issues.HasGeneralMergeInitializerIssue}"
+              AutomationProperties.LiveSetting="Assertive">
+            <TextBlock Text="{Binding Issues.GeneralMergeInitializerIssueMessage}" TextWrapping="Wrap" />
+          </Border>
         </StackPanel>
       </Border>
       <views:GeneralMergeSources Labels="{Binding Text}" />
