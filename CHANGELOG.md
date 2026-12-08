@@ -9,6 +9,175 @@ assignments, use the [canonical roadmap](docs/architecture/nfc_roadmap.md).
 
 Later changes remain assigned by the canonical roadmap.
 
+## [1.3.0] - Unreleased
+
+### Summary
+
+1.3.0 brings together the user-facing changes merged since 1.2.1 across the 1.2.x development line. It adds experimental NT51925 builds, clearer output layouts and input errors, more command-line controls, and safer handling of files changed after selection.
+
+Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot install 1.3.0. Customized Merge rules saved with older versions must be created and saved again; there is no automatic conversion.
+
+### Product changes
+
+#### 1. NT51925 can be used for experimental builds
+
+- Before → After: 1.2.1 could not build NT51925 images. Standard Merge and CtrlRAM Replace now accept NT51925, including Common FW 1.x and 2.0.0 or later, with the layout selected from the firmware version and chip count. Common FW 1.x Cascade also allows replacing the S0 CtrlRAM. This lets you try NT51925 without treating its output as fully verified.
+- Affected: NT51925 Standard Merge and CtrlRAM Replace, IC selection and Support Matrix.
+- Support status: Experimental. This change does not certify NT51925 for production use.
+- Compatibility: NT51925 output names end in `_UNVERIFIED`, including when you supply a custom name. For Common FW 2.0.0 CtrlRAM Replace, the chip count comes from the Base BIN.
+- Verification: Existing tests cover selection, layout choice, chip count, replacement and the required filename marker. These notes do not claim final release validation.
+- Limitations: NT51925 still needs output verification before production use. Common FW 2.0.0 CtrlRAM Replace has a known difference in four CRC values compared with the official postbuild output. AB Merge is not offered for NT51925.
+
+#### 2. Output layouts are easier to inspect
+
+- Before → After: The old memory coverage bar and popup made small areas difficult to distinguish. The output layout now groups the relevant areas, shows their input and output positions, and provides a CtrlRAM zoom view and bank selection. You can examine a small area without losing its place in the complete output.
+- Affected: Merge and CtrlRAM Replace output layout displays.
+- Support status: No additional IC is certified by this display change.
+- Compatibility: Inspecting or expanding the layout does not edit the BIN. A failed inspection removes the previous output layout instead of leaving it visible as if it were current.
+- Verification: Existing display and interaction tests cover layout groups, positions, bank selection and stale-layout removal.
+- Limitations: A layout is available only when the selected inputs can be inspected successfully.
+
+#### 3. Input problems show the file and location to check
+
+- Before → After: Some input problems were repeated, lacked a clear file name or were difficult to find in the output. Merge and CtrlRAM Replace now list the problems together and show available Hex locations; those locations open a read-only Hex view. Merge warnings also appear individually in output confirmation. You can identify the affected input before building.
+- Affected: Merge and CtrlRAM Replace inspection, issue lists and output confirmation.
+- Support status: Error reporting does not change which ICs can be used.
+- Compatibility: Opening an issue location does not modify its source file. File names retain underscores, and short BIN messages name the affected file.
+- Verification: Existing tests cover issue grouping, source locations, Hex navigation and confirmation warnings.
+- Limitations: A problem without a known byte location cannot offer a Hex location.
+
+#### 4. Builds stop when selected files have changed
+
+- Before → After: A file could change on disk after selection while the screen still showed its earlier inspection. Standard Merge, AB Merge and CtrlRAM Replace now check the selected file's length and SHA-256 before writing output. Changed or unreadable inputs are identified and must be selected again. If one input cannot be read, other readable inputs remain available, reducing unnecessary reselection.
+- Affected: Standard Merge, AB Merge and CtrlRAM Replace in Desktop and the command line.
+- Support status: Available ICs are unchanged.
+- Compatibility: Select the file again to accept its new contents. Clearing AB Merge or changing CtrlRAM inputs also invalidates the previous preparation, so an older result cannot replace the new state.
+- Verification: Existing tests cover changed and unreadable files, retained readable inputs, clearing AB preparation and changing CtrlRAM context.
+- Limitations: Customized Merge does not refuse. When a selected file has changed or become unreadable, it shows a warning. A Build still uses the previously accepted content and exits successfully, so select the file again to use its new contents.
+
+#### 5. Firmware information can be read when the end marker has moved
+
+- Before → After: Firmware information could be unreadable when the expected TP end-marker position did not contain the marker. NFC now checks the permitted TP area for a valid marker when the expected position misses. This allows firmware information to be read for those inputs instead of failing solely because of the old position.
+- Affected: TP inspection and firmware-version handling in the applicable Merge and CtrlRAM Replace operations, including multi-chip and NT51925 version edits.
+- Support status: Finding a marker does not certify a new IC or firmware layout.
+- Compatibility: The search stays within the permitted TP area. Inputs without one valid, unambiguous result are refused where that information is required.
+- Verification: Existing tests cover fallback positions, missing or ambiguous markers, bank-specific reads and refused version writes.
+- Limitations: A readable version alone does not mean that an otherwise unsupported image can be built. A version edit is still refused when the marker was found only at a moved position.
+
+#### 6. AB Merge also saves the Dummy DP intermediate
+
+- Before → After: A normal AB Merge build did not save its Dummy DP intermediate separately. On ICs that allow Dummy DP, it now saves both the normal image and that intermediate automatically, and records both hashes in the report. You can retain the intermediate without running a separate Dummy build.
+- Affected: AB Merge output and bundle delivery where Dummy DP is allowed.
+- Support status: Dummy DP availability is unchanged.
+- Compatibility: An explicit Dummy build still produces one image. A custom output name applies to the normal image; the intermediate keeps its automatic Dummy name. Conflicting destinations stop the build before either output is delivered.
+- Verification: Existing tests cover the two outputs, their names and hashes, explicit Dummy builds and destination conflicts.
+- Limitations: Dummy DP fills non-TP content with `0xFF`; it is not a substitute for the normal DP image.
+
+#### 7. Automatic filenames use the computer's local date
+
+- Before → After: Automatic BIN and bundle names used the UTC date, which could show the previous day just after midnight locally. They now use the local date of the computer running the build. The filename date therefore matches the day you see on that computer.
+- Affected: Automatic output names, bundle folder names and the report's recorded date source.
+- Support status: Available ICs are unchanged.
+- Compatibility: Firmware bytes are unchanged. Automation that expects a UTC date in an automatic name must account for the local date instead.
+- Verification: Existing naming tests cover the local run date.
+- Limitations: The date follows the computer's clock and time-zone settings.
+
+#### 8. The command line offers more build choices and removes General Replace
+
+- Before → After: Command-line users lacked some Desktop choices. They can now list workflows, request an AB Dummy build with explicit acknowledgement, select CtrlRAM A, B or both banks, and set the selected banks' firmware versions. General Replace preview and build commands have been removed. Batch jobs can express the retained build choices directly and must stop using General Replace commands.
+- Affected: `workflows list`, `ab-merge`, `ctrlram-replace` and former `general-replace` commands.
+- Support status: Listing a workflow does not make an unsupported input valid.
+- Compatibility: Omitted bank and version options preserve the existing defaults. Version and sub-version options must be supplied together. Removed General Replace commands return an unknown-command error.
+- Verification: Existing command-line tests cover discovery, Dummy acknowledgement, bank and version arguments, and removed commands.
+- Limitations: Version changes apply to Build only and only to selected banks. Dummy DP requires acknowledgement that non-TP content becomes `0xFF`.
+
+#### 9. Reports, notifications and dialogs are clearer
+
+- Before → After: Report failures could use technical wording, clearing history had no confirmation, and some dialogs let Tab leave the open dialog. Reports and history now use clearer translated messages, Clear all asks for confirmation, and more dialogs keep keyboard focus inside. Build completion appears at the top centre, with Open folder kept beside the workflow. You can see the result and recover from a save failure more easily.
+- Affected: Report history, Message Center, system activity, Build notifications, diagnostics export and modal dialogs.
+- Support status: Available ICs are unchanged.
+- Compatibility: Clearing history removes saved history entries, not the generated BINs. Earlier saved reports remain readable; information they did not record is shown as unavailable.
+- Verification: Existing tests cover history confirmation, report messages, notifications, keyboard navigation and diagnostics-export failure guidance.
+- Limitations: This does not promise that every persistence or installation failure has been eliminated.
+
+#### 10. Support Matrix and input details are easier to read
+
+- Before → After: The matrix exposed several technical status labels and its tooltips could flicker over the pointed cell. It now presents Available or Experimental and positions tooltips clear of the cell. Input details use a single detail entry and four information columns, and the inspection-failure card can be collapsed. You can review availability and firmware facts with less visual interruption.
+- Affected: Support Matrix, input details and inspection messages.
+- Support status: Simpler labels do not certify previously unverified outputs. Experimental outputs still require checking before use.
+- Compatibility: Customized columns stay hidden while their ordinary entry points are closed. These display changes do not alter output bytes.
+- Verification: Existing tests cover matrix labels, tooltip placement, input details and the collapsible failure card.
+- Limitations: On a very small screen, a tooltip can still be clipped by the screen edge.
+
+#### 11. Scripts can be managed in Settings
+
+- Before → After: There was no Scripts settings page. Settings now lets you manage imported scripts and configure their interpreters, including recovery when an interpreter is missing. This gives you one place to prepare the script library and fix its configuration.
+- Affected: Settings, Scripts.
+- Support status: Adding a script does not certify its output or add IC support.
+- Compatibility: Importing a script or saving its settings does not grant permission to execute it. Execution requires consent for the exact script contents for that run.
+- Verification: Existing tests cover library settings, interpreter configuration, missing-interpreter recovery and run-specific consent.
+- Limitations: Library configuration does not mean that the Desktop build screen can execute those scripts; that connection is not included in this entry.
+
+#### 12. Older Customized Merge rules must be rebuilt
+
+- Before → After: Older saved Customized Merge rules referred to the previous built-in data. The command line now refuses those references before Preview or Build, and reports use new composition identifiers and, for AB format information, a new source hash. Recreate and save the rules after upgrading, and adjust report comparisons in your automation.
+- Affected: Saved Customized Merge rules and automated comparisons of report identifiers.
+- Support status: A saved rule cannot grant support to an unsupported IC or operation.
+- Compatibility: No automatic rule conversion is provided. A recreated rule uses the current built-in data.
+- Verification: Existing tests cover refusal of old references and the current report identifiers.
+- Limitations: This entry does not announce that ordinary Customized Merge entry points have reopened or that its pending acceptance work is complete.
+
+#### 13. The package updates its bundled tools and removes unused reference files
+
+- Before → After: AB Merge and CtrlRAM Replace used Combiner 1.13.0, and the package included flash-map reference files that the application did not read. It now bundles Windows x64 Combiner 1.14.0, includes the Nvt.Core license file, and omits those unused references. You receive the required runtime files without the extra reference documents.
+- Affected: The Windows x64 package, AB Merge and CtrlRAM Replace.
+- Support status: Updating the bundled tool does not add supported ICs.
+- Compatibility: The Combiner replacement preserves the compared output bytes. The additional license file means installed 1.2.x updaters reject the 1.3.0 package; install the complete new package instead.
+- Verification: Existing tests check bundled-tool identity, package contents and comparisons with earlier outputs. Final package testing must use the actual release package.
+- Limitations: Earlier packages and their contents are unchanged. This draft is not a published or validated download.
+
+#### 14. Managed starts and external-tool failures retain better diagnostics
+
+- Before → After: Starting a managed process could leave an inconsistent state in some cases, installation conflicts could lose the failing step, and collecting an external tool's output could stall a build. The merged fixes close those cases, retain the failing installation step and collect process output independently. This makes failures easier to diagnose and avoids the reproduced output-collection stall.
+- Affected: Managed application startup, installation diagnostics and builds using external tools.
+- Support status: Available ICs are unchanged.
+- Compatibility: These fixes do not enable in-app upgrades from 1.2.x to 1.3.0.
+- Verification: Existing startup, installation and external-tool tests cover the corrected cases.
+- Limitations: Clean-machine installation and recovery checks for the final 1.3.0 package remain necessary.
+
+#### 15. Saved reports can be captured as PNG files
+
+- Before → After: Desktop had no command-line capture of a saved report. It now accepts a saved report for PNG capture and returns an exit code indicating the result. You can automate report screenshots without repeating the firmware build.
+- Affected: Desktop report-capture automation.
+- Support status: Capturing a report does not verify its firmware output or add IC support.
+- Compatibility: Capture reads the saved report and writes a separate PNG; it does not rebuild or edit the firmware.
+- Verification: Existing capture tests cover saved-report loading, PNG output and failure exit codes.
+- Limitations: This is saved-report capture, not general-purpose automation of every Desktop screen.
+
+### Security
+
+Source BINs remain read-only during composition. Imported scripts are not trusted merely because they are in the library: a run requires consent for the exact script contents. Check scripts before granting that consent. The read-only Hex view cannot change an input file.
+
+### Known issues
+
+- NT51925 remains experimental. Its Common FW 2.0.0 CtrlRAM Replace output has the CRC difference described above; verify outputs before production use.
+- Not every available IC and operation has been compared with an independent reference output. Available means the operation can be selected, not that every input has been verified.
+- Ordinary Customized Merge entry points remain closed pending acceptance. The IC editor and vendor options are not announced as available Desktop features in this entry.
+- Earlier Customized Merge rules cannot be converted automatically.
+- These notes describe merged changes, not completion of final package, installation or firmware validation.
+
+### Upgrade and rollback
+
+The in-app update from 1.2.x to 1.3.0 is not supported. Install 1.3.0 from the complete new package rather than asking the old updater to install it. For a managed installation, use the new package's Setup instead of relying on the old installed start program.
+
+Keep the previous application folder, settings, rules and outputs before upgrading. Extract a portable package into a separate directory; do not mix files from two versions. Create and save Customized Merge rules again in 1.3.0. If automation compares report composition identifiers, AB source hashes or dates in automatic filenames, update those comparisons.
+
+To roll back, close 1.3.0 and use the preserved complete earlier installation and its saved settings and rules. Keep newly generated outputs separately; replacing the application does not undo a firmware image already used on hardware.
+
+### Downloads and integrity
+
+The Windows x64 portable package is named `NvtFwCombiner-v1.3.0-win-x64.zip` and includes its runtime. When the release is published, use the complete package and its accompanying SHA-256 checksum list, software component list and build provenance to check the download. A managed installation also needs the matching Launcher package. This entry prepares the release notes; it does not state that these downloads are already published.
+
 ## [1.3.0-g.0] - Unreleased
 
 ### Added
@@ -30,7 +199,7 @@ Later changes remain assigned by the canonical roadmap.
 ### Fixed
 
 - Run hosted UiSmoke as the existing verified three-part partition and rebalance Bootstrap within the same 17 test jobs, preserving exact discovery, coverage and retry evidence under the existing time limits.
-- Keep 1.3.0 release manifests readable by installed 1.2.x verifiers: store the embedded IC receipt digest in the existing provenance asset, while preserving the required profile and schema bundle digests. Packaging and standalone smoke still compare the persisted digest with the built executable. Frozen 1.2.0/1.2.1 closed schemas cover both manifest shapes; actual legacy-verifier package validation remains a host release gate.
+- Keep the embedded IC receipt digest in the existing provenance asset, while preserving the required profile and schema bundle digests. Packaging and standalone smoke still compare the persisted digest with the built executable. The added Nvt.Core license file is rejected by installed 1.2.x verifiers, so in-app update to 1.3.0 is unsupported; legacy-verifier package validation no longer gates 1.3.0. Install from the complete new package instead.
 - Standard Merge, AB Merge and CtrlRAM Replace now block Build, in the application and in the CLI, before creating output when a selected file no longer matches its accepted length and SHA-256 or cannot be read. Select the file again to use its new content. Preview and the General workflows are unchanged.
 
 ## [1.2.2]
