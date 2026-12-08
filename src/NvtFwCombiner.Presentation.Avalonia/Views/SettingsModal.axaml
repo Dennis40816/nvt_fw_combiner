@@ -10,6 +10,9 @@
     KeyboardNavigation.TabNavigation="Cycle"
     KeyDown="SettingsModal_OnKeyDown"
     Background="{DynamicResource NfcModalScrimBrush}">
+  <UserControl.Styles>
+    <StyleInclude Source="avares://NvtFwCombiner.Presentation.Avalonia/Styles/SettingsVersionStyles.axaml" />
+  </UserControl.Styles>
   <Grid>
   <Border
       x:Name="SettingsSurface"
