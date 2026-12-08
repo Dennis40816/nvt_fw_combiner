@@ -14,12 +14,30 @@ internal sealed partial class GeneralAuthoringExperience
         CancellationToken cancellationToken,
         IProgress<AuthoringInspectionProgress>? progress)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         GeneralMappingDraftRow[] fileRows = FileRows(draft.Mappings);
         IProgress<AuthoringInspectionProgress>? itemProgress = fileRows.Length == 0 ? null : progress;
-        itemProgress?.Report(new(0, fileRows.Length));
         Dictionary<string, GeneralSelectedFileInspection> inspections = [];
+        ActiveSessionSnapshot? currentSession = session.CurrentSnapshot;
+        foreach (GeneralMappingDraftRow row in fileRows)
+        {
+            AuthoringSlotState? selected = currentSession?.SelectedIc == icId
+                ? currentSession.Slots.SingleOrDefault(slot => slot.DefinitionId == row.MappingId)
+                : null;
+            if (row.Source.AcceptedFileStamp is { } stamp &&
+                selected?.FileStamp == stamp && selected.SelectedPath == row.Source.Reference &&
+                selected.AcceptedBytes is { } bytes)
+            {
+                inspections.Add(row.MappingId, new GeneralSelectedFileInspection(
+                    row.MappingId, currentSession!.AuthoringRevision, row.Source.Reference,
+                    stamp, acceptedBytes: bytes));
+            }
+        }
+
+        itemProgress?.Report(new(inspections.Count, fileRows.Length));
         GeneralAuthoringSessionPreparation? captureFailure =
-            await CaptureSelectedFilesAsync(fileRows, inspections, itemProgress, 0, fileRows.Length, cancellationToken)
+            await CaptureSelectedFilesAsync(fileRows.Where(row => !inspections.ContainsKey(row.MappingId)),
+                    inspections, itemProgress, inspections.Count, fileRows.Length, cancellationToken)
                 .ConfigureAwait(false);
         if (captureFailure is not null)
         {
