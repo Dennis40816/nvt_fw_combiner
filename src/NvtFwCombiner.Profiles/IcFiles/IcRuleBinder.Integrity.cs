@@ -36,7 +36,7 @@ internal static partial class IcRuleBinder
     // A preservation declaration belongs to one rule/layout/plan binding. The
     // raw layout remains unknown; saved rules and runtime use this same owner.
     internal static IcLayout IntegrityLayout(IcLayout layout, IcPlanBinding link, IcRule? rule = null, IcFacts? ic = null,
-        IReadOnlyDictionary<string, IcInvocation>? invocations = null)
+        IReadOnlyDictionary<string, IcInvocation>? invocations = null, IReadOnlyDictionary<string, IcFactValue>? facts = null)
     {
         ImmutableArray<IcIntegrity> integrity = layout.Integrity;
         ImmutableArray<IcIntegrity> declarations = link.Integrity;
@@ -78,7 +78,12 @@ internal static partial class IcRuleBinder
                 ProveEmptyPreservation(layout, plan, declaration, invocations);
             }
 
-            integrity = integrity.SetItem(index, declaration);
+            integrity = integrity.SetItem(index, plan?.Kind == ExperienceIds.StandardMerge && declaration.WriteLocations.IsEmpty
+                ? declaration with
+                {
+                    Sources = [.. declaration.Sources.Where(source => layout.Inputs[source].Required || facts?.ContainsKey(source) == true)],
+                }
+                : declaration);
         }
 
         return layout with { Integrity = integrity };
