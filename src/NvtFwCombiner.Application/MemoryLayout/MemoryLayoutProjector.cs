@@ -314,7 +314,7 @@ public static partial class MemoryLayoutProjector
         SourceEnvelopeExtent envelope)
     {
         long actualEnd = envelope.ActualOutputLength;
-        var projected = new List<ProjectionRegion>();
+        List<ProjectionRegion> projected = [];
         foreach (ProjectionRegion region in templateRegions)
         {
             if (region.Range.Start >= actualEnd)
@@ -329,12 +329,23 @@ public static partial class MemoryLayoutProjector
             });
         }
 
-        if (actualEnd > envelope.LayoutTemplateCapacity)
+        long sourceEnd = Math.Max(envelope.LayoutTemplateCapacity, envelope.ActualSourceLength);
+        if (sourceEnd > envelope.LayoutTemplateCapacity)
         {
             projected.Add(new ProjectionRegion(
                 "preserved-dp-tail",
-                ByteRange.FromStartEndExclusive(envelope.LayoutTemplateCapacity, actualEnd),
+                ByteRange.FromStartEndExclusive(envelope.LayoutTemplateCapacity, sourceEnd),
                 MemoryContentRole.Dp,
+                CanonicalRegion: null,
+                ReplaceRegionGroup.Common,
+                CtrlRamRegionRole.Other));
+        }
+        if (actualEnd > sourceEnd)
+        {
+            projected.Add(new ProjectionRegion(
+                "overlay-output-tail",
+                ByteRange.FromStartEndExclusive(sourceEnd, actualEnd),
+                MemoryContentRole.General,
                 CanonicalRegion: null,
                 ReplaceRegionGroup.Common,
                 CtrlRamRegionRole.Other));
@@ -486,7 +497,8 @@ public static partial class MemoryLayoutProjector
 
         foreach (ProjectedOperation operation in planned)
         {
-            foreach (ByteRange range in operation.Ranges)
+            foreach (ByteRange range in operation.Ranges.Concat(operation.Operation.ExclusiveMergeSlots
+                .Select(static slot => slot.DestinationRange)))
             {
                 _ = boundaries.Add(range.Start);
                 _ = boundaries.Add(range.EndExclusive);
@@ -537,12 +549,15 @@ public static partial class MemoryLayoutProjector
             }
 
             CompositionOperation dominant = contributors.LastOrDefault(
-                static operation => operation.SourceSpaceId is not null) ?? contributors[^1];
-            string? sourceSlotId = dominant.SourceSpaceId is not null &&
-                slotsBySpace.TryGetValue(dominant.SourceSpaceId, out string? boundSlot)
+                static operation => operation.SourceSpaceId is not null ||
+                    operation.Kind == CompositionOperationKind.ExclusiveMerge) ?? contributors[^1];
+            MemoryLayoutContentSource? contentSource = contentSources.After(range);
+            string? sourceSpaceId = dominant.Kind == CompositionOperationKind.ExclusiveMerge
+                ? contentSource?.SourceSpaceId : dominant.SourceSpaceId;
+            string? sourceSlotId = sourceSpaceId is not null &&
+                slotsBySpace.TryGetValue(sourceSpaceId, out string? boundSlot)
                     ? boundSlot
                     : null;
-            MemoryLayoutContentSource? contentSource = contentSources.After(range);
             if (dominant.SourceSpaceId is not null &&
                 composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: not null })
             {
@@ -563,7 +578,7 @@ public static partial class MemoryLayoutProjector
                     composition.V2Details.CompositionKind == CompositionKind.Merge
                         ? MemoryWorkflowDisposition.WillWrite
                         : MemoryWorkflowDisposition.WillReplace,
-                    dominant.SourceSpaceId,
+                    sourceSpaceId,
                     sourceSlotId,
                     contributors,
                     severity,
