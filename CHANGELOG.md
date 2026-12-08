@@ -9,29 +9,99 @@ assignments, use the [canonical roadmap](docs/architecture/nfc_roadmap.md).
 
 Later changes remain assigned by the canonical roadmap.
 
-## [1.3.0-g.0] - Unreleased
+## [1.3.0]
 
-### Added
+### Summary
 
-- Start NFC 1.3.0 development with the `1.3.0-g.0` display identity and `1.3.0` managed identity.
-- AB Merge builds now save the existing Dummy DP intermediate automatically on routes that permit Dummy DP. Explicit Dummy builds still produce one image. The normal filename override applies to the normal image; the intermediate retains canonical Dummy naming. Conflicting destinations fail before publication, and the Report records both output hashes.
+1.3.0 improves Customized Merge authoring, saves the Dummy DP intermediate with eligible AB Merge builds, and checks selected files again before Build. NT51950 and NT51951 Standard Merge now combine overlapping input data with conflict checks. Automatic output names use the computer's local date.
 
-### Changed
+Older Customized Merge rules must be recreated. General Replace is no longer available from the command line. In-app update from 1.2.x to 1.3.0 is unsupported; use a separate installation and keep the previous version for rollback. These notes describe the prepared source, not a published package or release approval.
 
-- Customized Merge rules saved with older versions cannot be reused: loading a rule for command-line Preview or Build refuses its old built-in data reference before execution. Rules are not converted automatically. After upgrading, create and save the rules again.
-- Reports now use new composition identity values from the updated built-in data. AB Merge reports that include format information also use a new source hash. Update expected values in automation that compares these report fields.
-- AB Merge and CtrlRAM Replace now use the bundled Windows x64 Combiner 1.14.0 instead of 1.13.0. The output bytes stay the same.
-- The date in automatic output names and bundle folder names is now the local date of the computer that runs the build. Before, it was the UTC date, so an output made between midnight and 08:00 in Taiwan showed the previous day. Firmware bytes are unchanged. Reports name the date source as the local run date.
+### Product changes
 
-### Removed
+#### 1. NT51950 and NT51951 Standard Merge detects conflicting input data
 
-- The command line no longer offers General Replace preview or build. Existing General Replace commands are treated as unknown commands; update batch jobs that use them.
+- Before → After: Standard Merge previously used the DP file's length and overlaid TP data. Now the output length is the longest selected input's captured length, initialized to `0xFF`. DP contributes its complete file and TP contributes flash range `[0xA000, 0x37000)`. Empty (`0xFF`) bytes contribute no value. Equal non-empty values produce a warning; different non-empty values stop the build without output.
+- Affected: NT51950 and NT51951 Standard Merge. AB Merge has its own behavior.
+- Support status: unchanged/support-neutral. A nonstandard input length does not gain independent output verification from a standard capacity. LDC authoring remains unavailable through the public interface.
+- Compatibility: A longer TP can extend the output. Conflicting data that was previously overwritten is now refused. Existing input checks and automatic naming still apply; no new CRC or header calculation is added.
+- Verification: Repository tests cover complete synthetic outputs, conflicts and unchanged reference-output expectations. Release acceptance still requires execution against the actual candidate and firmware-owner review.
+- Limitations: Nonstandard lengths and LDC need their own independent output evidence. The source must cover every required read range even when another input makes the output longer.
 
-### Fixed
+#### 2. AB Merge also saves the Dummy DP intermediate
 
-- Run hosted UiSmoke as the existing verified three-part partition and rebalance Bootstrap within the same 17 test jobs, preserving exact discovery, coverage and retry evidence under the existing time limits.
-- Keep 1.3.0 release manifests readable by installed 1.2.x verifiers: store the embedded IC receipt digest in the existing provenance asset, while preserving the required profile and schema bundle digests. Packaging and standalone smoke still compare the persisted digest with the built executable. Frozen 1.2.0/1.2.1 closed schemas cover both manifest shapes; actual legacy-verifier package validation remains a host release gate.
-- Standard Merge, AB Merge and CtrlRAM Replace now block Build, in the application and in the CLI, before creating output when a selected file no longer matches its accepted length and SHA-256 or cannot be read. Select the file again to use its new content. Preview and the General workflows are unchanged.
+- Before → After: A normal AB Merge build now also saves the existing Dummy DP intermediate when that configuration permits it. Explicit Dummy builds still produce one image. Reports record both output hashes.
+- Affected: AB Merge configurations that permit Dummy DP.
+- Support status: unchanged/support-neutral.
+- Compatibility: A filename override applies to the normal image; the intermediate keeps its canonical Dummy name. Conflicting destinations fail before either image is published.
+- Verification: Repository tests cover intermediate output, report hashes, filename selection and destination conflicts.
+- Limitations: Configurations without Dummy DP do not gain an intermediate output.
+
+#### 3. Customized Merge authoring and saved rules use the updated built-in definitions
+
+- Before → After: Customized Merge now offers scenario selection and improved saved-rule filling, source swapping and source removal. Older saved rules refer to replaced built-in definitions and are refused when loaded for command-line Preview or Build. Rules are not converted automatically. Reports use new composition identity values; AB Merge reports with format information also use a new source hash.
+- Affected: Customized Merge authoring, saved rules and composition reports. The command line no longer offers General Replace preview or build.
+- Support status: unchanged/support-neutral. Updated definitions and report identities do not establish independent output verification or promote an IC.
+- Compatibility: Create and save Customized Merge rules again after upgrading. Update automation that compares report identities. Existing General Replace commands are treated as unknown commands.
+- Verification: Repository tests cover saved-rule rejection, Customized Merge scenarios, report identity and command dispatch. The additional scenario acceptance tests cover seven scenarios, not every possible input combination.
+- Limitations: Source replacement and custom mappings still need review before Build. A saved rule is not an independent reference result.
+
+#### 4. Builds check selected files again and use the local date in output names
+
+- Before → After: Standard Merge, AB Merge and CtrlRAM Replace now refuse Build before output creation when a selected file cannot be read or no longer matches its accepted length and SHA-256. Select the file again to accept its new content. Automatic output and bundle names now use the computer's local date instead of UTC, avoiding the previous day's date between midnight and 08:00 in Taiwan.
+- Affected: Application and command-line builds for the three workflows; automatic output and bundle naming.
+- Support status: unchanged/support-neutral.
+- Compatibility: The date change affects names, not firmware bytes. Reports identify the date as the local run date. Preview and General workflows do not gain the three workflows' Build-time file check.
+- Verification: Repository tests cover changed and unreadable inputs, refusal before output creation, and naming around a local date boundary.
+- Limitations: Reselecting a changed file accepts its new content; users must still check that it is the intended firmware.
+
+#### 5. Startup and workflow feedback are more responsive
+
+- Before → After: Built-in IC data and Settings load when needed, and NFC avoids repeating the same preparation of built-in definitions. Input issues identify their source location, and Customized Merge warns when an input changes outside NFC. Long-running UI jobs can time out, and AB state clearing and interaction recovery have been corrected.
+- Affected: Startup, Settings, input feedback, Customized Merge and AB workflow interaction.
+- Support status: unchanged/support-neutral.
+- Compatibility: Loading and feedback changes do not approve new firmware layouts or change saved-rule migration requirements.
+- Verification: Repository tests cover deferred loading, repeated compilation, issue locations, external changes, timeouts and state recovery. No release-package startup timing is claimed here.
+- Limitations: Startup speed depends on the computer and selected data. A timeout or warning is not a successful build.
+
+#### 6. Bundled tools and package verification have changed
+
+- Before → After: AB Merge and CtrlRAM Replace use the bundled Windows x64 Combiner 1.14.0 instead of 1.13.0, with unchanged output bytes. Packages store the embedded IC receipt digest in the existing provenance asset and retain the required profile and schema bundle digests. Packaging and standalone smoke compare the persisted receipt with the executable. The Core component license is included in the package.
+- Affected: AB Merge, CtrlRAM Replace, package contents and update verification.
+- Support status: unchanged/support-neutral.
+- Compatibility: Installed 1.2.x verifiers reject `licenses/Nvt.Core/LICENSE`. Keeping the receipt out of the manifest does not make 1.3.0 compatible with those verifiers. In-app update from 1.2.x is unsupported.
+- Verification: Existing tests exercise both manifest construction paths against frozen v1.2.0 and v1.2.1 schemas, which reject the Core license entry. The host script runs the real v1.2.1 verifier on a supplied ZIP and preserves rejection as a failure; no candidate ZIP execution is claimed here.
+- Limitations: Schema tests do not prove installed Bootstrap startup or catalog authenticity. An actual package still needs package verification and clean-machine acceptance.
+
+#### 7. Release comparison coverage is awaiting a new disposition
+
+- Before → After: Earlier gap approvals applied only to 1.2.2. The 1.3.0 comparison declaration is a draft and grants no renewed approval.
+- Affected: Repository release comparison tooling; no firmware writes or product command changes.
+- Support status: unchanged/support-neutral. Neither comparison gaps nor their eventual acceptance promote support.
+- Compatibility: `RP-1.3.0-01` drafts the previous 11 missing-input gaps: ten CtrlRAM Replace configurations that use an AB Merge image and one AB Merge Cascade configuration across NT51919, NT51929, NT51932, NT51950 and NT51951. `RP-1.3.0-02` drafts the previous nine NT51925 gaps. Whether each gap remains applicable to the next comparison must be confirmed against the actual predecessor.
+- Verification: The declaration retains the two previous groups of 20 identifiers. Its unresolved baseline and approval fields are deliberately invalid under the declaration schema. No 1.3.0 comparison result or owner acceptance is claimed.
+- Limitations: Release remains gated on the actual predecessor identity, firmware-owner decision citations and dates, corresponding ledger dispositions and a formal exact-source comparison. The previous approvals cannot carry forward.
+
+Internal and process changes: automated UI checks retain their three-part partition within the existing 17 test jobs, with Bootstrap work rebalanced. This changes test scheduling only.
+
+### Security
+
+Selected-file checks refuse changed or unreadable inputs before the affected builds write output. External processing remains constrained to staging copies and declared ranges. The Core license entry changes package admission by older verifiers as described above; it does not authorize an update bypass.
+
+### Known issues
+
+- The 1.3.0 release comparison declaration is a draft. Baseline evidence and renewed gap approvals are outstanding; it cannot authorize a release.
+- LDC public authoring remains closed. Nonstandard NT51950 and NT51951 inputs require their own output evidence.
+- The NT51925 Common FW 2.0.0 CtrlRAM comparison retains its documented four-CRC-word difference from the official postbuild output. Additional evidence does not by itself promote support.
+- Actual candidate reference-output execution, package startup and clean-machine acceptance remain release requirements. This section supplies no test result for a published package.
+
+### Upgrade and rollback
+
+Install 1.3.0 separately from the previous version and preserve settings, saved rules and outputs before making changes. In-app update from installed 1.2.x is unsupported because its verifiers reject the Core license entry. Recreate Customized Merge rules, update report-field comparisons and remove General Replace command-line calls. Keep the complete previous installation and its saved data for rollback; do not overwrite it with a mixture of versions.
+
+### Downloads and integrity
+
+The planned Windows x64 portable asset name is `NvtFwCombiner-v1.3.0-win-x64.zip`, with the separate distribution Launcher asset set. Once published, verify downloads against their published SHA-256 lists, SPDX SBOM and provenance. Package names in these notes are not evidence that assets, tags or approvals exist. Publication still requires exact-source checks, all applicable independent reference-output cases, package smoke and the owner's release approval.
 
 ## [1.2.2]
 

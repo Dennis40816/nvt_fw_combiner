@@ -25,6 +25,8 @@ import subprocess
 import unittest
 from typing import Any
 
+from jsonschema import Draft202012Validator
+
 from scripts import predecessor_validation as validation
 from scripts import predecessor_report_reader as reader
 from tests.scripts.v0916_parity_test_support import MODULE, ROOT
@@ -417,6 +419,48 @@ class PredecessorComparisonContractTests(unittest.TestCase):
                 self.assertEqual([entry["approval"]], [dict(approval) for approval in {
                     tuple(sorted(row["approval"].items())) for row in gaps}])
                 self.assertRegex(notes, rf"(?<![0-9A-Za-z.-]){entry['id'].replace('.', r'\.')}(?![0-9])")
+
+    def test_130_draft_preserves_gap_groups_without_renewing_approval(self) -> None:
+        declaration = load_json(CONTRACTS / "predecessor-comparison-declarations" / "1.3.0.json")
+        ledger_bytes = (CONTRACTS / "predecessor-comparison-scenarios-v1.json").read_bytes()
+        self.assertEqual("1.3.0", declaration["candidateVersion"])
+        self.assertEqual(hashlib.sha256(ledger_bytes).hexdigest(), declaration["ledgerSha256"])
+        self.assertEqual(["RP-1.3.0-01", "RP-1.3.0-02"], [entry["id"] for entry in declaration["entries"]])
+        self.assertEqual([11, 9], [len(entry["routeIds"]) for entry in declaration["entries"]])
+        for entry in declaration["entries"]:
+            previous_id = entry["id"].replace("1.3.0", "1.2.2")
+            gaps = [row for row in self.ledger["acceptedGaps"] if row["declarationEntryId"] == previous_id]
+            with self.subTest(entry=entry["id"]):
+                self.assertEqual(sorted(row["routeId"] for row in gaps), sorted(entry["routeIds"]))
+                self.assertEqual([], entry["scenarioIds"])
+                self.assertEqual("accepted-gap", entry["kind"])
+                self.assertEqual({"1.2.2"}, {row["approvedInVersion"] for row in gaps})
+        failures = validation.declaration_failures(
+            declaration, ledger=self.ledger, ledger_sha256=hashlib.sha256(ledger_bytes).hexdigest(),
+            candidate_version="1.3.0", baseline_tag=declaration["baseline"]["tag"],
+            baseline_tag_object=declaration["baseline"]["tagObject"],
+            changelog=(ROOT / "CHANGELOG.md").read_text(encoding="utf-8"),
+        )
+        self.assertEqual([
+            validation.Failure("PREDECESSOR_STALE_DECLARATION", entry["id"],
+                               "entry lacks firmware-owner board-decision approval")
+            for entry in declaration["entries"]
+        ], failures)
+
+    def test_130_draft_schema_rejects_every_unresolved_evidence_field(self) -> None:
+        declaration = load_json(CONTRACTS / "predecessor-comparison-declarations" / "1.3.0.json")
+        schema = load_json(CONTRACTS / "predecessor-comparison-declaration-v1.schema.json")
+        validator = Draft202012Validator(schema)
+        errors = {tuple(error.absolute_path): error for error in validator.iter_errors(declaration)}
+        pending_paths = {
+            ("baseline", "tag"), ("baseline", "tagObject"),
+            *(("entries", index, "approval", field)
+              for index in range(2) for field in ("boardDecision", "role", "date")),
+        }
+        self.assertEqual(pending_paths, set(errors))
+        for path in pending_paths:
+            with self.subTest(path=path):
+                self.assertTrue(errors[path].instance.startswith("DRAFT_PENDING_"))
 
     def test_debt_exemption_is_not_inherited_by_successor_routes(self) -> None:
         debt = set(self.ledger["debtSet"]["routeIds"])
