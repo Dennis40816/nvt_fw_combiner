@@ -124,32 +124,36 @@ public sealed partial class IcStaticRoutePublicationTests(IcCatalogBaselineFixtu
         Assert.Equal($"Routes[{identity.RouteId}].ExactSelection", refusal.Fact);
     }
 
-    /// <summary>A proof from another captured catalog object cannot provide this snapshot's unknown-integrity exception.</summary>
+    /// <summary>A preserved selection needs no equality exception and does not consume a foreign snapshot proof.</summary>
     [Fact]
-    public void ForeignSnapshotCannotAdmitStaticSelection()
+    public void PreservedSelectionDoesNotConsumeForeignSnapshotProof()
     {
-        CapabilityRouteIdentity identity = UnknownIntegrityIdentity();
+        CapabilityRouteIdentity identity = PreservedIntegrityIdentity();
         IcBuiltInFirmwareSource producer = new(BuiltInIcTreeSource.Instance);
         IcBuiltInFirmwareSource consumer = new(BuiltInIcTreeSource.Instance);
         IcPublishedPlanBinding binding = producer.CompilePublishedPlanBinding(identity, fixture.Catalog.PublishedRoutes.First(route => route.RouteId == identity.RouteId).Publication.Selections[0], StandardRequest(identity)).Require();
 
-        BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<IcCatalogRouteFacts>.Refused>(
-            consumer.ReadRuntimeSelections(identity, [binding])).Refusal;
+        IcCatalogRouteFacts facts = Assert.IsType<BuiltInFirmwareSourceResult<IcCatalogRouteFacts>.Available>(
+            consumer.ReadRuntimeSelections(identity, [binding])).Value;
 
-        Assert.Equal(IcCatalogIssueCode.UnknownIntegrity, refusal.CatalogIssue?.Code);
+        IcCatalogSelectedFacts selection = Assert.Single(facts.Selections);
+        Assert.False(binding.MatchesExact(identity.RouteId, selection));
+        Assert.Equal("preserve", Assert.Single(selection.Layout.Integrity,
+            static integrity => integrity.Id == "header-crc").Kind);
     }
 
-    /// <summary>Unknown remains unknown when no accepted equality binding accompanies a static selection.</summary>
+    /// <summary>The declared DP/TP preservation proof admits this route without an equality binding.</summary>
     [Fact]
-    public void UnknownIntegrityWithoutEqualityRemainsRefused()
+    public void DeclaredStandardPreservationNeedsNoEqualityBinding()
     {
         IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance);
 
-        BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<IcCatalogRouteFacts>.Refused>(
-            source.ReadRuntimeSelections(UnknownIntegrityIdentity())).Refusal;
+        IcCatalogRouteFacts facts = Assert.IsType<BuiltInFirmwareSourceResult<IcCatalogRouteFacts>.Available>(
+            source.ReadRuntimeSelections(PreservedIntegrityIdentity())).Value;
 
-        Assert.Equal(BuiltInFirmwareSourceRefusalKind.SelectionRejected, refusal.Kind);
-        Assert.Equal(IcCatalogIssueCode.UnknownIntegrity, refusal.CatalogIssue?.Code);
+        Assert.Equal(ExperienceIds.StandardMerge, facts.Axes.WorkflowId);
+        Assert.Equal("preserve", Assert.Single(Assert.Single(facts.Selections).Layout.Integrity,
+            static integrity => integrity.Id == "header-crc").Kind);
     }
 
     /// <summary>Equal byte counts cannot hide a changed metadata mask or assertion value.</summary>
@@ -345,7 +349,7 @@ public sealed partial class IcStaticRoutePublicationTests(IcCatalogBaselineFixtu
         return fixture.Catalog.PublishedRoutes.First(route => route.RouteId == StandardIdentity().RouteId).Publication.Selections[0];
     }
 
-    private static CapabilityRouteIdentity UnknownIntegrityIdentity()
+    private static CapabilityRouteIdentity PreservedIntegrityIdentity()
     {
         return new("NT51950", ExperienceIds.StandardMerge, "selector-free", "nt51950-standard-merge-512k");
     }

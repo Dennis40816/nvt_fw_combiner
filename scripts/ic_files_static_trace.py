@@ -14,12 +14,18 @@ def required(row, profile):
 
 
 def value(profile, layouts=None):
+    overlay = layouts and all(plan['steps'] and
+                              all(step['kind'] == 'overlay' for step in plan['steps'])
+                              for plan in layouts.values())
     trace = {
         "operations": [{"operation-id": item["operationId"], "sequence": item["sequence"],
                         "reason": item["reason"]} for item in profile["operations"]],
         "validations": [{"rule-id": item["ruleId"], "issue-code": item["issueCode"],
                          "view-id": item["viewId"]} for item in profile.get("validations", [])],
     }
+    if overlay:
+        trace['operations'] = [{'operation-id': 'overlay-selected-inputs', 'sequence': 100,
+                                'reason': 'Overlay all selected immutable inputs at their own addresses.'}]
     if layouts:
         for field, identity, plan_identity in (("operations", "operation-id", "id"),
                                               ("validations", "issue-code", "diagnostic")):
@@ -35,7 +41,7 @@ def value(profile, layouts=None):
 
 
 def layout_plans(row, documents):
-    if row["workflow"] != "standard-merge" or len(row["selections"]) == 1:
+    if row["workflow"] != "standard-merge":
         return None
     rules = {document["rule"]: document for document in documents.values() if "rule" in document}
     return {selection["layout"]: next(plan for plan in rules[selection["rule"]]["plans"]
