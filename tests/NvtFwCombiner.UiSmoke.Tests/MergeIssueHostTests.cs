@@ -140,7 +140,8 @@ public sealed partial class MergeIssueHostTests
         Control viewport = width < MergeWorkspace.NarrowBelowWidth
             ? Named<IssueList>(host, "MergeIssues") : main;
         Rect visible = host.Bounds(viewport);
-        Assert.True(rowBounds.Top >= visible.Top - 0.5 && rowBounds.Bottom <= visible.Bottom + 0.5);
+        Assert.True(rowBounds.Top >= visible.Top - 0.5 && rowBounds.Bottom <= visible.Bottom + 0.5,
+            $"Selected row {rowBounds} must fit viewport {visible}.");
         // A blocked draft only has the naming template, which is not a file name.
         Assert.Contains('{', host.Shell.Merge.MergeOutputFileName);
         Assert.DoesNotContain(host.Window.GetVisualDescendants().OfType<TextBlock>(),

@@ -198,7 +198,10 @@ public static class CompiledInputArtifactInspectionService
                     $"Compiled input address space '{addressSpaceId}' has no supported inspection projection.",
                     nameof(addressSpaceId)),
             };
-        inspection = ApplySourceEnvelopeWarning(details, slot, inspection) with { IssueOperationId = addressSpaceId };
+        inspection = ApplySourceEnvelopeWarning(details, slot, inspection) with
+        {
+            IssueOperationId = inspection.ActualLength < inspection.RequiredEndExclusive ? null : addressSpaceId,
+        };
         inspection = PublishSummary(inspection);
         if (!inspection.BlocksBuild && slot.ArtifactClass == CompiledInputArtifactClass.TpFirmware &&
             inspection.AcceptedSnapshotRange is { } accepted)

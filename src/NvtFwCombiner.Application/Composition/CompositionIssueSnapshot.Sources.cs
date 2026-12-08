@@ -95,7 +95,7 @@ public sealed record CompositionOutputNameIssueCause(
             operationId: issue.OperationId, sourceRange: sourceRange);
         return new CompositionOutputNameIssueCause(issue,
             new CompositionIssueCauseRef(CompositionIssueSource.Input, issue.Code, slotId, Location: location),
-            issue.OperationId ?? slotId,
+            issue.OperationId ?? addressSpaceId,
             location);
     }
 }

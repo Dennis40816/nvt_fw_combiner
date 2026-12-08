@@ -211,7 +211,7 @@ public sealed partial class CompositionRunRequestV2Tests
         Assert.True(result.OutputBytes.IsEmpty);
         Assert.Contains(result.Report.Issues, issue =>
             issue.Code == CompositionIssueCodes.InputAddressSpaceLengthMismatch &&
-            issue.OperationId == "source-a");
+            issue.OperationId == (sourceALength < 2 ? null : "source-a"));
     }
 
     private static CompiledComposition CreateLogicalOutputCandidate(

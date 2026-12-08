@@ -117,7 +117,7 @@ public sealed partial class CompositionRunService
                 CompositionIssue issue = new(
                     CompositionIssueCodes.InputAddressSpaceLengthMismatch,
                     $"Input bytes for logical binding '{binding.AddressSpaceId}' must exactly match its compiled length (actual {bytes.LongLength} bytes, expected {addressSpaces[binding.AddressSpaceId].Length} bytes).",
-                    binding.AddressSpaceId);
+                    bytes.LongLength < addressSpaces[binding.AddressSpaceId].Length ? null : binding.AddressSpaceId);
                 issues.Add(issue);
                 inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(issue, binding.SlotId, binding.AddressSpaceId,
                     CompiledInputArtifactInspectionService.CreateLengthMismatchEvidence(
@@ -151,7 +151,7 @@ public sealed partial class CompositionRunService
                     issues.Add(new CompositionIssue(
                         CompositionIssueCodes.InputAddressSpaceLengthMismatch,
                         $"Input bytes for address space '{binding.AddressSpaceId}' must exactly match the compiled length (actual {bytes.LongLength} bytes, expected {exact.Bytes} bytes).",
-                        binding.AddressSpaceId));
+                        bytes.LongLength < exact.Bytes ? null : binding.AddressSpaceId));
                     inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(issues[^1], binding.SlotId, binding.AddressSpaceId,
                         CompiledInputArtifactInspectionService.CreateLengthMismatchEvidence(
                             binding.AddressSpaceId, bytes.LongLength, exact.Bytes)?.SourceRange));
@@ -162,7 +162,7 @@ public sealed partial class CompositionRunService
                     issues.Add(new CompositionIssue(
                         CompositionIssueCodes.InputAddressSpaceLengthMismatch,
                         $"Input bytes for address space '{binding.AddressSpaceId}' must exactly match the resolved-map capacity (actual {bytes.LongLength} bytes, expected {exact.Bytes} bytes).",
-                        binding.AddressSpaceId));
+                        bytes.LongLength < exact.Bytes ? null : binding.AddressSpaceId));
                     inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(issues[^1], binding.SlotId, binding.AddressSpaceId,
                         CompiledInputArtifactInspectionService.CreateLengthMismatchEvidence(
                             binding.AddressSpaceId, bytes.LongLength, exact.Bytes)?.SourceRange));
@@ -180,7 +180,7 @@ public sealed partial class CompositionRunService
                     CompositionIssue declaredPrefixIssue = new(
                         declaredPrefix.ShortInputIssueCode!,
                         $"Input bytes for address space '{binding.AddressSpaceId}' end at 0x{bytes.LongLength:X}, before required end 0x{declaredEnd:X}; no padding is authorized.",
-                        binding.AddressSpaceId);
+                        operationId: null);
                     issues.Add(declaredPrefixIssue);
                     inputDiagnosticIssues.Add(new InputDiagnosticIssue(
                         binding.SlotId,
@@ -197,7 +197,7 @@ public sealed partial class CompositionRunService
                         $"0x{bytes.LongLength:X}, before the final compiled source read at " +
                         $"0x{requiredEndExclusive:X}; select a section or compatible FlashCode " +
                         "that covers the complete source view.",
-                        binding.AddressSpaceId);
+                        operationId: null);
                     issues.Add(sourceViewIssue);
                     inputDiagnosticIssues.Add(new InputDiagnosticIssue(
                         binding.SlotId,
