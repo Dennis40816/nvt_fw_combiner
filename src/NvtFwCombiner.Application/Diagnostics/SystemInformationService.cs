@@ -138,7 +138,7 @@ public sealed class SystemInformationService : ISystemInformationService
     {
         lock (_gate)
         {
-            return new SystemDiagnosticsBundle(_current, _activity);
+            return new SystemDiagnosticsBundle(Capture(_current.Generation), _activity);
         }
     }
 

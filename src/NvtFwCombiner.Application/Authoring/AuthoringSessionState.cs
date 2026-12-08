@@ -12,6 +12,8 @@ public sealed partial class AuthoringSessionState
 {
     private readonly Lock _transitionLock = new();
     private readonly object _publicationIdentity = new();
+    // Protected by _transitionLock; identifies the latest request, not an input revision.
+    private object? _generalMergePreparationIdentity;
     private AuthoringCapabilityCatalogSnapshot? _catalog;
     private ActiveSessionSnapshot? _current;
     // Protected by _transitionLock; retained only to seed the next empty-session activation.
@@ -53,6 +55,7 @@ public sealed partial class AuthoringSessionState
         {
             _emptySessionRevision = CurrentAuthoringRevision.Next();
             _catalog = null;
+            _generalMergePreparationIdentity = null;
             Volatile.Write(ref _current, null);
         }
     }

@@ -14,9 +14,15 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 // Temporary migration seam; the production factory selects IC.
 // The next migration moves the named production consumers in BuiltInFirmwareSourceBoundaryTests.V2Reads
 // to the IC owner. Delete V2 only after that migration; prune its internal/declaration entries with deletion.
-internal partial interface IBuiltInFirmwareSource
+internal partial interface IBuiltInFirmwareSource : IBuiltInProfileAdmissionStatus
 {
     BuiltInFirmwareSourceResult<BuiltInFirmwareCatalogBindings> CreateCatalogBindings();
+
+    // IC defers admission to the required catalog load; legacy diagnostic sources retain their factory.
+    BuiltInFirmwareCatalogBindings CreateDeferredCatalogBindings()
+    {
+        return CreateCatalogBindings().Require();
+    }
 
     BuiltInFirmwareSourceResult<ICanonicalDynamicCompilationAdapter> CreateDynamicCompiler();
 

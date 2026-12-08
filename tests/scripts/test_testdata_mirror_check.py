@@ -138,12 +138,44 @@ def test_repository_copy_may_not_use_a_foreign_entry_name(monkeypatch, trees, na
 
 def test_foreign_mirror_entries_are_documented():
     names = [str(path) for path, _ in MODULE.FOREIGN_MIRROR_ENTRIES]
-    assert names == [".gitattributes", "docs", "testdata"]
+    assert names == [".gitattributes", "docs", "testdata", "golden/canonical/NT51925"]
     notes = dict((str(path), note) for path, note in MODULE.FOREIGN_MIRROR_ENTRIES)
     assert "Permanent" in notes[".gitattributes"]
     for name in ("docs", "testdata"):
         assert "after the nvt-testdata cleanup" in notes[name]
-    assert all(len(path.parts) == 1 for path, _ in MODULE.FOREIGN_MIRROR_ENTRIES)
+    assert "Permanent" in notes["golden/canonical/NT51925"]
+    assert "owner decision 2026-11-28 item 9d" in notes["golden/canonical/NT51925"]
+    assert [str(path) for path, _ in MODULE.FOREIGN_MIRROR_ENTRIES if len(path.parts) > 1] == [
+        "golden/canonical/NT51925"
+    ]
+
+
+def test_nt51925_cases_are_skipped_only_in_the_external_mirror(monkeypatch, trees, capsys):
+    repository_root, _, mirror = trees
+    write(mirror / "golden/canonical/NT51925/manifest.json", b"synthetic inventory\n")
+    write(mirror / "golden/canonical/NT51925/standard-merge/case/inputs/input.dat", b"synthetic\n")
+    status, output = run(monkeypatch, repository_root, mirror, capsys)
+    assert status == 0
+    assert "(2 files)" in output.out
+
+
+def test_nt51925_case_path_is_forbidden_in_the_repository_copy(monkeypatch, trees):
+    repository_root, repository, mirror = trees
+    name = "golden/canonical/NT51925/standard-merge/case/inputs/input.dat"
+    write(repository / name, b"synthetic\n")
+    write(mirror / name, b"synthetic\n")
+    monkeypatch.setenv("NFC_TESTDATA_ROOT", str(mirror))
+    with pytest.raises(ValueError, match="reserved for a foreign mirror entry"):
+        MODULE.check_mirror(repository_root)
+
+
+@pytest.mark.parametrize("name", ["NT519250", "NT51926", "nt51925"])
+def test_nt51925_exception_does_not_hide_other_case_trees(monkeypatch, trees, capsys, name):
+    repository_root, _, mirror = trees
+    write(mirror / "golden/canonical" / name / "provenance/case.json", b"synthetic\n")
+    status, output = run(monkeypatch, repository_root, mirror, capsys)
+    assert status == 1
+    assert f"extra: 1\n  golden/canonical/{name}/provenance/case.json" in output.err
 
 
 def test_unset_root_fails_instead_of_comparing_the_copy(monkeypatch, trees):

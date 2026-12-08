@@ -49,17 +49,18 @@ public sealed partial class CompositionHostServices
         }
 
         bool loaded;
+        BuiltInProfileAdmission? admission = null;
         try
         {
             (ICanonicalCapabilityCatalogLoader loader, ICanonicalSupportMatrixQuery query) = createCatalog();
             loaded = LoadProbeCatalogAsync(loader, query).GetAwaiter().GetResult();
+            admission = readAdmission();
         }
         catch (Exception)
         {
             // The executable boundary reports a closed failure; private exception text never reaches stdout.
             loaded = false;
         }
-        BuiltInProfileAdmission? admission = readAdmission();
         output.WriteLine(JsonSerializer.Serialize(new ProfileCatalogProbeResponse(
             "nfc-profile-catalog-probe-v1", admission?.SourceToken, admission?.RejectionCode, loaded),
             ProfileCatalogProbeJson.Default.ProfileCatalogProbeResponse));

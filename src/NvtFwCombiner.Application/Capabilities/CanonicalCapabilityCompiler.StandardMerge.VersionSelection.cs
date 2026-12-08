@@ -9,7 +9,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
 {
     internal CanonicalMapSelectionPrerequisite? GetStandardMapSelectionPrerequisite(string icId)
     {
-        return _dynamicCompiler.GetMapSelectionPrerequisite(IcIdentifier.Normalize(icId), ExperienceIds.StandardMerge);
+        return _dynamicCompiler.Value.GetMapSelectionPrerequisite(IcIdentifier.Normalize(icId), ExperienceIds.StandardMerge);
     }
 
     internal bool TryGetPublishedStandardVersionRoute(string icId, out ResolvedCapabilityRoute? route,

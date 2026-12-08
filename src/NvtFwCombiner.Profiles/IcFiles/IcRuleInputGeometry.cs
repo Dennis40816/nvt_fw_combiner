@@ -61,10 +61,20 @@ internal static class IcRuleInputGeometry
             _ => throw InvalidInput(),
         };
         if (actualLength <= 0 ||
-            (declaration.MinimumLength is { } minimum && actualLength < minimum && declaration.Padding is null) ||
             (declaration.MaximumLength is { } maximum && actualLength > maximum && oversize == InputOversizePolicy.Reject))
         {
             throw InvalidInput();
+        }
+        if (declaration.MinimumLength is { } minimum && actualLength < minimum && declaration.Padding is null)
+        {
+            // Captured-input compilation must retain the source-view inspection refusal.
+            throw oversize == InputOversizePolicy.ExtractDeclaredRange
+                ? new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, mark, bindingId)
+                {
+                    CompilationIssues = [new CompositionIssue(CompositionIssueCodes.InputSourceViewIncomplete,
+                        $"Input '{bindingId}' does not cover the declared source view.", bindingId)],
+                })
+                : InvalidInput();
         }
 
         long length = actualLength;
