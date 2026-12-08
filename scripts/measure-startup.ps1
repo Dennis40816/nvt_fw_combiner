@@ -133,10 +133,16 @@ function Get-MetricSummary {
         $sorted[$middle]
     }
 
+    # Nearest rank selects sorted[Ceiling(p * count) - 1].
+    # With five scored runs, P95 and P99 both equal the maximum.
     return [ordered]@{
         minimum = [Math]::Round($sorted[0], 3)
         median = [Math]::Round($median, 3)
         maximum = [Math]::Round($sorted[-1], 3)
+        scoredRuns = $sorted.Count
+        p50 = [Math]::Round($sorted[[int][Math]::Ceiling(0.50 * $sorted.Count) - 1], 3)
+        p95 = [Math]::Round($sorted[[int][Math]::Ceiling(0.95 * $sorted.Count) - 1], 3)
+        p99 = [Math]::Round($sorted[[int][Math]::Ceiling(0.99 * $sorted.Count) - 1], 3)
     }
 }
 
