@@ -8,6 +8,10 @@ public static class RepositoryPaths
     private const string RepositoryRootEnvironmentVariable = "NFC_TEST_REPOSITORY_ROOT";
     private const string TestDataRootEnvironmentVariable = "NFC_TESTDATA_ROOT";
 
+    /// <summary>Whether an external test-data root was configured, even if its value is invalid.</summary>
+    public static bool IsTestDataRootConfigured =>
+        Environment.GetEnvironmentVariable(TestDataRootEnvironmentVariable) is not null;
+
     /// <summary>Finds configured test data or the current repository copy.</summary>
     public static string FindTestDataRoot()
     {
