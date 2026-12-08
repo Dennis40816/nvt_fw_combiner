@@ -66,8 +66,8 @@ class StartupMeasurementContractTests(unittest.TestCase):
                 "-Trace $trace", f"-Trace $trace -RequiredAdmissionSource '{required}'")
             return self.run_contract(command)
 
-    def test_admission_requirement_records_both_sources_and_implies_lifecycle(self):
-        for source in ("prebuilt", "json"):
+    def test_admission_requirement_records_all_sources_and_implies_lifecycle(self):
+        for source in ("prebuilt", "json", "embedded-ic"):
             with self.subTest(source=source):
                 result = self.run_admission_sample(self.admission_trace(source), source)
                 self.assertEqual(0, result.returncode, result.stdout + result.stderr)
@@ -97,9 +97,14 @@ class StartupMeasurementContractTests(unittest.TestCase):
                 mutate(trace)
                 result = self.run_admission_sample(trace)
                 self.assertNotEqual(0, result.returncode, name + result.stdout + result.stderr)
-        for source in ("PREBUILT", "unknown"):
-            result = self.run_admission_sample(self.admission_trace(), source)
-            self.assertNotEqual(0, result.returncode, result.stdout + result.stderr)
+        for source in ("PREBUILT", "JSON", "EMBEDDED-IC", "unknown"):
+            with self.subTest(required_source=source):
+                result = self.run_admission_sample(self.admission_trace(), source)
+                self.assertNotEqual(0, result.returncode, result.stdout + result.stderr)
+                self.assertIn(
+                    "Admission source must be exactly prebuilt, json or embedded-ic.",
+                    normalize_console_output(result.stdout + result.stderr),
+                )
 
     def test_admission_requirement_is_enforced_on_warmups_before_scored_launches(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -142,9 +147,16 @@ Write-Output 'Warmup mismatch rejected before scored launches.'
             self.assertFalse((root / "result.json").exists())
 
     def test_admission_source_option_keeps_release_count_and_page_guards(self):
-        for extra, message in ((["-WarmupRuns", "0"], "at least one warm-up"),
-                               (["-Page", "settings"], "exact lowercase 'home'"),
-                               (["-RequireAdmissionSource", "PREBUILT"], "")):
+        cases = [
+            (["-RequireAdmissionSource", source, "-WarmupRuns", "0"], "at least one warm-up")
+            for source in ("prebuilt", "json", "embedded-ic")
+        ]
+        cases.append((["-Page", "settings"], "exact lowercase 'home'"))
+        cases.extend(
+            (["-RequireAdmissionSource", source], "RequireAdmissionSource")
+            for source in ("PREBUILT", "JSON", "EMBEDDED-IC", "unknown")
+        )
+        for extra, message in cases:
             command = [str(POWERSHELL), "-NoLogo", "-NoProfile", "-NonInteractive", "-File",
                        str(MEASUREMENT_SCRIPT), "-ApplicationPath", "must-not-launch.exe"]
             if "-RequireAdmissionSource" not in extra:

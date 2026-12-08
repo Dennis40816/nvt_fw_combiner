@@ -20,7 +20,7 @@ param(
 
     [switch]$RequirePreloadLifecycle,
 
-    [ValidateScript({ [StringComparer]::Ordinal.Equals($_, 'prebuilt') -or [StringComparer]::Ordinal.Equals($_, 'json') })]
+    [ValidateScript({ [StringComparer]::Ordinal.Equals($_, 'prebuilt') -or [StringComparer]::Ordinal.Equals($_, 'json') -or [StringComparer]::Ordinal.Equals($_, 'embedded-ic') })]
     [string]$RequireAdmissionSource = ''
 )
 
@@ -499,8 +499,8 @@ function New-StartupSampleEvidence {
         @($Trace.stages).Count -eq 0) {
         throw 'The application wrote an unsupported or empty startup trace.'
     }
-    if ($RequiredAdmissionSource -ne '' -and -not (Test-OrdinalValue -Value $RequiredAdmissionSource -Allowed @('prebuilt', 'json'))) {
-        throw 'Admission source must be exactly prebuilt or json.'
+    if ($RequiredAdmissionSource -ne '' -and -not (Test-OrdinalValue -Value $RequiredAdmissionSource -Allowed @('prebuilt', 'json', 'embedded-ic'))) {
+        throw 'Admission source must be exactly prebuilt, json or embedded-ic.'
     }
     $RequireLifecycle = $RequireLifecycle -or $RequiredAdmissionSource -ne ''
     $preloadLifecycle = Get-PreloadLifecycleEvidence -Trace $Trace -Required $RequireLifecycle
