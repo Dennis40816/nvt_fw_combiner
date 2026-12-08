@@ -117,8 +117,7 @@ public sealed class IcPublishedPlanIntegrityTests(IcCatalogBaselineFixture fixtu
             declared, declaration, plan, projection.Routes[0].Selections[0].SelectionFacts, fixture.Catalog).Binding);
         IcRuleCatalog anotherCapture = IcRuleRouteComparisonFixture.LoadCatalog();
         IcPublishedRoute anotherRoute = anotherCapture.PublishedRoutes.First(row => row.RouteId == route.RouteId);
-        IcCatalogProjection anotherProjection = Assert.IsType<IcCatalogProjection>(
-            IcCatalogProjector.Project(anotherCapture, [anotherRoute.Publication]).Projection);
+        IcCatalogProjection anotherProjection = ProjectUnknown(anotherCapture, anotherRoute);
 
         IcCatalogPolicyProjectionResult actual = IcCatalogPolicyProjection.Join(anotherProjection, policy, [binding]);
 
@@ -131,13 +130,28 @@ public sealed class IcPublishedPlanIntegrityTests(IcCatalogBaselineFixture fixtu
         IcPublishedRoute route = fixture.Catalog.PublishedRoutes.First(static row =>
             row.Publication.Axes.IcId == "NT51950" && row.Publication.Axes.WorkflowId == ExperienceIds.StandardMerge &&
             row.Publication.Axes.MapVariant == "nt51950-standard-merge-512k");
-        IcCatalogProjection projection = Assert.IsType<IcCatalogProjection>(
-            IcCatalogProjector.Project(fixture.Catalog, [route.Publication]).Projection);
+        IcCatalogProjection projection = ProjectUnknown(fixture.Catalog, route);
         Assert.Equal("unknown", Assert.Single(projection.Routes[0].Selections[0].Layout.Integrity,
             static integrity => integrity.Id == "header-crc").Kind);
         CanonicalCapabilityPolicyRoute policy = fixture.Policy.Routes.First(row => row.Identity.RouteId == route.RouteId);
         Assert.Equal(CapabilityPublicationStatus.Supported, policy.Publication.Value);
         return (projection, fixture.Policy with { Routes = [policy] }, route);
+    }
+
+    private static IcCatalogProjection ProjectUnknown(IcRuleCatalog catalog, IcPublishedRoute route)
+    {
+        IcCatalogProjection projection = Assert.IsType<IcCatalogProjection>(
+            IcCatalogProjector.Project(catalog, [route.Publication]).Projection);
+        IcCatalogRouteFacts facts = Assert.Single(projection.Routes);
+        IcCatalogSelectedFacts selection = Assert.Single(facts.Selections);
+        IcIntegrity unknown = Assert.Single(catalog.Ics[selection.Identity.Document.SourcePath]
+            .Layouts[selection.Identity.LayoutId].Integrity, static integrity => integrity.Id == "header-crc");
+        Assert.Equal("unknown", unknown.Kind);
+        IcCatalogSelectedFacts unknownSelection = selection with
+        {
+            Layout = selection.Layout with { Integrity = [unknown] },
+        };
+        return projection with { Routes = [facts with { Selections = [unknownSelection] }] };
     }
 
     private static CompositionPlan SyntheticPlan()

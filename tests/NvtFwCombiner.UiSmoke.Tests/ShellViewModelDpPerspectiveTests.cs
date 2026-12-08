@@ -119,7 +119,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
             $"0x00000-0x{capacity - 1:X5} (len 0x{capacity:X})",
             viewModel.Merge.OutputLayout.Current.RangeLabel);
         Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, row => row.AfterSource == "DP BIN");
-        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, row => row.AfterSource == "TP BIN");
+        Assert.All(viewModel.Merge.OutputLayout.Current.Rows, row => Assert.Equal("DP BIN", row.AfterSource));
         Assert.Collection(
             viewModel.Merge.OutputLayout.Current.CoverageSegments,
             segment => AssertCoverageSegment(
@@ -130,10 +130,10 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
                 "Output range will be copied from DP BIN."),
             segment => AssertCoverageSegment(
                 segment,
-                "TP BIN",
+                "DP BIN",
                 "0x0A000-0x36FFF (len 0x2D000)",
-                MemoryCoverageFillRole.Tp,
-                "Output range will be overlaid from TP BIN."),
+                MemoryCoverageFillRole.Dp,
+                "Output range will be copied from DP BIN."),
             segment => AssertCoverageSegment(
                 segment,
                 "DP BIN",
@@ -148,7 +148,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
                 "Output range will be copied from DP BIN."));
         Assert.DoesNotContain(viewModel.Merge.OutputLayout.Current.CoverageSegments, segment => segment.IsChanged);
         MemoryMapRowViewModel protectedPlan = Assert.Single(viewModel.Merge.OutputLayout.Current.Rows, row => row.RangeLabel.StartsWith("0x37000-0x37FFF", StringComparison.Ordinal));
-        Assert.Equal("Initialization: 0x00", protectedPlan.BeforeSource);
+        Assert.Equal("Initialization: 0xFF", protectedPlan.BeforeSource);
         Assert.Equal("DP BIN", protectedPlan.AfterSource);
         Assert.Contains(viewModel.Merge.OutputLayout.Current.CoverageSegments, segment =>
             segment.ChangeLabel == "Will write");
@@ -182,10 +182,10 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
                 "輸出範圍將由 DP BIN 複製。"),
             segment => AssertCoverageSegment(
                 segment,
-                "TP BIN",
+                "DP BIN",
                 "0x0A000-0x36FFF (len 0x2D000)",
-                MemoryCoverageFillRole.Tp,
-                "輸出範圍將由 TP BIN 覆寫。"),
+                MemoryCoverageFillRole.Dp,
+                "輸出範圍將由 DP BIN 複製。"),
             segment => AssertCoverageSegment(
                 segment,
                 "DP BIN",
@@ -244,6 +244,30 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         Assert.Contains("mapping-1", conflict.Detail, StringComparison.Ordinal);
         Assert.Contains("mapping-2", conflict.Detail, StringComparison.Ordinal);
         Assert.DoesNotContain("Mappings:", conflict.Detail, StringComparison.Ordinal);
+    }
+
+    /// <summary>Disjoint nonempty DP and TP bytes retain the loaded TP contributor and color.</summary>
+    [Fact]
+    public async Task DpPerspectiveCoverageRetainsLoadedTpContributorWithoutOverlap()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ui-disjoint-dp-tp-coverage");
+        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
+        viewModel.ShowMergeCommand.Execute(null);
+        viewModel.WorkflowSession.SelectedIc = "NT51950";
+        byte[] dp = new byte[0x40000];
+        dp.AsSpan(0xA000, 0x2D000).Fill(0xFF);
+        await viewModel.WorkflowSession.SetSlotFileAsync(
+            "merge-dp", workspace.Write("dp.bin", dp),
+            TestContext.Current.CancellationToken);
+        await viewModel.WorkflowSession.SetSlotFileAsync(
+            "merge-tp", workspace.Write("tp.bin", CreateUiAbTpImage(0x81, 0, 1, 4, 1, 0x5102)),
+            TestContext.Current.CancellationToken);
+
+        MemoryCoverageSegmentViewModel tp = Assert.Single(
+            viewModel.Merge.OutputLayout.Current.CoverageSegments,
+            static segment => segment.RangeLabel == "0x0A000-0x36FFF (len 0x2D000)");
+        Assert.Equal("DP BIN + TP BIN", tp.SourceLabel);
+        Assert.Equal(MemoryCoverageFillRole.Tp, tp.FillRole);
     }
 
     /// <summary>DP inputs do not display an undeclared IC-specific container hint.</summary>
