@@ -82,7 +82,8 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
                     statuses.Add(result.Status);
                     string row = $"{route.RouteId} | {selection.File} | {selection.Binding} | {selection.Layout} | {selection.Plan} | {result.Status} | {result.Detail}";
                     Comparison.CapturedOutput.WriteLine(row);
-                    if (declaredDifferences.TryGetValue(route.RouteId, out (string Status, string Reason) declared))
+                    if (declaredDifferences.TryGetValue(route.RouteId, out (string Status, string Reason) declared) &&
+                        !(route.IcId == "NT51951" && route.Workflow == ExperienceIds.StandardMerge && selection.Facts.ContainsKey("ldc-input")))
                     {
                         Assert.Equal(declared.Status, result.Status);
                         Assert.Equal(declared.Reason, result.Detail);
@@ -143,6 +144,11 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
                 $"owner inventory selection differs: {rule.Ic.SourcePath}/{rule.Layout.Id}/{rule.Plan.Id}");
         }
 
+        if (identity.IcId == "NT51951" && identity.WorkflowId == ExperienceIds.StandardMerge && rule.Facts.ContainsKey("ldc-input"))
+        {
+            return CompareIndependentLdcTemplate(rule);
+        }
+
         if (route.Workflow.StartsWith("ctrlram-replace", StringComparison.Ordinal))
         {
             return CompareCtrlRam(catalog, identity, route, rule, compareComposition: compareComposition);
@@ -179,22 +185,8 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
         }
 
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)candidate).Value;
-        ImmutableArray<PlanDifference> differences =
-        [
-            .. NeutralPlanComparison.Compare(existing.Plan, compiled.Plan),
-            .. NeutralPlanComparison.CompareValidations(existing.V2Details.Provenance.ValidationRequirements, compiled.Validations),
-            .. NeutralPlanComparison.CompareNaming(
-                existing.V2Details.OutputNamingRequirement.FileNameTemplate,
-                existing.V2Details.OutputNamingRequirement.AllowOverride,
-                compiled.Naming.Template, !compiled.Naming.Locked),
-        ];
-        return new IcRuleRouteComparisonResult(differences.IsEmpty ? "PASS" : "DIFF", true,
-            differences.IsEmpty ? "operation/address-space contracts and naming template/override equal" : string.Join("; ", differences.Select(
-                static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
+        return CompareStandardPlanFingerprint(identity, existing, compiled, bindPublishedTemplate) with
         {
-            V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan),
-            PublishedPlanFingerprint = bindPublishedTemplate
-                ? NeutralPlanComparison.PublishedPlanFingerprint(identity.RouteId, existing.Plan, compiled.Plan) : null,
             Projection = CompareContractProjection(existing, rule, compiled, request.Inputs),
         };
     }

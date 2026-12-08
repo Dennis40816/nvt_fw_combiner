@@ -21,9 +21,9 @@ public sealed partial class IcRuleRouteInventoryTests
         Assert.Equal(189, document.RootElement.GetProperty("routes").EnumerateArray()
             .Sum(static row => row.GetProperty("selections").GetArrayLength()));
         Assert.Equal(99, IcRuleRouteComparisonFixture.LoadFrozenRoutes().Sum(static route => route.Selections.Length));
-        Assert.Equal(203, actual.Length);
+        Assert.Equal(206, actual.Length);
         Assert.Equal(expected, actual);
-        Assert.Equal(113, IcRuleRouteComparisonFixture.LoadRoutes().Sum(static route => route.Selections.Length));
+        Assert.Equal(116, IcRuleRouteComparisonFixture.LoadRoutes().Sum(static route => route.Selections.Length));
         Assert.All(IcRuleRouteComparisonFixture.LoadRoutes(), static route => Assert.NotEmpty(route.Selections));
     }
 
@@ -70,7 +70,8 @@ public sealed partial class IcRuleRouteInventoryTests
         return [.. document.RootElement.GetProperty("routes").EnumerateArray().SelectMany(row =>
             row.TryGetProperty("routeId", out JsonElement routeId)
             ? reviewed[routeId.GetString()!].Selections.Select(selection => string.Join("|",
-                row.GetProperty("id").GetString(), routeId.GetString(), selection.File, selection.Binding, selection.Layout, selection.Plan))
+                row.GetProperty("id").GetString(), routeId.GetString(), selection.File, selection.Binding, selection.Layout, selection.Plan) +
+                (selection.Facts.ContainsKey("ldc-input") ? "|with=ldc-input" : string.Empty))
             : row.GetProperty("selections").EnumerateArray().Select(selection => string.Join("|",
                 row.GetProperty("id").GetString(), "<none>",
                 selection.GetProperty("file").GetString(), selection.GetProperty("binding").GetString(),
