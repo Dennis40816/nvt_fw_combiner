@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.MemoryLayout;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -21,6 +22,11 @@ public static partial class CompositionIssueSnapshotProjector
         {
             return occurrence;
         }
+        CompiledInputArtifactInspectionResult? shortInput = occurrence.Details.OfType<CompositionIssueInputDetail>()
+            .Select(static detail => detail.Inspection).FirstOrDefault(static inspection =>
+                inspection is { NextAction: CompiledInputArtifactInspectionNextAction.SelectCompatibleInput } &&
+                inspection.ActualLength < inspection.RequiredEndExclusive);
+        long? missingStart = shortInput?.ActualLength;
         List<CompositionIssueReference> references = [];
         foreach (CompositionIssueReference reference in occurrence.References)
         {
@@ -37,7 +43,7 @@ public static partial class CompositionIssueSnapshotProjector
                 {
                     throw new ArgumentException("An issue write key must reference a declared write of this layout.", nameof(layout));
                 }
-                foreach (MemoryLayoutOutputWrite write in layout.OutputWrites.Values.Where(write => Matches(location, write)))
+                foreach (MemoryLayoutOutputWrite write in layout.OutputWrites.Values.Where(write => Matches(location, write, missingStart)))
                 {
                     // Reference the complete declared relation. Do not turn an issue intersection into a new write range.
                     CompositionIssueLocation projected = new(outputWriteKey: write.Key);
@@ -54,14 +60,15 @@ public static partial class CompositionIssueSnapshotProjector
             references, occurrence.NavigationTarget);
     }
 
-    private static bool Matches(CompositionIssueLocation location, MemoryLayoutOutputWrite write)
+    private static bool Matches(CompositionIssueLocation location, MemoryLayoutOutputWrite write, long? missingStart)
     {
         return location.OutputWriteKey is { } key
             ? key == write.Key
             : (location.OperationId is null || location.OperationId == write.OperationId) &&
                 (location.SourceRange is { } source
                     ? location.AddressSpaceId == write.SourceSpaceId && location.SlotId == write.SourceSlotId &&
-                        write.SourceRange is { } input && input.Overlaps(source)
+                        write.SourceRange is { } input && input.Overlaps(source) &&
+                        (missingStart is null || input.EndExclusive > missingStart)
                     : location.OutputRange is { } output
                         ? location.AddressSpaceId == write.OutputRange.AddressSpaceId && write.OutputRange.Range.Contains(output)
                         : location.OperationId == write.OperationId &&

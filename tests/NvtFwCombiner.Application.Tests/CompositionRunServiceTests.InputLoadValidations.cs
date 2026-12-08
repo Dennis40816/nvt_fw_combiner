@@ -112,7 +112,8 @@ public sealed partial class CompositionRunServiceTests
         Assert.Equal(issueCode, issue.Code);
         Assert.Equal(issueCode, inspection.IssueCode);
         ByteRange? expectedRange = tpAdmission || lengthPolicy == 4 ? null : new ByteRange(0, 4);
-        CompositionIssueLocation location = new("input", "input-slot", operationId: "input", sourceRange: expectedRange);
+        CompositionIssueLocation location = new("input", "input-slot", operationId: expectedRange is null ? "input" : null,
+            sourceRange: expectedRange);
         CompositionIssueCauseRef cause = new(CompositionIssueSource.Input, issueCode, "input-slot", Location: location);
         CompositionIssueOccurrence[] expected = [new(new CompositionIssueOccurrenceId(identity, cause), CompositionIssueSeverity.Error,
             [new CompositionIssueReference(new CompositionIssueCauseRef(CompositionIssueSource.Input, issueCode, "input-slot"),

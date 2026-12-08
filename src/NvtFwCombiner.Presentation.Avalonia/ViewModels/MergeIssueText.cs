@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -80,10 +81,12 @@ internal static class MergeIssueText
     {
         return detail switch
         {
-            CompositionIssueInputDetail input => text.GetInputIssueHelp(occurrence.OccurrenceId.Cause.Code,
-                occurrence.Severity, input.Inspection?.DiagnosticEvidence, input.Inspection)?.Detail ??
+            CompositionIssueInputDetail input => PlannedOutputs(input, occurrence, text) +
+                (text.GetInputIssueHelp(occurrence.OccurrenceId.Cause.Code,
+                occurrence.Severity, input.Inspection is { } inspection && inspection.ActualLength < inspection.RequiredEndExclusive
+                    ? null : input.Inspection?.DiagnosticEvidence, input.Inspection)?.Detail ??
                 string.Join(Environment.NewLine, new[] { InputAction(input.NextAction, text),
-                    InputFacts(input.Inspection, text) }.Where(static line => line.Length > 0)),
+                    InputFacts(input.Inspection, text) }.Where(static line => line.Length > 0))),
             // The generic blocker sentence adds nothing beside the owner detail of the same occurrence.
             CompositionIssueBlockerDetail blocker => occurrence.Details.Any(static other =>
                 other is not CompositionIssueBlockerDetail)
@@ -96,6 +99,19 @@ internal static class MergeIssueText
             CompositionIssueTpSvnDetail svn => svn.Observation.IssueCode ?? string.Empty,
             _ => throw new ArgumentOutOfRangeException(nameof(detail)),
         };
+    }
+
+    private static string PlannedOutputs(CompositionIssueInputDetail input, CompositionIssueOccurrence occurrence,
+        ShellTextResources text)
+    {
+        return input.Inspection is not { } inspection || inspection.ActualLength >= inspection.RequiredEndExclusive ||
+            input.NextAction != CompiledInputArtifactInspectionNextAction.SelectCompatibleInput ? string.Empty :
+            string.Concat(occurrence.References.Where(reference => reference.Detail == input)
+                .SelectMany(static reference => reference.Locations).Select(static location => location.OutputWriteKey)
+                .OfType<MemoryLayoutOutputWriteKey>().Distinct().Select(write =>
+                    Pick(text, "Operation: ", "作業：") + write.OperationId + " · " +
+                    Pick(text, "Planned output range: ", "預定輸出範圍：") + write.OutputRange.AddressSpaceId + " " +
+                    Range(write.OutputRange.Range) + Environment.NewLine));
     }
 
     private static string InputFacts(CompiledInputArtifactInspectionResult? inspection, ShellTextResources text)

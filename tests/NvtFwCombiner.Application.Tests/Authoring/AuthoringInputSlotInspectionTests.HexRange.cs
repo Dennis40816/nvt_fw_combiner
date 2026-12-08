@@ -28,6 +28,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
         if (length < 4)
         {
             Assert.True(slot.BlocksBuild);
+            Assert.Null(slot.Inspection!.IssueOperationId);
             Assert.Null(slot.AcceptedBytes);
             Assert.Equal(new ByteRange(0, 4), slot.Inspection!.DiagnosticEvidence!.SourceRange);
             Assert.Equal(workflow == ExperienceIds.StandardMerge ? CompositionIssueCodes.InputSourceViewIncomplete :
