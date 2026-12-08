@@ -120,11 +120,11 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.DoesNotContain("ldc-input", declaration.Facts.Keys);
         }
 
-        /// <summary>Explicit LDC selection still fails before runtime compilation; publication does not admit new input plans.</summary>
+        /// <summary>Explicit optional LDC selection binds the approved template through the public compiler.</summary>
         [Fact]
-        public void MapBoundRuntimeStillRefusesExplicitLdcSelection()
+        public void MapBoundRuntimeAdmitsExplicitLdcSelection()
         {
-            Comparison.AssertPublicAbLdcRefusal();
+            Comparison.AssertPublicAbLdcAdmission();
         }
     }
 }

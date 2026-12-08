@@ -123,8 +123,14 @@ public static partial class MemoryLayoutProjector
             CompositionOperation writer = _plan.OrderedOperations[writerIndex];
             if (writer.Kind == CompositionOperationKind.ExclusiveMerge)
             {
-                // Content ownership depends on slot bytes; declarations alone cannot select one source.
-                return null;
+                ExclusiveMergeSlot[] sources = [.. writer.ExclusiveMergeSlots
+                    .Where(slot => _inputs.ContainsKey(slot.SourceSpaceId) && slot.DestinationRange.Overlaps(range))];
+                // Multiple known contributors retain their declarations; none is a winner.
+                return sources.Length == 1 && sources[0].DestinationRange.Contains(range)
+                    ? Resolve(sources[0].SourceSpaceId,
+                        new ByteRange(checked(sources[0].SourceWindow.Start + range.Start - sources[0].DestinationRange.Start), range.Length),
+                        writerIndex, allowRoundTrip: false, traceKind)
+                    : null;
             }
             if (writer.Kind is CompositionOperationKind.RunExternalProcessor or
                 CompositionOperationKind.PatchScalar or CompositionOperationKind.TransformScalar)

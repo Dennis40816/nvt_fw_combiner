@@ -11,7 +11,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>Owner-approved DP-free AB compilation; not certified Dummy Golden evidence.</summary>
 public sealed class AbDummyDpCompilationTests
 {
-    /// <summary>Only explicit Dummy mode removes DP from the public authoring contract.</summary>
+    /// <summary>Explicit Dummy mode removes DP while retaining the offered optional LDC slot.</summary>
     [Theory]
     [InlineData("NT51919", null)]
     [InlineData("NT51929", null)]
@@ -24,7 +24,10 @@ public sealed class AbDummyDpCompilationTests
         CompiledAuthoringSelectionSnapshot result = BootstrapTestHost.Services.AbMergeAuthoring
             .GetAuthoringSnapshot(icId, topology, [], new Dictionary<string, FileStamp>(),
                 new AuthoringRevision(1), dpMode: AbMergeDpMode.Dummy);
-        Assert.Equal(["tp-a-input", "tp-b-input"], result.InputBindings.Select(static binding => binding.SlotId));
+        string[] expectedSlots = icId == "NT51951"
+            ? ["tp-a-input", "tp-b-input", "ldc-input"]
+            : ["tp-a-input", "tp-b-input"];
+        Assert.Equal(expectedSlots, result.InputBindings.Select(static binding => binding.SlotId));
     }
 
     /// <summary>The runtime never invents NT51950's operator topology selection.</summary>

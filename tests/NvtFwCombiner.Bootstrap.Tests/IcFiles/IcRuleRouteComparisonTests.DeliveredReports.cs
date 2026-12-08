@@ -110,10 +110,20 @@ public sealed partial class IcRuleRouteComparisonTests
     }
 
     private void AssertReportProjectionEqual(JsonObject expected, JsonObject actual,
-        ResolvedCapability expectedPublication, ResolvedCapability actualPublication)
+        ResolvedCapability expectedPublication, ResolvedCapability actualPublication, byte[]? expectedOutput = null)
     {
         JsonObject left = DeliveredReportComparison.NormalizeDeliveredReport(expected, expectedPublication);
         JsonObject right = DeliveredReportComparison.NormalizeDeliveredReport(actual, actualPublication);
+        if (actualPublication.Identity.WorkflowId == ExperienceIds.StandardMerge &&
+            actualPublication.Identity.IcId is "NT51950" or "NT51951")
+        {
+            NeutralPlanComparison.AssertStandardOverlayPlan(expectedPublication.CompiledComposition.Plan,
+                actualPublication.CompiledComposition.Plan);
+            byte[] primary = expectedOutput ?? File.ReadAllBytes(Path.Combine(
+                expected["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>(),
+                expected["Output"]!["FileName"]!.GetValue<string>()));
+            DeliveredReportComparison.ApplyStandardOverlayReport(left, primary);
+        }
         if (left["AbMergeFormat"] is JsonObject summary)
         {
             left["AbMergeFormat"] = ExpectedAbFormatSummary(summary, Assert.IsType<JsonObject>(right["AbMergeFormat"]));

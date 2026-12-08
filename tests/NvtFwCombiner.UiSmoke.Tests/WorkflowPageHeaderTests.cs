@@ -100,11 +100,11 @@ public sealed class WorkflowPageHeaderTests
         Assert.True(host.Shell.Merge.SelectedMergeWorkflowReadiness!.IsEvidencePending);
         host.Shell.SelectedLanguage = "Traditional Chinese";
         host.Render();
-        AssertBadge(host, "review", "未驗證");
+        AssertBadge(host, "review", "未認證");
         host.Shell.Merge.SelectedMergeMode = ExperienceIds.StandardMerge;
         host.Shell.WorkflowSession.SelectedIc = "NT51928";
         host.Render();
-        AssertBadge(host, "review", "未驗證");
+        AssertBadge(host, "review", "未認證");
     }
 
     /// <summary>The common projection preserves all three typed states and the original localized explanation.</summary>
