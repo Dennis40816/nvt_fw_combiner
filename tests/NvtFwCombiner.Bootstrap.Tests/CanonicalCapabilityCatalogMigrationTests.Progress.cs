@@ -335,7 +335,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         Assert.NotSame(seed.Snapshot, retry.Snapshot);
     }
 
-    private static async Task<List<CanonicalCapabilityCatalogLoadUpdate>> ReadUpdatesAsync(
+    internal static async Task<List<CanonicalCapabilityCatalogLoadUpdate>> ReadUpdatesAsync(
         IAsyncEnumerable<CanonicalCapabilityCatalogLoadUpdate> updates)
     {
         var collected = new List<CanonicalCapabilityCatalogLoadUpdate>();
@@ -359,7 +359,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         }
     }
 
-    private static CapabilityCatalogReloadResult TerminalResult(
+    internal static CapabilityCatalogReloadResult TerminalResult(
         IReadOnlyList<CanonicalCapabilityCatalogLoadUpdate> updates)
     {
         CanonicalCapabilityCatalogLoadUpdate terminal = Assert.Single(
