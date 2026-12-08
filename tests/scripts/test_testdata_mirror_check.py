@@ -14,6 +14,15 @@ PIN = {
     "commit": "0123456789abcdef0123456789abcdef01234567",
     "root": "nfc",
 }
+PRIVATE_CASE = (
+    "golden/canonical/NT51929/standard-merge/vendor-footer-256k/topology-unscoped/"
+    "nt51929-standard-merge-footer-20261001"
+)
+PRIVATE_FIRMWARE_PATHS = (
+    f"{PRIVATE_CASE}/inputs/nt51929-dp-input.bin",
+    f"{PRIVATE_CASE}/inputs/nt51929-tp-input.bin",
+    f"{PRIVATE_CASE}/expected/nt51929-expected-output.bin",
+)
 
 
 def write(path: Path, data: bytes) -> None:
@@ -22,8 +31,10 @@ def write(path: Path, data: bytes) -> None:
 
 
 @pytest.fixture
-def trees(tmp_path):
+def trees(tmp_path_factory):
     """Create a synthetic repository copy and an equal mirror."""
+    # Keep the full canonical firmware paths below the Windows path limit.
+    tmp_path = tmp_path_factory.mktemp("trees")
     repository_root = tmp_path / "repository"
     repository = MODULE.repository_copy(repository_root)
     mirror = tmp_path / "mirror" / "nfc"
@@ -138,7 +149,9 @@ def test_repository_copy_may_not_use_a_foreign_entry_name(monkeypatch, trees, na
 
 def test_foreign_mirror_entries_are_documented():
     names = [str(path) for path, _ in MODULE.FOREIGN_MIRROR_ENTRIES]
-    assert names == [".gitattributes", "docs", "testdata", "golden/canonical/NT51925"]
+    assert names == [".gitattributes", "docs", "testdata", "golden/canonical/NT51925"] + list(
+        PRIVATE_FIRMWARE_PATHS
+    )
     notes = dict((str(path), note) for path, note in MODULE.FOREIGN_MIRROR_ENTRIES)
     assert "Permanent" in notes[".gitattributes"]
     for name in ("docs", "testdata"):
@@ -146,7 +159,113 @@ def test_foreign_mirror_entries_are_documented():
     assert "Permanent" in notes["golden/canonical/NT51925"]
     assert "owner decision 2026-11-28 item 9d" in notes["golden/canonical/NT51925"]
     assert [str(path) for path, _ in MODULE.FOREIGN_MIRROR_ENTRIES if len(path.parts) > 1] == [
-        "golden/canonical/NT51925"
+        "golden/canonical/NT51925",
+        *PRIVATE_FIRMWARE_PATHS,
+    ]
+    for name in PRIVATE_FIRMWARE_PATHS:
+        assert notes[name] == (
+            "Private owner firmware file, not approved for the public repository. "
+            "Remove the entry when the file is approved and added to the repository copy. "
+            "Commander decision 2026-12-08 18:12, owner approval pending."
+        )
+
+
+@pytest.mark.parametrize("name", PRIVATE_FIRMWARE_PATHS)
+def test_private_firmware_file_is_accepted_only_in_the_mirror(monkeypatch, trees, capsys, name):
+    repository_root, _, mirror = trees
+    write(mirror / name, b"synthetic private firmware\n")
+    status, output = run(monkeypatch, repository_root, mirror, capsys)
+    assert status == 0
+    assert "(2 files)" in output.out
+    assert not output.err
+
+
+@pytest.mark.parametrize("name", PRIVATE_FIRMWARE_PATHS)
+@pytest.mark.parametrize("location", ["same-folder", "sibling-case", "provenance"])
+def test_private_firmware_exception_does_not_hide_neighboring_files(
+    monkeypatch, trees, capsys, name, location
+):
+    repository_root, _, mirror = trees
+    write(mirror / name, b"synthetic private firmware\n")
+    if location == "same-folder":
+        extra = Path(name).with_name("undeclared-input.bin").as_posix()
+    elif location == "sibling-case":
+        extra = name.replace(PRIVATE_CASE, f"{PRIVATE_CASE}-sibling", 1)
+    else:
+        extra = f"{PRIVATE_CASE}/provenance/case.json"
+    write(mirror / extra, b"synthetic undeclared file\n")
+    status, output = run(monkeypatch, repository_root, mirror, capsys)
+    assert status == 1
+    assert output.err.splitlines() == [
+        "The nvt-testdata mirror differs from the repository test data.",
+        "extra: 1",
+        f"  {extra}",
+    ]
+
+
+@pytest.mark.parametrize("name", PRIVATE_FIRMWARE_PATHS)
+def test_changed_private_firmware_bytes_remain_excluded(monkeypatch, trees, capsys, name):
+    repository_root, _, mirror = trees
+    write(mirror / name, b"synthetic original\n")
+    status, _ = run(monkeypatch, repository_root, mirror, capsys)
+    assert status == 0
+    write(mirror / name, b"synthetic changed\n")
+    status, output = run(monkeypatch, repository_root, mirror, capsys)
+    assert status == 0
+    assert "(2 files)" in output.out
+    assert not output.err
+
+
+@pytest.mark.parametrize("name", PRIVATE_FIRMWARE_PATHS)
+def test_private_firmware_path_is_reserved_in_repository_copy(monkeypatch, trees, name):
+    repository_root, repository, mirror = trees
+    write(repository / name, b"synthetic private firmware\n")
+    monkeypatch.setenv("NFC_TESTDATA_ROOT", str(mirror))
+    with pytest.raises(ValueError, match="reserved for a foreign mirror entry") as error:
+        MODULE.check_mirror(repository_root)
+    assert name in str(error.value)
+
+
+def test_private_firmware_declarations_name_exact_files_without_wildcards():
+    paths = [path for path, _ in MODULE.FOREIGN_MIRROR_ENTRIES if str(path) in PRIVATE_FIRMWARE_PATHS]
+    assert len(paths) == 3
+    for path in paths:
+        assert path.suffix == ".bin"
+        assert not any(character in str(path) for character in "*?[]")
+        assert path.parent.as_posix() in (f"{PRIVATE_CASE}/inputs", f"{PRIVATE_CASE}/expected")
+        assert not MODULE.in_trees(path.parent, MODULE.FOREIGN_MIRROR_PATHS)
+
+
+@pytest.mark.parametrize("name", PRIVATE_FIRMWARE_PATHS)
+@pytest.mark.parametrize("difference", ["case", "trailing"])
+def test_private_firmware_exception_requires_exact_case_and_filename(
+    monkeypatch, trees, capsys, name, difference
+):
+    repository_root, _, mirror = trees
+    extra = Path(name).with_suffix(".BIN").as_posix() if difference == "case" else f"{name}.extra"
+    write(mirror / extra, b"synthetic undeclared file\n")
+    status, output = run(monkeypatch, repository_root, mirror, capsys)
+    assert status == 1
+    assert output.err.splitlines() == [
+        "The nvt-testdata mirror differs from the repository test data.",
+        "extra: 1",
+        f"  {extra}",
+    ]
+
+
+@pytest.mark.parametrize("name", PRIVATE_FIRMWARE_PATHS)
+def test_private_firmware_declaration_does_not_hide_a_directory_of_the_same_name(
+    monkeypatch, trees, capsys, name
+):
+    repository_root, _, mirror = trees
+    extra = f"{name}/undeclared.dat"
+    write(mirror / extra, b"synthetic undeclared file\n")
+    status, output = run(monkeypatch, repository_root, mirror, capsys)
+    assert status == 1
+    assert output.err.splitlines() == [
+        "The nvt-testdata mirror differs from the repository test data.",
+        "extra: 1",
+        f"  {extra}",
     ]
 
 
