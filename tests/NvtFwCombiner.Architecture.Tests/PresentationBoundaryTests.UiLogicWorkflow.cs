@@ -10,7 +10,7 @@ public sealed partial class PresentationBoundaryTests
         (string Path, string Symbol, int Count)[] allowed = UiWorkflowLogicAllowances;
 
         Assert.InRange(allowed.Length, 0, 84);
-        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 109);
+        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 107);
         Assert.Empty(UiLogicMismatchMessages(allowed, ReadUiLogicReferences(UiWorkflowLogicRule())));
     }
 
@@ -93,9 +93,9 @@ public sealed partial class PresentationBoundaryTests
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
             "GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState", 1),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
-            "GeneralAuthoringMappingUseCase.TryCreateGeneralMergeAuthoringDraft", 2),
+            "GeneralAuthoringMappingUseCase.TryCreateGeneralMergeAuthoringDraft", 1),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
-            "GeneralMergeAuthoringUseCase.CreateDraft", 2),
+            "GeneralMergeAuthoringUseCase.CreateDraft", 1),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
             "GeneralMergeAuthoringUseCase.TryResolveOutputInitializer", 1),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
@@ -204,4 +204,3 @@ public sealed partial class PresentationBoundaryTests
             "WorkflowSession.SetSlotFileAsync", 1),
     ];
 }
-
