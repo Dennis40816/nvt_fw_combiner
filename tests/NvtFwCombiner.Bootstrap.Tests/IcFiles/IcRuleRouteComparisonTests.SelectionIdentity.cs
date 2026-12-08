@@ -30,6 +30,7 @@ public sealed partial class IcRuleRouteComparisonTests
             (IcRuleInventoryRoute Route, IcRuleInventorySelection Selection)[] original =
                 [.. IcRuleRouteComparisonFixture.LoadRoutes().SelectMany(route => route.Selections
                     .Where(static selection => !selection.Facts.TryGetValue("setting.banks", out IcFactValue? banks) || banks.Text == "both")
+                    .Where(selection => !IcRuleRouteComparisonFixture.SelectionKey(route, selection).Contains("|with=ldc-input", StringComparison.Ordinal))
                     .Where(selection => !IcRuleRouteComparisonFixture.SelectionKey(route, selection).Contains("|without=", StringComparison.Ordinal))
                     .Select(selection => (route, selection)))];
 

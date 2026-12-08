@@ -20,7 +20,8 @@ internal static partial class AbMergeCliCommandHandler
             return (SoftwareError, new Dictionary<string, string>());
         }
 
-        bool succeeded = TryCreateSlotPaths([.. selection.InputBindings.Select(static binding => binding.AddressSpaceId)],
+        bool succeeded = TryCreateSlotPaths([.. selection.InputBindings.Where(binding =>
+            selection.Slots.Any(slot => slot.SlotId == binding.SlotId && slot.IsRequired)).Select(static binding => binding.AddressSpaceId)],
             options, error, out IReadOnlyDictionary<string, string> slotPaths);
         return (succeeded ? Success : UsageError, slotPaths);
     }

@@ -82,7 +82,9 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
                     statuses.Add(result.Status);
                     string row = $"{route.RouteId} | {selection.File} | {selection.Binding} | {selection.Layout} | {selection.Plan} | {result.Status} | {result.Detail}";
                     Comparison.CapturedOutput.WriteLine(row);
-                    if (declaredDifferences.TryGetValue(route.RouteId, out (string Status, string Reason) declared))
+                    string selectionKey = IcRuleRouteComparisonFixture.SelectionKey(route, selection);
+                    if (declaredDifferences.TryGetValue(selectionKey, out (string Status, string Reason) declared) ||
+                        declaredDifferences.TryGetValue(route.RouteId, out declared))
                     {
                         Assert.Equal(declared.Status, result.Status);
                         Assert.Equal(declared.Reason, result.Detail);
@@ -97,7 +99,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
             }
 
             Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
-            Assert.Equal(inventory.Sum(static route => route.Selections.Length), compared);
+            Assert.Equal(inventory.Sum(static route => route.Selections.Length) - 2, compared);
             Assert.True(ctrlRamCompared > 0, "At least one CtrlRAM route must compile both plans; inspect the printed BLOCKED rows.");
         }
     }

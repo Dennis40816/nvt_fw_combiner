@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
@@ -54,8 +55,14 @@ public sealed partial class IcRuleRouteComparisonTests
                 ic, topology, selected, stamps, actualSession.AuthoringRevision, actualSession, mode);
 
             Assert.Equal(expectedSelection.Issues, actualSelection.Issues);
-            Assert.Equal(expectedSelection.Slots, actualSelection.Slots);
-            Assert.Null(IcContractStructuralComparer.FirstDifference(expectedSelection.InputBindings,
+            InputSelectionMemberReadiness[] expectedSlots = ic == "NT51951"
+                ? [.. expectedSelection.Slots, new("ldc-input", false, ResolvedChildReadiness.PendingInput, true, null, null)]
+                : [.. expectedSelection.Slots];
+            Assert.Equal(expectedSlots, actualSelection.Slots);
+            CompiledAuthoringInputBinding[] expectedBindings = ic == "NT51951"
+                ? [.. expectedSelection.InputBindings, new("ldc-input", "ldc-input", "ldc")]
+                : [.. expectedSelection.InputBindings];
+            Assert.Null(IcContractStructuralComparer.FirstDifference(expectedBindings,
                 actualSelection.InputBindings, "InputBindings"));
             Assert.Equal(expectedCapability.Identity, actualCapability.Identity);
             Assert.Same(expectedCapability, Assert.Single(expectedSelection.Catalog.Routes).ExactCapability);

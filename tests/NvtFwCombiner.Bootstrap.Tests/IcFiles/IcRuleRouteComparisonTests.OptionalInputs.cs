@@ -11,7 +11,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Protects published optional-input states and their V2 defaults.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    /// <summary>Gets exactly the six AB Merge Dummy DP states.</summary>
+    /// <summary>Gets the six legacy-comparable AB Merge Dummy states without LDC; published LDC states have an explicit blocker.</summary>
     public static TheoryData<string, int> OptionalInputSelections()
     {
         IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
@@ -21,7 +21,8 @@ public sealed partial class IcRuleRouteComparisonTests
             for (int index = 0; index < row.Publication.Selections.Length; index++)
             {
                 IcCatalogSelectionDeclaration selection = row.Publication.Selections[index];
-                if (row.Publication.Axes.WorkflowId == ExperienceIds.AbMerge && !selection.Facts.ContainsKey("dp-ab-input"))
+                if (row.Publication.Axes.WorkflowId == ExperienceIds.AbMerge && !selection.Facts.ContainsKey("dp-ab-input") &&
+                    !selection.Facts.ContainsKey("ldc-input"))
                 {
                     rows.Add(row.RouteId, index);
                 }

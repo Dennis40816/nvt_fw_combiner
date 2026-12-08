@@ -1,5 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
@@ -58,7 +59,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             Assert.Equal(87, CanonicalDynamicPublicationRoutes().Count);
             Assert.Equal(14, CanonicalMapBoundRoutes().Count);
-            Assert.Equal(22, CanonicalMapBoundCompilationSelections().Count);
+            Assert.Equal(24, CanonicalMapBoundCompilationSelections().Count);
         }
 
         /// <summary>AB authoring returns the same unresolved inputs and primary references as V2.</summary>
@@ -87,10 +88,14 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(expected.ProfileId, actual.ProfileId);
             Assert.Equal(expected.ProfileVersion, actual.ProfileVersion);
             Assert.Equal(Comparison.Products.LoadIcUnitHash(icId), actual.BundleContentHash);
-            Assert.Equal(expected.InputBindings, actual.InputBindings);
+            CompiledAuthoringInputBinding[] expectedBindings = icId == "NT51951"
+                ? [.. expected.InputBindings, new("ldc-input", "ldc-input", "ldc")]
+                : [.. expected.InputBindings];
+            Assert.Equal(expectedBindings, actual.InputBindings);
             Assert.Empty(expected.UnofferedAuxiliaryGroupMemberSlotIds);
-            string[] unofferedMembers = icId == "NT51951" ? ["ldc-input"] : [];
-            Assert.Equal(unofferedMembers, actual.UnofferedAuxiliaryGroupMemberSlotIds);
+            Assert.Empty(actual.UnofferedAuxiliaryGroupMemberSlotIds);
+            string[] auxiliaryMembers = icId == "NT51951" ? ["ldc-input"] : [];
+            Assert.Equal(auxiliaryMembers, actual.AuxiliaryGroupMemberSlotIds);
             Assert.Equal(expected.TpAInputBinding, actual.TpAInputBinding);
             Assert.Equal(expected.TpBInputBinding, actual.TpBInputBinding);
             Assert.Equal(expected.SelectionGroupMemberSlotIds, actual.SelectionGroupMemberSlotIds);
@@ -110,6 +115,11 @@ public sealed partial class IcRuleRouteComparisonTests
             IcCatalogSelectionDeclaration declaration = row.Publication.Selections[selectionIndex];
             IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(Comparison.Products.Catalog,
                 identity.IcId, declaration.BindingId, declaration.Facts)).Value;
+            if (selection.Layout.Id == LdcAbLayout && selection.Facts.ContainsKey("ldc-input"))
+            {
+                Assert.Equal(LdcAbLegacyBlocker, Comparison.CompareAbMerge(Comparison.Products.Catalog, identity, selection).Detail);
+                return;
+            }
             (CompiledComposition expected, FirmwareArtifactPayload[] captures) = Comparison.MapBoundCompilationCase(identity, selection);
             FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap physical = expected.V2Details.Provenance.ResolvedMap;
             string[] slots = [.. expected.V2Details.InputContract.Slots.Select(static slot => slot.SlotId)];

@@ -51,7 +51,7 @@ public sealed partial class IcRuleRouteComparisonTests
         foreach (IcRuleInventoryRoute route in IcRuleRouteComparisonFixture.LoadRoutes().Where(static route => route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal)))
         {
             foreach (IcRuleInventorySelection selection in route.Selections.Where(selection =>
-                selection.Facts.ContainsKey("dp-ab-input") &&
+                selection.Facts.ContainsKey("dp-ab-input") && !selection.Facts.ContainsKey("ldc-input") &&
                 catalog.Ics[selection.File].Layouts[selection.Layout].SourceEnvelope is { Binding.AllowsAbsentSource: true }))
             {
                 rows.Add(route.RouteId, selection.Binding);

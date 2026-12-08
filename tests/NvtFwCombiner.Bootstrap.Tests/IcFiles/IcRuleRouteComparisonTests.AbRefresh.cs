@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
@@ -66,9 +67,15 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Null(Assert.Single(actualDiscovery.Catalog.Routes).ExactCapability);
             Assert.NotEqual(expectedOld.ResolutionToken, expectedDiscovery.Catalog.ResolutionToken);
             Assert.NotEqual(actualOld.ResolutionToken, actualDiscovery.Catalog.ResolutionToken);
-            Assert.Equal(expectedDiscovery.Slots, actualDiscovery.Slots);
+            InputSelectionMemberReadiness[] expectedSlots = ic == "NT51951"
+                ? [.. expectedDiscovery.Slots, new("ldc-input", false, ResolvedChildReadiness.PendingInput, true, null, null)]
+                : [.. expectedDiscovery.Slots];
+            Assert.Equal(expectedSlots, actualDiscovery.Slots);
             Assert.Equal(expectedDiscovery.Issues, actualDiscovery.Issues);
-            Assert.Null(IcContractStructuralComparer.FirstDifference(expectedDiscovery.InputBindings, actualDiscovery.InputBindings, "Inputs"));
+            CompiledAuthoringInputBinding[] expectedBindings = ic == "NT51951"
+                ? [.. expectedDiscovery.InputBindings, new("ldc-input", "ldc-input", "ldc")]
+                : [.. expectedDiscovery.InputBindings];
+            Assert.Null(IcContractStructuralComparer.FirstDifference(expectedBindings, actualDiscovery.InputBindings, "Inputs"));
             Assert.Null(v2.Catalog.ResolveCurrentCompilation(expectedOld.ExactCapability!.CompiledComposition, expectedOld.ExactCapability));
             Assert.Null(current.Catalog.ResolveCurrentCompilation(actualOld.ExactCapability!.CompiledComposition, actualOld.ExactCapability));
             Assert.NotEmpty((await ((AbMergeAuthoringExperience)v2.AbMergeAuthoring)

@@ -165,17 +165,16 @@ public sealed partial class IcRuleRouteComparisonTests
         Dictionary<string, CapabilityRouteIdentity> identities =
             products.Policy.Routes
                 .ToDictionary(static route => route.Identity.RouteId, static route => route.Identity, StringComparer.Ordinal);
-        return IcRuleRouteComparisonFixture.LoadRoutes().ToDictionary(static route => route.RouteId,
-                route => CompareRouteNonPass(catalog, identities[route.RouteId], route), StringComparer.Ordinal)
-            .Where(static pair => pair.Value.Length != 0).ToDictionary(static pair => pair.Key, static pair => pair.Value, StringComparer.Ordinal);
-    }
-
-    private IcRuleRouteComparisonResult[] CompareRouteNonPass(
-        IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleInventoryRoute route)
-    {
-        return [.. route.Selections.Select(selection => CompareSelection(catalog, identity, route, selection))
-            .DefaultIfEmpty(new IcRuleRouteComparisonResult("BLOCKED", false, "no owner-inventory selections"))
-            .Where(static result => result.Status != "PASS")];
+        Dictionary<string, (string Status, string Reason)> expected = ExpectedNonPassRows();
+        return IcRuleRouteComparisonFixture.LoadRoutes().SelectMany(route => route.Selections.Select(selection =>
+            (Key: expected.ContainsKey(IcRuleRouteComparisonFixture.SelectionKey(route, selection))
+                ? IcRuleRouteComparisonFixture.SelectionKey(route, selection) : route.RouteId,
+             Result: CompareSelection(catalog, identities[route.RouteId], route, selection)))
+            .DefaultIfEmpty((Key: route.RouteId,
+                Result: new IcRuleRouteComparisonResult("BLOCKED", false, "no owner-inventory selections"))))
+            .Where(static item => item.Result.Status != "PASS")
+            .GroupBy(static item => item.Key, StringComparer.Ordinal)
+            .ToDictionary(static group => group.Key, static group => group.Select(static item => item.Result).ToArray(), StringComparer.Ordinal);
     }
 
     private static void AssertNonPassSnapshot(Dictionary<string, (string Status, string Reason)> expected,
@@ -203,7 +202,9 @@ public sealed partial class IcRuleRouteComparisonTests
                         $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}"))));
             }
         }
-        Assert.Equal(6, rows.Count);
+        rows.Add(LdcAbWithDpKey, ("BLOCKED", LdcAbLegacyBlocker));
+        rows.Add(LdcAbWithoutDpWithLdcKey, ("BLOCKED", LdcAbLegacyBlocker));
+        Assert.Equal(8, rows.Count);
         return rows;
     }
 }

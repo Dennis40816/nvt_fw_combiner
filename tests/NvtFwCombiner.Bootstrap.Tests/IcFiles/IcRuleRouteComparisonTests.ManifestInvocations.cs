@@ -14,7 +14,8 @@ public sealed partial class IcRuleRouteComparisonTests
         foreach (IcRuleInventoryRoute route in ManifestRoutes().Where(static route =>
             route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal)))
         {
-            foreach (IcRuleInventorySelection selection in route.Selections.Where(static selection => selection.Facts.ContainsKey("dp-ab-input")))
+            foreach (IcRuleInventorySelection selection in route.Selections.Where(static selection =>
+                selection.Facts.ContainsKey("dp-ab-input") && !selection.Facts.ContainsKey("ldc-input")))
             {
                 rows.Add(route.RouteId, selection.Binding);
             }
@@ -113,7 +114,8 @@ public sealed partial class IcRuleRouteComparisonTests
     private static IcRuleInventorySelection SeedSelection(IcRuleInventoryRoute route, string binding)
     {
         return Assert.Single(route.Selections, row => row.Binding == binding &&
-            (!route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal) || row.Facts.ContainsKey("dp-ab-input")) &&
+            (!route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal) ||
+             (row.Facts.ContainsKey("dp-ab-input") && !row.Facts.ContainsKey("ldc-input"))) &&
             (!row.Facts.TryGetValue("setting.banks", out IcFactValue? banks) || banks.Text == "both"));
     }
 }

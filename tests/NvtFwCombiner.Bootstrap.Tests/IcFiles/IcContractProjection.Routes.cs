@@ -20,7 +20,7 @@ public sealed partial class IcRuleRouteComparisonTests
             List<ContractRouteObservation> observations = Comparison.ObserveContractSelections();
 
             Assert.Equal(94, observations.Select(static observation => observation.RouteId).Distinct(StringComparer.Ordinal).Count());
-            Assert.Equal(113, observations.Count);
+            Assert.Equal(115, observations.Count);
             Assert.Contains(observations, static observation => observation.Projection is not null);
             Assert.All(observations, AssertContractObservation);
         }
@@ -36,6 +36,11 @@ public sealed partial class IcRuleRouteComparisonTests
 
             Assert.All(observations, static observation =>
             {
+                if (observation.Key is LdcAbWithDpKey or LdcAbWithoutDpWithLdcKey)
+                {
+                    AssertContractObservation(observation);
+                    return;
+                }
                 Assert.True(observation.Projection is not null, observation.Key + ": BLOCKED: " + observation.Detail);
                 IcContractProjectionComparisonResult projection = Assert.IsType<IcContractProjectionComparisonResult>(observation.Projection);
                 string[] missing = [.. projection.Blockers.Select(static blocker => blocker.Subject ?? string.Empty).Order(StringComparer.Ordinal)];
@@ -111,7 +116,8 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             // Existing route regression tests own exact compile blockers. This
             // is an accounting row, never a full-value comparison or a pass.
-            Assert.False(string.IsNullOrWhiteSpace(observation.Detail));
+            Assert.True(observation.Key is LdcAbWithDpKey or LdcAbWithoutDpWithLdcKey, observation.Key);
+            Assert.Equal(LdcAbLegacyBlocker, observation.Detail);
             return;
         }
         string[] expected = NamingProjectionPins(observation.Key, ProjectionPins()[observation.Key]);

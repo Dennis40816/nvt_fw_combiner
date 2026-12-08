@@ -47,7 +47,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 Comparison.Products.Catalog, identity.IcId, declaration.BindingId, declaration.Facts)).Value;
             string mapId = IcBuiltInFirmwareRouteCompilation.DeclaredLayoutMapId(identity, selection);
             IcCatalogSelectionDeclaration normal = Assert.Single(row.Publication.Selections, item =>
-                item.BindingId == declaration.BindingId && item.Facts.ContainsKey("dp-ab-input"));
+                item.BindingId == declaration.BindingId && item.Facts.ContainsKey("dp-ab-input") && !item.Facts.ContainsKey("ldc-input"));
             IcRuleSelection normalSelection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
                 Comparison.Products.Catalog, identity.IcId, normal.BindingId, normal.Facts)).Value;
             CompiledComposition expected = Comparison.CompileSelectedAb(identity, normalSelection);
@@ -69,6 +69,11 @@ public sealed partial class IcRuleRouteComparisonTests
                 .Publication.Selections[selectionIndex];
             IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
                 Comparison.Products.Catalog, identity.IcId, declaration.BindingId, declaration.Facts)).Value;
+            if (selection.Layout.Id == LdcAbLayout && selection.Facts.ContainsKey("ldc-input"))
+            {
+                Assert.Equal(LdcAbLegacyBlocker, Comparison.CompareAbMerge(Comparison.Products.Catalog, identity, selection).Detail);
+                return;
+            }
             (CompiledComposition expected, FirmwareArtifactPayload[] captures) = Comparison.MapBoundCompilationCase(identity, selection);
             FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap physical = expected.V2Details.Provenance.ResolvedMap;
             string[] slots = [.. expected.V2Details.InputContract.Slots.Select(static slot => slot.SlotId)];

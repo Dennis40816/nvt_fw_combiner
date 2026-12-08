@@ -90,6 +90,11 @@ public sealed partial class IcRuleRouteComparisonTests
     private IcRuleRouteComparisonResult CompareAbMerge(
         IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleSelection rule)
     {
+        if (rule.Layout.Id == LdcAbLayout && rule.Facts.ContainsKey("ldc-input"))
+        {
+            AssertPublicAbLdcAdmission(rule.Facts.ContainsKey("dp-ab-input"));
+            return ComparePublishedLdcAbTemplate(rule) with { Status = "BLOCKED", Compared = false, Detail = LdcAbLegacyBlocker };
+        }
         CompiledComposition existing = CompileSelectedAb(identity, rule);
         ImmutableDictionary<string, IcResolvedProcessor>.Builder processors =
             ImmutableDictionary.CreateBuilder<string, IcResolvedProcessor>(StringComparer.Ordinal);

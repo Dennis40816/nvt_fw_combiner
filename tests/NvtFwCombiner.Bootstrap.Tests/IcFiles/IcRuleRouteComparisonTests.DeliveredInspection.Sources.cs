@@ -78,7 +78,8 @@ public sealed partial class IcRuleRouteComparisonTests
         CanonicalCapabilityCompilationContract normalized = new(baseline.ProfileId, baseline.ProfileVersion,
             actual.TrustedDefinitionSha256, baseline.AllowedMapVariantIds, baseline.CompilerSemanticId,
             semanticBindings, baseline.AllowsLogicalOutput, baseline.DeclaredLogicalFamilyId,
-            semanticBindings.Except(baseline.OfferedSelectionGroupMemberSlotIds, StringComparer.Ordinal))
+            (identity.WorkflowId == ExperienceIds.AbMerge ? baseline.SemanticBindingIds : semanticBindings)
+                .Except(baseline.OfferedSelectionGroupMemberSlotIds, StringComparer.Ordinal))
         {
             IcSourceTree = actual.IcSourceTree,
         };
