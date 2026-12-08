@@ -186,7 +186,7 @@ plans:
       kind: "blank"
       fill: "0xFF"
       length:
-        extent: "output"
+        inputs: "longest"
       input: "dp-ab-input"
       root: "ab-image"
       size-without-source:
@@ -226,8 +226,12 @@ plans:
         kind: "copy"
         id: "copy-dp-ab-image"
         when:
-          fact: "dp-ab-input"
-          kind: "present"
+          -
+            fact: "dp-ab-input"
+            kind: "present"
+          -
+            fact: "ldc-input"
+            kind: "absent"
         overlap: "reject"
         from:
           space: "dp-ab-input"
@@ -238,6 +242,9 @@ plans:
       -
         kind: "copy"
         id: "overlay-tpa-into-output"
+        when:
+          fact: "ldc-input"
+          kind: "absent"
         overlap: "replace-existing"
         from:
           space: "tp-a-input"
@@ -264,6 +271,9 @@ plans:
       -
         kind: "copy"
         id: "overlay-tpb-into-output"
+        when:
+          fact: "ldc-input"
+          kind: "absent"
         overlap: "replace-existing"
         from:
           space: "tp-b-work"
@@ -272,31 +282,30 @@ plans:
           space: "output-image"
           region: "slice-steps-overlay-tpb-into-output-to-output-image"
       -
-        kind: "copy"
-        id: "copy-ldc"
+        kind: "overlay"
+        id: "merge-ab-with-ldc"
         when:
           fact: "ldc-input"
           kind: "present"
-        overlap: "replace-existing"
+        overlap: "reject"
         from:
-          space: "ldc-input"
-          region: "ldc-code"
+          -
+            space: "dp-ab-input"
+          -
+            space: "tp-a-input"
+            region: "slice-steps-overlay-tpa-into-output-from-tp-a-input"
+          -
+            space: "tp-b-work"
+            region: "slice-steps-overlay-tpb-into-output-from-tp-b-work"
+            at:
+              space: "output-image"
+              region: "slice-steps-overlay-tpb-into-output-to-output-image"
+          -
+            space: "ldc-input"
         to:
           space: "output-image"
-          region: "ldc-code"
-      -
-        kind: "copy"
-        id: "copy-ldc-b"
-        when:
-          fact: "ldc-input"
-          kind: "present"
-        overlap: "replace-existing"
-        from:
-          space: "ldc-input"
-          region: "ldc-code"
-        to:
-          space: "output-image"
-          region: "ldc-b-code"
+          region: "ab-image"
+        from-fields: []
       -
         kind: "copy"
         id: "copy-a-bank-to-combiner-work"
@@ -558,4 +567,53 @@ contracts:
         min: 0
         max: 1
         applicable: ["ldc-input"]
+    views:
+      -
+        id: "dp-ab-source"
+        space: "dp-ab-input"
+        region: "ab-image"
+      -
+        id: "dp-ab-output"
+        space: "output-image"
+        region: "ab-image"
+      -
+        id: "a-tp-code-output"
+        space: "output-image"
+        region: "a-tp-code"
+      -
+        id: "b-tp-code-output"
+        space: "output-image"
+        region: "b-tp-code"
+      -
+        id: "a-bank-output"
+        space: "output-image"
+        region: "a-bank"
+      -
+        id: "b-bank-output"
+        space: "output-image"
+        region: "b-bank"
+      -
+        id: "b-header-ilm-output"
+        space: "output-image"
+        region: "b-tp-code"
+        offset: "0x100"
+        length: "0x4"
+      -
+        id: "b-header-dlm-output"
+        space: "output-image"
+        region: "b-tp-code"
+        offset: "0x110"
+        length: "0x4"
+      -
+        id: "b-header-crc-output"
+        space: "output-image"
+        region: "b-tp-code"
+        offset: "0x130"
+        length: "0x4"
+      -
+        id: "ldc-source"
+        space: "ldc-input"
+        region: "a-bank"
+        offset: "0x41000"
+        length: "0x1C000"
     extends: "nt51951-ab-merge"

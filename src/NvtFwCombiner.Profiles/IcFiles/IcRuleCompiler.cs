@@ -267,7 +267,7 @@ internal static partial class IcRuleCompiler
         private long ResolveExtent(IcExtent extent)
         {
             return extent.LongestInputLength
-                ? IcRuleInputGeometry.LongestCapturedInputLength(selection, request.Inputs)
+                ? IcRuleInputGeometry.OverlayOutputLength(selection, request.Inputs)
                 : extent.Length ?? (extent.Reference is { } reference
                 ? reference == "output" ? ResolveExtent(selection.Layout.Size) : selection.Layout.Extents[reference]
                 : extent.Setting is { } setting && selection.Facts.TryGetValue("setting." + setting, out IcFactValue? value)

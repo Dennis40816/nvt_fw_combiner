@@ -167,6 +167,9 @@ internal static partial class IcRuleBinder
             OverlaySources = kind == IcStepKind.Overlay ? [.. Items(node, "from").Select(source =>
                 Optional(source, "region") is null && Optional(source, "start") is null
                     ? new IcEndpoint.WholeInput(Text(source, "space"), source.Mark) : Endpoint(source))] : [],
+            OverlayPlacements = kind == IcStepKind.Overlay ? Items(node, "from")
+                .Where(source => Optional(source, "at") is not null)
+                .ToImmutableDictionary(source => Text(source, "space"), source => Endpoint(Required(source, "at")), StringComparer.Ordinal) : [],
             Fill = Optional(node, "fill") is { } fill ? Fill(fill) : null,
             Scalar = Optional(node, "scalar") is YamlScalar scalar ? scalar.Text : null,
             Encoding = OptionalText(node, "encoding"),

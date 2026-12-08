@@ -400,12 +400,6 @@ layouts:
         start: "0x41000"
         end: "0x5D000"
         origin: "operation"
-      -
-        id: "ldc-b-code"
-        space: "output-image"
-        start: "0xC1000"
-        end: "0xDD000"
-        origin: "operation"
     fields:
       -
         id: "version-info"
