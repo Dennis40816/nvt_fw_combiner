@@ -230,7 +230,10 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
     /// <summary>Closes the real application through its existing confirmation and flush helper.</summary>
     public async ValueTask DisposeAsync()
     {
-        await ReportControlTestHost.CloseAndFlushAsync(Window);
+        if (Window.ClosePhase != WindowClosePhase.Closed)
+        {
+            await ReportControlTestHost.CloseAndFlushAsync(Window);
+        }
         Window.Dispose();
     }
 }
