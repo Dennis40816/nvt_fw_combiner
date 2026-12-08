@@ -179,6 +179,22 @@ public sealed partial class IcRuleRouteComparisonTests
         }
     }
 
+    private static List<PlanDifference> PublishedCompositionDifferences(CapabilityRouteIdentity identity,
+        CompiledComposition expected, CompiledComposition actual)
+    {
+        List<PlanDifference> differences = CompositionDifferences(expected, actual);
+        if (NeutralPlanComparison.StandardOverlayCapacity(identity.RouteId) is not null)
+        {
+            NeutralPlanComparison.AssertStandardOverlayPlan(expected.Plan, actual.Plan);
+            foreach (PlanDifference approved in NeutralPlanComparison.StandardOverlayDifferences(
+                expected.Plan.OutputInitialization.Capacity))
+            {
+                Assert.True(differences.Remove(approved));
+            }
+        }
+        return differences;
+    }
+
     internal static List<PlanDifference> CompositionDifferences(CompiledComposition expected, CompiledComposition actual)
     {
         if (actual.V2Details.Provenance.IcIdentity is null)

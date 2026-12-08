@@ -7,7 +7,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Executes IC-rule plans against every independently certified canonical output contract.</summary>
-public sealed partial class IcRuleGoldenExecutionTests(ITestOutputHelper output)
+public sealed partial class IcRuleGoldenExecutionTests(ITestOutputHelper output, IcRuleComparisonProducts products)
 {
     /// <summary>Gets the established platform gate for the packaged legacy Combiner.</summary>
     public static bool IsWindows => OperatingSystem.IsWindows();

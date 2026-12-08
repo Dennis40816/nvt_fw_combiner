@@ -18,6 +18,7 @@ internal sealed partial class IcBuiltInFirmwareSource : IBuiltInFirmwareSource
     private readonly Lazy<BuiltInFirmwareSourceResult<IcRuleCatalog>> _catalog;
     private readonly Lazy<BuiltInIcTreeCaptureResult> _capture;
     private readonly IcBuiltInFirmwareRouteCompilation _compilation;
+    private readonly Func<IcRuleCatalog, IcRuleSelection, IcRuleCompileRequest, IcFileResult<IcCompiledRulePlan>> _compileStaticPlan;
 
     // Publication policy is a separate immutable authority, read once for this source.
     private readonly Lazy<CanonicalCapabilityPolicySnapshot> _policy;
@@ -31,9 +32,11 @@ internal sealed partial class IcBuiltInFirmwareSource : IBuiltInFirmwareSource
 
     internal IcBuiltInFirmwareSource(BuiltInIcTreeSource source,
         IEnumerable<IcCatalogRoutePublication>? runtimePublications = null,
-        CanonicalCapabilityPolicySnapshot? diagnosticPolicy = null)
+        CanonicalCapabilityPolicySnapshot? diagnosticPolicy = null,
+        Func<IcRuleCatalog, IcRuleSelection, IcRuleCompileRequest, IcFileResult<IcCompiledRulePlan>>? compileStaticPlan = null)
     {
         ArgumentNullException.ThrowIfNull(source);
+        _compileStaticPlan = compileStaticPlan ?? IcRuleCompiler.Compile;
         ImmutableArray<IcCatalogRoutePublication> declarations = runtimePublications is null ? default : [.. runtimePublications];
         // Only tests supply a non-supported policy view; the default always reads the canonical owner.
         _policy = new(() => diagnosticPolicy ?? BuiltInCanonicalCapabilityPolicy.Load());

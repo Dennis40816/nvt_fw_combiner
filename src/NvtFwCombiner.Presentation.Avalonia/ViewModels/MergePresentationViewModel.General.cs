@@ -134,7 +134,7 @@ internal sealed partial class MergePresentationViewModel
 
         IReadOnlyList<AuthoringMappingState> states = CreateGeneralMergeAuthoringStates();
         GeneralMergeDraftPreparation? preparation = isAuthorable
-            ? GeneralMergeAuthoringUseCase.PrepareDraft(
+            ? _compositionServices.GeneralAuthoring.PrepareMergeDraft(
                 GeneralMergeOutputLength, GeneralMergeOutputFillByte, states)
             : null;
         Issues.AcceptGeneralDraft(preparation);

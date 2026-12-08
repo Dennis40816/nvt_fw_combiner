@@ -31,6 +31,14 @@ internal sealed partial class GeneralAuthoringExperience : IGeneralAuthoring
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
     }
 
+    public GeneralMergeDraftPreparation PrepareMergeDraft(
+        string? outputLength,
+        string? outputFillByte,
+        IReadOnlyList<AuthoringMappingState> states)
+    {
+        return GeneralMergeAuthoringUseCase.PrepareDraft(outputLength, outputFillByte, states);
+    }
+
     public GeneralAuthoringAdmissionResult GetMergeAdmission(
         string icId,
         GeneralMergeDraftState draft)

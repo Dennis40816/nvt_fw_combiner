@@ -51,7 +51,7 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.Null(left.CompiledComposition.V2Details.Provenance.IcIdentity);
         Assert.NotNull(right.CompiledComposition.V2Details.Provenance.IcIdentity);
         Assert.Equal(left.CompiledComposition.Eligibility, right.CompiledComposition.Eligibility);
-        List<PlanDifference> differences = CompositionDifferences(
+        List<PlanDifference> differences = PublishedCompositionDifferences(left.Identity,
             CompiledComposition.CreateV2(left.CompiledComposition.Plan, left.CompiledComposition.V2Details),
             CompiledComposition.CreateV2(right.CompiledComposition.Plan, right.CompiledComposition.V2Details));
         string key = left.Identity.WorkflowId == ExperienceIds.CtrlRamReplace
