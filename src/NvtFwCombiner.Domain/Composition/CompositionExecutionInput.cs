@@ -6,9 +6,10 @@ public sealed class CompositionExecutionInput
     private readonly Dictionary<string, byte[]> _addressSpaceBytes;
 
     /// <summary>Creates an execution input by cloning every supplied buffer.</summary>
-    public CompositionExecutionInput(IReadOnlyDictionary<string, byte[]> addressSpaceBytes)
+    public CompositionExecutionInput(IReadOnlyDictionary<string, byte[]> addressSpaceBytes, DateTimeOffset? startedAtLocal = null)
     {
         ArgumentNullException.ThrowIfNull(addressSpaceBytes);
+        StartedAtLocal = startedAtLocal;
 
         _addressSpaceBytes = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         foreach (KeyValuePair<string, byte[]> item in addressSpaceBytes)
@@ -24,6 +25,9 @@ public sealed class CompositionExecutionInput
     }
 
     internal IReadOnlyList<string> AddressSpaceIds { get; }
+
+    /// <summary>The run's single captured local instant, shared with output naming.</summary>
+    public DateTimeOffset? StartedAtLocal { get; }
 
     internal bool TryGetImmutableBuffer(string addressSpaceId, out byte[] bytes)
     {

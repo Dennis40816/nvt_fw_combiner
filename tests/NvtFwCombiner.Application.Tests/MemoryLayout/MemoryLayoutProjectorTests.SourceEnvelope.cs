@@ -13,51 +13,53 @@ public sealed partial class MemoryLayoutProjectorTests
     [InlineData(10)]
     [InlineData(16)]
     [InlineData(20)]
-    public void SourceEnvelopeProjectsOpaquePreservedTailAtActualLength(int actualLength)
+    [InlineData(20, 16)]
+    public void SourceEnvelopeProjectsOpaquePreservedTailAtActualLength(int actualLength, int? capturedSourceLength = null)
     {
+        int sourceLength = capturedSourceLength ?? actualLength;
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap map =
             CreateResolvedMap(ExperienceIds.StandardMerge, ctrlRamMap: false, customRegions: null);
-        var envelope = new SourceEnvelopeExtent("dp-input", "flash-image", map.ImageMap.MapId,
-            Capacity, actualLength, [Capacity], "DP_NONSTANDARD_SIZE_WARNING");
-        var dpDefinition = new CompositionInputSlotDefinition(
+        SourceEnvelopeExtent envelope = new("dp-input", "flash-image", map.ImageMap.MapId,
+            Capacity, actualLength, [Capacity], "DP_NONSTANDARD_SIZE_WARNING", sourceLength);
+        CompositionInputSlotDefinition dpDefinition = new(
             "dp-input", "dp", CompiledInputArtifactClass.DpFirmware, required: true,
             CompiledInputSlotCardinality.ExactlyOne, [".bin"],
             new ResolvedMapCapacityInputLengthDefinition(), new CompiledNoInputNormalization());
         CompiledInputSlotRequirement dpRequirement = new CompiledInputSlotRequirement(dpDefinition,
             new CompiledExactResolvedMapCapacityInputLengthRequirement(Capacity))
-            .ResolveSourceEnvelopeLength(actualLength);
-        var inputContract = new CompiledInputContract(
+            .ResolveSourceEnvelopeLength(sourceLength);
+        CompiledInputContract inputContract = new(
             [dpRequirement],
             [new CompiledInputSpaceBinding("dp-input", "dp-input", CompiledInputInstancePolicy.Singleton)]);
-        var plan = new CompositionPlan(
+        CompositionPlan plan = new(
             ImageInitialization.Blank("output-image", actualLength, 0),
             [
-                new AddressSpace("dp-input", actualLength, AddressSpaceMutability.Immutable,
-                    allowedInputLengths: [actualLength], expectedInputLengths: [Capacity],
+                new AddressSpace("dp-input", sourceLength, AddressSpaceMutability.Immutable,
+                    allowedInputLengths: [sourceLength], expectedInputLengths: [Capacity],
                     unexpectedInputLengthIssueCode: "DP_NONSTANDARD_SIZE_WARNING"),
                 new AddressSpace("output-image", actualLength, AddressSpaceMutability.Mutable),
             ],
-            [CompositionOperation.CopyRange("copy-dp", 100, "dp-input", new ByteRange(0, actualLength),
-                "output-image", new ByteRange(0, actualLength), OverlapPolicy.Reject, "retain complete DP")]);
-        var provenance = new V2CompilationProvenance(
+            [CompositionOperation.CopyRange("copy-dp", 100, "dp-input", new ByteRange(0, sourceLength),
+                "output-image", new ByteRange(0, sourceLength), OverlapPolicy.Reject, "retain complete DP")]);
+        V2CompilationProvenance provenance = new(
             new ProfileBundleIdentity("bundle-standard-merge", "1.0.0", new string('a', 64), "test-binding"),
             new ProfileBundleEntryIdentity("profile-standard-merge", new string('b', 64)),
             new ResolvedMapV2CompilationContext(map, envelope),
             new CompiledProfilePromotion(CompiledProfilePromotionStage.ExecutableCandidate, []),
             ["test-evidence"], [], []);
-        var details = new V2CompiledCompositionDetails(
+        V2CompiledCompositionDetails details = new(
             "profile-standard-merge", "1.0.0", ExperienceIds.StandardMerge,
             CompositionKind.Merge, provenance, inputContract,
             new CompiledRegionAccessContract([], []),
             new CompiledOutputNamingRequirement("standard-merge.bin", allowOverride: true,
                 CompiledOutputInvalidCharacterPolicy.Reject, []), null);
         CompiledComposition composition = CompiledComposition.CreateV2RuntimeExecutable(plan, details);
-        var route = new CapabilityRouteIdentity("NT-SYNTHETIC", ExperienceIds.StandardMerge,
+        CapabilityRouteIdentity route = new("NT-SYNTHETIC", ExperienceIds.StandardMerge,
             "selector-free", map.ImageMap.MapId);
-        var fixture = new ProjectionFixture(route, Capability(route, composition), composition, map,
+        ProjectionFixture fixture = new(route, Capability(route, composition), composition, map,
             map.ImageMap.Regions.Single(static region => region.RegionId == "dp-code"),
             map.ImageMap.Regions.Single(static region => region.RegionId == "tp-code"));
-        ActiveSessionSnapshot session = CreateSession(fixture, Slot("dp-input", AuthoringSlotLifecycle.Verified, actualLength));
+        ActiveSessionSnapshot session = CreateSession(fixture, Slot("dp-input", AuthoringSlotLifecycle.Verified, sourceLength));
 
         MemoryLayoutSnapshot snapshot = MemoryLayoutProjector.Project(
             fixture.Capability, session, fixture.Capability.CompiledComposition);
@@ -73,9 +75,10 @@ public sealed partial class MemoryLayoutProjectorTests
             MemoryLayoutSegment tail = Assert.Single(snapshot.AfterSegments,
                 segment => segment.Range == new ByteRange(Capacity, actualLength - Capacity));
             Assert.Null(tail.CanonicalRegion);
-            Assert.Equal(MemoryContentRole.Dp, tail.ContentRole);
-            Assert.Equal("dp-input", tail.SourceSlotId);
-            Assert.Equal(["copy-dp"], tail.ContributingOperations.Select(static operation => operation.OperationId));
+            Assert.Equal(sourceLength == actualLength ? MemoryContentRole.Dp : MemoryContentRole.General, tail.ContentRole);
+            Assert.Equal(sourceLength == actualLength ? "dp-input" : null, tail.SourceSlotId);
+            string[] expectedOperations = sourceLength == actualLength ? ["copy-dp"] : [];
+            Assert.Equal(expectedOperations, tail.ContributingOperations.Select(static operation => operation.OperationId));
         }
         else
         {

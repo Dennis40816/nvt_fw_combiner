@@ -2,6 +2,7 @@
 
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.V2;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
@@ -12,7 +13,7 @@ internal sealed record IcSourceCheck(
     string Input, string TargetRegion, long MinimumLength,
     ImmutableArray<ByteRange> NonuniformRanges, string LengthIssueCode, string UniformIssueCode, SourceMark Mark);
 
-// Source syntax only. Domain retains checked geometry and executable validation.
+// Owns source declarations and their admission. Domain retains checked geometry and executable validation.
 internal static class IcSourceContracts
 {
     internal static IcSourceEnvelope? Envelope(YamlNode layout)
@@ -122,5 +123,122 @@ internal static class IcSourceContracts
                 throw new IcBindingException(new IcFileError(IcFileErrorCode.DanglingReference, check.Mark, "source-checks"));
             }
         }
+    }
+
+    internal static SourceEnvelopeExtent? ResolveEnvelope(IcRuleSelection selection, IcRuleCompileRequest request)
+    {
+        IcSourceContracts.Validate(selection.Layout);
+        IcSourceContracts.ValidatePlan(selection.Layout, selection.Plan);
+        IcSourceEnvelope? declaration = selection.Layout.SourceEnvelope;
+        SourceEnvelopeProfileBinding? binding = declaration?.Binding;
+        if (binding is null && selection.Plan.Initial is
+            { Length.LongestInputLength: true, Input: { } slot, Root: { } root } &&
+            selection.Layout.Inputs[slot] is { Sizes.IsEmpty: false } input)
+        {
+            binding = new SourceEnvelopeProfileBinding(slot, selection.Layout.Id, root, false,
+                input.Sizes, CompositionIssueCodes.InputAddressSpaceLengthUnexpected);
+        }
+        if (binding is null)
+        {
+            return null;
+        }
+        IcResolvedInput[] sources = [.. request.Inputs.Where(input => input.SlotId == binding.SourceSlotId)];
+        if (sources.Length == 0 && binding.AllowsAbsentSource)
+        {
+            return null;
+        }
+
+        if (sources is not [IcResolvedInput source] || source.Length <= 0)
+        {
+            throw Refusal(selection, IcFileErrorCode.InvalidField, CompositionIssueCodes.InputAddressSpaceLengthMismatch);
+        }
+
+        long capacity = selection.Layout.Size.Length!.Value;
+        // Output growth cannot supply the source coverage required by the
+        // existing DP envelope contract.
+        if (declaration is { Reference: false } && source.Length < capacity &&
+            IcContractProjector.SourceEnvelopeViewIssues(selection, request.Inputs).Length > 0)
+        {
+            throw Refusal(selection, IcFileErrorCode.InvalidCompilation, "profile.v2.plan.invalid-view");
+        }
+        // Fixed layouts retain their existing input-length admission. The
+        // envelope here only records output growth caused by another input.
+        if (declaration is null && source.Length != capacity)
+        {
+            return null;
+        }
+        long outputLength = selection.Plan.Initial.Length is { LongestInputLength: true }
+            ? IcRuleInputGeometry.LongestCapturedInputLength(selection, request.Inputs) : source.Length;
+        return source.Length == capacity && outputLength == capacity
+            ? null
+            : (declaration is { Reference: true } && source.Length < capacity) ||
+            (declaration is { Reference: false } && source.Length != capacity && binding.ExpectedOuterLengths.Contains(source.Length))
+            ? throw Refusal(selection, IcFileErrorCode.InvalidField, CompositionIssueCodes.InputAddressSpaceLengthMismatch)
+            : new SourceEnvelopeExtent(binding.SourceSlotId, binding.RootRegionId,
+                binding.LayoutTemplateMapId, capacity, outputLength,
+                binding.ExpectedOuterLengths, binding.UnexpectedLengthIssueCode, source.Length);
+    }
+
+    internal static void LowerChecks(IcRuleSelection selection, IcRuleCompileRequest request,
+        List<CompiledValidationRequirement> validations)
+    {
+        int validationIndex = 0;
+        foreach (IcSourceCheck check in selection.Layout.SourceChecks)
+        {
+            ByteRange target = selection.Layout.Regions[check.TargetRegion].Range;
+            ExplicitMapping[] mappings = [.. request.Mappings.Where(mapping =>
+                mapping.TargetSpaceId == CompositionAddressSpaceIds.OutputImage && target.Overlaps(mapping.TargetRange))];
+            if (mappings.Any(mapping => !target.Contains(mapping.TargetRange)))
+            {
+                throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, check.Mark, "source-checks.mapping"));
+            }
+            string[] bindings = [.. mappings.Select(static mapping => mapping.SourceBindingId).Distinct(StringComparer.Ordinal)];
+            if (bindings.Length == 0)
+            {
+                continue;
+            }
+
+            if (bindings is not [string binding] ||
+                request.Inputs.FirstOrDefault(input => input.BindingId == binding) is not { } source ||
+                source.SlotId != check.Input || source.Length < check.MinimumLength)
+            {
+                throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, check.Mark, check.LengthIssueCode));
+            }
+
+            if (check.NonuniformRanges.Any(range => !mappings.Any(mapping => mapping.SourceRange == range)))
+            {
+                throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, check.Mark, "source-checks.mapping"));
+            }
+
+            validations.Insert(validationIndex++, CompiledValidationRequirements.RejectUniformInputRanges(
+                "verify-dynamic-diffdlm-active-source-records", CompiledValidationSeverity.Error,
+                check.UniformIssueCode, binding, check.NonuniformRanges));
+        }
+    }
+
+    internal static void AdmitHostPolicy(IcRuleSelection selection, IcRuleCompileRequest request,
+        V2RuntimeReferenceReplacePostbuildPolicy policy, List<CompiledValidationRequirement> validations)
+    {
+        // The policy is an admission cross-check, never the source of the
+        // IC validation. A missing declaration must not fall back to it.
+        if (policy.SourceAddressSpaceId is not { } source)
+        {
+            return;
+        }
+
+        IcSourceCheck[] checks = [.. selection.Layout.SourceChecks.Where(check =>
+            request.Inputs.Any(input => input.BindingId == source && input.SlotId == check.Input) &&
+            check.UniformIssueCode == policy.UniformSourceIssueCode &&
+            check.NonuniformRanges.SequenceEqual(policy.RequiredNonuniformSourceRanges))];
+        if (checks.Length != 1 || !validations.Any(validation =>
+            validation.RuleId == "verify-dynamic-diffdlm-active-source-records"))
+        {
+            throw Refusal(selection, IcFileErrorCode.InvalidField, "source-checks.host-policy-mismatch");
+        }
+    }
+
+    private static IcBindingException Refusal(IcRuleSelection selection, IcFileErrorCode code, string subject)
+    {
+        return new IcBindingException(new IcFileError(code, selection.Plan.Mark, subject));
     }
 }
