@@ -129,11 +129,21 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Empty(issues);
             Assert.NotNull(actual);
             Assert.NotNull(metadata);
-            Assert.Empty(NeutralPlanComparison.Compare(expected.Plan, actual.Plan));
-            Assert.Equal(expected.Plan.OrderedOperations.Select(static operation => operation.Reason),
-                actual.Plan.OrderedOperations.Select(static operation => operation.Reason));
-            Assert.Equal(expected.Plan.OrderedOperations.Select(static operation => operation.Sequence),
-                actual.Plan.OrderedOperations.Select(static operation => operation.Sequence));
+            bool overlay = NeutralPlanComparison.StandardOverlayCapacity(identity.RouteId) is not null;
+            if (overlay)
+            {
+                NeutralPlanComparison.AssertStandardOverlayPlan(expected.Plan, actual.Plan);
+            }
+            else
+            {
+                Assert.Empty(NeutralPlanComparison.Compare(expected.Plan, actual.Plan));
+            }
+            IEnumerable<string> reasons = overlay ? ["Overlay all selected immutable inputs at their own addresses."]
+                : expected.Plan.OrderedOperations.Select(static operation => operation.Reason);
+            IEnumerable<int> sequences = overlay ? [100]
+                : expected.Plan.OrderedOperations.Select(static operation => operation.Sequence);
+            Assert.Equal(reasons, actual.Plan.OrderedOperations.Select(static operation => operation.Reason));
+            Assert.Equal(sequences, actual.Plan.OrderedOperations.Select(static operation => operation.Sequence));
             Comparison.AssertMapBoundContracts(identity, v2Composition, actual, v2Metadata, metadata);
             Assert.Equal(Comparison.Products.LoadIcUnitHash(identity.IcId), actual.V2Details.Provenance.DefinitionContentHash);
             Comparison.Products.DynamicSource.ReadDynamicRoute(identity).Require().CompilationContract.ValidateCompilation(identity, actual, metadata, null);

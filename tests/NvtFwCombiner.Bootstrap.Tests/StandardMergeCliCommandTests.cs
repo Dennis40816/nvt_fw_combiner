@@ -737,6 +737,7 @@ public sealed class StandardMergeCliCommandTests
         Array.Fill(dp, (byte)0x42);
         dp[0] = 0x11;
         dp[^1] = 0xE2;
+        dp.AsSpan(0xA000, 0x2D000).Fill(0xFF);
         byte[] tp = new byte[0x37000];
         Array.Fill(tp, (byte)0xA5);
         StampValidDpPerspectiveTp(tp);
@@ -789,7 +790,7 @@ public sealed class StandardMergeCliCommandTests
             tpPath,
         ]);
 
-        Assert.Equal(70, result.ExitCode);
+        Assert.True(result.ExitCode == 70, result.Error);
         Assert.Contains("profile.v2.plan.invalid-view", result.Error, StringComparison.Ordinal);
         Assert.Contains("tp-overlay", result.Error, StringComparison.Ordinal);
     }

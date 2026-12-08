@@ -12,26 +12,28 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs comparison cases through the existing shared helper owner.</summary>
     public sealed partial class Group06
     {
-        /// <summary>Display output and its processor transport receive copies only, never scalar or integrity writes.</summary>
+        /// <summary>Standard display coverage belongs to one overlay, with no new scalar or processor writes.</summary>
         [Theory]
         [InlineData(LdcStandard512Layout, true)]
         [InlineData(LdcStandard1024Layout, true)]
         [InlineData(LdcAbLayout, true)]
         [InlineData(LdcAbLayout, false)]
-        public void LdcRangesHaveOnlyCopyWriters(string layout, bool includeDp)
+        public void LdcRangesHaveOnlyOverlayWriters(string layout, bool includeDp)
         {
-            if (Comparison.AssertUnpublishedAbLdcRefusal(layout, true, includeDp))
-            {
-                return;
-            }
-
             (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, true, includeDp);
             IcCompiledRulePlan compiled = Comparison.CompileLdcCase(rule, request);
-            ByteRange[] displayRanges = layout == LdcAbLayout
-                ? [new ByteRange(0x41000, 0x1C000), new ByteRange(0xC1000, 0x1C000)]
-                : [new ByteRange(0x41000, 0x1C000)];
-
-            AssertLdcWriteAuthority(compiled.Plan.OrderedOperations, displayRanges);
+            if (layout == LdcAbLayout)
+            {
+                AssertLdcAbWriteAudit(compiled.Plan, includeDp, 0x5D000);
+                return;
+            }
+            CompositionOperation overlay = Assert.Single(compiled.Plan.OrderedOperations);
+            Assert.Equal(CompositionOperationKind.ExclusiveMerge, overlay.Kind);
+            Assert.Equal([new ByteRange(0, compiled.Plan.OutputInitialization.Capacity)], overlay.DeclaredWriteRanges);
+            Assert.Equal(new ByteRange(0, 0x5D000), Assert.Single(overlay.ExclusiveMergeSlots,
+                static slot => slot.SlotId == "ldc-input").SourceWindow);
+            Assert.DoesNotContain(compiled.Plan.OrderedOperations, static operation =>
+                operation.Kind == CompositionOperationKind.RunExternalProcessor);
         }
 
         /// <summary>The AB processor may read both display ranges but can write only the three existing checksum words.</summary>
@@ -71,11 +73,11 @@ public sealed partial class IcRuleRouteComparisonTests
             _ = Assert.ThrowsAny<XunitException>(() => AssertLdcWriteAuthority([changed], [new ByteRange(0x41000, 0x1C000)]));
         }
 
-        /// <summary>The unpublished AB LDC selection retains its separate declaration and public route refusals.</summary>
+        /// <summary>The approved IC-owned AB LDC selection retains the legacy V2 refusal independently.</summary>
         [Fact]
-        public void UnpublishedAbLdcSelectionRetainsV2Refusal()
+        public void PublishedAbLdcSelectionRetainsLegacyV2Refusal()
         {
-            Assert.True(Comparison.AssertUnpublishedAbLdcRefusal(LdcAbLayout, true));
+            Comparison.AssertPublicAbLdcAdmission();
         }
 
         /// <summary>Optional LDC keeps the same zero-or-one group shape as NT51928 with no invented metadata field.</summary>
@@ -88,11 +90,6 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData(LdcAbLayout, true)]
         public void LdcContractProjectsOnlyTheSelectedOptionalInput(string layout, bool includeLdc)
         {
-            if (Comparison.AssertUnpublishedAbLdcRefusal(layout, includeLdc))
-            {
-                return;
-            }
-
             (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, includeLdc);
             IcCompiledRulePlan compiled = Comparison.CompileLdcCase(rule, request);
             CompiledInputContract contract = Assert.IsType<IcFileResult<CompiledInputContract>.Success>(
@@ -110,7 +107,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(includeLdc, compiled.Plan.AddressSpaces.Any(static space => space.AddressSpaceId == "ldc-input"));
         }
 
-        /// <summary>Existing no-LDC fingerprints remain binding and cannot certify the new candidate's display copies.</summary>
+        /// <summary>Only the approved AB LDC template admits its contributor; closed Standard pins remain binding.</summary>
         [Theory]
         [InlineData(LdcStandard512Layout, false)]
         [InlineData(LdcStandard512Layout, true)]
@@ -120,11 +117,6 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData(LdcAbLayout, true)]
         public void LdcPublicationRetainsTheExistingFingerprintBoundary(string layout, bool includeLdc)
         {
-            if (Comparison.AssertUnpublishedAbLdcRefusal(layout, includeLdc))
-            {
-                return;
-            }
-
             (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, includeLdc);
             (IcRuleInventoryRoute inventory, IcRuleInventorySelection _) = InventorySelection("NT51951", layout);
             IcPublishedRoute route = Assert.Single(Comparison.Products.Catalog.PublishedRoutes, row => row.RouteId == inventory.RouteId);
@@ -134,7 +126,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
             IcPublishedPlanAdmission admission = IcPublishedPlanBinding.Admit(route, selection, compiled.Plan, rule.Facts, Comparison.Products.Catalog);
 
-            if (includeLdc)
+            if (includeLdc && layout != LdcAbLayout)
             {
                 Assert.Null(admission.Binding);
                 IcPublishedPlanRefusal refusal = Assert.IsType<IcPublishedPlanRefusal>(admission.Refusal);
