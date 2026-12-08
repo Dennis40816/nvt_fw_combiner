@@ -40,7 +40,172 @@ def raw_report() -> dict[str, Any]:
     }
 
 
+def exclusive_merge_report() -> dict[str, Any]:
+    """Written operation shape from OperationRunSummary and CompositionIssue."""
+    raw = raw_report()
+    span = {"Start": 0, "Length": 8, "EndExclusive": 8}
+    arguments = {"targetSpaceId": "output-image", "totalRangeCount": "1",
+                 "reportedRangeCount": "1", "ranges": "[0x0, 0x8): dp-input, tp-input"}
+    raw["Operations"][0].update(
+        Kind="ExclusiveMerge", SourceSpaceId=None, SourceRange=None,
+        ExclusiveMergeSlots=[
+            {"SlotId": slot, "SourceSpaceId": source, "SourceWindow": dict(span),
+             "DestinationRange": dict(span)}
+            for slot, source in (("dp-input", "source"), ("tp-input", "touch"))],
+        ExclusiveMergeWriteRanges=[dict(span)],
+        Issues=[{"Code": "execution.exclusive-merge.equal-values", "Severity": "warning",
+                 "Message": "synthetic", "OperationId": "copy", "MessageArguments": dict(arguments),
+                 "ExclusiveMergeOverlap": {"TargetSpaceId": "output-image",
+                     "Ranges": [{"Range": dict(span), "SlotIds": ["dp-input", "tp-input"]}],
+                     "TotalRangeCount": 1, "MessageArguments": dict(arguments), "IsTruncated": False}}],
+    )
+    raw["Mutations"][0]["Kind"] = "ExclusiveMerge"
+    return raw
+
+
 class ReportReaderTests(unittest.TestCase):
+    def test_exclusive_merge_extensions_are_projected_with_named_ranges(self) -> None:
+        raw = exclusive_merge_report()
+        before = copy.deepcopy(raw)
+        operation = parity.normalize_raw_operation(raw["Operations"][0], written_commands=True)
+        result = reader.read_cli_report(raw, report_version="1x")
+        self.assertEqual(operation, result.projection["compiledOperations"][0])
+        self.assertEqual([], result.unknown_members)
+        self.assertEqual([
+            {"slotId": slot, "sourceSpaceId": source,
+             "sourceWindow": {"addressSpace": source, "start": 0, "endExclusive": 8},
+             "destinationRange": {"addressSpace": "output-image", "start": 0, "endExclusive": 8}}
+            for slot, source in (("dp-input", "source"), ("tp-input", "touch"))],
+            operation["exclusiveMergeSlots"])
+        target = {"addressSpace": "output-image", "start": 0, "endExclusive": 8}
+        self.assertEqual([target], operation["exclusiveMergeWriteRanges"])
+        issue = operation["issues"][0]
+        self.assertEqual("execution.exclusive-merge.equal-values", issue["code"])
+        self.assertEqual("warning", issue["severity"])
+        self.assertEqual([{"range": target, "slotIds": ["dp-input", "tp-input"]}],
+                         issue["exclusiveMergeOverlap"]["ranges"])
+        self.assertEqual(1, issue["exclusiveMergeOverlap"]["totalRangeCount"])
+        self.assertFalse(issue["exclusiveMergeOverlap"]["isTruncated"])
+        self.assertEqual(raw["Operations"][0]["Issues"][0]["MessageArguments"], issue["messageArguments"])
+        self.assertNotIn("message", issue)
+        self.assertNotIn("operationId", issue)
+        self.assertEqual(before, raw)
+        for member in ("ExclusiveMergeSlots", "ExclusiveMergeWriteRanges", "Issues"):
+            changed = copy.deepcopy(raw)
+            changed["Operations"][0][member].reverse()
+            if member == "ExclusiveMergeSlots":
+                changed["Operations"][0][member][0]["SlotId"] = "different-slot"
+            elif member == "ExclusiveMergeWriteRanges":
+                changed["Operations"][0][member][0].update(Length=7, EndExclusive=7)
+            else:
+                changed["Operations"][0][member][0]["Code"] = "different.code"
+            with self.subTest(member=member):
+                other = reader.read_cli_report(changed, report_version="1x").projection
+                self.assertNotEqual(parity.canonical_json_sha256(result.projection["compiledOperations"]),
+                                    parity.canonical_json_sha256(other["compiledOperations"]))
+
+    def test_exclusive_merge_issues_may_be_absent_or_empty(self) -> None:
+        for issues in (None, []):
+            raw = exclusive_merge_report()
+            if issues is None:
+                del raw["Operations"][0]["Issues"]
+            else:
+                raw["Operations"][0]["Issues"] = issues
+            with self.subTest(issues=issues):
+                operation = reader.read_cli_report(raw, report_version="1x").projection["compiledOperations"][0]
+                self.assertEqual(issues is not None, "issues" in operation)
+
+    def test_exclusive_merge_issue_without_overlap_preserves_ordered_arguments(self) -> None:
+        raw = exclusive_merge_report()
+        raw["Operations"][0]["Issues"] = [
+            {"Code": "synthetic.info", "Severity": "info", "Message": "synthetic",
+             "OperationId": None, "Arguments": ["first", "second"]},
+            {"Code": "synthetic.error", "Severity": "error", "Message": "synthetic", "OperationId": "copy"},
+        ]
+        operation = reader.read_cli_report(raw, report_version="1x").projection["compiledOperations"][0]
+        self.assertEqual([
+            {"code": "synthetic.info", "severity": "info", "arguments": ["first", "second"]},
+            {"code": "synthetic.error", "severity": "error"}], operation["issues"])
+
+    def test_old_operation_rows_keep_the_same_projection(self) -> None:
+        raw = raw_report()
+        expected = {
+            "operationId": "copy", "sequence": 0, "kind": "CopyRange", "status": "succeeded",
+            "sourceSpaceId": "source", "sourceRange": {"addressSpace": "source", "start": 0, "endExclusive": 8},
+            "targetSpaceId": "output-image",
+            "targetRange": {"addressSpace": "output-image", "start": 0, "endExclusive": 8},
+            "overlapPolicy": "Reject", "processor": None, "executedCommands": [], "reason": "synthetic",
+            "provenance": {"kind": "built-in-profile", "sourceId": None, "sourceVersion": None},
+        }
+        for kind in ("CopyRange", "ExclusiveMerge"):
+            raw["Operations"][0]["Kind"] = kind
+            expected["kind"] = kind
+            for written in (False, True):
+                with self.subTest(kind=kind, written=written):
+                    self.assertEqual(expected, parity.normalize_raw_operation(raw["Operations"][0], written_commands=written))
+
+    def test_exclusive_merge_extensions_on_other_kinds_are_refused(self) -> None:
+        extension = exclusive_merge_report()["Operations"][0]
+        for kind in ("CopyRange", "ReplaceRange", "FillRange", "PatchScalar", "TransformScalar", "RunExternalProcessor"):
+            for members in (("ExclusiveMergeSlots",), ("ExclusiveMergeWriteRanges",), ("Issues",),
+                            ("ExclusiveMergeSlots", "ExclusiveMergeWriteRanges", "Issues")):
+                raw = raw_report()
+                raw["Operations"][0]["Kind"] = kind
+                raw["Operations"][0].update({member: extension[member] for member in members})
+                with self.subTest(kind=kind, members=members):
+                    with self.assertRaises(parity.ParityError) as raised:
+                        parity.normalize_raw_operation(raw["Operations"][0], written_commands=True)
+                    self.assertEqual("PARITY_PROVENANCE_INVALID", raised.exception.code)
+                    with self.assertRaises(reader.ReportReaderError):
+                        reader.read_cli_report(raw, report_version="1x")
+
+    def test_malformed_exclusive_merge_extensions_fail_closed(self) -> None:
+        changes = [
+            lambda op: op.pop("ExclusiveMergeSlots"),
+            lambda op: op.pop("ExclusiveMergeWriteRanges"),
+            lambda op: op.pop("Reason"),
+            lambda op: op.update(ExclusiveMergeSlots=None),
+            lambda op: op.update(ExclusiveMergeSlots={}),
+            lambda op: op["ExclusiveMergeSlots"].append(None),
+            lambda op: op["ExclusiveMergeSlots"][0].update(FutureWrite=1),
+            lambda op: op["ExclusiveMergeSlots"][0].pop("SourceSpaceId"),
+            lambda op: op["ExclusiveMergeSlots"][0].update(SourceSpaceId=8),
+            lambda op: op["ExclusiveMergeSlots"][0].update(SourceWindow=None),
+            lambda op: op["ExclusiveMergeSlots"][0]["SourceWindow"].update(Length=7),
+            lambda op: op["ExclusiveMergeSlots"][0]["SourceWindow"].update(Start=True),
+            lambda op: op["ExclusiveMergeSlots"][0]["DestinationRange"].update(FutureWrite=1),
+            lambda op: op.update(ExclusiveMergeWriteRanges=None),
+            lambda op: op.update(ExclusiveMergeWriteRanges=[None]),
+            lambda op: op["ExclusiveMergeWriteRanges"][0].update(Start=-1, Length=9),
+            lambda op: op["ExclusiveMergeWriteRanges"][0].update(Length="8"),
+            lambda op: op["ExclusiveMergeWriteRanges"][0].update(Length=8.0),
+            lambda op: op["ExclusiveMergeWriteRanges"][0].update(Start=0.0),
+            lambda op: op["ExclusiveMergeWriteRanges"][0].update(Length=True, EndExclusive=1),
+            lambda op: op["ExclusiveMergeWriteRanges"][0].update(Length=0, EndExclusive=0),
+            lambda op: op["ExclusiveMergeWriteRanges"][0].update(Length=2**63, EndExclusive=2**63),
+            lambda op: op["ExclusiveMergeWriteRanges"][0].update(Length=9),
+            lambda op: op.update(Issues=None),
+            lambda op: op.update(Issues={}),
+            lambda op: op["Issues"].append(None),
+            lambda op: op["Issues"][0].update(FutureWrite=1),
+            lambda op: op["Issues"][0].update(Severity="fatal"),
+            lambda op: op["Issues"][0].update(Arguments="not-an-array"),
+            lambda op: op["Issues"][0].update(MessageArguments=None),
+            lambda op: op["Issues"][0].update(ExclusiveMergeOverlap=None),
+            lambda op: op["Issues"][0]["ExclusiveMergeOverlap"].update(FutureWrite=1),
+            lambda op: op["Issues"][0]["ExclusiveMergeOverlap"]["Ranges"][0].update(FutureWrite=1),
+            lambda op: op["Issues"][0]["ExclusiveMergeOverlap"]["Ranges"][0]["Range"].update(Length=7),
+        ]
+        for change in changes:
+            raw = exclusive_merge_report()
+            change(raw["Operations"][0])
+            with self.subTest(change=change):
+                with self.assertRaises(parity.ParityError) as raised:
+                    parity.normalize_raw_operation(raw["Operations"][0], written_commands=True)
+                self.assertEqual("PARITY_PROVENANCE_INVALID", raised.exception.code)
+                with self.assertRaises(reader.ReportReaderError):
+                    reader.read_cli_report(raw, report_version="1x")
+
     def test_v0916_has_no_invented_map_and_reuses_both_public_normalizers(self) -> None:
         raw = raw_report()
         before = copy.deepcopy(raw)
