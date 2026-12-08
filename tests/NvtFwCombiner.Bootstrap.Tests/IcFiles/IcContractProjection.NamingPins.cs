@@ -28,6 +28,7 @@ public sealed partial class IcRuleRouteComparisonTests
         ["route-7-nt51928-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output"] = "nt51928-general-merge.bin",
         ["route-7-nt51928-14-standard-merge-13-selector-free-31-nt51928-dual-capacity-256k-512k|nt51928-standard-merge-gen-flash@nt51928-standard-merge-256k|nt51928-standard-merge-256k|standard-merge-for-nt51928-standard-merge-256k"] = "standard",
         ["route-7-nt51928-14-standard-merge-13-selector-free-31-nt51928-dual-capacity-256k-512k|nt51928-standard-merge-gen-flash@nt51928-standard-merge-512k|nt51928-standard-merge-512k|standard-merge-for-nt51928-standard-merge-512k"] = "standard",
+        ["route-7-nt51928-14-standard-merge-13-selector-free-31-nt51928-dual-capacity-256k-512k|nt51928-standard-merge-gen-flash@nt51928-standard-merge-512k|nt51928-standard-merge-512k|standard-merge-for-nt51928-standard-merge-512k|with=ldc-input"] = "standard",
         ["route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k|nt51929-ab-merge@nt51929-ab-merge-512k|nt51929-ab-merge-512k-ab-merge-ic-count1|ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1"] = "bank",
         ["route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k|nt51929-ab-merge@nt51929-ab-merge-512k|nt51929-ab-merge-512k-ab-merge-ic-count1|ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1|without=dp-ab-input"] = "bank",
         ["route-7-nt51929-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output"] = "nt51929-general-merge.bin",
@@ -51,8 +52,11 @@ public sealed partial class IcRuleRouteComparisonTests
         ["route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|nt51951-ab-merge@nt51951-ab-merge-1024k@format=desay|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"] = "bank",
         ["route-7-nt51951-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output"] = "nt51951-general-merge.bin",
         ["route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k|nt51951-standard-merge-1024k|standard-merge-for-nt51951-with-ldc"] = "standard",
-        ["route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k|nt51951-standard-merge-256k|standard-merge-for-nt51950-standard-merge-256k"] = "standard",
+        ["route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k|nt51951-standard-merge-1024k|standard-merge-for-nt51951-with-ldc|with=ldc-input"] = "standard",
+        ["route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k|nt51951-standard-merge-256k|standard-merge-for-nt51951-with-ldc"] = "standard",
+        ["route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k|nt51951-standard-merge-256k|standard-merge-for-nt51951-with-ldc|with=ldc-input"] = "standard",
         ["route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k|nt51951-standard-merge-512k|standard-merge-for-nt51951-with-ldc"] = "standard",
+        ["route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k|nt51951-standard-merge-512k|standard-merge-for-nt51951-with-ldc|with=ldc-input"] = "standard",
     };
 
     private static string[] NamingProjectionPins(string key, string[] original)

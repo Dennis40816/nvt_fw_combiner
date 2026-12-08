@@ -34,8 +34,8 @@ public sealed class IcRouteDeclarationTests(IcCatalogBaselineFixture fixture) : 
     public void DeclarationMembershipEqualsCanonicalPolicy()
     {
         Assert.Equal(94, fixture.Catalog.PublishedRoutes.Length);
-        Assert.Equal(113, fixture.Catalog.PublishedRoutes.Sum(static route => route.Publication.Selections.Length));
-        Assert.Equal(5, fixture.Catalog.PublishedRoutes.Count(static route => route.Publication.Selections.Length == 2));
+        Assert.Equal(116, fixture.Catalog.PublishedRoutes.Sum(static route => route.Publication.Selections.Length));
+        Assert.Equal(8, fixture.Catalog.PublishedRoutes.Count(static route => route.Publication.Selections.Length == 2));
         Assert.Equal(fixture.Policy.Routes.Select(static row => row.Identity.RouteId).Order(StringComparer.Ordinal),
             fixture.Catalog.PublishedRoutes.Select(static row => row.RouteId).Order(StringComparer.Ordinal));
     }
@@ -86,9 +86,9 @@ public sealed class IcRouteDeclarationTests(IcCatalogBaselineFixture fixture) : 
         Assert.All(refusals, static refusal => Assert.Null(refusal.CatalogIssue));
     }
 
-    /// <summary>Allowing unknown integrity diagnostically cannot publish a product missing its metadata source.</summary>
+    /// <summary>Declared preservation admits DP/TP facts but neither policy can publish missing metadata.</summary>
     [Fact]
-    public void DiagnosticIntegrityAllowanceStillRefusesAnIncompleteRuntimeProduct()
+    public void DeclaredPreservationStillRefusesAnIncompleteRuntimeProduct()
     {
         CapabilityRouteIdentity identity = new("NT51950", ExperienceIds.StandardMerge, "selector-free", "nt51950-standard-merge-512k");
         IcBuiltInFirmwareSource production = new(BuiltInIcTreeSource.Instance);
@@ -97,17 +97,18 @@ public sealed class IcRouteDeclarationTests(IcCatalogBaselineFixture fixture) : 
         IcPublishedProfile profile = Assert.Single(row.Profiles);
         IcPublishedRoute incomplete = row with { Profiles = [profile with { MetadataPlan = [] }] };
 
-        BuiltInFirmwareSourceRefusal integrityRefusal = Assert.IsType<BuiltInFirmwareSourceResult<IcCatalogRouteFacts>.Refused>(
-            production.ReadRuntimeSelections(identity)).Refusal;
+        IcCatalogRouteFacts preserved = Assert.IsType<BuiltInFirmwareSourceResult<IcCatalogRouteFacts>.Available>(
+            production.ReadRuntimeSelections(identity)).Value;
         IcCatalogRouteFacts allowed = diagnostic.ReadRuntimeSelections(identity).Require();
         _ = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Available>(
             diagnostic.Publication.ReadMapBoundDynamicPublication(identity, row));
         BuiltInFirmwareSourceResult<CanonicalDynamicRoute> result =
             diagnostic.Publication.ReadMapBoundDynamicPublication(identity, incomplete);
 
-        Assert.Equal(IcCatalogIssueCode.UnknownIntegrity, integrityRefusal.CatalogIssue?.Code);
+        Assert.Equal("preserve", Assert.Single(Assert.Single(preserved.Selections).Layout.Integrity,
+            static integrity => integrity.Id == "header-crc").Kind);
         Assert.Contains(allowed.Selections, static selection =>
-            selection.Layout.Integrity.Any(static integrity => integrity.Kind == "unknown"));
+            selection.Layout.Integrity.Any(static integrity => integrity.Kind == "preserve"));
         BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused>(result).Refusal;
         Assert.Equal(new BuiltInFirmwareSourceRefusal(BuiltInFirmwareSourceRefusalKind.MissingFact,
             "Dynamic.MapBound.ExactProfileAndSource"), refusal);
