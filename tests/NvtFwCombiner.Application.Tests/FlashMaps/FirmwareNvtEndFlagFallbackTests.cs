@@ -12,7 +12,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Application.Tests.FlashMaps;
 
 /// <summary>Exercises fallback reading, notice publication and immutable write authority.</summary>
-public sealed class FirmwareNvtEndFlagFallbackTests
+public sealed partial class FirmwareNvtEndFlagFallbackTests
 {
     /// <summary>A fallback notice names the bank and found position and never appears on a declared hit.</summary>
     [Theory]

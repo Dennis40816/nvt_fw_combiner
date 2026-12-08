@@ -7,11 +7,13 @@ namespace NvtFwCombiner.Application.Composition;
 
 /// <summary>Observed Backup counts and existing topology diagnostics, without retained input bytes.</summary>
 internal sealed class AbMergeTopologyAdmissionResult(
-    byte? tpAChipCount, byte? tpBChipCount, IEnumerable<CompositionIssue> issues)
+    byte? tpAChipCount, byte? tpBChipCount, IEnumerable<CompositionIssue> issues,
+    IEnumerable<CompiledInputArtifactInspectionFinding>? findings = null)
 {
     internal byte? TpAChipCount { get; } = tpAChipCount;
     internal byte? TpBChipCount { get; } = tpBChipCount;
     internal IReadOnlyList<CompositionIssue> Issues { get; } = Array.AsReadOnly(issues.ToArray());
+    internal IReadOnlyList<CompiledInputArtifactInspectionFinding> Findings { get; } = Array.AsReadOnly<CompiledInputArtifactInspectionFinding>([.. findings ?? []]);
     internal bool Succeeded => Issues.Count == 0;
 }
 
@@ -22,12 +24,12 @@ internal static class AbMergeTopologyAdmission
         ReadOnlySpan<byte> tpA, ReadOnlySpan<byte> tpB, TopologySelection? selected, FirmwareNvtEndFlagResolution declaredEndFlag)
     {
         // NVT-END-FLAG-1113-01: each TP input is read at the NVT end flag the AB layout declares for it, if any.
-        var issues = new List<CompositionIssue>();
-        CompositionIssue? issueA = FirmwareConfigChipCountDiagnostics.AssessPositive(tpA, declaredEndFlag, CompositionAddressSpaceIds.TpAInput, out byte? countA);
-        CompositionIssue? issueB = FirmwareConfigChipCountDiagnostics.AssessPositive(tpB, declaredEndFlag, CompositionAddressSpaceIds.TpBInput, out byte? countB);
+        List<CompositionIssue> issues = [];
+        CompositionIssue? issueA = FirmwareConfigChipCountDiagnostics.AssessPositive(tpA, declaredEndFlag, CompositionAddressSpaceIds.TpAInput, out byte? countA, out InputDiagnosticEvidence? evidenceA);
+        CompositionIssue? issueB = FirmwareConfigChipCountDiagnostics.AssessPositive(tpB, declaredEndFlag, CompositionAddressSpaceIds.TpBInput, out byte? countB, out InputDiagnosticEvidence? evidenceB);
         if (issueA is not null) { issues.Add(issueA); }
         if (issueB is not null) { issues.Add(issueB); }
-        if (issues.Count != 0) { return new(countA, countB, issues); }
+        if (issues.Count != 0) { return WithFindings(); }
 
         bool tpASingle = countA!.Value == 1;
         if (countA!.Value != countB!.Value)
@@ -45,7 +47,29 @@ internal static class AbMergeTopologyAdmission
                 "ab-topology"));
         }
 
-        return new(countA!.Value, countB!.Value, issues);
+        return WithFindings();
+
+        AbMergeTopologyAdmissionResult WithFindings()
+        {
+            List<CompiledInputArtifactInspectionFinding> findings = [];
+            foreach (CompositionIssue issue in issues)
+            {
+                if (issue.OperationId != CompositionAddressSpaceIds.TpBInput || issue.Code == "AB_TP_TOPOLOGY_MISMATCH")
+                {
+                    AddFinding(issue, CompositionAddressSpaceIds.TpAInput, evidenceA);
+                }
+                if (issue.OperationId != CompositionAddressSpaceIds.TpAInput)
+                {
+                    AddFinding(issue, CompositionAddressSpaceIds.TpBInput, evidenceB);
+                }
+            }
+            return new(countA, countB, issues, findings);
+
+            void AddFinding(CompositionIssue issue, string space, InputDiagnosticEvidence? evidence)
+            {
+                findings.Add(CompiledInputArtifactInspectionFinding.FromIssue(issue, space, space, evidence));
+            }
+        }
     }
 
     internal static AbMergeTopologyAdmissionResult? AssessAcceptedPair(
