@@ -29,19 +29,8 @@ internal sealed record IcCatalogCompatibilityReport(
 
 internal static class IcCatalogCompatibilityComparison
 {
-    // Binding-scoped preserve declarations remove the former AB/Replace blockers.
-    // Four supported envelope Standard routes still declare unknown integrity.
-    internal static ImmutableArray<IcCatalogIssue> BaselineIssues =>
-    [
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51950", "standard-merge", "selector-free", "nt51950-standard-merge-1024k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51950", "standard-merge", "selector-free", "nt51950-standard-merge-512k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51951", "standard-merge", "selector-free", "nt51951-standard-merge-1024k")),
-        new IcCatalogIssue(IcCatalogIssueCode.UnknownIntegrity,
-            new IcCatalogRouteAxes("NT51951", "standard-merge", "selector-free", "nt51951-standard-merge-512k")),
-    ];
+    // All six no-LDC Standard bindings now have a proven preservation disposition.
+    internal static ImmutableArray<IcCatalogIssue> BaselineIssues => [];
 
     internal static void AssertIssues(IEnumerable<IcCatalogIssue> expected, IEnumerable<IcCatalogIssue> actual)
     {
@@ -61,10 +50,9 @@ internal static class IcCatalogCompatibilityComparison
         IcCatalogProductBaseline product, IcCatalogProjection projection, IcCatalogPolicyProjectionResult projected)
     {
         AssertIssues(BaselineIssues, projected.Issues);
-        Assert.False(projected.Succeeded);
-        Assert.Empty(projected.Routes);
-        // Associate declarations only for this value audit. The policy join
-        // remains rejected, with every exact blocker retained in the report.
+        Assert.True(projected.Succeeded);
+        Assert.Equal(projection.Routes.Length, projected.Routes.Length);
+        // Keep the full declaration value audit independent of publication support.
         ImmutableArray<IcPolicyBoundCatalogRoute> comparisonRoutes =
             [.. projection.Routes.Select(routeFacts =>
             {
