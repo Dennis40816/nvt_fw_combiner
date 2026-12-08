@@ -10,14 +10,14 @@ public sealed partial class CanonicalCatalogSnapshotDigestTests
 {
     // IC publication pins reconcile ADR 0076 and ADR 0089 source identities.
     // Parent reconstruction preserves every non-identity field and section length.
-    private const string IcPinnedSha256 = "6af5ff17852d2ca15c196b20ae2e805e64d5ff3078dd85b1b59c947431817748";
+    private const string IcPinnedSha256 = "c03feecea807e0c221da956c543fb2ff10544dcadefa5f9e771ee6519b4f7375";
     private const int IcPinnedLength = 662_644;
     private static readonly (string Name, int Length, string Sha256)[] IcPinnedSections =
     [
-        ("catalog", 341, "8327a5bc1a26482dabb3e2c1bbc685ea21fb2f1748904a23e678d294efa6b079"),
-        ("static-routes", 220_733, "c8bd9f3b13e43e2751e293ea009989a82ea5dd282949a4e266e28e96cd6e9805"),
-        ("dynamic-routes", 303_537, "e964a6214849b738312968b85754dbb607fdd91a133781cef57393d06f0c230b"),
-        ("full-image-plans", 106_364, "9acebb60843db2fa2c515c9b9bb9603a6c2418cc122a835676df622a07eba9ea"),
+        ("catalog", 341, "2e786e6fb81c7c7248d78be2f46a1632ba941286f8555e3d45045dcafc01db21"),
+        ("static-routes", 220_733, "57356f6d42cda71702c09e04ac18f32f9b3c2a08c817eb9eef6d94920ab130f1"),
+        ("dynamic-routes", 303_537, "7d7d98d894fa4f58a15c4f6a3d896c2073a4199bcda6c2fee5cef73c6bb62a2e"),
+        ("full-image-plans", 106_364, "f573623eb943c09b98f93b9070f30571130a83e07e45844c2c7124eef04b2f3c"),
         ("disclosure", 20_003, "d950b9463bd0fe11e96a8b2ca4a650448ff9aad0bdaa16beb1a5502c978d35be"),
         ("selector", 11_642, "5bdbc27ac9ba3b60337a34e6f204ac02ae7fbda9c82e5642ba8b6353168b0e14"),
         ("certification", 24, "eb0edc192f3394a161de752c7d53cef86dd32bf94e352929b9f715db1efd5353"),
