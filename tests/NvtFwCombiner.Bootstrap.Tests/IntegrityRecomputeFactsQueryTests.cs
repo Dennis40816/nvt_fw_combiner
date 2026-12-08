@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using NvtFwCombiner.Application.ExternalTools;
-using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 
@@ -73,7 +72,7 @@ public sealed class IntegrityRecomputeFactsQueryTests
             selection!.PostbuildProfile!.ResolvePlan(IcNumberSelection.FromToken("cascade")),
             BlankLength);
 
-        IntegrityRecomputeFacts facts = Query.Resolve("NT51926", "cascade", Nt51926Base(major, minor, additional));
+        IntegrityRecomputeFacts facts = Query.Resolve("NT51926", "cascade", FirmwareInspectionTestSupport.CreateCommonFwReference("NT51926", major, minor, additional));
 
         Assert.Equal(IntegrityRecomputeAvailability.Declared, facts.Availability);
         Assert.Equal(expected.ToolBindingId, facts.ToolBindingId);
@@ -110,7 +109,7 @@ public sealed class IntegrityRecomputeFactsQueryTests
     public void UnsupportedIcNumberIsUnknownWithThePlannerIssue()
     {
         // "0" is not a positive count and is not a selector token, so no NT51926 plan selector matches it.
-        IntegrityRecomputeFacts facts = Query.Resolve("NT51926", "0", Nt51926Base(2, 0, 0));
+        IntegrityRecomputeFacts facts = Query.Resolve("NT51926", "0", FirmwareInspectionTestSupport.CreateCommonFwReference("NT51926", 2, 0, 0));
 
         Assert.Equal(IntegrityRecomputeAvailability.Unknown, facts.Availability);
         Assert.Equal(CompositionPlanningIssueCodes.ReplaceGeneralIcNumberUnsupported, facts.Issue?.Code);
@@ -119,21 +118,5 @@ public sealed class IntegrityRecomputeFactsQueryTests
     private static string[] Commands(IntegrityRecomputeFacts facts)
     {
         return [.. facts.Commands.Select(static command => $"{command.Family}|{command.ModeArgument}|{command.CrcArgument}")];
-    }
-
-    private static byte[] Nt51926Base(byte major, byte minor, byte additional)
-    {
-        byte[] image = new byte[BlankLength];
-        const int backupStart = 0x3B000;
-        const int markerStart = 0x3BFFC;
-        image[backupStart + FirmwareConfigLayout.FirmwareVersionOffset] = 0x20;
-        image[backupStart + FirmwareConfigLayout.FirmwareVersionBarOffset] = 0xDF;
-        image[backupStart + FirmwareConfigLayout.CommonFwMajorVersionOffset] = major;
-        image[backupStart + FirmwareConfigLayout.CommonFwMinorVersionOffset] = minor;
-        image[backupStart + FirmwareConfigLayout.CommonFwAdditionalVersionOffset] = additional;
-        image[markerStart + 1] = (byte)'N';
-        image[markerStart + 2] = (byte)'V';
-        image[markerStart + 3] = (byte)'T';
-        return image;
     }
 }

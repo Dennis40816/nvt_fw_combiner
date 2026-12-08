@@ -23,6 +23,11 @@ internal sealed partial class IcBuiltInFirmwareSource : IBuiltInFirmwareSource
     private readonly Lazy<CanonicalCapabilityPolicySnapshot> _policy;
     private readonly Lazy<IcBuiltInFirmwarePublication> _publication;
 
+    // Static selection reads one immutable admitted catalog from the shared embedded capture.
+    private static readonly Lazy<BuiltInFirmwareSourceResult<IcRuleCatalog>> EmbeddedCatalogView =
+        new(static () => LoadCatalog(BuiltInIcTreeSource.Instance.Capture()));
+
+    internal static BuiltInFirmwareSourceResult<IcRuleCatalog> EmbeddedCatalog => EmbeddedCatalogView.Value;
     internal BuiltInFirmwareSourceResult<IcRuleCatalog> Catalog => _catalog.Value;
     internal BuiltInIcTreeCaptureResult Capture => _capture.Value;
     internal CanonicalCapabilityPolicySnapshot Policy => _policy.Value;

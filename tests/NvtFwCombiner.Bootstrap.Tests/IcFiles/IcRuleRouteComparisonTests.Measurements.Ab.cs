@@ -100,7 +100,7 @@ public sealed partial class IcRuleRouteComparisonTests
         AssertCtrlRamHostOutputsEqual(expectedPreview, actualPreview);
         AssertReportProjectionEqual(JsonNode.Parse(CompositionRunReportJson.Serialize(expectedPreview))!.AsObject(),
             JsonNode.Parse(CompositionRunReportJson.Serialize(actualPreview))!.AsObject(),
-            Assert.IsType<ResolvedCapability>(expectedPreview.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualPreview.ResolvedCapability));
+            Assert.IsType<ResolvedCapability>(expectedPreview.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualPreview.ResolvedCapability), expectedPreview.OutputBytes.ToArray());
         string expectedDirectory = workspace.PathFor("v2");
         string actualDirectory = workspace.PathFor("ic");
         _ = Directory.CreateDirectory(expectedDirectory);
@@ -116,7 +116,7 @@ public sealed partial class IcRuleRouteComparisonTests
         AssertCtrlRamHostOutputsEqual(expectedBuild, actualBuild);
         AssertReportProjectionEqual(JsonNode.Parse(CompositionRunReportJson.Serialize(expectedBuild))!.AsObject(),
             JsonNode.Parse(CompositionRunReportJson.Serialize(actualBuild))!.AsObject(),
-            Assert.IsType<ResolvedCapability>(expectedBuild.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualBuild.ResolvedCapability));
+            Assert.IsType<ResolvedCapability>(expectedBuild.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualBuild.ResolvedCapability), expectedBuild.OutputBytes.ToArray());
         Assert.Equal(expectedPreview.OutputBytes.ToArray(), expectedBuild.OutputBytes.ToArray());
         Assert.Equal(actualPreview.OutputBytes.ToArray(), actualBuild.OutputBytes.ToArray());
         Assert.Equal(expectedBuild.OutputBytes.ToArray(), IcRuleGoldenExecutionTests.ReadPath(Path.Combine(expectedDirectory, expectedBuild.OutputFileName)));

@@ -34,10 +34,10 @@ from pathlib import Path
 
 if __package__:
     from . import ic_files_profile_checks as profile_checks
-    from .ic_files import Schemas, YamlDocument, unique_pairs
+    from .ic_files import Schemas, YamlDocument, check_minimum_common_fw_versions, unique_pairs
 else:
     import ic_files_profile_checks as profile_checks
-    from ic_files import Schemas, YamlDocument, unique_pairs
+    from ic_files import Schemas, YamlDocument, check_minimum_common_fw_versions, unique_pairs
 
 ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT / "profiles/ic-files"
@@ -561,6 +561,7 @@ class Tree:
                 )
                 self.parts[path] = data
             elif path.startswith("ic/"):
+                check_minimum_common_fw_versions(data)
                 for source in data.get("version-info", {}).get("dp", {}).values():
                     version_checks.version_format(self.defs, source["format"])
                 for ic in data["ic"]:

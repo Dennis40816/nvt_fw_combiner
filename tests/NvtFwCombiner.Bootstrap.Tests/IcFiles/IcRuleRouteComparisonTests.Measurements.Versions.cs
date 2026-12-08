@@ -47,7 +47,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Dictionary<string, byte[]> inputs = Comparison.MeasurementVersionInputs(ic, major, minor, additional, v2);
             Comparison.CapturedOutput.WriteLine($"synthetic: canonical-derived reference with Common FW {major}.{minor}.{additional}; not Golden");
 
-            await Comparison.AssertMeasuredCtrlRamOutcomeAsync(ic, "single", inputs, workspace);
+            _ = await Comparison.AssertMeasuredCtrlRamOutcomeAsync(ic, "single", inputs, workspace);
         }
 
         /// <summary>Missing canonical version metadata compares the complete public host refusal.</summary>
@@ -68,7 +68,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 new AuthoringSessionState(ExperienceIds.CtrlRamReplace), ic, "single", paths, inputs);
             Assert.False(expected.Succeeded);
 
-            await Comparison.AssertMeasuredCtrlRamOutcomeAsync(ic, "single", inputs, workspace);
+            _ = await Comparison.AssertMeasuredCtrlRamOutcomeAsync(ic, "single", inputs, workspace);
         }
     }
 
@@ -102,7 +102,7 @@ public sealed partial class IcRuleRouteComparisonTests
         };
     }
 
-    private async Task AssertMeasuredCtrlRamOutcomeAsync(string ic, string number, Dictionary<string, byte[]> inputs,
+    private async Task<CtrlRamAuthoringSessionPreparation> AssertMeasuredCtrlRamOutcomeAsync(string ic, string number, Dictionary<string, byte[]> inputs,
         TempWorkspace workspace)
     {
         Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, inputs);
@@ -123,8 +123,9 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Null(actual.AcceptedSession);
             Assert.False(File.Exists(workspace.PathFor("v2/result.bin")));
             Assert.False(File.Exists(workspace.PathFor("ic/result.bin")));
-            return;
+            return actual;
         }
         await AssertCtrlRamHostRunsEqualAsync(ic, number, inputs, null, workspace);
+        return actual;
     }
 }
