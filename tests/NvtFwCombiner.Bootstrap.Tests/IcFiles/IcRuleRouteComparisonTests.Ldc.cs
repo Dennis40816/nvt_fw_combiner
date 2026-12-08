@@ -188,19 +188,16 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(IcFileErrorCode.NoVariant, refusal.Code);
         }
 
-        /// <summary>The smaller Standard layout cannot admit an LDC input whose target would escape its image.</summary>
+        /// <summary>The nominal 256K layout extends to the selected LDC whole-file length.</summary>
         [Fact]
-        public void LdcStandard256SelectionIsNotSupported()
+        public void LdcStandard256SelectionExtendsOutput()
         {
-            (IcRuleCatalog catalog, IcRuleSelection rule) = Comparison.EnvelopeSelection("NT51951", "nt51951-standard-merge-256k");
-            IcRuleCompileRequest request = new([new IcResolvedInput("dp-input", "dp-input", 0x40000),
-                new IcResolvedInput("tp-input", "tp-input", 0x37000), new IcResolvedInput("ldc-input", "ldc-input", 0x5D000)], [], []);
+            (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase("nt51951-standard-merge-256k", true);
+            IcCompiledRulePlan compiled = Comparison.CompareIndependentLdcPlan(rule, request);
 
-            IcFileError refusal = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(IcRuleCompiler.Compile(catalog, rule, request)).Error;
-
-            Assert.Equal(IcFileErrorCode.DanglingReference, refusal.Code);
-            Assert.Equal("ldc-input", refusal.Subject);
+            Assert.Equal(0x5D000, compiled.Plan.OutputInitialization.Capacity);
         }
+
     }
 
     private (IcRuleSelection Rule, IcRuleCompileRequest Request) LdcCase(
@@ -214,7 +211,7 @@ public sealed partial class IcRuleRouteComparisonTests
             IcRuleSelector.Select(catalog, "NT51951", seed.Binding.Id, facts)).Value;
         IcRuleCompileRequest request = layout == LdcAbLayout
             ? AbEnvelopeRequest(catalog, rule, 0x100000)
-            : new IcRuleCompileRequest([new IcResolvedInput("dp-input", "dp-input", layout == LdcStandard512Layout ? 0x80000 : 0x100000),
+            : new IcRuleCompileRequest([new IcResolvedInput("dp-input", "dp-input", layout == "nt51951-standard-merge-256k" ? 0x40000 : layout == LdcStandard512Layout ? 0x80000 : 0x100000),
                 new IcResolvedInput("tp-input", "tp-input", 0x37000)], [], []);
         ImmutableArray<IcResolvedInput> inputs = [.. request.Inputs.Where(static input => input.SlotId != "ldc-input")];
         return (rule, request with { Inputs = includeLdc ? [.. inputs, new IcResolvedInput("ldc-input", "ldc-input", ldcLength)] : inputs });

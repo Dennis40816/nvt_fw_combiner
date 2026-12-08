@@ -1,3 +1,5 @@
+using NvtFwCombiner.Domain.Composition;
+
 namespace NvtFwCombiner.Application.Capabilities;
 
 /// <summary>Focused workflow disclosure derived from one canonical capability publication.</summary>
@@ -31,6 +33,18 @@ public static class CapabilityWorkflowReadinessProjector
                 CapabilityEvidenceStatus.SyntheticOracle => false,
             _ => throw new ArgumentOutOfRangeException(nameof(evidenceStatus), evidenceStatus, null),
         };
+    }
+
+    // The existing route Golden does not contain a standalone NT51951 LDC, and
+    // ADR 0090 adopts the selected-LDC preservation proof as provenance only,
+    // which certifies no output. Only this
+    // execution scope is disclosed as contract-only; the published route
+    // evidence of every route, NT51951 included, stays unchanged.
+    internal static CapabilityEvidenceStatus ExecutionEvidence(ResolvedCapability capability)
+    {
+        return capability.Identity is { IcId: "NT51951", WorkflowId: ExperienceIds.StandardMerge } &&
+            capability.CompiledComposition.V2Details.InputContract.Slots.Any(static slot => slot.Role == "ldc")
+            ? CapabilityEvidenceStatus.ContractOnly : capability.Evidence.Value;
     }
 
     /// <summary>Stable report token; verified retains its exact evidence class separately.</summary>

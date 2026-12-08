@@ -65,6 +65,7 @@ public sealed partial class IcRuleRouteComparisonTests
         }
 
         string[] semanticBindings = [.. baseline.SemanticBindingIds];
+        string[] offered = [.. baseline.OfferedSelectionGroupMemberSlotIds];
         PlanDifference[] pins = ExpectedLdcDifferences("Publication|" + identity.RouteId);
         if (pins.Length != 0)
         {
@@ -74,11 +75,13 @@ public sealed partial class IcRuleRouteComparisonTests
             string binding = Assert.IsType<string>(pin.Actual);
             Assert.DoesNotContain(binding, baseline.SemanticBindingIds);
             semanticBindings = [.. semanticBindings, binding];
+            // ADR 0090 offers the optional Standard input; AB keeps its declaration closed.
+            offered = identity.WorkflowId == ExperienceIds.StandardMerge ? [.. offered, binding] : offered;
         }
         CanonicalCapabilityCompilationContract normalized = new(baseline.ProfileId, baseline.ProfileVersion,
             actual.TrustedDefinitionSha256, baseline.AllowedMapVariantIds, baseline.CompilerSemanticId,
             semanticBindings, baseline.AllowsLogicalOutput, baseline.DeclaredLogicalFamilyId,
-            semanticBindings.Except(baseline.OfferedSelectionGroupMemberSlotIds, StringComparer.Ordinal))
+            semanticBindings.Except(offered, StringComparer.Ordinal))
         {
             IcSourceTree = actual.IcSourceTree,
         };

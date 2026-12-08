@@ -101,6 +101,21 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
                     omitted = copy.deepcopy(present)
                     del omitted["facts"]["dp-ab-input"]
                     expected_selections.append(omitted)
+        if row['ic'] == 'NT51951' and row['workflow'] == 'standard-merge' and any(
+                'ldc-input' in selection['facts'] for selection in row['selections']):
+            for original in expected_selections[:]:
+                original['plan'] = 'standard-merge-for-nt51951-with-ldc'
+                selected_ldc = copy.deepcopy(original)
+                selected_ldc['facts']['ldc-input'] = 'selected'
+                expected_selections.append(selected_ldc)
+            for combination in result['combinations']:
+                if combination['binding'] == expected_selections[0]['binding']:
+                    combination['plan'] = expected_selections[0]['plan']
+            for historical in result['routes']:
+                if 'routeId' not in historical:
+                    for selection in historical['selections']:
+                        if selection['binding'] == expected_selections[0]['binding']:
+                            selection['plan'] = expected_selections[0]['plan']
         require(legacy_selections == expected_selections,
                 "Checked route selections differ from IC declaration: " + identity)
         require(row["ic"] == copied[identity]["ic"], "Checked route IC differs: " + identity)
