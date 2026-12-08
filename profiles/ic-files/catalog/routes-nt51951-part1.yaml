@@ -425,7 +425,7 @@ routes:
     ic-count-variant: "selector-free"
     map-variant: "nt51951-standard-merge-1024k"
     request-facts: []
-    discriminator-facts: []
+    discriminator-facts: ["ldc-input"]
     profiles:
       -
         profile-id: "nt51951-standard-merge-dp-perspective"
@@ -559,6 +559,10 @@ routes:
               rule-id: "tp-content-plausibility"
               issue-code: "TP_UNIFORM_CONTENT_WARNING"
               view-id: "tp-overlay-source"
+            -
+              rule-id: "ldc-content-plausibility"
+              issue-code: "LDC_UNIFORM_CONTENT_WARNING"
+              view-id: "ldc-source"
     selections:
       -
         file: "ic/nt51951.yaml"
@@ -572,6 +576,19 @@ routes:
           tp-input: "present"
           dp-input: "present"
         v2-plan-fingerprint: "6e425a4e4c2d90f7561a3c9d228e89e5141bd6250c41951274d2ba9a8f4e5cf6"
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k"
+        layout: "nt51951-standard-merge-1024k"
+        rule: "standard-merge"
+        plan: "standard-merge-for-nt51951-with-ldc"
+        facts:
+          ic-count: 1
+          reference-base.length: 1048576
+          tp-input: "present"
+          dp-input: "present"
+          ldc-input: "selected"
+        v2-plan-fingerprint: "0a92f0bb4f56c6b76f62dce1778d1f2759e7cb1bd95aa449fc3ea6959f663b04"
   -
     route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k"
     ic: "NT51951"
@@ -579,7 +596,7 @@ routes:
     ic-count-variant: "selector-free"
     map-variant: "nt51951-standard-merge-256k"
     request-facts: []
-    discriminator-facts: []
+    discriminator-facts: ["ldc-input"]
     profiles:
       -
         profile-id: "nt51951-standard-merge-dp-perspective"
@@ -713,19 +730,36 @@ routes:
               rule-id: "tp-content-plausibility"
               issue-code: "TP_UNIFORM_CONTENT_WARNING"
               view-id: "tp-overlay-source"
+            -
+              rule-id: "ldc-content-plausibility"
+              issue-code: "LDC_UNIFORM_CONTENT_WARNING"
+              view-id: "ldc-source"
     selections:
       -
         file: "ic/nt51951.yaml"
         binding: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k"
         layout: "nt51951-standard-merge-256k"
         rule: "standard-merge"
-        plan: "standard-merge-for-nt51950-standard-merge-256k"
+        plan: "standard-merge-for-nt51951-with-ldc"
         facts:
           ic-count: 1
           reference-base.length: 262144
           tp-input: "present"
           dp-input: "present"
         v2-plan-fingerprint: "81d6cc6e9e08299149c48a3a68fc7095d8bdc5d016db0bccda044c8e6718578a"
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k"
+        layout: "nt51951-standard-merge-256k"
+        rule: "standard-merge"
+        plan: "standard-merge-for-nt51951-with-ldc"
+        facts:
+          ic-count: 1
+          reference-base.length: 262144
+          tp-input: "present"
+          dp-input: "present"
+          ldc-input: "selected"
+        v2-plan-fingerprint: "3b27613ef8d72ffaf9a54af8bf685f441803f543509e9ee8160c0a1327833a39"
   -
     route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k"
     ic: "NT51951"
@@ -733,7 +767,7 @@ routes:
     ic-count-variant: "selector-free"
     map-variant: "nt51951-standard-merge-512k"
     request-facts: []
-    discriminator-facts: []
+    discriminator-facts: ["ldc-input"]
     profiles:
       -
         profile-id: "nt51951-standard-merge-dp-perspective"
@@ -867,6 +901,10 @@ routes:
               rule-id: "tp-content-plausibility"
               issue-code: "TP_UNIFORM_CONTENT_WARNING"
               view-id: "tp-overlay-source"
+            -
+              rule-id: "ldc-content-plausibility"
+              issue-code: "LDC_UNIFORM_CONTENT_WARNING"
+              view-id: "ldc-source"
     selections:
       -
         file: "ic/nt51951.yaml"
@@ -880,6 +918,19 @@ routes:
           tp-input: "present"
           dp-input: "present"
         v2-plan-fingerprint: "053fd8bfc69dd3979bf24fb3b4b01a0beff86b745ca2c90fe764f208d0fc38b9"
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k"
+        layout: "nt51951-standard-merge-512k"
+        rule: "standard-merge"
+        plan: "standard-merge-for-nt51951-with-ldc"
+        facts:
+          ic-count: 1
+          reference-base.length: 524288
+          tp-input: "present"
+          dp-input: "present"
+          ldc-input: "selected"
+        v2-plan-fingerprint: "8093950e066f045bbaa8ed976dc02716d4e72a1f9aebb39543b3a01a57e2af04"
   -
     route-id: "route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k"
     ic: "NT51951"

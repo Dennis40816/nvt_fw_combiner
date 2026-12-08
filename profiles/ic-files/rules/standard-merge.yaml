@@ -824,5 +824,9 @@ contracts:
         id: "tp-overlay-output"
         space: "output-image"
         region: "tp-overlay"
+      -
+        id: "ldc-source"
+        space: "ldc-input"
+        region: "ldc-code"
     extends: "nt51928-standard-merge-gen-flash-nt51928-standard-merge-512k"
 default-contract: "nt51950-standard-merge-dp-perspective"
