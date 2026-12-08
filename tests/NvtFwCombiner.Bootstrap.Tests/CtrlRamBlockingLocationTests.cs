@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using System.Text.Json;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
@@ -100,6 +101,70 @@ public sealed class CtrlRamBlockingLocationTests
         Assert.Equal(CompositionSlotIds.ReplaceBase, finding.ToLocation().SlotId);
         Assert.Equal(0x2000, finding.DiagnosticEvidence!.ActualLength);
         Assert.Equal(new ByteRange(0, finding.DiagnosticEvidence.RequiredEndExclusive!.Value), finding.ToLocation().SourceRange);
+    }
+
+    /// <summary>Unmatched Base capacity and short DiffDLM both survive slot filtering and still refuse the session.</summary>
+    [Fact]
+    public void UnmatchedBaseCapacityAndShortDiffDlmPublishBothFindings()
+    {
+        byte[] reference = new byte[0x40000];
+        Reference("nt51951-fw200-cascade2-auto-prj-599-20260731").CopyTo(reference, 0);
+        byte[] diffDlm = new byte[8];
+        const string diffSlot = "replace-ctrlram-diff";
+        BuiltInCtrlRamAuthoringAdapter.CtrlRamReplaceRunContext context = Context(
+            "NT51951", "cascade", reference, diffSlot, diffDlm);
+
+        Assert.Equal(2, context.Findings.Count);
+        CompiledInputArtifactInspectionFinding baseFinding = Assert.Single(context.Findings,
+            static finding => finding.Identity.SlotId == CompositionSlotIds.ReplaceBase);
+        CompiledInputArtifactInspectionFinding diffFinding = Assert.Single(context.Findings,
+            static finding => finding.Identity.SlotId == diffSlot);
+        Assert.Equal(CompositionIssueCodes.InputAddressSpaceLengthMismatch, baseFinding.Identity.IssueCode);
+        Assert.Equal(new CompositionIssueLocation(CompositionAddressSpaceIds.ReferenceBase,
+            CompositionSlotIds.ReplaceBase, operationId: CompositionSlotIds.ReplaceBase), baseFinding.ToLocation());
+        Assert.Equal(new InputDiagnosticEvidence(CompositionAddressSpaceIds.ReferenceBase,
+            reference.LongLength, null, null, null), baseFinding.DiagnosticEvidence);
+        Assert.Same(Assert.Single(context.ValidationIssues,
+            static issue => issue.OperationId == CompositionSlotIds.ReplaceBase), baseFinding.Issue);
+        Assert.Contains("accepted exact reference lengths are 0x37000 / 0x80000", baseFinding.Issue!.Message,
+            StringComparison.Ordinal);
+        Assert.Equal(CompositionIssueCodes.InputAddressSpaceLengthMismatch, diffFinding.Identity.IssueCode);
+        Assert.Equal(new ByteRange(0, 0x1400), diffFinding.ToLocation().SourceRange);
+        Assert.Same(Assert.Single(context.ValidationIssues,
+            static issue => issue.OperationId == diffSlot), diffFinding.Issue);
+
+        Dictionary<string, string> paths = new(StringComparer.Ordinal)
+        {
+            [CompositionSlotIds.ReplaceBase] = "base.bin",
+            [diffSlot] = "diffdlm.bin",
+        };
+        Dictionary<string, byte[]> bytes = new(StringComparer.Ordinal)
+        {
+            [CompositionSlotIds.ReplaceBase] = reference,
+            [diffSlot] = diffDlm,
+        };
+        IReadOnlyList<FirmwareInspectionSnapshotResult> snapshots = BuiltInFirmwareInspection.InspectFirmwareBatch(
+            BootstrapTestHost.Canonical, "NT51951",
+            [
+                new FirmwareInspectionSnapshotInput(CompositionSlotIds.ReplaceBase, paths[CompositionSlotIds.ReplaceBase],
+                    CtrlRamRequest: new CtrlRamInspectionRequest("cascade"),
+                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+                new FirmwareInspectionSnapshotInput(diffSlot, paths[diffSlot], CtrlRamReplaceAddressSpaceId: diffSlot),
+            ],
+            path => path == paths[CompositionSlotIds.ReplaceBase] ? reference : diffDlm);
+
+        Assert.Equivalent(baseFinding, Assert.Single(Assert.Single(snapshots,
+            static snapshot => snapshot.InspectionId == CompositionSlotIds.ReplaceBase).Inspection.AuthoringCompilationFindings), strict: true);
+        Assert.Equivalent(diffFinding, Assert.Single(Assert.Single(snapshots,
+            static snapshot => snapshot.InspectionId == diffSlot).Inspection.AuthoringCompilationFindings), strict: true);
+        CtrlRamAuthoringSessionPreparation preparation = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.CtrlRamReplace), "NT51951", "cascade", paths, bytes);
+        Assert.Null(preparation.AcceptedSession);
+        Assert.False(preparation.Succeeded);
+        Assert.Contains(preparation.Issues, static issue =>
+            issue.Code == CompositionIssueCodes.InputAddressSpaceLengthMismatch && issue.OperationId == CompositionSlotIds.ReplaceBase);
+        Assert.Contains(preparation.Issues, static issue =>
+            issue.Code == CompositionIssueCodes.InputAddressSpaceLengthMismatch && issue.OperationId == diffSlot);
     }
 
     private static BuiltInCtrlRamAuthoringAdapter.CtrlRamReplaceRunContext Context(
