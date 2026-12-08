@@ -165,7 +165,7 @@ IDENTITY_USES = {
         ('write(mirror / "testdata" / "golden" / "case" / "input.dat", bytes(range(16)))', 1, 'Synthetic mirror-root entry names for the foreign-entry tests; not a repository read.'),
         ('write(mirror / "testdata" / "README.md", b"synthetic\\n")', 1, 'Synthetic mirror-root entry names for the foreign-entry tests; not a repository read.'),
         ('@pytest.mark.parametrize("name", [".gitattributes", "docs/note.md", "testdata/golden/input.dat"])', 1, 'Synthetic mirror-root entry names for the foreign-entry tests; not a repository read.'),
-        ('assert names == [".gitattributes", "docs", "testdata", "golden/canonical/NT51925"]', 1, 'Synthetic mirror-root entry names for the foreign-entry tests; not a repository read.'),
+        ('assert names == [".gitattributes", "docs", "testdata", "golden/canonical/NT51925"] + list(', 1, 'Synthetic mirror-root entry names for the foreign-entry tests; not a repository read.'),
         ('for name in ("docs", "testdata"):', 1, 'Synthetic mirror-root entry names for the foreign-entry tests; not a repository read.'),
     ),
     'tests/scripts/test_testdata_paths.py': (
