@@ -90,7 +90,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.True(expectedSuccess == prepared.Succeeded, CompositionExecutionTestSupport.FormatIssues(prepared.Issues));
             Comparison.CapturedOutput.WriteLine($"synthetic: existing formal-route/pattern builders; {families}; {lengthKind}; not Golden");
 
-            await Comparison.AssertMeasuredCtrlRamOutcomeAsync(ic, number, inputs, workspace);
+            _ = await Comparison.AssertMeasuredCtrlRamOutcomeAsync(ic, number, inputs, workspace);
 
             if (expectedSuccess)
             {
