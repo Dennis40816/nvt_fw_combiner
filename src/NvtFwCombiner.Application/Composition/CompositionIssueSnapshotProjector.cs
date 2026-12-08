@@ -24,7 +24,8 @@ public static partial class CompositionIssueSnapshotProjector
         SystemInformationSnapshot? systemInformation = null,
         IReadOnlyList<CompositionIssueTpSvnInput>? tpSvn = null,
         IReadOnlyList<CompositionIssuePendingReason>? transientReasons = null,
-        MemoryLayoutSnapshot? memoryLayout = null)
+        MemoryLayoutSnapshot? memoryLayout = null,
+        CompositionIssueScopedInput<IReadOnlyList<CompositionIssue>>? selectedFileIssues = null)
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(availability);
@@ -41,6 +42,7 @@ public static partial class CompositionIssueSnapshotProjector
         AddNaming(occurrences, identity, currentNaming);
         AddSystem(occurrences, identity, systemInformation);
         AddTpSvn(occurrences, identity, tpSvn);
+        AddSelectedFileIssues(occurrences, identity, selectedFileIssues is null ? null : RequireScope(identity, selectedFileIssues));
         // Readiness takes precedence over transient publications; within each source the first cause wins.
         foreach (CapabilityActionBlocker blocker in currentAvailability.Blockers)
         {

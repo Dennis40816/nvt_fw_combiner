@@ -485,14 +485,13 @@ public sealed partial class CompositionRunService
             inspectionOutputSpaceId,
             inspectionReferenceSpaceId,
             inspectionReferenceBytes,
-            inspectionReferenceBytes is null
-                ? default(ReadOnlyMemory<byte>?)
-                : execution.OutputBytes,
+            inspectionReferenceBytes is null ? default(ReadOnlyMemory<byte>?) : execution.OutputBytes,
             acceptedGeneralMappingDraft: request.AcceptedGeneralMappingDraft,
             resolvedCapability: request.ResolvedCapability,
             deliveryArtifacts: deliveredArtifacts,
             isDeliveryComplete: isDeliveryComplete,
-            deliveryFailureMessage: deliveryFailureMessage);
+            deliveryFailureMessage: deliveryFailureMessage,
+            issueSnapshotIdentity: request.IssueSnapshotIdentity);
     }
 
     private static CompositionOutputBundleDeliverySummary? ValidateCommitReceipt(
