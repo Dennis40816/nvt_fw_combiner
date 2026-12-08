@@ -4892,12 +4892,18 @@ def cleanup_dotnet_batch(
         CLEANUP_DEADLINE.reset(cleanup_deadline_token)
 
 
-def release_golden_plan() -> tuple[
+def release_golden_plan(*, require_private_golden: bool = False) -> tuple[
     tuple[CiDotnetProject, ...], dict[str, tuple[tuple[str, str], ...]],
+    dict[str, list[str]],
 ]:
     """Reuse canonical evidence ownership, then close the whole-project selection."""
     if current_dotnet_producer_platform() != DOTNET_PRODUCER_WINDOWS:
         raise RuntimeError("release Golden execution requires Windows")
+    if require_private_golden and not os.environ.get("NFC_TESTDATA_ROOT", "").strip():
+        raise RuntimeError(
+            "release Golden requires NFC_TESTDATA_ROOT; private Golden tests would be skipped: "
+            + ", ".join(NT51925_GOLDEN_BOOTSTRAP_SKIPS)
+        )
     errors: list[str] = []
     validate_canonical_golden(ROOT, errors)
     if errors:
@@ -4907,61 +4913,125 @@ def release_golden_plan() -> tuple[
     if len(projects) != len(required) or {project.name for project in projects} != required:
         raise RuntimeError("release Golden project inventory is incomplete or duplicated")
     canonical = resolve_testdata_root(ROOT) / "golden/canonical"
-    manifest = json.loads((canonical / "manifest.json").read_text(encoding="utf-8"))
     cases: dict[str, tuple[tuple[str, str], ...]] = {}
-    for entry in manifest["cases"]:
-        case = json.loads((canonical / entry["manifestPath"]).read_text(encoding="utf-8"))
-        if not case["directGolden"]:
-            continue  # Input-only and alias evidence cannot invent expected output.
-        refs = []
-        for reference in case["testDisposition"]["evidenceRefs"]:
-            path, _, symbol = reference.partition("#")
-            project = PurePosixPath(path).parts[1]
-            if project not in required:
-                raise RuntimeError(f"release Golden case outside selected projects: {case['caseId']}")
-            refs.append((project, symbol))
-        cases[case["caseId"]] = tuple(refs)
+    categories: dict[str, list[str]] = {
+        "output-compared": [], "expected-refusal": [], "input-only": [], "alias": [],
+    }
+    roots = [canonical]
+    if os.environ.get("NFC_TESTDATA_ROOT", "").strip():
+        roots.append(canonical / "NT51925")
+    for root in roots:
+        manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+        for entry in manifest["cases"]:
+            case = json.loads((root / entry["manifestPath"]).read_text(encoding="utf-8"))
+            if any(case["caseId"] in ids for ids in categories.values()):
+                raise RuntimeError(f"release Golden has a duplicate declared case: {case['caseId']}")
+            disposition = case["testDisposition"]
+            if "expectedRejection" in case:
+                category = "expected-refusal"
+            elif disposition["kind"] in {"direct-full-output", "allowed-byte-difference"}:
+                category = "output-compared"
+            elif disposition["kind"] == "input-only-evidence":
+                category = "input-only"
+            elif disposition["kind"] == "fact-scoped-alias":
+                category = "alias"
+            else:
+                raise RuntimeError(f"release Golden case cannot execute output comparison: {case['caseId']}")
+            categories[category].append(case["caseId"])
+            if category in {"input-only", "alias"}:
+                continue  # These declarations are not required output executions.
+            refs = []
+            for reference in disposition["evidenceRefs"]:
+                path, _, symbol = reference.partition("#")
+                project = PurePosixPath(path).parts[1]
+                if project not in required:
+                    raise RuntimeError(f"release Golden case outside selected projects: {case['caseId']}")
+                refs.append((project, symbol))
+            if not refs:
+                raise RuntimeError(f"release Golden case has empty evidence: {case['caseId']}")
+            cases[case["caseId"]] = tuple(refs)
     if not cases:
         raise RuntimeError("release Golden plan contains no direct output cases")
-    return projects, cases
+    return projects, cases, categories
 
 
 def require_release_golden_results(
     coverage_directory: Path, cases: dict[str, tuple[tuple[str, str], ...]],
+    categories: dict[str, list[str]] | None = None,
+    *, run_failure: BaseException | None = None,
 ) -> None:
     """Require one fresh passed execution per case, including shared theory methods."""
     outcomes = {}
-    for project in {project for refs in cases.values() for project, _symbol in refs}:
+    failures: list[str] = [] if run_failure is None else [f"release Golden run failed: {run_failure}"]
+    for project in sorted({project for refs in cases.values() for project, _symbol in refs}):
         reports = tuple((coverage_directory / project).rglob("*.trx"))
         if len(reports) != 1:
-            raise RuntimeError(f"release Golden needs one fresh TRX: {project}")
-        outcomes[project] = parse_trx_test_outcomes(reports[0], preserve_case_identity=True)
+            failures.append(f"release Golden needs one fresh TRX: {project}")
+            outcomes[project] = {}
+            continue
+        try:
+            outcomes[project] = parse_trx_test_outcomes(reports[0], preserve_case_identity=True)
+        except (RuntimeError, ValueError, OSError, ET.ParseError) as error:
+            failures.append(f"release Golden invalid TRX: {project}: {error}")
+            outcomes[project] = {}
     references: dict[tuple[str, str], list[str]] = {}
     for case_id, refs in cases.items():
         for reference in refs:
             references.setdefault(reference, []).append(case_id)
+    passed_references: Counter[str] = Counter()
     for (project, symbol), case_ids in references.items():
         rows = [(identity, outcome, count)
                 for outcome, identities in outcomes[project].items()
                 for identity, count in identities.items()
                 if canonical_vstest_identity(identity).endswith("." + symbol)]
         if len({canonical_vstest_identity(identity) for identity, _, _ in rows}) != 1:
-            raise RuntimeError(f"release Golden case lacks unique method: {case_ids[0]}")
+            failures.append("release Golden case lacks unique method: " + ", ".join(case_ids))
+            continue
         terminals: dict[str, Counter[str]] = {case_id: Counter() for case_id in case_ids}
         for identity, outcome, count in rows:
             case_id = case_ids[0]
             if len(case_ids) > 1:
                 match = re.match(r'^[^(]+\(caseId: "([^"]+)"(?:, |\))', identity)
                 if match is None or match[1] not in terminals:
-                    raise RuntimeError(f"release Golden has an undeclared case identity: {symbol}")
+                    failures.append(f"release Golden has an undeclared case identity: {symbol}")
+                    continue
                 case_id = match[1]
             terminals[case_id][outcome] += count
         for case_id, counts in terminals.items():
             if counts != Counter({"Passed": 1}):
-                raise RuntimeError(f"release Golden case lacks unique passed execution: {case_id}")
-    for case_id in cases:
+                failures.append(f"release Golden case lacks unique passed execution: {case_id} ({dict(counts)})")
+            else:
+                passed_references[case_id] += 1
+    passed = {case_id for case_id, refs in cases.items()
+              if passed_references[case_id] == len(refs)}
+    if categories is None:
+        categories = {"output-compared": list(cases)}
+    ledger = {
+        "schemaVersion": 1,
+        "succeeded": not failures,
+        "approvedSkippedTests": list(nt51925_golden_skip_identities(
+            CiDotnetProject("tests/NvtFwCombiner.Bootstrap.Tests/NvtFwCombiner.Bootstrap.Tests.csproj")
+        )),
+        "categories": {
+            category: {
+                "declaredCaseIds": sorted(ids),
+                "executedPassedCaseIds": sorted(passed.intersection(ids)),
+                "declaredCount": len(ids),
+                "executedPassedCount": len(passed.intersection(ids)),
+                "required": category in {"output-compared", "expected-refusal"},
+            }
+            for category, ids in categories.items()
+        },
+        "failures": failures,
+    }
+    ledger_path = coverage_directory / "release-golden-ledger.json"
+    ledger_path.write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8")
+    print(f"Release Golden ledger: {ledger_path}")
+    if failures:
+        raise RuntimeError("; ".join(failures))
+    for case_id in sorted(passed):
         print(f"Release Golden executed: {case_id}")
-    print(f"Release Golden: {len(cases)} direct output cases; not a full-suite coverage gate.")
+    print(f"Release Golden: {len(passed)} required cases passed; not a full-suite coverage gate.")
 
 
 def verify_local_dotnet_coverage(log_path: Path | None = None) -> None:
@@ -4981,8 +5051,11 @@ def verify_local_dotnet_coverage(log_path: Path | None = None) -> None:
     )
 
 
-def verify_dotnet(log_path: Path | None = None, *, release_golden: bool = False) -> None:
-    golden_plan = release_golden_plan() if release_golden else None
+def verify_dotnet(
+    log_path: Path | None = None, *, release_golden: bool = False,
+    require_private_golden: bool = False,
+) -> None:
+    golden_plan = release_golden_plan(require_private_golden=require_private_golden) if release_golden else None
     dotnet = resolve_dotnet()
     coverage_directory = reset_coverage_directory("dotnet")
     environment = dotnet_batch_environment()
@@ -5006,8 +5079,6 @@ def verify_dotnet(log_path: Path | None = None, *, release_golden: bool = False)
             **({"projects": golden_plan[0], "collect_coverage": False}
                if golden_plan is not None else {}),
         )
-        if golden_plan is not None:
-            require_release_golden_results(coverage_directory, golden_plan[1])
     except BaseException as error:
         failure = error
     finally:
@@ -5017,6 +5088,13 @@ def verify_dotnet(log_path: Path | None = None, *, release_golden: bool = False)
             cleanup_dotnet_batch(dotnet, environment, log_path)
         except BaseException as error:
             failure = combine_failures(failure, error)
+        if golden_plan is not None:
+            try:
+                require_release_golden_results(
+                    coverage_directory, golden_plan[1], golden_plan[2], run_failure=failure,
+                )
+            except BaseException as error:
+                failure = combine_failures(failure, error, secondary_label="Golden ledger")
     if failure is not None:
         raise failure
 
@@ -7088,6 +7166,10 @@ def parse_args(arguments: Sequence[str] | None = None) -> argparse.Namespace:
         help="Fresh complete Golden-owner projects on Windows; not a full verifier pass.",
     )
     parser.add_argument(
+        "--require-private-golden", action="store_true",
+        help="Require NFC_TESTDATA_ROOT for private Golden cases with --release-golden.",
+    )
+    parser.add_argument(
         "--internal-lane",
         choices=(
             "structure",
@@ -7574,6 +7656,8 @@ def run_local_full_verification(args: argparse.Namespace) -> None:
 def execute_verification(args: argparse.Namespace) -> int:
     """Validate one parsed invocation inside an installed signal boundary."""
 
+    if args.require_private_golden and not args.release_golden:
+        raise SystemExit("--require-private-golden requires --release-golden")
     ci_modes = tuple(
         selected
         for selected in (
@@ -7609,7 +7693,7 @@ def execute_verification(args: argparse.Namespace) -> int:
                     lane_timeout_seconds=DEFAULT_LANE_TIMEOUT_SECONDS,
                 )
             elif args.release_golden:
-                verify_dotnet(release_golden=True)
+                verify_dotnet(release_golden=True, require_private_golden=args.require_private_golden)
             elif args.ci_dotnet_build:
                 verify_ci_dotnet_build()
             elif args.ci_dotnet_test_shard is not None:

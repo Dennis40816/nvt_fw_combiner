@@ -26,6 +26,30 @@ def normalize_console_output(value: str) -> str:
 
 @unittest.skipUnless(POWERSHELL, "PowerShell is required")
 class StartupMeasurementContractTests(unittest.TestCase):
+    def test_metric_summary_preserves_statistics_and_adds_nearest_rank_percentiles(self) -> None:
+        cases = (
+            ("five-unsorted", (9.87654, 1.23456, 7.65432, 3.45678, 5.67891),
+             dict(minimum=1.235, median=5.679, maximum=9.877, scoredRuns=5,
+                  p50=5.679, p95=9.877, p99=9.877)),
+            ("even", (40, 10, 30, 20),
+             dict(minimum=10, median=25, maximum=40, scoredRuns=4,
+                  p50=20, p95=40, p99=40)),
+            ("single", (12.34567,),
+             dict(minimum=12.346, median=12.346, maximum=12.346, scoredRuns=1,
+                  p50=12.346, p95=12.346, p99=12.346)),
+            ("distinct-upper-percentiles", tuple(range(100, 0, -1)),
+             dict(minimum=1, median=50.5, maximum=100, scoredRuns=100,
+                  p50=50, p95=95, p99=99)),
+        )
+        for name, values, expected in cases:
+            with self.subTest(name=name):
+                literals = ", ".join(str(value) for value in values)
+                result = self.run_contract(
+                    f"Get-MetricSummary -Values @({literals}) | ConvertTo-Json -Compress"
+                )
+                self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+                self.assertEqual(expected, json.loads(result.stdout))
+
     def admission_trace(self, source="prebuilt"):
         trace = json.loads((FIXTURES / "trace-v3.json").read_text(encoding="utf-8"))
         marker = dict(trace["stages"][4])
