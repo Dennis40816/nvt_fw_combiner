@@ -10,39 +10,45 @@ internal sealed partial class IcPublishedPlanBinding
         IcPublishedRoute route, IcCatalogSelectionDeclaration declaration, IcRuleCatalog catalog,
         IcRuleSelection selection, IcRuleCompileRequest request)
     {
-        IcFileResult<IcCompiledRulePlan> compiled = IcRuleCompiler.Compile(catalog, selection, request);
-        if (compiled is IcFileResult<IcCompiledRulePlan>.Failure failure)
-        {
-            return new IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanAdmission Admission)>.Failure(failure.Error);
-        }
-        IcCompiledRulePlan plan = ((IcFileResult<IcCompiledRulePlan>.Success)compiled).Value;
-        if (selection.Plan.Kind is not (ExperienceIds.AbMerge or ExperienceIds.StandardMerge) ||
-            plan.SourceEnvelope is not { } envelope)
-        {
-            return new IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanAdmission Admission)>.Success(
-                (plan, Admit(route, declaration, plan.Plan, selection.Facts, catalog)));
-        }
-
         // Verify the complete declared plan before binding its runtime extent.
         // The compiler owns that derivation; both fingerprints retain every
         // executable fact and no caller-supplied plan is rebound here.
-        IcRuleCompileRequest templateRequest = request with
+        bool mapBound = selection.Plan.Kind is ExperienceIds.AbMerge or ExperienceIds.StandardMerge;
+        IcRuleCompileRequest templateRequest = !mapBound ? request : request with
         {
-            Inputs = [.. request.Inputs.Select(input => input.SlotId == envelope.SourceSlotId
-                ? input with { Length = envelope.LayoutTemplateCapacity } : input)],
+            Inputs = [.. request.Inputs.Select(input => input with
+            {
+                Length = selection.Layout.SourceEnvelope is { } envelope && input.SlotId == envelope.Binding.SourceSlotId
+                    ? selection.Layout.Size.Length!.Value
+                    : IcRuleInputGeometry.WholeInputTemplateLength(selection, input.SlotId) ??
+                        (selection.Plan.Initial.Length is { LongestInputLength: true } &&
+                            selection.Layout.Inputs.TryGetValue(input.SlotId, out IcInput? inputDeclaration)
+                            ? IcRuleInputGeometry.CreateDeclaredRuleInputAddressSpace(
+                                inputDeclaration, selection.Plan.Mark).Length : input.Length),
+            })],
         };
         IcFileResult<IcCompiledRulePlan> template = IcRuleCompiler.Compile(catalog, selection, templateRequest);
         if (template is IcFileResult<IcCompiledRulePlan>.Failure templateFailure)
         {
             return new IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanAdmission Admission)>.Failure(templateFailure.Error);
         }
-        IcPublishedPlanAdmission admission = Admit(route, declaration,
-            ((IcFileResult<IcCompiledRulePlan>.Success)template).Value.Plan, selection.Facts, catalog);
+        IcCompiledRulePlan templatePlan = ((IcFileResult<IcCompiledRulePlan>.Success)template).Value;
+        IcPublishedPlanAdmission admission = Admit(route, declaration, templatePlan.Plan, selection.Facts, catalog);
+        if (admission.Binding is null || request.Inputs.SequenceEqual(templateRequest.Inputs))
+        {
+            return new IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanAdmission Admission)>.Success((templatePlan, admission));
+        }
+        IcFileResult<IcCompiledRulePlan> compiled = IcRuleCompiler.Compile(catalog, selection, request);
+        if (compiled is IcFileResult<IcCompiledRulePlan>.Failure failure)
+        {
+            return new IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanAdmission Admission)>.Failure(failure.Error);
+        }
+        IcCompiledRulePlan plan = ((IcFileResult<IcCompiledRulePlan>.Success)compiled).Value;
         string fingerprint = CompiledComposition.FingerprintRulePlan(plan.Plan);
         IcPublishedPlanBindingKind kind = StringComparer.Ordinal.Equals(fingerprint, declaration.V2PlanFingerprint)
             ? IcPublishedPlanBindingKind.Exact : IcPublishedPlanBindingKind.Runtime;
         return new IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanAdmission Admission)>.Success((plan,
-            admission.Binding is null ? admission : new IcPublishedPlanAdmission(new IcPublishedPlanBinding(
+            new IcPublishedPlanAdmission(new IcPublishedPlanBinding(
                 route, declaration, fingerprint, selection.Facts, catalog, kind), null)));
     }
 }
