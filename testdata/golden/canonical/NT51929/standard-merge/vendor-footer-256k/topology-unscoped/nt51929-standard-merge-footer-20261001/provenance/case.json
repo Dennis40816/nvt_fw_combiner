@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "1.0",
+  "caseId": "nt51929-standard-merge-footer-20261001",
+  "ic": "NT51929",
+  "workflow": "standard-merge",
+  "variantOrVersion": "vendor-footer-256k",
+  "topology": "topology-unscoped",
+  "directGolden": true,
+  "testDisposition": {
+    "kind": "direct-full-output",
+    "evidenceRefs": [
+      "tests/NvtFwCombiner.Bootstrap.Tests/IcFiles/IcRuleGoldenExecutionTests.cs#PortableCertifiedCaseMatchesGoldenOrExactPinnedBlockerAsync"
+    ]
+  },
+  "sourceClassification": "private-owner-approved-golden",
+  "ownerApproval": "Repository owner approved preparing this Golden case on 2026-12-08; pending owner pull request approval.",
+  "evidenceScope": "Owner-provided Standard Merge expected output for NT51929: vendor footer method 0x00, checksum32, fixed footer time 2026-10-01T19:40:15+08:00. Complete output length 262160 bytes. An independent recomputation from the two inputs reproduces the expected file byte for byte: output [0,0x6000) equals the DP input, [0x6000,0x7000) is zero fill, [0x7000,0x40000) equals the TP input, and the 16-byte footer recomputes with difference 0. This is not an owner-certified comparison against a running reference tool. Product regression binding remains pending; no runtime support promotion or release redistribution is authorized.",
+  "artifacts": [
+    {
+      "artifactId": "dp-input",
+      "role": "input",
+      "path": "NT51929/standard-merge/vendor-footer-256k/topology-unscoped/nt51929-standard-merge-footer-20261001/inputs/nt51929-dp-input.bin",
+      "size": 262144,
+      "sha256": "88bd76d9747954395f3bcffbe5913a482e39f022ab3f1eab3e474562b866534d",
+      "intakeSource": {
+        "name": "owner-footer-dp",
+        "sha256": "88bd76d9747954395f3bcffbe5913a482e39f022ab3f1eab3e474562b866534d"
+      }
+    },
+    {
+      "artifactId": "tp-input",
+      "role": "input",
+      "path": "NT51929/standard-merge/vendor-footer-256k/topology-unscoped/nt51929-standard-merge-footer-20261001/inputs/nt51929-tp-input.bin",
+      "size": 262144,
+      "sha256": "8e5e96e856be7a26d773ea454a901f33b0b9f162ed21311c421ed71a9a335d74",
+      "intakeSource": {
+        "name": "owner-footer-tp",
+        "sha256": "8e5e96e856be7a26d773ea454a901f33b0b9f162ed21311c421ed71a9a335d74"
+      }
+    },
+    {
+      "artifactId": "expected-output",
+      "role": "expected",
+      "path": "NT51929/standard-merge/vendor-footer-256k/topology-unscoped/nt51929-standard-merge-footer-20261001/expected/nt51929-expected-output.bin",
+      "size": 262160,
+      "sha256": "4c9eb24a01db58cba5e788915ff50d82ff83f59d7c1c5da955b17f0af282accf",
+      "intakeSource": {
+        "name": "owner-footer-expected",
+        "sha256": "4c9eb24a01db58cba5e788915ff50d82ff83f59d7c1c5da955b17f0af282accf"
+      }
+    }
+  ]
+}

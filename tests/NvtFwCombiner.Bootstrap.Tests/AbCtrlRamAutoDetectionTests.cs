@@ -79,7 +79,7 @@ public sealed class AbCtrlRamAutoDetectionTests
     public void StandardReferenceClearsAbDraft()
     {
         (_, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
-        bytes[CompositionSlotIds.ReplaceBase] = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "expected-output"));
+        bytes[CompositionSlotIds.ReplaceBase] = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "expected-output", caseId: "nt51929-gen-flash"));
         FirmwareInspectionStatusBatch batch = Inspect(bytes, sources: true, new AbCtrlRamDraftState(AbCtrlRamBankSelection.B));
         Assert.Equal(CtrlRamBaseKind.StandardFlash, batch.CtrlRamBaseInspection!.Kind);
         Assert.Null(batch.CtrlRamBaseInspection.EffectiveDraft);
@@ -139,7 +139,7 @@ public sealed class AbCtrlRamAutoDetectionTests
     public void StandardTpClearsAbDraftWithoutInventingBanks()
     {
         (_, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
-        bytes[CompositionSlotIds.ReplaceBase] = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "tp-input"));
+        bytes[CompositionSlotIds.ReplaceBase] = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "tp-input", caseId: "nt51929-gen-flash"));
         FirmwareInspectionStatusBatch batch = Inspect(bytes, false, new AbCtrlRamDraftState());
         Assert.Equal(CtrlRamBaseKind.StandardTp, batch.CtrlRamBaseInspection!.Kind);
         Assert.Null(batch.CtrlRamBaseInspection.EffectiveDraft);

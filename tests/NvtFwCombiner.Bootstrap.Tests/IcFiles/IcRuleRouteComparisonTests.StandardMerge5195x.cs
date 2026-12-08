@@ -54,24 +54,24 @@ public sealed partial class IcRuleRouteComparisonTests
 
         /// <summary>Canonical inputs and shorter/longer DP envelopes retain full bytes, issues, names and reports.</summary>
         [Theory]
-        [InlineData("NT51950", "51950", 0x40000)]
-        [InlineData("NT51950", "51950", 0x80000)]
-        [InlineData("NT51950", "51950", 0x100000)]
-        [InlineData("NT51950", "51950", 0x3FFFF)]
-        [InlineData("NT51950", "51950", 0x60000)]
-        [InlineData("NT51950", "51950", 0x100001)]
-        [InlineData("NT51951", "51951", 0x40000)]
-        [InlineData("NT51951", "51951", 0x80000)]
-        [InlineData("NT51951", "51951", 0x100000)]
-        [InlineData("NT51951", "51951", 0x3FFFF)]
-        [InlineData("NT51951", "51951", 0x60000)]
-        [InlineData("NT51951", "51951", 0x100001)]
-        public async Task StandardMerge5195xPublicHostsKeepV2BytesWarningsAndName(string ic, string referenceIc, int length)
+        [InlineData("NT51950", "51950", 0x40000, "51950-dp-256k")]
+        [InlineData("NT51950", "51950", 0x80000, "51950-dp-256k")]
+        [InlineData("NT51950", "51950", 0x100000, "51950-dp-256k")]
+        [InlineData("NT51950", "51950", 0x3FFFF, "51950-dp-256k")]
+        [InlineData("NT51950", "51950", 0x60000, "51950-dp-256k")]
+        [InlineData("NT51950", "51950", 0x100001, "51950-dp-256k")]
+        [InlineData("NT51951", "51951", 0x40000, "51951-dp-512k")]
+        [InlineData("NT51951", "51951", 0x80000, "51951-dp-512k")]
+        [InlineData("NT51951", "51951", 0x100000, "51951-dp-512k")]
+        [InlineData("NT51951", "51951", 0x3FFFF, "51951-dp-512k")]
+        [InlineData("NT51951", "51951", 0x60000, "51951-dp-512k")]
+        [InlineData("NT51951", "51951", 0x100001, "51951-dp-512k")]
+        public async Task StandardMerge5195xPublicHostsKeepV2BytesWarningsAndName(string ic, string referenceIc, int length, string caseId)
         {
             ArgumentNullException.ThrowIfNull(ic);
             ArgumentNullException.ThrowIfNull(referenceIc);
             using TempWorkspace workspace = TempWorkspace.Create("standard-5195x-host-parity");
-            JsonElement golden = V2StandardMergeGoldenTestSupport.ReadGoldenCase(referenceIc);
+            JsonElement golden = V2StandardMergeGoldenTestSupport.ReadGoldenCase(referenceIc, caseId);
             Dictionary<string, byte[]> bytes = V2StandardMergeGoldenTestSupport.ReadInputs(golden.GetProperty("inputs"));
             byte[] original = bytes["dp-input"];
             byte[] dp = new byte[length];

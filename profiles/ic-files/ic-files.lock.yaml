@@ -51,6 +51,10 @@
   sha256: "f55b3bcf80240e6fac71cf1763c03e27cebda85de3b75758044841e8bb3a7775"
   uses: ["ic/nt51951.yaml", "rules/ab-merge.nt51951.yaml", "rules/ab-replace.nt51950-and-nt51951.yaml", "rules/ctrlram-replace.nt51951.yaml", "rules/general-merge.yaml", "rules/standard-merge.yaml"]
 -
+  path: "catalog/vendor-options.yaml"
+  sha256: "489ca2579dd9ef5bcf565071c0570fb4b34164de91ea66513846dde8e29bdd59"
+  uses: ["catalog/routes-nt51917-part1.yaml", "catalog/routes-nt51919-part1.yaml", "catalog/routes-nt51923-part1.yaml", "catalog/routes-nt51925-part2.yaml", "catalog/routes-nt51926-part1.yaml", "catalog/routes-nt51927-part1.yaml", "catalog/routes-nt51928-part1.yaml", "catalog/routes-nt51929-part1.yaml", "catalog/routes-nt51932-part1.yaml", "catalog/routes-nt51950-part1.yaml", "catalog/routes-nt51951-part1.yaml", "tools/integrity-methods.yaml"]
+-
   path: "definitions/dpcmi.yaml"
   sha256: "18691367679eb09cd4dbc9a853fd44511f3858b20135f8ea6e3dd2bb17283ed7"
   uses: ["definitions/initial-code-version.yaml"]

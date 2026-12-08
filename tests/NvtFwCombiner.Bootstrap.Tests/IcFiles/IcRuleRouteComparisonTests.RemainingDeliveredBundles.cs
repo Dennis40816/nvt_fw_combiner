@@ -12,15 +12,15 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 public sealed partial class IcRuleRouteComparisonTests
 {
     /// <summary>Gets both representative ICs for every retained non-AB delivery workflow.</summary>
-    public static TheoryData<string, string> RemainingDeliveredBundleRoutes()
+    public static TheoryData<string, string, string> RemainingDeliveredBundleRoutes()
     {
-        TheoryData<string, string> routes = [];
-        routes.Add(ExperienceIds.StandardMerge, "NT51950");
-        routes.Add(ExperienceIds.StandardMerge, "NT51929");
-        routes.Add(ExperienceIds.GeneralMerge, "NT51950");
-        routes.Add(ExperienceIds.GeneralMerge, "NT51929");
-        routes.Add(ExperienceIds.CtrlRamReplace, "NT51950");
-        routes.Add(ExperienceIds.CtrlRamReplace, "NT51929");
+        TheoryData<string, string, string> routes = [];
+        routes.Add(ExperienceIds.StandardMerge, "NT51950", "51950-dp-256k");
+        routes.Add(ExperienceIds.StandardMerge, "NT51929", "nt51929-gen-flash");
+        routes.Add(ExperienceIds.GeneralMerge, "NT51950", "");
+        routes.Add(ExperienceIds.GeneralMerge, "NT51929", "");
+        routes.Add(ExperienceIds.CtrlRamReplace, "NT51950", "");
+        routes.Add(ExperienceIds.CtrlRamReplace, "NT51929", "");
         return routes;
     }
 
@@ -30,12 +30,12 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>Edited folder names retain every V2 file, complete receipt and report after an occupied-folder collision.</summary>
         [Theory]
         [MemberData(nameof(RemainingDeliveredBundleRoutes), MemberType = typeof(IcRuleRouteComparisonTests))]
-        public async Task RemainingDeliveredBundlesMatchV2Async(string workflow, string ic)
+        public async Task RemainingDeliveredBundlesMatchV2Async(string workflow, string ic, string caseId)
         {
             ArgumentNullException.ThrowIfNull(workflow);
             ArgumentNullException.ThrowIfNull(ic);
             using TempWorkspace workspace = TempWorkspace.Create("remaining-delivery-parity");
-            string[] options = RemainingDeliveryArguments(workspace, workflow, ic);
+            string[] options = RemainingDeliveryArguments(workspace, workflow, ic, caseId);
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
 
@@ -49,12 +49,12 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>Automatic folder and file names, including repeat-delivery suffixes, retain complete V2 bundles.</summary>
         [Theory]
         [MemberData(nameof(RemainingDeliveredBundleRoutes), MemberType = typeof(IcRuleRouteComparisonTests))]
-        public async Task RemainingAutomaticDeliveredBundleNamesMatchV2Async(string workflow, string ic)
+        public async Task RemainingAutomaticDeliveredBundleNamesMatchV2Async(string workflow, string ic, string caseId)
         {
             ArgumentNullException.ThrowIfNull(workflow);
             ArgumentNullException.ThrowIfNull(ic);
             using TempWorkspace workspace = TempWorkspace.Create("remaining-automatic-delivery-parity");
-            string[] options = RemainingDeliveryArguments(workspace, workflow, ic);
+            string[] options = RemainingDeliveryArguments(workspace, workflow, ic, caseId);
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
 
@@ -70,12 +70,12 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>An existing file cannot become a bundle parent on either source, and refusal writes no artifacts.</summary>
         [Theory]
         [MemberData(nameof(RemainingDeliveredBundleRoutes), MemberType = typeof(IcRuleRouteComparisonTests))]
-        public async Task RemainingDeliveredBundleExistingDestinationRefusalsMatchV2Async(string workflow, string ic)
+        public async Task RemainingDeliveredBundleExistingDestinationRefusalsMatchV2Async(string workflow, string ic, string caseId)
         {
             ArgumentNullException.ThrowIfNull(workflow);
             ArgumentNullException.ThrowIfNull(ic);
             using TempWorkspace workspace = TempWorkspace.Create("remaining-delivery-refusal-parity");
-            string[] options = RemainingDeliveryArguments(workspace, workflow, ic);
+            string[] options = RemainingDeliveryArguments(workspace, workflow, ic, caseId);
             string occupied = workspace.Write("occupied.bin", [0x37]);
             string report = workspace.PathFor("refused.json");
             string[] entries = [.. Directory.EnumerateFileSystemEntries(workspace.Root, "*", SearchOption.AllDirectories)
@@ -97,12 +97,12 @@ public sealed partial class IcRuleRouteComparisonTests
         }
     }
 
-    private static string[] RemainingDeliveryArguments(TempWorkspace workspace, string workflow, string ic)
+    private static string[] RemainingDeliveryArguments(TempWorkspace workspace, string workflow, string ic, string caseId)
     {
         switch (workflow)
         {
             case ExperienceIds.StandardMerge:
-                JsonElement golden = V2StandardMergeGoldenTestSupport.ReadGoldenCase(ic[2..]);
+                JsonElement golden = V2StandardMergeGoldenTestSupport.ReadGoldenCase(ic[2..], caseId);
                 Dictionary<string, byte[]> standardInputs = V2StandardMergeGoldenTestSupport.ReadInputs(golden.GetProperty("inputs"));
                 Dictionary<string, string> standardPaths = CompositionExecutionTestSupport.WriteInputFiles(workspace, standardInputs);
                 return ["--profile", ic, "--dp", standardPaths[CompositionAddressSpaceIds.DpInput],
@@ -113,13 +113,13 @@ public sealed partial class IcRuleRouteComparisonTests
                 return ["--profile", ic, "--size", "0x8", "--mapping", $"0x0+0x1+0x2={first}",
                     "--mapping", $"0x0+0x5+0x2={second}"];
             case ExperienceIds.CtrlRamReplace:
-                string caseId = ic switch
+                string ctrlRamCaseId = ic switch
                 {
                     "NT51950" => "nt51950-fw200-single-auto-prj-676-20260717",
                     "NT51929" => "nt51929-fw200-single-auto-prj-594-20260717",
                     _ => throw new ArgumentOutOfRangeException(nameof(ic)),
                 };
-                Dictionary<string, byte[]> ctrlRamInputs = CtrlRamHostInputs(caseId, 0x40000);
+                Dictionary<string, byte[]> ctrlRamInputs = CtrlRamHostInputs(ctrlRamCaseId, 0x40000);
                 Dictionary<string, string> ctrlRamPaths = CompositionExecutionTestSupport.WriteInputFiles(workspace, ctrlRamInputs);
                 string[] replacements = [.. ctrlRamPaths.Where(static pair => pair.Key != CompositionSlotIds.ReplaceBase)
                     .SelectMany<KeyValuePair<string, string>, string>(static pair => ["--ctrlram", $"{pair.Key}={pair.Value}"])];

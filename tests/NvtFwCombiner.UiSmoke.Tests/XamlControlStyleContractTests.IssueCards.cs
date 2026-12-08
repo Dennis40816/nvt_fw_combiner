@@ -25,7 +25,7 @@ public sealed partial class XamlControlStyleContractTests
     public async Task DisabledBuildCardCoversWholeButtonAndClearsAfterInputCorrection()
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        System.Text.Json.JsonElement goldenCase = golden.CaseByIc("51929");
+        System.Text.Json.JsonElement goldenCase = golden.CaseByIc("51929", "nt51929-gen-flash");
         string dpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("dp-input"));
         string tpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("tp-input"));
         using var workspace = TempWorkspace.Create("v114-issue-card-build");

@@ -16,6 +16,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
     public async Task DirectRealToolSixteenByteCasesMatchForSingleAndMultipleCtrlRamSelfReplacement(
         string icId,
         string manifestIc,
+        string caseId,
         IcNumberInputMode mode,
         string selectionToken,
         long[] expectedChangedRangeValues)
@@ -50,7 +51,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
             mappedRegions.Length >= 2,
             $"{testName} must expose multiple postbuild-mapped CtrlRAM regions.");
 
-        byte[] baseBytes = File.ReadAllBytes(FindGoldenExpectedOutput(manifestIc));
+        byte[] baseBytes = File.ReadAllBytes(FindGoldenExpectedOutput(manifestIc, caseId));
         byte[] singleRegionBytes = CreateSelfReplacementBytes(baseBytes, [mappedRegions[0]]);
         byte[] multipleRegionBytes = CreateSelfReplacementBytes(baseBytes, mappedRegions);
         Assert.Equal(baseBytes, singleRegionBytes);

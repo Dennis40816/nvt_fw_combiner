@@ -11,16 +11,16 @@ namespace NvtFwCombiner.Infrastructure.Tests.ExternalTools;
 public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
 {
     /// <summary>Legacy modes without an explicit FWConfig copy block have an evidence-locked propagation result.</summary>
-    public static TheoryData<string, string, string, IcNumberInputMode, string>
+    public static TheoryData<string, string, string, string, IcNumberInputMode, string>
         ImplicitFirmwareConfigPropagationCases()
     {
-        return new TheoryData<string, string, string, IcNumberInputMode, string>
+        return new TheoryData<string, string, string, string, IcNumberInputMode, string>
         {
-            { "NT51919", "51929", "nfc.nt51919.ctrlram-postbuild-v1", IcNumberInputMode.SingleSelector, "single" },
-            { "NT51929", "51929", "nfc.nt51929.ctrlram-postbuild-v1", IcNumberInputMode.SingleSelector, "single" },
-            { "NT51932", "51932", "nfc.nt51932.ctrlram-postbuild-v1", IcNumberInputMode.CascadeSelector, "cascade_2to8" },
-            { "NT51950", "51950", "nfc.nt51950.ctrlram-postbuild-v1", IcNumberInputMode.SingleSelector, "single" },
-            { "NT51951", "51951", "nfc.nt51951.ctrlram-postbuild-v1", IcNumberInputMode.SingleSelector, "single" },
+            { "NT51919", "51929", "nt51929-gen-flash", "nfc.nt51919.ctrlram-postbuild-v1", IcNumberInputMode.SingleSelector, "single" },
+            { "NT51929", "51929", "nt51929-gen-flash", "nfc.nt51929.ctrlram-postbuild-v1", IcNumberInputMode.SingleSelector, "single" },
+            { "NT51932", "51932", "nt51932-gen-flash", "nfc.nt51932.ctrlram-postbuild-v1", IcNumberInputMode.CascadeSelector, "cascade_2to8" },
+            { "NT51950", "51950", "51950-dp-256k", "nfc.nt51950.ctrlram-postbuild-v1", IcNumberInputMode.SingleSelector, "single" },
+            { "NT51951", "51951", "51951-dp-512k", "nfc.nt51951.ctrlram-postbuild-v1", IcNumberInputMode.SingleSelector, "single" },
         };
     }
 
@@ -30,6 +30,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
     public async Task BlocklessModesHaveEvidenceLockedFirmwareConfigPropagation(
         string icId,
         string manifestIc,
+        string caseId,
         string processorId,
         IcNumberInputMode mode,
         string selectionToken)
@@ -57,7 +58,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
             profile.FirmwareConfigWriteRoute);
         Assert.True(BuiltInTpFlashMapCatalog.TryFind(icId, out TpFlashMapProfile? flashMap));
 
-        string goldenPath = FindGoldenExpectedOutput(manifestIc);
+        string goldenPath = FindGoldenExpectedOutput(manifestIc, caseId);
         byte[] ownerGolden = File.ReadAllBytes(goldenPath);
         byte[] stagedFirmware = [.. ownerGolden];
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(stagedFirmware, out FirmwareConfigMetadata backup));

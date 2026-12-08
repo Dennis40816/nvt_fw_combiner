@@ -401,7 +401,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task ReplaceInspectionCannotPublishAfterConfirmedMergeNavigation()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        string basePath = golden.ManifestPath(golden.CaseByIc("51926").GetProperty("inputs").GetProperty("tp-input"));
+        string basePath = golden.ManifestPath(golden.CaseByIc("51926", "nt51926-gen-flash").GetProperty("inputs").GetProperty("tp-input"));
         using var readerEntered = new ManualResetEventSlim();
         using var releaseReader = new ManualResetEventSlim();
         MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>

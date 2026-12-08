@@ -117,7 +117,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             ExperienceIds.CtrlRamReplace => CtrlRamHostInputs("nt51926-fw200-single-auto-prj-597-20260718", 0x40000),
             ExperienceIds.StandardMerge => V2StandardMergeGoldenTestSupport.ReadInputs(
-                V2StandardMergeGoldenTestSupport.ReadGoldenCase("51950").GetProperty("inputs")),
+                V2StandardMergeGoldenTestSupport.ReadGoldenCase("51950", "51950-dp-256k").GetProperty("inputs")),
             ExperienceIds.AbMerge => new Dictionary<string, byte[]>(StringComparer.Ordinal)
             {
                 [CompositionAddressSpaceIds.DpAbInput] = CanonicalFormalRouteRuntimeFixtureCatalog.CreatePattern(0x80000, 0x39),

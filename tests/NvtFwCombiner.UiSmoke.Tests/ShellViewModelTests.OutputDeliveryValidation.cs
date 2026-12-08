@@ -25,7 +25,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
         using TempWorkspace destination = TempWorkspace.Create();
-        MainWindowViewModel shell = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926"));
+        MainWindowViewModel shell = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926", "nt51926-gen-flash"));
         await shell.Merge.RequestBuildOutputDeliveryAsync();
         OutputDeliveryConfirmationViewModel vm = shell.OutputDelivery;
         vm.SetParentDirectory(destination.Root);
@@ -61,7 +61,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
         using TempWorkspace destination = TempWorkspace.Create();
-        MainWindowViewModel shell = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926"));
+        MainWindowViewModel shell = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926", "nt51926-gen-flash"));
         await shell.Merge.RequestBuildOutputDeliveryAsync();
         OutputDeliveryConfirmationViewModel vm = shell.OutputDelivery;
         vm.SetParentDirectory(destination.Root);
@@ -97,7 +97,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
         using TempWorkspace destination = TempWorkspace.Create();
-        MainWindowViewModel shell = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926"));
+        MainWindowViewModel shell = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926", "nt51926-gen-flash"));
         await shell.Merge.RequestBuildOutputDeliveryAsync();
         OutputDeliveryConfirmationViewModel vm = shell.OutputDelivery;
         vm.SetParentDirectory(destination.Root);
@@ -142,7 +142,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
         using TempWorkspace destination = TempWorkspace.Create();
-        MainWindowViewModel shell = await Task.Run(() => CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926")));
+        MainWindowViewModel shell = await Task.Run(() => CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926", "nt51926-gen-flash")));
         if (chineseDark) { shell.SelectedLanguage = "Traditional Chinese"; }
         await shell.Merge.RequestBuildOutputDeliveryAsync();
         OutputDeliveryConfirmationViewModel vm = shell.OutputDelivery;
@@ -219,7 +219,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
         using TempWorkspace destination = TempWorkspace.Create();
-        MainWindowViewModel shell = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926"));
+        MainWindowViewModel shell = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926", "nt51926-gen-flash"));
         await shell.Merge.RequestBuildOutputDeliveryAsync();
         OutputDeliveryConfirmationViewModel vm = shell.OutputDelivery;
         vm.SetParentDirectory(destination.Root);
@@ -253,7 +253,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
         using TempWorkspace destination = TempWorkspace.Create();
-        MainWindowViewModel shell = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926"));
+        MainWindowViewModel shell = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926", "nt51926-gen-flash"));
         await shell.Merge.RequestBuildOutputDeliveryAsync();
         OutputDeliveryConfirmationViewModel vm = shell.OutputDelivery;
         vm.BeginOutputFileNameEdit();
@@ -287,7 +287,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
         using TempWorkspace destination = TempWorkspace.Create();
-        MainWindowViewModel shell = await Task.Run(() => CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926")));
+        MainWindowViewModel shell = await Task.Run(() => CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926", "nt51926-gen-flash")));
         if (chineseDark)
         {
             shell.SelectedLanguage = "Traditional Chinese";

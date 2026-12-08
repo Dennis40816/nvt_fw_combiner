@@ -17,7 +17,7 @@ public sealed partial class RunAndHexEditorTests
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51926";
-        golden.CopyInputFilesToMergeSlots(viewModel, workspace, golden.CaseByIc("51926"));
+        golden.CopyInputFilesToMergeSlots(viewModel, workspace, golden.CaseByIc("51926", "nt51926-gen-flash"));
         using var uiThread = new UiThreadTestContext();
 
         await uiThread.InvokeAsync(async () =>
