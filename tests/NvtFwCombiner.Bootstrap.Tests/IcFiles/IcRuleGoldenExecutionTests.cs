@@ -50,7 +50,7 @@ public sealed partial class IcRuleGoldenExecutionTests(ITestOutputHelper output,
 
         Assert.Equal(certified, accounted.Order(StringComparer.Ordinal));
         Assert.Equal(accounted.Length, accounted.Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(26, certified.Length);
+        Assert.Equal(27, certified.Length);
         Assert.Equal(InputOnlyCases.Order(StringComparer.Ordinal), cases
             .Where(static row => CanonicalGoldenTestData.TestDisposition(row).Kind ==
                 CanonicalGoldenTestDispositionKind.InputOnlyEvidence)
@@ -65,6 +65,11 @@ public sealed partial class IcRuleGoldenExecutionTests(ITestOutputHelper output,
         JsonElement metadata = Assert.Single(CaseInventory(), row => CaseId(row) == caseId);
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase(
             metadata.GetProperty("workflow").GetString()!, caseId);
+        if (caseId == "nt51929-standard-merge-footer-20261001")
+        {
+            await VendorFooterSharedHostTests.VerifyCanonicalFooterCaseAsync(goldenCase);
+            return;
+        }
         IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
         List<PinnedBlocker> measured = await MeasureCaseAsync(goldenCase, catalog);
 
@@ -124,6 +129,7 @@ public sealed partial class IcRuleGoldenExecutionTests(ITestOutputHelper output,
     [
         "nt51923-gen-flash", "nt51926-gen-flash", "nt51927-gen-flash", "nt51928-gen-flash",
         "nt51929-gen-flash", "nt51932-gen-flash", "51950-dp-256k", "51951-dp-512k",
+        "nt51929-standard-merge-footer-20261001",
         "nt51929-ab-t05-d06",
         .. DirectAbManifestCases(),
         "nt51926-fw200-single-auto-prj-597-20260718",

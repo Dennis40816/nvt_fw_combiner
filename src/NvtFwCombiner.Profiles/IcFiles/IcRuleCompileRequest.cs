@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
@@ -29,6 +30,8 @@ internal sealed record IcRuleCompileRequest(
 {
     internal V2RuntimeReferenceReplaceFirmwareVersionEdit? FirmwareVersionEdit { get; init; }
     internal FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? FirmwareVersionMap { get; init; }
+    internal VendorFooterIntent? FooterIntent { get; init; }
+    internal string? RouteId { get; init; }
 }
 
 // A pre-integration artifact. It deliberately has no supported/runtime-eligible

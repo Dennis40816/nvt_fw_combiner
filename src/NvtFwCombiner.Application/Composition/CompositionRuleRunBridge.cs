@@ -8,7 +8,7 @@ namespace NvtFwCombiner.Application.Composition;
 internal delegate ValueTask<CompositionExecutionResult> ExecuteRulePlan(
     CompositionRunRequest request, BoundInputs inputs,
     IDictionary<string, IReadOnlyList<ExternalProcessInvocation>> commands,
-    CompositionRunProgressPublisher progress, CancellationToken token, CompositionPlan? plan);
+    CompositionRunProgressPublisher progress, CancellationToken token, CompositionPlan? plan, DateTimeOffset? startedAtLocal = null);
 
 internal sealed record CompositionRuleRunBridge(
     Func<CompositionRunRequest, CancellationToken, ValueTask<BoundInputs>> ReadInputs,

@@ -293,6 +293,11 @@ public sealed partial class CompiledComposition
         AppendField(builder, $"{prefix}.patch-bytes", Convert.ToHexString(operation.PatchBytes.Span).ToLowerInvariant());
         AppendScalarTransform(builder, prefix, operation.ScalarTransform);
         AppendExclusiveMerge(builder, prefix, operation);
+        if (operation.VendorFooterMethod is { } footer)
+        {
+            AppendInteger(builder, $"{prefix}.vendor-footer.method", footer.Code);
+            AppendField(builder, $"{prefix}.vendor-footer.algorithm", footer.Algorithm);
+        }
     }
 
     private static void AppendScalarTransform(

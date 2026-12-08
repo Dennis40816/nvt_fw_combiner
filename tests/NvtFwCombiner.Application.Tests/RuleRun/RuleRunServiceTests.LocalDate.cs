@@ -34,6 +34,7 @@ public sealed partial class RuleRunServiceTests
         RuleRunResult result = await service.RunAsync(Request(), TestContext.Current.CancellationToken);
 
         _ = Assert.IsType<RuleRunResult.Completed>(result);
+        Assert.Equal(1, clock.UtcNowReads);
         Assert.Equal(RuleRunFakeStages.StageNames.Length, contexts.Count);
         Assert.All(contexts, context =>
         {
