@@ -80,24 +80,17 @@ internal sealed partial class IcBuiltInFirmwareSource
             return Missing<CanonicalCompiledRoute>($"Routes[{identity.RouteId}].StaticTrace");
         }
         IcRuleCompileRequest request = IcBuiltInFirmwarePublication.StaticCompileRequest(selection);
-        BuiltInFirmwareSourceResult<IcPublishedPlanBinding> admission = CompilePublishedPlanBinding(identity, declaration, request);
-        if (admission is BuiltInFirmwareSourceResult<IcPublishedPlanBinding>.Refused refused)
+        BuiltInFirmwareSourceResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)> admission =
+            CompilePublishedPlan(identity, declaration, request);
+        if (admission is BuiltInFirmwareSourceResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)>.Refused refused)
         {
             return new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(refused.Refusal);
         }
-        IcPublishedPlanBinding binding = admission.Require();
+        (IcCompiledRulePlan compiled, IcPublishedPlanBinding binding) = admission.Require();
         BuiltInFirmwareSourceResult<IcCatalogRouteFacts> joined = ReadRuntimeSelections(identity, [binding]);
-        if (joined is BuiltInFirmwareSourceResult<IcCatalogRouteFacts>.Refused joinRefusal)
-        {
-            return new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(joinRefusal.Refusal);
-        }
-        IcFileResult<IcCompiledRulePlan> result = IcRuleCompiler.Compile(_catalog.Value.Require(), selection, request);
-        if (result is IcFileResult<IcCompiledRulePlan>.Failure compileFailure)
-        {
-            return IcBuiltInFirmwarePublication.StaticProjectionFailure<CanonicalCompiledRoute>(identity, compileFailure.Error);
-        }
-        IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)result).Value;
-        return !binding.Matches(identity.RouteId, joined.Require().Selections[0]) ||
+        return joined is BuiltInFirmwareSourceResult<IcCatalogRouteFacts>.Refused joinRefusal
+            ? new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(joinRefusal.Refusal)
+            : !binding.Matches(identity.RouteId, joined.Require().Selections[0]) ||
             binding.PlanFingerprint != CompiledComposition.FingerprintRulePlan(compiled.Plan)
             ? Missing<CanonicalCompiledRoute>($"Routes[{identity.RouteId}].CompilationContract.CurrentPlanBinding")
             : row.Profiles is not [IcPublishedProfile profile] || identity.IcCountVariant != "selector-free"
