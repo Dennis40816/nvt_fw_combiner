@@ -358,6 +358,14 @@ public sealed partial class GeneralWorkflowTests
             _armReplacePreparation = true;
         }
 
+        public GeneralMergeDraftPreparation PrepareMergeDraft(
+            string? outputLength,
+            string? outputFillByte,
+            IReadOnlyList<AuthoringMappingState> states)
+        {
+            return inner.PrepareMergeDraft(outputLength, outputFillByte, states);
+        }
+
         public GeneralAuthoringAdmissionResult GetMergeAdmission(
             string icId,
             GeneralMergeDraftState draft)
