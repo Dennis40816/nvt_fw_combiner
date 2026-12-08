@@ -1,11 +1,33 @@
 // Copyright (c) 2026. All rights reserved.
 
+using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal static class IcRuleInputGeometry
 {
+    internal static long OverlayOutputLength(IcRuleSelection selection, ImmutableArray<IcResolvedInput> inputs)
+    {
+        long[] lengths = [.. inputs.Where(input =>
+            selection.Layout.Inputs.TryGetValue(input.SlotId, out IcInput? declaration) &&
+            (declaration.Required || selection.Facts.ContainsKey(input.SlotId)))
+            .Select(static input => input.Length)];
+        return lengths.Length == 0
+            ? throw new IcBindingException(new IcFileError(IcFileErrorCode.MissingFact, selection.Plan.Mark, "length.inputs"))
+            // Bank transport still reads every complete bank in Dummy mode.
+            : selection.Layout.Banks.IsEmpty ? lengths.Max()
+            : Math.Max(selection.Layout.Size.Length!.Value, lengths.Max());
+    }
+
+    internal static long? WholeInputTemplateLength(IcRuleSelection selection, string source)
+    {
+        return selection.Plan.Pre.Concat(selection.Plan.Steps).Concat(selection.Plan.Post)
+            .SelectMany(static step => step.OverlaySources).OfType<IcEndpoint.WholeInput>()
+            .Any(endpoint => endpoint.Space == source) && selection.Layout.Inputs.TryGetValue(source, out IcInput? declaration)
+            ? CreateDeclaredRuleInputAddressSpace(declaration, selection.Plan.Mark).Length : null;
+    }
+
     internal static AddressSpace CreateDeclaredRuleInputAddressSpace(IcInput declaration, SourceMark mark)
     {
         // Only the shortest declared input can prove coverage for every admitted
@@ -18,16 +40,17 @@ internal static class IcRuleInputGeometry
     // checks and warnings; the V2 declaration path retires with its compiler.
     internal static AddressSpace CreateRuleInputAddressSpace(
         IcInput declaration, string bindingId, long actualLength, SourceMark mark,
-        bool isCloneSource = false, SourceEnvelopeExtent? envelope = null, bool isExactCapacity = false)
+        bool isCloneSource = false, SourceEnvelopeExtent? envelope = null, bool isExactCapacity = false,
+        bool preserveWholeInput = false)
     {
         if (envelope is not null)
         {
-            return envelope.SourceSlotId != declaration.Id || envelope.ActualOutputLength != actualLength
+            return envelope.SourceSlotId != declaration.Id || envelope.ActualSourceLength != actualLength
                 ? throw InvalidInput()
                 : isCloneSource
-                ? new AddressSpace(bindingId, envelope.ActualOutputLength, AddressSpaceMutability.Immutable)
-                : new AddressSpace(bindingId, envelope.ActualOutputLength, AddressSpaceMutability.Immutable,
-                    allowedInputLengths: [envelope.ActualOutputLength],
+                ? new AddressSpace(bindingId, envelope.ActualSourceLength, AddressSpaceMutability.Immutable)
+                : new AddressSpace(bindingId, envelope.ActualSourceLength, AddressSpaceMutability.Immutable,
+                    allowedInputLengths: [envelope.ActualSourceLength],
                     expectedInputLengths: envelope.ExpectedOuterLengths,
                     unexpectedInputLengthIssueCode: envelope.UnexpectedLengthIssueCode);
         }
@@ -72,6 +95,10 @@ internal static class IcRuleInputGeometry
         return (actualLength < length && declaration.Padding is null) ||
             (actualLength > length && oversize == InputOversizePolicy.Reject)
             ? throw InvalidInput()
+            : preserveWholeInput
+            ? new AddressSpace(bindingId, actualLength, AddressSpaceMutability.Immutable,
+                allowedInputLengths: [actualLength],
+                expectedInputLengths: declaration.ContainerSizes.IsEmpty ? null : declaration.ContainerSizes)
             : new AddressSpace(bindingId, length, AddressSpaceMutability.Immutable,
                 inputPaddingByte: declaration.Padding, inputOversizePolicy: oversize,
                 allowedInputLengths: !isCloneSource && (isExactCapacity || !declaration.Sizes.IsEmpty) &&

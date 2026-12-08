@@ -17,6 +17,25 @@ from test_ic_files_integrity import (
 ROUTE = 'route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k'
 
 
+@pytest.mark.parametrize('auxiliary_selected', [False, True])
+def test_static_trace_omission_requires_all_other_conditions(route_checker, auxiliary_selected):
+    from scripts import ic_files_static_trace
+
+    layout = {'id': 'synthetic', 'inputs': [
+        {'id': 'dp', 'required': False, 'count': {'min': 0}}]}
+    plan = {'uses-inputs': ['dp'], 'pre': [], 'post': [], 'steps': [
+        {'kind': 'copy', 'id': 'seed', 'when': [
+            {'fact': 'dp', 'kind': 'present'}, {'fact': 'auxiliary', 'kind': 'absent'}]}]}
+    row = {'profiles': [{'static-trace': {
+        'operations': [{'operation-id': 'seed'}], 'validations': []}}]}
+    facts = {'auxiliary': True} if auxiliary_selected else {}
+    if auxiliary_selected:
+        with pytest.raises(ValueError, match='StaticTrace.Operations membership differs'):
+            ic_files_static_trace.check_membership(row, layout, plan, facts, route_checker.matches)
+    else:
+        ic_files_static_trace.check_membership(row, layout, plan, facts, route_checker.matches)
+
+
 @pytest.fixture(params=[0, 1], ids=['common', 'desay'])
 def ldc_route(route_checker, route_baseline, request):
     tree = copy.deepcopy(route_baseline)
@@ -46,33 +65,33 @@ def test_ldc_allowance_refuses_changed_original_header_step(route_checker, ldc_r
         route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
 
 
-def test_ldc_allowance_refuses_copy_after_bank_transport(route_checker, ldc_route):
+def test_ldc_allowance_refuses_overlay_after_bank_transport(route_checker, ldc_route):
     tree, file, binding, link, plan = ldc_route
-    step = next(s for s in plan['steps'] if s['id'] == 'copy-ldc')
+    step = next(s for s in plan['steps'] if s['id'] == 'merge-ab-with-ldc')
     plan['steps'].remove(step)
     transport = next(s for s in plan['steps'] if s['id'] == 'copy-b-bank-to-combiner-work')
     plan['steps'].insert(plan['steps'].index(transport) + 1, step)
-    with pytest.raises(ValueError, match='AB LDC copy declaration or order differs'):
+    with pytest.raises(ValueError, match='AB LDC overlay declaration or order differs'):
         route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
 
 
 def test_ldc_allowance_refuses_removed_condition(route_checker, ldc_route):
     tree, file, binding, link, plan = ldc_route
-    next(s for s in plan['steps'] if s['id'] == 'copy-ldc-b').pop('when')
-    with pytest.raises(ValueError, match='AB LDC copy declaration or order differs'):
+    next(s for s in plan['steps'] if s['id'] == 'merge-ab-with-ldc').pop('when')
+    with pytest.raises(ValueError, match='AB LDC overlay declaration or order differs'):
         route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
 
 
-def test_ldc_allowance_refuses_thirteen_steps(route_checker, ldc_route):
+def test_ldc_allowance_refuses_extra_step(route_checker, ldc_route):
     tree, file, binding, link, plan = ldc_route
-    extra = copy.deepcopy(next(s for s in plan['steps'] if s['id'] == 'copy-ldc-b'))
-    extra['id'] = 'extra-ldc-copy'
+    extra = copy.deepcopy(next(s for s in plan['steps'] if s['id'] == 'merge-ab-with-ldc'))
+    extra['id'] = 'extra-ldc-overlay'
     plan['steps'].append(extra)
     with pytest.raises(ValueError, match='AB operation count differs from built-in plan'):
         route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
 
 
-def test_ldc_allowance_refuses_same_copies_on_another_route(route_checker, ldc_route, monkeypatch):
+def test_ldc_allowance_refuses_same_overlay_on_another_route(route_checker, ldc_route, monkeypatch):
     tree, file, binding, link, _ = ldc_route
     expected = route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
     # Keep the complete NT51951 selection; only its allow-listed membership changes.
@@ -103,17 +122,17 @@ def test_ldc_allowance_refuses_same_copies_on_another_route(route_checker, ldc_r
         route_checker, tree, file, binding, link) == expected
 
 
-def test_ldc_allowance_refuses_resolvable_copies_on_another_ic(route_checker, ldc_route, monkeypatch):
+def test_ldc_allowance_refuses_resolvable_overlay_on_another_ic(route_checker, ldc_route, monkeypatch):
     tree, _, _, _, ldc_plan = ldc_route
     file, binding, link = next(selected(
         tree, 'route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps'))
     expected = route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
     plan = next(p for p in tree.rules[binding['rule']]['plans'] if p['id'] == link['plan'])
-    copies = copy.deepcopy(ldc_plan['steps'][4:6])
+    copies = [copy.deepcopy(next(s for s in ldc_plan['steps'] if s['id'] == 'merge-ab-with-ldc'))]
     # Use this layout's existing source/output regions rather than unresolved ldc-code.
     overlay = next(step for step in plan['steps'] if step['id'] == 'overlay-tpa-into-output')
     for step in copies:
-        step['from'] = copy.deepcopy(overlay['from'])
+        step['from'] = [copy.deepcopy(overlay['from'])]
         step['to'] = copy.deepcopy(overlay['to'])
         step['when'] = {'fact': 'tp-a-input', 'kind': 'present'}
     plan['steps'][4:4] = copies

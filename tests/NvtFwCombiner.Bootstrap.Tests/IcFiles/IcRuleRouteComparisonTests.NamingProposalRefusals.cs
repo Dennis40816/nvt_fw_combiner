@@ -90,7 +90,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(expectedBuild.OutputBytes.ToArray(), actualBuild.OutputBytes.ToArray());
             Comparison.AssertReportProjectionEqual(JsonNode.Parse(CompositionRunReportJson.Serialize(expectedBuild))!.AsObject(),
                 JsonNode.Parse(CompositionRunReportJson.Serialize(actualBuild))!.AsObject(),
-                Assert.IsType<ResolvedCapability>(expectedBuild.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualBuild.ResolvedCapability));
+                Assert.IsType<ResolvedCapability>(expectedBuild.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualBuild.ResolvedCapability), expectedBuild.OutputBytes.ToArray());
             Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.PathFor("v2")));
             Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.PathFor("ic")));
             Assert.All(paths, pair => Assert.Equal(inputs[pair.Key], IcRuleGoldenExecutionTests.ReadPath(pair.Value)));

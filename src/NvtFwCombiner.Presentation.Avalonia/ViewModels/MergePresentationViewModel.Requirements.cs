@@ -97,7 +97,8 @@ internal sealed partial class MergePresentationViewModel
 
         if (IsAbCodeMergeModeSelected)
         {
-            RefreshAbMergeSlots();
+            RefreshAbMergeTopologyChoices();
+            RefreshAbMergeInputSlots();
             return;
         }
 
@@ -157,12 +158,6 @@ internal sealed partial class MergePresentationViewModel
         RefreshStandardMergeAuthoringState();
     }
 
-    private void RefreshAbMergeSlots()
-    {
-        RefreshAbMergeTopologyChoices();
-        RefreshAbMergeInputSlots();
-    }
-
     private void RefreshAbMergeInputSlots()
     {
         MergeSlots.Clear();
@@ -183,6 +178,7 @@ internal sealed partial class MergePresentationViewModel
             }
 
             ApplyAbSlotText(slot, input);
+            slot.IsOptional = projection.Slots.Any(member => member.SlotId == input.SlotId && !member.IsRequired);
             _abMergeAddressSpaceBySlotId[input.SlotId] = input.AddressSpaceId;
             MergeSlots.Add(slot);
         }
