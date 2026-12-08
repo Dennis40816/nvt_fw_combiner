@@ -33,6 +33,21 @@ REPOSITORY_NAME = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 ROOT_NAME = re.compile(r"[A-Za-z0-9_.-]+")
 REPORT_LIMIT = 20
 
+# Private owner firmware files of one Golden case. Each path names one file exactly.
+# A directory at one of these paths is not skipped, so nothing below it is hidden.
+_FOOTER_CASE = PurePosixPath(
+    "golden/canonical/NT51929/standard-merge/vendor-footer-256k/topology-unscoped/nt51929-standard-merge-footer-20261001"
+)
+PRIVATE_FIRMWARE_FILES: tuple[PurePosixPath, ...] = (
+    _FOOTER_CASE / "inputs/nt51929-dp-input.bin",
+    _FOOTER_CASE / "inputs/nt51929-tp-input.bin",
+    _FOOTER_CASE / "expected/nt51929-expected-output.bin",
+)
+PRIVATE_FIRMWARE_FILE_NOTE = (
+    "Private owner firmware file, not approved for the public repository. Remove the entry when the file is "
+    "approved and added to the repository copy. Commander decision 2026-12-08 18:12, owner approval pending."
+)
+
 # Entries relative to the nvt-testdata mirror root that are not repository test data.
 # Each entry is one file or one whole directory, named exactly. Keep this list short.
 FOREIGN_MIRROR_ENTRIES: tuple[tuple[PurePosixPath, str], ...] = (
@@ -40,8 +55,10 @@ FOREIGN_MIRROR_ENTRIES: tuple[tuple[PurePosixPath, str], ...] = (
     (PurePosixPath("docs"), "Older nfc/docs copy. Delete this entry after the nvt-testdata cleanup."),
     (PurePosixPath("testdata"), "Older nfc/testdata copy. Delete this entry after the nvt-testdata cleanup."),
     (PurePosixPath("golden/canonical/NT51925"), "NT51925 owner Golden cases are nvt-testdata only. Permanent; owner decision 2026-11-28 item 9d."),
+    *((path, PRIVATE_FIRMWARE_FILE_NOTE) for path in PRIVATE_FIRMWARE_FILES),
 )
 FOREIGN_MIRROR_PATHS = frozenset(path for path, _ in FOREIGN_MIRROR_ENTRIES)
+FOREIGN_MIRROR_FILE_PATHS = frozenset(PRIVATE_FIRMWARE_FILES)
 
 
 def repository_copy(repository_root: Path = REPOSITORY_ROOT) -> Path:
@@ -112,7 +129,11 @@ def compare_trees(repository: Path, mirror: Path) -> dict[str, list[str]]:
             "the repository test data uses a name reserved for a foreign mirror entry: "
             + ", ".join(reserved[:REPORT_LIMIT])
         )
-    actual = tree_hashes(mirror, frozenset({PIN_FILE}), FOREIGN_MIRROR_PATHS)
+    actual = tree_hashes(
+        mirror,
+        frozenset({PIN_FILE}) | FOREIGN_MIRROR_FILE_PATHS,
+        FOREIGN_MIRROR_PATHS - FOREIGN_MIRROR_FILE_PATHS,
+    )
     return {
         "missing": sorted(str(path) for path in expected.keys() - actual.keys()),
         "extra": sorted(str(path) for path in actual.keys() - expected.keys()),

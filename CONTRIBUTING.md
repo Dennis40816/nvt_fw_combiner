@@ -61,6 +61,7 @@ the same files with the same SHA-256 as the repository copy, then runs the .NET
 test shards against it. The existing jobs keep testing the repository copy. A
 run without the key fails, and fork or dependabot pull requests are reported as
 unverified. Bump the pin in the same change that updates the mirror.
+`scripts/testdata_mirror_check.py` owns the documented `FOREIGN_MIRROR_ENTRIES` exceptions, including exactly three private NT51929 footer-case firmware files pending public approval; only those mirror paths are skipped, their repository names remain reserved, and each declaration must be removed when its file is approved and added to the repository copy.
 
 ## Fixed test area
 
