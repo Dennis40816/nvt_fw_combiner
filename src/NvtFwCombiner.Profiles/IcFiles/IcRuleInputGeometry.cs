@@ -7,7 +7,7 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal static class IcRuleInputGeometry
 {
-    internal static long LongestCapturedInputLength(IcRuleSelection selection, ImmutableArray<IcResolvedInput> inputs)
+    internal static long OverlayOutputLength(IcRuleSelection selection, ImmutableArray<IcResolvedInput> inputs)
     {
         long[] lengths = [.. inputs.Where(input =>
             selection.Layout.Inputs.TryGetValue(input.SlotId, out IcInput? declaration) &&
@@ -15,7 +15,9 @@ internal static class IcRuleInputGeometry
             .Select(static input => input.Length)];
         return lengths.Length == 0
             ? throw new IcBindingException(new IcFileError(IcFileErrorCode.MissingFact, selection.Plan.Mark, "length.inputs"))
-            : lengths.Max();
+            // Bank transport still reads every complete bank in Dummy mode.
+            : selection.Layout.Banks.IsEmpty ? lengths.Max()
+            : Math.Max(selection.Layout.Size.Length!.Value, lengths.Max());
     }
 
     internal static long? WholeInputTemplateLength(IcRuleSelection selection, string source)

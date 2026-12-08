@@ -52,6 +52,23 @@ def test_changed_selection_is_rejected(sources):
         declarations.admit(documents, *sources[1:])
 
 
+@pytest.mark.parametrize('mutation', ['missing', 'desay', 'extra'])
+def test_optional_ab_selections_are_exact(sources, mutation):
+    documents = copy.deepcopy(sources[0])
+    row = next(row for document in documents.values() if 'routes' in document
+               for row in document['routes']
+               if row['ic'] == 'NT51951' and row['workflow'] == 'ab-merge')
+    if mutation == 'missing':
+        row['selections'].pop()
+    elif mutation == 'desay':
+        next(selection for selection in row['selections']
+             if '@format=desay' in selection['binding'])['facts']['ldc-input'] = 'present'
+    else:
+        row['selections'].append(copy.deepcopy(row['selections'][-1]))
+    with pytest.raises(ValueError, match='Checked route selections differ'):
+        declarations.admit(documents, *sources[1:])
+
+
 def test_missing_route_is_rejected(sources):
     documents = copy.deepcopy(sources[0])
     next(iter(documents.values()))["routes"].pop()

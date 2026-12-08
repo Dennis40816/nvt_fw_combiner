@@ -26,6 +26,13 @@ def value(profile, layouts=None):
     if overlay:
         trace['operations'] = [{'operation-id': 'overlay-selected-inputs', 'sequence': 100,
                                 'reason': 'Overlay all selected immutable inputs at their own addresses.'}]
+    if layouts and profile['profileId'] == 'nt51951-ab-merge':
+        trace['operations'].insert(4, {
+            'operation-id': 'merge-ab-with-ldc', 'sequence': 450,
+            'reason': 'Overlay the selected AB and optional LDC inputs before bank transport.'})
+        trace['validations'].append({
+            'rule-id': 'ldc-content-plausibility', 'issue-code': 'LDC_UNIFORM_CONTENT_WARNING',
+            'view-id': 'ldc-source'})
     if layouts:
         for field, identity, plan_identity in (("operations", "operation-id", "id"),
                                               ("validations", "issue-code", "diagnostic")):
@@ -41,7 +48,9 @@ def value(profile, layouts=None):
 
 
 def layout_plans(row, documents):
-    if row["workflow"] != "standard-merge":
+    if row["workflow"] not in {"standard-merge", "ab-merge"}:
+        return None
+    if row['workflow'] == 'ab-merge' and not any('ldc-input' in selection['facts'] for selection in row['selections']):
         return None
     rules = {document["rule"]: document for document in documents.values() if "rule" in document}
     return {selection["layout"]: next(plan for plan in rules[selection["rule"]]["plans"]
@@ -62,20 +71,23 @@ def check_membership(row, layout, plan, facts, matches):
         expected = []
         validations = []
         for step in steps:
-            if matches(step.get("when", []), facts):
+            when = step.get("when", [])
+            conditions = when if isinstance(when, list) else [when]
+            inactive = [condition for condition in conditions if not matches([condition], facts)]
+            optional = inactive and all(
+                condition.get('kind') in {'present', 'absent'}
+                and condition['fact'] in plan['uses-inputs']
+                and inputs.get(condition['fact'], {}).get('required') is False
+                and inputs[condition['fact']].get('count', {}).get('min') == 0
+                for condition in inactive)
+            if row.get('workflow') != 'ab-merge':
+                present = [condition for condition in conditions if condition.get('kind') == 'present']
+                optional = (optional and len(present) == 1 and inactive == present
+                            and step['kind'] != 'check-non-uniform' and step['id'] in operations)
+            if matches(when, facts) or optional:
                 if step["kind"] == "check-non-uniform":
                     validations.append(step["diagnostic"])
                 elif step["kind"] != "initialize":
-                    expected.append(step["id"])
-            else:
-                when = step.get("when", [])
-                when = when[0] if isinstance(when, list) and len(when) == 1 else when
-                if not isinstance(when, dict) or when.get("kind") != "present":
-                    continue
-                input_id = when["fact"]
-                declared = inputs.get(input_id, {})
-                if (input_id in plan["uses-inputs"] and declared.get("required") is False
-                        and declared.get("count", {}).get("min") == 0 and step["id"] in operations):
                     expected.append(step["id"])
         if Counter(operations) != Counter(expected):
             raise ValueError("StaticTrace.Operations membership differs: " + layout["id"])

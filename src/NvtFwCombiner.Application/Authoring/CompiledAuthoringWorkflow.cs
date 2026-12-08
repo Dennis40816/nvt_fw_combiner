@@ -507,7 +507,9 @@ public sealed partial class CompiledAuthoringWorkflowService
                 !session.Slots.Any(slot =>
                     StringComparer.Ordinal.Equals(slot.DefinitionId, routePrerequisiteSlotId) &&
                     slot.SelectedPath is not null)) ||
-            session.Slots.Where(static slot => slot.SelectedPath is not null)
+            session.Slots.Where(slot => slot.SelectedPath is not null &&
+                (routePrerequisiteSlotId is null || slot.DefinitionId == routePrerequisiteSlotId ||
+                    slot.Lifecycle != AuthoringSlotLifecycle.Error))
                 .Any(static slot => slot.FileStamp is null ||
                     slot.Lifecycle is not (
                         AuthoringSlotLifecycle.Verified or

@@ -17,7 +17,7 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group06
     {
-        /// <summary>Different Standard LDC values fail atomically; unpublished AB LDC remains refused.</summary>
+        /// <summary>Different Standard and AB LDC values fail atomically before postbuild.</summary>
         [Theory]
         [InlineData(LdcStandard512Layout, true)]
         [InlineData(LdcStandard1024Layout, true)]
@@ -25,21 +25,18 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData(LdcAbLayout, false)]
         public void LdcOverlayRejectsDifferentValuesWithoutOutput(string layout, bool includeDp)
         {
-            if (Comparison.AssertUnpublishedAbLdcRefusal(layout, true, includeDp))
-            {
-                return;
-            }
-
             (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, true, includeDp);
             IcCompiledRulePlan compiled = Comparison.CompileLdcCase(rule, request);
             Dictionary<string, byte[]> inputs = LdcSyntheticInputs(request);
+            inputs["ldc-input"][0xA000] = 0x13;
 
             CompositionExecutionResult result = CompositionEngine.Execute(compiled.Plan, new CompositionExecutionInput(inputs));
 
             Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
             Assert.Empty(result.OutputBytes.ToArray());
             Assert.Contains(result.Issues, static issue => issue.Code == CompositionIssueCodes.ExecutionExclusiveMergeOverlap);
-            CompositionOperation overlay = Assert.Single(compiled.Plan.OrderedOperations);
+            CompositionOperation overlay = Assert.Single(compiled.Plan.OrderedOperations,
+                static operation => operation.Kind == CompositionOperationKind.ExclusiveMerge);
             Assert.Equal(CompositionOperationKind.ExclusiveMerge, overlay.Kind);
             Assert.Equal(new ByteRange(0, 0x5D000), Assert.Single(overlay.ExclusiveMergeSlots,
                 static slot => slot.SlotId == "ldc-input").SourceWindow);
@@ -87,11 +84,6 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData(LdcAbLayout, 0x5CFFF)]
         public void LdcShortSelectionIsRefused(string layout, int length)
         {
-            if (Comparison.AssertUnpublishedAbLdcRefusal(layout, true))
-            {
-                return;
-            }
-
             (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, true, ldcLength: length);
 
             IcFileError failure = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(
@@ -108,22 +100,20 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData(LdcAbLayout)]
         public void LdcLongInputWarnsAndIncludesItsTail(string layout)
         {
-            if (Comparison.AssertUnpublishedAbLdcRefusal(layout, true))
-            {
-                return;
-            }
-
             (IcRuleSelection rule, IcRuleCompileRequest exactRequest) = Comparison.LdcCase(layout, true);
             (IcRuleSelection _, IcRuleCompileRequest longRequest) = Comparison.LdcCase(layout, true, ldcLength: 0x5D001);
             IcCompiledRulePlan exact = Comparison.CompileLdcCase(rule, exactRequest);
             IcCompiledRulePlan longer = Comparison.CompileLdcCase(rule, longRequest);
 
-            Dictionary<string, byte[]> exactInputs = LdcCompatibleInputs(exactRequest);
-            Dictionary<string, byte[]> longInputs = LdcCompatibleInputs(longRequest);
+            Dictionary<string, byte[]> exactInputs = layout == LdcAbLayout ? LdcAbInputs(rule, exactRequest) : LdcCompatibleInputs(exactRequest);
+            Dictionary<string, byte[]> longInputs = layout == LdcAbLayout ? LdcAbInputs(rule, longRequest) : LdcCompatibleInputs(longRequest);
+            longInputs["ldc-input"][0x5CFFF] = exactInputs["ldc-input"][0x5CFFF];
             longInputs["ldc-input"][0x5D000] = 0x73;
 
-            CompositionExecutionResult exactResult = CompositionEngine.Execute(exact.Plan, new CompositionExecutionInput(exactInputs));
-            CompositionExecutionResult longResult = CompositionEngine.Execute(longer.Plan, new CompositionExecutionInput(longInputs));
+            CompositionExecutionResult exactResult = layout == LdcAbLayout ? ExecuteLdcAbBeforeProcessor(exact.Plan, exactInputs)
+                : CompositionEngine.Execute(exact.Plan, new CompositionExecutionInput(exactInputs));
+            CompositionExecutionResult longResult = layout == LdcAbLayout ? ExecuteLdcAbBeforeProcessor(longer.Plan, longInputs)
+                : CompositionEngine.Execute(longer.Plan, new CompositionExecutionInput(longInputs));
             byte[] expected = exactResult.OutputBytes.ToArray();
             expected[0x5D000] = 0x73;
 
@@ -143,11 +133,6 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData(LdcAbLayout)]
         public void LdcUniformWarningUsesOnlyItsDeclaredSourceRange(string layout)
         {
-            if (Comparison.AssertUnpublishedAbLdcRefusal(layout, true))
-            {
-                return;
-            }
-
             (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, true);
             IcCompiledRulePlan compiled = Comparison.CompileLdcCase(rule, request);
             CompiledUniformInputRangeValidation requirement = Assert.Single(compiled.Validations
@@ -208,7 +193,7 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         (IcRuleCatalog catalog, IcRuleSelection seed) = EnvelopeSelection("NT51951", layout);
         ImmutableDictionary<string, IcFactValue> facts = includeLdc
-            ? seed.Facts.SetItem("ldc-input", IcFactValue.String("selected")) : seed.Facts.Remove("ldc-input");
+            ? seed.Facts.SetItem("ldc-input", IcFactValue.String("present")) : seed.Facts.Remove("ldc-input");
         facts = includeDp ? facts : facts.Remove("dp-ab-input");
         IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
             IcRuleSelector.Select(catalog, "NT51951", seed.Binding.Id, facts)).Value;

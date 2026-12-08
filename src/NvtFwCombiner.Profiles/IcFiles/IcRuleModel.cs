@@ -227,6 +227,7 @@ internal sealed partial record IcStep(
     internal IcEndpoint? To { get; init; }
     internal string? InitializeTargetSpace { get; init; }
     internal ImmutableArray<IcEndpoint> OverlaySources { get; init; } = [];
+    internal ImmutableDictionary<string, IcEndpoint> OverlayPlacements { get; init; } = [];
     internal byte? Fill { get; init; }
     internal string? Scalar { get; init; }
     internal string? Encoding { get; init; }

@@ -168,7 +168,7 @@ internal static class IcSourceContracts
             return null;
         }
         long outputLength = selection.Plan.Initial.Length is { LongestInputLength: true }
-            ? IcRuleInputGeometry.LongestCapturedInputLength(selection, request.Inputs) : source.Length;
+            ? IcRuleInputGeometry.OverlayOutputLength(selection, request.Inputs) : source.Length;
         return source.Length == capacity && outputLength == capacity
             ? null
             : (declaration is { Reference: true } && source.Length < capacity) ||

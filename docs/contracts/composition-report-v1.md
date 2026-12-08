@@ -81,10 +81,10 @@ The Application run report optionally includes `Capability`, containing
 `RouteId`, `CapabilityFingerprint`, `Publication`, `Evidence`, and
 `VerificationStatus` from the exact resolved capability admitted for that run.
 Publication and evidence retain their existing enum names. Verification is
-always derived by the shared capability disclosure owner: `ContractOnly` and
-`Missing` produce `unverified`; `DirectGolden`, `ApprovedAlias`, and
-`SyntheticOracle` produce `verified`, retaining the exact evidence class rather
-than asserting independent Golden output. Save/load never consults newer policy.
+always derived by the shared capability disclosure owner: `ContractOnly`,
+`Missing`, and `SyntheticOracle` produce `unverified`; `DirectGolden` and
+`ApprovedAlias` produce `verified`. In 1.3.0, a synthetic comparison pass retains
+its evidence class without granting output certification. Save/load never consults newer policy.
 The whole summary is omitted, not null, for policy-absent legacy runs. An older
 report without it displays **not recorded**, never inferred verification or
 support. The focused summary uses source-generated metadata through the existing
