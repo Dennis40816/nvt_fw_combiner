@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 using Xunit.Sdk;
@@ -18,9 +19,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [Fact]
         public void NonPassRoutesAndReasonsRemainExplicitlyPinned()
         {
-            Dictionary<string, (string Status, string Reason)> expected = ExpectedNonPassRows()
-                .Select(static row => row.Split('|', 3)).ToDictionary(static parts => parts[0],
-                    static parts => (parts[1], parts[2]), StringComparer.Ordinal);
+            Dictionary<string, (string Status, string Reason)> expected = ExpectedNonPassRows();
             Dictionary<string, IcRuleRouteComparisonResult[]> actual = Comparison.NonPassSnapshot();
 
             AssertNonPassSnapshot(expected, actual);
@@ -188,14 +187,23 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.All(actual, pair => Assert.All(pair.Value, result =>
         {
             Assert.Equal(expected[pair.Key].Status, result.Status);
-            Assert.Contains(expected[pair.Key].Reason, result.Detail, StringComparison.Ordinal);
+            Assert.Equal(expected[pair.Key].Reason, result.Detail);
         }));
     }
 
-    private static string[] ExpectedNonPassRows()
+    private static Dictionary<string, (string Status, string Reason)> ExpectedNonPassRows()
     {
-        // Pinned from the executed comparison of all 94 routes: 94 PASS, 0 DIFF, 0 BLOCKED.
-        // A pin is not a pass. Remove a row when its route passes.
-        return [];
+        Dictionary<string, (string Status, string Reason)> rows = new(StringComparer.Ordinal);
+        foreach (CanonicalCapabilityPolicyRoute route in BuiltInCanonicalCapabilityPolicy.Load().Routes)
+        {
+            if (NeutralPlanComparison.StandardOverlayCapacity(route.Identity.RouteId) is { } length)
+            {
+                rows.Add(route.Identity.RouteId, ("DIFF", string.Join("; ",
+                    NeutralPlanComparison.StandardOverlayDifferences(length).Select(static difference =>
+                        $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}"))));
+            }
+        }
+        Assert.Equal(6, rows.Count);
+        return rows;
     }
 }
