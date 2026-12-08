@@ -151,9 +151,10 @@ public sealed partial class CtrlRamWorkflowTests
         public CtrlRamInspectionDisplay GetDiscoveryDisplayFromAcceptedBase(
             string icId,
             string number,
-            ReadOnlyMemory<byte> acceptedBaseBytes)
+            ReadOnlyMemory<byte> acceptedBaseBytes,
+            AbCtrlRamBankSelection? banks = null)
         {
-            return inner.GetDiscoveryDisplayFromAcceptedBase(icId, number, acceptedBaseBytes);
+            return inner.GetDiscoveryDisplayFromAcceptedBase(icId, number, acceptedBaseBytes, banks);
         }
 
         public CtrlRamAuthoringSessionPreparation PrepareSession(
