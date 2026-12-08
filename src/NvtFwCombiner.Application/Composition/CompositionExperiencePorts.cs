@@ -178,6 +178,12 @@ public interface IAbMergeAuthoring
 /// <summary>Focused General Merge and General Replace authoring owner.</summary>
 public interface IGeneralAuthoring
 {
+    /// <summary>Prepares General Merge text while retaining canonical initializer and mapping refusals.</summary>
+    GeneralMergeDraftPreparation PrepareMergeDraft(
+        string? outputLength,
+        string? outputFillByte,
+        IReadOnlyList<AuthoringMappingState> states);
+
     /// <summary>Gets General Merge admission from the trusted parent.</summary>
     GeneralAuthoringAdmissionResult GetMergeAdmission(
         string icId,
