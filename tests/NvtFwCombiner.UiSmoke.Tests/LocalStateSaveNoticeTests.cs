@@ -180,6 +180,12 @@ public sealed class LocalStateSaveNoticeTests
             shell.IsReducedMotionEnabled = !shell.IsReducedMotionEnabled;
             await WaitUntilAsync(() => !notice.IsVisible);
             Assert.False(host.IsVisible);
+            // Relocalization can still queue another history save after the notice clears. Finish both the
+            // report publication and its queued write before reading the file.
+            await (shell.Reports.RelocalizationTask ?? Task.CompletedTask)
+                .WaitAsync(TestContext.Current.CancellationToken);
+            await ReportHistoryCoordinator(window).WaitForIdleAsync()
+                .WaitAsync(TestContext.Current.CancellationToken);
             Assert.Equal(2, (await ReportHistoryFileStore.LoadAsync(files, files.HistoryPath, CancellationToken.None)).Count);
         }
         finally
