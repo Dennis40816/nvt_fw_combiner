@@ -2,6 +2,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -26,7 +27,8 @@ internal sealed class MergeIssueProjection : ObservableObject
             CloseHex();
             _selectedOccurrence = value is not null && _rows.TryGetValue(value, out CompositionIssueOccurrence[]? row)
                 ? row[0].OccurrenceId : null;
-            _ = SetProperty(ref _selectedKey, _selectedOccurrence is null ? null : value);
+            _ = SetProperty(ref _selectedKey, _selectedOccurrence is not null ||
+                (Snapshot is null && Model?.Issues.Any(item => item.Key == value) == true) ? value : null);
             OnPropertyChanged(nameof(SelectedOutputRanges));
         }
     }
@@ -81,13 +83,7 @@ internal sealed class MergeIssueProjection : ObservableObject
             IssueListItem item = MergeIssueText.Format(key, members, text, locationName);
             item.HexLocations = [.. members.SelectMany(static member => member.Locations).Distinct()
                 .Select(location => hexRange?.Invoke(location)).OfType<IssueHexRangeViewModel>()
-                .Select(range => new IssueListHexLocation($"{range.FileName} · {range.RangeLabel}", text.Language == ShellLanguage.ChineseTraditional
-                    ? "以 Hex 檢視" : "View in Hex", () =>
-                    {
-                        HexDialog = range;
-                        OnPropertyChanged(nameof(HexDialog));
-                        OnPropertyChanged(nameof(IsHexDialogOpen));
-                    }))];
+                .Select(range => HexLocation(range, text))];
             items.Add(item);
         }
         Model = items.Count == 0 ? null : new IssueListModel(items.OrderBy(static item => item.Severity));
@@ -99,6 +95,41 @@ internal sealed class MergeIssueProjection : ObservableObject
         OnPropertyChanged(nameof(Model));
         OnPropertyChanged(nameof(Snapshot));
         OnPropertyChanged(nameof(SelectedOutputRanges));
+    }
+
+    internal void PublishFindings(IEnumerable<(string FileName, FirmwareInspectionSnapshot? Inspection)> inputs,
+        ShellTextResources text, Func<string, string?> locationName)
+    {
+        Publish(null, text);
+        List<IssueListItem> items = [];
+        foreach ((string fileName, FirmwareInspectionSnapshot? inspection) in inputs)
+        {
+            foreach (CompiledInputArtifactInspectionFinding finding in inspection?.AuthoringCompilationFindings ?? [])
+            {
+                if (finding.Severity is not (CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning)) { continue; }
+                IssueListItem item = MergeIssueText.Format((++_nextKey).ToString(CultureInfo.InvariantCulture), finding, text, locationName);
+                CompositionIssueLocation location = finding.ToLocation();
+                if (location.SourceRange is { } range && inspection?.Capture is { } capture &&
+                    capture.FileStamp == inspection.FileStamp)
+                {
+                    item.HexLocations = [HexLocation(new(fileName, location.AddressSpaceId!, range, capture, text, CloseHex), text)];
+                }
+                items.Add(item);
+            }
+        }
+        Model = items.Count == 0 ? null : new(items);
+        OnPropertyChanged(nameof(Model));
+    }
+
+    private IssueListHexLocation HexLocation(IssueHexRangeViewModel range, ShellTextResources text)
+    {
+        return new($"{range.FileName} · {range.RangeLabel}", text.Language == ShellLanguage.ChineseTraditional
+            ? "以 Hex 檢視" : "View in Hex", () =>
+            {
+                HexDialog = range;
+                OnPropertyChanged(nameof(HexDialog));
+                OnPropertyChanged(nameof(IsHexDialogOpen));
+            });
     }
 
     internal static IReadOnlyList<OutputConfirmationWarningRow> FormatWarningRows(

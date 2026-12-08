@@ -8,6 +8,17 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 /// <summary>Localized sentences and coordinate labels from unchanged typed owner details.</summary>
 internal static class MergeIssueText
 {
+    internal static IssueListItem Format(string key, CompiledInputArtifactInspectionFinding finding,
+        ShellTextResources text, Func<string, string?> locationName)
+    {
+        (string Title, string Detail)? help = text.GetInputIssueHelp(finding.Identity.IssueCode, finding.Severity, finding.DiagnosticEvidence);
+        return new(key, finding.Severity == CompositionIssueSeverity.Error ? IssueListSeverity.Error : IssueListSeverity.Warning,
+            help?.Title ?? (finding.NextAction == CompiledInputArtifactInspectionNextAction.None
+                ? UnnamedInputSentence(finding.Severity, text) : InputAction(finding.NextAction, text)),
+            [Location(finding.ToLocation(), text, locationName)], 1,
+            [finding.Identity.IssueCode, help?.Detail ?? InputAction(finding.NextAction, text)]);
+    }
+
     internal static IssueListItem Format(string key, CompositionIssueOccurrence[] members,
         ShellTextResources text, Func<string, string?>? locationName)
     {
