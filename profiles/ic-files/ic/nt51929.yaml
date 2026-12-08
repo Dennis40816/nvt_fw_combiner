@@ -1,6 +1,10 @@
 # NFC 1.3.0 g.1 IC source. No firmware execution or byte-parity claim.
 schema-version: 1
 ic: ["NT51929", "NT51919", "NT51932"]
+minimum-common-fw-version:
+  NT51919: "2.0.0"
+  NT51929: "2.0.0"
+  NT51932: "2.0.0"
 sizes: ["0x40000", "0x80000"]
 topology:
   kind: "numeric"

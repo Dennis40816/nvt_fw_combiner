@@ -140,7 +140,7 @@ public sealed class StandardMergeWorkbenchGoldenTests
             result.OutputFileName);
         // Overlay rule-closure identity and end-flag tree/receipt custody both contribute.
         Assert.Equal(
-            "bab57437c7f2fc69b0c76a73fd5fd96a4091cc69b13b5d8d06778444fdf6906f",
+            "3f31fc34a35983eeb6641313c38ec75183a5ef50240438f7f6e243f6f10c7e08",
             root.GetProperty("CompilationFingerprint").GetString());
         Assert.Equal(
             ["dp-input", "tp-input"],
