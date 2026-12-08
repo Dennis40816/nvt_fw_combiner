@@ -9,7 +9,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Retains complete slot arrays and proves the catalog uses the shared exact allowance owner.</summary>
 public sealed partial class IcCatalogCompatibilityTests
 {
-    /// <summary>Only the three approved paths receive a visible approved-difference disposition.</summary>
+    /// <summary>Only the four approved slot paths receive a visible approved-difference disposition.</summary>
     [Fact]
     public void LdcSlotAllowancesRetainValuesAndDoNotOpenPublication()
     {
@@ -20,11 +20,11 @@ public sealed partial class IcCatalogCompatibilityTests
 
         IcCatalogCompatibilityFact[] approved = [.. report.Facts.Where(static fact =>
             fact.Disposition == IcCatalogComparisonDisposition.ApprovedDifference)];
-        Assert.Equal(3, approved.Length);
+        Assert.Equal(4, approved.Length);
         Assert.All(approved, static fact => Assert.EndsWith("/input-slots", fact.Path, StringComparison.Ordinal));
         IcCatalogCompatibilityFact[] standard = [.. approved.Where(static fact =>
             fact.Path.Contains("-standard-merge-", StringComparison.Ordinal))];
-        Assert.Equal(2, standard.Length);
+        Assert.Equal(3, standard.Length);
         Assert.All(standard, static fact =>
         {
             Assert.Equal(["dp-input", "tp-input"], Assert.IsType<string[]>(fact.ProductValue));
@@ -40,6 +40,10 @@ public sealed partial class IcCatalogCompatibilityTests
 
     /// <summary>Changing an allowed slot array remains Different through the real catalog comparison caller.</summary>
     [Theory]
+    [InlineData("standard-merge", "nt51951-standard-merge-256k", "old")]
+    [InlineData("standard-merge", "nt51951-standard-merge-256k", "new")]
+    [InlineData("standard-merge", "nt51951-standard-merge-256k", "reordered")]
+    [InlineData("standard-merge", "nt51951-standard-merge-256k", "longer")]
     [InlineData("standard-merge", "nt51951-standard-merge-512k", "old")]
     [InlineData("standard-merge", "nt51951-standard-merge-1024k", "old")]
     [InlineData("ab-merge", "nt51951-ab-merge-1024k", "old")]
@@ -54,12 +58,15 @@ public sealed partial class IcCatalogCompatibilityTests
     [InlineData("ab-merge", "nt51951-ab-merge-1024k", "longer")]
     public void LdcSlotAllowanceRejectsCatalogValueMutations(string workflow, string map, string mutation)
     {
+        ArgumentNullException.ThrowIfNull(workflow);
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(mutation);
         IcCatalogProjection projection = Project();
         IcCatalogRouteFacts route = Assert.Single(projection.Routes, route => route.Axes.IcId == "NT51951" &&
             route.Axes.MapVariant == map && route.Axes.WorkflowId == workflow);
         IcCatalogSelectedFacts[] selections = [.. route.Selections.Where(static selection =>
             !selection.Identity.BindingId.Contains("@format=", StringComparison.Ordinal))];
-        Assert.Equal(workflow == "ab-merge" ? 2 : 1, selections.Length);
+        Assert.Equal(2, selections.Length);
         foreach (IcCatalogSelectedFacts selection in selections)
         {
             ImmutableArray<IcInput> inputs = mutation switch

@@ -73,13 +73,17 @@ internal static partial class IcRuleBinder
 
             IcRulePlan? plan = rule?.Plans.GetValueOrDefault(link.PlanId);
             if (declaration.WriteLocations.IsEmpty &&
-                (link.Integrity.Contains(declaration) || plan?.Kind == ExperienceIds.StandardMerge) &&
-                !ProveEmptyPreservation(layout, plan, declaration, invocations, facts))
+                (link.Integrity.Contains(declaration) || plan?.Kind == ExperienceIds.StandardMerge))
             {
-                continue;
+                ProveEmptyPreservation(layout, plan, declaration, invocations);
             }
 
-            integrity = integrity.SetItem(index, declaration);
+            integrity = integrity.SetItem(index, plan?.Kind == ExperienceIds.StandardMerge && declaration.WriteLocations.IsEmpty
+                ? declaration with
+                {
+                    Sources = [.. declaration.Sources.Where(source => layout.Inputs[source].Required || facts?.ContainsKey(source) == true)],
+                }
+                : declaration);
         }
 
         return layout with { Integrity = integrity };

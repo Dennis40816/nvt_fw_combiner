@@ -10,14 +10,14 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Generates and checks the declared current V2 executable-plan bindings.</summary>
 public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, IcRuleComparisonProducts products)
 {
-    /// <summary>Prints all 113 real V2 plan fingerprints through the existing product comparison paths.</summary>
+    /// <summary>Prints every executable pin after its existing product or independent-rule comparison.</summary>
     [Fact]
     public void GeneratePublishedV2PlanFingerprintRows()
     {
         ImmutableArray<PublishedPlanFingerprintRow> rows = CapturePublishedPlanFingerprints();
 
         Assert.Equal(94, rows.Select(static row => row.RouteId).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(113, rows.Length);
+        Assert.Equal(116, rows.Length);
         Assert.All(rows, row =>
         {
             output.WriteLine(JsonSerializer.Serialize(row));
@@ -31,7 +31,7 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
     {
         ImmutableArray<PublishedPlanFingerprintRow> rows = CapturePublishedPlanFingerprints();
 
-        Assert.Equal(113, rows.Length);
+        Assert.Equal(116, rows.Length);
         Assert.All(rows, row =>
         {
             IcPublishedRoute route = Assert.Single(products.Catalog.PublishedRoutes, route => route.RouteId == row.RouteId);

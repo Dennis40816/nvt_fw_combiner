@@ -8,8 +8,8 @@ internal static partial class IcRuleBinder
 {
     // Empty locations retain immutable input provenance through the one overlay.
     // This does not claim CRC correctness or assign header locations.
-    private static bool ProveEmptyPreservation(IcLayout layout, IcRulePlan? plan, IcIntegrity preservation,
-        IReadOnlyDictionary<string, IcInvocation>? invocations, IReadOnlyDictionary<string, IcFactValue>? facts)
+    private static void ProveEmptyPreservation(IcLayout layout, IcRulePlan? plan, IcIntegrity preservation,
+        IReadOnlyDictionary<string, IcInvocation>? invocations)
     {
         if (layout.Size.Length is not { } length || plan is not { Kind: ExperienceIds.StandardMerge } ||
             layout.SourceEnvelope is { Reference: true } ||
@@ -32,8 +32,7 @@ internal static partial class IcRuleBinder
             overlay.OverlaySources.Count(endpoint => endpoint is IcEndpoint.WholeInput &&
                 endpoint.Space == seed) != 1 ||
             !preservation.Sources.Order(StringComparer.Ordinal).SequenceEqual(
-                overlay.OverlaySources.Where(source => layout.Inputs.TryGetValue(source.Space, out IcInput? input) && input.Required)
-                    .Select(static source => source.Space).Order(StringComparer.Ordinal)))
+                overlay.OverlaySources.Select(static source => source.Space).Order(StringComparer.Ordinal)))
         {
             throw ErrorAt(layout, preservation.Id);
         }
@@ -48,17 +47,14 @@ internal static partial class IcRuleBinder
             AddressSpace declared = IcRuleInputGeometry.CreateDeclaredRuleInputAddressSpace(input, source.Mark);
             ByteRange range = source is IcEndpoint.WholeInput ? new ByteRange(0, declared.Length)
                 : IcRuleRanges.Resolve(layout, source).Range;
-            if (!declared.Contains(range) || !new ByteRange(0, length).Contains(range))
+            if (!declared.Contains(range) ||
+                (source is not IcEndpoint.WholeInput && !new ByteRange(0, length).Contains(range)))
             {
                 throw ErrorAt(layout, preservation.Id);
             }
         }
 
         ProveOptionalFooter(layout, plan, preservation.Id, invocations);
-        // Optional sources have no preservation evidence. An unselected capture
-        // does not participate; selecting it leaves the raw integrity unknown.
-        return !overlay.OverlaySources.Any(source => !layout.Inputs[source.Space].Required &&
-            facts?.ContainsKey(source.Space) == true);
     }
 
     private static void ProveOptionalFooter(IcLayout layout, IcRulePlan plan, string id,

@@ -484,6 +484,12 @@ layouts:
     banks: []
     regions:
       -
+        id: "ldc-code"
+        space: "ldc-input"
+        start: "0x41000"
+        end: "0x5D000"
+        origin: "operation"
+      -
         id: "dp-container"
         space: "flash"
         start: "0x0"
@@ -515,6 +521,17 @@ layouts:
         count:
           min: 1
           max: 1
+      -
+        id: "ldc-input"
+        kind: "ldc"
+        required: false
+        min-length: "0x5D000"
+        too-short: "reject"
+        too-long: "coverage-warning"
+        count:
+          min: 0
+          max: 1
+        container-sizes: ["0x5D000"]
     checks: []
     check-order: []
     integrity: []
@@ -1580,16 +1597,17 @@ rules:
     plan-bindings:
       -
         layout: "nt51951-standard-merge-256k"
-        plan: "standard-merge-for-nt51950-standard-merge-256k"
+        plan: "standard-merge-for-nt51951-with-ldc"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
         integrity:
           -
             id: "header-crc"
             kind: "preserve"
-            reason: "Rule-scoped Standard Merge preservation for DP and TP only: retain immutable input content through the FF-initialized overlay, including extended output. Selected optional sources remain unknown. No header/CRC verification or recalculation is claimed."
-            sources: ["dp-input", "tp-input"]
+            reason: "Rule-scoped Standard Merge preservation for every selected immutable DP, TP and optional LDC source through the FF-initialized overlay, including extended output. Differing overlaps refuse atomically. No header/CRC verification or recalculation is claimed."
+            sources: ["dp-input", "ldc-input", "tp-input"]
             processor-stages: []
             write-locations: []
+    contract: "nt51951-standard-merge-with-ldc"
   -
     id: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k"
     ic-refs: ["NT51951"]
@@ -1613,8 +1631,8 @@ rules:
           -
             id: "header-crc"
             kind: "preserve"
-            reason: "Rule-scoped Standard Merge preservation for DP and TP only: retain immutable input content through the FF-initialized overlay, including extended output. Selected optional sources remain unknown. No header/CRC verification or recalculation is claimed."
-            sources: ["dp-input", "tp-input"]
+            reason: "Rule-scoped Standard Merge preservation for every selected immutable DP, TP and optional LDC source through the FF-initialized overlay, including extended output. Differing overlaps refuse atomically. No header/CRC verification or recalculation is claimed."
+            sources: ["dp-input", "ldc-input", "tp-input"]
             processor-stages: []
             write-locations: []
     contract: "nt51951-standard-merge-with-ldc"
@@ -1641,8 +1659,8 @@ rules:
           -
             id: "header-crc"
             kind: "preserve"
-            reason: "Rule-scoped Standard Merge preservation for DP and TP only: retain immutable input content through the FF-initialized overlay, including extended output. Selected optional sources remain unknown. No header/CRC verification or recalculation is claimed."
-            sources: ["dp-input", "tp-input"]
+            reason: "Rule-scoped Standard Merge preservation for every selected immutable DP, TP and optional LDC source through the FF-initialized overlay, including extended output. Differing overlaps refuse atomically. No header/CRC verification or recalculation is claimed."
+            sources: ["dp-input", "ldc-input", "tp-input"]
             processor-stages: []
             write-locations: []
     contract: "nt51951-standard-merge-with-ldc"
