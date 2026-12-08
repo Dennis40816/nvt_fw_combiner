@@ -3,6 +3,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.MemoryLayout;
+using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -24,7 +25,8 @@ public static partial class CompositionIssueSnapshotProjector
         SystemInformationSnapshot? systemInformation = null,
         IReadOnlyList<CompositionIssueTpSvnInput>? tpSvn = null,
         IReadOnlyList<CompositionIssuePendingReason>? transientReasons = null,
-        MemoryLayoutSnapshot? memoryLayout = null)
+        MemoryLayoutSnapshot? memoryLayout = null,
+        CompositionIssueScopedInput<IReadOnlyList<CompositionIssue>>? selectedFileIssues = null)
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(availability);
@@ -41,6 +43,7 @@ public static partial class CompositionIssueSnapshotProjector
         AddNaming(occurrences, identity, currentNaming);
         AddSystem(occurrences, identity, systemInformation);
         AddTpSvn(occurrences, identity, tpSvn);
+        AddSelectedFileIssues(occurrences, identity, selectedFileIssues is null ? null : RequireScope(identity, selectedFileIssues));
         // Readiness takes precedence over transient publications; within each source the first cause wins.
         foreach (CapabilityActionBlocker blocker in currentAvailability.Blockers)
         {
@@ -57,9 +60,11 @@ public static partial class CompositionIssueSnapshotProjector
             // Slot owners retain the readiness alias alongside the precise finding identity.
             CompositionIssueOccurrence[] owners = [.. occurrences.Values.Where(occurrence => occurrence.CauseRefs.Contains(cause))];
             // Only a blocking finding can represent the refusal; advisories retain their own severity.
+            // Precompilation refusals have prerequisite readiness, without terminal inspection health.
             cause = owners.Length == 1 && owners[0].Severity == CompositionIssueSeverity.Error &&
                 (cause.Source != CompositionIssueSource.Input ||
-                    inputSlots.Any(slot => slot.SlotId == cause.SubjectId && slot.BlocksBuild))
+                    inputSlots.Any(slot => slot.SlotId == cause.SubjectId &&
+                        (slot.BlocksBuild || (slot.CompilationFingerprint is null && slot.Readiness == ResolvedChildReadiness.Blocked))))
                 ? owners[0].OccurrenceId.Cause : reference;
             Add(occurrences, identity, cause, reference, blocker.Severity!,
                 new CompositionIssueBlockerDetail(blocker), [],

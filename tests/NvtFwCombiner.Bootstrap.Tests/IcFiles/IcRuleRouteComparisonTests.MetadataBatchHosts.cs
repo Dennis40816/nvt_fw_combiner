@@ -107,7 +107,7 @@ public sealed partial class IcRuleRouteComparisonTests
         };
         AssertMetadataState(expected.InspectionsById[metadataSlot], state);
         AssertMetadataState(actual.InspectionsById[metadataSlot], state);
-        AssertMetadataBatchUsingExistingOwner(expected, actual, v2, current);
+        AssertMetadataBatchUsingExistingOwner(expected, actual, v2, current, workflow == ExperienceIds.AbMerge ? state : null);
         return (expected, actual);
     }
 
@@ -194,7 +194,7 @@ public sealed partial class IcRuleRouteComparisonTests
     }
 
     private void AssertMetadataBatchUsingExistingOwner(FirmwareInspectionBatchResult expected, FirmwareInspectionBatchResult actual,
-        CompositionHostServices v2, CompositionHostServices current)
+        CompositionHostServices v2, CompositionHostServices current, string? abMetadataState = null)
     {
         Assert.True(expected.IsContentStable);
         Assert.True(actual.IsContentStable);
@@ -202,6 +202,6 @@ public sealed partial class IcRuleRouteComparisonTests
             new { expected.FileStamps, expected.UnstableFilePaths, expected.IsContentStable },
             new { actual.FileStamps, actual.UnstableFilePaths, actual.IsContentStable }, "Batch"));
         Assert.Equal(expected.InspectionsById.Keys.Order(StringComparer.Ordinal), actual.InspectionsById.Keys.Order(StringComparer.Ordinal));
-        Assert.All(expected.InspectionsById, pair => AssertDeliveredInspectionEqual(pair.Value, actual.InspectionsById[pair.Key], v2, current));
+        Assert.All(expected.InspectionsById, pair => AssertDeliveredInspectionEqual(pair.Value, actual.InspectionsById[pair.Key], v2, current, abMetadataState));
     }
 }

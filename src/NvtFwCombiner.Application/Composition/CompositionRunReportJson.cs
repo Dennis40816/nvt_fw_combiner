@@ -84,19 +84,22 @@ public static class CompositionRunReportJson
             UserScriptRunReportJsonContext.Default,
             new DefaultJsonTypeInfoResolver
             {
-                Modifiers = { OmitAbsentExclusiveMergeFailure },
+                Modifiers = { OmitAbsentIssueDetails },
             }),
     };
 
-    private static void OmitAbsentExclusiveMergeFailure(JsonTypeInfo typeInfo)
+    private static void OmitAbsentIssueDetails(JsonTypeInfo typeInfo)
     {
         if (typeInfo.Type == typeof(NvtFwCombiner.Domain.Composition.CompositionIssue))
         {
             foreach (JsonPropertyInfo property in typeInfo.Properties.Where(static item =>
                 item.Name is nameof(NvtFwCombiner.Domain.Composition.CompositionIssue.ExclusiveMergeOverlap) or
-                    nameof(NvtFwCombiner.Domain.Composition.CompositionIssue.MessageArguments)))
+                    nameof(NvtFwCombiner.Domain.Composition.CompositionIssue.MessageArguments) or
+                    nameof(NvtFwCombiner.Domain.Composition.CompositionIssue.Arguments)))
             {
-                property.ShouldSerialize = static (_, value) => value is not null;
+                property.ShouldSerialize = property.Name == nameof(NvtFwCombiner.Domain.Composition.CompositionIssue.Arguments)
+                    ? static (_, value) => value is IReadOnlyList<string> { Count: > 0 }
+                    : static (_, value) => value is not null;
             }
         }
     }

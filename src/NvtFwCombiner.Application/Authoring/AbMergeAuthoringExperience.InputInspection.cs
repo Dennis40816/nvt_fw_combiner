@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Configuration;
@@ -106,10 +107,15 @@ internal sealed partial class AbMergeAuthoringExperience
             FileStamp? stamp = input.Bytes is { } bytes ? FileStamp.FromBytes(bytes.Span) : null;
             SelectedFileContentInspection? capture = stamp is { } identity
                 ? new SelectedFileContentInspection(identity, acceptedBytes: input.Bytes) : null;
+            string space = resolution.Definition.InputBindings.Single(binding => binding.SlotId == input.SlotId).AddressSpaceId;
+            CompiledInputArtifactInspectionFinding[] findings = [.. (resolution.Findings ?? [])
+                .Where(finding => finding.Identity.AddressSpaceId == space)
+                .Select(finding => finding with { Identity = finding.Identity with { SlotId = input.SlotId } })];
+            CompositionIssue sourceIssue = findings.FirstOrDefault()?.Issue ?? primary;
             return AuthoringInputSlotInspectionService.BlockBeforeCompilation(resolution.DiscoveryRoute, context.Revision,
-                input.SlotId, resolution.Definition.InputBindings.Single(binding => binding.SlotId == input.SlotId).AddressSpaceId,
-                primary.Code, primary.Message, stamp, input.SelectedPathHint, capture,
-                primary.Code == "AB_FORMAT_CONFIGURATION_INVALID" ? ProjectFormatBlocker(primary, resolution.DiscoveryRoute.Identity.RouteId) : null);
+                input.SlotId, space, sourceIssue.Code, sourceIssue.Message, stamp, input.SelectedPathHint, capture,
+                primary.Code == "AB_FORMAT_CONFIGURATION_INVALID" ? ProjectFormatBlocker(primary, resolution.DiscoveryRoute.Identity.RouteId) : null,
+                findings);
         }, StringComparer.Ordinal), resolution.Issues);
     }
 

@@ -13,7 +13,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 public sealed partial class IcRuleRouteComparisonTests
 {
     private void AssertDeliveredInspectionEqual(FirmwareInspectionSnapshot expected, FirmwareInspectionSnapshot actual,
-        CompositionHostServices v2, CompositionHostServices current)
+        CompositionHostServices v2, CompositionHostServices current, string? abMetadataState = null)
     {
         // Catalogs carry compiler authority, not just display values. Compare their products through
         // the existing source-aware owner, and keep every other snapshot property in the comparison.
@@ -43,7 +43,7 @@ public sealed partial class IcRuleRouteComparisonTests
         AssertInspectionDiscoveryEqual(leftRoute.DiscoveryTransition, rightRoute.DiscoveryTransition, v2, current);
         if (leftRoute.ExactCapability is null)
         {
-            AssertInspectionRefusalEqual(expected, actual, leftCatalog, rightCatalog, leftRoute, rightRoute, v2, current);
+            AssertInspectionRefusalEqual(expected, actual, leftCatalog, rightCatalog, leftRoute, rightRoute, v2, current, abMetadataState);
             return;
         }
         ResolvedCapability left = AssertInspectionCapabilitySource(leftCatalog, leftRoute, v2);
