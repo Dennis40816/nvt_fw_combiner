@@ -53,6 +53,15 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
     internal void Refresh()
     {
         ActiveSessionSnapshot? session = CurrentSession;
+        if (session is null && _replace?.IsCtrlRamReplaceModeSelected == true)
+        {
+            Projection.PublishFindings(_replace.Inspection.State is WorkflowInspectionAttemptState.Failed or
+                WorkflowInspectionAttemptState.Succeeded ? Slots.Where(static slot => !slot.IsInputUnread)
+                    .Select(static slot => (slot.DisplayName, slot.CurrentInspectionProjection)) : [], Text, LocationName);
+            OnPropertyChanged(nameof(IsBuildAvailable));
+            OnPropertyChanged(nameof(Text));
+            return;
+        }
         if (session is null || session.WorkflowId != SelectedMode ||
             (_merge?.IsGeneralMergeModeSelected == true &&
                 (_generalDraft!() is not { } draft || !ReferenceEquals(session.DraftState, draft))))
