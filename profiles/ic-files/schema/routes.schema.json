@@ -693,12 +693,65 @@
           }
         ]
       },
-      "minItems": 1
+      "minItems": 0
+    },
+    "vendors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "kind": { "enum": ["panel-maker", "tier1", "oem"] },
+          "display-name": { "type": "string", "minLength": 1 }
+        },
+        "required": ["id", "kind", "display-name"],
+        "additionalProperties": false
+      }
+    },
+    "vendor-capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "vendor": { "type": "string", "minLength": 1 },
+          "type": { "const": "appended-footer" },
+          "method-table": { "type": "string", "minLength": 1 },
+          "run": { "type": "string", "minLength": 1 },
+          "route-refs": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          }
+        },
+        "required": ["id", "vendor", "type", "method-table", "run", "route-refs"],
+        "additionalProperties": false
+      }
     }
   },
   "required": [
     "schema-version",
     "routes"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": { "required": ["vendors"] },
+      "then": {
+        "properties": { "routes": { "maxItems": 0 } },
+        "required": ["vendor-capabilities"]
+      }
+    },
+    {
+      "if": { "not": { "required": ["vendors"] } },
+      "then": { "properties": { "routes": { "minItems": 1 } } }
+    },
+    {
+      "if": { "required": ["vendor-capabilities"] },
+      "then": { "required": ["vendors"] }
+    }
+  ]
 }

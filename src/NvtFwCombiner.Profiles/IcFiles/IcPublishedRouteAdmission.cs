@@ -68,7 +68,7 @@ internal static partial class IcPublishedRouteAdmission
                 DynamicPublication = IcContractProjector.ReadDynamicPublication(node),
             });
         }
-        return catalog with { PublishedRoutes = routes.ToImmutable() };
+        return IcFileTreeLoader.BindVendorOptions(catalog with { PublishedRoutes = routes.ToImmutable() }, documents);
     }
 
     private static IcPublishedProfile ReadPublishedProfile(YamlNode node)
