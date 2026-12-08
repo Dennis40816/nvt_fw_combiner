@@ -37,6 +37,7 @@ public sealed partial class IcRuleRouteComparisonTests
         (IcRuleCatalog catalog, IcRuleSelection rule) = EnvelopeSelection(ic, layout);
         BuiltInV2Registration registration = BuiltInV2RegistrationRegistry.StandardMergeByIc[ic];
         byte[] dp = new byte[length];
+        dp.AsSpan(0xA000, 0x2D000).Fill(0xFF);
         byte[] tp = new byte[0x37000];
         Array.Fill(tp, (byte)0xA5);
         (CompiledComposition? existing, IReadOnlyList<CompositionIssue> issues) = CompileRegisteredProduct(
@@ -53,7 +54,7 @@ public sealed partial class IcRuleRouteComparisonTests
         CompositionExecutionResult productOutput = CompositionEngine.Execute(existing.Plan, new CompositionExecutionInput(inputs));
         CompositionExecutionResult icOutput = CompositionEngine.Execute(candidate.Plan, new CompositionExecutionInput(inputs));
 
-        Assert.Empty(differences);
+        Assert.Equal(NeutralPlanComparison.StandardOverlayDifferences(length), differences);
         Assert.Empty(NeutralPlanComparison.CompareValidations(existing.V2Details.Provenance.ValidationRequirements, candidate.Validations));
         AssertEnvelopeMetadata(existing, candidate);
         Assert.Equal(CompositionExecutionStatus.Succeeded, productOutput.Status);

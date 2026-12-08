@@ -17,8 +17,24 @@ internal sealed record BuiltInCommonFwSelection(
 /// Every flow that needs either one asks here, so the interval rule, the diagnostics and the pending-map refusal
 /// cannot differ between flows.
 /// </summary>
-internal static class BuiltInCommonFwSelector
+internal static partial class BuiltInCommonFwSelector
 {
+    /// <summary>Shows the CtrlRAM map only when its readable version meets the declared IC floor.</summary>
+    internal static TpFlashMapProfile? FindCtrlRamTpFlashMap(
+        string icId,
+        string? commonFwVersion,
+        out string? issue,
+        BuiltInTpFlashMapCatalog.Catalog? catalog = null)
+    {
+        if (TryGetMinimumVersionIssue(IcIdentifier.Normalize(icId), commonFwVersion, out CompositionIssue? minimumIssue))
+        {
+            issue = minimumIssue!.Message;
+            return null;
+        }
+
+        return FindTpFlashMap(icId, commonFwVersion, out issue, catalog);
+    }
+
     /// <summary>Selects both entries or returns the issue that explains why no entry applies.</summary>
     internal static bool TrySelect(
         string icId,

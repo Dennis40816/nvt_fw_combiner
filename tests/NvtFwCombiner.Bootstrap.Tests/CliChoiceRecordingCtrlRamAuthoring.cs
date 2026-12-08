@@ -24,9 +24,9 @@ internal sealed class CliChoiceRecordingCtrlRamAuthoring(ICtrlRamAuthoring inner
     }
 
     public CtrlRamInspectionDisplay GetDiscoveryDisplayFromAcceptedBase(string icId, string number,
-        ReadOnlyMemory<byte> acceptedBaseBytes)
+        ReadOnlyMemory<byte> acceptedBaseBytes, AbCtrlRamBankSelection? banks = null)
     {
-        return inner.GetDiscoveryDisplayFromAcceptedBase(icId, number, acceptedBaseBytes);
+        return inner.GetDiscoveryDisplayFromAcceptedBase(icId, number, acceptedBaseBytes, banks);
     }
 
     public CtrlRamAuthoringSessionPreparation PrepareSession(AuthoringSessionState session, string icId,
