@@ -8,15 +8,16 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 
 public sealed partial class CanonicalCatalogSnapshotDigestTests
 {
-    // IC publication pins measured from the production source after formal policy rebinding.
-    private const string IcPinnedSha256 = "9b313357a8da461e7de300dd6471ef75c18a0f18b3ed4ddd854a75403c27b5e9";
+    // IC publication pins reconcile ADR 0076 and ADR 0089 source identities.
+    // Parent reconstruction preserves every non-identity field and section length.
+    private const string IcPinnedSha256 = "c03feecea807e0c221da956c543fb2ff10544dcadefa5f9e771ee6519b4f7375";
     private const int IcPinnedLength = 662_644;
     private static readonly (string Name, int Length, string Sha256)[] IcPinnedSections =
     [
-        ("catalog", 341, "3258c42baf81d0d7e6867225eb3dcbe6fed43a3d590175ee196e15fd056f13c9"),
-        ("static-routes", 220_733, "1d912d295f77d8196cf42dc451936ffe2fe6714234dba0d0d67b6c1e20fa89ed"),
-        ("dynamic-routes", 303_537, "13748cec30c9cbd5d28fe2b81ff36be5ad8eeea117b0e702c37efa944ae4d84a"),
-        ("full-image-plans", 106_364, "029285b644e212fa113091b0849cce39ad896062efc418df3a92bd51991cee3c"),
+        ("catalog", 341, "2e786e6fb81c7c7248d78be2f46a1632ba941286f8555e3d45045dcafc01db21"),
+        ("static-routes", 220_733, "57356f6d42cda71702c09e04ac18f32f9b3c2a08c817eb9eef6d94920ab130f1"),
+        ("dynamic-routes", 303_537, "7d7d98d894fa4f58a15c4f6a3d896c2073a4199bcda6c2fee5cef73c6bb62a2e"),
+        ("full-image-plans", 106_364, "f573623eb943c09b98f93b9070f30571130a83e07e45844c2c7124eef04b2f3c"),
         ("disclosure", 20_003, "d950b9463bd0fe11e96a8b2ca4a650448ff9aad0bdaa16beb1a5502c978d35be"),
         ("selector", 11_642, "5bdbc27ac9ba3b60337a34e6f204ac02ae7fbda9c82e5642ba8b6353168b0e14"),
         ("certification", 24, "eb0edc192f3394a161de752c7d53cef86dd32bf94e352929b9f715db1efd5353"),
