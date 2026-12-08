@@ -5,19 +5,24 @@ using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Checks closed NT51951 LDC visibility through the production shell projection.</summary>
+/// <summary>Checks NT51951 LDC visibility through the production shell projection.</summary>
 public sealed partial class FirmwareInspectionSlotTests
 {
-    /// <summary>The production Standard page exposes no LDC control before capacity discovery.</summary>
+    /// <summary>The production Standard page offers an empty optional LDC slot before capacity discovery.</summary>
     [Fact]
-    public void ClosedNt51951LdcIsAbsentFromStandardPage()
+    public void OptionalNt51951LdcIsOfferedOnStandardPage()
     {
         MainWindowViewModel viewModel = PresentationTestHost.CreateProductViewModel();
 
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51951";
 
-        Assert.DoesNotContain(viewModel.Merge.MergeSlots, static slot => slot.SlotId == CompositionSlotIds.MergeLdc);
+        FirmwareSlotViewModel ldc = Assert.Single(viewModel.Merge.MergeSlots,
+            static slot => slot.SlotId == CompositionSlotIds.MergeLdc);
+        Assert.True(ldc.IsOptional);
+        Assert.False(ldc.CanSelectFile);
+        Assert.False(ldc.HasFile);
+        Assert.Null(ldc.FilePath);
         Assert.Contains(viewModel.Merge.MergeSlots, static slot => slot.SlotId == CompositionSlotIds.MergeDp);
         Assert.Contains(viewModel.Merge.MergeSlots, static slot => slot.SlotId == CompositionSlotIds.MergeTp);
     }
