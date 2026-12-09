@@ -211,9 +211,9 @@ internal static partial class UiCompositionRunner
                     inspection.DpMetadataPrerequisite?.ArtifactBindingId,
                     CompositionAddressSpaceIds.TpInput))
             {
-                (string label, string detail) = text.GetPendingInputText(
-                    MemoryArtifactKind.Tp,
-                    "TP BIN");
+                (string label, string detail) = PrerequisiteReasonText.ForDpVersionField(
+                    text, inspection.DpMetadataPrerequisite.FieldId, "TP BIN") ??
+                    text.GetPendingInputText(MemoryArtifactKind.Tp, "TP BIN");
                 return
                 [
                     new FirmwareSlotFactViewModel(

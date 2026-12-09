@@ -575,7 +575,8 @@ public sealed partial class CompiledAuthoringWorkflowService
                         $"Load {prerequisiteSlotId} first to resolve this input.",
                         new InputSelectionNextAction(
                             InputSelectionNextActionKind.LoadArtifactFirst,
-                            prerequisiteSlotId))),
+                            prerequisiteSlotId,
+                            PrerequisiteReason: discovery.CompilationPrerequisiteReason))),
         ]);
     }
 
