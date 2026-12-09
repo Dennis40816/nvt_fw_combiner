@@ -509,9 +509,8 @@ internal sealed partial class ShellTextResources
             ResolvedChildReadiness.NotApplicable => SelectLanguage(
                 reason,
                 $"此輸入不適用。{reason}"),
-            ResolvedChildReadiness.Blocked => SelectLanguage(
-                $"{reason} Correct the selected input before Build.",
-                $"請先修正所選輸入，再執行 Build。{reason}"),
+            ResolvedChildReadiness.Blocked => member.IssueCode is { } code && AuthoringIssueText.Find(Language, code) is { } sentence
+                ? sentence : SelectLanguage($"{reason} Correct the selected input before Build.", $"請先修正所選輸入，再執行 Build。{reason}"),
             _ => throw new ArgumentOutOfRangeException(
                 nameof(member),
                 member.Readiness,

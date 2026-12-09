@@ -137,7 +137,7 @@ internal sealed partial class MergePresentationViewModel
             FirmwareSlotViewModel? slot = AbMergeSlots.SingleOrDefault(slot => slot.SlotId == status.SlotId);
             if (slot is not null && StringComparer.Ordinal.Equals(slot.FilePath, status.SelectedPathHint))
             {
-                FirmwareInspectionProjection.ApplyInputSlotInspection(slot, status, Text);
+                FirmwareInspectionProjection.ApplyShownInputSlotStatus(slot, status, Text);
             }
         }
     }

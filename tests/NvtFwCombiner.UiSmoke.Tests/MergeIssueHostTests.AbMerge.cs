@@ -64,7 +64,7 @@ public sealed partial class MergeIssueHostTests
             Assert.Equal(IssueListSeverity.Error, item.Severity);
             Assert.Equal(1, item.OccurrenceCount);
             // A pair diagnostic blocks both TP cards but is one issue in the list and in the output summary.
-            // The cascade count mismatch also blocks DP_AB through the selection readiness gap noted below.
+            // The cascade count mismatch also blocks DP_AB through the selection readiness.
             Assert.Equal(code == "AB_TP_TOPOLOGY_MISMATCH" ? 2 : 1, host.Model.ErrorCount);
             Assert.Equal(sentence, item.Sentence);
             Assert.DoesNotContain(code, item.Sentence, StringComparison.Ordinal);
@@ -86,24 +86,30 @@ public sealed partial class MergeIssueHostTests
             {
                 Assert.DoesNotContain(code, slot.InputInspectionStatus, StringComparison.Ordinal);
                 Assert.DoesNotContain(code, slot.SemanticStateText, StringComparison.Ordinal);
-                // Open gap (PC-NFC, ShellTextResources.DynamicText): a cascade count mismatch also blocks the AB
-                // selection readiness, whose card detail repeats the Application reason in English. Not this change's path.
-                bool readinessReason = code == "AB_TP_TOPOLOGY_MISMATCH";
-                foreach (CompositionIssue diagnostic in (slot.CurrentInspectionProjection?.AuthoringCompilationIssues ?? []).Where(_ => !readinessReason))
+                // A cascade count mismatch also blocks the AB selection readiness; its card detail now uses the same sentence.
+                foreach (CompositionIssue diagnostic in slot.CurrentInspectionProjection?.AuthoringCompilationIssues ?? [])
                 {
                     Assert.DoesNotContain(diagnostic.Message, slot.SemanticStateText, StringComparison.Ordinal);
                 }
                 bool belongs = slot.SlotId != "dp-ab-input" &&
                     (code.StartsWith("AB_", StringComparison.Ordinal) || slot.SlotId == sourceId);
-                if (belongs && !readinessReason)
+                if (belongs)
                 {
                     Assert.Equal(sentence, slot.InputInspectionStatus);
                     Assert.Contains(sentence, slot.SemanticStateText, StringComparison.Ordinal);
                     Assert.True(slot.IsSemanticStateDetailVisible);
                 }
-                else if (!belongs)
+                else
                 {
-                    Assert.DoesNotContain(sentence, slot.SemanticStateText, StringComparison.Ordinal);
+                    // The cascade count mismatch also blocks DP_AB through the selection readiness, with the same sentence.
+                    if (code == "AB_TP_TOPOLOGY_MISMATCH")
+                    {
+                        Assert.Contains(sentence, slot.SemanticStateText, StringComparison.Ordinal);
+                    }
+                    else
+                    {
+                        Assert.DoesNotContain(sentence, slot.SemanticStateText, StringComparison.Ordinal);
+                    }
                     Assert.Empty(slot.InputAuthoringIssues);
                 }
             }

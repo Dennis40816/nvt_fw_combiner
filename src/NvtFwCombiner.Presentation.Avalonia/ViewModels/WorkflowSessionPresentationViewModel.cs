@@ -131,13 +131,11 @@ internal sealed partial class WorkflowSessionPresentationViewModel : ObservableO
                      .Concat([_replace.ReplaceBaseSlot])
                      .Distinct())
         {
-            if (slot.CurrentInspectionProjection is not { } projected)
-            {
-                continue;
-            }
-
+            if (slot.CurrentInspectionProjection is not { } projected) { continue; }
             if (projected.AuthoringCompilationIssues.Count > 0)
             {
+                // The issues own the inspection text; the status they block still owns the readiness text.
+                FirmwareInspectionProjection.RelocalizeSelectionReadiness(slot, projected.InputSlotStatus, Text);
                 FirmwareInspectionProjection.ApplyAuthoringIssues(slot, projected.AuthoringCompilationIssues, Text);
             }
             else if (projected.InputSlotStatus is { } status)
