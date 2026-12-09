@@ -600,12 +600,13 @@ class CanonicalGoldenValidationTests(unittest.TestCase):
         return evidence
 
     def use_synthetic_route_evidence(self) -> None:
-        oracle = self.root / "testdata/public-synthetic/oracle.json"
+        oracle = self.root / "testdata/public-synthetic/synthetic-oracle.json"
         oracle.parent.mkdir(parents=True)
         oracle.write_text('{"oracle":"test"}\n', encoding="utf-8")
         expected_sha256 = "3" * 64
         self.disposition_test.write_text(
-            f"def direct_full_output():\n    expected_sha256 = '{expected_sha256}'\n",
+            "def direct_full_output():\n    pass\n"
+            f"def oracle_result():\n    expected_sha256 = '{expected_sha256}'\n",
             encoding="utf-8",
         )
         self.root_manifest["routeEvidence"] = [
@@ -614,9 +615,9 @@ class CanonicalGoldenValidationTests(unittest.TestCase):
                 "kind": "synthetic-oracle",
                 "routeId": self.route_id,
                 "capabilityFingerprint": self.route_fingerprint,
-                "oracleReference": "testdata/public-synthetic/oracle.json",
+                "oracleReference": "testdata/public-synthetic/synthetic-oracle.json",
                 "expectedSha256": expected_sha256,
-                "testReference": "tests/golden_runner.py#direct_full_output",
+                "testReference": "tests/golden_runner.py#oracle_result",
             }
         ]
         self.rewrite_root()
@@ -699,6 +700,84 @@ class CanonicalGoldenValidationTests(unittest.TestCase):
         self.use_synthetic_route_evidence()
 
         self.assertEqual([], self.validate())
+
+    def test_rejects_unnamed_synthetic_oracle(self) -> None:
+        self.use_synthetic_route_evidence()
+        source = self.root / self.root_manifest["routeEvidence"][0]["oracleReference"]
+        source.rename(source.with_name("oracle.json"))
+        self.root_manifest["routeEvidence"][0]["oracleReference"] = (
+            "testdata/public-synthetic/oracle.json"
+        )
+        self.rewrite_root()
+
+        self.assertTrue(any("synthetic name" in error for error in self.validate()))
+
+    def test_rejects_synthetic_oracle_under_golden(self) -> None:
+        self.use_synthetic_route_evidence()
+        source = self.root / self.root_manifest["routeEvidence"][0]["oracleReference"]
+        target = self.root / "testdata/golden/synthetic-oracle.json"
+        source.rename(target)
+        self.root_manifest["routeEvidence"][0]["oracleReference"] = target.relative_to(self.root).as_posix()
+        self.rewrite_root()
+
+        self.assertTrue(any("synthetic sample under Golden" in error for error in self.validate()))
+
+    def test_rejects_classified_synthetic_sample_under_golden(self) -> None:
+        self.write_json(self.root / "testdata/golden/sample.json", {
+            "classification": "public-synthetic", "caseId": "synthetic-sample",
+        })
+
+        self.assertTrue(any("synthetic sample under Golden" in error for error in self.validate()))
+
+    def test_rejects_synthetic_payload_under_golden_without_a_manifest(self) -> None:
+        (self.root / "testdata/golden/synthetic-sample.bin").write_bytes(b"sample")
+
+        self.assertTrue(any("synthetic sample under Golden" in error for error in self.validate()))
+
+    def test_rejects_each_unnamed_synthetic_case(self) -> None:
+        directory = self.root / "testdata/public-synthetic"
+        directory.mkdir(parents=True)
+        self.write_json(directory / "sample.json", {
+            "classification": "public-synthetic",
+            "cases": [{"caseId": "synthetic-named"}, {"caseId": "unnamed"}],
+        })
+
+        self.assertTrue(any("synthetic name" in error for error in self.validate()))
+
+    def test_accepts_synthetic_case_names_without_renaming_the_file(self) -> None:
+        directory = self.root / "testdata/public-synthetic"
+        directory.mkdir(parents=True)
+        self.write_json(directory / "sample.json", {
+            "classification": "public-synthetic",
+            "cases": [{"caseId": "synthetic-first"}, {"caseId": "synthetic-second"}],
+        })
+
+        self.assertEqual([], self.validate())
+
+    def test_rejects_synthetic_result_as_a_golden_case_runner(self) -> None:
+        self.use_synthetic_route_evidence()
+        self.case_manifest["testDisposition"]["evidenceRefs"] = [
+            self.root_manifest["routeEvidence"][0]["testReference"]
+        ]
+        self.rewrite_case()
+        # All paths and hashes remain valid; only the evidence boundary is violated.
+        self.assertTrue(any("synthetic result cannot count as Golden" in error for error in self.validate()))
+
+    def test_rejects_synthetic_sample_in_external_golden_mirror(self) -> None:
+        mirror = self.root / "mirror"
+        (mirror / "golden").mkdir(parents=True)
+        self.write_json(mirror / "golden/sample.json", {
+            "classification": "public-synthetic", "caseId": "synthetic-mirror",
+        })
+
+        with patch.dict(os.environ, {"NFC_TESTDATA_ROOT": str(mirror)}):
+            self.assertTrue(any("synthetic sample under Golden" in error for error in self.validate()))
+
+    def test_repository_synthetic_samples_are_separated(self) -> None:
+        errors: list[str] = []
+        VALIDATOR.validate_synthetic_evidence_separation(REPOSITORY_ROOT, errors)
+
+        self.assertEqual([], errors)
 
     def test_rejects_synthetic_hash_not_pinned_by_referenced_test(self) -> None:
         self.use_synthetic_route_evidence()

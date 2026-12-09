@@ -131,6 +131,14 @@ class VerifyOrchestrationTests(unittest.TestCase):
             cases["nt51950-ab-osd-d03t02-20260924"],
         )
         self.assertTrue(all(refs for refs in cases.values()))
+        manifest = json.loads((ROOT / "testdata/golden/canonical/manifest.json").read_text(encoding="utf-8"))
+        synthetic_refs = {
+            (Path(row["testReference"].partition("#")[0]).parts[1],
+             row["testReference"].partition("#")[2])
+            for row in manifest["routeEvidence"] if row["kind"] == "synthetic-oracle"
+        }
+        self.assertTrue(synthetic_refs)
+        self.assertTrue(synthetic_refs.isdisjoint(ref for refs in cases.values() for ref in refs))
         self.assertTrue(all(
             project in {item.name for item in projects}
             for refs in cases.values() for project, _symbol in refs
@@ -274,6 +282,26 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     "executedPassedCaseIds": ids if required else [],
                     "executedPassedCount": 1 if required else 0,
                 }, ledger["categories"][category])
+
+    def test_release_golden_ledger_does_not_count_extra_passed_synthetic_results(self) -> None:
+        cases = {"owner-output": (("Golden.Tests", "Compare"),)}
+        categories = {"output-compared": ["owner-output"]}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.write_ci_trx(
+                root / "Golden.Tests/results.trx", total=2, skipped=0,
+                identities=("Golden.Tests.Cases.Compare", "Golden.Tests.Cases.SyntheticOracle"),
+            )
+
+            MODULE.require_release_golden_results(root, cases, categories)
+
+            ledger = json.loads((root / "release-golden-ledger.json").read_text(encoding="utf-8"))
+            self.assertTrue(ledger["succeeded"])
+            self.assertEqual({
+                "declaredCaseIds": ["owner-output"], "declaredCount": 1,
+                "executedPassedCaseIds": ["owner-output"], "executedPassedCount": 1,
+                "required": True,
+            }, ledger["categories"]["output-compared"])
 
     def test_release_golden_ledger_retains_missing_failed_and_skipped_case_ids(self) -> None:
         method = "Golden.Tests.Cases.Compare"
