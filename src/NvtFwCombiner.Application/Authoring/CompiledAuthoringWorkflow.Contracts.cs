@@ -62,7 +62,8 @@ public sealed record CompiledAuthoringWorkflowDiscovery(
     string? CompilationPrerequisiteSlotId,
     ReviewedDiscoveryTransition? DiscoveryTransition = null,
     IReadOnlyList<CompiledAuthoringInputBinding>? AvailableInputBindings = null,
-    ResolvedCapabilityRoute? DiscoveryRoute = null);
+    ResolvedCapabilityRoute? DiscoveryRoute = null,
+    InputSelectionPrerequisiteReason CompilationPrerequisiteReason = InputSelectionPrerequisiteReason.Unspecified);
 
 /// <summary>One exact compiler result with its original issues retained.</summary>
 public sealed record CompiledAuthoringWorkflowResolution(

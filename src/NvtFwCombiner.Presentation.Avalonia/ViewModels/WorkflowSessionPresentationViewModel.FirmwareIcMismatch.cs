@@ -18,6 +18,8 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     /// <summary>Gets the non-authoritative IC marker detected from the selected BIN.</summary>
     public string FirmwareIcMismatchDetectedIc { get; private set; } = string.Empty;
 
+    public FirmwareIcHintSource FirmwareIcMismatchHintSource { get; private set; }
+
     public string FirmwareIcMismatchCurrentIc => SelectedIc;
 
     /// <summary>Command that adopts the prompted IC context and retains the selected BIN.</summary>
@@ -53,12 +55,9 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             return false;
         }
 
-        FirmwareIcMismatchFileName = Path.GetFileName(slot.FilePath);
-        FirmwareIcMismatchDetectedIc = detectedIc;
+        (FirmwareIcMismatchFileName, FirmwareIcMismatchDetectedIc, FirmwareIcMismatchHintSource) =
+            (Path.GetFileName(slot.FilePath), detectedIc, inspection.DetectedIcHintSource);
         _firmwareIcMismatchSelection = new(context, slot.SlotId, slot.FilePath);
-        OnPropertyChanged(nameof(FirmwareIcMismatchFileName));
-        OnPropertyChanged(nameof(FirmwareIcMismatchDetectedIc));
-        OnPropertyChanged(nameof(FirmwareIcMismatchCurrentIc));
         IsFirmwareIcMismatchModalOpen = true;
         return false;
     }

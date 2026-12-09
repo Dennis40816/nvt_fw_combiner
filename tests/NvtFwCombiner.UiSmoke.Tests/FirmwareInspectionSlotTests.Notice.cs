@@ -17,7 +17,10 @@ public sealed partial class FirmwareInspectionSlotTests
         [
             .. inputs.Select(input => new FirmwareInspectionSnapshotResult(input.InspectionId,
                 new FirmwareInspectionSnapshot(input.Path == first ? "NT51927" : "NT51928",
-                    null, null, null, null, null))),
+                    null, null, null, null, null)
+                {
+                    DetectedIcHintSource = input.Path == first ? FirmwareIcHintSource.FileName : FirmwareIcHintSource.PrintableHeader,
+                })),
         ]);
         OpenReplace(shell, ExperienceIds.CtrlRamReplace);
         shell.WorkflowSession.SelectedIc = "NT51926";
@@ -28,10 +31,20 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.Equal("first.bin", firstNotice.FileName);
         Assert.Equal("NT51926", firstNotice.CurrentValue);
         Assert.Equal("NT51927", firstNotice.DetectedValue);
-        Assert.Equal(shell.Text.FirmwareIcMismatchDetail, firstToast.Detail);
+        // The prompt names where the IC came from, the IC and the current IC, and the buttons name both ICs.
+        Assert.Equal("File name suggests NT51927", firstToast.Title);
+        Assert.Equal("Because the file name contains NT51927, the app suggests switching from NT51926 to NT51927. " +
+            "Switch only if this BIN is for NT51927. This prompt does not check or change the BIN.", firstToast.Detail);
+        Assert.Equal("IC in file name", firstNotice.DetectedLabel);
+        Assert.Equal("Keep NT51926", firstNotice.SafeLabel);
+        Assert.Equal("Switch to NT51927", firstNotice.AcceptLabel);
         await shell.WorkflowSession.SetSlotFileAsync("replace-base", second, TestContext.Current.CancellationToken);
-        ToastActions latest = Assert.IsType<ToastActions>(
-            Assert.IsType<ToastModel>(shell.WorkflowSession.FirmwareMismatchNotice).Actions);
+        ToastModel latestToast = Assert.IsType<ToastModel>(shell.WorkflowSession.FirmwareMismatchNotice);
+        ToastActions latest = Assert.IsType<ToastActions>(latestToast.Actions);
+        Assert.Equal("BIN header suggests NT51928", latestToast.Title);
+        Assert.StartsWith("Because the header text of this BIN names NT51928, the app suggests switching from NT51926 to NT51928.", latestToast.Detail, StringComparison.Ordinal);
+        Assert.Equal("IC in BIN header", latest.DetectedLabel);
+        Assert.Equal("Switch to NT51928", latest.AcceptLabel);
         Assert.Equal("second.bin", latest.FileName);
         Assert.Equal("NT51926", latest.CurrentValue);
         Assert.Equal("NT51928", latest.DetectedValue);

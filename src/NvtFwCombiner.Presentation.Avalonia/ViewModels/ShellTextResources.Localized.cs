@@ -558,12 +558,6 @@ internal sealed partial class ShellTextResources
             WorkflowContextReplaceDetail = Pick("Choose the IC and IC count before opening Replace. You can change them later from the shared context row.", "進入 Replace 前先選擇 IC 與 IC 數量；之後仍可從共用條件列調整。"),
             WorkflowContextMergeDetail = Pick("Choose the IC before opening Merge. IC count is not part of the Standard, AB Code, or Customized Merge authoring context.", "進入 Merge 前先選擇 IC；Standard、AB Code 與自訂 Merge 的 authoring context 不使用 IC 數量。"),
             WorkflowContextSafetyDetail = Pick("This only selects the catalog context. It does not inspect, modify, or write any firmware file.", "這只會選擇 catalog 條件，不會讀取、修改或寫入任何 firmware 檔案。"),
-            FirmwareIcMismatchTitle = Pick("Selected BIN suggests another IC", "選擇的 BIN 顯示另一個 IC"),
-            FirmwareIcMismatchDetail = Pick("A marker found in the file name or printable header text differs from the current catalog context. This is a prompt only; it does not validate the BIN or change it.", "檔名或可讀 header 文字中的 IC marker 與目前 catalog 條件不同。此提示不會驗證或修改 BIN，也不會自動變更 IC。"),
-            FirmwareIcMismatchCurrentLabel = Pick("Current IC", "目前 IC"),
-            FirmwareIcMismatchDetectedLabel = Pick("Detected marker", "偵測 marker"),
-            FirmwareIcMismatchKeepLabel = Pick("Keep current IC", "維持目前 IC"),
-            FirmwareIcMismatchUseDetectedLabel = Pick("Use detected IC", "使用偵測到的 IC"),
             FirmwareNumberMismatchTitle = Pick("Firmware IC Number differs", "韌體 IC Number 不一致"),
             FirmwareNumberMismatchDetail = Pick(
                 "FWConfig reports a chip count that does not match the selected Number. Switch to the matching plan and review the CtrlRAM inputs before Build; Cancel keeps the current selection but does not bypass validation.",

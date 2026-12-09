@@ -337,18 +337,20 @@ public sealed partial class FirmwareInspectionSlotTests
         FirmwareSlotViewModel dpSlot = viewModel.Merge.MergeSlots.Single(slot => slot.SlotId == "merge-dp");
         FirmwareSlotFactViewModel pending = Assert.Single(dpSlot.FirmwareFacts);
         Assert.Equal("DP Version", pending.Label);
-        Assert.Equal("Waiting for TP BIN", pending.Value);
+        // The DPCMI location of NT51950 follows the TP FWConfig IC count, so the wait names that fact.
+        Assert.Equal("Waiting for TP BIN: IC Count", pending.Value);
         Assert.True(pending.IsPendingInput);
-        Assert.Contains("TP BIN", pending.StateDetail, StringComparison.Ordinal);
-        Assert.Contains("Waiting for TP BIN", pending.StateAutomationText, StringComparison.Ordinal);
+        Assert.Equal("The DP version sits in a different place for one IC and for cascaded ICs. " +
+            "Load TP BIN so the app can read the IC Count in its FWConfig.", pending.StateDetail);
+        Assert.Contains("Waiting for TP BIN: IC Count", pending.StateAutomationText, StringComparison.Ordinal);
 
         viewModel.SelectedLanguage = "Traditional Chinese";
 
         pending = Assert.Single(dpSlot.FirmwareFacts);
-        Assert.Equal("等待 TP BIN", pending.Value);
+        Assert.Equal("等待 TP BIN：IC Count", pending.Value);
         Assert.True(pending.IsPendingInput);
-        Assert.Contains("TP BIN", pending.StateDetail, StringComparison.Ordinal);
-        Assert.Contains("等待 TP BIN", pending.StateAutomationText, StringComparison.Ordinal);
+        Assert.Contains("cascade", pending.StateDetail, StringComparison.Ordinal);
+        Assert.Contains("等待 TP BIN：IC Count", pending.StateAutomationText, StringComparison.Ordinal);
 
         viewModel.SetSlotFile("merge-tp", tpPath);
         await CurrentInspection(viewModel).ActiveTask;

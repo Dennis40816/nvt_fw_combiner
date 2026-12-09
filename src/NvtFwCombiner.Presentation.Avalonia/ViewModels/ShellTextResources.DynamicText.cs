@@ -472,7 +472,8 @@ internal sealed partial class ShellTextResources
                 SelectLanguage("Applicable", "適用"),
             ResolvedChildReadiness.PendingInput when member.NextAction is
             { Kind: InputSelectionNextActionKind.LoadArtifactFirst } nextAction =>
-                SelectLanguage(
+                PrerequisiteReasonText.ForSelection(this, nextAction.PrerequisiteReason,
+                    GetInputArtifactRoleLabel(nextAction.SubjectId))?.Label ?? SelectLanguage(
                     $"Waiting for {GetInputArtifactRoleLabel(nextAction.SubjectId)}",
                     $"等待 {GetInputArtifactRoleLabel(nextAction.SubjectId)}"),
             ResolvedChildReadiness.PendingInput =>
@@ -500,7 +501,8 @@ internal sealed partial class ShellTextResources
             ResolvedChildReadiness.PendingInput
                 when member.NextAction?.Kind ==
                     InputSelectionNextActionKind.LoadArtifactFirst =>
-                SelectLanguage(
+                PrerequisiteReasonText.ForSelection(this, member.NextAction.PrerequisiteReason,
+                    GetInputArtifactRoleLabel(member.NextAction.SubjectId))?.Detail ?? SelectLanguage(
                     $"Load {GetInputArtifactRoleLabel(member.NextAction.SubjectId)} first. {reason}",
                     $"請先載入 {GetInputArtifactRoleLabel(member.NextAction.SubjectId)}。{reason}"),
             ResolvedChildReadiness.PendingInput => SelectLanguage(
