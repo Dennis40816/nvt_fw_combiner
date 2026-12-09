@@ -233,8 +233,9 @@ internal static class FirmwareInspectionProjection
         }
         slot.SetInputInspection(
             FirmwareInputInspectionSeverity.Blocking,
-            string.Join(Environment.NewLine, issues.Select(static issue =>
-                issue.OperationId is { } operationId
+            string.Join(Environment.NewLine, issues.Select(issue =>
+                AuthoringIssueText.Find(text.Language, issue.Code) is { } localized ? localized
+                : issue.OperationId is { } operationId
                     ? $"{issue.Code} [{operationId}]: {issue.Message}"
                     : $"{issue.Code}: {issue.Message}")), authoringIssues: issues);
     }
