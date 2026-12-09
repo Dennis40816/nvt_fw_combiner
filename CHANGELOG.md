@@ -201,7 +201,7 @@ The Windows x64 portable package is named `NvtFwCombiner-v1.3.0-win-x64.zip` and
 ### Fixed
 
 - AB Merge now lists pre-compilation blocking issues once in Merge Issues and shows localized, input-specific card messages in English and Traditional Chinese, without Hex navigation.
-- When TPA and TPB have different IC Counts in AB Merge, the DP_AB, TPA and TPB cards now show the same localized sentence as Merge Issues, and keep it after a language change.
+- When TPA and TPB have different IC Counts in AB Merge, the DP_AB, TPA and TPB cards now show the same localized sentence as Merge Issues. After a language change they keep the sentence, the Error state and the input error count.
 - Run hosted UiSmoke as the existing verified three-part partition and rebalance Bootstrap within the same 17 test jobs, preserving exact discovery, coverage and retry evidence under the existing time limits.
 - Keep the embedded IC receipt digest in the existing provenance asset, while preserving the required profile and schema bundle digests. Packaging and standalone smoke still compare the persisted digest with the built executable. The added Nvt.Core license file is rejected by installed 1.2.x verifiers, so in-app update to 1.3.0 is unsupported; legacy-verifier package validation no longer gates 1.3.0. Install from the complete new package instead.
 - Standard Merge, AB Merge and CtrlRAM Replace now block Build, in the application and in the CLI, before creating output when a selected file no longer matches its accepted length and SHA-256 or cannot be read. Select the file again to use its new content. Preview and the General workflows are unchanged.

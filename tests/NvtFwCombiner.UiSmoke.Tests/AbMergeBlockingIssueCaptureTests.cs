@@ -34,6 +34,8 @@ public sealed class AbMergeBlockingIssueCaptureTests
     /// <summary>A cascade IC Count mismatch blocks DP_AB too; the capture shows its card after a language change.</summary>
     [AvaloniaTheory]
     [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
     [InlineData(true, true)]
     public async Task CaptureAbMergeCascadeCountMismatch(bool dark, bool chinese)
     {

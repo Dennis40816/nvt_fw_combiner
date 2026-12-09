@@ -48,11 +48,14 @@ public sealed partial class MergeIssueHostTests
         await host.Shell.WorkflowSession.SetSlotFileAsync(b.SlotId,
             workspace.Write("blocking-b.bin", bytesB), TestContext.Current.CancellationToken);
         await host.SettleAsync();
+        string[] loadedStates = SlotStates(host);
 
-        foreach (bool chinese in new[] { false, true })
+        foreach (bool chinese in new[] { false, true, false })
         {
             host.Shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
             host.Render();
+            // A language change rewrites text only; card states and the input error count stay as loaded.
+            Assert.Equal(loadedStates, SlotStates(host));
             string sentence = AbBlockingSentence(code, chinese);
             MergeIssueProjection projection = host.Shell.Merge.Issues.Projection;
             Assert.False(host.Shell.Merge.CanBuildMerge);
@@ -150,6 +153,12 @@ public sealed partial class MergeIssueHostTests
         }
         await host.SettleAsync();
         Assert.DoesNotContain(host.Shell.Merge.Issues.Projection.Model?.Issues ?? [], item => item.DetailLines[0] == code);
+    }
+
+    private static string[] SlotStates(MergeOutputLayoutTestHost host)
+    {
+        return [.. host.Shell.Merge.MergeSlots.Select(static slot => string.Join('|', slot.SlotId, slot.SemanticState,
+            slot.InputInspectionSeverity, slot.SelectionReadinessState, slot.InputAuthoringIssues.Count))];
     }
 
     private static string AbBlockingSentence(string code, bool chinese)

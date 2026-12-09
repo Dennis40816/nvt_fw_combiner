@@ -178,9 +178,11 @@ internal static class FirmwareInspectionProjection
         return facts;
     }
 
-    /// <summary>Applies a status the authoring session now shows and keeps it as the slot's projection for later relocalization.</summary>
+    /// <summary>Applies a status the authoring session now shows and keeps it as the slot's projection for later relocalization.
+    /// Issues the slot owns already block it with their own text, so the status only covers slots without them.</summary>
     internal static void ApplyShownInputSlotStatus(FirmwareSlotViewModel slot, AuthoringInputSlotStatus status, ShellTextResources text)
     {
+        if (slot.InputAuthoringIssues.Count > 0) { return; }
         if (slot.CurrentInspectionProjection is { } shown) { slot.SetCurrentInspectionProjection(shown with { InputSlotStatus = status }); }
         ApplyInputSlotInspection(slot, status, text);
     }
