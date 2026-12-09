@@ -102,7 +102,7 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 
 #### 10. Support Matrix and input details are easier to read
 
-- Before → After: The matrix exposed several technical status labels and its tooltips could flicker over the pointed cell. It now presents Available or Experimental and positions tooltips clear of the cell. Input details use a single detail entry and four information columns, and the inspection-failure card can be collapsed. You can review availability and firmware facts with less visual interruption.
+- Before → After: The matrix exposed several technical status labels and its tooltips could flicker over the pointed cell. It now presents Available or Experimental and positions tooltips clear of the cell. Input details use a single detail entry and show at most three information items per row, and the inspection-failure card can be collapsed. You can review availability and firmware facts with less visual interruption.
 - Affected: Support Matrix, input details and inspection messages.
 - Support status: Simpler labels do not certify previously unverified outputs. Experimental outputs still require checking before use.
 - Compatibility: Customized columns stay hidden while their ordinary entry points are closed. These display changes do not alter output bytes.
@@ -187,6 +187,7 @@ The Windows x64 portable package is named `NvtFwCombiner-v1.3.0-win-x64.zip` and
 
 ### Changed
 
+- Input file cards now show at most three information items per row. Narrower cards wrap them to two items per row, then one.
 - Customized Merge rules saved with older versions cannot be reused: loading a rule for command-line Preview or Build refuses its old built-in data reference before execution. Rules are not converted automatically. After upgrading, create and save the rules again.
 - Reports now use new composition identity values from the updated built-in data. AB Merge reports that include format information also use a new source hash. Update expected values in automation that compares these report fields.
 - AB Merge and CtrlRAM Replace now use the bundled Windows x64 Combiner 1.14.0 instead of 1.13.0. The output bytes stay the same.

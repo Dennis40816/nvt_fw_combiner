@@ -14,14 +14,14 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class XamlControlStyleContractTests
 {
-    /// <summary>Real AB facts fill the existing four/two cells while identity stays stable and actions remain card-centered.</summary>
+    /// <summary>Real AB facts fill at most three cells per row while identity stays stable and actions remain card-centered.</summary>
     [AvaloniaTheory]
-    [InlineData(1362, false, false, 4)]
-    [InlineData(1362, true, true, 4)]
+    [InlineData(1362, false, false, 3)]
+    [InlineData(1362, true, true, 3)]
     [InlineData(1050, false, true, 3)]
     [InlineData(1050, true, false, 3)]
-    [InlineData(620, false, false, 2)]
-    [InlineData(620, true, true, 2)]
+    [InlineData(560, false, false, 2)]
+    [InlineData(560, true, true, 2)]
     public void AbDpFactsUseExistingResponsiveGeometry(double width, bool dark, bool chinese, int expectedColumns)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;

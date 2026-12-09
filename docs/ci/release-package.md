@@ -266,7 +266,8 @@ Release smoke independently checks pack ranges and hashes against the packaged
 trust index, manifests, and document bytes. After the closed hash inventories
 pass, it runs the shipped `NvtFwCombiner.exe --profile-catalog-probe-v1` even
 with `-SkipUiLaunch`; only a successful, single-line probe result with
-`admissionSource=prebuilt` and `catalogLoaded=true` passes. This package and
+`admissionSource=embedded-ic` (versions 1.3.0 and later) or `admissionSource=prebuilt`
+(earlier versions) and `catalogLoaded=true` passes. This package and
 smoke evidence does not replace exact-source CI, release Golden execution,
 release-owner review, or clean Windows validation.
 

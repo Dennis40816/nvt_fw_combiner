@@ -64,6 +64,7 @@ internal static class MergeIssueText
             detail is not CompositionIssueBlockerDetail) ?? occurrence.Details[0];
         return detail switch
         {
+            CompositionIssueSelectedFileDetail selected => text.FormatGeneralSelectedFileWarning(selected.Issue),
             CompositionIssueInputDetail input => text.GetInputIssueHelp(occurrence.OccurrenceId.Cause.Code,
                 occurrence.Severity, grouped ? null : input.Inspection?.DiagnosticEvidence, grouped ? null : input.Inspection)?.Title ??
                 (input.NextAction == CompiledInputArtifactInspectionNextAction.None
@@ -89,6 +90,7 @@ internal static class MergeIssueText
     {
         return detail switch
         {
+            CompositionIssueSelectedFileDetail selected => text.FormatGeneralSelectedFileWarning(selected.Issue),
             CompositionIssueInputDetail input => PlannedOutputs(input, occurrence, text) +
                 (text.GetInputIssueHelp(occurrence.OccurrenceId.Cause.Code,
                 occurrence.Severity, input.Inspection is { } inspection && inspection.ActualLength < inspection.RequiredEndExclusive
@@ -157,8 +159,8 @@ internal static class MergeIssueText
 
     internal static string Mapping(int index, ShellTextResources text)
     {
-        return Pick(text, FormattableString.Invariant($"Mapping {index}"),
-            FormattableString.Invariant($"映射 {index}"));
+        // The source card shows the same name; one owner keeps the two places from drifting apart.
+        return new SourceCardTextResources(text.Language).Source(index);
     }
 
     private static string Location(CompositionIssueLocation location, ShellTextResources text,

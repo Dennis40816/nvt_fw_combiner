@@ -206,6 +206,14 @@ function Get-ReleaseProductVersion {
     return [version]$VersionText
 }
 
+function Get-ExpectedCatalogProbeAdmissionSource {
+    param([Parameter(Mandatory = $true)][version]$ProductVersion)
+
+    # 1.3.0 loads production firmware from the embedded IC files, earlier packages from the prebuilt pack.
+    if ($ProductVersion -ge [version]'1.3.0') { return 'embedded-ic' }
+    return 'prebuilt'
+}
+
 function Assert-PublicReferenceInventory {
     param(
         [Parameter(Mandatory = $true)]$Manifest,
@@ -1242,11 +1250,12 @@ try {
                 throw 'Prebuilt catalog headless probe did not return exactly one JSON line.'
             }
             $Probe = $ProbeLines[0] | ConvertFrom-Json -ErrorAction Stop
+            $ExpectedAdmissionSource = Get-ExpectedCatalogProbeAdmissionSource -ProductVersion $ProductVersion
             if ($Probe.schemaVersion -cne 'nfc-profile-catalog-probe-v1' -or
-                $Probe.admissionSource -cne 'prebuilt' -or
+                $Probe.admissionSource -cne $ExpectedAdmissionSource -or
                 $Probe.catalogLoaded -ne $true -or
                 $null -ne $Probe.rejectionCode) {
-                throw 'Prebuilt catalog headless probe did not confirm admission-source=prebuilt.'
+                throw "Prebuilt catalog headless probe did not confirm admission-source=$ExpectedAdmissionSource."
             }
         }
         finally {

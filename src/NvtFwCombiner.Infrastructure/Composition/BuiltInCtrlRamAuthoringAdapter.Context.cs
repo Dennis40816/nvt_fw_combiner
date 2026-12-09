@@ -299,7 +299,17 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             else
             {
                 BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute> route = firmwareSource.ReadCtrlRamRoute(commandPlan, baseLength);
-                validationIssues.AddRange(route.GetIssues());
+                foreach (CompositionIssue issue in route.GetIssues())
+                {
+                    validationIssues.Add(issue);
+                    if (issue.Code == CompositionIssueCodes.InputAddressSpaceLengthMismatch &&
+                        issue.OperationId == CompositionSlotIds.ReplaceBase)
+                    {
+                        findings.Add(CompiledInputArtifactInspectionFinding.FromIssue(issue, CompositionSlotIds.ReplaceBase,
+                            CompositionAddressSpaceIds.ReferenceBase, new InputDiagnosticEvidence(CompositionAddressSpaceIds.ReferenceBase,
+                                baseLength, null, null, null)));
+                    }
+                }
                 if (route is BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute>.Available
                     { Value.SourceEnvelope: { } envelope } && !envelope.ExpectedOuterLengths.Contains(baseLength))
                 {

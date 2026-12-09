@@ -54,6 +54,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
     internal void Refresh()
     {
         ActiveSessionSnapshot? session = CurrentSession;
+        CompositionIssueScopedInput<IReadOnlyList<CompositionIssue>>? selectedFiles = SelectedFileIssues(session);
         bool abIssues = _merge?.IsAbCodeMergeModeSelected == true && Slots.Any(static slot =>
             slot.CurrentInspectionProjection?.AuthoringCompilationIssues.Any(static issue =>
                 issue.Severity == CompositionIssueSeverity.Error) == true);
@@ -76,7 +77,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
         }
         if (session is null || session.WorkflowId != SelectedMode ||
             (_merge?.IsGeneralMergeModeSelected == true &&
-                (_generalDraft!() is not { } draft || !ReferenceEquals(session.DraftState, draft))))
+                (_generalDraft!() is not { } draft || !ReferenceEquals(session.DraftState, draft)) && selectedFiles is null))
         {
             Publish(null);
             return;
@@ -101,7 +102,8 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
                 status.RouteId == identity.RouteId && status.AuthoringRevision == identity.Revision &&
                 status.ResolutionToken == identity.Publication)],
             generalAdmission: _general?.Identity == identity ? _general : null,
-            naming: _naming?.Identity == identity ? _naming : null, memoryLayout: layout);
+            naming: _naming?.Identity == identity ? _naming : null, memoryLayout: layout,
+            selectedFileIssues: selectedFiles);
         Publish(snapshot);
     }
 
