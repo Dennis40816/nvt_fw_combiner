@@ -53,3 +53,15 @@ so it runs in the r lane and no longer shares a lane with the IC file tests.
 Successful CI runs of the r lane took 245 s to 297 s before this module was
 added. The lane names and the 900 s limit are unchanged. CI evidence is still
 pending.
+
+Follow-up 2026-12-09: the lifecycle test still gave restore/build and the
+Core package fetch only 240 s, while composite publish already allowed 600 s.
+This change applies named 600 s SDK-step and fetch budgets using PR 861's
+precedent. This is headroom for a suspected loaded-runner
+failure, not a reproduced restore/build timeout. The latest ten successful
+integration runs and ten successful PR runs provide shard totals, not internal
+step timings. Five command capture/tree-cleanup tests pass; the helper and its
+termination contract are unchanged. Exact UI partition checks also pass (five
+tests). SDK lifecycle verification remains pending because the pinned 10.0.301
+SDK is absent on the development machine, so the hosted CI run is the first
+lifecycle execution of this change.

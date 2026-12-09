@@ -18,6 +18,12 @@ from scripts import verify
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGET = ROOT / "eng/profile-bundle-materializer/NvtFwCombiner.ProfileBundleMaterializer.targets"
+# The last 10 successful 1.3.0 runs and 10 PR runs expose no per-step SDK/fetch
+# timings. Use the 600 s ReadyToRun precedent from PR 861 for both step classes
+# until hosted per-step p95 data is available; successful shard totals are not
+# per-command measurements.
+SDK_STEP_TIMEOUT_SECONDS = 600
+CORE_PACKAGE_FETCH_TIMEOUT_SECONDS = 600
 
 
 def run_command(command: list[str], *, cwd: Path, folder: Path,
@@ -299,13 +305,14 @@ class CatalogOutputLifecycleTests(unittest.TestCase):
             # A CI test job has no package cache; locked restore then uses the configured feeds.
             sources = ["--source", str(cache)] if cache.is_dir() else []
 
-            def run(*args, timeout=240):
+            def run(*args, timeout=SDK_STEP_TIMEOUT_SECONDS):
                 return run_command(["dotnet", *map(str, args)], cwd=root, folder=root, timeout=timeout)
 
             # The copied tree has no NuGet.config, and this job restores nothing first.
             fetched = run_command(
                 [sys.executable, "-B", str(ROOT / "scripts/fetch_core_packages.py"),
-                 "--manifest", str(ROOT / "core-packages.json")], cwd=ROOT, folder=root, timeout=240)
+                 "--manifest", str(ROOT / "core-packages.json")], cwd=ROOT, folder=root,
+                timeout=CORE_PACKAGE_FETCH_TIMEOUT_SECONDS)
             self.assertEqual(0, fetched.returncode, fetched.stdout + fetched.stderr)
             core = f"-p:RestoreAdditionalProjectSources={ROOT / 'artifacts/core-packages'}"
 
@@ -394,11 +401,11 @@ class CatalogOutputLifecycleTests(unittest.TestCase):
                            "-p:NuGetAudit=false", "-p:PublishReadyToRun=true")
             self.assertEqual(0, restored.returncode, restored.stdout + restored.stderr)
             published = root / "published"
-            # The ReadyToRun composite publish is the slowest step: a loaded hosted runner needs more than 240 s.
+            # The ReadyToRun composite publish is the slowest step; SDK_STEP_TIMEOUT_SECONDS covers a loaded hosted runner.
             result = run("publish", desktop, "-c", "Release", "-r", "win-x64", "--no-restore",
                          "--self-contained", "true", "-o", published,
                          "-p:PublishSingleFile=true", "-p:EnableCompressionInSingleFile=true",
-                         "-p:PublishReadyToRun=true", "-p:PublishReadyToRunComposite=true", timeout=600)
+                         "-p:PublishReadyToRun=true", "-p:PublishReadyToRunComposite=true")
             self.assertEqual(0, result.returncode, result.stdout + result.stderr)
             for dependency in ("Domain", "Platform", "Contracts", "Application", "Profiles", "Infrastructure"):
                 self.assertEqual(1, result.stdout.count(f"NvtFwCombiner.{dependency} -> "),
