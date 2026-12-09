@@ -16,7 +16,9 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $MaximumPackageBytes = 134217728
-$MaximumApplicationBytes = 80000000
+# Temporary ceiling, owner decision 2026-12-09 14:22; restore value 80000000.
+# Must equal $MaximumApplicationBytes in package.ps1 and may only decrease.
+$MaximumApplicationBytes = 100000000
 $ApprovedExternalToolPackagePaths = @(
     'external-tools/README.md',
     'external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe',

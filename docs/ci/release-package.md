@@ -244,8 +244,9 @@ generator again against the published trust index and materialized bundles,
 requires exact byte equality with the published pack, and includes that one
 file with the existing `builtInProfile` role in `RELEASE-MANIFEST.json` and
 `SHA256SUMS.txt`. It rejects a missing, altered, oversized, or extra pack.
-The pack is at most 4,194,304 bytes, `NvtFwCombiner.exe` at most 80,000,000
-bytes, and the completed ZIP at most 134,217,728 bytes. The policy dry-run
+The pack is at most 4,194,304 bytes, `NvtFwCombiner.exe` at most 100,000,000
+bytes (temporary, see the application budget below), and the completed ZIP at
+most 134,217,728 bytes. The policy dry-run
 uses a pack-selection byte fixture to reject missing, damaged, oversized,
 stale, and extra files without building or creating a release ZIP; it does
 not claim catalog admission.
@@ -479,7 +480,7 @@ it with an accepted measured limit. The Launcher-branch checkpoint produced from
 `20489c1e1d50e6ed99b51aedfbfa9e625faf83a3` was 112,326,125 bytes with SHA-256
 `0a1bcaee366a9264d22480d857848e404449fd671942f211e880c61dfa113208`; the exact
 frozen integrated release ZIP size and SHA-256 must still be recorded later.
-The separate 80,000,000-byte `NvtFwCombiner.exe` ceiling is unchanged. The
+The separate `NvtFwCombiner.exe` ceiling is described below. The
 temporary ZIP ceiling does not loosen the closed allowlist, file hashes,
 SBOM/provenance, or the rule that Bootstrap cannot appear in an update package.
 
@@ -507,10 +508,17 @@ self-consistent files and manifests therefore cannot become the trusted base
 for the version-only equivalence proof.
 
 Starting with the owner-approved `0.9.11.10` startup phase, release smoke also
-rejects a main `NvtFwCombiner.exe` above 80,000,000 bytes. This application
+rejects a main `NvtFwCombiner.exe` above its application budget. This application
 budget is checked after fresh extraction and is separate from the existing ZIP
 budget. It does not authorize moving runtime or application dependencies out of
 the self-contained executable.
+
+The budget was 80,000,000 bytes until the owner decision of 2026-12-09 14:22.
+That decision keeps composite ReadyToRun for startup performance and temporarily raises
+the budget to 100,000,000 bytes. `scripts/package.ps1` and
+`scripts/smoke-release.ps1` declare the same value, and the release-policy
+tests pin it: the value may only decrease. It returns to 80,000,000 bytes when
+the code-size reduction and logic-layer refactoring are complete.
 
 ## First-sample `v1.0.0` release workflow
 
