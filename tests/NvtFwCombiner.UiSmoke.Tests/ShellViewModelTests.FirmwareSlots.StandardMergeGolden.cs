@@ -66,7 +66,12 @@ public sealed partial class FirmwareInspectionSlotTests
             selectedTpPath,
             TestContext.Current.CancellationToken);
 
-        Assert.All(viewModel.Merge.MergeSlots, static slot => Assert.True(slot.HasFile));
+        Assert.Equal([dpSlot, tpSlot], viewModel.Merge.MergeSlots.Where(static slot => !slot.IsOptional));
+        Assert.All(viewModel.Merge.MergeSlots.Where(static slot => !slot.IsOptional), static slot => Assert.True(slot.HasFile));
+        FirmwareSlotViewModel ldcSlot = Assert.Single(viewModel.Merge.MergeSlots, static slot => slot.IsOptional);
+        Assert.Equal(CompositionSlotIds.MergeLdc, ldcSlot.SlotId);
+        Assert.False(ldcSlot.HasFile);
+        Assert.Null(ldcSlot.FilePath);
         Assert.DoesNotContain(dpSlot.FirmwareFacts, static fact => fact.IsPendingInput || fact.IsUnknown);
         Assert.Contains(dpSlot.FirmwareFacts, static fact =>
             fact.Label == "DP Version" && fact.Value == "D05-00");

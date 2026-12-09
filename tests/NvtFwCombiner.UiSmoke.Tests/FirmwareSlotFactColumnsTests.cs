@@ -84,8 +84,19 @@ public sealed class FirmwareSlotFactColumnsTests
                 foreach (FirmwareSlotCard card in cards)
                 {
                     FirmwareSlotViewModel slot = Assert.IsType<FirmwareSlotViewModel>(card.DataContext);
-                    Assert.True(slot.HasFile);
-                    Assert.NotNull(slot.CurrentInspectionProjection);
+                    // The Replace case supplies every slot. In the Merge case an optional slot stays empty
+                    // until the user supplies its file.
+                    bool fileSupplied = replace || !slot.IsOptional;
+                    Assert.Equal(fileSupplied, slot.HasFile);
+                    if (fileSupplied)
+                    {
+                        Assert.NotNull(slot.CurrentInspectionProjection);
+                    }
+                    else
+                    {
+                        Assert.Null(slot.FilePath);
+                        Assert.Null(slot.CurrentInspectionProjection);
+                    }
                     if (width == 1920) { Assert.Equal(3, card.FactColumnCount); }
                     if (width == 1280) { Assert.InRange(card.FactColumnCount, 1, 3); }
                     card.BringIntoView();

@@ -6,14 +6,15 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>Checks closed NT51951 LDC authoring through the production host.</summary>
+/// <summary>Checks optional Standard and closed AB NT51951 LDC authoring through the production host.</summary>
 public sealed partial class HeadlessInputSlotInspectionContractTests
 {
-    /// <summary>The production authoring owner exposes only DP/TP for both closed NT51951 Standard routes.</summary>
+    /// <summary>The production authoring owner offers optional LDC while requiring only DP/TP.</summary>
     [Theory]
+    [InlineData(0x40000, "nt51951-standard-merge-256k")]
     [InlineData(0x80000, "nt51951-standard-merge-512k")]
     [InlineData(0x100000, "nt51951-standard-merge-1024k")]
-    public void ClosedLdcStandardAuthoringHasNoSelectableOrRequiredLdc(int length, string map)
+    public void OptionalLdcStandardAuthoringOffersLdcWithoutRequiringIt(int length, string map)
     {
         ReloadCatalog();
         IStandardMergeAuthoring owner = _host.Services.StandardMergeAuthoring;
@@ -21,12 +22,18 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         CompiledAuthoringSelectionSnapshot selection = owner.ResolveCapturedDpSelection("NT51951",
             new byte[length], ["dp-input", "tp-input"], new AuthoringRevision(1));
 
-        Assert.Equal(["dp-input", "tp-input"], owner.GetInputAddressSpaces("NT51951"));
+        Assert.Equal(["dp-input", "ldc-input", "tp-input"], owner.GetInputAddressSpaces("NT51951").Order(StringComparer.Ordinal));
         Assert.Equal(["dp-input", "tp-input"], owner.GetRequiredAddressSpaces("NT51951").Order(StringComparer.Ordinal));
-        Assert.DoesNotContain(selection.Slots, static slot => slot.SlotId == "ldc-input");
+        _ = Assert.Single(selection.Slots, static slot => slot.SlotId == "ldc-input");
         AuthoringCapabilityRoute route = Assert.Single(selection.Catalog.Routes);
         Assert.Equal(map, route.Identity.MapVariant);
-        Assert.DoesNotContain(route.SlotDefinitions, static slot => slot.DefinitionId == "ldc-input");
+        Assert.Equal(["dp-input", "tp-input"], route.SlotDefinitions.Select(static slot => slot.DefinitionId).Order(StringComparer.Ordinal));
+        CompiledAuthoringSelectionSnapshot selected = owner.ResolveCapturedDpSelection("NT51951",
+            new byte[length], ["dp-input", "tp-input", "ldc-input"], new AuthoringRevision(2));
+        AuthoringCapabilityRoute selectedRoute = Assert.Single(selected.Catalog.Routes);
+        Assert.Equal(map, selectedRoute.Identity.MapVariant);
+        Assert.Equal(["dp-input", "ldc-input", "tp-input"], selectedRoute.SlotDefinitions
+            .Select(static slot => slot.DefinitionId).Order(StringComparer.Ordinal));
     }
 
     /// <summary>The closed NT51951 1024k AB Merge route neither offers nor requires an LDC input.</summary>

@@ -109,10 +109,11 @@ public sealed partial class IcRuleRouteComparisonTests
         return (route, SeedSelection(route, binding));
     }
 
-    // A bank route declares one selection per bank choice. The "both" selection is the seed whose facts a caller overrides.
+    // Seed callers override the no-LDC, both-bank selection's facts.
     private static IcRuleInventorySelection SeedSelection(IcRuleInventoryRoute route, string binding)
     {
         return Assert.Single(route.Selections, row => row.Binding == binding &&
+            !row.Facts.ContainsKey("ldc-input") &&
             (!route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal) || row.Facts.ContainsKey("dp-ab-input")) &&
             (!row.Facts.TryGetValue("setting.banks", out IcFactValue? banks) || banks.Text == "both"));
     }
