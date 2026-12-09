@@ -42,7 +42,9 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.True(slot.BlocksBuild);
         Assert.Equal(FirmwareInputInspectionSeverity.Blocking, slot.InputInspectionSeverity);
         Assert.False(model.Merge.CanBuildMerge);
-        Assert.Contains(issueCode, slot.InputInspectionStatus, StringComparison.Ordinal);
+        Assert.DoesNotContain(issueCode, slot.InputInspectionStatus, StringComparison.Ordinal);
+        Assert.Equal(AbMergeIssueText.Sentence(issueCode, ShellLanguage.English), slot.InputInspectionStatus);
+        Assert.Contains(model.Merge.Issues.Projection.Model!.Issues, item => item.DetailLines[0] == issueCode);
         await model.WorkflowSession.SetSlotFileAsync("tp-b-input", workspace.Write("fixed-b.bin", good), TestContext.Current.CancellationToken);
         Assert.False(slot.BlocksBuild);
         Assert.True(model.Merge.CanBuildMerge);

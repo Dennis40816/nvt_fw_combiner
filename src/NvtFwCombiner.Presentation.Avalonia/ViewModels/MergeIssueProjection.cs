@@ -98,10 +98,17 @@ internal sealed class MergeIssueProjection : ObservableObject
     }
 
     internal void PublishFindings(IEnumerable<(string FileName, FirmwareInspectionSnapshot? Inspection)> inputs,
-        ShellTextResources text, Func<string, string?> locationName)
+        ShellTextResources text, Func<string, string?> locationName,
+        IEnumerable<CompositionIssue>? compilationIssues = null)
     {
         Publish(null, text);
         List<IssueListItem> items = [];
+        foreach (CompositionIssue issue in (compilationIssues ?? []).DistinctBy(static issue =>
+            (issue.Code, issue.OperationId, issue.Severity, issue.Message)))
+        {
+            if (issue.Severity is not (CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning)) { continue; }
+            items.Add(MergeIssueText.Format((++_nextKey).ToString(CultureInfo.InvariantCulture), issue, text, locationName));
+        }
         foreach ((string fileName, FirmwareInspectionSnapshot? inspection) in inputs)
         {
             foreach (CompiledInputArtifactInspectionFinding finding in inspection?.AuthoringCompilationFindings ?? [])

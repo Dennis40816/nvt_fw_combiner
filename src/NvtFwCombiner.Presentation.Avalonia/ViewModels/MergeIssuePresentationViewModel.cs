@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.MemoryLayout;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -53,11 +54,22 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
     internal void Refresh()
     {
         ActiveSessionSnapshot? session = CurrentSession;
-        if (session is null && _replace?.IsCtrlRamReplaceModeSelected == true)
+        bool abIssues = _merge?.IsAbCodeMergeModeSelected == true && Slots.Any(static slot =>
+            slot.CurrentInspectionProjection?.AuthoringCompilationIssues.Any(static issue =>
+                issue.Severity == CompositionIssueSeverity.Error) == true);
+        if (abIssues || (session is null && _replace?.IsCtrlRamReplaceModeSelected == true))
         {
-            Projection.PublishFindings(_replace.Inspection.State is WorkflowInspectionAttemptState.Failed or
-                WorkflowInspectionAttemptState.Succeeded ? Slots.Where(static slot => !slot.IsInputUnread)
-                    .Select(static slot => (slot.DisplayName, slot.CurrentInspectionProjection)) : [], Text, LocationName);
+            // Pre-compilation rows have no accepted input-detail occurrence to own the card text.
+            if (abIssues)
+            {
+                foreach (FirmwareSlotViewModel slot in Slots) { slot.IsIssueListed = false; }
+            }
+            FirmwareSlotViewModel[] inspected = (_merge?.Inspection ?? _replace!.Inspection).State is
+                WorkflowInspectionAttemptState.Failed or WorkflowInspectionAttemptState.Succeeded
+                ? [.. Slots.Where(static slot => !slot.IsInputUnread)] : [];
+            Projection.PublishFindings(abIssues ? [] : inspected.Select(static slot =>
+                (slot.DisplayName, slot.CurrentInspectionProjection)), Text, LocationName,
+                abIssues ? inspected.SelectMany(static slot => slot.CurrentInspectionProjection?.AuthoringCompilationIssues ?? []) : null);
             OnPropertyChanged(nameof(IsBuildAvailable));
             OnPropertyChanged(nameof(Text));
             return;
