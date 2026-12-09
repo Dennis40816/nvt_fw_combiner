@@ -58,9 +58,10 @@ records the current IC runtime specialization, request limits, refusals and pins
 operation contract of 2026-11-30. No route adopts it in this change; NT51951 is
 the only planned 1.3.0 adopter, with per-route Golden gates.
 
-[ADR 0090](0090-nt51951-separate-ldc-slot.md) proposes a separate NT51951 LDC
-slot and a scoped amendment to ADR 0031. Evidence is due by 2026-12-02;
-otherwise adoption moves to 1.3.1. ADR 0085 remains unallocated.
+[ADR 0090](0090-nt51951-separate-ldc-slot.md) adopts a separate optional
+NT51951 LDC slot for 1.3.0 and a scoped amendment to ADR 0031. The owner
+adopted its selected-LDC preservation proof as provenance only on 2026-12-09;
+a selected LDC is disclosed as unverified. ADR 0085 remains unallocated.
 
 [ADR 0091](0091-saved-rule-earlier-published-parents.md) proposes the closed
 earlier-published-parent exception for Saved Rule v2, limited to unchanged

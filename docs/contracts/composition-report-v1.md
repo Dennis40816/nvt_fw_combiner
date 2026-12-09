@@ -84,7 +84,11 @@ Publication and evidence retain their existing enum names. Verification is
 always derived by the shared capability disclosure owner: `ContractOnly` and
 `Missing` produce `unverified`; `DirectGolden`, `ApprovedAlias`, and
 `SyntheticOracle` produce `verified`, retaining the exact evidence class rather
-than asserting independent Golden output. Save/load never consults newer policy.
+than asserting independent Golden output. For NT51951 Standard Merge with a
+selected LDC, execution evidence is `ContractOnly`: the route's existing no-LDC
+Golden does not certify that input. Every canonical route evidence, including
+NT51951 without LDC, remains intact.
+Save/load retains the captured execution evidence and never consults newer policy.
 The whole summary is omitted, not null, for policy-absent legacy runs. An older
 report without it displays **not recorded**, never inferred verification or
 support. The focused summary uses source-generated metadata through the existing

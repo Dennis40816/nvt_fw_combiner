@@ -35,6 +35,12 @@ public sealed partial class IcRuleRouteComparisonTests
                 IcRuleRouteComparisonResult result = Comparison.CompareSelection(catalog, identity, route, selection);
                 Comparison.CapturedOutput.WriteLine($"{routeId} | {selection.Binding} | {result.Status} | {result.Detail}");
                 Assert.True(result.Compared, result.Detail);
+                if (selection.Facts.ContainsKey("ldc-input"))
+                {
+                    Assert.Equal("PASS", result.Status);
+                    Assert.NotNull(result.V2PlanFingerprint);
+                    return;
+                }
                 Assert.Equal("DIFF", result.Status);
                 long length = catalog.Ics[selection.File].Layouts[selection.Layout].Size.Length!.Value;
                 Assert.Equal(string.Join("; ", NeutralPlanComparison.StandardOverlayDifferences(length).Select(

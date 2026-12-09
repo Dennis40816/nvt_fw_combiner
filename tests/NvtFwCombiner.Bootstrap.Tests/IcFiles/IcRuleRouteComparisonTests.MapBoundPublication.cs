@@ -58,7 +58,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             Assert.Equal(87, CanonicalDynamicPublicationRoutes().Count);
             Assert.Equal(14, CanonicalMapBoundRoutes().Count);
-            Assert.Equal(22, CanonicalMapBoundCompilationSelections().Count);
+            Assert.Equal(25, CanonicalMapBoundCompilationSelections().Count);
         }
 
         /// <summary>AB authoring returns the same unresolved inputs and primary references as V2.</summary>
@@ -110,6 +110,11 @@ public sealed partial class IcRuleRouteComparisonTests
             IcCatalogSelectionDeclaration declaration = row.Publication.Selections[selectionIndex];
             IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(Comparison.Products.Catalog,
                 identity.IcId, declaration.BindingId, declaration.Facts)).Value;
+            if (identity.IcId == "NT51951" && selection.Plan.Kind == ExperienceIds.StandardMerge && selection.Facts.ContainsKey("ldc-input"))
+            {
+                _ = Comparison.CompileIndependentPublishedLdc(identity, selection);
+                return;
+            }
             (CompiledComposition expected, FirmwareArtifactPayload[] captures) = Comparison.MapBoundCompilationCase(identity, selection);
             FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap physical = expected.V2Details.Provenance.ResolvedMap;
             string[] slots = [.. expected.V2Details.InputContract.Slots.Select(static slot => slot.SlotId)];

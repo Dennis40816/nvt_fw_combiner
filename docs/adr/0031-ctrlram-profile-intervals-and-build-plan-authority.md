@@ -29,7 +29,7 @@ The runtime model must answer those questions independently.
 ### Standard Merge amendment, 2026-12-05
 
 [ADR 0089](0089-exclusive-merge-step.md#standard-merge-amendment-2026-12-05)
-and [ADR 0090](0090-nt51951-separate-ldc-slot.md#standard-merge-decision-2026-12-05)
+and [ADR 0090](0090-nt51951-separate-ldc-slot.md#accepted-merge-rules)
 supersede decision 9's packaged-LDC-only statement for NT51951 Standard Merge.
 Optional selected LDC participates as a complete, address-aligned input in the
 same `ExclusiveMerge` as DP and TP. Output length is the longest selected

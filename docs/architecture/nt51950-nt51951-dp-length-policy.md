@@ -35,9 +35,11 @@ to the same compiler after selecting its existing exact route. All six Standard
 routes without LDC carry the binding-scoped DP/TP preservation proof of
 [ADR 0089](../adr/0089-exclusive-merge-step.md), so a longer TP extends the
 output and keeps the input header and CRC content. The proof creates no
-verification or recomputation duty and claims no verified CRC. Selected LDC and
-raw layouts stay `unknown`, and metadata admission and the complete template
-plan pin remain mandatory. A DP that does not cover its required source views is
+verification or recomputation duty and claims no verified CRC. Raw layouts stay
+`unknown`. A selected LDC joins the same preservation proof through its effective
+provenance and is disclosed as unverified
+([ADR 0090](../adr/0090-nt51951-separate-ldc-slot.md)). Metadata admission and
+the complete template plan pin remain mandatory. A DP that does not cover its required source views is
 still refused, whatever length the other inputs add to the output.
 
 The following describes the previous DP-only extent and last-writer TP policy;
