@@ -153,10 +153,10 @@ public sealed partial class XamlControlStyleContractTests
             FirmwareSlotCard.FormatBrowseActionLabel(browseLabel, slotTitle));
     }
 
-    /// <summary>Wide cards keep title and badge together, with three or four equal fact columns underneath.</summary>
+    /// <summary>Wide cards keep title and badge together, with at most three equal fact columns underneath.</summary>
     [AvaloniaTheory]
     [InlineData(900, 3)]
-    [InlineData(1180, 4)]
+    [InlineData(1180, 3)]
     public void FirmwareSlotCardKeepsApprovedResponsiveFactGeometry(double width, int expectedColumns)
     {
         var slot = new FirmwareSlotViewModel(
