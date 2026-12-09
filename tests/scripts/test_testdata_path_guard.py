@@ -28,6 +28,10 @@ IDENTITY_USES = {
     'scripts/ab_merge_fixture_validation.py': (
         ('and collection.get("legacyRoot") == "testdata/golden/ab-merge"', 1, 'Manifest legacyRoot identity; reads use the resolver.'),
     ),
+    'scripts/ci_scope.py': (
+        ('"testdata",', 1, 'CI-scope changed-path pattern; the classifier reads Git diff names, not test data.'),
+        ('"testdata/**",', 1, 'CI-scope changed-path pattern; the classifier reads Git diff names, not test data.'),
+    ),
     'scripts/diagnostic_golden_validation.py': (
         ('PurePosixPath("testdata") / path.relative_to(resolve_testdata_root(repository_root)).as_posix()', 1, 'Reconstructs a repository identity for inventory comparison.'),
     ),
@@ -96,6 +100,15 @@ IDENTITY_USES = {
         ('retired_manifest = self.root / "testdata/golden/ctrlram-replace/manifest.json"', 1, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
         ('"testdata/diagnostics/golden-evidence/payload.bin"', 1, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
         ('self.root_manifest["diagnosticsRoot"] = "testdata/golden/canonical/diagnostics"', 1, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
+    ),
+    'tests/scripts/test_ci_scope.py': (
+        ('(["testdata"], ALL),', 1, 'Changed-path probe for the CI-scope classifier, not a file read.'),
+        ('(["testdata/vector.json"], ALL),', 1, 'Changed-path probe for the CI-scope classifier, not a file read.'),
+        ('("M", ("testdata",), ALL),', 1, 'Changed-path probe for the CI-scope classifier, not a file read.'),
+        ('("testdata", 43),', 1, 'Changed-path probe for the CI-scope classifier, not a file read.'),
+    ),
+    'tests/scripts/test_ci_scope_readers.py': (
+        ('"testdata",', 1, 'Repository root name that the reader-path scan recognizes, not a file read.'),
     ),
     'tests/scripts/test_ctrlram_canonical_20260717.py': (
         ('"testdata/golden/ctrlram-replace/" + item["path"]', 1, 'Legacy artifact identity comparison.'),

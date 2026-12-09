@@ -26,7 +26,7 @@ internal static class FirmwareConfigGeneralParametersContract
     public const string TpResolutionX = "tp-resolution-x";
     public const string TpResolutionY = "tp-resolution-y";
     /// <summary>All-IC <c>u8Chip_Num</c> at structure-relative offset <c>0x017</c>.</summary>
-    public const string ObservedIcCount = "observed-ic-count";
+    public const string ObservedIcCount = FirmwareConfigGeneralParametersFacts.ObservedIcCountFieldId;
     public const string OutermostIcMasterEnable = "outermost-ic-master-enable";
     public const string CascadeEnable = "cascade-enable";
     public const string CommonFirmwareMajorVersion = CommonFirmwareVersionMetadata.MajorFieldId;
@@ -73,6 +73,9 @@ public sealed record FirmwareConfigGeneralParametersFacts(
     ushort Pid,
     byte CascadeEnable)
 {
+    /// <summary>Profile field id of the IC count, so clients can name the field another input waits for.</summary>
+    public const string ObservedIcCountFieldId = "observed-ic-count";
+
     /// <summary>Optional display byte from the same decoded canonical structure; absent is not Common.</summary>
     public byte? EventBufferFormatVersion { get; init; }
 
