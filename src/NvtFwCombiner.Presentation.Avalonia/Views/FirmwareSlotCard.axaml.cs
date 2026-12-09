@@ -12,7 +12,8 @@ namespace NvtFwCombiner.Presentation.Avalonia.Views;
 /// <summary>Reusable firmware input slot card with browse and drag/drop file selection.</summary>
 public sealed partial class FirmwareSlotCard : UserControl
 {
-    private const double CompactLayoutBreakpoint = 820;
+    // Owner 2026-12-09: at most three facts per row; narrower cards wrap to two, then one.
+    private const double ThreeColumnMinimumWidth = 600;
 
     /// <summary>Formats the shared visible, assistive, and picker-title Browse phrase.</summary>
     public const string BrowseActionFormat = "{0} — {1}";
@@ -79,8 +80,7 @@ public sealed partial class FirmwareSlotCard : UserControl
     private void ApplyResponsiveLayout(double width)
     {
         int columns = width is > 0 and < 480 ? 1
-            : width is > 0 and < CompactLayoutBreakpoint ? 2
-            : width < CompactLayoutBreakpoint / 3 * 4 ? 3 : 4;
+            : width is > 0 and < ThreeColumnMinimumWidth ? 2 : 3;
         if (FactColumnCount == columns)
         {
             return;

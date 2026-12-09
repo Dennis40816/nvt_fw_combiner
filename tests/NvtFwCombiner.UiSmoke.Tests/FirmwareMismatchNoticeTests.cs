@@ -391,8 +391,12 @@ public sealed class FirmwareMismatchNoticeTests
                 Assert.True(actionBounds.Bottom <= 800);
             }
             Assert.Contains(notice.GetVisualDescendants().OfType<TextBlock>(), text =>
-                text.Text == (numberMismatch ? host.Shell.Text.FirmwareNumberMismatchDetail
-                    : host.Shell.Text.FirmwareIcMismatchDetail));
+                text.Text == (numberMismatch ? host.Shell.Text.FirmwareNumberMismatchDetail : model.Detail));
+            if (!numberMismatch)
+            {
+                Assert.Contains(chinese ? "因為檔名含有 NT51950" : "Because the file name contains NT51950", model.Detail, StringComparison.Ordinal);
+                Assert.Equal(chinese ? "切換到 NT51950" : "Switch to NT51950", actions.AcceptLabel);
+            }
             host.Capture($"firmware-notice-{(numberMismatch ? "number" : "ic")}-{width}-{(dark ? "dark" : "light")}-{(chinese ? "zh" : "en")}");
             if (numberMismatch) { host.Shell.WorkflowSession.DismissFirmwareNumberMismatchCommand.Execute(null); }
         }
@@ -423,7 +427,10 @@ public sealed class FirmwareMismatchNoticeTests
         };
         WorkflowInspectionContext context = Assert.IsType<WorkflowInspectionContext>(shell.WorkflowSession.ActiveInspectionContext);
         _ = shell.WorkflowSession.ReconcileFirmwareIcMismatch(context, slot,
-            new FirmwareInspectionSnapshot("NT51950", null, null, null, null, null));
+            new FirmwareInspectionSnapshot("NT51950", null, null, null, null, null)
+            {
+                DetectedIcHintSource = FirmwareIcHintSource.FileName,
+            });
     }
 
     private static ToastCard ActionToast(Window window)

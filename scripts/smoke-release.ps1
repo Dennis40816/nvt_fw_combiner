@@ -16,7 +16,9 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $MaximumPackageBytes = 134217728
-$MaximumApplicationBytes = 80000000
+# Temporary ceiling, owner decision 2026-12-09 14:22; restore value 80000000.
+# Must equal $MaximumApplicationBytes in package.ps1 and may only decrease.
+$MaximumApplicationBytes = 100000000
 $ApprovedExternalToolPackagePaths = @(
     'external-tools/README.md',
     'external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe',
@@ -204,6 +206,14 @@ function Get-ReleaseProductVersion {
         throw 'Release product version and source tag are inconsistent.'
     }
     return [version]$VersionText
+}
+
+function Get-ExpectedCatalogProbeAdmissionSource {
+    param([Parameter(Mandatory = $true)][version]$ProductVersion)
+
+    # 1.3.0 loads production firmware from the embedded IC files, earlier packages from the prebuilt pack.
+    if ($ProductVersion -ge [version]'1.3.0') { return 'embedded-ic' }
+    return 'prebuilt'
 }
 
 function Assert-PublicReferenceInventory {
@@ -1242,11 +1252,12 @@ try {
                 throw 'Prebuilt catalog headless probe did not return exactly one JSON line.'
             }
             $Probe = $ProbeLines[0] | ConvertFrom-Json -ErrorAction Stop
+            $ExpectedAdmissionSource = Get-ExpectedCatalogProbeAdmissionSource -ProductVersion $ProductVersion
             if ($Probe.schemaVersion -cne 'nfc-profile-catalog-probe-v1' -or
-                $Probe.admissionSource -cne 'prebuilt' -or
+                $Probe.admissionSource -cne $ExpectedAdmissionSource -or
                 $Probe.catalogLoaded -ne $true -or
                 $null -ne $Probe.rejectionCode) {
-                throw 'Prebuilt catalog headless probe did not confirm admission-source=prebuilt.'
+                throw "Prebuilt catalog headless probe did not confirm admission-source=$ExpectedAdmissionSource."
             }
         }
         finally {

@@ -98,10 +98,17 @@ internal sealed class MergeIssueProjection : ObservableObject
     }
 
     internal void PublishFindings(IEnumerable<(string FileName, FirmwareInspectionSnapshot? Inspection)> inputs,
-        ShellTextResources text, Func<string, string?> locationName)
+        ShellTextResources text, Func<string, string?> locationName,
+        IEnumerable<CompositionIssue>? compilationIssues = null)
     {
         Publish(null, text);
         List<IssueListItem> items = [];
+        foreach (CompositionIssue issue in (compilationIssues ?? []).DistinctBy(static issue =>
+            (issue.Code, issue.OperationId, issue.Severity, issue.Message)))
+        {
+            if (issue.Severity is not (CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning)) { continue; }
+            items.Add(MergeIssueText.Format((++_nextKey).ToString(CultureInfo.InvariantCulture), issue, text, locationName));
+        }
         foreach ((string fileName, FirmwareInspectionSnapshot? inspection) in inputs)
         {
             foreach (CompiledInputArtifactInspectionFinding finding in inspection?.AuthoringCompilationFindings ?? [])
@@ -140,7 +147,9 @@ internal sealed class MergeIssueProjection : ObservableObject
         // Keep the list's group sentence, but show each occurrence so rows and the badge count agree.
         return [.. (projection.Model?.Issues ?? []).Where(static item => item.Severity == IssueListSeverity.Warning)
             .SelectMany(item => projection._rows[item.Key].Select(occurrence => new OutputConfirmationWarningRow(
-                string.Join(" · ", MergeIssueText.LocationChips([occurrence], text, locationName)), item.Sentence)))];
+                string.Join(" · ", MergeIssueText.LocationChips([occurrence], text, locationName)),
+                occurrence.Details.OfType<CompositionIssueSelectedFileDetail>().FirstOrDefault() is { } selected
+                    ? text.FormatGeneralSelectedFileWarning(selected.Issue) : item.Sentence)))];
     }
 
     /// <summary>An error stays on its own surface until the list carries an error for that input.</summary>

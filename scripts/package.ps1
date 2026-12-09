@@ -271,7 +271,13 @@ $ApprovedRuntimeCatalogDirectories = @('ctrlram-postbuild-v2')
 $PackageTrustIndexPackagePath = 'profiles/built-in/package-trust-index.json'
 $PrebuiltCatalogPackagePath = 'profiles/built-in/prebuilt-profile-catalog.pack'
 $MaximumPrebuiltCatalogBytes = 4194304
-$MaximumApplicationBytes = 80000000
+# Temporary ceiling. Owner decision 2026-12-09 14:22 (quoted in the pull request):
+# allow composite ReadyToRun up to 100 MB, and return to 80 MB after all
+# refactoring is done. Restore to 80000000 here and in
+# smoke-release.ps1 once the code-size reduction and logic-layer refactoring are
+# complete. Ratchet: this value may only decrease; the release-policy tests pin
+# the upper bound and require both scripts to agree.
+$MaximumApplicationBytes = 100000000
 $MaximumPackageBytes = 134217728
 $ApprovedCanonicalCapabilityPolicyPackageContract = [pscustomobject]@{
     path = 'docs/contracts/canonical-capability-policy-v1.json'

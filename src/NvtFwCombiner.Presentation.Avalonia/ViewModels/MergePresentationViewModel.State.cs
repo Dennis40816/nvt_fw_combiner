@@ -272,7 +272,7 @@ internal sealed partial class MergePresentationViewModel
         CompositionRunWork run,
         Action<string, string> loadErrorReport)
     {
-        return _stateBindings.RunCompositionAsync(context, build, run, loadErrorReport);
+        return Issues.RunCompositionAsync(_stateBindings.RunCompositionAsync, context, build, run, loadErrorReport);
     }
 
     internal void SelectMergeMode(string mode)

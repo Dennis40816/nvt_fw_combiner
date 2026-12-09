@@ -1,0 +1,166 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
+using NvtFwCombiner.TestSupport;
+
+namespace NvtFwCombiner.UiSmoke.Tests;
+
+public sealed partial class MergeIssueHostTests
+{
+    /// <summary>AB pre-compilation errors appear once, localize on the page, and recover without source navigation.</summary>
+    [AvaloniaTheory]
+    [InlineData(0, 1, 0x97, 0x97, "single", "firmware-config.chip-count-required", "tp-a-input")]
+    [InlineData(1, 0, 0x97, 0x97, "single", "firmware-config.chip-count-required", "tp-b-input")]
+    [InlineData(1, 1, 0x97, 0x97, "single", "firmware-config.chip-count-unreadable", "tp-a-input")]
+    [InlineData(1, 1, 0x97, 0x97, "single", "firmware-config.chip-count-unreadable", "tp-b-input")]
+    [InlineData(2, 3, 0x97, 0x97, "cascade", "AB_TP_TOPOLOGY_MISMATCH", "tp-b-input")]
+    [InlineData(2, 2, 0x97, 0x97, "single", "AB_TP_TOPOLOGY_SELECTION_MISMATCH", null)]
+    [InlineData(1, 1, 0x97, 0x84, "single", "AB_FORMAT_MISMATCH", null)]
+    public async Task AbMergeBlockingIssuesAreLocalizedAndWithdrawAfterCorrection(
+        byte countA, byte countB, byte formatA, byte formatB, string topology, string code, string? sourceId)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        using var workspace = TempWorkspace.CreateShort();
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadAbAsync("NT51950", "nt51950-ab-osd-d03t02-20260924");
+        FirmwareSlotViewModel a = host.Shell.Merge.MergeSlots.Single(slot => slot.SlotId == "tp-a-input");
+        FirmwareSlotViewModel b = host.Shell.Merge.MergeSlots.Single(slot => slot.SlotId == "tp-b-input");
+        string originalA = a.FilePath!;
+        string originalB = b.FilePath!;
+        byte[] bytesA = await File.ReadAllBytesAsync(originalA, TestContext.Current.CancellationToken);
+        byte[] bytesB = await File.ReadAllBytesAsync(originalB, TestContext.Current.CancellationToken);
+        bytesA[0x36017] = countA;
+        bytesB[0x36017] = countB;
+        bytesA[0x2220C] = formatA;
+        bytesB[0x2220C] = formatB;
+        if (code == "firmware-config.chip-count-unreadable")
+        {
+            (sourceId == a.SlotId ? bytesA : bytesB)[0x36FFC] = 0xFF;
+        }
+        host.Shell.WorkflowSession.SelectedNumber = topology;
+        await host.Shell.WorkflowSession.SetSlotFileAsync(a.SlotId,
+            workspace.Write("blocking-a.bin", bytesA), TestContext.Current.CancellationToken);
+        await host.Shell.WorkflowSession.SetSlotFileAsync(b.SlotId,
+            workspace.Write("blocking-b.bin", bytesB), TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+
+        foreach (bool chinese in new[] { false, true })
+        {
+            host.Shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
+            host.Render();
+            string sentence = AbBlockingSentence(code, chinese);
+            MergeIssueProjection projection = host.Shell.Merge.Issues.Projection;
+            Assert.False(host.Shell.Merge.CanBuildMerge);
+            Assert.False(host.Window.BuildPart<Button>("Merge", "BuildButton").IsEnabled);
+            IssueList list = Named<IssueList>(host, "MergeIssues");
+            Assert.Same(projection.Model, list.Model);
+            IssueListItem item = Assert.Single(list.Model!.Issues);
+            Assert.Equal(code, Assert.Single(item.DetailLines));
+            Assert.Equal(IssueListSeverity.Error, item.Severity);
+            Assert.Equal(1, item.OccurrenceCount);
+            // A pair diagnostic blocks both TP cards but is one issue in the list and in the output summary.
+            // The cascade count mismatch also blocks DP_AB through the selection readiness gap noted below.
+            Assert.Equal(code == "AB_TP_TOPOLOGY_MISMATCH" ? 2 : 1, host.Model.ErrorCount);
+            Assert.Equal(sentence, item.Sentence);
+            Assert.DoesNotContain(code, item.Sentence, StringComparison.Ordinal);
+            if (sourceId is not null)
+            {
+                Assert.Equal([(sourceId == a.SlotId ? a : b).Title], item.LocationChips);
+            }
+            Assert.Empty(item.HexLocations);
+            list.SelectedKey = item.Key;
+            list.BringIntoView();
+            host.Render();
+            Button row = SelectedRow(list);
+            Assert.Contains(row.GetVisualDescendants().OfType<TextBlock>(), text =>
+                text.IsEffectivelyVisible && text.Text == sentence);
+            Assert.DoesNotContain(row.GetVisualDescendants().OfType<Button>(), button =>
+                button.IsEffectivelyVisible && AutomationProperties.GetAutomationId(button) == "IssueList.ViewInHex");
+            Assert.False(projection.IsHexDialogOpen);
+            foreach (FirmwareSlotViewModel slot in host.Shell.Merge.MergeSlots)
+            {
+                Assert.DoesNotContain(code, slot.InputInspectionStatus, StringComparison.Ordinal);
+                Assert.DoesNotContain(code, slot.SemanticStateText, StringComparison.Ordinal);
+                // Open gap (PC-NFC, ShellTextResources.DynamicText): a cascade count mismatch also blocks the AB
+                // selection readiness, whose card detail repeats the Application reason in English. Not this change's path.
+                bool readinessReason = code == "AB_TP_TOPOLOGY_MISMATCH";
+                foreach (CompositionIssue diagnostic in (slot.CurrentInspectionProjection?.AuthoringCompilationIssues ?? []).Where(_ => !readinessReason))
+                {
+                    Assert.DoesNotContain(diagnostic.Message, slot.SemanticStateText, StringComparison.Ordinal);
+                }
+                bool belongs = slot.SlotId != "dp-ab-input" &&
+                    (code.StartsWith("AB_", StringComparison.Ordinal) || slot.SlotId == sourceId);
+                if (belongs && !readinessReason)
+                {
+                    Assert.Equal(sentence, slot.InputInspectionStatus);
+                    Assert.Contains(sentence, slot.SemanticStateText, StringComparison.Ordinal);
+                    Assert.True(slot.IsSemanticStateDetailVisible);
+                }
+                else if (!belongs)
+                {
+                    Assert.DoesNotContain(sentence, slot.SemanticStateText, StringComparison.Ordinal);
+                    Assert.Empty(slot.InputAuthoringIssues);
+                }
+            }
+        }
+
+        host.Shell.WorkflowSession.SelectedNumber = "single";
+        await host.Shell.WorkflowSession.SetSlotFileAsync(a.SlotId, originalA, TestContext.Current.CancellationToken);
+        await host.Shell.WorkflowSession.SetSlotFileAsync(b.SlotId, originalB, TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+        Assert.DoesNotContain(host.Shell.Merge.Issues.Projection.Model?.Issues ?? [], item => item.DetailLines[0] == code);
+        Assert.True(host.Shell.Merge.CanBuildMerge);
+        Assert.True(host.Window.BuildPart<Button>("Merge", "BuildButton").IsEnabled);
+    }
+
+    /// <summary>Changing authoring context or clearing the offending input withdraws old AB rows.</summary>
+    [AvaloniaTheory]
+    [InlineData("mode")]
+    [InlineData("ic")]
+    [InlineData("clear")]
+    public async Task AbMergeContextChangesWithdrawBlockingIssues(string change)
+    {
+        using var workspace = TempWorkspace.CreateShort();
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadAbAsync("NT51950", "nt51950-ab-osd-d03t02-20260924");
+        FirmwareSlotViewModel a = host.Shell.Merge.MergeSlots.Single(slot => slot.SlotId == "tp-a-input");
+        byte[] bytes = await File.ReadAllBytesAsync(a.FilePath!, TestContext.Current.CancellationToken);
+        bytes[0x36017] = 0;
+        await host.Shell.WorkflowSession.SetSlotFileAsync(a.SlotId,
+            workspace.Write("zero-a.bin", bytes), TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+        const string code = "firmware-config.chip-count-required";
+        Assert.Equal(code, Assert.Single(host.Shell.Merge.Issues.Projection.Model!.Issues).DetailLines[0]);
+        switch (change)
+        {
+            case "mode": host.Shell.Merge.SelectedMergeMode = ExperienceIds.StandardMerge; break;
+            case "ic": host.Shell.WorkflowSession.SelectedIc = "NT51929"; break;
+            default: await host.Shell.WorkflowSession.ClearSlotFileAsync(a.SlotId, TestContext.Current.CancellationToken); break;
+        }
+        await host.SettleAsync();
+        Assert.DoesNotContain(host.Shell.Merge.Issues.Projection.Model?.Issues ?? [], item => item.DetailLines[0] == code);
+    }
+
+    private static string AbBlockingSentence(string code, bool chinese)
+    {
+        return (code, chinese) switch
+        {
+            ("firmware-config.chip-count-required", false) => "The TP IC Count is 0. Set FWConfig Chip_Num to a positive count.",
+            ("firmware-config.chip-count-required", true) => "TP IC Count 為 0，請將 FWConfig Chip_Num 設為正整數。",
+            ("firmware-config.chip-count-unreadable", false) => "The TP IC Count cannot be read. Select a BIN with a valid FWConfig Backup.",
+            ("firmware-config.chip-count-unreadable", true) => "無法讀取 TP IC Count，請選擇具有有效 FWConfig Backup 的 BIN。",
+            ("AB_TP_TOPOLOGY_MISMATCH", false) => "TPA and TPB have different IC Counts. Select TP inputs with matching counts.",
+            ("AB_TP_TOPOLOGY_MISMATCH", true) => "TPA 與 TPB 的 IC Count 不同，請選擇 IC Count 相同的 TP 輸入。",
+            ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", false) => "The selected topology does not match the TP IC Counts. Review the topology or TP inputs.",
+            ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", true) => "所選拓撲與 TP IC Count 不符，請確認拓撲或 TP 輸入。",
+            ("AB_FORMAT_MISMATCH", false) => "TPA and TPB use different Event Buffer Formats. Select TP inputs with matching formats.",
+            ("AB_FORMAT_MISMATCH", true) => "TPA 與 TPB 的 Event Buffer Format 不同，請選擇格式相同的 TP 輸入。",
+            _ => throw new ArgumentOutOfRangeException(nameof(code)),
+        };
+    }
+}

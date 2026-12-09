@@ -231,12 +231,36 @@ internal static class FirmwareInspectionProjection
             ApplyConfigurationPrerequisite(slot, status, text);
             return;
         }
+        if (slot.SlotId is not (CompositionAddressSpaceIds.DpAbInput or
+            CompositionAddressSpaceIds.TpAInput or CompositionAddressSpaceIds.TpBInput) ||
+            !issues.Any(static issue => issue.Severity == CompositionIssueSeverity.Error))
+        {
+            slot.SetInputInspection(FirmwareInputInspectionSeverity.Blocking,
+                string.Join(Environment.NewLine, issues.Select(issue => IssueLine(issue, text.Language))),
+                authoringIssues: issues);
+            return;
+        }
+        // The producer's per-input findings already assign pair diagnostics to their TP sources.
+        CompositionIssue[] applicable = [.. issues.Where(issue => issue.OperationId == slot.SlotId ||
+            slot.CurrentInspectionProjection?.InputSlotStatus?.InspectionFindings.Any(finding =>
+                finding.Issue is { } source && source.Code == issue.Code && source.OperationId == issue.OperationId) == true)];
+        if (applicable.Length == 0)
+        {
+            slot.ClearInputInspection();
+            return;
+        }
         slot.SetInputInspection(
             FirmwareInputInspectionSeverity.Blocking,
-            string.Join(Environment.NewLine, issues.Select(static issue =>
-                issue.OperationId is { } operationId
-                    ? $"{issue.Code} [{operationId}]: {issue.Message}"
-                    : $"{issue.Code}: {issue.Message}")), authoringIssues: issues);
+            string.Join(Environment.NewLine, applicable.Select(issue => AbMergeIssueText.Sentence(issue.Code, text.Language))),
+            authoringIssues: applicable);
+    }
+
+    private static string IssueLine(CompositionIssue issue, ShellLanguage language)
+    {
+        return AuthoringIssueText.Find(language, issue.Code) is { } localized ? localized
+            : issue.OperationId is { } operationId
+                ? $"{issue.Code} [{operationId}]: {issue.Message}"
+                : $"{issue.Code}: {issue.Message}";
     }
 
     private static void ApplyConfigurationPrerequisite(FirmwareSlotViewModel slot, AuthoringInputSlotStatus status, ShellTextResources text)

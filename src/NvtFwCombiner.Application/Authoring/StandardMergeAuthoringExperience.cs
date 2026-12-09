@@ -135,7 +135,8 @@ internal sealed partial class StandardMergeAuthoringExperience :
                 string[] slots = [.. owner.GetInputAddressSpaces(icId)];
                 return new CompiledAuthoringWorkflowDiscovery(null, slots, prerequisite!.SlotId,
                     publication.ResolveReviewedDiscoveryTransition(route, prerequisite.SlotId),
-                    [.. slots.Select(static slot => new CompiledAuthoringInputBinding(slot, slot))], route);
+                    [.. slots.Select(static slot => new CompiledAuthoringInputBinding(slot, slot))], route,
+                    InputSelectionPrerequisiteReason.CommonFirmwareVersion);
             }
             bool sourceEnvelope = owner._compiler.TryGetPublishedStandardSourceEnvelopeRoute(
                 icId, out ResolvedCapabilityRoute? declarationRoute,
