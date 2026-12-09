@@ -131,7 +131,9 @@ class VerifyOrchestrationTests(unittest.TestCase):
             cases["nt51950-ab-osd-d03t02-20260924"],
         )
         self.assertTrue(all(refs for refs in cases.values()))
-        manifest = json.loads((ROOT / "testdata/golden/canonical/manifest.json").read_text(encoding="utf-8"))
+        manifest = json.loads(
+            (MODULE.resolve_testdata_root(ROOT) / "golden/canonical/manifest.json").read_text(encoding="utf-8")
+        )
         synthetic_refs = {
             (Path(row["testReference"].partition("#")[0]).parts[1],
              row["testReference"].partition("#")[2])

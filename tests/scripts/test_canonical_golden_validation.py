@@ -744,6 +744,19 @@ class CanonicalGoldenValidationTests(unittest.TestCase):
 
         self.assertTrue(any("synthetic name" in error for error in self.validate()))
 
+    def test_pinned_snapshot_keeps_the_rules_of_its_own_commit(self) -> None:
+        directory = self.root / "testdata/public-synthetic"
+        directory.mkdir(parents=True)
+        self.write_json(directory / "sample.json", {
+            "classification": "public-synthetic", "cases": [{"caseId": "unnamed"}],
+        })
+        errors: list[str] = []
+
+        VALIDATOR.validate_canonical_golden(self.root, errors, pinned_snapshot=True)
+
+        self.assertEqual([], errors)
+        self.assertTrue(any("synthetic name" in error for error in self.validate()))
+
     def test_accepts_synthetic_case_names_without_renaming_the_file(self) -> None:
         directory = self.root / "testdata/public-synthetic"
         directory.mkdir(parents=True)

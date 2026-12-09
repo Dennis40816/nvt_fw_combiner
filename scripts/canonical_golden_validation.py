@@ -1349,9 +1349,16 @@ def validate_synthetic_evidence_separation(
                         )
 
 
-def validate_canonical_golden(repository_root: Path, errors: list[str]) -> None:
-    """Validate canonical case manifests, payload hashes, aliases, and closed inventory."""
-    validate_synthetic_evidence_separation(repository_root, errors)
+def validate_canonical_golden(
+    repository_root: Path, errors: list[str], *, pinned_snapshot: bool = False
+) -> None:
+    """Validate canonical case manifests, payload hashes, aliases, and closed inventory.
+
+    A pinned Git snapshot keeps the rules of its own commit. The synthetic sample
+    rule applies only to the repository copy and its configured mirror.
+    """
+    if not pinned_snapshot:
+        validate_synthetic_evidence_separation(repository_root, errors)
     for legacy_root in LEGACY_GOLDEN_ROOTS:
         if (repository_root / Path(legacy_root)).exists():
             errors.append(

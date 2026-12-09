@@ -1787,7 +1787,7 @@ def materialize_and_validate_canonical_input_authority(plan: Mapping[str, Any], 
                 stream.write(payload)
         errors: list[str] = []
         validator_root = Path(_native_path(destination))
-        _validate_canonical_golden(validator_root, errors)
+        _validate_canonical_golden(validator_root, errors, pinned_snapshot=True)
         if errors:
             _fail("PARITY_AUTHORITY_MISMATCH", "; ".join(errors))
         actual = sorted(
