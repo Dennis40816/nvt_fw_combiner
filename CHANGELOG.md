@@ -188,6 +188,7 @@ The Windows x64 portable package is named `NvtFwCombiner-v1.3.0-win-x64.zip` and
 ### Changed
 
 - Input file cards now show at most three information items per row. Narrower cards wrap them to two items per row, then one.
+- The IC suggestion prompt now says whether the file name or the BIN header named the other IC, and its buttons name both ICs. A Merge input that waits for the TP BIN now names the TP fact it needs: the Common FW Version (NT51925) or the IC Count (the DP Version on cascade-capable ICs). Firmware bytes are unchanged.
 - Customized Merge rules saved with older versions cannot be reused: loading a rule for command-line Preview or Build refuses its old built-in data reference before execution. Rules are not converted automatically. After upgrading, create and save the rules again.
 - Reports now use new composition identity values from the updated built-in data. AB Merge reports that include format information also use a new source hash. Update expected values in automation that compares these report fields.
 - AB Merge and CtrlRAM Replace now use the bundled Windows x64 Combiner 1.14.0 instead of 1.13.0. The output bytes stay the same.

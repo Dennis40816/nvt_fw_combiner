@@ -57,7 +57,7 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.False(tpSlot.IsSemanticStatePendingInput);
         FirmwareSlotFactViewModel pending = Assert.Single(dpSlot.FirmwareFacts);
         Assert.Equal("DP Version", pending.Label);
-        Assert.Equal("Waiting for TP BIN", pending.Value);
+        Assert.Equal("Waiting for TP BIN: IC Count", pending.Value);
         Assert.True(pending.IsPendingInput);
         Assert.False(viewModel.Merge.CanBuildMerge);
 

@@ -243,18 +243,6 @@ internal sealed partial class ShellTextResources
 
     public string WorkflowContextSafetyDetail { get; private init; } = string.Empty;
 
-    public string FirmwareIcMismatchTitle { get; private init; } = string.Empty;
-
-    public string FirmwareIcMismatchDetail { get; private init; } = string.Empty;
-
-    public string FirmwareIcMismatchCurrentLabel { get; private init; } = string.Empty;
-
-    public string FirmwareIcMismatchDetectedLabel { get; private init; } = string.Empty;
-
-    public string FirmwareIcMismatchKeepLabel { get; private init; } = string.Empty;
-
-    public string FirmwareIcMismatchUseDetectedLabel { get; private init; } = string.Empty;
-
     public string FirmwareNumberMismatchTitle { get; private init; } = string.Empty;
 
     public string FirmwareNumberMismatchDetail { get; private init; } = string.Empty;
