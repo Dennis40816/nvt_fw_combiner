@@ -1,6 +1,10 @@
 # Copyright (c) 2026 MSP/FW3. All rights reserved.
 #requires -Version 7.0
 # Host-only: builds the unmodified pinned verifier; never installs or launches the candidate.
+# Diagnostic admission check for the real v1.2.1 verifier, not proof for every 1.2.x installation.
+# A 1.3.0 ZIP containing licenses/Nvt.Core/LICENSE is expected to fail this check.
+# Rejection remains a non-zero failure; this command does not certify catalog authenticity
+# or installed Bootstrap startup. See docs/ci/release-package.md.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$WorktreePath,
