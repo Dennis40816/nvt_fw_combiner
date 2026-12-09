@@ -1,5 +1,7 @@
 # Architecture Decision Record Lifecycle
 
+Read [the ADR index](INDEX.md) for the Current and Archived decision lists.
+
 ADR files are immutable decision history, but their current authority must be
 unambiguous. Do not delete an ADR merely because a later decision replaced it,
 and do not use `Ignored` as a status: it does not say whether the decision was

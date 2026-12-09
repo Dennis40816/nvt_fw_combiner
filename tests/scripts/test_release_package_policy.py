@@ -3855,8 +3855,11 @@ finally {
         structure = ci[ci.index("  structure:") : ci.index("  python-worker:")]
         python_worker = ci[ci.index("  python-worker:") : ci.index("  dotnet-build:")]
         dotnet_build = ci[ci.index("  dotnet-build:") : ci.index("  dotnet-test:")]
-        dotnet_test = ci[ci.index("  dotnet-test:") : ci.index("  dotnet:")]
-        dotnet_finalizer = ci[ci.index("  dotnet:") :]
+        # Anchor the finalizer job header: the scope job's outputs also
+        # contain an indented "dotnet:" key.
+        dotnet_finalizer_start = ci.index("\n  dotnet:\n") + 1
+        dotnet_test = ci[ci.index("  dotnet-test:") : dotnet_finalizer_start]
+        dotnet_finalizer = ci[dotnet_finalizer_start:]
         candidate = release[release.index("  candidate:") : release.index("  promote:")]
         promote = release[
             release.index("  promote:") : release.index("  published-smoke:")
