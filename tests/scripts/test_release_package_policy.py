@@ -114,7 +114,18 @@ HISTORICAL_VERIFICATION_URLS = (
 )
 LEGACY_PACKAGE_BYTES = 80_000_000
 MAXIMUM_PACKAGE_BYTES = 134_217_728
-MAXIMUM_APPLICATION_BYTES = 80_000_000
+# Temporary owner-approved main executable ceiling (owner decision 2026-12-09
+# 14:22). Ratchet: MAXIMUM_APPLICATION_BYTES may only decrease. Raising it above
+# APPLICATION_CEILING_RATCHET_BYTES fails the ratchet test; lowering it must
+# update both release scripts in the same change. The restore target after the
+# code-size reduction and logic-layer refactoring is
+# APPLICATION_CEILING_RESTORE_BYTES.
+APPLICATION_CEILING_RATCHET_BYTES = 100_000_000
+APPLICATION_CEILING_RESTORE_BYTES = 80_000_000
+MAXIMUM_APPLICATION_BYTES = 100_000_000
+APPLICATION_CEILING_SCRIPT_PATTERN = re.compile(
+    r"^\$MaximumApplicationBytes = (\d+)\s*$", re.MULTILINE
+)
 ANSI_ESCAPE_PATTERN = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 RELEASE_MAIN_SHA = "a" * 40
 RELEASE_REVIEW_HEAD_SHA = "b" * 40
@@ -4341,8 +4352,33 @@ finally {
 
         self.assertNotEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn(
-            "application size 80000001 exceeds the owner-approved maximum 80000000 bytes",
+            f"application size {MAXIMUM_APPLICATION_BYTES + 1} exceeds the "
+            f"owner-approved maximum {MAXIMUM_APPLICATION_BYTES} bytes",
             normalize_console_output(result.stdout + result.stderr),
+        )
+
+    def test_application_ceiling_is_shared_and_only_decreases(self) -> None:
+        for script in (PACKAGE_SCRIPT, SMOKE_SCRIPT):
+            with self.subTest(script=script.name):
+                values = APPLICATION_CEILING_SCRIPT_PATTERN.findall(
+                    script.read_text(encoding="utf-8")
+                )
+                self.assertEqual(
+                    [str(MAXIMUM_APPLICATION_BYTES)],
+                    values,
+                    f"{script.name} must declare exactly one application ceiling "
+                    "equal to the release-policy value",
+                )
+
+        self.assertLessEqual(
+            MAXIMUM_APPLICATION_BYTES,
+            APPLICATION_CEILING_RATCHET_BYTES,
+            "The main executable ceiling may only decrease; raising it needs a "
+            "new owner decision and a reviewed change to the ratchet value.",
+        )
+        self.assertLessEqual(
+            APPLICATION_CEILING_RESTORE_BYTES,
+            APPLICATION_CEILING_RATCHET_BYTES,
         )
 
     @unittest.skipUnless(

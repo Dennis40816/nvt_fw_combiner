@@ -176,7 +176,7 @@ To roll back, close 1.3.0 and use the preserved complete earlier installation an
 
 ### Downloads and integrity
 
-The Windows x64 portable package is named `NvtFwCombiner-v1.3.0-win-x64.zip` and includes its runtime. When the release is published, use the complete package and its accompanying SHA-256 checksum list, software component list and build provenance to check the download. A managed installation also needs the matching Launcher package. This entry prepares the release notes; it does not state that these downloads are already published.
+The Windows x64 portable package is named `NvtFwCombiner-v1.3.0-win-x64.zip` and includes its runtime. The program file `NvtFwCombiner.exe` is larger than in 1.2.x, about 85 MB, so that the application keeps its startup speed. When the release is published, use the complete package and its accompanying SHA-256 checksum list, software component list and build provenance to check the download. A managed installation also needs the matching Launcher package. This entry prepares the release notes; it does not state that these downloads are already published.
 
 ## [1.3.0-g.0] - Unreleased
 
@@ -191,6 +191,7 @@ The Windows x64 portable package is named `NvtFwCombiner-v1.3.0-win-x64.zip` and
 - Customized Merge rules saved with older versions cannot be reused: loading a rule for command-line Preview or Build refuses its old built-in data reference before execution. Rules are not converted automatically. After upgrading, create and save the rules again.
 - Reports now use new composition identity values from the updated built-in data. AB Merge reports that include format information also use a new source hash. Update expected values in automation that compares these report fields.
 - AB Merge and CtrlRAM Replace now use the bundled Windows x64 Combiner 1.14.0 instead of 1.13.0. The output bytes stay the same.
+- The release size limit for `NvtFwCombiner.exe` is temporarily 100,000,000 bytes instead of 80,000,000. The limit can only decrease, and it returns to 80,000,000 bytes after the planned code-size reduction.
 - The date in automatic output names and bundle folder names is now the local date of the computer that runs the build. Before, it was the UTC date, so an output made between midnight and 08:00 in Taiwan showed the previous day. Firmware bytes are unchanged. Reports name the date source as the local run date.
 
 ### Removed
