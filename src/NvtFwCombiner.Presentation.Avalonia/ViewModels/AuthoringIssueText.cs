@@ -6,6 +6,6 @@ internal static class AuthoringIssueText
     /// <summary>Returns the user-facing sentence for a known authoring-issue code, or null to keep the raw diagnostic.</summary>
     internal static string? Find(ShellLanguage language, string code)
     {
-        return CommonFwVersionText.Find(language, code);
+        return CommonFwVersionText.Find(language, code) ?? AbMergeIssueText.Find(language, code);
     }
 }
