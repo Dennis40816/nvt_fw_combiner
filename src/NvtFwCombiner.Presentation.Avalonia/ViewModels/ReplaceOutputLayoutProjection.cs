@@ -22,7 +22,7 @@ internal static class ReplaceOutputLayoutProjection
         bool useFocusLayout, OutputLayoutBankDisplay? bank,
         IEnumerable<FirmwareSlotViewModel> slots,
         GeneralAuthoringAdmissionResult? admission,
-        CapabilityActionAvailability availability, string summary)
+        CapabilityActionAvailability availability, string summary, IssueListModel? issues = null)
     {
         MemoryMapRowViewModel[] currentRows = [.. rows];
         MemoryCoverageSegmentViewModel[] segments = [.. coverage];
@@ -72,7 +72,7 @@ internal static class ReplaceOutputLayoutProjection
             summaryText: summary, bank: notice is null ? bank : null,
             laneLinks: lanes.SelectMany(static lane => lane.Ranges.Select(range =>
                 new OutputLayoutLaneLink(OutputLayoutRowIdentity.For(range), lane))),
-            rowSegments: visibleRows, contextRows: useFocusLayout ? rail : []);
+            rowSegments: visibleRows, contextRows: useFocusLayout ? rail : [], issues: issues);
         return new(rangeLabel, Array.AsReadOnly(currentRows), Array.AsReadOnly(segments), coverageRows,
             context.Layout?.AuthoringRevision, panel);
     }

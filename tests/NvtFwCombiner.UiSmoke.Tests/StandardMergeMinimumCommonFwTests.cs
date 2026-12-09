@@ -61,7 +61,7 @@ public sealed class StandardMergeMinimumCommonFwTests
         host.Render();
         TextBlock detail = Assert.Single(card.GetVisualDescendants().OfType<TextBlock>(),
             control => control.Classes.Contains("slotStateDetail"));
-        Assert.True(detail.IsEffectivelyVisible);
+        Assert.False(detail.IsEffectivelyVisible);
         TestContext.Current.TestOutputHelper!.WriteLine($"{(chinese ? "zh-TW" : "en")}: {detail.Text}");
         const string code = "profile.v2.compile.common-fw-version-below-minimum";
         const string message = "TP FWConfig Common FW version must be at least 1.0.0.";
@@ -76,6 +76,12 @@ public sealed class StandardMergeMinimumCommonFwTests
         else
         {
             Assert.Equal(message, issue.Summary);
+        }
+        foreach (bool useChinese in new[] { false, true, false })
+        {
+            host.Shell.SelectedLanguage = useChinese ? "Traditional Chinese" : "English";
+            host.Render();
+            await FirmwareSlotCardAssertions.ErrorUsesTooltipAsync(host.Window, slot, slot.IssueCard!.Summary, host.Render);
         }
     }
 }

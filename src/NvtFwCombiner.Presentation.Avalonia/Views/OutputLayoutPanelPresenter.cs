@@ -82,7 +82,9 @@ internal sealed partial class OutputLayoutPanelPresenter
         Find<TextBlock>("LayoutStart").Text = model?.StartAddress;
         Find<TextBlock>("LayoutEnd").Text = model?.EndAddress;
         TextBlock issues = Find<TextBlock>("LayoutIssues");
-        issues.Text = Text.Issues(model?.WarningCount ?? 0, model?.ErrorCount ?? 0);
+        issues.Text = model is { BlockingInputIssueCount: > 0 }
+            ? Text.Shell.FormatBlockedByInputIssues(model.BlockingInputIssueCount)
+            : Text.Issues(model?.WarningCount ?? 0, model?.ErrorCount ?? 0);
         issues.IsVisible = model is { WarningCount: > 0 } or { ErrorCount: > 0 };
         issues.Classes.Set("error", model is { ErrorCount: > 0 });
         BuildInputErrors(model);

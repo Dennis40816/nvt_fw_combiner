@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -53,10 +56,47 @@ public sealed class AbMergeBlockingIssueCaptureTests
         await host.Shell.WorkflowSession.SetSlotFileAsync(b.SlotId,
             workspace.Write("cascade-b.bin", bytesB), TestContext.Current.CancellationToken);
         await host.SettleAsync();
+        foreach (bool useChinese in new[] { false, true, false })
+        {
+            host.Shell.SelectedLanguage = useChinese ? "Traditional Chinese" : "English";
+            host.Render();
+            await AssertCascadeBlockingIssueAsync(host, useChinese);
+        }
         host.Shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
 
         Assert.False(host.Shell.Merge.CanBuildMerge);
         host.Render();
         host.Capture($"abcascade-{(dark ? "dark" : "light")}-{(chinese ? "zh-TW" : "en")}");
+    }
+
+    private static async Task AssertCascadeBlockingIssueAsync(MergeOutputLayoutTestHost host, bool chinese)
+    {
+        IssueList list = host.Window.GetVisualDescendants().OfType<IssueList>()
+            .Single(static control => control.Name == "MergeIssues" && control.IsEffectivelyVisible);
+        IssueListItem issue = Assert.Single(list.Model!.Issues);
+        Assert.Equal("AB_TP_TOPOLOGY_MISMATCH", Assert.Single(issue.DetailLines));
+        Assert.Equal(["DP_AB BIN", "TPA BIN", "TPB BIN"], issue.LocationChips);
+        Assert.Equal(1, list.Model.ErrorCount);
+        Assert.Equal(1, host.Model.ErrorCount);
+        string blocked = chinese ? "有 1 個輸入問題阻擋 Build" : "Blocked by 1 input issue";
+        Assert.Equal(blocked, host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
+        _ = Assert.Single(host.Panel.GetVisualDescendants().OfType<TextBlock>(), text =>
+            text.IsEffectivelyVisible && text.Text == blocked);
+        Assert.Empty(host.Panel.FindControl<StackPanel>("LayoutInputErrors")!.Children);
+        Assert.False(host.Panel.FindControl<StackPanel>("LayoutNotice")!.IsVisible);
+        Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<TextBlock>(), text =>
+            text.IsEffectivelyVisible && (text.Text == issue.Sentence ||
+                text.Text?.Contains(chinese ? "需要注意" : "needs attention", StringComparison.Ordinal) == true ||
+                text.Text?.Contains(chinese ? "請檢查 DP_AB" : "Review and inspect", StringComparison.Ordinal) == true));
+        string readiness = chinese ? "1 個輸入錯誤" : "1 input error(s)";
+        Assert.Contains(readiness, host.Shell.Merge.MergeReadinessStatus, StringComparison.Ordinal);
+        Assert.Contains(host.Window.GetVisualDescendants().OfType<TextBlock>(), text =>
+            text.IsEffectivelyVisible && text.Text == host.Shell.Merge.MergeReadinessStatus);
+        foreach (FirmwareSlotViewModel slot in host.Shell.Merge.MergeSlots)
+        {
+            Assert.True(slot.IsSemanticStateError);
+            Assert.Contains(issue.Sentence, slot.SemanticStateText, StringComparison.Ordinal);
+            await FirmwareSlotCardAssertions.ErrorUsesTooltipAsync(host.Window, slot, issue.Sentence, host.Render);
+        }
     }
 }

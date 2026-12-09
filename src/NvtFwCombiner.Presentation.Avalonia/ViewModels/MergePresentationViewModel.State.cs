@@ -224,7 +224,7 @@ internal sealed partial class MergePresentationViewModel
                 IsAbMergeSupported,
                 MergeSlots.Count(static slot => slot.HasFile),
                 MergeSlots.Count,
-                MergeSlots.Count(static slot => slot.IsInputInspectionBlocking),
+                Issues.Projection.Model?.ErrorCount ?? 0,
                 MergeSlots.Count(static slot => slot.IsInputInspectionWarning),
                 _abMergeBindingsByAddressSpace.ContainsKey(CompositionAddressSpaceIds.DpAbInput))
             : Text.GetMergeReadinessStatus(

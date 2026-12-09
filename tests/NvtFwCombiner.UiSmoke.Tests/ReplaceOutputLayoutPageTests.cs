@@ -79,7 +79,7 @@ public sealed class ReplaceOutputLayoutPageTests
         Assert.Equal(loaded.RowSegments.Select(OutputLayoutRowIdentity.For), host.Model.RowSegments.Select(OutputLayoutRowIdentity.For));
     }
 
-    /// <summary>Rejected input clears accepted geometry and exposes the complete canonical error on both production modes.</summary>
+    /// <summary>A rejected Reference without a current Issues list retains its canonical notice in either mode.</summary>
     [AvaloniaTheory]
     [InlineData(ExperienceIds.GeneralReplace)]
     [InlineData(ExperienceIds.CtrlRamReplace)]
@@ -93,6 +93,7 @@ public sealed class ReplaceOutputLayoutPageTests
             workspace.Write("invalid-reference.bin", [0]), TestContext.Current.CancellationToken);
         await host.SettleAsync();
         Assert.NotSame(previous, host.Model);
+        Assert.Null(host.Shell.Replace.Issues.Projection.Model);
         Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
         if (host.Shell.Replace.GeneralReplaceAdmission is { IsAdmitted: false } admission)
         {
@@ -108,9 +109,16 @@ public sealed class ReplaceOutputLayoutPageTests
         Assert.Empty(host.Panel.FindControl<StackPanel>("LayoutGroups")!.Children);
         Assert.Null(host.Model.Bank);
         Assert.Empty(host.Model.LaneLinks);
-        Assert.Contains(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
-            text => text.IsEffectivelyVisible && text.Text == host.Model.Notice.Reason);
         Assert.False(host.Shell.Replace.CanBuildReplace);
+        foreach (bool chinese in new[] { false, true, false })
+        {
+            host.Shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
+            host.Render();
+            Assert.Null(host.Shell.Replace.Issues.Projection.Model);
+            Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
+            Assert.Contains(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.IsEffectivelyVisible && text.Text == host.Model.Notice.Reason);
+        }
     }
 
     /// <summary>One completion publishes the trailing-byte warning and retains exact Reference geometry in either language.</summary>

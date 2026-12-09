@@ -13,6 +13,41 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Snapshot and input regressions carried from the retired control to the active output layout panel.</summary>
 public sealed class OutputLayoutPanelSnapshotTests
 {
+    /// <summary>The shared panel counts listed errors once, keeps geometry, and translates singular/plural without sentences.</summary>
+    [AvaloniaTheory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void ListedInputIssuesReplaceRepeatedReasonsAndBlockedNotice(int count)
+    {
+        IssueListModel issues = new(Enumerable.Range(1, count).Select(index =>
+            new IssueListItem($"error-{index}", IssueListSeverity.Error, "Repeated reason", [], 1, []))
+            .Append(new("warning", IssueListSeverity.Warning, "Warning reason", [], 1, [])));
+        MemoryCoverageSegmentViewModel segment = OutputLayoutPanelTestHost.Slice(0, 100, "Input", slot: "input");
+        OutputLayoutPanelModel model = new([segment], "100 B", "Input needs attention", "0x0", "0x63",
+            errorCount: 3, notice: new(OutputLayoutNoticeKind.Blocked, "Input needs attention", "Repeated reason"),
+            inputErrors: ["Repeated reason", "Repeated reason", "Repeated reason"], issues: issues);
+        using OutputLayoutPanelTestHost host = new(model);
+        foreach (ShellLanguage language in new[] { ShellLanguage.English, ShellLanguage.ChineseTraditional, ShellLanguage.English })
+        {
+            host.Panel.Labels = ShellTextResources.For(language);
+            host.Layout();
+            Assert.Equal(count, model.ErrorCount);
+            Assert.Same(segment, Assert.Single(model.Segments));
+            Assert.Equal("100 B", host.Panel.FindControl<TextBlock>("LayoutCapacity")!.Text);
+            Assert.Equal("0x0", host.Panel.FindControl<TextBlock>("LayoutStart")!.Text);
+            Assert.Equal("0x63", host.Panel.FindControl<TextBlock>("LayoutEnd")!.Text);
+            Assert.NotEmpty(host.Bar.Children);
+            Assert.Null(model.Notice);
+            Assert.Empty(host.Panel.FindControl<StackPanel>("LayoutInputErrors")!.Children);
+            Assert.False(host.Panel.FindControl<StackPanel>("LayoutNotice")!.IsVisible);
+            Assert.Equal(language == ShellLanguage.ChineseTraditional ? $"有 {count} 個輸入問題阻擋 Build"
+                : count == 1 ? "Blocked by 1 input issue" : "Blocked by 2 input issues",
+                host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
+            Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<TextBlock>(), text =>
+                text.IsEffectivelyVisible && text.Text is "Repeated reason" or "Input needs attention");
+        }
+    }
+
     /// <summary>Supplied outlying ranges extend the physical scale without overwriting the host's output endpoints.</summary>
     [AvaloniaFact]
     public void PublishedRangesKeepTheirScaleAndHostEndpoints()

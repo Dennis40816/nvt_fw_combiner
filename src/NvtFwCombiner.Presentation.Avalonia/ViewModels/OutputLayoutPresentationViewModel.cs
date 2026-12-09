@@ -65,7 +65,7 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
         IReadOnlyList<string>? requiredAddressSpaces = null,
         string summaryText = "",
         CapabilityActionAvailability? availability = null,
-        IEnumerable<GeneralMappingRowViewModel>? mappings = null)
+        IEnumerable<GeneralMappingRowViewModel>? mappings = null, IssueListModel? issues = null)
     {
         FirmwareSlotViewModel[] currentSlots = [.. slots];
         string rangeLabel;
@@ -117,7 +117,7 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
         IReadOnlyList<MemoryCoverageSegmentViewModel> coverageRows =
             Array.AsReadOnly([.. logicalItems.SelectMany(static item => item.Ranges)]);
         (string start, string end) = MemoryCoverageBarProjection.OuterAddresses(coverageSegments);
-        int slotErrors = CountSlotErrors(currentSlots);
+        int slotErrors = currentSlots.Count(static slot => slot.IsSemanticStateError);
         OutputLayoutPanelModel panel = new(coverageSegments, capacityLabel, rangeLabel, start, end,
             coverageRows, currentSlots.Length > 0 ? currentSlots.Count(static slot => slot.IsInputInspectionWarning)
                 : CountDiagnostics(coverageSegments, MemoryDiagnosticSeverity.Warning),
@@ -133,7 +133,7 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
             inputErrorSlotIds: currentSlots.Where(static slot => slot.IsSemanticStateError)
                 .Select(static slot => slot.InspectedSlotId ?? string.Empty),
             mappingNumbers: mappings?.ToDictionary(static mapping => mapping.MappingId, static mapping => mapping.Index,
-                StringComparer.Ordinal));
+                StringComparer.Ordinal), issues: issues);
         var publication = new OutputLayoutPublication(
             rangeLabel,
             Array.AsReadOnly([.. rows]),
@@ -142,16 +142,6 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
             authoring?.AuthoringRevision,
             panel, memoryLayout);
         Publish(publication, text);
-    }
-
-    // An AB pair diagnostic blocks both TP cards; the issue list shows it once, so the summary counts it once.
-    private static int CountSlotErrors(IEnumerable<FirmwareSlotViewModel> slots)
-    {
-        return slots.Where(static slot => slot.IsSemanticStateError)
-            .Select(static slot => slot.InputAuthoringIssues.Count == 0 ? (object)slot
-                : string.Join('\n', slot.InputAuthoringIssues.Select(static issue =>
-                    $"{issue.Code}\t{issue.OperationId}\t{issue.Severity}\t{issue.Message}")))
-            .Distinct().Count();
     }
 
     private static int CountDiagnostics(IEnumerable<MemoryCoverageSegmentViewModel> segments, MemoryDiagnosticSeverity severity)

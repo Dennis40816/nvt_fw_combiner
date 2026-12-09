@@ -65,12 +65,14 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
             {
                 foreach (FirmwareSlotViewModel slot in Slots) { slot.IsIssueListed = false; }
             }
-            FirmwareSlotViewModel[] inspected = (_merge?.Inspection ?? _replace!.Inspection).State is
+            FirmwareSlotViewModel[] inspected = abIssues || (_merge?.Inspection ?? _replace!.Inspection).State is
                 WorkflowInspectionAttemptState.Failed or WorkflowInspectionAttemptState.Succeeded
                 ? [.. Slots.Where(static slot => !slot.IsInputUnread)] : [];
             Projection.PublishFindings(abIssues ? [] : inspected.Select(static slot =>
                 (slot.DisplayName, slot.CurrentInspectionProjection)), Text, LocationName,
-                abIssues ? inspected.SelectMany(static slot => slot.CurrentInspectionProjection?.AuthoringCompilationIssues ?? []) : null);
+                abIssues ? inspected.SelectMany(static slot => slot.CurrentInspectionProjection?.AuthoringCompilationIssues ?? []) : null,
+                abIssues ? issue => inspected.Where(slot => slot.InputAuthoringIssues.Contains(issue) ||
+                    slot.InputIssueStatus?.SelectionReadiness.IssueCode == issue.Code).Select(static slot => slot.Title) : null);
             OnPropertyChanged(nameof(IsBuildAvailable));
             OnPropertyChanged(nameof(Text));
             return;

@@ -22,7 +22,7 @@ public sealed partial class MergeWorkspace
         foreach (ToggleButton state in this.GetVisualDescendants().OfType<ToggleButton>()
             .Where(static button => button.Classes.Contains("slotStateAction")))
         {
-            bool linked = state.DataContext is FirmwareSlotViewModel slot &&
+            bool linked = state.DataContext is FirmwareSlotViewModel { IsSemanticStateError: false } slot &&
                 merge.Issues.Projection.SlotKey(slot.InspectedSlotId ?? slot.SlotId) is not null;
             ConfigureIssueTooltip(state, linked);
         }

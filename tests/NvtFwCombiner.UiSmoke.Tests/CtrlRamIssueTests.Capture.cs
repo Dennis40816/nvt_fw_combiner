@@ -1,6 +1,8 @@
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -23,6 +25,19 @@ public sealed partial class CtrlRamIssueTests
         _ = Assert.Single(snapshot.Occurrences, issue => issue.Severity == CompositionIssueSeverity.Error);
         Assert.Equal(1, snapshot.WarningOccurrenceCount);
         Assert.False(host.Shell.Replace.CanBuildReplace);
+        foreach (bool chinese in new[] { false, true, false })
+        {
+            host.Shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
+            host.Render();
+            Assert.Equal(1, List(host).Model!.ErrorCount);
+            Assert.Equal(1, host.Model.ErrorCount);
+            Assert.Equal(chinese ? "有 1 個輸入問題阻擋 Build" : "Blocked by 1 input issue",
+                host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
+            Assert.Empty(host.Panel.FindControl<StackPanel>("LayoutInputErrors")!.Children);
+            Assert.False(host.Panel.FindControl<StackPanel>("LayoutNotice")!.IsVisible);
+            FirmwareSlotViewModel slot = Assert.Single(host.Shell.Replace.ReplaceSlots, static slot => slot.IsSemanticStateError);
+            await FirmwareSlotCardAssertions.ErrorUsesTooltipAsync(host.Window, slot, slot.IssueCard!.Summary, host.Render);
+        }
         host.Capture("ctrlram-issues-light");
     }
 

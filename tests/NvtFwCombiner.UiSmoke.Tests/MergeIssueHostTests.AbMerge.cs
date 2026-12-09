@@ -68,12 +68,13 @@ public sealed partial class MergeIssueHostTests
             Assert.Equal(1, item.OccurrenceCount);
             // A pair diagnostic blocks both TP cards but is one issue in the list and in the output summary.
             // The cascade count mismatch also blocks DP_AB through the selection readiness.
-            Assert.Equal(code == "AB_TP_TOPOLOGY_MISMATCH" ? 2 : 1, host.Model.ErrorCount);
+            Assert.Equal(1, host.Model.ErrorCount);
             Assert.Equal(sentence, item.Sentence);
             Assert.DoesNotContain(code, item.Sentence, StringComparison.Ordinal);
             if (sourceId is not null)
             {
-                Assert.Equal([(sourceId == a.SlotId ? a : b).Title], item.LocationChips);
+                Assert.Equal(code == "AB_TP_TOPOLOGY_MISMATCH"
+                    ? ["DP_AB BIN", a.Title, b.Title] : [(sourceId == a.SlotId ? a : b).Title], item.LocationChips);
             }
             Assert.Empty(item.HexLocations);
             list.SelectedKey = item.Key;
@@ -100,7 +101,7 @@ public sealed partial class MergeIssueHostTests
                 {
                     Assert.Equal(sentence, slot.InputInspectionStatus);
                     Assert.Contains(sentence, slot.SemanticStateText, StringComparison.Ordinal);
-                    Assert.True(slot.IsSemanticStateDetailVisible);
+                    Assert.False(slot.IsSemanticStateDetailVisible);
                 }
                 else
                 {

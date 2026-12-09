@@ -30,6 +30,9 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 
 #### 2. Output layouts are easier to inspect
 
+- Fixed: Output layouts with an Issues list now show one localized blocking-input count instead of repeating input errors and a blocked-input inspection notice. AB Merge readiness uses the same count; a cascade IC Count mismatch lists DP_AB BIN, TPA BIN and TPB BIN as one issue.
+- Fixed: Error markers on Merge and Replace input cards show localized error details in their existing tooltip instead of repeating them beneath the file name, including after a language change.
+
 - Before → After: The old memory coverage bar and popup made small areas difficult to distinguish. The output layout now groups the relevant areas, shows their input and output positions, and provides a CtrlRAM zoom view and bank selection. You can examine a small area without losing its place in the complete output.
 - Affected: Merge and CtrlRAM Replace output layout displays.
 - Support status: No additional IC is certified by this display change.

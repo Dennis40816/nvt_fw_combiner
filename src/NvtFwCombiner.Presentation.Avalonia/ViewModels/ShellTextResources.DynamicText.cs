@@ -292,12 +292,8 @@ internal sealed partial class ShellTextResources
     }
 
     public string GetAbMergeReadinessStatus(
-        string ic,
-        bool supported,
-        int selectedCount,
-        int requiredCount,
-        int blockingCount,
-        int warningCount,
+        string ic, bool supported, int selectedCount,
+        int requiredCount, long blockingCount, int warningCount,
         bool requiresDp = true)
     {
         string selected = SelectLanguage($"{selectedCount}/{requiredCount} selected", $"已選 {selectedCount}/{requiredCount}");

@@ -129,7 +129,7 @@ internal sealed partial class FirmwareSlotViewModel
 
     public string AdditionalFirmwareFactsLabel { get; private set; } = "Details";
 
-    public bool IsSemanticStateDetailVisible => !IsIssueListed && (IsSemanticStateError || IsSemanticStateDetailExpanded);
+    public bool IsSemanticStateDetailVisible => !IsSemanticStateError && !IsIssueListed && IsSemanticStateDetailExpanded;
 
     public void ApplyExperienceText(ShellTextResources text)
     {

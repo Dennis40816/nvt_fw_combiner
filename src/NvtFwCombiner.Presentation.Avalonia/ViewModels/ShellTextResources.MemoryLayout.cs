@@ -122,6 +122,11 @@ internal sealed partial class ShellTextResources
         };
     }
 
+    public string FormatBlockedByInputIssues(long count)
+    {
+        return SelectLanguage($"Blocked by {count} input {(count == 1 ? "issue" : "issues")}", $"有 {count} 個輸入問題阻擋 Build");
+    }
+
     public (string Label, string Detail) GetBlockingInputText(MemoryLayoutPendingDisplay pending, string fallbackLabel)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fallbackLabel);

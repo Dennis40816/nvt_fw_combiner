@@ -61,7 +61,7 @@
                               VerticalContentAlignment="Center">
                   <ToolTip.Tip>
                     <ToolTip IsHitTestVisible="False" Padding="0" MaxWidth="360" Background="Transparent" BorderThickness="0">
-                      <StackPanel DataContext="{Binding Display.Slot, ElementName=Root}" IsVisible="{Binding !IsIssueListed}">
+                      <StackPanel DataContext="{Binding Display.Slot, ElementName=Root}">
                         <Border IsVisible="{Binding HasIssueCard}">
                           <views:IssueDetailsCard DataContext="{Binding IssueCard}" />
                         </Border>

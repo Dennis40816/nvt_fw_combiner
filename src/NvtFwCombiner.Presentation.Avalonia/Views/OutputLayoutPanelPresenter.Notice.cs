@@ -7,7 +7,7 @@ namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
 internal sealed partial class OutputLayoutPanelPresenter
 {
-    /// <summary>Hides or restores listed sentences without rebuilding the map and its zoom state.</summary>
+    /// <summary>Refreshes input feedback without rebuilding the map and its zoom state.</summary>
     internal void RefreshIssueText()
     {
         BuildInputErrors(_owner.Model);
@@ -18,7 +18,7 @@ internal sealed partial class OutputLayoutPanelPresenter
     {
         StackPanel target = Find<StackPanel>("LayoutInputErrors");
         target.Children.Clear();
-        for (int index = 0; index < (model?.InputErrors.Count ?? 0); index++)
+        for (int index = 0; model is not { BlockingInputIssueCount: > 0 } && index < (model?.InputErrors.Count ?? 0); index++)
         {
             bool listed = index < model!.InputErrorSlotIds.Count &&
                 MergeIssueProjection.ContainsInputDetail(_owner.IssueSnapshot, model.InputErrorSlotIds[index], requireError: true);
