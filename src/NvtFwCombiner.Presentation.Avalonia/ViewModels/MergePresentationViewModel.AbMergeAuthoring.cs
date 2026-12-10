@@ -131,15 +131,6 @@ internal sealed partial class MergePresentationViewModel
     private void ApplyAbMergeReadiness(CompiledAuthoringSelectionSnapshot projection)
     {
         ApplyInputReadiness(AbMergeSlots, projection.Slots, static slot => slot.SlotId);
-        if (_abMergeSession.CurrentSnapshot is not { } current) { return; }
-        foreach (AuthoringInputSlotStatus status in current.InputSlotStatuses.Where(static status => status.Readiness == ResolvedChildReadiness.Blocked))
-        {
-            FirmwareSlotViewModel? slot = AbMergeSlots.SingleOrDefault(slot => slot.SlotId == status.SlotId);
-            if (slot is not null && StringComparer.Ordinal.Equals(slot.FilePath, status.SelectedPathHint))
-            {
-                FirmwareInspectionProjection.ApplyShownInputSlotStatus(slot, status, Text);
-            }
-        }
     }
 
     private void SyncAbMergeMembership(ActiveSessionSnapshot? snapshot)

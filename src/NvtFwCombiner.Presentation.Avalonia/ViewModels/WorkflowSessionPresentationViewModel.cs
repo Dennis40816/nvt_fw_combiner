@@ -132,10 +132,8 @@ internal sealed partial class WorkflowSessionPresentationViewModel : ObservableO
                      .Distinct())
         {
             if (slot.CurrentInspectionProjection is not { } projected) { continue; }
-            // Replays the last writer: the issues, unless the AB readiness showed the blocked status after them.
-            if (projected.AuthoringCompilationIssues.Count > 0 && !(slot.InputIssueStatus is { } shown && ReferenceEquals(shown, projected.InputSlotStatus)))
+            if (projected.AuthoringCompilationIssues.Count > 0)
             {
-                FirmwareInspectionProjection.RelocalizeSelectionReadiness(slot, projected.InputSlotStatus, Text);
                 FirmwareInspectionProjection.ApplyAuthoringIssues(slot, projected.AuthoringCompilationIssues, Text);
             }
             else if (projected.InputSlotStatus is { } status)

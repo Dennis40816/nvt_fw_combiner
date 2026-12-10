@@ -46,7 +46,7 @@
                 <Label DataContext="{Binding Display.Slot, ElementName=Root}" Classes="compactBadge slotBadge firmwareSlotRequirement availableInput"
                        Classes.optional="{Binding IsOptional}" Content="{Binding RequirementLabel}"
                        IsVisible="{Binding Display.IsRequirementLabelVisible, ElementName=Root}" />
-                <ToggleButton AutomationProperties.LiveSetting="Polite"
+                <ToggleButton x:Name="SlotState" AutomationProperties.LiveSetting="Polite"
                               AutomationProperties.Name="{Binding Display.SemanticStateAutomationText, ElementName=Root}"
                               behaviors:FocusToolTipBehavior.IsEnabled="True" Classes="slotStateAction"
                               Classes.checking="{Binding Display.IsSemanticStateChecking, ElementName=Root}" Classes.error="{Binding Display.IsSemanticStateError, ElementName=Root}"

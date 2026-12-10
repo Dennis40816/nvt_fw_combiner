@@ -95,8 +95,7 @@ public sealed class AbMergeBlockingIssueCaptureTests
         foreach (FirmwareSlotViewModel slot in host.Shell.Merge.MergeSlots)
         {
             Assert.True(slot.IsSemanticStateError);
-            Assert.Contains(issue.Sentence, slot.SemanticStateText, StringComparison.Ordinal);
-            await FirmwareSlotCardAssertions.ErrorUsesTooltipAsync(host.Window, slot, issue.Sentence, host.Render);
+            await FirmwareSlotCardAssertions.ErrorMarkerOnlyAsync(host.Window, slot, issue.Sentence, host.Render);
         }
     }
 }

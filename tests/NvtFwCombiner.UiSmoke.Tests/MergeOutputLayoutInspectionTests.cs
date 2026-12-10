@@ -96,7 +96,7 @@ public sealed class MergeOutputLayoutInspectionTests
             Assert.Equal(1, host.Shell.Merge.Issues.Projection.Model!.ErrorCount);
             Assert.Equal(1, host.Model.ErrorCount);
             Assert.Equal(useChinese ? "有 1 個輸入問題阻擋 Build" : "Blocked by 1 input issue", issues.Text);
-            await FirmwareSlotCardAssertions.ErrorUsesTooltipAsync(host.Window, selected, selected.IssueCard!.Summary, host.Render);
+            await FirmwareSlotCardAssertions.ErrorMarkerOnlyAsync(host.Window, selected, selected.IssueCard!.Summary, host.Render);
         }
 
         await host.Shell.WorkflowSession.ClearSlotFileAsync(slotId, TestContext.Current.CancellationToken);

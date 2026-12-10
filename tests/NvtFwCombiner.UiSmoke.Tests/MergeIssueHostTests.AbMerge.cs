@@ -90,11 +90,6 @@ public sealed partial class MergeIssueHostTests
             {
                 Assert.DoesNotContain(code, slot.InputInspectionStatus, StringComparison.Ordinal);
                 Assert.DoesNotContain(code, slot.SemanticStateText, StringComparison.Ordinal);
-                // A cascade count mismatch also blocks the AB selection readiness; its card detail now uses the same sentence.
-                foreach (CompositionIssue diagnostic in slot.CurrentInspectionProjection?.AuthoringCompilationIssues ?? [])
-                {
-                    Assert.DoesNotContain(diagnostic.Message, slot.SemanticStateText, StringComparison.Ordinal);
-                }
                 bool belongs = slot.SlotId != "dp-ab-input" &&
                     (code.StartsWith("AB_", StringComparison.Ordinal) || slot.SlotId == sourceId);
                 if (belongs)
@@ -105,10 +100,10 @@ public sealed partial class MergeIssueHostTests
                 }
                 else
                 {
-                    // The cascade count mismatch also blocks DP_AB through the selection readiness, with the same sentence.
+                    // DP_AB retains its producer-declared blocked readiness without copying the Issues sentence.
                     if (code == "AB_TP_TOPOLOGY_MISMATCH")
                     {
-                        Assert.Contains(sentence, slot.SemanticStateText, StringComparison.Ordinal);
+                        Assert.True(slot.IsSemanticStateError);
                     }
                     else
                     {

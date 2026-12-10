@@ -7,7 +7,7 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
-/// <summary>Formats Application groups without manufacturing findings or changing their membership.</summary>
+/// <summary>Formats existing Application groups for the shared Issues list.</summary>
 internal sealed class MergeIssueProjection : ObservableObject
 {
     private readonly Dictionary<CompositionIssueGroupKey, string> _keys = [];
@@ -69,11 +69,16 @@ internal sealed class MergeIssueProjection : ObservableObject
         Snapshot = snapshot;
         _rows.Clear();
         List<IssueListItem> items = [];
+        bool blockedInput = snapshot?.Occurrences.Any(static occurrence => occurrence.Severity == CompositionIssueSeverity.Error &&
+            occurrence.Details.OfType<CompositionIssueInputDetail>().Any()) == true;
         foreach (CompositionIssueGroup group in (snapshot?.Groups ?? []).Where(static group =>
             group.Key.Severity is CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning))
         {
             CompositionIssueOccurrence[] members = [.. group.Members.Select(id =>
                 snapshot!.Occurrences.Single(occurrence => occurrence.OccurrenceId == id))];
+            // A specific input error already explains the generic execution refusal.
+            if (blockedInput && members.All(static occurrence => occurrence.Details.All(static detail =>
+                detail is CompositionIssueBlockerDetail { Blocker.Code: CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted }))) { continue; }
             if (!_keys.TryGetValue(group.Key, out string? key))
             {
                 key = (++_nextKey).ToString(CultureInfo.InvariantCulture);

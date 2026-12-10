@@ -72,7 +72,8 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
                 (slot.DisplayName, slot.CurrentInspectionProjection)), Text, LocationName,
                 abIssues ? inspected.SelectMany(static slot => slot.CurrentInspectionProjection?.AuthoringCompilationIssues ?? []) : null,
                 abIssues ? issue => inspected.Where(slot => slot.InputAuthoringIssues.Contains(issue) ||
-                    slot.InputIssueStatus?.SelectionReadiness.IssueCode == issue.Code).Select(static slot => slot.Title) : null);
+                    session?.InputSlotStatuses.Any(status => status.SlotId == slot.SlotId &&
+                        status.SelectionReadiness.IssueCode == issue.Code) == true).Select(static slot => slot.Title) : null);
             OnPropertyChanged(nameof(IsBuildAvailable));
             OnPropertyChanged(nameof(Text));
             return;

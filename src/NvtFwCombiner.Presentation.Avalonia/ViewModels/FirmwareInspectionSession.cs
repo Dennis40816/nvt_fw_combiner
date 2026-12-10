@@ -178,30 +178,6 @@ internal static class FirmwareInspectionProjection
         return facts;
     }
 
-    /// <summary>Applies a status the authoring session now shows and keeps it as the slot's projection for later relocalization.
-    /// Issues the slot owns already block it with their own text, so the status only covers slots without them.</summary>
-    internal static void ApplyShownInputSlotStatus(FirmwareSlotViewModel slot, AuthoringInputSlotStatus status, ShellTextResources text)
-    {
-        if (slot.InputAuthoringIssues.Count > 0) { return; }
-        if (slot.CurrentInspectionProjection is { } shown) { slot.SetCurrentInspectionProjection(shown with { InputSlotStatus = status }); }
-        ApplyInputSlotInspection(slot, status, text);
-    }
-
-    /// <summary>Rewrites the readiness text of a status whose inspection text pair issues own, without changing its state.</summary>
-    internal static void RelocalizeSelectionReadiness(FirmwareSlotViewModel slot, AuthoringInputSlotStatus? status, ShellTextResources text)
-    {
-        if (status is { ConfigurationBlocker: null } && slot.SelectionReadinessState == status.Readiness) { _ = ApplySelectionReadiness(slot, status, text); }
-    }
-
-    private static string ApplySelectionReadiness(FirmwareSlotViewModel slot, AuthoringInputSlotStatus status, ShellTextResources text)
-    {
-        string label = text.GetDpInputSelectionReadinessLabel(status.SelectionReadiness);
-        string detail = text.GetDpInputSelectionReadinessDetail(status.SelectionReadiness);
-        slot.SetSelectionReadiness(status.Readiness, label, detail,
-            text.GetInputSelectionReadinessAutomationText(label, detail), status.CanSelect);
-        return detail;
-    }
-
     internal static void ApplyInputSlotInspection(
         FirmwareSlotViewModel slot,
         AuthoringInputSlotStatus status,
@@ -212,7 +188,10 @@ internal static class FirmwareInspectionProjection
             ApplyConfigurationPrerequisite(slot, status, text);
             return;
         }
-        string readinessDetail = ApplySelectionReadiness(slot, status, text);
+        string label = text.GetDpInputSelectionReadinessLabel(status.SelectionReadiness);
+        string readinessDetail = text.GetDpInputSelectionReadinessDetail(status.SelectionReadiness);
+        slot.SetSelectionReadiness(status.Readiness, label, readinessDetail,
+            text.GetInputSelectionReadinessAutomationText(label, readinessDetail), status.CanSelect);
         if (!status.IsTerminal)
         {
             if (status.Readiness == ResolvedChildReadiness.Blocked)

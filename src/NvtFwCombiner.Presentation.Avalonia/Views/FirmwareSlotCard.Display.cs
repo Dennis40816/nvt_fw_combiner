@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -13,6 +15,7 @@ public sealed partial class FirmwareSlotCard
     internal static readonly StyledProperty<FirmwareCardDisplay> DisplayProperty =
         AvaloniaProperty.Register<FirmwareSlotCard, FirmwareCardDisplay>(nameof(Display), new(null, null, ShellLanguage.English));
     private INotifyPropertyChanged? _observedContext;
+    private object? _stateTooltip;
 
     internal ShellTextResources? Labels
     {
@@ -69,6 +72,12 @@ public sealed partial class FirmwareSlotCard
     {
         SetCurrentValue(DisplayProperty, new(DataContext as FirmwareSlotViewModel,
             DataContext as GeneralMergeMappingViewModel, Labels?.Language ?? ShellLanguage.English));
+        if (this.FindControl<ToggleButton>("SlotState") is { } state)
+        {
+            _stateTooltip ??= ToolTip.GetTip(state);
+            ToolTip.SetTip(state, Display.IsSemanticStateError ? null : _stateTooltip);
+            if (Display.IsSemanticStateError) { ToolTip.SetIsOpen(state, false); }
+        }
     }
 
     private void ClearButton_OnClick(object? sender, RoutedEventArgs e)
@@ -120,7 +129,7 @@ internal sealed class FirmwareCardDisplay(FirmwareSlotViewModel? slot, GeneralMe
     public bool IsSemanticStateVerified => slot?.IsSemanticStateVerified ?? HasFile;
     public bool IsSemanticStateWarning => slot?.IsSemanticStateWarning == true;
     public bool IsSemanticStateDetailVisible => slot?.IsSemanticStateDetailVisible == true;
-    public string SemanticStateLabel => slot?.SemanticStateLabel ?? Text.Loaded;
+    public string SemanticStateLabel => IsSemanticStateError ? ShellTextResources.For(language).FirmwareSlotErrorLabel : slot?.SemanticStateLabel ?? Text.Loaded;
     public string SemanticStateAutomationText => slot?.SemanticStateAutomationText ?? Text.Loaded;
     public string SemanticStateIconPathData => slot?.SemanticStateIconPathData ?? string.Empty;
 }

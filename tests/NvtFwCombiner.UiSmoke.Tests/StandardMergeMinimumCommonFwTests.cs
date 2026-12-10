@@ -81,7 +81,7 @@ public sealed class StandardMergeMinimumCommonFwTests
         {
             host.Shell.SelectedLanguage = useChinese ? "Traditional Chinese" : "English";
             host.Render();
-            await FirmwareSlotCardAssertions.ErrorUsesTooltipAsync(host.Window, slot, slot.IssueCard!.Summary, host.Render);
+            await FirmwareSlotCardAssertions.ErrorMarkerOnlyAsync(host.Window, slot, slot.IssueCard!.Summary, host.Render);
         }
     }
 }

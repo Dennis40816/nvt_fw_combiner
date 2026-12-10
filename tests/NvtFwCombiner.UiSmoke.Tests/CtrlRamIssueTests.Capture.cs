@@ -36,7 +36,7 @@ public sealed partial class CtrlRamIssueTests
             Assert.Empty(host.Panel.FindControl<StackPanel>("LayoutInputErrors")!.Children);
             Assert.False(host.Panel.FindControl<StackPanel>("LayoutNotice")!.IsVisible);
             FirmwareSlotViewModel slot = Assert.Single(host.Shell.Replace.ReplaceSlots, static slot => slot.IsSemanticStateError);
-            await FirmwareSlotCardAssertions.ErrorUsesTooltipAsync(host.Window, slot, slot.IssueCard!.Summary, host.Render);
+            await FirmwareSlotCardAssertions.ErrorMarkerOnlyAsync(host.Window, slot, slot.IssueCard!.Summary, host.Render);
         }
         host.Capture("ctrlram-issues-light");
     }
