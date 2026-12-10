@@ -84,12 +84,15 @@ internal sealed partial class TrustedProfileBundleCatalog
             local.CapacityBytes, null, [new FirmwareArtifactPayload(CompositionAddressSpaceIds.ReferenceBase, bankLocalBytes)]);
         FirmwareMetadataStructureResolution resolution = family.ResolveMetadataStructure(
             local.MapId, $"{local.MemberId.ToLowerInvariant()}-fwconfig-backup-envelope", input);
+        if (resolution.Resolved?.LocatorOutcome.UsesNvtEndFlagFallback == true)
+        {
+            throw new ArgumentException(FirmwareNvtEndFlag.FallbackWriteRefusalCode);
+        }
         ulong? count = resolution.Resolved?.DecodedStructure.Facts.SingleOrDefault(static fact =>
             fact.FieldId == "chip-count")?.Value.UnsignedIntegerValue;
-        return count is >= 1 and <= 2 ? checked((int)count.Value) :
-            throw new ArgumentException(resolution.Status == FirmwareMetadataStructureResolutionStatus.Resolved
-                ? $"AB native IC count Read {(count is null ? "unavailable" : count.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))}; expected 1 or 2."
-                : $"AB native IC count unreadable: {resolution.Failure}.");
+        return resolution.Status == FirmwareMetadataStructureResolutionStatus.Resolved
+            ? V2BankReferenceAdmission.RequirePartialBankNativeCount(count)
+            : throw new ArgumentException($"AB native IC count unreadable: {resolution.Failure}.");
     }
 
     private static BankReferenceReplaceAdmission? TryPartialAdmission(
@@ -121,11 +124,9 @@ internal sealed partial class TrustedProfileBundleCatalog
             layoutMap.Regions.Any(static region => region.RegionId == "ab-image") &&
             layoutMap.Regions.Any(static region => region.RegionId == "a-tp-code") &&
             layoutMap.Regions.Any(static region => region.RegionId == "b-tp-code") &&
-            localMap.Regions.Any(static region => region.RegionId == "fw-config-source" &&
-                region.Range.Start == V2BankReferenceAdmission.PartialFirmwareConfigStart &&
-                region.Range.Length == V2BankReferenceAdmission.PartialFirmwareConfigLength) &&
-            localMap.Regions.Any(static region => region.RegionId == "fw-config-backup" &&
-                region.Range.Start == 0x36000 && region.Range.Length == V2BankReferenceAdmission.PartialFirmwareConfigLength) &&
+            localMap.Regions.Any(source => source.RegionId == "fw-config-source" &&
+                localMap.Regions.Any(backup => backup.RegionId == "fw-config-backup" &&
+                    V2BankReferenceAdmission.HasPartialBankFirmwareConfig(source.Range, backup.Range))) &&
             localMap.Regions.Any(static region => region.RegionId == "nf-ctrlram") &&
             localMap.Regions.Any(static region => region.RegionId == "normal-ctrlram") &&
             localMap.Regions.Any(static region => region.RegionId == "vn-ctrlram") &&

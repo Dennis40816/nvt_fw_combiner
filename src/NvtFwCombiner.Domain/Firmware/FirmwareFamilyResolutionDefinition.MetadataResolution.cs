@@ -36,7 +36,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
                 : throw new KeyNotFoundException(
                     $"Image map '{mapId}' does not select metadata structure '{metadataStructureId}'.");
 
-        return ResolveMetadataStructureCore(map, structure, inputs.Artifacts, inputs.RequestedTopology);
+        return ResolveMetadataStructureCore(map, structure, inputs);
     }
 
     /// <summary>Reads an exact declared view from one captured full image without resolving an execution map.</summary>
@@ -71,7 +71,12 @@ public sealed partial class FirmwareFamilyResolutionDefinition
         FirmwareMetadataStructure structure,
         FirmwareMapResolutionInputs inputs)
     {
-        return ResolveMetadataStructureCore(map, structure, inputs.Artifacts, inputs.RequestedTopology);
+        FirmwareMetadataStructureResolution result = ResolveMetadataStructureCore(
+            map, structure, inputs.Artifacts, inputs.RequestedTopology);
+        return result.Resolved is not { } resolved ? result : FirmwareMetadataStructureResolution.Success(
+            MetadataResolutionConstructionToken, new FirmwareResolvedMetadataStructure(MetadataResolutionConstructionToken,
+                map.MapId, resolved.ArtifactIdentity, structure, inputs.RequestedTopology,
+                resolved.LocatorOutcome, resolved.DecodedStructure, inputs));
     }
 
     private static FirmwareMetadataStructureResolution ResolveMetadataStructureCore(
@@ -329,12 +334,24 @@ public sealed partial class FirmwareFamilyResolutionDefinition
         outcome = null;
         failure = FirmwareMetadataStructureResolutionFailure.ArtifactRangeOutOfBounds;
         observedMarkerMatchCount = null;
-        if (!ArtifactContains(artifact, marker.SearchRange.Range))
+        FirmwareNvtEndFlag? endFlag = FirmwareNvtEndFlag.FromStructures([structure], map);
+        if (endFlag is null && !ArtifactContains(artifact, marker.SearchRange.Range))
         {
             return false;
         }
 
-        MarkerMatches matches = FindMarkerMatches(artifact, marker);
+        bool usedFallback = false;
+        (int Count, long FirstStart, long LastStart) matches;
+        if (endFlag is not null)
+        {
+            long? found = FirmwareNvtEndFlag.Locate(artifact.Bytes, FirmwareNvtEndFlagResolution.Declared(endFlag),
+                out int count, out usedFallback);
+            matches = (count, found ?? -1, found ?? -1);
+        }
+        else
+        {
+            matches = FirmwareNvtEndFlag.FindMarkerMatches(artifact.Bytes, marker.SearchRange.Range, marker.MarkerBytes.Bytes);
+        }
         if (!TrySelectMarker(marker.Selection, matches, out long selectedMarkerStart))
         {
             failure = FirmwareMetadataStructureResolutionFailure.MarkerCardinalityMismatch;
@@ -361,46 +378,13 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             FirmwareMetadataLocatorKind.MarkerRelative,
             new FirmwareAddressedRange(map.AddressSpaceId, resultRange),
             matches.Count,
-            selectedMarkerStart);
+            selectedMarkerStart, usedFallback);
         return true;
-    }
-
-    private static MarkerMatches FindMarkerMatches(
-        FirmwareArtifactPayload artifact,
-        FirmwareMarkerRelativeLocator marker)
-    {
-        ByteRange searchRange = marker.SearchRange.Range;
-        int searchStart = checked((int)searchRange.Start);
-        int searchLength = checked((int)searchRange.Length);
-        ReadOnlySpan<byte> search = artifact.Bytes.Slice(searchStart, searchLength);
-        ReadOnlySpan<byte> markerBytes = marker.MarkerBytes.Bytes;
-
-        int count = 0;
-        long firstStart = -1;
-        long lastStart = -1;
-        for (int offset = 0; offset <= search.Length - markerBytes.Length; offset++)
-        {
-            if (!search.Slice(offset, markerBytes.Length).SequenceEqual(markerBytes))
-            {
-                continue;
-            }
-
-            long absoluteStart = checked(searchRange.Start + offset);
-            if (count == 0)
-            {
-                firstStart = absoluteStart;
-            }
-
-            lastStart = absoluteStart;
-            count = checked(count + 1);
-        }
-
-        return new MarkerMatches(count, firstStart, lastStart);
     }
 
     private static bool TrySelectMarker(
         FirmwareMarkerSelection selection,
-        MarkerMatches matches,
+        (int Count, long FirstStart, long LastStart) matches,
         out long selectedStart)
     {
         selectedStart = -1;
@@ -439,5 +423,4 @@ public sealed partial class FirmwareFamilyResolutionDefinition
         return range.EndExclusive <= artifact.LengthBytes;
     }
 
-    private readonly record struct MarkerMatches(int Count, long FirstStart, long LastStart);
 }

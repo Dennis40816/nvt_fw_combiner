@@ -25,6 +25,7 @@ from coverage_configuration_policy import (  # noqa: E402
 )
 from coverage_policy import load_baseline  # noqa: E402
 from verify import (  # noqa: E402
+    CI_DOTNET_SHARDS,
     CI_REPOSITORY_SCRIPT_LANE_TIMEOUT_SECONDS,
     repository_script_test_shards,
 )
@@ -140,7 +141,7 @@ class CoverageCiContractTests(unittest.TestCase):
 
         self.assertIn("fetch-depth: 0", dotnet_job)
 
-    def test_dotnet_ci_uses_three_closed_producers_and_one_stable_finalizer(
+    def test_dotnet_ci_uses_closed_producers_and_one_stable_finalizer(
         self,
     ) -> None:
         workflow = CI_WORKFLOW.read_text(encoding="utf-8")
@@ -148,7 +149,21 @@ class CoverageCiContractTests(unittest.TestCase):
         self.assertIn("  dotnet-build:", workflow)
         self.assertIn("  dotnet-test:", workflow)
         self.assertIn("fail-fast: false", workflow)
-        self.assertIn("shard: [bootstrap, ui, core]", workflow)
+        for path in (CI_WORKFLOW, CI_WORKFLOW_TEMPLATE):
+            jobs = yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"]
+            producer = jobs["dotnet-test"]
+            self.assertEqual(list(CI_DOTNET_SHARDS), producer["strategy"]["matrix"]["shard"])
+            self.assertIs(False, producer["strategy"]["fail-fast"])
+            self.assertEqual(30, producer["timeout-minutes"])
+            self.assertNotIn("continue-on-error", producer)
+            execute = next(step for step in producer["steps"] if "--ci-dotnet-test-shard" in step.get("run", ""))
+            self.assertNotIn("if", execute)
+            self.assertNotIn("continue-on-error", execute)
+            # The mirror run reads the same shard map. A shorter matrix would drop tests from it.
+            mirror = jobs["testdata-mirror"]
+            self.assertEqual(list(CI_DOTNET_SHARDS), mirror["strategy"]["matrix"]["shard"])
+            self.assertIs(False, mirror["strategy"]["fail-fast"])
+            self.assertEqual(30, mirror["timeout-minutes"])
         self.assertIn("python scripts/verify.py --ci-dotnet-build", workflow)
         self.assertIn(
             "python scripts/verify.py --ci-dotnet-test-shard ${{ matrix.shard }}",

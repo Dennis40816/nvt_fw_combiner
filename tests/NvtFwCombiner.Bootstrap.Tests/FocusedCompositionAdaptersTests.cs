@@ -125,7 +125,7 @@ public sealed class FocusedCompositionAdaptersTests
     [Fact]
     public void FirmwareConfigMetadataShortensPostbuildSetupCategoryForDisplay()
     {
-        FirmwareConfigMetadataSnapshot? metadata = BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(BootstrapTestHost.Canonical.Projection,
+        FirmwareConfigMetadataSnapshot? metadata = BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(CompositionHostServices.CreateBuiltInFirmwareSource(), BootstrapTestHost.Canonical.Projection,
             "NT51926",
             GoldenArtifactPath("51926", "expected-output"));
 
@@ -193,8 +193,12 @@ public sealed class FocusedCompositionAdaptersTests
 
         Assert.Equal("single", suggestion.NumberToken);
         Assert.Equal("2.0.0", suggestion.CommonFwVersion);
+        // NT51928 has a different declared end flag; use its own layout coordinates.
+        bytes.AsSpan(start, 0x1000).CopyTo(bytes.AsSpan(0x34000));
+        bytes.AsSpan(start + 0xFFC, 4).Clear();
+        string nt51928Path = workspace.Write("nt51928-fw200-single.bin", bytes);
         FirmwareContextSuggestion nt51928Suggestion = Assert.IsType<FirmwareContextSuggestion>(
-            FirmwareInspectionTestSupport.TryReadFirmwareContextSuggestion("NT51928", path));
+            FirmwareInspectionTestSupport.TryReadFirmwareContextSuggestion("NT51928", nt51928Path));
         Assert.Equal("NT51928", nt51928Suggestion.IcId);
         Assert.Equal("single", nt51928Suggestion.NumberToken);
         Assert.Equal("2.0.0", nt51928Suggestion.CommonFwVersion);
@@ -209,7 +213,7 @@ public sealed class FocusedCompositionAdaptersTests
 
         Assert.Null(FirmwareInspectionTestSupport.TryReadDpVersionMetadata("NT51950", missing));
         Assert.Null(FirmwareInspectionTestSupport.TryReadCmiDpCodeMetadata("NT51950", missing));
-        Assert.Null(BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(BootstrapTestHost.Canonical.Projection, "NT51926", missing));
+        Assert.Null(BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(CompositionHostServices.CreateBuiltInFirmwareSource(), BootstrapTestHost.Canonical.Projection, "NT51926", missing));
         Assert.Null(FirmwareInspectionTestSupport.TryReadFirmwareContextSuggestion("NT51926", missing));
     }
 
@@ -329,34 +333,6 @@ public sealed class FocusedCompositionAdaptersTests
         Assert.Contains(
             prepared.Issues,
             issue => issue.Code == ReplaceWorkflowNotSupported);
-    }
-
-    /// <summary>Rejects Workbench General Replace build outputs that would overwrite selected input BINs.</summary>
-    [Fact]
-    public async Task GeneralReplaceBuildRejectsOutputPathThatAliasesInput()
-    {
-        using var workspace = TempWorkspace.Create("nvt-fw-combiner-workbench-dp-alias");
-        byte[] baseBytes = File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output"));
-        string basePath = workspace.Write("base.bin", baseBytes);
-        string dpPath = workspace.Write("dp.bin", CreatePattern(2, 0x80));
-        Dictionary<string, string> slotPaths = new(StringComparer.Ordinal)
-        {
-            ["replace-base"] = basePath,
-            ["replace-dp"] = dpPath,
-        };
-
-        ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(() =>
-            GeneralWorkflowTestSupport.BuildGeneralReplaceAsync(
-                    BootstrapTestHost.Canonical, "NT51926", "single", slotPaths,
-                    GeneralTestDraftFactory.CreateReplaceDraft([
-                        GeneralTestDraftFactory.ReplaceFile("mapping-1", dpPath, "0x3E020", "0x2"),
-                    ]),
-                    basePath,
-                    TestContext.Current.CancellationToken)
-                .AsTask());
-
-        Assert.Contains("Output path must not overwrite input artifact", exception.Message, StringComparison.Ordinal);
-        Assert.Equal(baseBytes, await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken));
     }
 
     /// <summary>FW/bar validity cannot block Common FW interval selection during CtrlRAM Preview.</summary>

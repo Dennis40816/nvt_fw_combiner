@@ -2,6 +2,17 @@
 schema-version: 1
 ic: ["NT51927"]
 sizes: ["0x35000", "0x40000"]
+topology:
+  kind: "numeric"
+  min-count: 1
+version-info:
+  dp:
+    initial-code:
+      format: "initial-code-version"
+      at:
+        single:
+          region: "dp-code"
+          offset: "0x1C"
 layouts:
   -
     id: "nt51927-ctrlram-fw132-twochip-tp-work-212k"
@@ -271,7 +282,7 @@ layouts:
           space: "tp-input"
           search:
             space: "tp-input"
-            start: "0x0"
+            start: "0x34FFC"
             end: "0x35000"
           bytes: "004e5654"
           offset: -4092
@@ -562,6 +573,18 @@ rules:
         layout: "nt51927-ctrlram-fw132-twochip-tp-work-212k"
         plan: "ctrlram-replace-for-nt51927-ctrlram-fw132-twochip-tp-work-212k"
         naming-ref: "nt51927-ctrlram-replace-fw132-twochip"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51927-fw132-twochip-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x460"
   -
     id: "nt51927-ctrlram-replace-fw132-twochip@nt51927-ctrlram-fw132-twochip-full-flash"
     ic-refs: ["NT51927"]
@@ -589,6 +612,18 @@ rules:
         layout: "nt51927-ctrlram-fw132-twochip-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51927-ctrlram-fw132-twochip-tp-work-212k"
         naming-ref: "nt51927-ctrlram-replace-fw132-twochip"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51927-fw132-twochip-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x460"
   -
     id: "nt51927-ctrlram-replace-fw140-threechip@nt51927-ctrlram-fw140-threechip-tp-work-212k"
     ic-refs: ["NT51927"]
@@ -616,6 +651,18 @@ rules:
         layout: "nt51927-ctrlram-fw140-threechip-tp-work-212k"
         plan: "ctrlram-replace-for-nt51927-ctrlram-fw140-threechip-tp-work-212k"
         naming-ref: "nt51927-ctrlram-replace-fw132-twochip"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51927-fw140-threechip-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x460"
     contract: "nt51927-ctrlram-replace-fw140-threechip"
   -
     id: "nt51927-ctrlram-replace-fw140-threechip@nt51927-ctrlram-fw140-threechip-full-flash"
@@ -644,6 +691,18 @@ rules:
         layout: "nt51927-ctrlram-fw140-threechip-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51927-ctrlram-fw140-threechip-tp-work-212k"
         naming-ref: "nt51927-ctrlram-replace-fw132-twochip"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51927-fw140-threechip-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x460"
     contract: "nt51927-ctrlram-replace-fw140-threechip"
   -
     id: "nt51927-ctrlram-replace-fw141-single@nt51927-ctrlram-fw141-single-tp-work-212k"
@@ -672,6 +731,18 @@ rules:
         layout: "nt51927-ctrlram-fw141-single-tp-work-212k"
         plan: "ctrlram-replace-for-nt51927-ctrlram-fw141-single-tp-work-212k"
         naming-ref: "nt51927-ctrlram-replace-fw132-twochip"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51927-fw141-single-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x460"
     contract: "nt51927-ctrlram-replace-fw141-single"
   -
     id: "nt51927-ctrlram-replace-fw141-single@nt51927-ctrlram-fw141-single-full-flash"
@@ -700,6 +771,18 @@ rules:
         layout: "nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace"
         plan: "ctrlram-replace-for-nt51927-ctrlram-fw141-single-tp-work-212k"
         naming-ref: "nt51927-ctrlram-replace-fw132-twochip"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51927-fw141-single-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x460"
     contract: "nt51927-ctrlram-replace-fw141-single"
   -
     id: "nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k"
@@ -720,6 +803,18 @@ rules:
         layout: "nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash"
         plan: "standard-merge-for-nt51919-standard-merge-256k"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["tp-input"]
+            processor-stages: []
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x460"
     contract: "nt51927-standard-merge-gen-flash"
   -
     id: "general-replace@nt51927-ctrlram-fw132-twochip-full-flash"
@@ -902,3 +997,15 @@ read-views:
       version: "1.4.2"
       content-hash: "6d15de007e843e45fb8aa78f081f601f5f6f890415774801df263756a020394d"
     capacity: "0x40000"
+disclosure:
+  -
+    ic: "NT51927"
+    number-choice-profiles: ["nfc.nt51927.ctrlram-postbuild-v1"]
+    dp-perspective: false
+    profile-summaries:
+      -
+        workflow: "standard-merge"
+        profile-id: "nt51927-standard-merge-gen-flash"
+        route-id: "route-7-nt51927-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k"
+        selection-id: "nt51927-standard-merge-gen-flash@nt51927-standard-merge-256k"
+        summary-kind: "compiled"

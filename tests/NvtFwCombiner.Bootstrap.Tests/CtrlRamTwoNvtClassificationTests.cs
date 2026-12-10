@@ -17,7 +17,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// declared end flag, exactly one marker in the bank. Markers away from a declared end flag are neither counted nor
 /// rejected.
 /// </summary>
-public sealed class CtrlRamTwoNvtClassificationTests
+public sealed partial class CtrlRamTwoNvtClassificationTests
 {
     private const string Nt51950Osd = "nt51950-ab-osd-d03t02-20260924";
     private const string Nt51950Single = "nt51950-fw200-single-auto-prj-676-20260717";
@@ -251,6 +251,7 @@ public sealed class CtrlRamTwoNvtClassificationTests
     private static List<AbLayoutCandidate> CompileAbLayouts(string ic, byte[] reference)
     {
         var adapter = new BuiltInCtrlRamAuthoringAdapter(
+     CompositionHostServices.CreateBuiltInFirmwareSource(),
             BootstrapTestHost.Canonical.Catalog, BootstrapTestHost.Canonical.Projection);
         CanonicalCapabilityCompilerAdapter compiler = BootstrapTestHost.Canonical.Compiler;
         TopologySelection?[] selections =

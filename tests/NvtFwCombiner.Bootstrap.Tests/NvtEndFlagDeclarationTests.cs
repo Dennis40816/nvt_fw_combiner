@@ -4,6 +4,8 @@ using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.Bundles;
+using NvtFwCombiner.Infrastructure.IcFiles;
+using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -11,14 +13,14 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>
 /// NVT-END-FLAG-1113-01 (owner decisions 30/35/37, ADR 0076): every NT51950/NT51951 layout that reads an NVT marker
 /// declares the same end flag right after the FWConfig Backup region, TP section end minus 4; only the named migration
-/// inventory may resolve without a declaration, and that inventory is exactly the built-in families still pending.
+/// inventory may resolve without a declaration, including the retained V2 readers pending deletion.
 /// </summary>
 public sealed class NvtEndFlagDeclarationTests
 {
     private static readonly FirmwareAddressedRange Nt5195xEndFlag = new("flash", new ByteRange(0x36FFC, 4));
     private static readonly string[] MigratedIcIds = ["NT51950", "NT51951"];
     private static readonly string[] PendingIcIds =
-        ["NT51917", "NT51919", "NT51923", "NT51926", "NT51927", "NT51928", "NT51929", "NT51932"];
+        ["NT51919", "NT51929", "NT51932"];
 
     /// <summary>Standard/DP Replace/General Merge, CtrlRAM Replace and AB Merge all declare 0x36FFC.</summary>
     [Theory]
@@ -36,27 +38,33 @@ public sealed class NvtEndFlagDeclarationTests
         Assert.All(declared, entry => Assert.Equal(Nt5195xEndFlag,
             Assert.IsType<FirmwareNvtEndFlag>(entry.Resolution.EndFlag).Position));
         Assert.Equal(Nt5195xEndFlag, Assert.IsType<FirmwareNvtEndFlag>(
-            BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(icId).EndFlag).Position);
+            BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(CompositionHostServices.CreateBuiltInFirmwareSource(), icId).EndFlag).Position);
     }
 
     /// <summary>
-    /// F-3 executable inventory: authorable families that resolve without a declaration are exactly the named migration
-    /// inventory; blocked candidate maps do not enter the executable end-flag audit.
+    /// F-3 retained inventory: registered V2 families without a declaration are exactly the migration inventory.
+    /// IC declarations are audited from their current metadata families, independently of old V2 family versions.
     /// </summary>
     [Fact]
     public void LegacyInventoryIsExactlyTheBuiltInFamiliesStillPending()
     {
-        var legacy = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (string icId in BootstrapTestHost.Canonical.Projection.GetIcIds())
+        SortedSet<string> legacy = new(StringComparer.Ordinal);
+        foreach (ProfileBundlePackageTrustEntry bundle in BuiltInV2BundleRegistry.TrustIndex.Bundles)
         {
-            foreach ((string _, string familyId, string mapId, FirmwareNvtEndFlagResolution resolution) in
-                     DeclaredResolutions(icId, includeMapsWithoutNvtLocator: true))
+            foreach (ProfileBundleRuntimeRegistration registration in bundle.RuntimeRegistrations)
             {
-                Assert.True(resolution.Succeeded, $"{familyId}/{mapId} does not resolve its NVT end flag.");
-                if (resolution.UsesLegacyCompatibilityRead)
+                FirmwareFamilyResolutionDefinition family = BuiltInV2BundleRegistry.All[bundle.BundleDirectory]
+                    .GetFirmwareFamily(registration.ProfileId, registration.ProfileVersion);
+                foreach (FirmwareImageMap map in family.ImageMaps.Where(map =>
+                             map.Applicability.MemberIds.Contains(registration.IcId, StringComparer.Ordinal)))
                 {
-                    Assert.DoesNotContain(icId, MigratedIcIds);
-                    _ = legacy.Add(familyId);
+                    FirmwareNvtEndFlagResolution resolution = family.ResolveNvtEndFlag(map.MapId);
+                    Assert.True(resolution.Succeeded, $"{family.FamilyId}/{map.MapId} does not resolve its NVT end flag.");
+                    if (resolution.UsesLegacyCompatibilityRead)
+                    {
+                        Assert.DoesNotContain(registration.IcId, MigratedIcIds);
+                        _ = legacy.Add(family.FamilyId);
+                    }
                 }
             }
         }
@@ -64,7 +72,7 @@ public sealed class NvtEndFlagDeclarationTests
         Assert.Equal(FirmwareNvtEndFlagMigration.LegacyCompatibilityFamilyIds.Order(StringComparer.Ordinal), legacy);
         foreach (string icId in PendingIcIds)
         {
-            Assert.True(BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(icId).UsesLegacyCompatibilityRead);
+            Assert.True(BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(CompositionHostServices.CreateBuiltInFirmwareSource(), icId).UsesLegacyCompatibilityRead);
         }
     }
 
@@ -187,20 +195,24 @@ public sealed class NvtEndFlagDeclarationTests
     }
 
     private static (string Workflow, string FamilyId, string MapId, FirmwareNvtEndFlagResolution Resolution)[]
-        DeclaredResolutions(string icId, bool includeMapsWithoutNvtLocator = false)
+        DeclaredResolutions(string icId)
     {
-        var declared = new List<(string, string, string, FirmwareNvtEndFlagResolution)>();
+        List<(string Workflow, string FamilyId, string MapId, FirmwareNvtEndFlagResolution Resolution)> declared = [];
+        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance);
+        IcProjectedMetadataFamily[] families = [.. source.ReadMetadataFamilies().Require()];
         foreach (ProfileBundlePackageTrustEntry bundle in BuiltInV2BundleRegistry.TrustIndex.Bundles)
         {
             foreach (ProfileBundleRuntimeRegistration registration in bundle.RuntimeRegistrations.Where(
                          registration => registration.IcId == icId))
             {
-                FirmwareFamilyResolutionDefinition family = BuiltInV2BundleRegistry.All[bundle.BundleDirectory]
+                FirmwareFamilyResolutionDefinition retained = BuiltInV2BundleRegistry.All[bundle.BundleDirectory]
                     .GetFirmwareFamily(registration.ProfileId, registration.ProfileVersion);
+                FirmwareFamilyResolutionDefinition family = Assert.Single(families, item =>
+                    item.Family.FamilyId == retained.FamilyId && item.Family.FamilyVersion == retained.FamilyVersion).Family;
                 foreach (FirmwareImageMap map in family.ImageMaps.Where(map =>
                              map.Applicability.MemberIds.Contains(icId, StringComparer.Ordinal) &&
-                             (includeMapsWithoutNvtLocator || family.GetStructuresForMap(map.MapId).Any(static structure =>
-                                 structure.Locator is FirmwareMarkerRelativeLocator { MarkerBytes.Hex: "004e5654" }))))
+                             family.GetStructuresForMap(map.MapId).Any(static structure =>
+                                 structure.Locator is FirmwareMarkerRelativeLocator { MarkerBytes.Hex: "004e5654" })))
                 {
                     declared.Add((registration.WorkflowId, family.FamilyId, map.MapId, family.ResolveNvtEndFlag(map.MapId)));
                 }

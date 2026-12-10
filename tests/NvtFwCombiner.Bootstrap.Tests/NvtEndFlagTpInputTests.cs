@@ -15,7 +15,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// input without any marker, even when a complete Backup ends elsewhere. The AB TP A/B cases are in
 /// <see cref="AbMergeGoldenRegressionTests"/> (they reuse its Combiner harness).
 /// </summary>
-public sealed class NvtEndFlagTpInputTests
+public sealed partial class NvtEndFlagTpInputTests
 {
     private const int EndFlagStart = 0x36FFC;
     private const int BackupStart = 0x36000;
@@ -154,7 +154,8 @@ public sealed class NvtEndFlagTpInputTests
     public async Task SavedGeneralMergeRuleBoundToThePreviousFamilyNoLongerAdmitsAsync()
     {
         using var workspace = TempWorkspace.Create("nfc-nvt-end-flag-saved-rule");
-        JsonObject current = SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject();
+        JsonObject current = SavedRuleCliCommandTests.WithCurrentGeneralMergeParent(
+            SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject());
         JsonObject previous = SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject();
         JsonObject parent = previous["parentBinding"]!.AsObject();
         parent["bundleVersion"] = "1.1.10-full-image-metadata.1";

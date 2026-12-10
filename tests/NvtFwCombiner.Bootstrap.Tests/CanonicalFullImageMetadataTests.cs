@@ -4,6 +4,7 @@ using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.Bundles;
 using NvtFwCombiner.Infrastructure.Capabilities;
+using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -21,15 +22,15 @@ public sealed class CanonicalFullImageMetadataTests
     // 02597d709affd69adfbd92fac4a9a75f245385fb7c0954a5de1c86035e7babf6 (50/51)
     // Profile purposes are intentionally reduced to Inspection; source identity is now family/view,
     // with both bundle/family hashes. No expected locator/target is derived from the new views.
-    // NVT-END-FLAG-1113-01 (ADR 0076) amends only the NT51950/NT51951 FWConfig search range: from the
-    // template range [0xA000, 0x37000) to the layout-declared NVT end flag [0x36FFC, 0x37000).
+    // ADR 0076 amends the fixed-layout FWConfig search ranges to exact end-flag declarations.
+    // The 2026-12-05 amendment adds a separate TP read fallback without moving these declarations.
 
     /// <summary>All fifteen old member/capacity cases retain selected targets, physical ranges and terminal display facts.</summary>
     [Theory]
-    [InlineData("NT51923", 0x40000, 0x3E014, "firmware-config-general-parameters", 0, 0x3C000)]
-    [InlineData("NT51926", 0x40000, 0x3E014, "firmware-config-general-parameters", 0, 0x3C000)]
-    [InlineData("NT51917", 0x40000, 0x3C01C, "firmware-config-general-parameters", 0, 0x35000)]
-    [InlineData("NT51927", 0x40000, 0x3C01C, "firmware-config-general-parameters", 0, 0x35000)]
+    [InlineData("NT51923", 0x40000, 0x3E014, "firmware-config-general-parameters", 0x3BFFC, 4)]
+    [InlineData("NT51926", 0x40000, 0x3E014, "firmware-config-general-parameters", 0x3BFFC, 4)]
+    [InlineData("NT51917", 0x40000, 0x3C01C, "firmware-config-general-parameters", 0x34FFC, 4)]
+    [InlineData("NT51927", 0x40000, 0x3C01C, "firmware-config-general-parameters", 0x34FFC, 4)]
     [InlineData("NT51919", 0x40000, 0x0401A, null, 0, 0)]
     [InlineData("NT51929", 0x40000, 0x0401A, null, 0, 0)]
     [InlineData("NT51932", 0x40000, 0x0401A, null, 0, 0)]
@@ -44,7 +45,8 @@ public sealed class CanonicalFullImageMetadataTests
     public void FullImageViewsMatchFrozenPreMigrationCases(string ic, int capacity, int dpcmiStart,
         string? configId, int searchStart, int searchLength)
     {
-        var catalog = new CanonicalCapabilityCatalog(CreateSource(CanonicalFullImageMetadataInventory.Create));
+        CanonicalCapabilityCatalog catalog = new(CreateSource(
+            CompositionHostServices.CreateBuiltInFirmwareSource().CreateFullImageMetadataPlans().Require));
         MetadataPlanResolutionResult result = catalog.ResolveFullImageMetadataPlan(ic, capacity);
         Assert.True(result.Succeeded);
         ResolvedMetadataPlan plan = result.MetadataPlan!;
@@ -90,7 +92,7 @@ public sealed class CanonicalFullImageMetadataTests
             FirmwareMarkerRelativeLocator locator = Assert.IsType<FirmwareMarkerRelativeLocator>(config.StructureDefinition.Locator);
             Assert.Equal(new ByteRange(searchStart, searchLength), locator.SearchRange.Range);
             Assert.Equal(-4092, locator.ResultOffset);
-            WriteConfig(image, searchStart == 0 ? 0x1000 : 0x36000, 1);
+            WriteConfig(image, checked((int)(searchStart + locator.ResultOffset)), 1);
         }
         image[dpcmiStart] = 0x2E;
         image[dpcmiStart + 1] = 0x03;
@@ -100,6 +102,7 @@ public sealed class CanonicalFullImageMetadataTests
         Assert.Equal(new ByteRange(dpcmiStart, 3), facts.ResolvedRange);
         Assert.Equal("030A", facts.VersionToken);
         Assert.Equal((ushort)1070, facts.JiraNumber);
+        Assert.Empty(snapshot.Notices);
         Assert.All(snapshot.Results, entry => Assert.Equal(MetadataInspectionState.Value, entry.State));
     }
 
@@ -166,24 +169,39 @@ public sealed class CanonicalFullImageMetadataTests
     [InlineData("hash")]
     public void InvalidFullImageProviderRetainsCompletePublication(string mutation)
     {
-        ProfileBundlePackageTrustEntry provider = BuiltInV2BundleRegistry.TrustIndex.Bundles.Single(bundle =>
-            bundle.BundleDirectory == "nt51919-nt51929-nt51932-shared-facts");
-        ProfileBundleMetadataProviderFamily identity = Assert.Single(provider.MetadataProviderFamilies);
+        IcBuiltInFirmwareSource source = Assert.IsType<IcBuiltInFirmwareSource>(CompositionHostServices.CreateBuiltInFirmwareSource());
+        IcRuleCatalog declarations = source.Catalog.Require();
+        IcFacts owner = declarations.Ics["ic/nt51929.yaml"];
+        IcReadView view = owner.ReadViews["nt51919-nt51929-nt51932-perfect-map-256k-full-image-metadata"];
+        IcMetadataViewSource identity = Assert.IsType<IcMetadataViewSource>(view.Source);
         bool reject = false;
-        var catalog = new CanonicalCapabilityCatalog(CreateSource(() =>
+        CanonicalCapabilityCatalog catalog = new(CreateSource(() =>
         {
             if (!reject)
             {
-                return CanonicalFullImageMetadataInventory.Create();
+                return source.CreateFullImageMetadataPlans().Require();
             }
-            ProfileBundlePackageTrustEntry invalid = provider with
+            IcReadView invalid = view with
             {
-                BundleDirectory = mutation == "bundle" ? "nt51923-standard-merge" : provider.BundleDirectory,
-                ContentHash = mutation == "hash" ? new string('a', 64) : provider.ContentHash,
-                MetadataProviderFamilies = [new(mutation == "family" ? "missing" : identity.FamilyId,
-                    mutation == "version" ? "99.0.0" : identity.FamilyVersion)],
+                Source = identity with
+                {
+                    FamilyId = mutation == "family" ? "missing" : identity.FamilyId,
+                    FamilyVersion = mutation == "version" ? "99.0.0" : identity.FamilyVersion,
+                    ContentHash = mutation == "hash" ? new string('a', 64) : identity.ContentHash,
+                },
             };
-            return CanonicalFullImageMetadataInventory.Create([invalid]);
+            IcFacts changed = owner with
+            {
+                ReadViews = owner.ReadViews.SetItem(view.Id, invalid),
+                MetadataFamilies = mutation == "bundle"
+                    ? [.. owner.MetadataFamilies.Where(family => family.SourceContentHash != identity.ContentHash)]
+                    : owner.MetadataFamilies,
+            };
+            IcBuiltInFirmwarePublication publication = new(declarations with
+            {
+                Ics = declarations.Ics.SetItem(owner.SourcePath, changed),
+            }, source.Capture.Capture!, new(BuiltInCanonicalCapabilityPolicy.Load), []);
+            return publication.CreateOwnedFullImageMetadataPlans().Require();
         }));
         Assert.True(catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
         CanonicalCapabilityCatalogSnapshot old = catalog.GetCurrentSnapshot();
@@ -194,7 +212,7 @@ public sealed class CanonicalFullImageMetadataTests
         Assert.True(failed.RetainedLastKnownGood);
         Assert.Same(old, failed.Snapshot);
         Assert.Same(accepted, catalog.ResolveFullImageMetadataPlan("NT51929", 0x40000).MetadataPlan);
-        var cold = new CanonicalCapabilityCatalog(CreateSource(() => throw new InvalidDataException("Bad provider.")));
+        CanonicalCapabilityCatalog cold = new(CreateSource(() => throw new InvalidDataException("Bad provider.")));
         Assert.Equal(CapabilityCatalogIssueCodes.CatalogUnavailable, cold.ResolveFullImageMetadataPlan("NT51929", 0x40000).Issue!.Code);
         ProfileBundlePackageTrustEntry noViews = BuiltInV2BundleRegistry.TrustIndex.Bundles.First(bundle =>
             bundle.MetadataProviderFamilies.Count > 0 && CanonicalFullImageMetadataInventory.Create([bundle]).Count == 0);
@@ -203,7 +221,8 @@ public sealed class CanonicalFullImageMetadataTests
 
     private static ResolvedMetadataPlan Resolve(string ic)
     {
-        var catalog = new CanonicalCapabilityCatalog(CreateSource(CanonicalFullImageMetadataInventory.Create));
+        CanonicalCapabilityCatalog catalog = new(CreateSource(
+            CompositionHostServices.CreateBuiltInFirmwareSource().CreateFullImageMetadataPlans().Require));
         return Assert.IsType<ResolvedMetadataPlan>(catalog.ResolveFullImageMetadataPlan(ic, 0x40000).MetadataPlan);
     }
 
@@ -222,6 +241,8 @@ public sealed class CanonicalFullImageMetadataTests
 
     private static CanonicalCapabilityCatalogSource CreateSource(Func<IReadOnlyList<MetadataPlanDefinition>> loadMetadata)
     {
+        BuiltInFirmwareCatalogBindings bindings = CompositionHostServices.CreateBuiltInFirmwareSource()
+            .CreateCatalogBindings().Require();
         return new(() =>
             {
                 CanonicalCapabilityPolicySnapshot policy = BuiltInCanonicalCapabilityPolicy.Load();
@@ -229,10 +250,10 @@ public sealed class CanonicalFullImageMetadataTests
                 {
                     Routes = [policy.Routes.First(route =>
                         route.Identity.WorkflowId != ExperienceIds.DpReplace &&
-                        !CanonicalDynamicRouteInventory.IsDynamic(route.Identity))],
+                        !bindings.IsDynamicRoute(route.Identity))],
                 };
             },
-            static _ => false, CanonicalCompiledRouteInventory.Resolve,
+            static _ => false, bindings.ResolveCompiledRoute,
             static () => static _ => throw new InvalidOperationException("No dynamic route is declared."),
             static (_, _) => CanonicalCapabilityDisclosure.Empty, loadMetadata);
     }

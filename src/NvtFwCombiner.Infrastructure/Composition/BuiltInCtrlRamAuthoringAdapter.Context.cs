@@ -10,6 +10,7 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 internal sealed partial class BuiltInCtrlRamAuthoringAdapter
 {
     internal static CtrlRamReplaceRunContext CreateCtrlRamReplaceRunContext(
+        IBuiltInFirmwareSource firmwareSource,
         ICompositionCapabilityExperience projection,
         string icId,
         string number,
@@ -65,12 +66,17 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                 }
 
                 if (BuiltInFirmwareInspection.TryReadFirmwareConfigBackupMetadata(
+                        firmwareSource,
                         projection,
                         icId,
                         baseBytes,
                         out FirmwareConfigMetadata parsedFirmwareConfig))
                 {
                     baseFirmwareConfig = parsedFirmwareConfig;
+                    if (FirmwareConfigMetadataReader.CreateFallbackWriteRefusal(parsedFirmwareConfig, "postbuild") is { } fallbackRefusal)
+                    {
+                        validationIssues.Add(fallbackRefusal);
+                    }
                 }
             }
         }
@@ -78,6 +84,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
         if (basePath is not null && baseLength > 0)
         {
             if (!BuiltInPostbuildProfileResolver.TryGetSelection(
+                    firmwareSource,
                     projection,
                     icId,
                     basePath,
@@ -269,54 +276,21 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                     $"Base firmware BIN is too short for {icId} / {number} CtrlRAM postbuild (actual {baseLength} bytes, required at least {requiredCapacity} bytes).",
                     CompositionSlotIds.ReplaceBase));
             }
-            else if (CtrlRamV2RouteRegistry.TryResolve(
-                         commandPlan,
-                         out CtrlRamV2Route? route))
+            else
             {
-                IReadOnlyList<FirmwareImageMap> maps =
-                    BuiltInV2BundleRegistry.All[route.BundleId].GetMapVariants(
-                        route.ProfileId,
-                        route.ProfileVersion,
-                        route.Key.IcId,
-                        ExperienceIds.CtrlRamReplace,
-                        out IReadOnlyList<CompositionIssue> mapIssues);
-                if (mapIssues.Count != 0)
+                BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute> route = firmwareSource.ReadCtrlRamRoute(commandPlan, baseLength);
+                validationIssues.AddRange(route.GetIssues());
+                if (route is BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute>.Available
+                    { Value.SourceEnvelope: { } envelope } && !envelope.ExpectedOuterLengths.Contains(baseLength))
                 {
-                    validationIssues.AddRange(mapIssues);
-                }
-                else if (CanonicalDynamicRouteInventory.TryResolveCtrlRamEnvelopeTemplate(
-                             route,
-                             maps,
-                             baseLength,
-                             out FirmwareImageMap? template,
-                             out SourceEnvelopeProfileBinding? envelope))
-                {
-                    if (!envelope.ExpectedOuterLengths.Contains(baseLength))
-                    {
-                        advisoryIssues.Add(new CompositionIssue(
-                            envelope.UnexpectedLengthIssueCode,
-                            $"Base firmware BIN length 0x{baseLength:X} is not a standard {icId} outer length; every byte beyond the 0x{template.CapacityBytes:X} layout template is kept unchanged.",
-                            CompositionSlotIds.ReplaceBase,
-                            CompositionIssueSeverity.Warning));
-                    }
-                }
-                else if (!maps.Any(map => map.CapacityBytes == baseLength))
-                {
-                    long[] acceptedCapacities =
-                    [
-                        .. maps.Select(static map => map.CapacityBytes)
-                            .Distinct()
-                            .Order(),
-                    ];
-                    validationIssues.Add(new CompositionIssue(
-                        CompositionIssueCodes.InputAddressSpaceLengthMismatch,
-                        $"Base firmware BIN length 0x{baseLength:X} is unsupported for {icId} / {number} CtrlRAM Replace; accepted exact reference lengths are {BuiltInV2Bundle.FormatCapacities(acceptedCapacities)}.",
-                        CompositionSlotIds.ReplaceBase));
+                    advisoryIssues.Add(new CompositionIssue(envelope.UnexpectedLengthIssueCode,
+                        $"Base firmware BIN length 0x{baseLength:X} is not a standard {icId} outer length; every byte beyond the 0x{envelope.LayoutTemplateCapacity:X} layout template is kept unchanged.",
+                        CompositionSlotIds.ReplaceBase, CompositionIssueSeverity.Warning));
                 }
             }
         }
 
-        if (firmwareVersionEdit is not null && baseBytes is not null && commandPlan is not null && BuiltInFirmwareInspection.TryReadFirmwareConfigBackupMetadata(projection, icId, baseBytes, out FirmwareConfigMetadata backupMetadata) &&
+        if (firmwareVersionEdit is not null && baseBytes is not null && commandPlan is not null && BuiltInFirmwareInspection.TryReadFirmwareConfigBackupMetadata(firmwareSource, projection, icId, baseBytes, out FirmwareConfigMetadata backupMetadata) &&
             !TryCreateCtrlRamFirmwareVersionWritePlan(
                 backupMetadata,
                 postbuildProfile!,

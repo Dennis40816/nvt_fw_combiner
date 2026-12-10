@@ -201,7 +201,7 @@ fact-sets:
           space: "reference-base"
           search:
             space: "reference-base"
-            start: "0x0"
+            start: "0x34FFC"
             end: "0x35000"
           bytes: "004e5654"
           offset: -4092
@@ -1935,12 +1935,6 @@ fact-sets:
     fields:
       -
         id: "dpcmi"
-        definition: "dpcmi"
-        at:
-          space: "dp-input"
-          region: "dp-code"
-          offset: "0x1C"
-          length: "0x3"
         required: false
         bindings:
           -
@@ -1956,6 +1950,8 @@ fact-sets:
               -
                 field: "jira-high"
             uses: ["validation", "output-naming", "display", "version"]
+        version: "dp.initial-code.single"
+        space: "dp-input"
       -
         id: "nt51927-927-tp-flash-header"
         definition: "nt51927-927-tp-flash-header"

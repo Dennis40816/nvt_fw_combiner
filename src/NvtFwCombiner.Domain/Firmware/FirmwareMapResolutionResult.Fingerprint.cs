@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using static NvtFwCombiner.Domain.Firmware.FirmwareFingerprintWriter;
 
@@ -40,8 +39,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             AppendPredicateOutcomes(builder, resolvedMap.PredicateOutcomes);
             AppendFactProvenance(builder, resolvedMap.FactProvenance);
 
-            return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())))
-                .ToLowerInvariant();
+            return CanonicalSha256.Compute(Encoding.UTF8.GetBytes(builder.ToString()));
         }
 
         private static void AppendMap(StringBuilder builder, ResolvedFirmwareImageMap resolvedMap)
@@ -96,6 +94,10 @@ public sealed partial class FirmwareFamilyResolutionDefinition
                 AppendAddressedRange(builder, $"{prefix}.locator.range", locator.ResolvedRange);
                 AppendNullableInteger(builder, $"{prefix}.locator.marker-match-count", locator.MarkerMatchCount);
                 AppendNullableInteger(builder, $"{prefix}.locator.selected-marker-start", locator.SelectedMarkerStart);
+                if (locator.UsesNvtEndFlagFallback)
+                {
+                    AppendField(builder, $"{prefix}.locator.nvt-end-flag-fallback", "true");
+                }
                 if (includeDefinitionIdentity)
                 {
                     AppendField(

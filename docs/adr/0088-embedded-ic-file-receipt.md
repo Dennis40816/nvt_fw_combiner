@@ -86,6 +86,31 @@ license and real-package checks remain release gates. No trust anchor changes.
 
 ## Migration and retained gates
 
+### Temporary IC end-flag compatibility seam (2026-12-01)
+
+The owner permits IC physical compilation to retain exactly the successful
+legacy end-flag resolution produced by
+`FirmwareFamilyResolutionDefinition.ResolveNvtEndFlag`. The sole permission
+inventory remains `FirmwareNvtEndFlagMigration.LegacyCompatibilityFamilyIds`,
+limited by ordinal family ID only, with no version bound. IC projectors carry
+that typed result; they do not copy the inventory or decide eligibility again.
+Explicit unresolved resolutions remain refused through the existing typed
+compilation failure. Declared end-flag range and topology guards remain.
+No profile declarations, bytes, reader diagnostics or execution routes change;
+Merge and Replace continue to use V2.
+
+**Deletion deadline:** remove after the runtime switch, in the immediately
+following cleanup PR, before closing the IC-chain migration. This ADR owns the
+milestone because it already owns the source switch and subsequent deletion.
+The cleanup must migrate the remaining end-flag declarations through their
+existing owner, remove this IC compatibility seam and remove its
+`IcLegacyEndFlagSeamPinsTheExactV2InventoryUntilRuntimeSwitchCleanup` test in
+the same change. Until then, the test pins all ten current family IDs: an added,
+removed or silently grown entry fails and requires an admitted migration change,
+never a routine expected-value update. The existing ADR 0076 empty-inventory
+retirement gate for the shared reader compatibility remains in force.
+This seam is not permission to switch a route or waive its other gates.
+
 This PR retains all old files, pins, materialization, pack regeneration and
 bundle checks. The production-switch PR changes all readers together to one
 IC snapshot. Only the subsequent delete PR removes the old bundle manifests,
@@ -146,3 +171,23 @@ verifiers no longer have to accept a 1.3.0 package. This replaces the statements
 above about the installed 1.2.x shape for that entry only, and
 `scripts/test-legacy-package-verifier.ps1` no longer gates 1.3.0. The receipt
 stays in provenance and the manifest still has no receipt member.
+
+## 2026-12-05 amendment: deletion points for the copies the switch keeps (proposed)
+
+The runtime switch keeps parallel implementations for comparison and migration.
+The milestones above cover the old source access and the temporary end-flag
+seam. Other retained copies had no declared deletion point. This amendment
+declares them. It takes effect only with owner approval of the switch pull
+request.
+
+Every copy below is removed or merged before the IC-chain migration closes. The
+migration does not close while one of them remains. Each removal is a cleanup
+change after the switch with its own review and byte evidence.
+
+| Retained copy | Owner that stays | Deletion point |
+| --- | --- | --- |
+| V2 compiler frontend kept for comparison: definition normalization and binding, input geometry, initializer and operation lowering, composite bank orchestration, contract, view, metadata and output naming projection, and concrete V2 map-bound context paths | IC frontend and the shared Domain contracts | V2 retirement cleanup, after the old source access is gone |
+| Second parsing of region kind, region owner and physical write constraint strings | One parser per vocabulary | The same V2 retirement cleanup. A parser still duplicated then is merged in that change |
+| V2 General Merge saved rule parent construction | IC saved rule parents | Removed with the old source. On 2026-12-04 the owner accepted that 1.3.0 need not load saved Customized Merge rules from earlier versions: 「不用 可以 break changes」 |
+| IC diagnostic projection of external invocation profiles | Profiles owns the canonical external command facts. The Application host invocation contract stays. The fixed command facts that `ExternalCombinerInvocationCatalog` holds today are not made final there | Before the migration closes, one declaration of these facts remains in Profiles and the second projection is removed |
+| Two expansions of version declarations, in `scripts/ic_files_version_info.py` and `IcMetadataBinding.VersionInfo.cs` | Chosen by the cleanup change | One expansion is removed before the migration closes. Keeping both as an independent check needs a new owner decision recorded here |

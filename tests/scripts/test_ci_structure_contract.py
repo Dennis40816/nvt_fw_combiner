@@ -155,6 +155,28 @@ class CiStructureContractTests(unittest.TestCase):
             [error.replace("\\", "/") for error in errors],
         )
 
+    def test_ci_workflow_validator_requires_the_closed_dotnet_shard_matrices(self) -> None:
+        root = Path(__file__).resolve().parents[2]
+        workflow = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+
+        def errors_for(text: str) -> list[str]:
+            errors: list[str] = []
+            repository_validator.validate_ci_dotnet_shard_matrix(text, errors)
+            return errors
+
+        self.assertEqual([], errors_for(workflow))
+        for job in ("dotnet-test", "testdata-mirror"):
+            for name, change in (
+                ("short", lambda strategy: strategy["matrix"]["shard"].remove("bootstrap-group03")),
+                ("extra-axis", lambda strategy: strategy["matrix"].update(exclude=[{"shard": "ui"}])),
+                ("fail-fast", lambda strategy: strategy.update({"fail-fast": True})),
+            ):
+                with self.subTest(job=job, case=name):
+                    parsed = yaml.safe_load(workflow)
+                    change(parsed["jobs"][job]["strategy"])
+                    self.assertTrue(errors_for(yaml.safe_dump(parsed, sort_keys=False)))
+        self.assertTrue(errors_for("jobs: ["))
+
     def test_ci_workflow_validator_rejects_every_non_windows_topology(self) -> None:
         expected_jobs = {
             "structure",
