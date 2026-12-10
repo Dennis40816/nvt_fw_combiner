@@ -662,8 +662,10 @@ second implementation. The comparator's staged-command identity check
    space must read a range completely inside one of that processor's allowed
    write ranges; spanning two ranges is refused even when they are adjacent.
    No later operation may write that work space. The audit classifies
-   `CopyRange`, `ReplaceRange`, `TransformScalar`, `FillRange`, `PatchScalar`
-   and `RunExternalProcessor`; an unknown kind, missing range or unnamed
+   `CopyRange`, `ExclusiveMerge`, `ReplaceRange`, `TransformScalar`,
+   `FillRange`, `PatchScalar` and `RunExternalProcessor`. An `ExclusiveMerge`
+   reads through its slots, so each slot window in that work space must lie
+   inside one allowed write range. An unknown kind, missing range or unnamed
    address space refuses. The `output-image` output-difference audit is unchanged.
 
    **Owner decision 278 (2026-10-03): v0.9.16 baseline exception.** A later
@@ -756,6 +758,21 @@ unconsumed and supply no authority. Of an `OutputDifferences` row only
 without one is refused, and no other member of the row, in particular no
 content preview, is read or kept.
 Required members are never supplied by an optional extension.
+
+A written 1.x `ExclusiveMerge` operation row may carry exactly
+`ExclusiveMergeSlots`, `ExclusiveMergeWriteRanges` and an optional `Issues`
+list. No other operation kind may carry these members. The row's write
+authority is `ExclusiveMergeWriteRanges`, not `TargetRange`. `TargetRange` is
+only the outer bounds of the slot destinations, and the gaps between slots are
+never written. The reader refuses the row unless it has at least one slot,
+unique slot ids, each source window as long as its destination, no row-level
+source, write ranges equal to the slot destinations ordered by start with
+touching or overlapping ones joined, and a `TargetRange` equal to their outer
+bounds. The range checks compare each write range, not the outer bounds, with
+other targets, and an `ExclusiveMerge` with `ReplaceExisting` is refused.
+The row's mutation must name the outer bounds, and its changed-byte count may
+not exceed the total length of the write ranges. The ADR 0057 terminal path
+refuses `ExclusiveMerge` rows.
 
 The reader reuses `normalize_raw_operation` and `normalize_raw_mutation`, the
 ADR 0057 public aliases, without copying their implementations. It asks the
