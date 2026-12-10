@@ -48,51 +48,25 @@ internal sealed partial class UiLaunchOptions
         return false;
     }
 
-    private static CtrlRamLaunchRequest? ParseCtrlRamRequest(
-        Dictionary<string, string> options,
-        List<CtrlRamLaunchInput> inputs,
-        ShellPage? page,
-        bool openSettings,
-        string? reportPath,
-        bool openReport,
-        List<string> unknownArguments,
-        List<string> issues)
+    private static CtrlRamLaunchRequest? ParseCtrlRamRequest(LaunchParseState parsed)
     {
+        Dictionary<string, string> options = parsed.InputOptions;
+        List<CtrlRamLaunchInput> inputs = parsed.CtrlRamInputs;
+        List<string> issues = parsed.Issues;
         if (options.Count == 0) { return null; }
         if (options.Keys.Any(name => name is "--dp" or "--tp" or "--tp-a" or "--tp-b"))
         {
             issues.Add("Merge input options require the corresponding Merge workflow and cannot be combined with CtrlRAM inputs.");
         }
-        foreach (string name in new[] { "--workflow", "--ic", "--ic-num", "--base" })
-        {
-            if (!options.TryGetValue(name, out string? value) || string.IsNullOrWhiteSpace(value))
-            {
-                issues.Add($"CtrlRAM startup requires {name}.");
-            }
-        }
+        RequireInputOptions(parsed, "CtrlRAM", "--workflow", "--ic", "--ic-num", "--base");
         if (options.GetValueOrDefault("--workflow") != ExperienceIds.CtrlRamReplace)
         {
             issues.Add("Input startup supports only --workflow ctrlram-replace.");
         }
         if (inputs.Count == 0) { issues.Add("CtrlRAM startup requires at least one --ctrlram <slot-id>=<path>."); }
-        if (page is not (null or ShellPage.Replace) || openSettings || reportPath is not null || openReport)
-        {
-            issues.Add("CtrlRAM startup cannot be combined with another page, Settings or report loading.");
-        }
-        foreach (string argument in unknownArguments)
-        {
-            issues.Add($"Unsupported input startup argument '{argument}'.");
-        }
-        if (issues.Count > 0) { return null; }
-        try
-        {
-            return new(options["--ic"], options["--ic-num"], Path.GetFullPath(options["--base"]),
-                [.. inputs.Select(input => input with { Path = Path.GetFullPath(input.Path) })]);
-        }
-        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
-        {
-            issues.Add(exception.Message);
-            return null;
-        }
+        return CreateInputRequest(parsed, "CtrlRAM", ShellPage.Replace,
+            () => new CtrlRamLaunchRequest(options["--ic"], options["--ic-num"],
+                Path.GetFullPath(options["--base"]),
+                [.. inputs.Select(input => input with { Path = Path.GetFullPath(input.Path) })]));
     }
 }

@@ -33,12 +33,15 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
     internal static async Task<MergeOutputLayoutTestHost> CreateAsync(TempWorkspace workspace,
         int width = 1280, int height = 1000, bool dark = false, bool chinese = false,
         IIcFileStateSession? icFileStateSession = null, IFileRevealService? fileReveal = null,
-        IVendorOptionsSession? vendorOptionsSession = null)
+        IVendorOptionsSession? vendorOptionsSession = null,
+        Func<IFirmwareInspection, IFirmwareInspection>? firmwareInspectionDecorator = null)
     {
         PresentationHostServices services = await ReportControlTestHost.CreateServicesAsync(workspace, fileReveal);
-        if (icFileStateSession is not null || vendorOptionsSession is not null)
+        if (icFileStateSession is not null || vendorOptionsSession is not null || firmwareInspectionDecorator is not null)
         {
-            services = new PresentationHostServices(services.Composition, services.FileReveal, services.SupportMatrix,
+            PresentationCompositionServices composition = firmwareInspectionDecorator is null ? services.Composition
+                : services.Composition.WithFirmwareInspection(firmwareInspectionDecorator(services.Composition.FirmwareInspection));
+            services = new PresentationHostServices(composition, services.FileReveal, services.SupportMatrix,
                 services.SystemInformation, services.SystemDiagnosticsExporter, services.RawBinaryEditorFileSessions,
                 services.CanonicalCatalogLoader, services.ExternalEnvironmentLoader, services.LocalFiles,
                 services.LocalStateDirectory, icFileStateSession, vendorOptionsSession);

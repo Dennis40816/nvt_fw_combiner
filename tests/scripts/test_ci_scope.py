@@ -15,7 +15,7 @@ from unittest.mock import Mock, patch
 import pytest
 import yaml
 
-from scripts import ci_scope, verify
+from scripts import ci_scope, testdata_mirror_check, verify
 from scripts.authority_check import Change, Git
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -164,6 +164,9 @@ def test_git_changes_include_rename_copy_deletion_and_pointer(
     raw = (
         "\0".join((status + ("100" if status in {"R", "C"} else ""), *paths)) + "\0"
     ).encode()
+    if any(path.startswith(ci_scope.TESTDATA_PREFIX) for path in paths):
+        # Test data changes need the pin bump; it routes like the data it names.
+        raw += b"M\0" + ci_scope.TESTDATA_PIN.encode() + b"\0"
     with patch.object(Git, "run_with_warnings", return_value=(raw, "")):
         changes = Git(ROOT).changes(BASE, HEAD)
     with patch.object(ci_scope, "Git", return_value=fake_git(changes)):
@@ -575,3 +578,88 @@ def test_scope_job_counts_match_the_executed_workflow(path: str, expected: int) 
     if scope["mirror"]:
         count += len(jobs["testdata-mirror"]["strategy"]["matrix"]["shard"])
     assert count == expected
+
+
+def test_testdata_pin_names_the_mirror_check_pin_file() -> None:
+    assert ci_scope.TESTDATA_PIN == (
+        f"{testdata_mirror_check.REPOSITORY_TESTDATA_NAME}/{testdata_mirror_check.PIN_FILE}"
+    )
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        pytest.param((), id="nothing-changed"),
+        pytest.param((Change("M", ("src/App/File.cs",)),), id="no-test-data"),
+        pytest.param(
+            (
+                Change("M", ("testdata/golden/canonical/manifest.json",)),
+                Change("M", ("testdata/nvt-testdata.json",)),
+            ),
+            id="test-data-and-pin",
+        ),
+        pytest.param((Change("M", ("testdata/nvt-testdata.json",)),), id="pin-only"),
+        pytest.param(
+            (Change("C", ("testdata/vector.json", "tests/App.Tests/vector.json")),),
+            id="copy-from-unchanged-test-data",
+        ),
+    ],
+)
+def test_pull_request_passes_when_the_pin_follows_test_data(
+    changes: tuple[Change, ...],
+) -> None:
+    with patch.object(ci_scope, "Git", return_value=fake_git(changes)):
+        scope = ci_scope.calculate_scope(ROOT, "pull_request", BASE, HEAD)
+    assert scope["headSha"] == HEAD
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        pytest.param(
+            (Change("M", ("testdata/golden/canonical/manifest.json",)),),
+            id="modified",
+        ),
+        pytest.param((Change("A", ("testdata/new.bin",)),), id="added"),
+        pytest.param((Change("D", ("testdata/old.bin",)),), id="deleted"),
+        pytest.param(
+            (Change("R", ("testdata/old.json", "src/App/File.cs")),),
+            id="renamed-out",
+        ),
+        pytest.param(
+            (Change("C", ("src/App/File.cs", "testdata/copy.cs")),),
+            id="copied-in",
+        ),
+    ],
+)
+def test_pull_request_fails_when_test_data_changes_without_the_pin(
+    changes: tuple[Change, ...],
+) -> None:
+    with (
+        patch.object(ci_scope, "Git", return_value=fake_git(changes)),
+        pytest.raises(RuntimeError, match="CONTRIBUTING.md") as raised,
+    ):
+        ci_scope.calculate_scope(ROOT, "pull_request", BASE, HEAD)
+    assert ci_scope.TESTDATA_PIN in str(raised.value)
+    data = next(path for path in changes[0].paths if path.startswith(ci_scope.TESTDATA_PREFIX))
+    assert data in str(raised.value)
+
+
+def test_missing_pin_report_names_the_first_paths_and_a_count() -> None:
+    data = ci_scope.TESTDATA_PREFIX
+    changes = tuple(Change("M", (f"{data}case-{index}.json",)) for index in range(7))
+    with pytest.raises(RuntimeError) as raised:
+        ci_scope.require_testdata_pin(changes)
+    assert f"{data}case-4.json and 2 more" in str(raised.value)
+    assert f"{data}case-5.json" not in str(raised.value)
+
+
+def test_push_scope_does_not_check_the_pin() -> None:
+    # Pushes read no change list; the merged pull request already passed the check.
+    with patch.object(
+        ci_scope,
+        "Git",
+        return_value=fake_git((Change("M", ("testdata/vector.json",)),)),
+    ):
+        scope = ci_scope.calculate_scope(ROOT, "push", HEAD, HEAD)
+    assert scope["event"] == "push"
