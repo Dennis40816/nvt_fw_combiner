@@ -76,7 +76,7 @@ internal sealed partial class FirmwareSlotViewModel
 
     public bool IsSemanticStateNotApplicable => SemanticState == FirmwareSlotSemanticState.NotApplicable;
 
-    /// <summary>An error card shows only the localized Error marker; Issues owns the reason.</summary>
+    /// <summary>An error marker always reads the localized Error label.</summary>
     public string SemanticStateLabel => SelectionReadinessOwnsSemanticText && !IsSemanticStateError
         ? SelectionReadinessLabel
         : SemanticState switch
@@ -130,7 +130,7 @@ internal sealed partial class FirmwareSlotViewModel
 
     public string AdditionalFirmwareFactsLabel { get; private set; } = "Details";
 
-    public bool IsSemanticStateDetailVisible => !IsSemanticStateError && !IsIssueListed && IsSemanticStateDetailExpanded;
+    public bool IsSemanticStateDetailVisible => !IsIssueListed && (IsSemanticStateError || IsSemanticStateDetailExpanded);
 
     public void ApplyExperienceText(ShellTextResources text)
     {

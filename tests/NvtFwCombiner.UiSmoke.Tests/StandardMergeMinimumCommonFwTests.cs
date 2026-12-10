@@ -6,6 +6,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.FlashMaps;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -24,24 +25,7 @@ public sealed class StandardMergeMinimumCommonFwTests
     {
         using var workspace = TempWorkspace.Create("merge-minimum-common-fw");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, chinese: chinese);
-        using var golden = StandardMergeGoldenManifest.Load();
-        System.Text.Json.JsonElement inputs = golden.CaseByIc("51926").GetProperty("inputs");
-        byte[] canonicalTp = File.ReadAllBytes(golden.ManifestPath(inputs.GetProperty("tp-input")));
-        // Keep canonical header/content and relocate its final FWConfig block to the NT51925 Bootstrap fixture position.
-        byte[] tp = canonicalTp[..0x30000];
-        canonicalTp.AsSpan(canonicalTp.Length - 0x1000, 0x1000).CopyTo(tp.AsSpan(0x2F000));
-        tp[0x2F000 + FirmwareConfigLayout.CommonFwMajorVersionOffset] = 0;
-        tp[0x2F000 + FirmwareConfigLayout.CommonFwMinorVersionOffset] = 9;
-        tp[0x2F000 + FirmwareConfigLayout.CommonFwAdditionalVersionOffset] = 9;
-        host.Shell.WorkflowSession.SelectedIc = "NT51925";
-        host.Shell.Merge.SelectedMergeMode = ExperienceIds.StandardMerge;
-        await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeDp,
-            workspace.Write("dp.bin", File.ReadAllBytes(golden.ManifestPath(inputs.GetProperty("dp-input")))),
-            TestContext.Current.CancellationToken);
-        string tpPath = workspace.Write("tp-common-fw-0.9.9.bin", tp);
-        await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeTp, tpPath,
-            TestContext.Current.CancellationToken);
-        await host.SettleAsync();
+        string tpPath = await LoadBelowMinimumAsync(host, workspace);
 
         FirmwareSlotViewModel slot = host.Shell.Merge.MergeTpSlot;
         Assert.Equal(tpPath, slot.FilePath);
@@ -103,4 +87,52 @@ public sealed class StandardMergeMinimumCommonFwTests
         }
     }
 
+    /// <summary>An input error that Issues does not list keeps its reason on its card and in the layout, and is counted.</summary>
+    [AvaloniaFact]
+    public async Task UnlistedInputErrorKeepsItsReasonBesideListedOne()
+    {
+        using var workspace = TempWorkspace.Create("merge-minimum-common-fw-unlisted");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        _ = await LoadBelowMinimumAsync(host, workspace);
+        FirmwareSlotViewModel tp = host.Shell.Merge.MergeTpSlot;
+        FirmwareSlotViewModel dp = Assert.Single(host.Shell.Merge.MergeSlots,
+            static slot => slot.SlotId == CompositionSlotIds.MergeDp);
+        // A changed file is not read again, so Issues has no reason for it.
+        dp.SetInputInspection(FirmwareInputInspectionSeverity.Blocking, "DP BIN changed while it was checked.",
+            availabilityIssue: MemoryInputAvailabilityIssue.ContentChanged);
+        host.Shell.Merge.RefreshMergeMemoryMapState(refreshAuthoring: false);
+        host.Render();
+
+        Assert.Equal(1, host.Shell.Merge.Issues.Projection.Model!.ErrorCount);
+        FirmwareSlotCardAssertions.ReasonShown(host.Window, dp);
+        await FirmwareSlotCardAssertions.ErrorMarkerOnlyAsync(host.Window, tp, tp.IssueCard!.Summary, host.Render);
+        Assert.Equal(2, host.Model.ErrorCount);
+        Assert.Equal("Blocked by 1 input issue", host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
+        Assert.Contains(host.Panel.GetVisualDescendants().OfType<TextBlock>(), text =>
+            text.IsEffectivelyVisible && text.Text == dp.OutputLayoutErrorText);
+    }
+
+    /// <summary>Loads golden DP and a TP whose Common FW 0.9.9 is below the 1.0.0 minimum.</summary>
+    private static async Task<string> LoadBelowMinimumAsync(MergeOutputLayoutTestHost host, TempWorkspace workspace)
+    {
+        using var golden = StandardMergeGoldenManifest.Load();
+        System.Text.Json.JsonElement inputs = golden.CaseByIc("51926").GetProperty("inputs");
+        byte[] canonicalTp = File.ReadAllBytes(golden.ManifestPath(inputs.GetProperty("tp-input")));
+        // Keep canonical header/content and relocate its final FWConfig block to the NT51925 Bootstrap fixture position.
+        byte[] tp = canonicalTp[..0x30000];
+        canonicalTp.AsSpan(canonicalTp.Length - 0x1000, 0x1000).CopyTo(tp.AsSpan(0x2F000));
+        tp[0x2F000 + FirmwareConfigLayout.CommonFwMajorVersionOffset] = 0;
+        tp[0x2F000 + FirmwareConfigLayout.CommonFwMinorVersionOffset] = 9;
+        tp[0x2F000 + FirmwareConfigLayout.CommonFwAdditionalVersionOffset] = 9;
+        host.Shell.WorkflowSession.SelectedIc = "NT51925";
+        host.Shell.Merge.SelectedMergeMode = ExperienceIds.StandardMerge;
+        await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeDp,
+            workspace.Write("dp.bin", File.ReadAllBytes(golden.ManifestPath(inputs.GetProperty("dp-input")))),
+            TestContext.Current.CancellationToken);
+        string tpPath = workspace.Write("tp-common-fw-0.9.9.bin", tp);
+        await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeTp, tpPath,
+            TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+        return tpPath;
+    }
 }

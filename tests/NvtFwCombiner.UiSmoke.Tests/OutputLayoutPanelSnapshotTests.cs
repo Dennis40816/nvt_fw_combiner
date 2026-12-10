@@ -19,13 +19,11 @@ public sealed class OutputLayoutPanelSnapshotTests
     [InlineData(2)]
     public void ListedInputIssuesReplaceRepeatedReasonsAndBlockedNotice(int count)
     {
-        IssueListModel issues = new(Enumerable.Range(1, count).Select(index =>
-            new IssueListItem($"error-{index}", IssueListSeverity.Error, "Repeated reason", [], 1, []))
-            .Append(new("warning", IssueListSeverity.Warning, "Warning reason", [], 1, [])));
         MemoryCoverageSegmentViewModel segment = OutputLayoutPanelTestHost.Slice(0, 100, "Input", slot: "input");
+        // The host leaves listed reasons out and marks the blocked input as listed.
         OutputLayoutPanelModel model = new([segment], "100 B", "Input needs attention", "0x0", "0x63",
-            errorCount: 3, notice: new(OutputLayoutNoticeKind.Blocked, "Input needs attention", "Repeated reason"),
-            inputErrors: ["Repeated reason", "Repeated reason", "Repeated reason"], issues: issues);
+            errorCount: count, notice: new(OutputLayoutNoticeKind.Blocked, "Input needs attention", "Repeated reason"),
+            blockingInputIssueCount: count, blockedInputListed: true);
         using OutputLayoutPanelTestHost host = new(new([segment]));
         host.Panel.Model = model;
         foreach (ShellLanguage language in new[] { ShellLanguage.English, ShellLanguage.ChineseTraditional, ShellLanguage.English })

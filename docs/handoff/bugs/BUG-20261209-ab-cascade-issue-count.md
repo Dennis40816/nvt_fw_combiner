@@ -11,7 +11,7 @@ names only TPB, and the layout repeats card sentences and an inspection notice.
 Expected: the owner's brief requires one blocking count shared with Issues,
 all affected input chips and both languages. The 2026-12-10 01:17/01:22
 owner decision supersedes the earlier tooltip choice: blocking reasons appear
-once in Issues; input cards show only the Error marker.
+once in Issues; input cards whose error Issues lists show only the Error marker.
 Evidence: `nfcui-repeat6-2` compiled successfully; 11 headless cases ran,
 6 passed and 5 failed on missing chips or the old count of 2.
 
@@ -22,8 +22,8 @@ Evidence: `nfcui-repeat6-2` compiled successfully; 11 headless cases ran,
   CtrlRAM Replace; legacy General Replace keeps its notice without an Issues list.
   General Merge rejected drafts and Replace rejected References also retain their
   existing notice when there is no current issue publication to count.
-  All workflow input cards retain error markers without inline error sentences
-  or sentence tooltips.
+  Input cards whose error Issues lists retain error markers without inline
+  error sentences or sentence tooltips. Other error cards keep their reason.
 - Non-goals: firmware bytes, ranges, order, integrity, support, admission,
   protected output-confirmation files and GitHub writes.
 - Integration base: `1.3.0`; local commit only on the assigned feature branch.
@@ -211,8 +211,8 @@ review. `IssueListModel.ErrorCount` remains the count owner, and
 `MergeIssueProjection.Publish` suppresses only a generic standalone
 `ExecutionNotAdmitted` row when an error occurrence already carries typed input
 detail. The snapshot and Build decision are unchanged. Existing session
-readiness supplies affected-input chips. The shared card hides error detail,
-uses the existing localized Error label, removes its error tooltip and retains
+readiness supplies affected-input chips. The shared card uses the existing localized Error label. It hides error detail
+and the error tooltip only when Issues lists that input, and it retains
 firmware facts and non-error tooltips.
 
 The removed #873 helpers (`ApplyShownInputSlotStatus`,
@@ -245,25 +245,23 @@ item-26 facts. No integration, publication or firmware parity claim.
 | `CHANGELOG.md` | Replace repeated card-sentence wording with markers, shared counts and localized invalid-Base feedback. |
 | This bug record | Public path placeholders, admission, blocked evidence, review and actual run outcomes. |
 | `scripts/code_size_policy.py` | Lower measured Merge, ShellTextResources and WorkflowSession hotspot baselines. |
-| `ViewModels/FirmwareInspectionSession.cs` | Remove #873 shown-status/relocalization helpers; inline their remaining readiness owner call. |
-| `ViewModels/FirmwareSlotViewModel.SemanticState.cs` | Hide inline semantic detail for errors. |
+| `ViewModels/FirmwareSlotViewModel.SemanticState.cs` | Use the localized Error label for every error marker. |
 | `ViewModels/MergeIssuePresentationViewModel.cs` | Publish current AB findings and session-owned affected-input chips. |
 | `ViewModels/MergeIssueProjection.cs` | Share chips and omit redundant generic refusal when a typed input error explains it. |
 | `ViewModels/MergeIssueText.cs` | Reuse existing location chips for all affected AB inputs. |
 | `ViewModels/MergePresentationViewModel.AbMergeAuthoring.cs` | Keep the legacy loop with its original inspection call; rewrap adjacent calls. |
 | `ViewModels/MergePresentationViewModel.Memory.cs` | Publish the current Issues model to the output layout. |
 | `ViewModels/MergePresentationViewModel.State.cs` | Reuse Issues error count in AB readiness. |
-| `ViewModels/OutputLayoutPanelModel.cs` | Use shared Issues counts and suppress repeated blocked notices. |
-| `ViewModels/OutputLayoutPresentationViewModel.cs` | Pass Issues through and remove duplicate slot-based issue counting. |
-| `ViewModels/ReplaceOutputLayoutProjection.cs` | Pass the shared Issues model into the Replace panel. |
+| `ViewModels/OutputLayoutPanelModel.cs` | Count listed errors once and suppress the blocked notice of a listed input. |
+| `ViewModels/OutputLayoutPresentationViewModel.cs` | Pass only unlisted input errors and the listed count. |
+| `ViewModels/ReplaceOutputLayoutProjection.cs` | Pass the listed count into the Replace panel. |
 | `ViewModels/ReplacePresentationViewModel.Execution.cs` | Reuse the shared blocking count in Replace readiness. |
 | `ViewModels/ReplacePresentationViewModel.Memory.cs` | Refresh Issues before publishing Replace layout. |
 | `ViewModels/ShellTextResources.DynamicText.cs` | Remove #873 sentence lookup; accept shared long AB count. |
 | `ViewModels/ShellTextResources.MemoryLayout.cs` | Own the bilingual singular/plural blocking-count wording. |
 | `ViewModels/WorkflowSessionPresentationViewModel.cs` | Remove #873 sentence-writer replay override; retain existing localization. |
 | `Views/FirmwareSlotCard.Display.cs` | Localized Error label and no error tooltip; preserve other states' tooltip. |
-| `Views/FirmwareSlotCard.axaml` | Name the existing marker and retain non-error tooltip content. |
-| `Views/OutputLayoutPanelPresenter.Notice.cs` | Suppress repeated input sentences when Issues owns the reason. |
+| `Views/OutputLayoutPanelPresenter.Notice.cs` | Show the input errors that the host passes; the host leaves listed ones out. |
 | `Views/OutputLayoutPanelPresenter.cs` | Render the localized shared blocking count. |
 | `UiSmoke/AbMergeBlockingIssueCaptureTests.cs` | Add cascade count/marker checks across language changes. |
 | `UiSmoke/CtrlRamIssueTests.BaseLengthAndUnreadable.cs` | Item-26 evidence/localization and one unreadable-VN cause regressions. |
@@ -323,3 +321,17 @@ failure to findings publication order, now locally corrected with the existing
 per-slot pending filter; see `BUG-20261210-ctrlram-findings-publication-order.md`.
 Its assertion also prints matched strings. These post-run corrections are not
 yet executed. No fourth slot is authorized by the original three-slot brief.
+
+## 2026-12-10 PR 887 review fix
+
+The review found that the change hid reasons that Issues does not list.
+
+- A card hides its reason and error tooltip only when Issues lists an error
+  for that input. CtrlRAM Replace marks listed cards through the same
+  `MergeIssuePresentationViewModel` path as Merge.
+- The output layout leaves out only listed input errors. Its error count is
+  the Issues error count plus one per unlisted input error. The blocked notice
+  is hidden only when Issues lists the blocked input.
+- General Merge passes no Issues model to its output layout, as on 1.3.0.
+- Lines joined only to lower the code-size count are restored to the normal
+  format. The hotspot baselines are the honest counts, at or below 1.3.0.

@@ -40,7 +40,8 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
             OutputLayoutPanelModel? listed = publication.Panel is { BlockingInputIssueCount: > 0 } panel ? panel : null;
             publication = new(string.Empty, [], [], [], null,
                 new([], errorCount: listed?.ErrorCount ?? 1, notice: listed is null ? notice : null,
-                    text: currentText, issues: listed?.Issues));
+                    text: currentText, inputErrors: listed?.InputErrors,
+                    blockingInputIssueCount: listed?.BlockingInputIssueCount ?? 0));
         }
         _ = SetProperty(ref _current, publication, nameof(Current));
     }
@@ -77,6 +78,7 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
         OutputLayoutNotice? notice = null;
         string capacityLabel = string.Empty;
         MemoryLayoutSnapshot? memoryLayout = null;
+        bool blockedInputListed = false;
         try
         {
             if (authoring?.ExactCapability is not null)
@@ -93,6 +95,8 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
                 notice = new(pending.Readiness == MemoryLayoutReadiness.Blocked
                     ? OutputLayoutNoticeKind.Blocked : OutputLayoutNoticeKind.Waiting,
                     rangeLabel, rows[0].Detail);
+                blockedInputListed =
+                    MergeIssuePresentationViewModel.ListsBlockedInput(pending, currentSlots);
             }
         }
         catch (MemoryLayoutDisplayProjectionException)
@@ -120,7 +124,8 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
         IReadOnlyList<MemoryCoverageSegmentViewModel> coverageRows =
             Array.AsReadOnly([.. logicalItems.SelectMany(static item => item.Ranges)]);
         (string start, string end) = MemoryCoverageBarProjection.OuterAddresses(coverageSegments);
-        int slotErrors = currentSlots.Count(static slot => slot.IsSemanticStateError);
+        (int slotErrors, long listedErrors) =
+            MergeIssuePresentationViewModel.CountInputErrors(currentSlots, issues);
         OutputLayoutPanelModel panel = new(coverageSegments, capacityLabel, rangeLabel, start, end,
             coverageRows, currentSlots.Length > 0 ? currentSlots.Count(static slot => slot.IsInputInspectionWarning)
                 : CountDiagnostics(coverageSegments, MemoryDiagnosticSeverity.Warning),
@@ -131,12 +136,12 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
                 .Select(static segment => new OutputLayoutRowOptions(OutputLayoutRowIdentity.For(segment),
                     OutputLayoutGroupKind.Write)),
             summaryText: summaryText,
-            inputErrors: currentSlots.Where(static slot => slot.IsSemanticStateError)
+            inputErrors: currentSlots
+                .Where(static slot => slot.IsSemanticStateError && !slot.IsIssueListed)
                 .Select(static slot => slot.OutputLayoutErrorText),
-            inputErrorSlotIds: currentSlots.Where(static slot => slot.IsSemanticStateError)
-                .Select(static slot => slot.InspectedSlotId ?? string.Empty),
             mappingNumbers: mappings?.ToDictionary(static mapping => mapping.MappingId, static mapping => mapping.Index,
-                StringComparer.Ordinal), issues: issues);
+                StringComparer.Ordinal), blockingInputIssueCount: listedErrors,
+            blockedInputListed: blockedInputListed);
         var publication = new OutputLayoutPublication(
             rangeLabel,
             Array.AsReadOnly([.. rows]),

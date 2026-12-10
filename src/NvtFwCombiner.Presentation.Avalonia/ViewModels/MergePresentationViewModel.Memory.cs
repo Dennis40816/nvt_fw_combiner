@@ -11,7 +11,10 @@ internal sealed partial class MergePresentationViewModel
     {
         lock (_memoryProjectionGate)
         {
-            if (refreshAuthoring && IsGeneralMergeModeSelected) { RefreshGeneralMergeAuthoringState(); }
+            if (refreshAuthoring && IsGeneralMergeModeSelected)
+            {
+                RefreshGeneralMergeAuthoringState();
+            }
 
             ActiveSessionSnapshot? acceptedSession = !HasSelectedIc ? null : SelectedMergeMode switch
             {
@@ -31,7 +34,7 @@ internal sealed partial class MergePresentationViewModel
                 Text.GetMergeMemorySummary(SelectedMergeMode, IsStandardMergeSupported,
                     GeneralMergeMappings.Any(static mapping => mapping.HasFile)),
                 IsGeneralMergeModeSelected ? BuildAvailability : null, mappings: IsGeneralMergeModeSelected ? GeneralMergeMappings : null,
-                issues: Issues.Projection.Model);
+                issues: IsGeneralMergeModeSelected ? null : Issues.Projection.Model);
         }
     }
 }

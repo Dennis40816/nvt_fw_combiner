@@ -108,11 +108,24 @@ internal sealed partial class MergePresentationViewModel
         string icId,
         string? topologyToken)
     {
-        string[] selectedSlotIds = [.. AbMergeSlots.Where(static slot => slot.HasFile).Select(static slot => slot.SlotId)];
-        Dictionary<string, FileStamp> accepted = AcceptedInputStamps(_abMergeSession, AbMergeSlots, static slot => slot.SlotId);
+        string[] selectedSlotIds =
+        [
+            .. AbMergeSlots
+                .Where(static slot => slot.HasFile)
+                .Select(static slot => slot.SlotId),
+        ];
+        Dictionary<string, FileStamp> accepted = AcceptedInputStamps(
+            _abMergeSession,
+            AbMergeSlots,
+            static slot => slot.SlotId);
         return _compositionServices.AbMergeAuthoring.GetAuthoringSnapshot(
-            icId, topologyToken, selectedSlotIds, accepted, AbMergeAuthoringRevision,
-            _abMergeSession.CurrentSnapshot, AbDpMode);
+            icId,
+            topologyToken,
+            selectedSlotIds,
+            accepted,
+            AbMergeAuthoringRevision,
+            _abMergeSession.CurrentSnapshot,
+            AbDpMode);
     }
 
     private void ApplyAbMergeReadiness(CompiledAuthoringSelectionSnapshot projection)

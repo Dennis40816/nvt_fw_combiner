@@ -61,8 +61,9 @@ public sealed class MergeOutputLayoutInspectionTests
         Assert.False(host.Panel.FindControl<StackPanel>("LayoutMap")!.IsVisible);
         Assert.False(host.Panel.FindControl<TextBlock>("LayoutScaleUnavailable")!.IsVisible);
         Assert.Empty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
-        string reason = Assert.Single(host.Model.InputErrors);
-        Assert.Equal(selected.SemanticStateText, reason);
+        // Issues lists this error, so the layout does not carry its reason.
+        Assert.Empty(host.Model.InputErrors);
+        string reason = selected.SemanticStateText;
         IssueCardViewModel issue = Assert.IsType<IssueCardViewModel>(selected.IssueCard);
         Assert.NotEmpty(issue.Summary);
         Assert.Contains(issue.Summary, reason, StringComparison.Ordinal);
@@ -80,9 +81,9 @@ public sealed class MergeOutputLayoutInspectionTests
 
         host.Shell.SelectedLanguage = chinese ? "English" : "Traditional Chinese";
         host.Render();
-        string translated = Assert.Single(host.Model.InputErrors);
+        Assert.Empty(host.Model.InputErrors);
+        string translated = selected.SemanticStateText;
         Assert.NotEqual(reason, translated);
-        Assert.Equal(selected.SemanticStateText, translated);
         // Switching language keeps the error on the list only, and drops the old text.
         Assert.NotNull(host.Shell.Merge.Issues.Projection.SlotKey(selected.InspectedSlotId!));
         Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<TextBlock>(),

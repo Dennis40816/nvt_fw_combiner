@@ -30,8 +30,8 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 
 #### 2. Output layouts are easier to inspect
 
-- Fixed: Output layouts with an Issues list now show one localized blocking-input count instead of repeating input errors and a blocked-input inspection notice. Standard Merge, AB Merge and CtrlRAM Replace readiness use the same count; a cascade IC Count mismatch lists DP_AB BIN, TPA BIN and TPB BIN as one issue.
-- Fixed: Standard Merge, AB Merge and CtrlRAM Replace input cards show only a localized red Error marker for input errors. Blocking reasons, including Standard Merge minimum Common FW refusals, appear once in Issues, without an error tooltip; language changes preserve Error states and counts. A specific blocking input issue replaces the generic workflow refusal in the list and shared count.
+- Fixed: Standard Merge, AB Merge and CtrlRAM Replace output layouts with an Issues list show one localized blocking-input count instead of repeating the input errors that Issues lists and their blocked-input inspection notice. Standard Merge, AB Merge and CtrlRAM Replace readiness use the same count; a cascade IC Count mismatch lists DP_AB BIN, TPA BIN and TPB BIN as one issue.
+- Fixed: Standard Merge, AB Merge and CtrlRAM Replace input cards show only a localized red Error marker for an input error that Issues lists. Blocking reasons, including Standard Merge minimum Common FW refusals, appear once in Issues, without an error tooltip; language changes preserve Error states and counts. A specific blocking input issue replaces the generic workflow refusal in the list and shared count. An input error that Issues does not list keeps its reason on its card and in the output layout.
 - Fixed: Invalid CtrlRAM Replace Base lengths keep English diagnostic sentences off Traditional Chinese input cards and output layouts.
 
 - Before → After: The old memory coverage bar and popup made small areas difficult to distinguish. The output layout now groups the relevant areas, shows their input and output positions, and provides a CtrlRAM zoom view and bank selection. You can examine a small area without losing its place in the complete output.
@@ -214,7 +214,7 @@ The Windows x64 portable package is named `NvtFwCombiner-v1.3.0-win-x64.zip` and
 
 ### Fixed
 
-- AB Merge lists pre-compilation blocking reasons once in Merge Issues, with affected input chips and no Hex navigation. Input cards retain their firmware facts and show only the Error marker.
+- AB Merge lists pre-compilation blocking reasons once in Merge Issues, with affected input chips and no Hex navigation. Affected input cards retain their firmware facts and show only the Error marker.
 - Run hosted UiSmoke as the existing verified three-part partition and rebalance Bootstrap within the same 17 test jobs, preserving exact discovery, coverage and retry evidence under the existing time limits.
 - Keep the embedded IC receipt digest in the existing provenance asset, while preserving the required profile and schema bundle digests. Packaging and standalone smoke still compare the persisted digest with the built executable. The added Nvt.Core license file is rejected by installed 1.2.x verifiers, so in-app update to 1.3.0 is unsupported; legacy-verifier package validation no longer gates 1.3.0. Install from the complete new package instead.
 - Standard Merge, AB Merge and CtrlRAM Replace now block Build, in the application and in the CLI, before creating output when a selected file no longer matches its accepted length and SHA-256 or cannot be read. Select the file again to use its new content. Customized Merge does not block: it shows a warning when a selected file has changed or cannot be read, and Build still uses the content you accepted earlier. Preview is unchanged.

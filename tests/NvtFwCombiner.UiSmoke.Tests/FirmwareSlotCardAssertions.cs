@@ -49,4 +49,22 @@ internal static class FirmwareSlotCardAssertions
         window.MouseMove(new Point(1, 1), RawInputModifiers.None);
         render();
     }
+
+    /// <summary>Checks that the real card keeps an error reason that Issues does not list.</summary>
+    internal static void ReasonShown(Window window, FirmwareSlotViewModel slot)
+    {
+        FirmwareSlotCard card = Assert.Single(window.GetVisualDescendants().OfType<FirmwareSlotCard>(),
+            control => ReferenceEquals(control.DataContext, slot) && control.IsEffectivelyVisible);
+        ToggleButton marker = Assert.Single(card.GetVisualDescendants().OfType<ToggleButton>(),
+            control => control.Classes.Contains("slotStateAction"));
+        TextBlock detail = Assert.Single(card.GetVisualDescendants().OfType<TextBlock>(),
+            control => control.Classes.Contains("slotStateDetail"));
+        Assert.True(slot.IsSemanticStateError);
+        Assert.False(slot.IsIssueListed);
+        Assert.True(detail.IsEffectivelyVisible);
+        Assert.False(string.IsNullOrWhiteSpace(detail.Text));
+        Assert.Equal(slot.SemanticStateText, detail.Text);
+        ToolTip tooltip = Assert.IsType<ToolTip>(ToolTip.GetTip(marker));
+        Assert.True(Assert.IsType<StackPanel>(tooltip.Content).IsVisible);
+    }
 }

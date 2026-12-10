@@ -34,7 +34,7 @@ public sealed class UnreadableInputBatchTests
         AssertFailedBatch(shell, readable, locked, mode);
     }
 
-    /// <summary>A language switch also translates the card and the output layout line of the locked input.</summary>
+    /// <summary>A language switch also translates the locked input text; Issues lists it, so the layout only counts it.</summary>
     [AvaloniaTheory]
     [InlineData(ExperienceIds.StandardMerge)]
     [InlineData(ExperienceIds.AbMerge)]
@@ -49,11 +49,15 @@ public sealed class UnreadableInputBatchTests
         shell.SelectedLanguage = "Traditional Chinese";
 
         Assert.Equal(ShellTextResources.For(ShellLanguage.ChineseTraditional).FirmwareSlotErrorLabel, locked.SemanticStateLabel);
-        Assert.Equal($"無法讀取 {locked.Title}。", Assert.Single(shell.Merge.OutputLayout.Current.Panel!.InputErrors));
+        Assert.Equal($"無法讀取 {locked.Title}。", locked.OutputLayoutErrorText);
+        Assert.Equal(ShellLanguage.ChineseTraditional, shell.Merge.OutputLayout.Current.Panel!.Text.Language);
+        Assert.Equal(1, shell.Merge.OutputLayout.Current.Panel.BlockingInputIssueCount);
 
         shell.SelectedLanguage = "English";
 
-        Assert.Equal($"{locked.Title} can't be read.", Assert.Single(shell.Merge.OutputLayout.Current.Panel!.InputErrors));
+        Assert.Equal($"{locked.Title} can't be read.", locked.OutputLayoutErrorText);
+        Assert.Equal(ShellLanguage.English, shell.Merge.OutputLayout.Current.Panel!.Text.Language);
+        Assert.Empty(shell.Merge.OutputLayout.Current.Panel.InputErrors);
     }
 
     /// <summary>Retry acquires a fresh complete batch after an adopted unreadable result consumed the old leases.</summary>
@@ -164,7 +168,11 @@ public sealed class UnreadableInputBatchTests
         Assert.False(shell.Merge.CanBuildMerge);
         OutputLayoutPanelModel panel = shell.Merge.OutputLayout.Current.Panel!;
         Assert.Equal(1, panel.ErrorCount);
-        Assert.Equal($"{locked.Title} can't be read.", Assert.Single(panel.InputErrors));
+        // Issues lists the unreadable input, so the layout counts it once and leaves out its line.
+        Assert.True(locked.IsIssueListed);
+        Assert.Equal(1, panel.BlockingInputIssueCount);
+        Assert.Empty(panel.InputErrors);
+        Assert.Equal($"{locked.Title} can't be read.", locked.OutputLayoutErrorText);
         Assert.Equal(locked.IssueCard!.Summary, locked.SemanticStateText);
     }
 
@@ -287,13 +295,11 @@ public sealed class UnreadableInputBatchTests
         if (blockingInputIssueCount > 0)
         {
             Assert.Equal(blockingInputIssueCount, shell.Replace.Issues.Projection.Model!.ErrorCount);
-            Assert.Equal(blockingInputIssueCount, panel.Issues!.ErrorCount);
             Assert.Null(panel.Notice);
         }
         else
         {
             Assert.Null(shell.Replace.Issues.Projection.Model);
-            Assert.Null(panel.Issues);
             Assert.Equal(OutputLayoutNoticeKind.Unavailable, panel.Notice!.Kind);
         }
         Assert.Empty(layout.Rows);

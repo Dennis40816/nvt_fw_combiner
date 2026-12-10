@@ -57,7 +57,8 @@ internal static class ReplaceOutputLayoutProjection
         }
 
         (string start, string end) = MemoryCoverageBarProjection.OuterAddresses(rail);
-        int slotErrors = currentSlots.Count(static slot => slot.IsSemanticStateError);
+        (int slotErrors, long listedErrors) =
+            MergeIssuePresentationViewModel.CountInputErrors(currentSlots, issues);
         var panel = new OutputLayoutPanelModel(rail,
             context.Layout is { } layout
                 ? FormattableString.Invariant($"{(context.Viewport?.Range.Length ?? layout.Capacity) / 1024d:0.###} KiB")
@@ -72,7 +73,10 @@ internal static class ReplaceOutputLayoutProjection
             summaryText: summary, bank: notice is null ? bank : null,
             laneLinks: lanes.SelectMany(static lane => lane.Ranges.Select(range =>
                 new OutputLayoutLaneLink(OutputLayoutRowIdentity.For(range), lane))),
-            rowSegments: visibleRows, contextRows: useFocusLayout ? rail : [], issues: issues);
+            rowSegments: visibleRows, contextRows: useFocusLayout ? rail : [],
+            blockingInputIssueCount: listedErrors,
+            blockedInputListed: MergeIssuePresentationViewModel.ListsBlockedInput(
+                context.Pending, currentSlots));
         return new(rangeLabel, Array.AsReadOnly(currentRows), Array.AsReadOnly(segments), coverageRows,
             context.Layout?.AuthoringRevision, panel);
     }

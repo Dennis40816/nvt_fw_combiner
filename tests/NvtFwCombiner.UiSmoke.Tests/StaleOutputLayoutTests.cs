@@ -297,13 +297,11 @@ public sealed class StaleOutputLayoutTests
         Assert.Equal(blockingInputIssueCount, panel.BlockingInputIssueCount);
         if (blockingInputIssueCount > 0)
         {
-            Assert.Equal(blockingInputIssueCount, panel.Issues!.ErrorCount);
             Assert.Equal(blockingInputIssueCount, panel.ErrorCount);
             Assert.Null(panel.Notice);
         }
         else
         {
-            Assert.Null(panel.Issues);
             Assert.Equal(OutputLayoutNoticeKind.Unavailable, panel.Notice!.Kind);
             Assert.Equal(panel.Text.BlockedInputDetail, panel.Notice.Reason);
         }

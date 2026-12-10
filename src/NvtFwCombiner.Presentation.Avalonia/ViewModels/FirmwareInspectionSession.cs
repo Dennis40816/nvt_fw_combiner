@@ -188,10 +188,15 @@ internal static class FirmwareInspectionProjection
             ApplyConfigurationPrerequisite(slot, status, text);
             return;
         }
-        string label = text.GetDpInputSelectionReadinessLabel(status.SelectionReadiness);
+        string readinessLabel = text.GetDpInputSelectionReadinessLabel(status.SelectionReadiness);
         string readinessDetail = text.GetDpInputSelectionReadinessDetail(status.SelectionReadiness);
-        slot.SetSelectionReadiness(status.Readiness, label, readinessDetail,
-            text.GetInputSelectionReadinessAutomationText(label, readinessDetail), status.CanSelect);
+        slot.SetSelectionReadiness(
+            status.Readiness,
+            readinessLabel,
+            readinessDetail,
+            text.GetInputSelectionReadinessAutomationText(readinessLabel, readinessDetail),
+            status.CanSelect);
+
         if (!status.IsTerminal)
         {
             if (status.Readiness == ResolvedChildReadiness.Blocked)

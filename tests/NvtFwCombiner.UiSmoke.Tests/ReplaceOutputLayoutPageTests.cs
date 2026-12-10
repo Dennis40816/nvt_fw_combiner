@@ -7,6 +7,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -135,6 +136,23 @@ public sealed class ReplaceOutputLayoutPageTests
                     text => text.IsEffectivelyVisible && text.Text == host.Model.Notice.Reason);
             }
         }
+    }
+
+    /// <summary>General Replace has no Issues list, so an invalid Reference keeps its reason on the Base card.</summary>
+    [AvaloniaFact]
+    public async Task GeneralInvalidReferenceKeepsItsReasonOnTheBaseCard()
+    {
+        using var workspace = TempWorkspace.Create("replace-layout-general-invalid");
+        await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadGeneralAsync(workspace);
+        FirmwareSlotViewModel reference = host.Shell.Replace.ReplaceBaseSlot;
+        // A changed Reference is not read again. General Replace has no Issues list for it.
+        reference.SetInputInspection(FirmwareInputInspectionSeverity.Blocking, "Reference changed while it was checked.",
+            availabilityIssue: MemoryInputAvailabilityIssue.ContentChanged);
+        host.Shell.Replace.RefreshReplaceMemoryMapState(refreshAuthoring: false);
+        host.Render();
+        Assert.Null(host.Shell.Replace.Issues.Projection.Model);
+        FirmwareSlotCardAssertions.ReasonShown(host.Window, reference);
     }
 
     /// <summary>One completion publishes the trailing-byte warning and retains exact Reference geometry in either language.</summary>

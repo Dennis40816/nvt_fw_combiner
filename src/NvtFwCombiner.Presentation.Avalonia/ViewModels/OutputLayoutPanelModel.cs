@@ -79,8 +79,9 @@ internal sealed class OutputLayoutPanelModel
         OutputLayoutBankDisplay? bank = null, IEnumerable<OutputLayoutLaneLink>? laneLinks = null,
         IEnumerable<MemoryCoverageSegmentViewModel>? rowSegments = null,
         IEnumerable<MemoryCoverageSegmentViewModel>? contextRows = null,
-        IEnumerable<string>? inputErrors = null, IEnumerable<string>? inputErrorSlotIds = null,
-        IReadOnlyDictionary<string, int>? mappingNumbers = null, IssueListModel? issues = null)
+        IEnumerable<string>? inputErrors = null,
+        IReadOnlyDictionary<string, int>? mappingNumbers = null,
+        long blockingInputIssueCount = 0, bool blockedInputListed = false)
     {
         _mappingNumbers = mappingNumbers;
         ArgumentNullException.ThrowIfNull(segments);
@@ -96,14 +97,15 @@ internal sealed class OutputLayoutPanelModel
         CoverageRows = Array.AsReadOnly((coverageRows ?? []).ToArray());
         ContextRows = Array.AsReadOnly((contextRows ?? []).ToArray());
         CapacityLabel = capacityLabel;
-        Issues = issues;
-        BlockingInputIssueCount = issues?.ErrorCount ?? 0;
-        bool listedInputBlock = BlockingInputIssueCount > 0 && notice?.Kind == OutputLayoutNoticeKind.Blocked;
+        BlockingInputIssueCount = blockingInputIssueCount;
+        // Issues already names the input that blocks this layout, so the notice is not repeated.
+        bool listedInputBlock = blockedInputListed &&
+            notice?.Kind == OutputLayoutNoticeKind.Blocked;
         RangeLabel = listedInputBlock ? string.Empty : rangeLabel;
         StartAddress = startAddress;
         EndAddress = endAddress;
         WarningCount = warningCount;
-        ErrorCount = issues is null ? errorCount : checked((int)issues.ErrorCount);
+        ErrorCount = errorCount;
         Notice = listedInputBlock ? null : notice;
         WriteDisposition = writeDisposition;
         SharedInputHint = sharedInputHint;
@@ -111,7 +113,6 @@ internal sealed class OutputLayoutPanelModel
         CanRequestIssue = canRequestIssue;
         Bank = bank;
         InputErrors = Array.AsReadOnly((inputErrors ?? []).ToArray());
-        InputErrorSlotIds = Array.AsReadOnly((inputErrorSlotIds ?? []).ToArray());
         Text = text ?? ShellTextResources.For(ShellLanguage.English);
         OutputLayoutLaneLink[] links = [.. laneLinks ?? []];
         var zoomByLane = new Dictionary<MemoryFocusLaneViewModel, CtrlRamZoomData?>(ReferenceEqualityComparer.Instance);
@@ -258,16 +259,15 @@ internal sealed class OutputLayoutPanelModel
     public string EndAddress { get; }
     public int WarningCount { get; }
     public int ErrorCount { get; }
-    internal IssueListModel? Issues { get; }
+    /// <summary>Issues error count of the same publication; zero without an Issues list.</summary>
     public long BlockingInputIssueCount { get; }
     public OutputLayoutNotice? Notice { get; }
     public MemoryWorkflowDisposition WriteDisposition { get; }
     public string? SharedInputHint { get; }
     public string SummaryText { get; }
     public bool CanRequestIssue { get; }
-    /// <summary>Existing localized slot diagnostics from the same publication as the error count.</summary>
+    /// <summary>Localized input errors that Issues does not list, counted in ErrorCount.</summary>
     public IReadOnlyList<string> InputErrors { get; }
-    public IReadOnlyList<string> InputErrorSlotIds { get; }
     public ShellTextResources Text { get; }
     public OutputLayoutBankDisplay? Bank { get; }
     public IReadOnlyList<OutputLayoutPreparedLaneLink> LaneLinks { get; }
