@@ -58,7 +58,8 @@ public sealed partial class ReplaceOutputLayoutRenderTests
         Assert.InRange(Math.Abs(panel.Bounds.Width - (width == 960 ? layout.Bounds.Width : 430)), 0, 0.5);
         Assert.InRange(host.Bounds(panel).Right, 1, width);
         Assert.Equal(chinese ? "輸出配置" : "Output layout", panel.FindControl<TextBlock>("LayoutTitle")!.Text);
-        Control next = host.Model.Notice is null ? panel.FindControl<StackPanel>("LayoutMap")! : panel.FindControl<StackPanel>("LayoutNotice")!;
+        Control next = host.Model.BlockingInputIssueCount > 0 ? panel.FindControl<TextBlock>("LayoutIssues")!
+            : host.Model.Notice is null ? panel.FindControl<StackPanel>("LayoutMap")! : panel.FindControl<StackPanel>("LayoutNotice")!;
         Assert.True(host.Bounds(panel.FindControl<TextBlock>("LayoutTitle")!).Bottom <= host.Bounds(next).Top);
         Assert.All(panel.GetVisualDescendants().OfType<TextBlock>().Where(static text => text.IsEffectivelyVisible), text =>
         {
@@ -103,7 +104,13 @@ public sealed partial class ReplaceOutputLayoutRenderTests
             await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.ReplaceBase,
                 workspace.Write("blocked-reference.bin", [0]), TestContext.Current.CancellationToken);
             await host.SettleAsync();
-            Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
+            if (mode == ExperienceIds.CtrlRamReplace)
+            {
+                Assert.Equal(1, host.Shell.Replace.Issues.Projection.Model!.ErrorCount);
+                Assert.Equal(1, host.Model.ErrorCount);
+                Assert.Null(host.Model.Notice);
+            }
+            else { Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind); }
         }
         else if (state == "expanded")
         {

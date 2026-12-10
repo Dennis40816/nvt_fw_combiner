@@ -55,22 +55,39 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
     {
         ActiveSessionSnapshot? session = CurrentSession;
         CompositionIssueScopedInput<IReadOnlyList<CompositionIssue>>? selectedFiles = SelectedFileIssues(session);
-        bool abIssues = _merge?.IsAbCodeMergeModeSelected == true && Slots.Any(static slot =>
+        bool compilationFailed = _merge?.IsGeneralMergeModeSelected == false && Slots.Any(static slot =>
             slot.CurrentInspectionProjection?.AuthoringCompilationIssues.Any(static issue =>
                 issue.Severity == CompositionIssueSeverity.Error) == true);
-        if (abIssues || (session is null && _replace?.IsCtrlRamReplaceModeSelected == true))
+        if (compilationFailed || (session is null && _replace?.IsCtrlRamReplaceModeSelected == true))
         {
-            // Pre-compilation rows have no accepted input-detail occurrence to own the card text.
-            if (abIssues)
+            // Adopted slot results can be terminal before the batch lifecycle finishes.
+            FirmwareSlotViewModel[] inspected = [.. Slots.Where(static slot => !slot.IsInputUnread)];
+            CompositionIssue[] refusals = compilationFailed
+                ? [.. inspected.SelectMany(static slot =>
+                    slot.CurrentInspectionProjection?.AuthoringCompilationIssues ?? [])]
+                : [];
+            IEnumerable<FirmwareSlotViewModel> Affected(CompositionIssue issue)
             {
-                foreach (FirmwareSlotViewModel slot in Slots) { slot.IsIssueListed = false; }
+                return inspected.Where(slot => slot.InputAuthoringIssues.Contains(issue) ||
+                    session?.InputSlotStatuses.Any(status => status.SlotId == slot.SlotId &&
+                        status.SelectionReadiness.IssueCode == issue.Code) == true);
             }
-            FirmwareSlotViewModel[] inspected = (_merge?.Inspection ?? _replace!.Inspection).State is
-                WorkflowInspectionAttemptState.Failed or WorkflowInspectionAttemptState.Succeeded
-                ? [.. Slots.Where(static slot => !slot.IsInputUnread)] : [];
-            Projection.PublishFindings(abIssues ? [] : inspected.Select(static slot =>
+            Projection.PublishFindings(compilationFailed ? [] : inspected.Select(static slot =>
                 (slot.DisplayName, slot.CurrentInspectionProjection)), Text, LocationName,
-                abIssues ? inspected.SelectMany(static slot => slot.CurrentInspectionProjection?.AuthoringCompilationIssues ?? []) : null);
+                compilationFailed ? refusals : null,
+                compilationFailed
+                    ? issue => Affected(issue).Select(static slot => slot.Title)
+                    : null);
+            // A refusal row names its inputs; each finding of an inspected input has its own row.
+            MarkListed(slot => slot.IsSemanticStateError && inspected.Contains(slot) &&
+                (compilationFailed
+                    ? refusals.Any(issue => issue.Severity == CompositionIssueSeverity.Error &&
+                        Affected(issue).Contains(slot))
+                    : slot.CurrentInspectionProjection is { } inspection &&
+                        (inspection.AuthoringCompilationFindings.Any(static finding =>
+                            finding.Severity == CompositionIssueSeverity.Error) ||
+                        inspection.AuthoringCompilationIssues.Any(static issue =>
+                            issue.Severity == CompositionIssueSeverity.Error))));
             OnPropertyChanged(nameof(IsBuildAvailable));
             OnPropertyChanged(nameof(Text));
             return;
@@ -125,12 +142,37 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
         OnPropertyChanged(nameof(Text));
         OnPropertyChanged(nameof(IsBuildAvailable));
         OnPropertyChanged(nameof(IsCustomized));
-        if (_merge is null) { return; }
-        foreach (FirmwareSlotViewModel slot in _merge.MergeSlots.Concat(_merge.AbMergeSlots).Distinct())
+        // CtrlRAM cards keep their warning reasons; only their errors move to Issues.
+        MarkListed(slot => slot.InspectedSlotId is { } id &&
+            (_merge is not null || slot.IsSemanticStateError) &&
+            MergeIssueProjection.ContainsInputDetail(snapshot, id, slot.IsSemanticStateError));
+    }
+
+    /// <summary>Marks the cards whose reason Issues shows; other cards keep their reason.</summary>
+    private void MarkListed(Func<FirmwareSlotViewModel, bool> listed)
+    {
+        foreach (FirmwareSlotViewModel slot in _merge is { } merge
+            ? merge.MergeSlots.Concat(merge.AbMergeSlots).Distinct() : Slots)
         {
-            slot.IsIssueListed = slot.InspectedSlotId is { } id &&
-                MergeIssueProjection.ContainsInputDetail(snapshot, id, slot.IsSemanticStateError);
+            slot.IsIssueListed = listed(slot);
         }
+    }
+
+    /// <summary>Counts the Issues errors and each input error that Issues does not list.</summary>
+    internal static (int Errors, long Listed) CountInputErrors(
+        IEnumerable<FirmwareSlotViewModel> slots, IssueListModel? issues)
+    {
+        long listed = issues?.ErrorCount ?? 0;
+        return (checked((int)listed) +
+            slots.Count(static slot => slot.IsSemanticStateError && !slot.IsIssueListed), listed);
+    }
+
+    /// <summary>True when Issues already names the input that blocks the pending layout.</summary>
+    internal static bool ListsBlockedInput(
+        MemoryLayoutPendingDisplay? pending, IEnumerable<FirmwareSlotViewModel> slots)
+    {
+        return pending is { Readiness: MemoryLayoutReadiness.Blocked } &&
+            slots.Any(slot => slot.SlotId == pending.SlotId && slot.IsIssueListed);
     }
 
     private IssueHexRangeViewModel? HexRange(CompositionIssueLocation location)

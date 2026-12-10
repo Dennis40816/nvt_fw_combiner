@@ -82,7 +82,9 @@ internal sealed partial class OutputLayoutPanelPresenter
         Find<TextBlock>("LayoutStart").Text = model?.StartAddress;
         Find<TextBlock>("LayoutEnd").Text = model?.EndAddress;
         TextBlock issues = Find<TextBlock>("LayoutIssues");
-        issues.Text = Text.Issues(model?.WarningCount ?? 0, model?.ErrorCount ?? 0);
+        issues.Text = model is { BlockingInputIssueCount: > 0 }
+            ? Text.Shell.FormatBlockedByInputIssues(model.BlockingInputIssueCount)
+            : Text.Issues(model?.WarningCount ?? 0, model?.ErrorCount ?? 0);
         issues.IsVisible = model is { WarningCount: > 0 } or { ErrorCount: > 0 };
         issues.Classes.Set("error", model is { ErrorCount: > 0 });
         BuildInputErrors(model);
@@ -122,9 +124,9 @@ internal sealed partial class OutputLayoutPanelPresenter
         context.Header = Text.Shell.MemoryProcessingDetailsLabel;
         context.IsVisible = summary.IsVisible || range.IsVisible;
         BuildNotice(model?.Notice);
-        Find<StackPanel>("LayoutMap").IsVisible = model is { Notice: null, Segments.Count: > 0 };
+        Find<StackPanel>("LayoutMap").IsVisible = false;
         Find<TextBlock>("LayoutScaleUnavailable").IsVisible = false;
-        if (model is { Notice: null }) { BuildGroups(model, previous, groups); BuildMap(model); }
+        if (model is { Notice: null, BlockingInputIssueCount: 0 }) { BuildGroups(model, previous, groups); BuildMap(model); }
         ArrangeMap();
         RefreshMotion();
         if (hadFocus)
@@ -554,7 +556,7 @@ internal sealed partial class OutputLayoutPanelPresenter
 
     private void ArrangeMap()
     {
-        if (_owner.Model is not { Notice: null } model) { return; }
+        if (_owner.Model is not { Notice: null, BlockingInputIssueCount: 0 } model) { return; }
         (OutputLayoutDisplayRange[] ranges, string[] spaces) = GetDisplayRanges(model);
         bool hasScale = ranges.Length > 0 && spaces.Length == 1;
         Find<StackPanel>("LayoutMap").IsVisible = hasScale;

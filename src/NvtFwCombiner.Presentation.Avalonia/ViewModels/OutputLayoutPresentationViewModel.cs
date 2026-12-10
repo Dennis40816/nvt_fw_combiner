@@ -36,8 +36,12 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
             ShellTextResources currentText = _withdrawalText!;
             var notice = new OutputLayoutNotice(OutputLayoutNoticeKind.Unavailable,
                 currentText.MemoryLayoutUnavailableTitle, currentText.BlockedInputDetail);
+            // Keep the Issues count only when Issues lists the block; otherwise the notice explains it as one error.
+            OutputLayoutPanelModel? listed = publication.Panel is { BlockingInputIssueCount: > 0 } panel ? panel : null;
             publication = new(string.Empty, [], [], [], null,
-                new([], errorCount: 1, notice: notice, text: currentText));
+                new([], errorCount: listed?.ErrorCount ?? 1, notice: listed is null ? notice : null,
+                    text: currentText, inputErrors: listed?.InputErrors,
+                    blockingInputIssueCount: listed?.BlockingInputIssueCount ?? 0));
         }
         _ = SetProperty(ref _current, publication, nameof(Current));
     }
@@ -65,7 +69,7 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
         IReadOnlyList<string>? requiredAddressSpaces = null,
         string summaryText = "",
         CapabilityActionAvailability? availability = null,
-        IEnumerable<GeneralMappingRowViewModel>? mappings = null)
+        IEnumerable<GeneralMappingRowViewModel>? mappings = null, IssueListModel? issues = null)
     {
         FirmwareSlotViewModel[] currentSlots = [.. slots];
         string rangeLabel;
@@ -74,6 +78,7 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
         OutputLayoutNotice? notice = null;
         string capacityLabel = string.Empty;
         MemoryLayoutSnapshot? memoryLayout = null;
+        bool blockedInputListed = false;
         try
         {
             if (authoring?.ExactCapability is not null)
@@ -90,6 +95,8 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
                 notice = new(pending.Readiness == MemoryLayoutReadiness.Blocked
                     ? OutputLayoutNoticeKind.Blocked : OutputLayoutNoticeKind.Waiting,
                     rangeLabel, rows[0].Detail);
+                blockedInputListed =
+                    MergeIssuePresentationViewModel.ListsBlockedInput(pending, currentSlots);
             }
         }
         catch (MemoryLayoutDisplayProjectionException)
@@ -117,7 +124,8 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
         IReadOnlyList<MemoryCoverageSegmentViewModel> coverageRows =
             Array.AsReadOnly([.. logicalItems.SelectMany(static item => item.Ranges)]);
         (string start, string end) = MemoryCoverageBarProjection.OuterAddresses(coverageSegments);
-        int slotErrors = CountSlotErrors(currentSlots);
+        (int slotErrors, long listedErrors) =
+            MergeIssuePresentationViewModel.CountInputErrors(currentSlots, issues);
         OutputLayoutPanelModel panel = new(coverageSegments, capacityLabel, rangeLabel, start, end,
             coverageRows, currentSlots.Length > 0 ? currentSlots.Count(static slot => slot.IsInputInspectionWarning)
                 : CountDiagnostics(coverageSegments, MemoryDiagnosticSeverity.Warning),
@@ -128,12 +136,12 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
                 .Select(static segment => new OutputLayoutRowOptions(OutputLayoutRowIdentity.For(segment),
                     OutputLayoutGroupKind.Write)),
             summaryText: summaryText,
-            inputErrors: currentSlots.Where(static slot => slot.IsSemanticStateError)
+            inputErrors: currentSlots
+                .Where(static slot => slot.IsSemanticStateError && !slot.IsIssueListed)
                 .Select(static slot => slot.OutputLayoutErrorText),
-            inputErrorSlotIds: currentSlots.Where(static slot => slot.IsSemanticStateError)
-                .Select(static slot => slot.InspectedSlotId ?? string.Empty),
             mappingNumbers: mappings?.ToDictionary(static mapping => mapping.MappingId, static mapping => mapping.Index,
-                StringComparer.Ordinal));
+                StringComparer.Ordinal), blockingInputIssueCount: listedErrors,
+            blockedInputListed: blockedInputListed);
         var publication = new OutputLayoutPublication(
             rangeLabel,
             Array.AsReadOnly([.. rows]),
@@ -142,16 +150,6 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
             authoring?.AuthoringRevision,
             panel, memoryLayout);
         Publish(publication, text);
-    }
-
-    // An AB pair diagnostic blocks both TP cards; the issue list shows it once, so the summary counts it once.
-    private static int CountSlotErrors(IEnumerable<FirmwareSlotViewModel> slots)
-    {
-        return slots.Where(static slot => slot.IsSemanticStateError)
-            .Select(static slot => slot.InputAuthoringIssues.Count == 0 ? (object)slot
-                : string.Join('\n', slot.InputAuthoringIssues.Select(static issue =>
-                    $"{issue.Code}\t{issue.OperationId}\t{issue.Severity}\t{issue.Message}")))
-            .Distinct().Count();
     }
 
     private static int CountDiagnostics(IEnumerable<MemoryCoverageSegmentViewModel> segments, MemoryDiagnosticSeverity severity)

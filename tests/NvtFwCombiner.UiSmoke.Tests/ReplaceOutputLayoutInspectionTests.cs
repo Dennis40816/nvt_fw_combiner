@@ -11,11 +11,11 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Inspection completion publishes current diagnostics to the production Replace panel.</summary>
 public sealed class ReplaceOutputLayoutInspectionTests
 {
-    /// <summary>A sole invalid Reference publishes one completion with its error count and complete blocked reason.</summary>
+    /// <summary>A sole invalid Reference publishes its reason in Issues and one shared blocked count.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SingleInvalidReferencePublishesItsErrorAndBlockedNoticeOnce(bool chinese)
+    public async Task SingleInvalidReferencePublishesItsIssueAndSharedCountOnce(bool chinese)
     {
         using TempWorkspace workspace = TempWorkspace.Create("replace-layout-single-invalid-reference");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace, chinese: chinese);
@@ -48,17 +48,21 @@ public sealed class ReplaceOutputLayoutInspectionTests
         Assert.Same(completed.Panel, host.Model);
         Assert.Equal(1, host.Model.ErrorCount);
         Assert.Equal(0, host.Model.WarningCount);
-        OutputLayoutNotice notice = Assert.IsType<OutputLayoutNotice>(host.Model.Notice);
-        Assert.Equal(OutputLayoutNoticeKind.Blocked, notice.Kind);
-        Assert.Equal(completed.RangeLabel, notice.Title);
-        Assert.Equal(Assert.Single(completed.Rows).Detail, notice.Reason);
-        Assert.NotEmpty(notice.Reason);
-        Assert.True(host.Panel.FindControl<StackPanel>("LayoutNotice")!.IsVisible);
-        Assert.Contains(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
-            block => block.IsEffectivelyVisible && block.Text == notice.Reason);
+        IssueListModel model = Assert.IsType<IssueListModel>(host.Shell.Replace.Issues.Projection.Model);
+        IssueListItem issue = Assert.Single(model.Issues);
+        Assert.Equal(IssueListSeverity.Error, issue.Severity);
+        Assert.Equal("input.reference.unrecognized", Assert.Single(issue.DetailLines));
+        Assert.Equal(chinese ? "所選輸入不符合要求，請選擇相容的 BIN。"
+            : "The selected input does not meet the requirements. Select a compatible BIN.", issue.Sentence);
+        Assert.Equal(1, model.ErrorCount);
+        Assert.Null(host.Model.Notice);
+        Assert.False(host.Panel.FindControl<StackPanel>("LayoutNotice")!.IsVisible);
+        Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
+            block => block.IsEffectivelyVisible && block.Text == issue.Sentence);
         TextBlock issues = host.Panel.FindControl<TextBlock>("LayoutIssues")!;
         Assert.True(issues.IsEffectivelyVisible);
-        Assert.Equal(chinese ? "1 則錯誤" : "1 error", issues.Text);
+        Assert.Equal(chinese ? "有 1 個輸入問題阻擋 Build" : "Blocked by 1 input issue", issues.Text);
+        Assert.Equal(issues.Text, host.Shell.Replace.ReplaceReadinessStatus);
         Assert.Empty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
         Assert.False(host.Shell.Replace.CanBuildReplace);
         Assert.All(host.Shell.Replace.ReplaceSlots.Where(slot => slot.SlotId != CompositionSlotIds.ReplaceBase),
