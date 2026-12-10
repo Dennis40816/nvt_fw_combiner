@@ -6640,7 +6640,12 @@ class VerifyOrchestrationTests(unittest.TestCase):
             *(f"{prefix}+EdgeCounts{index:02}.Case" for index in range(1, 7)),
             f"{prefix}.EdgeCascadePartitionsPreserveEveryOriginalRowExactlyOnce",
             f"{prefix}.ParallelComparisonGroupsReuseOneProductCompilation",
-            *(term + "Case" for term in MODULE.CI_BOOTSTRAP_PARTS["bootstrap-catalog-cli"]),
+            *(
+                term + "Case"
+                for terms in MODULE.CI_BOOTSTRAP_PARTS.values()
+                for term in terms
+                if not term.startswith(prefix)
+            ),
         )
 
     @staticmethod
@@ -7716,8 +7721,8 @@ class VerifyOrchestrationTests(unittest.TestCase):
             verify_coverage.assert_called_once_with("dotnet", coverage_root)
             self.assertEqual(["coverage"], events)
             self.assertEqual(
-                ".NET CI evidence: 8 projects, 53 active tests, 0 excluded skips, "
-                "53 discovered, GoldenRegression 5/5.\n",
+                ".NET CI evidence: 8 projects, 57 active tests, 0 excluded skips, "
+                "57 discovered, GoldenRegression 5/5.\n",
                 output.getvalue(),
             )
 
