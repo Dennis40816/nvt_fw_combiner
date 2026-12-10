@@ -33,6 +33,7 @@ public sealed partial class XamlControlStyleContractTests
         string buttonStyles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
         string shellStyles = ReadPresentationFile("Styles/MainWindowStyles.axaml");
         string actions = ReadPresentationFile("Views/BuildActions.axaml");
+        string inspection = ReadPresentationFile("Views/InspectionStatusCard.axaml");
         int latestOutputAction = actions.IndexOf("Command=\"{Binding BuildResult.RevealOutputCommand}\"", StringComparison.Ordinal);
         string workspace = ReadPresentationFile("Views/MergeWorkspace.axaml");
         int buildAction = actions.IndexOf("Click=\"BuildButton_OnClick\"", StringComparison.Ordinal);
@@ -56,11 +57,10 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("BuildRequested=\"BuildMergeButton_OnClick\"", shell, StringComparison.Ordinal);
         Assert.Contains("ColumnDefinitions=\"1.15*,430\"", workspace, StringComparison.Ordinal);
         Assert.Contains("Orientation=\"Vertical\"", shell, StringComparison.Ordinal);
-        Assert.Contains("ForegroundLoadingStatusTemplate", shell, StringComparison.Ordinal);
-        Assert.Contains("Content=\"{Binding Merge.Inspection.Loading}\"", shell, StringComparison.Ordinal);
-        Assert.Contains("Content=\"{Binding Replace.Inspection.Loading}\"", shell, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding Merge.Inspection.Loading.IsExpanded}\"", shell, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding Replace.Inspection.Loading.IsExpanded}\"", shell, StringComparison.Ordinal);
+        Assert.Contains("ForegroundLoadingStatusTemplate", inspection, StringComparison.Ordinal);
+        Assert.Contains("Loading=\"{Binding Merge.Inspection.Loading}\"", shell, StringComparison.Ordinal);
+        Assert.Contains("Loading=\"{Binding Replace.Inspection.Loading}\"", shell, StringComparison.Ordinal);
+        Assert.Contains("IsVisible=\"{Binding Loading.IsExpanded, ElementName=Root}\"", inspection, StringComparison.Ordinal);
         Assert.Contains("x:Key=\"ForegroundLoadingStatusTemplate\"", shared, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding ProgressPercentLabel}\"", loading, StringComparison.Ordinal);
         Assert.Contains("IsIndeterminate=\"{Binding ShouldAnimate}\"", loading, StringComparison.Ordinal);

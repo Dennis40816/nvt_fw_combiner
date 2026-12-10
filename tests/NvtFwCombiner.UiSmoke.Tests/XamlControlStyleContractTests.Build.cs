@@ -66,6 +66,7 @@ public sealed partial class XamlControlStyleContractTests
         string shell = ReadPresentationFile("MainWindow.axaml");
         string replaceSelection = ReadPresentationFile("Views/ReplaceSelectionModal.axaml");
         string actions = ReadPresentationFile("Views/BuildActions.axaml");
+        string inspection = ReadPresentationFile("Views/InspectionStatusCard.axaml");
         string styles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
         string railAction = ExtractStyle(styles, "Button.railAction");
         string railPresenter = ExtractStyle(
@@ -161,9 +162,9 @@ public sealed partial class XamlControlStyleContractTests
         _ = ExtractStyle(styles, "Button.railAction:not(.primary):pointerover /template/ ContentPresenter#PART_ContentPresenter");
         _ = ExtractStyle(styles, "Button.railAction:not(.primary):pressed /template/ ContentPresenter#PART_ContentPresenter");
         Assert.Equal(1, actions.Split("Classes=\"semanticAction primary railAction buildRailAction\"", StringSplitOptions.None).Length - 1);
-        // Build and the output shortcut are shared; each page keeps its inspection disclosure.
+        // Build, the output shortcut and the inspection disclosure are shared by both pages.
         Assert.Equal(2, actions.Split("Classes.reducedMotion=\"{Binding IsReducedMotionEnabled}\"", StringSplitOptions.None).Length - 1);
-        Assert.Equal(2, shell.Split("Classes.reducedMotion=\"{Binding IsReducedMotionEnabled}\"", StringSplitOptions.None).Length - 1);
+        Assert.Equal(1, inspection.Split("Classes.reducedMotion=\"{Binding IsReducedMotionEnabled}\"", StringSplitOptions.None).Length - 1);
         Assert.DoesNotContain("BuildActionTip", shell + actions, StringComparison.Ordinal);
         Assert.DoesNotContain("BuildActionTip", replaceSelection, StringComparison.Ordinal);
         Assert.DoesNotContain("ToolTip.Tip=\"{Binding Text.BuildActionLabel}\"", shell + actions, StringComparison.Ordinal);

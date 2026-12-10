@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
+    xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
+    x:Class="NvtFwCombiner.Presentation.Avalonia.Views.InspectionStatusCard"
+    x:DataType="vm:MainWindowViewModel"
+    x:Name="Root">
+  <Grid>
+    <ContentControl
+        x:Name="StatusCard"
+        Width="334"
+        Margin="0,0,6,0"
+        Padding="12,10"
+        Focusable="True"
+        KeyboardNavigation.IsTabStop="False"
+        AutomationProperties.Name="{Binding Loading.AccessibleStatus, ElementName=Root}"
+        behaviors:FocusOnRevealBehavior.IsEnabled="{Binding Loading.CanRetry, ElementName=Root}"
+        Content="{Binding Loading, ElementName=Root}"
+        ContentTemplate="{DynamicResource ForegroundLoadingStatusTemplate}"
+        IsVisible="{Binding Loading.IsExpanded, ElementName=Root}" />
+    <Button
+        x:Name="CollapseButton"
+        Margin="26,22"
+        HorizontalAlignment="Left"
+        VerticalAlignment="Bottom"
+        Classes="semanticAction secondary"
+        AutomationProperties.Name="{Binding Loading.InspectionStatusCollapseLabel, ElementName=Root}"
+        Command="{Binding Loading.CollapseCommand, ElementName=Root}"
+        Content="{Binding Loading.InspectionStatusCollapseLabel, ElementName=Root}"
+        IsVisible="{Binding Loading.CanCollapse, ElementName=Root}" />
+    <Button
+        x:Name="ReopenButton"
+        Width="44"
+        Classes="railAction"
+        Classes.reducedMotion="{Binding IsReducedMotionEnabled}"
+        AutomationProperties.Name="{Binding Loading.InspectionStatusOpenLabel, ElementName=Root}"
+        AutomationProperties.HelpText="{Binding Loading.AccessibleStatus, ElementName=Root}"
+        behaviors:FocusOnRevealBehavior.IsEnabled="True"
+        Command="{Binding Loading.ExpandCommand, ElementName=Root}"
+        IsVisible="{Binding Loading.IsCollapsed, ElementName=Root}"
+        ToolTip.Tip="{Binding Loading.InspectionStatusOpenLabel, ElementName=Root}">
+      <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="!" />
+    </Button>
+  </Grid>
+</UserControl>

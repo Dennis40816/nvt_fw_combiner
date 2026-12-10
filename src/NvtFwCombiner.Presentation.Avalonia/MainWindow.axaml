@@ -264,81 +264,12 @@
         IsVisible="{Binding IsCompositionActionRailVisible}"
         Orientation="Vertical"
         Spacing="{DynamicResource NfcSpace8}">
-        <Grid IsVisible="{Binding IsReplaceVisible}">
-          <ContentControl
-              x:Name="ReplaceInspectionStatusCard"
-              Width="334"
-              Margin="0,0,6,0"
-              Padding="12,10"
-              Focusable="True"
-              KeyboardNavigation.IsTabStop="False"
-              AutomationProperties.Name="{Binding Replace.Inspection.Loading.AccessibleStatus}"
-              behaviors:FocusOnRevealBehavior.IsEnabled="{Binding Replace.Inspection.Loading.CanRetry}"
-              Content="{Binding Replace.Inspection.Loading}"
-              ContentTemplate="{StaticResource ForegroundLoadingStatusTemplate}"
-              IsVisible="{Binding Replace.Inspection.Loading.IsExpanded}" />
-          <Button
-              x:Name="ReplaceInspectionCollapseButton"
-              Margin="26,22"
-              HorizontalAlignment="Left"
-              VerticalAlignment="Bottom"
-              Classes="semanticAction secondary"
-              AutomationProperties.Name="{Binding Replace.Inspection.Loading.InspectionStatusCollapseLabel}"
-              Command="{Binding Replace.Inspection.Loading.CollapseCommand}"
-              Content="{Binding Replace.Inspection.Loading.InspectionStatusCollapseLabel}"
-              IsVisible="{Binding Replace.Inspection.Loading.CanCollapse}" />
-          <Button
-              x:Name="ReplaceInspectionReopenButton"
-              Width="44"
-              Classes="railAction"
-              Classes.reducedMotion="{Binding IsReducedMotionEnabled}"
-              AutomationProperties.Name="{Binding Replace.Inspection.Loading.InspectionStatusOpenLabel}"
-              AutomationProperties.HelpText="{Binding Replace.Inspection.Loading.AccessibleStatus}"
-              behaviors:FocusOnRevealBehavior.IsEnabled="True"
-              Command="{Binding Replace.Inspection.Loading.ExpandCommand}"
-              IsVisible="{Binding Replace.Inspection.Loading.IsCollapsed}"
-              ToolTip.Tip="{Binding Replace.Inspection.Loading.InspectionStatusOpenLabel}">
-            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="!" />
-          </Button>
-        </Grid>
-        <Grid IsVisible="{Binding IsMergeVisible}">
-          <ContentControl
-              x:Name="MergeInspectionStatusCard"
-              Width="334"
-              Margin="0,0,6,0"
-              Padding="12,10"
-              Focusable="True"
-              KeyboardNavigation.IsTabStop="False"
-              AutomationProperties.Name="{Binding Merge.Inspection.Loading.AccessibleStatus}"
-              behaviors:FocusOnRevealBehavior.IsEnabled="{Binding Merge.Inspection.Loading.CanRetry}"
-              Content="{Binding Merge.Inspection.Loading}"
-              ContentTemplate="{DynamicResource ForegroundLoadingStatusTemplate}"
-              IsVisible="{Binding Merge.Inspection.Loading.IsExpanded}" />
-          <Button
-              x:Name="MergeInspectionCollapseButton"
-              Margin="26,22"
-              HorizontalAlignment="Left"
-              VerticalAlignment="Bottom"
-              Classes="semanticAction secondary"
-              AutomationProperties.Name="{Binding Merge.Inspection.Loading.InspectionStatusCollapseLabel}"
-              Command="{Binding Merge.Inspection.Loading.CollapseCommand}"
-              Content="{Binding Merge.Inspection.Loading.InspectionStatusCollapseLabel}"
-              IsVisible="{Binding Merge.Inspection.Loading.CanCollapse}" />
-          <Button
-              x:Name="MergeInspectionReopenButton"
-              Width="44"
-              HorizontalAlignment="Right"
-              Classes="railAction"
-              Classes.reducedMotion="{Binding IsReducedMotionEnabled}"
-              AutomationProperties.Name="{Binding Merge.Inspection.Loading.InspectionStatusOpenLabel}"
-              AutomationProperties.HelpText="{Binding Merge.Inspection.Loading.AccessibleStatus}"
-              behaviors:FocusOnRevealBehavior.IsEnabled="True"
-              Command="{Binding Merge.Inspection.Loading.ExpandCommand}"
-              IsVisible="{Binding Merge.Inspection.Loading.IsCollapsed}"
-              ToolTip.Tip="{Binding Merge.Inspection.Loading.InspectionStatusOpenLabel}">
-            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="!" />
-          </Button>
-        </Grid>
+        <views:InspectionStatusCard x:Name="ReplaceInspectionStatus"
+            IsVisible="{Binding IsReplaceVisible}"
+            Loading="{Binding Replace.Inspection.Loading}" />
+        <views:InspectionStatusCard x:Name="MergeInspectionStatus"
+            IsVisible="{Binding IsMergeVisible}"
+            Loading="{Binding Merge.Inspection.Loading}" />
         <views:BuildActions x:Name="MergeBuildActions"
             IsVisible="{Binding IsMergeVisible}"
             CanBuild="{Binding Merge.CanBuildMerge}"

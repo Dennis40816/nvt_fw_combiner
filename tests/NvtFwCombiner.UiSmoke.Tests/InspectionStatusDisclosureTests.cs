@@ -70,9 +70,9 @@ public sealed class InspectionStatusDisclosureTests
             Flush();
             string prefix = merge ? "Merge" : "Replace";
             string otherPrefix = merge ? "Replace" : "Merge";
-            ContentControl card = Assert.IsType<ContentControl>(window.GetVisualDescendants().OfType<Control>().Single(control => control.Name == $"{prefix}InspectionStatusCard"));
-            Button collapse = Assert.IsType<Button>(window.GetVisualDescendants().OfType<Control>().Single(control => control.Name == $"{prefix}InspectionCollapseButton"));
-            Button reopen = Assert.IsType<Button>(window.GetVisualDescendants().OfType<Control>().Single(control => control.Name == $"{prefix}InspectionReopenButton"));
+            ContentControl card = window.InspectionPart<ContentControl>(prefix, "StatusCard");
+            Button collapse = window.InspectionPart<Button>(prefix, "CollapseButton");
+            Button reopen = window.InspectionPart<Button>(prefix, "ReopenButton");
             string diagnostic = active.Loading.Detail;
             string otherDiagnostic = other.Loading.Detail;
             Assert.Same(active.Loading, card.Content);
@@ -126,8 +126,8 @@ public sealed class InspectionStatusDisclosureTests
             (merge ? shell.ShowReplaceCommand : shell.ShowMergeCommand).Execute(null);
             Flush();
             Assert.False(reopen.IsEffectivelyVisible);
-            Assert.True(window.GetVisualDescendants().OfType<ContentControl>().Single(control => control.Name == $"{otherPrefix}InspectionStatusCard").IsEffectivelyVisible);
-            Assert.False(window.GetVisualDescendants().OfType<Button>().Single(control => control.Name == $"{otherPrefix}InspectionReopenButton").IsEffectivelyVisible);
+            Assert.True(window.InspectionPart<ContentControl>(otherPrefix, "StatusCard").IsEffectivelyVisible);
+            Assert.False(window.InspectionPart<Button>(otherPrefix, "ReopenButton").IsEffectivelyVisible);
             (merge ? shell.ShowMergeCommand : shell.ShowReplaceCommand).Execute(null);
             Flush();
             Assert.True(reopen.IsEffectivelyVisible);
