@@ -474,6 +474,16 @@ public sealed class PredecessorComparisonSchemaContractTests
         Assert.True(IsValid(schemaName, instance), $"{instanceName} must satisfy {schemaName}.");
     }
 
+    /// <summary>
+    /// The declaration directory holds at least one declaration, so the schema theory above cannot
+    /// pass by validating none of them after a move or rename of the directory.
+    /// </summary>
+    [Fact]
+    public void DeclarationDirectoryIsNotEmpty()
+    {
+        Assert.NotEmpty(DeclarationNames());
+    }
+
     /// <summary>Accepts every example whose members agree with each other.</summary>
     [Theory]
     [MemberData(nameof(ExampleNames))]
