@@ -37,9 +37,10 @@ The short Windows `scope / changed paths` job runs
 `RULES` in that script is the sole ordered classification table. It follows the
 existing executable CI shard-table convention rather than introducing a public
 contract or changing the release evidence format. First matching rule wins;
-the scopes of all changed paths are combined. An empty diff, unknown path or
-non-PR event requires everything. Pushes to all existing branches still run
-everything. Existing draft-PR conditions are unchanged.
+the scopes of all changed paths are combined. In a PR, an empty diff or an
+unknown path requires everything except for the deferred mirror below. A non-PR
+event requires everything, including the mirror. Pushes to all existing branches
+still run everything. Existing draft-PR conditions are unchanged.
 
 The classifier (`scripts/ci_scope.py`), `.github/workflows/ci.yml` and
 `scripts/verify.py` all come from the PR head.
