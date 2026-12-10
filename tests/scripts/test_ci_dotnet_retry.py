@@ -285,9 +285,17 @@ class CiFailureDetailsTests(unittest.TestCase):
 
 
 class CiDotnetRetryTests(unittest.TestCase):
+    def setUp(self):
+        # The fake Bootstrap discovery does not list the private-reference tests.
+        private_skips = patch.object(MODULE, "PRIVATE_REFERENCE_BOOTSTRAP_SKIPS", ())
+        private_skips.start()
+        self.addCleanup(private_skips.stop)
+
     @contextmanager
     def shard(self, scenario, *, bug_text="Probe.Tests.Case1"):
         fixture = fixtures.VerifyOrchestrationTests()
+        partitioned = scenario.startswith("partition")
+        shard_name = "bootstrap-group06" if partitioned else "core"
         project = MODULE.CiDotnetProject(
             "tests/NvtFwCombiner.Domain.Tests/NvtFwCombiner.Domain.Tests.csproj"
         )
@@ -296,7 +304,9 @@ class CiDotnetRetryTests(unittest.TestCase):
         )
         if scenario in {"golden", "golden-forged"}:
             project = golden
-        projects = (project,) if project == golden else (project, golden)
+        if partitioned:
+            project = MODULE.CI_DOTNET_SHARDS["bootstrap"][0]
+        projects = (project,) if project == golden or partitioned else (project, golden)
         with tempfile.TemporaryDirectory() as temporary, ExitStack() as stack:
             root = Path(temporary)
             output = root / "output"
@@ -316,7 +326,10 @@ class CiDotnetRetryTests(unittest.TestCase):
                     any(str(arg).endswith(f"{golden.name}.dll") for arg in command)
                     and project != golden
                 )
-                active_scenario = "green" if companion else scenario
+                active_scenario = "green" if companion or partitioned else scenario
+                partition_cases = fixture.ci_bootstrap_cases()
+                if scenario == "partition-new-class":
+                    partition_cases = (*partition_cases, MODULE.CI_BOOTSTRAP_COMPARISON + "+Group09.NewCase")
                 log = Path(kwargs["log_path"])
                 log.parent.mkdir(parents=True, exist_ok=True)
                 with log.open("a", encoding="utf-8") as stream:
@@ -324,6 +337,19 @@ class CiDotnetRetryTests(unittest.TestCase):
                 if "build" in command and active_scenario == "build":
                     raise subprocess.CalledProcessError(1, command)
                 if "--ListTests" in command:
+                    if partitioned:
+                        expression = next(
+                            (argument.split(":", 1)[1] for argument in command if argument.startswith("--TestCaseFilter:")),
+                            None,
+                        )
+                        cases = tuple(
+                            case for case in partition_cases
+                            if expression is None or fixture.partition_filter_selects(expression, case)
+                        )
+                        if expression is not None and scenario == "partition-empty":
+                            cases = ()
+                        fixture.write_vstest_discovery(log, cases)
+                        return
                     fixture.write_vstest_discovery(
                         log,
                         (
@@ -338,6 +364,9 @@ class CiDotnetRetryTests(unittest.TestCase):
                     )
                     if active_scenario == "discovery":
                         raise subprocess.CalledProcessError(1, command)
+                elif "--ListFullyQualifiedTests" in command:
+                    target = Path(next(argument.split(":", 1)[1] for argument in command if argument.startswith("--ListTestsTargetPath:")))
+                    target.write_text("\n".join(partition_cases), encoding="utf-8")
                 elif command[1] == "vstest":
                     results = Path(
                         next(
@@ -403,6 +432,14 @@ class CiDotnetRetryTests(unittest.TestCase):
                     if companion:
                         identities = tuple(f"Probe.Tests.Case{i}" for i in range(3))
                         outcomes = ("Passed",) * 3
+                    if partitioned:
+                        expression = MODULE.ci_bootstrap_filter(shard_name)
+                        if f"--TestCaseFilter:{expression}" not in command:
+                            raise AssertionError("Bootstrap execution omitted its partition filter")
+                        identities = tuple(case for case in partition_cases if fixture.partition_filter_selects(expression, case))
+                        if scenario == "partition-leaked":
+                            identities = partition_cases
+                        outcomes = ("Passed",) * len(identities)
                     fixture.write_ci_trx(
                         results / "test-results.trx",
                         total=len(identities),
@@ -521,7 +558,7 @@ class CiDotnetRetryTests(unittest.TestCase):
                 "CI_DOTNET_EVIDENCE_ROOT": root / "work",
                 "CI_DOTNET_UPLOAD_ROOT": root / "upload",
                 "COVERAGE_ROOT": root / "coverage",
-                "CI_DOTNET_SHARDS": {"core": projects},
+                "CI_DOTNET_SHARDS": {shard_name: projects},
             }.items():
                 stack.enter_context(patch.object(MODULE, name, value))
             for name, value in {
@@ -557,7 +594,7 @@ class CiDotnetRetryTests(unittest.TestCase):
                     if scenario == "golden-forged"
                     else nullcontext()
                 ):
-                    MODULE.verify_ci_dotnet_test_shard("core")
+                    MODULE.verify_ci_dotnet_test_shard(shard_name)
             except (
                 RuntimeError,
                 subprocess.CalledProcessError,
@@ -565,7 +602,7 @@ class CiDotnetRetryTests(unittest.TestCase):
             ) as caught:
                 error = caught
             manifest = json.loads(
-                (root / "upload/shards/core/manifest.json").read_text(encoding="utf-8")
+                (root / f"upload/shards/{shard_name}/manifest.json").read_text(encoding="utf-8")
             )
             (root / "job.log").write_text(console.getvalue(), encoding="utf-8")
             yield root, project, commands, attempts, manifest, error
@@ -577,6 +614,33 @@ class CiDotnetRetryTests(unittest.TestCase):
             self.assertTrue(manifest["success"])
             self.assertEqual([], manifest["flakyTests"])
             self.assertNotIn("Failed test", (root / "job.log").read_text())
+
+    def test_bootstrap_partition_producer_retains_complete_discovery_and_exact_filter(self):
+        with self.shard("partition") as (_, _, commands, attempts, manifest, error):
+            self.assertIsNone(error)
+            self.assertEqual(1, len(attempts))
+            self.assertTrue(manifest["success"])
+            self.assertEqual(3, manifest["projects"][0]["total"])
+            self.assertEqual(1, sum("--ListFullyQualifiedTests" in command for command in commands))
+            self.assertEqual(2, sum("--ListTests" in command for command in commands))
+            for filename in ("unfiltered-tests.txt", "unfiltered-fqn.txt"):
+                self.assertTrue(any(path.endswith(filename) for path in manifest["files"]))
+
+    def test_bootstrap_partition_producer_rejects_empty_new_and_leaked_tests(self):
+        for scenario in ("partition-empty", "partition-new-class", "partition-leaked"):
+            with self.subTest(scenario=scenario), self.shard(scenario) as (_, _, _, _, manifest, error):
+                self.assertIsInstance(error, RuntimeError)
+                self.assertFalse(manifest["success"])
+
+    def test_bootstrap_partition_producer_rejects_a_removed_approved_skip(self):
+        removed = ("NvtFwCombiner.Bootstrap.Tests.Removed.PrivateCase",)
+        with (
+            patch.object(MODULE, "PRIVATE_REFERENCE_BOOTSTRAP_SKIPS", removed),
+            patch.dict(os.environ, {MODULE.PRIVATE_ASSETS_ENVIRONMENT_VARIABLE: ""}),
+            self.shard("partition") as (_, _, _, _, manifest, error),
+        ):
+            self.assertIn("approved skipped tests are missing", str(error))
+            self.assertFalse(manifest["success"])
 
     def test_failed_tests_only_retry_once_and_preserve_both_attempts(self):
         with self.shard("recover") as (

@@ -311,13 +311,14 @@ public sealed partial class ProjectDependencyTests
             "CompositionHostServices.ResolveCurrentUserLocalStateDirectory,",
             application,
             StringComparison.Ordinal);
-        string bootstrap = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionHostServices.cs"));
+        string[] bootstrapPaths =
+        [
+            Path.Combine(root.FullName, "src", "NvtFwCombiner.Bootstrap", "CompositionHostServices.cs"),
+            Path.Combine(root.FullName, "src", "NvtFwCombiner.Bootstrap", "CompositionHostServices.FirmwareSource.cs"),
+        ];
+        string bootstrap = string.Join(Environment.NewLine, bootstrapPaths.Select(File.ReadAllText));
         Assert.Contains(
-            "return Create(BuiltInCanonicalCapabilityPolicy.Load, localStateDirectory);",
+            "return CreateWithPolicy(loadPolicy: null, localStateDirectory);",
             bootstrap,
             StringComparison.Ordinal);
         Assert.Contains(

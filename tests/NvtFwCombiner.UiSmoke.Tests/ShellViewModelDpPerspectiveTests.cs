@@ -1,4 +1,6 @@
 using NvtFwCombiner.Application.MemoryLayout;
+using NvtFwCombiner.Bootstrap;
+using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
@@ -9,11 +11,14 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
 {
     /// <summary>General Replace retains readable coverage ranges through the shared display projection.</summary>
     [Fact]
-    public void ReplaceCoverageUsesReadableInclusiveSegments()
+    public async Task ReplaceCoverageUsesReadableInclusiveSegments()
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-coverage");
         using var golden = StandardMergeGoldenManifest.Load();
-        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
+        CompositionHostServices host = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(
+            false, BuiltInCanonicalCapabilityPolicy.Load(), TestContext.Current.CancellationToken);
+        MainWindowViewModel viewModel = await PresentationTestHost.CreateViewModelAsync(
+            host, TestContext.Current.CancellationToken);
         viewModel.ShowReplaceCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51926";
         viewModel.Replace.SelectedReplaceMode = Domain.Composition.ExperienceIds.GeneralReplace;

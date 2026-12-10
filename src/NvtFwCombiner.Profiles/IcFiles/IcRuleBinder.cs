@@ -14,6 +14,7 @@ internal static partial class IcRuleBinder
             Items(node, "plans").Select(Plan).ToImmutableDictionary(static plan => plan.Id, StringComparer.Ordinal),
             Items(node, "naming").Select(Naming).ToImmutableDictionary(static naming => naming.Id, StringComparer.Ordinal))
         {
+            Integrity = [.. Items(node, "integrity").Select(Integrity)],
             Contracts = ViewContracts(node),
             DefaultContractId = OptionalText(node, "default-contract"),
         };
@@ -25,7 +26,10 @@ internal static partial class IcRuleBinder
             [.. Items(node, "variants").Select(variant => new IcVariant(Text(variant, "id"),
                 [.. Items(variant, "cases").Select(item => new IcVariantCase(When(Required(item, "when")), Text(item, "use")))]))],
             [.. Items(node, "plan-bindings").Select(link => new IcPlanBinding(
-                Text(link, "layout"), Text(link, "plan"), Text(link, "naming-ref")))], node.Mark)
+                Text(link, "layout"), Text(link, "plan"), Text(link, "naming-ref"))
+                {
+                    Integrity = [.. Items(link, "integrity").Select(Integrity)],
+                })], node.Mark)
         {
             ContractId = OptionalText(node, "contract"),
         };
@@ -152,7 +156,9 @@ internal static partial class IcRuleBinder
             From = Optional(node, "from") is YamlMapping from ? Endpoint(from) : null,
             To = Optional(node, "to") is YamlMapping to ? Endpoint(to) : null,
             InitializeTargetSpace = kind == IcStepKind.Initialize ? Text(node, "to") : null,
-            OverlaySources = kind == IcStepKind.Overlay ? [.. Items(node, "from").Select(Endpoint)] : [],
+            OverlaySources = kind == IcStepKind.Overlay ? [.. Items(node, "from").Select(source =>
+                Optional(source, "whole-file") is { } whole && Boolean(whole)
+                    ? new IcEndpoint.WholeInput(Text(source, "space"), source.Mark) : Endpoint(source))] : [],
             Fill = Optional(node, "fill") is { } fill ? Fill(fill) : null,
             Scalar = Optional(node, "scalar") is YamlScalar scalar ? scalar.Text : null,
             Encoding = OptionalText(node, "encoding"),
@@ -221,7 +227,11 @@ internal static partial class IcRuleBinder
     {
         return new IcIntegrity(Text(node, "id"), OptionalText(node, "run"), OptionalText(node, "kind"),
             OptionalText(node, "reason"), [.. Items(node, "read-locations").Select(AddressedRange)],
-            [.. Items(node, "write-locations").Select(AddressedRange)]);
+            [.. Items(node, "write-locations").Select(AddressedRange)])
+        {
+            Sources = Strings(node, "sources"),
+            ProcessorStages = Strings(node, "processor-stages"),
+        };
     }
 
     internal static byte Fill(YamlNode node)

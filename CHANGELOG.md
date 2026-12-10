@@ -18,8 +18,14 @@ Later changes remain assigned by the canonical roadmap.
 
 ### Changed
 
-- AB Merge and CtrlRAM Replace now use the bundled Windows x64 Combiner 1.14.0 instead of 1.13.0. The output bytes stay the same. Saved Rules made with 1.2.1 stay usable.
+- Customized Merge rules saved with older versions cannot be reused: loading a rule for command-line Preview or Build refuses its old built-in data reference before execution. Rules are not converted automatically. After upgrading, create and save the rules again.
+- Reports now use new composition identity values from the updated built-in data. AB Merge reports that include format information also use a new source hash. Update expected values in automation that compares these report fields.
+- AB Merge and CtrlRAM Replace now use the bundled Windows x64 Combiner 1.14.0 instead of 1.13.0. The output bytes stay the same.
 - The date in automatic output names and bundle folder names is now the local date of the computer that runs the build. Before, it was the UTC date, so an output made between midnight and 08:00 in Taiwan showed the previous day. Firmware bytes are unchanged. Reports name the date source as the local run date.
+
+### Removed
+
+- The command line no longer offers General Replace preview or build. Existing General Replace commands are treated as unknown commands; update batch jobs that use them.
 
 ### Fixed
 

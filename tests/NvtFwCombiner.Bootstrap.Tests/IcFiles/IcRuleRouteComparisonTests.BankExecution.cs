@@ -9,30 +9,34 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Executes only processor-free neutral plans and compares their complete synthetic outputs.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    /// <summary>A change confined to the final output byte is visible in the complete-output comparison.</summary>
-    [Fact]
-    public void NeutralExecutionDetectsChangedLastOutputByte()
+    /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
+    public sealed partial class Group04
     {
-        CompositionPlan existing = NeutralExecutionPlan(0x11);
-        CompositionPlan candidate = NeutralExecutionPlan(0x12);
+        /// <summary>A change confined to the final output byte is visible in the complete-output comparison.</summary>
+        [Fact]
+        public void NeutralExecutionDetectsChangedLastOutputByte()
+        {
+            CompositionPlan existing = NeutralExecutionPlan(0x11);
+            CompositionPlan candidate = NeutralExecutionPlan(0x12);
 
-        PlanDifference difference = Assert.Single(CompareNeutralExecution(existing, candidate));
+            PlanDifference difference = Assert.Single(CompareNeutralExecution(existing, candidate));
 
-        Assert.Equal("execution.complete-output.sha256", difference.Path);
-        Assert.NotEqual(difference.Expected, difference.Actual);
-    }
+            Assert.Equal("execution.complete-output.sha256", difference.Path);
+            Assert.NotEqual(difference.Expected, difference.Actual);
+        }
 
-    /// <summary>A declared external processor is excluded from neutral byte execution.</summary>
-    [Fact]
-    public void NeutralExecutionDoesNotInvokeExternalProcessors()
-    {
-        CompositionPlan plan = new(ImageInitialization.Blank("output", 16, 0),
-            [new AddressSpace("output", 16, AddressSpaceMutability.Mutable)],
-            [CompositionOperation.RunExternalProcessor("not-executed", 0, "output", new ByteRange(0, 1),
-                new ExternalProcessorInvocation("not-installed", "not-installed", [new ByteRange(0, 1)], [new ByteRange(0, 1)]),
-                OverlapPolicy.Reject, "Declaration-only comparison.")]);
+        /// <summary>A declared external processor is excluded from neutral byte execution.</summary>
+        [Fact]
+        public void NeutralExecutionDoesNotInvokeExternalProcessors()
+        {
+            CompositionPlan plan = new(ImageInitialization.Blank("output", 16, 0),
+                [new AddressSpace("output", 16, AddressSpaceMutability.Mutable)],
+                [CompositionOperation.RunExternalProcessor("not-executed", 0, "output", new ByteRange(0, 1),
+                    new ExternalProcessorInvocation("not-installed", "not-installed", [new ByteRange(0, 1)], [new ByteRange(0, 1)]),
+                    OverlapPolicy.Reject, "Declaration-only comparison.")]);
 
-        Assert.Empty(CompareNeutralExecution(plan, plan));
+            Assert.Empty(CompareNeutralExecution(plan, plan));
+        }
     }
 
     private static CompositionPlan NeutralExecutionPlan(byte fill)
@@ -70,7 +74,12 @@ public sealed partial class IcRuleRouteComparisonTests
             inputs.Add(space.AddressSpaceId, bytes);
         }
 
-        CompositionExecutionInput input = new(inputs);
+        return CompareNeutralExecution(existing, candidate, new CompositionExecutionInput(inputs));
+    }
+
+    private static ImmutableArray<PlanDifference> CompareNeutralExecution(CompositionPlan existing, CompositionPlan candidate,
+        CompositionExecutionInput input)
+    {
         CompositionExecutionResult before = CompositionEngine.Execute(existing, input);
         CompositionExecutionResult after = CompositionEngine.Execute(candidate, input);
         List<PlanDifference> differences = [];

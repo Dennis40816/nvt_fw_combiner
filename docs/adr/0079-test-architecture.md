@@ -1140,3 +1140,51 @@ the filter terms, every negative of the checker, the collector wiring
 not stopping the others, one coverage verdict, freshness after all batches),
 the rejected variables and the writer scan. The complete run and its
 timings are recorded by the batch's acceptance runs (board decision 130).
+
+## Amendment 2026-12-05: CI Bootstrap partition
+
+Proposed with the 1.3.0 IC switch pull request. It takes effect when the owner
+approves that pull request.
+
+### Context
+
+The IC switch adds a route comparison class that dominates the Bootstrap test
+time. On 2026-12-04 the owner asked to fix the duration of the complete test
+run. One Bootstrap shard can no longer finish inside the job timeout.
+
+### Decision
+
+- The CI producers run Bootstrap as a verified partition: `bootstrap` (every
+  test outside the route comparison class) and one shard for each of its 14
+  nested classes. The two comparison invariants run with group 6.
+  `scripts/verify.py` declares the partition. Workflow YAML lists shard names
+  only, and `scripts/validate_repository.py` requires the same closed list in
+  `dotnet-test` and `testdata-mirror` with fail-fast disabled.
+- Before it runs, each shard binds its filtered discovery to the complete
+  discovery of the assembly it built. The finalizer requires that all Bootstrap
+  shards report the same complete discovery and that together they cover every
+  discovered test exactly once.
+- Three points differ from item 9. The shards are added before shared builds
+  (U4), so each shard builds the project itself. Across shards the binding is
+  the complete discovery, not one assembly hash. The CI partition comes before
+  the T4b activation.
+- Selection by changed paths, "not applicable" producers, pull request coverage
+  per board decision 69 and every other part of T4b stay inactive. Job timeouts,
+  retry rules, permissions, triggers and approved skips do not change. Every
+  approved skip must still exist in the complete discovery, and each shard
+  expects exactly the approved skips of its part.
+
+### Consequences
+
+- CI uses more runner minutes and more concurrent jobs.
+- A new test in the comparison class must belong to one declared shard, or
+  every Bootstrap shard fails.
+- The CI wall time is not measured until the first run.
+
+### Verification
+
+`tests/scripts/test_verify_orchestration.py`,
+`tests/scripts/test_ci_dotnet_retry.py`,
+`tests/scripts/test_coverage_ci_contract.py` and
+`tests/scripts/test_ci_structure_contract.py` cover the partition, the
+finalizer union check and the closed shard lists.

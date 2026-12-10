@@ -19,17 +19,21 @@ public sealed partial class IcRuleRouteComparisonTests
         return rows;
     }
 
-    /// <summary>The first byte over each layout capacity compares against its product owner.</summary>
-    [Theory]
-    [MemberData(nameof(SourceEnvelopeLayouts))]
-    public void EverySourceEnvelopeOverCapacityMatchesProduct(string routeId, string binding, string layout, string banks)
+    /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
+    public sealed partial class Group01
     {
-        (IcRuleInventoryRoute route, IcRuleSelection rule, IcRuleCatalog catalog) = SelectCascade(routeId, binding,
-            banks: banks == "none" ? null : banks);
-        Assert.Equal(layout, rule.Layout.Id);
-        int length = checked((int)rule.Layout.Size.Length!.Value + 1);
+        /// <summary>The first byte over each layout capacity compares against its product owner.</summary>
+        [Theory]
+        [MemberData(nameof(SourceEnvelopeLayouts), MemberType = typeof(IcRuleRouteComparisonTests))]
+        public void EverySourceEnvelopeOverCapacityMatchesProduct(string routeId, string binding, string layout, string banks)
+        {
+            (IcRuleInventoryRoute route, IcRuleSelection rule, IcRuleCatalog catalog) = Comparison.SelectCascade(routeId, binding,
+                banks: banks == "none" ? null : banks);
+            Assert.Equal(layout, rule.Layout.Id);
+            int length = checked((int)rule.Layout.Size.Length!.Value + 1);
 
-        AssertOverCapacityEnvelope(catalog, route, rule, length);
+            Comparison.AssertOverCapacityEnvelope(catalog, route, rule, length);
+        }
     }
 
     private static (string RouteId, string Binding, string Layout, string Banks)[] SourceEnvelopeCases()

@@ -119,6 +119,58 @@ def test_contract_schema_refuses_old_key_spelling_and_decimal_length(checker, fa
         assert list(Draft202012Validator(schema).iter_errors(document))
 
 
+@pytest.mark.parametrize("fallback", [False, True])
+def test_rule_schema_requires_an_id_on_a_source_check(checker, fallback) -> None:
+    schema = checker.read(IC_FILES / "schema/rule.schema.json")
+    document = checker.load_yaml(IC_FILES / "rules/standard-merge.yaml")
+    step = next(plan for plan in document["plans"] if plan["pre"])["pre"][0]
+    assert step.pop("id")
+    if fallback:
+        with pytest.raises(ValueError, match="structural schema check failed"):
+            checker.fallback_schema_check(document, schema)
+    else:
+        from jsonschema import Draft202012Validator
+        assert list(Draft202012Validator(schema).iter_errors(document))
+
+
+@pytest.mark.parametrize("fallback", [False, True])
+@pytest.mark.parametrize("fault", [None, "false", "integer", "missing", "window", "extra", "copy", "many"])
+def test_rule_schema_whole_file_overlay_is_closed_and_overlay_only(checker, fallback, fault):
+    """Synthetic schema evidence, not a firmware Golden case."""
+    schema = checker.read(IC_FILES / "schema/rule.schema.json")
+    document = checker.load_yaml(IC_FILES / "rules/standard-merge.yaml")
+    step = {"kind": "overlay", "id": "synthetic-whole-file", "overlap": "replace-existing",
+            "from": [{"space": "ldc-input", "whole-file": True}],
+            "to": {"space": "output-image", "region": "image"}, "from-fields": []}
+    source = step["from"][0]
+    if fault == "false":
+        source["whole-file"] = False
+    elif fault == "integer":
+        source["whole-file"] = 1
+    elif fault == "missing":
+        del source["space"]
+    elif fault == "window":
+        source["region"] = "old-window"
+    elif fault == "extra":
+        source["offset"] = "0x1"
+    elif fault == "copy":
+        step["kind"] = "copy"
+        step["from"] = source
+        del step["from-fields"]
+    elif fault == "many":
+        step["from"].append(copy.deepcopy(source))
+    document["plans"][0]["steps"] = [step]
+    if fallback:
+        if fault is None:
+            checker.fallback_schema_check(document, schema)
+        else:
+            with pytest.raises(ValueError, match="structural schema check failed"):
+                checker.fallback_schema_check(document, schema)
+    else:
+        from jsonschema import Draft202012Validator
+        assert bool(list(Draft202012Validator(schema).iter_errors(document))) == (fault is not None)
+
+
 def test_general_merge_rejects_runs_absent_from_linked_profile(checker) -> None:
     tree = checker.Tree(IC_FILES)
     layout = tree.layout("ic/nt51950.yaml", "logical-output")
@@ -644,7 +696,7 @@ def test_repository_ic_files_pass_both_engines_without_writes(
     before = snapshot(IC_FILES)
     result = run_checker(IC_FILES, *arguments)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "60 documents / 5 document types" in result.stdout
+    assert "75 documents / 6 document types" in result.stdout
     assert "170 rule/layout pairs" in result.stdout
     assert "94 canonical routeId values once; 38 exact expected IDs" in result.stdout
     assert "PASS built-in processor stages: 82 bindings; 100 rule/layout pairs" in result.stdout
@@ -695,13 +747,23 @@ def test_invalid_imported_file_fails_without_writes(
 
 
 def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
-    tmp_path: Path,
+    tmp_path_factory: pytest.TempPathFactory,
 ) -> None:
-    clone = tmp_path / "clone"
+    # A short clone root keeps the longest copied profile path below the Windows limit.
+    clone = tmp_path_factory.mktemp("ic")
     for name in (
         "check_ic_files.py",
+        "ic_files_integrity.py",
+        "ic_files_integrity_copies.py",
+        "ic_files_route_declarations.py",
+        "ic_files_dynamic_declarations.py",
+        "ic_files_static_trace.py",
+        "ic_files_metadata_envelopes.py",
+        "ic_files_disclosure.py",
         "ic_files_profile_checks.py",
+        "ic_files_version_info.py",
         "ic_files.py",
+        "ic_override_fmt.py",
         "ic_files_refs.json",
         "ic_files_structure_refs.json",
         "ic_files_routes.json",
@@ -718,6 +780,8 @@ def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
         "docs/contracts/canonical-capability-policy-v1.json",
         "docs/references/g0-output-baseline/recipes.json",
         "profiles/built-in/ctrlram-postbuild-v2/catalog.json",
+        # The checker reads the V2 bank identity literals from this owner.
+        "src/NvtFwCombiner.Domain/Composition/RuntimeReferenceBankReplaceV2CompilationContext.cs",
         *refs["generalMergeProfiles"].values(),
         *(path.relative_to(REPOSITORY).as_posix()
           for path in (REPOSITORY / "profiles/built-in").rglob("*.json")),

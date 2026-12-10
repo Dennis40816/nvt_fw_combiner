@@ -119,16 +119,14 @@ public sealed class FirmwareConfigGeneralParametersPilotTests
         Assert.NotNull(capability);
         MetadataPlanEntry entry = capability.MetadataPlan.Entries.Single(static item =>
             item.Definition.StructureDefinition.StructureId == "firmware-config-general-parameters").Definition;
-        ResolvedMetadataPlan plan = new MetadataPlanDefinition([entry]).Resolve(capability.ResolutionToken);
+        ResolvedMetadataPlan plan = new MetadataPlanDefinition([entry], capability.MetadataPlan.Definition.SourceIdentity)
+            .Resolve(capability.ResolutionToken);
         byte[] original = CreateValidTp();
-        byte[] image = new byte[entry.ResolvedMap.CapacityBytes];
+        byte[] image = new byte[entry.ImageMap.CapacityBytes];
         original.AsSpan(BackupStart, 0x1000).CopyTo(image.AsSpan(start));
         image[start + 0x0C] = value;
-        var inputs = new FirmwareMapResolutionInputs(entry.MemberId, entry.ResolvedMap.ModeId,
-            entry.ResolvedMap.CapacityBytes, requestedTopology: null,
-            [new FirmwareArtifactPayload(entry.SpaceId, image)]);
-        FirmwareMetadataStructureResolution resolution = entry.FamilyDefinition.ResolveMetadataStructure(entry.ImageMap.MapId,
-            entry.StructureDefinition.StructureId, inputs);
+        FirmwareMapResolutionInputs inputs = entry.CreateSourceInputs(image);
+        FirmwareMetadataStructureResolution resolution = entry.ResolveStructure(inputs);
         Assert.True(resolution.Resolved is not null, $"{icId}: {resolution.Failure}");
         Assert.Equal(value, FirmwareConfigGeneralParametersProjector.ReadGeneralParameters(
             plan, image, start)?.EventBufferFormatVersion);

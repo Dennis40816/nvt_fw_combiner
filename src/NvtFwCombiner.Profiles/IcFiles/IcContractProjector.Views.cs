@@ -13,20 +13,42 @@ internal static partial class IcContractProjector
         IcRuleSelection selection, IcCompiledRulePlan compiled, IcViewContract contract,
         ImmutableArray<IcResolvedInput> resolvedInputs)
     {
-        HashSet<string> grouped = [.. contract.Groups.SelectMany(static group => group.Definition.MemberSlotIds)];
-        HashSet<string> active = [.. contract.Inputs.Where(input => input.Required ||
-            (!grouped.Contains(input.SlotId) && selection.Plan.UsesInputs.Contains(input.SlotId, StringComparer.Ordinal)) ||
-            selection.Facts.ContainsKey(input.SlotId)).Select(static input => input.SlotId)];
+        HashSet<string> active = ProjectActiveInputSlotIds(selection, contract);
         long capacity = selection.Layout.Size.Length ?? compiled.Plan.AddressSpaces
             .First(space => space.AddressSpaceId == compiled.Plan.OutputSpaceId).Length;
         List<CompiledInputSlotRequirement> slots = [];
         foreach (CompositionInputSlotDefinition input in contract.Inputs.Where(input => active.Contains(input.SlotId)))
         {
             CompiledInputLengthRequirement length = V2CompositionPlanCompiler.ResolveInputLengthRequirement(input.LengthRequirement, capacity);
+            if (contract.Bindings.FirstOrDefault(binding => binding.Definition.SlotId == input.SlotId &&
+                IcRuleInputGeometry.WholeInputTemplateLength(selection, binding.SourceInput) is not null) is { } whole)
+            {
+                string space = resolvedInputs.FirstOrDefault(resolved => resolved.SlotId == whole.SourceInput)?.BindingId ??
+                    whole.Definition.AddressSpaceId;
+                long actualLength = compiled.Plan.AddressSpaces.First(candidate => candidate.AddressSpaceId == space).Length;
+                length = new CompiledSourceViewCoverageInputLengthRequirement(
+                    expectedOuterLengths: [actualLength],
+                    unexpectedOuterLengthIssueCode: CompositionIssueCodes.InputAddressSpaceLengthUnexpected,
+                    requiredEndExclusive: actualLength,
+                    shortInputIssueCode: CompositionIssueCodes.InputAddressSpaceLengthMismatch);
+            }
             CompiledInputSlotRequirement slot = new(input, length, forceRequired: !input.Required);
             if (input.ArtifactClass == CompiledInputArtifactClass.ReferenceImage && !selection.Layout.BankProcessing.IsEmpty)
             {
                 slot = slot.ResolveCompositeReferenceCapacity(capacity);
+            }
+            if (compiled.SourceEnvelope is { } envelope && contract.Bindings.Any(binding =>
+                binding.SourceInput == envelope.SourceSlotId && binding.Definition.SlotId == input.SlotId))
+            {
+                slot = input.ArtifactClass switch
+                {
+                    CompiledInputArtifactClass.ReferenceImage => slot.ResolveCompositeReferenceCapacity(envelope.ActualOutputLength),
+                    CompiledInputArtifactClass.DpFirmware => slot.ResolveSourceEnvelopeLength(envelope.ActualOutputLength),
+                    CompiledInputArtifactClass.TpFirmware or
+                        CompiledInputArtifactClass.Auxiliary or CompiledInputArtifactClass.CtrlRamReplacement =>
+                        throw new IcBindingException(new IcFileError(IcFileErrorCode.UnsupportedPlan, selection.Plan.Mark, "InputContract.SourceEnvelope")),
+                    _ => throw new IcBindingException(new IcFileError(IcFileErrorCode.UnsupportedPlan, selection.Plan.Mark, "InputContract.SourceEnvelope")),
+                };
             }
             slots.Add(slot);
         }
@@ -65,7 +87,7 @@ internal static partial class IcContractProjector
     }
 
     private static IcFileResult<CompiledRegionAccessContract> ProjectDeclaredAccess(
-        IcRuleSelection selection, IcViewContract contract)
+        IcRuleSelection selection, IcViewContract contract, SourceEnvelopeExtent? sourceEnvelope)
     {
         if (selection.Plan.Kind == ExperienceIds.GeneralMerge)
         {
@@ -97,8 +119,21 @@ internal static partial class IcContractProjector
         {
             Regions = selection.Layout.PhysicalRegions.ToImmutableDictionary(static region => region.Id, StringComparer.Ordinal),
         };
-        foreach (IcPhysicalView view in contract.Views)
+        HashSet<string> active = ProjectActiveInputSlotIds(selection, contract);
+        HashSet<string> inactiveSpaces = [.. contract.Bindings.Where(binding => !active.Contains(binding.Definition.SlotId))
+            .Select(static binding => binding.Definition.AddressSpaceId)];
+        foreach (IcPhysicalView view in contract.Views.Where(view => !inactiveSpaces.Contains(view.Space)))
         {
+            // An admitted full-container envelope is not a map-backed physical view.
+            // Fixed slices, and reference Replace views, retain their canonical region chains.
+            if (sourceEnvelope is not null && selection.Layout.SourceEnvelope is { Reference: false } &&
+                view.Range is IcEndpoint.Region { Offset: 0, Length: null } root &&
+                root.RegionId == sourceEnvelope.RootRegionId &&
+                (view.Space == CompositionAddressSpaceIds.OutputImage || contract.Bindings.Any(binding =>
+                    binding.SourceInput == sourceEnvelope.SourceSlotId && binding.Definition.AddressSpaceId == view.Space)))
+            {
+                continue;
+            }
             ByteRange range = IcRuleRanges.Resolve(addressed, view.Range).Range;
             if (!CompiledRegionAccessContract.TryResolveGoverningRegionChain(range, regions, out FirmwareRegion[] chain))
             {
