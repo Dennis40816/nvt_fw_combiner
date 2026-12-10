@@ -63,6 +63,25 @@ run without the key fails, and fork or dependabot pull requests are reported as
 unverified. Bump the pin in the same change that updates the mirror.
 `scripts/testdata_mirror_check.py` owns the documented `FOREIGN_MIRROR_ENTRIES` exceptions, including exactly three private NT51929 footer-case firmware files pending public approval; only those mirror paths are skipped, their repository names remain reserved, and each declaration must be removed when its file is approved and added to the repository copy.
 
+## Changing repository test data
+
+A pull request that changes a file below `testdata/` must also change
+`testdata/nvt-testdata.json`. Otherwise the `scope / changed paths` check fails
+the pull request. A change to the pin file alone passes, and so does a file
+copied from `testdata/` to another place. Do these steps in the same pull request:
+
+1. In `nvt-testdata`, create a branch from the commit that the pin names.
+2. Copy each added or changed file to the same relative path below `nfc/`.
+   Delete each file that the pull request deletes.
+3. Push the branch and open an `nvt-testdata` pull request.
+4. Set `commit` in `testdata/nvt-testdata.json` to the new `nvt-testdata` commit.
+5. Set `NFC_TESTDATA_ROOT` to the `nfc/` folder of that commit and run
+   `python scripts/testdata_mirror_check.py`. It must report no difference.
+   The check hashes every file below `testdata/`, untracked and ignored files
+   too, so run it in a checkout that has no such files there.
+
+Do not delete an `nvt-testdata` branch while a pin names one of its commits.
+
 ## Fixed test area
 
 Run `python -B scripts/fetch_core_packages.py` before a manual `dotnet restore`.
