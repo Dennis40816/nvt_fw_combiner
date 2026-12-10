@@ -27,6 +27,7 @@ from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 try:
     from scripts.render_release_notes import render_release_notes
     from scripts.v0916_parity_certification import (
+        KNOWN_OPERATION_KINDS,
         ParityError,
         ReportRequestIdentity,
         canonical_json_sha256,
@@ -48,6 +49,7 @@ except ModuleNotFoundError as error:
     # not the repository root, on sys.path.
     from render_release_notes import render_release_notes  # type: ignore[no-redef]
     from v0916_parity_certification import (  # type: ignore[no-redef]
+        KNOWN_OPERATION_KINDS,
         ParityError,
         ReportRequestIdentity,
         canonical_json_sha256,
@@ -517,8 +519,7 @@ def _processor_write_audit_failures(
             return [_failure("REPORT_INVALID", stage, "unknown work-space processor operation kind")]
         for later in operations[index + 1:]:
             kind = later["kind"]
-            if kind not in {"CopyRange", "ExclusiveMerge", "ReplaceRange", "TransformScalar", "FillRange", "PatchScalar",
-                            "RunExternalProcessor"}:
+            if kind not in KNOWN_OPERATION_KINDS:
                 return [_failure("REPORT_INVALID", stage, "unknown later operation kind in work-space processor audit")]
             if later["targetSpaceId"] == space:
                 return [_failure("REPORT_INVALID", stage, "later operation writes the processor work address space")]
