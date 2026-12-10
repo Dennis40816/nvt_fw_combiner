@@ -25,7 +25,6 @@ internal static partial class IcMetadataComparisonInventory
         return
         [
             "Error[integrity.header-crc]: MissingFact:integrity.header-crc",
-            "Error[version-info]: MissingField:at.within",
         ];
     }
 
@@ -50,17 +49,6 @@ internal static partial class IcMetadataComparisonInventory
         return
         [
             "Error[integrity.header-crc]: MissingFact:integrity.header-crc",
-            "Error[tp-b-primary-firmware-config]: RegionOutsideParent:at.within",
-            "Error[tp-b-svn]: RegionOutsideParent:at.within",
-            "Error[version-info]: MissingField:at.within",
-            "Structures[tp-a-fwconfig-backup].ArtifactBindingId: tp-a-input != reference-base",
-            "Structures[tp-a-primary-firmware-config].ArtifactBindingId: tp-a-input != reference-base",
-            "Structures[tp-a-svn].ArtifactBindingId: tp-a-input != reference-base",
-            "Structures[tp-b-fwconfig-backup].ArtifactBindingId: tp-b-input != reference-base",
-            "Structures[tp-b-fwconfig-backup].Locator.SearchRange.Range.EndExclusive: 225280 != 487424",
-            "Structures[tp-b-fwconfig-backup].Locator.SearchRange.Range.Start: 225276 != 487420",
-            "Structures[tp-b-primary-firmware-config]: <present> != <absent>",
-            "Structures[tp-b-svn]: <present> != <absent>",
         ];
     }
 
@@ -69,17 +57,6 @@ internal static partial class IcMetadataComparisonInventory
         return
         [
             "Error[integrity.header-crc]: MissingFact:integrity.header-crc",
-            "Error[tp-b-primary-firmware-config]: RegionOutsideParent:at.within",
-            "Error[tp-b-svn]: RegionOutsideParent:at.within",
-            "Error[version-info]: MissingField:at.within",
-            "Structures[tp-a-fwconfig-backup].ArtifactBindingId: tp-a-input != reference-base",
-            "Structures[tp-a-primary-firmware-config].ArtifactBindingId: tp-a-input != reference-base",
-            "Structures[tp-a-svn].ArtifactBindingId: tp-a-input != reference-base",
-            "Structures[tp-b-fwconfig-backup].ArtifactBindingId: tp-b-input != reference-base",
-            "Structures[tp-b-fwconfig-backup].Locator.SearchRange.Range.EndExclusive: 225280 != 749568",
-            "Structures[tp-b-fwconfig-backup].Locator.SearchRange.Range.Start: 225276 != 749564",
-            "Structures[tp-b-primary-firmware-config]: <present> != <absent>",
-            "Structures[tp-b-svn]: <present> != <absent>",
         ];
     }
 

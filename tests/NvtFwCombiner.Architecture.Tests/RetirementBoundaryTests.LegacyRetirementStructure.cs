@@ -19,7 +19,10 @@ public sealed partial class RetirementBoundaryTests
             [
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCommonFwSelector.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.cs",
+                "src/NvtFwCombiner.Infrastructure/Composition/BuiltInFirmwareSourceTpRegions.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.cs",
+                "src/NvtFwCombiner.Infrastructure/Composition/V2BuiltInFirmwareSource.Tools.cs",
+                "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Tools.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.Context.cs",
             ]);
         AssertNoProductionText("IcMetadataFacade");
@@ -29,12 +32,15 @@ public sealed partial class RetirementBoundaryTests
             "src/NvtFwCombiner.Infrastructure/ExternalTools/BuiltInPostbuildProfileCatalog",
             [
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCommonFwSelector.cs",
+                "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCommonFwSelector.Display.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/CanonicalCapabilityDisclosureInventory.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/CanonicalDynamicRouteInventory.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.Context.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInPostbuildProfileResolver.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInFirmwareInspection.Metadata.cs",
-                "src/NvtFwCombiner.Infrastructure/Composition/BuiltInFirmwareInspection.cs",
+                "src/NvtFwCombiner.Infrastructure/Composition/V2BuiltInFirmwareSource.Tools.cs",
+                "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Disclosure.cs",
+                "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Tools.cs",
             ]);
         AssertNoProductionText("CurrentSupportMatrixCatalog");
     }

@@ -220,7 +220,7 @@ class YamlDocument:
             if isinstance(node.value, dict):
                 for key, value in node.value.items():
                     lines.extend(pad + comment for comment in value.before)
-                    spelling = key if re.fullmatch(r"[A-Za-z0-9_.-]+", key) else json_spelling(key)
+                    spelling = key if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]*", key) else json_spelling(key)
                     if expanded(value):
                         lines.append(f"{pad}{spelling}:")
                         emit(value, indent + 2)
@@ -298,6 +298,30 @@ def read_json(path: Path) -> dict[str, Any]:
         raise FormatError(path, 1, "input nesting exceeds the supported depth") from error
     except ValueError as error:
         raise FormatError(path, 1, str(error)) from error
+
+
+def check_minimum_common_fw_versions(document: dict[str, Any]) -> None:
+    """Admit per-IC floors once for both formatting and structural checking."""
+    declarations = document.get("minimum-common-fw-version", {})
+    if not isinstance(declarations, dict) or declarations.keys() - set(document["ic"]):
+        raise ValueError("minimum-common-fw-version: unknown IC key or invalid map")
+    for ic in document["ic"]:
+        text = declarations.get(ic, "1.0.0")
+        if not isinstance(text, str) or re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", text) is None:
+            raise ValueError("minimum-common-fw-version: invalid three-component version for " + ic)
+        version = tuple(int(component) for component in text.split("."))
+        if version < (1, 0, 0) or any(component > 255 for component in version):
+            raise ValueError("minimum-common-fw-version: version outside supported range for " + ic)
+        starts = [
+            tuple(int(component) for component in condition["at-least"].split("."))
+            for binding in document.get("rules", []) if ic in binding.get("ic-refs", document["ic"])
+            for variant in binding.get("variants", []) for case in variant["cases"]
+            for condition in (case["when"] if isinstance(case["when"], list) else [case["when"]])
+            if condition.get("fact") == "fields.common-fw-version"
+            and condition.get("kind") == "interval" and "at-least" in condition
+        ]
+        if len(set(starts)) > 1 and version != min(starts):
+            raise ValueError("minimum-common-fw-version: differs from lowest interval start for " + ic)
 
 
 class Schemas:
@@ -381,6 +405,12 @@ class Schemas:
                 if key in properties
             ):
                 return False
+            additional = schema.get("additionalProperties")
+            if isinstance(additional, dict) and any(
+                not self.matches(child, additional, file, ignore_unknown=ignore_unknown)
+                for key, child in value.items() if key not in properties
+            ):
+                return False
         if isinstance(value, list) and "items" in schema:
             if any(
                 not self.matches(child, schema["items"], file, ignore_unknown=ignore_unknown)
@@ -430,6 +460,13 @@ class Schemas:
             for view, owner in views:
                 for key, child_schema in view.get("properties", {}).items():
                     properties.setdefault(key, (child_schema, owner))
+            additional = next(
+                ((view["additionalProperties"], owner) for view, owner in views
+                 if isinstance(view.get("additionalProperties"), dict)), None
+            )
+            if additional is not None:
+                for key in sorted(node.value):
+                    properties.setdefault(key, additional)
             for key in node.value:
                 if key not in properties:
                     raise FormatError(
@@ -646,6 +683,11 @@ def _format_tree(root: Path, config_path: Path, check: bool) -> int:
                 raise FormatError(relative, 1, "source document must be a mapping")
             try:
                 schemas.order(document.root, schema, schema_path, relative)
+                if kind == "ic":
+                    try:
+                        check_minimum_common_fw_versions(document.root.plain())
+                    except ValueError as error:
+                        raise FormatError(relative, document.root.line, str(error)) from error
             except RecursionError as error:
                 raise FormatError(relative, document.root.line, f"malformed source or schema: {error}") from error
             sources.append(Source(path, relative, kind, policy, document))

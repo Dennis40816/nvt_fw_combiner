@@ -5,7 +5,7 @@ using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
-internal static class IcMetadataBinding
+internal static partial class IcMetadataBinding
 {
     internal static IcLocatedField Locate(YamlNode placement, IReadOnlyDictionary<string, YamlMapping> definitions)
     {
@@ -16,6 +16,7 @@ internal static class IcMetadataBinding
             throw Error(placement, IcFileErrorCode.DanglingReference, definitionId);
         }
 
+        definition = ExpandVersionFormat(definition, definitions);
         YamlMapping resolved = (YamlMapping)RebindSelf(new YamlMapping(
             [.. definition.Entries.Where(static entry => entry.Key.Text is not ("definition" or "schema-version" or "aliases"))],
             placement.Mark), id);
@@ -97,7 +98,7 @@ internal static class IcMetadataBinding
         };
     }
 
-    private static YamlMapping Set(YamlMapping node, string key, YamlNode value)
+    internal static YamlMapping Set(YamlMapping node, string key, YamlNode value)
     {
         return node with
         {
