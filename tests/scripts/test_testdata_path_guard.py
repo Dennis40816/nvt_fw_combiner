@@ -29,8 +29,8 @@ IDENTITY_USES = {
         ('and collection.get("legacyRoot") == "testdata/golden/ab-merge"', 1, 'Manifest legacyRoot identity; reads use the resolver.'),
     ),
     'scripts/ci_scope.py': (
-        ('"testdata",', 1, 'CI-scope changed-path pattern; the classifier reads Git diff names, not test data.'),
-        ('"testdata/**",', 1, 'CI-scope changed-path pattern; the classifier reads Git diff names, not test data.'),
+        ('"testdata",', 2, 'CI-scope changed-path pattern; the classifier reads Git diff names, not test data.'),
+        ('"testdata/**",', 2, 'CI-scope changed-path pattern; the classifier reads Git diff names, not test data.'),
     ),
     'scripts/diagnostic_golden_validation.py': (
         ('PurePosixPath("testdata") / path.relative_to(resolve_testdata_root(repository_root)).as_posix()', 1, 'Reconstructs a repository identity for inventory comparison.'),
@@ -107,9 +107,12 @@ IDENTITY_USES = {
         ('self.root_manifest["diagnosticsRoot"] = "testdata/golden/canonical/diagnostics"', 1, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
     ),
     'tests/scripts/test_ci_scope.py': (
-        ('(["testdata"], ALL),', 1, 'Changed-path probe for the CI-scope classifier, not a file read.'),
-        ('(["testdata/vector.json"], ALL),', 1, 'Changed-path probe for the CI-scope classifier, not a file read.'),
+        ('(["testdata"], ALL),', 2, 'Changed-path probe for the CI-scope classifier, not a file read.'),
+        ('(["testdata/vector.json"], ALL),', 2, 'Changed-path probe for the CI-scope classifier, not a file read.'),
+        ('(["src/App/File.cs", "testdata"], ALL),', 1, 'Changed-path probe for the CI-scope classifier, not a file read.'),
+        ('(["tests/scripts/test_example.py", "testdata"], ALL),', 1, 'Changed-path probe for the CI-scope classifier, not a file read.'),
         ('("M", ("testdata",), ALL),', 1, 'Changed-path probe for the CI-scope classifier, not a file read.'),
+        ('("R", ("testdata/old.json", "src/App/File.cs"), ALL),', 1, 'Changed-path probe for the CI-scope classifier, not a file read.'),
         ('("testdata", 43),', 1, 'Changed-path probe for the CI-scope classifier, not a file read.'),
     ),
     'tests/scripts/test_ci_scope_readers.py': (

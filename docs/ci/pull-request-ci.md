@@ -43,7 +43,28 @@ everything. Existing draft-PR conditions are unchanged.
 
 The classifier (`scripts/ci_scope.py`), `.github/workflows/ci.yml` and
 `scripts/verify.py` all come from the PR head.
-A PR that edits any of these files runs the full CI.
+A PR that edits any of these files runs the full CI, except for the deferred
+mirror below.
+
+### Deferred mirror until the 1.3.0 release
+
+Owner decision C (2026-12-10) runs the 17 nvt-testdata mirror jobs after merge
+only, until the NFC 1.3.0 release on 2026-12-18. Until then a PR runs the mirror
+only when it changes the test-data pointer (`testdata`), `.gitmodules`,
+`scripts/testdata_mirror_check.py` or `.github/actions/checkout-testdata/**`.
+For those changes the mirror is the only check of the pinned test data. Every
+push to `main` and to the version branches still runs the mirror, so each merge
+into `1.3.0` and each release candidate keeps it. The workflow is unchanged.
+`MIRROR_ON_PULL_REQUESTS` in `scripts/ci_scope.py` holds the switch; the
+ordered `RULES` table keeps the restored mirror routes.
+
+A red mirror after a merge is fixed or reverted at once. Commander checks the
+latest `ci` push run on `1.3.0` for mirror failures and reports them.
+
+To restore per-PR mirror coverage after the release, revert the change that
+added `MIRROR_ON_PULL_REQUESTS`. A manual restore sets it to `True` and also
+restores the mirror counts in the table below and the expectations in
+`tests/scripts/test_ci_scope.py`: the deferred-mirror test and the job counts.
 
 The classifier reuses the authority check's read-only Git reader and glob
 matcher. It compares the merge base of the event base/head to the exact head,
@@ -86,15 +107,18 @@ checks that docs and scripts inputs retain mirror coverage.
 
 For non-draft PRs, counts below mean executed jobs, excluding skipped matrix
 entries. They include the new scope job; the previous full workflow had 42.
+The counts apply while the mirror is deferred. After restoration, every row
+whose table route keeps the mirror runs 43 jobs again.
 
 | Example change | .NET | Mirror | Executed jobs |
 | --- | --- | --- | --- |
-| Documentation only (`docs/ci/pull-request-ci.md`) | yes | yes | 43 |
-| Ordinary script (`scripts/example.py`) | yes | yes | 43 |
+| Documentation only (`docs/ci/pull-request-ci.md`) | yes | deferred | 26 |
+| Ordinary script (`scripts/example.py`) | yes | deferred | 26 |
 | Root prose (`README.md`) or script fixture | yes | no | 26 |
 | Other workflow (`release.yml`) or Python test only | no | no | 8 |
-| Product source (`src/**`) | yes | yes | 43 |
-| CI workflow, mirror checker, pointer or unknown path | yes | yes | 43 |
+| Product source (`src/**`) | yes | deferred | 26 |
+| CI workflow or unknown path | yes | deferred | 26 |
+| Test-data pointer or mirror checker | yes | yes | 43 |
 
 The three required public check names are unchanged. Workflow publication needs
 the owner's approved workflow-write push route; the ordinary App push route
