@@ -120,16 +120,19 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
         string? variant,
         string caseSuffix)
     {
+        string sourceCaseId = StandardSourceCaseId(sourceIc);
         string dpSource = CanonicalGoldenTestData.ArtifactPath(
             ExperienceIds.StandardMerge,
             sourceIc,
             CompositionAddressSpaceIds.DpInput,
-            variant);
+            variant,
+            caseId: sourceCaseId);
         string tpSource = CanonicalGoldenTestData.ArtifactPath(
             ExperienceIds.StandardMerge,
             sourceIc,
             CompositionAddressSpaceIds.TpInput,
-            variant);
+            variant,
+            caseId: sourceCaseId);
         byte[] dp = ResizeCanonicalInput(File.ReadAllBytes(dpSource), capacity, 0x31);
         string dpPath = dp.Length == new FileInfo(dpSource).Length
             ? dpSource
@@ -147,10 +150,10 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
                     ExperienceIds.StandardMerge,
                     sourceIc,
                     CompositionAddressSpaceIds.LdcInput,
-                variant));
+                    variant,
+                    caseId: sourceCaseId));
         }
         string sourceIcId = $"NT{sourceIc}";
-        string sourceCaseId = StandardSourceCaseId(sourceIc);
         CanonicalFormalRuntimeWitnessKind canonicalKind =
             StringComparer.Ordinal.Equals(sourceIcId, fixture.Policy.Identity.IcId)
                 ? CanonicalFormalRuntimeWitnessKind.DirectCanonicalInput
@@ -482,7 +485,7 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
                 File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
                     ExperienceIds.StandardMerge,
                     "51928",
-                    "expected-output")),
+                    "expected-output", caseId: "nt51928-gen-flash")),
                 ExperienceIds.StandardMerge,
                 "NT51928",
                 "nt51928-gen-flash");
@@ -494,7 +497,7 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
                 File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
                     ExperienceIds.StandardMerge,
                     "51929",
-                    "expected-output")),
+                    "expected-output", caseId: "nt51929-gen-flash")),
                 ExperienceIds.StandardMerge,
                 "NT51929",
                 "nt51929-gen-flash");
@@ -542,7 +545,7 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
                 File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
                     ExperienceIds.StandardMerge,
                     "51932",
-                    "expected-output")),
+                    "expected-output", caseId: "nt51932-gen-flash")),
                 ExperienceIds.StandardMerge,
                 "NT51932",
                 "nt51932-gen-flash");

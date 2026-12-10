@@ -97,14 +97,14 @@ public sealed class FocusedCompositionAdaptersTests
     public async Task StandardMergePreviewIgnoresNonAuthoritativeDpTail()
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-workbench-dp-length");
-        byte[] dp = File.ReadAllBytes(GoldenArtifactPath("51926", "dp-input"));
+        byte[] dp = File.ReadAllBytes(GoldenArtifactPath("51926", "dp-input", caseId: "nt51926-gen-flash"));
         Array.Resize(ref dp, dp.Length + 1);
         dp[^1] = 0xA5;
         string dpPath = workspace.Write("dp-nonstandard.bin", dp);
         Dictionary<string, string> slotPaths = new(StringComparer.Ordinal)
         {
             ["dp-input"] = dpPath,
-            ["tp-input"] = GoldenArtifactPath("51926", "tp-input"),
+            ["tp-input"] = GoldenArtifactPath("51926", "tp-input", caseId: "nt51926-gen-flash"),
         };
 
         CompositionRunResult result = await StandardMergeTestSupport.RunAsync(BootstrapTestHost.Services,
@@ -115,7 +115,7 @@ public sealed class FocusedCompositionAdaptersTests
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(
-            Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output")))).ToLowerInvariant(),
+            Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output", caseId: "nt51926-gen-flash")))).ToLowerInvariant(),
             result.OutputSha256);
         using var document = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         Assert.Empty(document.RootElement.GetProperty("Issues").EnumerateArray());
@@ -127,10 +127,10 @@ public sealed class FocusedCompositionAdaptersTests
     {
         FirmwareConfigMetadataSnapshot? metadata = BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(CompositionHostServices.CreateBuiltInFirmwareSource(), BootstrapTestHost.Canonical.Projection,
             "NT51926",
-            GoldenArtifactPath("51926", "expected-output"));
+            GoldenArtifactPath("51926", "expected-output", caseId: "nt51926-gen-flash"));
 
         Assert.NotNull(metadata);
-        byte[] image = File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output"));
+        byte[] image = File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output", caseId: "nt51926-gen-flash"));
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(image, out FirmwareConfigMetadata backup));
         Assert.Equal(backup.StructureStart, metadata.FirmwareConfigBackupStart);
         Assert.Equal("1.4.1", metadata.CommonFwVersion);
@@ -144,7 +144,7 @@ public sealed class FocusedCompositionAdaptersTests
     {
         FirmwareContextSuggestion? suggestion = FirmwareInspectionTestSupport.TryReadFirmwareContextSuggestion(
             "NT51926",
-            GoldenArtifactPath("51926", "expected-output"));
+            GoldenArtifactPath("51926", "expected-output", caseId: "nt51926-gen-flash"));
 
         Assert.NotNull(suggestion);
         Assert.Equal("NT51926", suggestion.IcId);
@@ -158,7 +158,7 @@ public sealed class FocusedCompositionAdaptersTests
     public void FirmwareContextSuggestionKeepsBackupAuthorityWhenPrimaryDiffers()
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-workbench-fwconfig-mismatch");
-        byte[] bytes = File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output"));
+        byte[] bytes = File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output", caseId: "nt51926-gen-flash"));
         Assert.True(BuiltInTpFlashMapCatalog.TryFind("NT51926", out TpFlashMapProfile? flashMap));
         long firmwareConfigStart = flashMap!.FirmwareConfigPrimaryStart;
         bytes[checked((int)firmwareConfigStart + FirmwareConfigLayout.ChipNumberOffset)] = 0x01;
@@ -179,7 +179,7 @@ public sealed class FocusedCompositionAdaptersTests
     public void FirmwareContextSuggestionUsesEffectiveProfileAndRegisteredV2Route()
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-workbench-effective-number-suggestion");
-        byte[] bytes = File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output"));
+        byte[] bytes = File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output", caseId: "nt51926-gen-flash"));
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(bytes, out FirmwareConfigMetadata metadata));
         int start = checked((int)metadata.StructureStart);
         bytes[start + FirmwareConfigLayout.CommonFwMajorVersionOffset] = 2;
@@ -221,8 +221,8 @@ public sealed class FocusedCompositionAdaptersTests
     [Fact]
     public void Nt51950CmiMetadataRequiresTpNvtFirmwareConfig()
     {
-        string dpPath = GoldenArtifactPath("51950", "dp-input", "dp-256k");
-        string tpPath = GoldenArtifactPath("51950", "tp-input", "dp-256k");
+        string dpPath = GoldenArtifactPath("51950", "dp-input", caseId: "51950-dp-256k", variantOrVersion: "dp-256k");
+        string tpPath = GoldenArtifactPath("51950", "tp-input", caseId: "51950-dp-256k", variantOrVersion: "dp-256k");
 
         Assert.Null(FirmwareInspectionTestSupport.TryReadCmiDpCodeMetadata("NT51950", dpPath));
 
@@ -277,7 +277,7 @@ public sealed class FocusedCompositionAdaptersTests
     public async Task GeneralReplaceTpPreviewFailsClosed()
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-workbench-general-tp");
-        string basePath = GoldenArtifactPath("51950", "expected-output", "dp-256k");
+        string basePath = GoldenArtifactPath("51950", "expected-output", caseId: "51950-dp-256k", variantOrVersion: "dp-256k");
         string replacementPath = workspace.PathFor("replacement.bin");
         byte[] baseBytes = File.ReadAllBytes(basePath);
         File.WriteAllBytes(replacementPath, baseBytes[0x22C00..0x22C02]);
@@ -340,7 +340,7 @@ public sealed class FocusedCompositionAdaptersTests
     public async Task CtrlRamReplaceKeepsPostbuildSelectionIndependentFromFirmwareVersionBar()
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-workbench-invalid-fwbar");
-        byte[] baseBytes = File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output"));
+        byte[] baseBytes = File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output", caseId: "nt51926-gen-flash"));
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(baseBytes, out FirmwareConfigMetadata backup));
         baseBytes[checked((int)backup.StructureStart + FirmwareConfigLayout.FirmwareVersionBarOffset)] ^= 0x01;
 
@@ -478,7 +478,7 @@ public sealed class FocusedCompositionAdaptersTests
     public async Task CtrlRamReplaceBuildWithFirmwareCountMismatchFailsClosed()
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-workbench-fw-version-preserve");
-        byte[] baseBytes = File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output"));
+        byte[] baseBytes = File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output", caseId: "nt51926-gen-flash"));
         string basePath = workspace.Write("base.bin", baseBytes);
         string replacementPath = workspace.Write("normal.bin", baseBytes[0x22800..0x25400]);
         string outputPath = workspace.PathFor("preserved.bin");

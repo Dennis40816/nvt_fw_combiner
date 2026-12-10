@@ -161,7 +161,7 @@ public sealed partial class GeneralWorkflowTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("w6a-general-replace-publication");
-        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926"));
+        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926", "nt51926-gen-flash"));
         string inputPath = workspace.Write("replacement.bin", [0x10, 0x11, 0x12, 0x13]);
         DelayedGeneralAuthoring? delayedAuthoring = null;
         using var uiThread = new UiThreadTestContext();

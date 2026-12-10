@@ -33,7 +33,7 @@ public sealed class PrerequisiteReasonCaptureTests
 
         host.Shell.WorkflowSession.SelectedIc = "NT51950";
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement inputs = golden.CaseByIc("51950").GetProperty("inputs");
+        JsonElement inputs = golden.CaseByIc("51950", "51950-dp-256k").GetProperty("inputs");
         await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeDp,
             golden.ManifestPath(inputs.GetProperty("dp-input")), TestContext.Current.CancellationToken);
         await host.SettleAsync();

@@ -260,7 +260,7 @@ public sealed class OutputLayoutPublicationTests
     public void AcceptedStandardMergePublishesItsWritesAndFiles()
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        JsonElement inputs = golden.CaseByIc("51928").GetProperty("inputs");
+        JsonElement inputs = golden.CaseByIc("51928", "nt51928-gen-flash").GetProperty("inputs");
         Dictionary<string, string> files = new[]
         {
             CompositionAddressSpaceIds.DpInput, CompositionAddressSpaceIds.TpInput, CompositionAddressSpaceIds.LdcInput,

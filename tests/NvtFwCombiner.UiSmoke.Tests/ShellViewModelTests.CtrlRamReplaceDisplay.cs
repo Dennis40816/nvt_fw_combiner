@@ -317,7 +317,7 @@ public sealed partial class CtrlRamWorkflowTests
 
         await viewModel.WorkflowSession.SetSlotFileAsync(
             "replace-base",
-            golden.ExpectedOutputPath(golden.CaseByIc("51923")),
+            golden.ExpectedOutputPath(golden.CaseByIc("51923", "nt51923-gen-flash")),
             TestContext.Current.CancellationToken);
         FirmwareSlotViewModel normalSlot = Assert.Single(
             viewModel.Replace.ReplaceSlots,
@@ -415,7 +415,7 @@ public sealed partial class CtrlRamWorkflowTests
         viewModel.WorkflowSession.SelectedNumber = "cascade";
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
         using var golden = StandardMergeGoldenManifest.Load();
-        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926"));
+        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926", "nt51926-gen-flash"));
 
         Assert.Contains(viewModel.Replace.ReplaceSlots, slot =>
             slot.SlotId == "replace-ctrlram-vn" &&

@@ -24,25 +24,15 @@ internal sealed class StandardMergeGoldenManifest : IDisposable
             CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge"));
     }
 
-    public TheoryData<string> CaseIds()
+    public string[] CaseIds()
     {
-        TheoryData<string> cases = [];
-        foreach (JsonElement goldenCase in _document.RootElement.GetProperty("cases").EnumerateArray())
-        {
-            cases.Add(goldenCase.GetProperty("ic").GetString()!);
-        }
-
-        return cases;
+        return [.. _document.RootElement.GetProperty("cases").EnumerateArray()
+            .Select(static goldenCase => goldenCase.GetProperty("caseId").GetString()!)];
     }
 
-    public JsonElement CaseByIc(string ic)
+    public JsonElement CaseByIc(string ic, string? caseId = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(ic);
-
-        return _document.RootElement
-            .GetProperty("cases")
-            .EnumerateArray()
-            .Single(testCase => testCase.GetProperty("ic").GetString() == ic);
+        return CanonicalGoldenTestData.SelectCase(_document.RootElement.GetProperty("cases"), ic, caseId);
     }
 
     public string PathFromRelative(string relativePath)

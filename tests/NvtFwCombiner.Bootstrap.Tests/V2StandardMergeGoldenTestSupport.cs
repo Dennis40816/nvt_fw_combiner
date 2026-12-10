@@ -76,14 +76,12 @@ internal static class V2StandardMergeGoldenTestSupport
         return composition;
     }
 
-    internal static JsonElement ReadGoldenCase(string referenceIc)
+    internal static JsonElement ReadGoldenCase(string referenceIc, string? caseId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(referenceIc);
-        using JsonDocument manifestDocument = CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge");
-        return manifestDocument.RootElement.GetProperty("cases")
-            .EnumerateArray()
-            .Single(item => StringComparer.Ordinal.Equals(item.GetProperty("ic").GetString(), referenceIc))
-            .Clone();
+        using JsonDocument manifestDocument = CanonicalGoldenTestData.LoadDirectWorkflowManifest(
+            "standard-merge", caseIds: caseId is null ? [] : [caseId]);
+        return CanonicalGoldenTestData.SelectCase(manifestDocument.RootElement.GetProperty("cases"), referenceIc, caseId);
     }
 
     internal static Dictionary<string, byte[]> ReadInputs(JsonElement inputs)

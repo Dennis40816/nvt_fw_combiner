@@ -332,7 +332,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         // Existing owner-approved public Golden references; replacement bytes are synthetic.
         string path = ab
             ? CanonicalGoldenTestData.ArtifactPath("ab-merge", "NT51929", "expected-output", "t05-d06")
-            : CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "expected-output");
+            : CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "expected-output", caseId: "nt51929-gen-flash");
         using FileStream stream = File.OpenRead(path);
         using MemoryStream bytes = new();
         stream.CopyTo(bytes);

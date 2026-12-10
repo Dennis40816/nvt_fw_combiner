@@ -24,7 +24,7 @@ public sealed partial class CtrlRamWorkflowTests
         await viewModel.WorkflowSession.SetSlotFileAsync("replace-ctrlram-nf", badSource, TestContext.Current.CancellationToken);
         Assert.False(viewModel.Replace.CanBuildReplace);
         await viewModel.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.ReplaceBase,
-            CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "expected-output"), TestContext.Current.CancellationToken);
+            CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "expected-output", caseId: "nt51929-gen-flash"), TestContext.Current.CancellationToken);
         Assert.True(viewModel.Replace.IsStandardCtrlRamReference);
         Assert.Equal("Standard FlashCode", viewModel.Replace.ReplaceBaseSlot.DetectedBaseTypeLabel);
         Assert.False(viewModel.Replace.HasCtrlRamBankSettings);
@@ -85,7 +85,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.True(viewModel.Replace.CanBuildReplace, viewModel.Replace.ReplaceReadinessStatus);
         Assert.Equal(labels, viewModel.Replace.ReplaceBaseSlot.FirmwareFacts.Select(static fact => fact.Label));
         await viewModel.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.ReplaceBase,
-            CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "expected-output"), TestContext.Current.CancellationToken);
+            CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "expected-output", caseId: "nt51929-gen-flash"), TestContext.Current.CancellationToken);
         Assert.True(viewModel.Replace.IsStandardCtrlRamReference);
         Assert.False(viewModel.Replace.HasCtrlRamBankSettings);
         Assert.Equal("Standard FlashCode", viewModel.Replace.ReplaceBaseSlot.DetectedBaseTypeLabel);

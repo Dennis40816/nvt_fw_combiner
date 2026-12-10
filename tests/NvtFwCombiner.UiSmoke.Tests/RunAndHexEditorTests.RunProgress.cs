@@ -1182,7 +1182,7 @@ public sealed partial class RunAndHexEditorTests
     {
         ShellLanguage language = Enum.Parse<ShellLanguage>(languageName);
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-run-progress");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel(language);
         viewModel.ShowMergeCommand.Execute(null);

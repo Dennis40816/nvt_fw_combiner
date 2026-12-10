@@ -89,7 +89,7 @@ public sealed partial class BuildOutcomeTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("r43-replace-delete");
-        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
+        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         MainWindowViewModel shell = CreateCtrlRamVersionReadyViewModel(baseBytes, workspace);
         FirmwareSlotViewModel replacement = shell.Replace.ReplaceSlots.Single(slot =>
             slot.Title.Contains("VN CtrlRAM", StringComparison.Ordinal));
@@ -321,7 +321,7 @@ public sealed partial class BuildOutcomeTests
         TempWorkspace workspace, ShellLanguage language = ShellLanguage.English)
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel shell = await PresentationTestHost.CreateViewModelAsync(
             TestContext.Current.CancellationToken, language);
         shell.ShowMergeCommand.Execute(null);
