@@ -568,8 +568,9 @@ public sealed class PredecessorComparisonSchemaContractTests
     }
 
     /// <summary>
-    /// Every file under the declaration directory the comparison contract names, relative to
+    /// Every JSON file under the declaration directory the comparison contract names, relative to
     /// <c>docs/contracts</c>. The directory is enumerated, so a new release declaration cannot skip validation.
+    /// Other files, such as a README, are not declarations and are left out.
     /// </summary>
     private static string[] DeclarationNames()
     {
@@ -577,7 +578,7 @@ public sealed class PredecessorComparisonSchemaContractTests
         string directory = RepositoryPaths.FromRepositoryRoot(
             contract.RootElement.GetProperty("interfaces").GetProperty("declarationDirectory").GetString()!);
         string contracts = ContractPath(string.Empty);
-        return [.. Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
+        return [.. Directory.EnumerateFiles(directory, "*.json", SearchOption.AllDirectories)
             .Select(path => Path.GetRelativePath(contracts, path).Replace(Path.DirectorySeparatorChar, '/'))
             .Order(StringComparer.Ordinal)];
     }

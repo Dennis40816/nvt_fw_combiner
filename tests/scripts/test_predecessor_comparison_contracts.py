@@ -452,8 +452,19 @@ class PredecessorComparisonContractTests(unittest.TestCase):
                                                        baseline_ledger=baseline_ledger, candidate_version=DECLARED_RELEASE)
 
         self.assertEqual([], failures(self.ledger))
+        # The negative case needs a scenario whose revision is unchanged and undeclared, so that a
+        # later legitimate, declared revision change of one scenario cannot turn this case green.
+        declared_revisions = {
+            scenario_id
+            for entry in self.declaration["entries"] if entry["kind"] == "input-revision"
+            for scenario_id in entry["scenarioIds"]
+        }
+        baseline_revisions = {row["scenarioId"]: row["inputRevision"] for row in baseline_ledger["scenarios"]}
         revised = copy.deepcopy(self.ledger)
-        scenario = revised["scenarios"][0]
+        scenario = next((row for row in revised["scenarios"]
+                         if row["scenarioId"] not in declared_revisions
+                         and baseline_revisions.get(row["scenarioId"]) == row["inputRevision"]), None)
+        self.assertIsNotNone(scenario, "no scenario keeps its baseline revision without a declaration")
         scenario["inputRevision"] += 1
         self.assertEqual([("PREDECESSOR_UNDECLARED_CHANGE", scenario["scenarioId"])],
                          [(failure.code, failure.subject) for failure in failures(revised)])
