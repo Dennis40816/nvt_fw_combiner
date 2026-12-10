@@ -11,7 +11,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Real Report window lifecycle with isolated local state for control regressions.</summary>
 internal static class ReportControlTestHost
 {
-    internal static async Task AwaitHistoryReadyAsync(Window window)
+    internal static async Task AwaitHistoryReadyAsync(MainWindow window)
     {
         // Wait for the real startup restore before seeding or clicking through its blocking overlay.
         ShellPreloadSession session = Assert.IsType<ShellPreloadSession>(window.FindControl<Border>("OptionalPreloadStatusHost")!.DataContext);
@@ -28,7 +28,12 @@ internal static class ReportControlTestHost
         try
         {
             Observe(null, new(null));
-            await restored.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            // History settles inside StartupWork. Startup that ends first (for example after a failed catalog)
+            // can no longer restore history, so the assertion below fails at once with the stage state.
+            // The time limit only stops a hung startup. Each window starts on the one headless UI thread
+            // that all running tests share, so under machine load this takes longer than 10 seconds.
+            _ = await Task.WhenAny(restored.Task, window.StartupWork)
+                .WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
             Assert.Equal(ShellPreloadStageState.Succeeded, session.Stage(ShellPreloadSession.HistoryStageId).State);
             Dispatcher.UIThread.RunJobs();
             Assert.False(window.FindControl<ContentControl>("CatalogLoadingSurfaceHost")!.IsVisible);
