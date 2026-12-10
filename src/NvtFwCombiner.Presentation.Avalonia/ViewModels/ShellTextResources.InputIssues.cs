@@ -86,9 +86,9 @@ internal sealed partial class ShellTextResources
                 "DP_NONSTANDARD_SIZE_WARNING" => DpSizeWarningText.Get(Language,
                     inspection?.ActualLength ?? actualLength ?? evidence?.ActualLength,
                     inspection?.ExpectedOuterLengths ?? expectedOuterLengths),
-                "DP_UNIFORM_CONTENT_WARNING" => UniformInputHelp("DP"),
-                "TP_UNIFORM_CONTENT_WARNING" => UniformInputHelp("TP"),
-                "LDC_UNIFORM_CONTENT_WARNING" => UniformInputHelp("LDC"),
+                "DP_UNIFORM_CONTENT_WARNING" => UniformInputHelp("DP", evidence),
+                "TP_UNIFORM_CONTENT_WARNING" => UniformInputHelp("TP", evidence),
+                "LDC_UNIFORM_CONTENT_WARNING" => UniformInputHelp("LDC", evidence),
                 _ => ExclusiveMergeWarningText.Find(Language, code),
             },
             "error" => code switch
@@ -125,7 +125,10 @@ internal sealed partial class ShellTextResources
                 CompositionIssueCodes.InputAddressSpaceLengthMismatch => (
                     SelectLanguage("Input size does not match", "輸入檔大小不符"),
                     SelectLanguage("The BIN size does not match the selected IC/profile. Select a file with the required capacity before retrying Build; do not pad or truncate it by guesswork.",
-                        "BIN 大小不符合所選 IC/profile。請選擇正確容量的檔案，再重試 Build；不要自行猜測補齊或截斷。")),
+                        "BIN 大小不符合所選 IC/profile。請選擇正確容量的檔案，再重試 Build；不要自行猜測補齊或截斷。") +
+                    (evidence?.ActualLength is { } length
+                        ? Environment.NewLine + FormatLengthFacts(length, evidence.RequiredEndExclusive, hex: true)
+                        : string.Empty)),
                 "input.source-view.incomplete" => (
                     SelectLanguage("Input is too short", "輸入檔太短"),
                     SelectLanguage("The BIN is too short to cover the required source range. Select a complete compatible BIN before retrying Build.",
@@ -139,41 +142,30 @@ internal sealed partial class ShellTextResources
             return help;
         }
 
-        if (severity.Equals("warning", StringComparison.OrdinalIgnoreCase) &&
-            evidence?.RepeatedByte is { } value && evidence.SourceRange is { Length: > 0 } range)
-        {
-            string input = code switch
-            {
-                "DP_UNIFORM_CONTENT_WARNING" => "DP",
-                "TP_UNIFORM_CONTENT_WARNING" => "TP",
-                "LDC_UNIFORM_CONTENT_WARNING" => "LDC",
-                _ => string.Empty,
-            };
-            if (input.Length > 0)
-            {
-                string title = SelectLanguage($"{input} region contains only 0x{value:X2}", $"{input} 區段全部為 0x{value:X2}");
-                return (title, title + ". " + SelectLanguage(
-                    "Check that this is the intended BIN. This warning does not block Build.",
-                    "請確認這是預期的 BIN。此警告不會阻擋 Build。") + Environment.NewLine +
-                    FormatDiagnosticRange(evidence.AddressSpaceId, range));
-            }
-        }
-
         if (severity.Equals("error", StringComparison.OrdinalIgnoreCase) && code == "input.source-view.incomplete" &&
             (evidence?.ActualLength ?? inspection?.ActualLength) is { } actual &&
             (evidence?.RequiredEndExclusive ?? inspection?.RequiredEndExclusive) is { } required && actual < required)
         {
-            string facts = SelectLanguage(
-                FormattableString.Invariant($"Actual: {actual:N0} bytes · Required: ≥ {required:N0} bytes · Missing: {required - actual:N0} bytes"),
-                FormattableString.Invariant($"實際：{actual:N0} bytes · 需要：≥ {required:N0} bytes · 缺少：{required - actual:N0} bytes"));
-            string minimum = SelectLanguage($"Required: ≥ {FormatInputLength(required)}", $"需要：≥ {FormatInputLength(required)}");
             string title = evidence is null ? InputTooShortStatus : $"{GetInputArtifactRoleLabel(evidence.AddressSpaceId)} (≥ {FormatInputLength(required)}) · {InputTooShortStatus}";
-            return (title, minimum + Environment.NewLine + facts +
+            return (title, SelectLanguage("Required: ≥ ", "需要：≥ ") + FormatInputLength(required) +
+                Environment.NewLine + FormatLengthFacts(actual, required, hex: false) +
                 (evidence?.SourceRange is { Length: > 0 } sourceRange
                     ? Environment.NewLine + FormatDiagnosticRange(evidence.AddressSpaceId, sourceRange)
                     : string.Empty));
         }
         return help;
+    }
+
+    // The one length facts line; hex adds the form in which Base sizes are compared (0x37000, 0x40000).
+    private string FormatLengthFacts(long actual, long? required, bool hex)
+    {
+        string[] sizes = Array.ConvertAll<long, string>([actual, required ?? 0, (required ?? 0) - actual],
+            value => hex ? FormattableString.Invariant($"{value:N0} bytes (0x{value:X})")
+                : FormattableString.Invariant($"{value:N0} bytes"));
+        return required > actual
+            ? SelectLanguage($"Actual: {sizes[0]} · Required: ≥ {sizes[1]} · Missing: {sizes[2]}",
+                $"實際：{sizes[0]} · 需要：≥ {sizes[1]} · 缺少：{sizes[2]}")
+            : SelectLanguage($"Actual: {sizes[0]}", $"實際：{sizes[0]}");
     }
 
     private string FormatDiagnosticRange(string addressSpaceId, ByteRange range)
@@ -182,8 +174,16 @@ internal sealed partial class ShellTextResources
             FormattableString.Invariant($": {addressSpaceId} [0x{range.Start:X}, 0x{range.EndExclusive:X}) ({range.Length:N0} bytes)");
     }
 
-    private (string Title, string Detail) UniformInputHelp(string input)
+    private (string Title, string Detail) UniformInputHelp(string input, InputDiagnosticEvidence? evidence)
     {
+        if (evidence?.RepeatedByte is { } value && evidence.SourceRange is { Length: > 0 } range)
+        {
+            string title = SelectLanguage($"{input} region contains only 0x{value:X2}", $"{input} 區段全部為 0x{value:X2}");
+            return (title, title + ". " + SelectLanguage(
+                "Check that this is the intended BIN. This warning does not block Build.",
+                "請確認這是預期的 BIN。此警告不會阻擋 Build。") + Environment.NewLine +
+                FormatDiagnosticRange(evidence.AddressSpaceId, range));
+        }
         return (
             SelectLanguage($"{input} range contains repeated data", $"{input} 範圍疑似為填充值"),
             SelectLanguage(
