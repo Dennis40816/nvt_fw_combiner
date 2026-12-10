@@ -51,7 +51,7 @@ internal static partial class ReplaceCliCommandHandler
         bool hasExplicitOutput = options.Values.ContainsKey("--output");
         if (build && !bundleBuild)
         {
-            CliCompositionRunSupport.EnsureOutputDoesNotAliasInputs(outputTarget, bindings);
+            _ = CliCompositionRunSupport.EnsureOutputDoesNotAliasInputs(outputTarget, bindings);
         }
 
         CliCompositionRunSupport.EnsureReportDoesNotAliasProtectedPaths(
