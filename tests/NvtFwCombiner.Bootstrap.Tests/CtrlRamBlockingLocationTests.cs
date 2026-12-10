@@ -9,7 +9,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>CtrlRAM refusal locations come from the original source contracts without tightening admission.</summary>
-public sealed class CtrlRamBlockingLocationTests
+public sealed partial class CtrlRamBlockingLocationTests
 {
     /// <summary>A nonzero source-offset failure points at the exact block, rather than its firmware destination.</summary>
     [Fact]
@@ -168,7 +168,8 @@ public sealed class CtrlRamBlockingLocationTests
     }
 
     private static BuiltInCtrlRamAuthoringAdapter.CtrlRamReplaceRunContext Context(
-        string ic, string number, byte[] reference, string slot, byte[] source)
+        string ic, string number, byte[] reference, string slot, byte[] source,
+        IBuiltInFirmwareSource? firmwareSource = null)
     {
         Dictionary<string, string> paths = new(StringComparer.Ordinal)
         {
@@ -180,7 +181,7 @@ public sealed class CtrlRamBlockingLocationTests
             [CompositionSlotIds.ReplaceBase] = reference,
             [slot] = source,
         };
-        return BuiltInCtrlRamAuthoringAdapter.CreateCtrlRamReplaceRunContext(CompositionHostServices.CreateBuiltInFirmwareSource(),
+        return BuiltInCtrlRamAuthoringAdapter.CreateCtrlRamReplaceRunContext(firmwareSource ?? CompositionHostServices.CreateBuiltInFirmwareSource(),
             BootstrapTestHost.Canonical.Projection, ic, number, paths, null, bytes);
     }
 

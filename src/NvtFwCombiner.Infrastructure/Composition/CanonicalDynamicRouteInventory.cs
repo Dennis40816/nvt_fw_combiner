@@ -151,7 +151,7 @@ internal static partial class CanonicalDynamicRouteInventory
         return true;
     }
 
-    internal static CapabilityRouteIdentity ResolveCtrlRamIdentity(
+    internal static BuiltInFirmwareSourceResult<CapabilityRouteIdentity> ResolveCtrlRamIdentity(
         CtrlRamV2Route route,
         LegacyCombinerPostbuildCommandPlan plan,
         long referenceLength)
@@ -167,30 +167,30 @@ internal static partial class CanonicalDynamicRouteInventory
                 out IReadOnlyList<CompositionIssue> issues);
         if (issues.Count != 0)
         {
-            throw InvalidDefinition(
-                new CapabilityRouteIdentity(
-                    route.Key.IcId,
-                    ExperienceIds.CtrlRamReplace,
-                    "unresolved",
-                    "unresolved"),
-                issues);
+            return new BuiltInFirmwareSourceResult<CapabilityRouteIdentity>.Refused(new(
+                BuiltInFirmwareSourceRefusalKind.CompilationRejected, "CtrlRam.Definition")
+            {
+                CompilationIssues = [new CompositionIssue(CapabilityCatalogIssueCodes.SourceInvalid,
+                    InvalidDefinition(new CapabilityRouteIdentity(route.Key.IcId, ExperienceIds.CtrlRamReplace,
+                        "unresolved", "unresolved"), issues).Message, ExperienceIds.CtrlRamReplace)],
+            });
         }
         bool allowsEnvelope = TryResolveCtrlRamEnvelopeTemplate(route, maps, referenceLength, out _, out _);
         FirmwareImageMap[] candidates = BuiltInCtrlRamRoute.SelectReferenceTemplates(maps, referenceLength,
             static map => map.CapacityBytes, _ => allowsEnvelope);
-        FirmwareImageMap map = candidates is [FirmwareImageMap candidate]
-            ? candidate
-            : throw new InvalidDataException(BuiltInCtrlRamRoute.CreateReferenceLengthRefusal(plan, referenceLength,
-                maps.Select(static template => template.CapacityBytes)).CompilationIssues[0].Message);
-        return new CapabilityRouteIdentity(
-            route.Key.IcId,
-            ExperienceIds.CtrlRamReplace,
-            FormatCtrlRamCountVariant(
-                plan.Selector,
-                plan.Branch == LegacyCombinerPostbuildBranch.Cascade
-                    ? plan.Profile.DiffDlmPolicy
-                    : null),
-            map.MapId);
+        return candidates is [FirmwareImageMap map]
+            ? new BuiltInFirmwareSourceResult<CapabilityRouteIdentity>.Available(new(
+                route.Key.IcId,
+                ExperienceIds.CtrlRamReplace,
+                FormatCtrlRamCountVariant(
+                    plan.Selector,
+                    plan.Branch == LegacyCombinerPostbuildBranch.Cascade
+                        ? plan.Profile.DiffDlmPolicy
+                        : null),
+                map.MapId))
+            : new BuiltInFirmwareSourceResult<CapabilityRouteIdentity>.Refused(
+                BuiltInCtrlRamRoute.CreateReferenceLengthRefusal(plan, referenceLength,
+                    maps.Select(static template => template.CapacityBytes)));
     }
 
     private static CanonicalDynamicRoute ResolveSelectionGroup(
