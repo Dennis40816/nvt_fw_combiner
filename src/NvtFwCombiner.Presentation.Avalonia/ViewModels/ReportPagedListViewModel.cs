@@ -10,7 +10,7 @@ internal sealed class ReportPagedListViewModel : ObservableObject
     private readonly IReadOnlyList<object> _allItems;
     private readonly ObservableCollection<object> _items = [];
     private readonly int _pageSize;
-    private readonly ShellLanguage _language;
+    private readonly ShellTextResources _text;
     private readonly RelayCommand _loadMoreCommand;
 
     private ReportPagedListViewModel(
@@ -23,7 +23,7 @@ internal sealed class ReportPagedListViewModel : ObservableObject
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pageSize);
         _allItems = allItems;
         _pageSize = pageSize;
-        _language = language;
+        _text = ShellTextResources.For(language);
         Items = new ReadOnlyObservableCollection<object>(_items);
         _loadMoreCommand = new RelayCommand(LoadMore, () => HasMoreItems);
         if (loadInitialPage)
@@ -44,9 +44,7 @@ internal sealed class ReportPagedListViewModel : ObservableObject
     public bool HasMoreItems => RemainingCount > 0;
 
     /// <summary>Localized bounded-page status for sighted and assistive review.</summary>
-    public string PageStatus => _language == ShellLanguage.ChineseTraditional
-        ? $"已顯示 {VisibleCount}/{TotalCount} 筆"
-        : $"Showing {VisibleCount}/{TotalCount}";
+    public string PageStatus => _text.SelectLanguage($"Showing {VisibleCount}/{TotalCount}", $"已顯示 {VisibleCount}/{TotalCount} 筆");
 
     /// <summary>Localized label for the next bounded page.</summary>
     public string LoadMoreLabel
@@ -55,15 +53,11 @@ internal sealed class ReportPagedListViewModel : ObservableObject
         {
             if (!HasMoreItems)
             {
-                return _language == ShellLanguage.ChineseTraditional
-                    ? "已載入全部項目"
-                    : "All items loaded";
+                return _text.SelectLanguage("All items loaded", "已載入全部項目");
             }
 
             int nextCount = Math.Min(_pageSize, RemainingCount);
-            return _language == ShellLanguage.ChineseTraditional
-                ? $"再載入 {nextCount} 筆（尚餘 {RemainingCount} 筆）"
-                : $"Load {nextCount} more ({RemainingCount} remaining)";
+            return _text.SelectLanguage($"Load {nextCount} more ({RemainingCount} remaining)", $"再載入 {nextCount} 筆（尚餘 {RemainingCount} 筆）");
         }
     }
 
