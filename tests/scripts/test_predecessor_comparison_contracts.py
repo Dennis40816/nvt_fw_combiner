@@ -2,8 +2,9 @@
 
 The tests read canonical contracts and JSON: the predecessor-comparison contract and ledger, the
 report schema, the active capability policy and canonical Golden manifest with
-their case manifests, the ADR 0057 plan, and the plan's pinned policy and
-manifest from Git objects. They never read firmware payloads.
+their case manifests, the ADR 0057 plan, and, from Git objects, the plan's
+pinned policy and manifest and the declared baseline's ledger. They never
+read firmware payloads.
 
 Schema validity, including every conditional relation of the in-effect report
 and declaration schemas, is tested with the repository's Draft 2020-12 engine
@@ -27,6 +28,7 @@ from typing import Any
 
 from scripts import predecessor_validation as validation
 from scripts import predecessor_report_reader as reader
+from scripts import predecessor_rolling as rolling
 from tests.scripts.v0916_parity_test_support import MODULE, ROOT
 
 from scripts.testdata_paths import resolve_testdata_root
@@ -73,6 +75,7 @@ class PredecessorComparisonContractTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.contract = load_json(CONTRACTS / "predecessor-comparison-v1.json")
         cls.ledger = load_json(CONTRACTS / "predecessor-comparison-scenarios-v1.json")
+        cls.declaration = load_json(ROOT / cls.contract["interfaces"]["declarationDirectory"] / f"{DECLARED_RELEASE}.json")
         cls.report_schema = load_json(CONTRACTS / "predecessor-comparison-report-v1.schema.json")
         cls.plan = load_json(PLAN_PATH)
         cls.policy = load_json(POLICY_PATH)
@@ -408,7 +411,7 @@ class PredecessorComparisonContractTests(unittest.TestCase):
         self.assertEqual("awaiting-owner-approval", self.ledger["pendingAcceptedGaps"]["status"])
 
     def test_declaration_binds_this_ledger_and_its_accepted_gaps(self) -> None:
-        declaration = load_json(CONTRACTS / "predecessor-comparison-declarations" / f"{DECLARED_RELEASE}.json")
+        declaration = self.declaration
         ledger_bytes = (CONTRACTS / "predecessor-comparison-scenarios-v1.json").read_bytes()
         self.assertEqual(hashlib.sha256(ledger_bytes).hexdigest(), declaration["ledgerSha256"])
         self.assertEqual((DECLARED_RELEASE, DECLARED_BASELINE), (declaration["candidateVersion"], declaration["baseline"]))
@@ -426,15 +429,34 @@ class PredecessorComparisonContractTests(unittest.TestCase):
                 self.assertRegex(notes, rf"(?<![0-9A-Za-z.-]){entry['id'].replace('.', r'\.')}(?![0-9])")
 
     def test_declaration_passes_the_semantic_validator(self) -> None:
-        declaration = load_json(CONTRACTS / "predecessor-comparison-declarations" / f"{DECLARED_RELEASE}.json")
         ledger_bytes = (CONTRACTS / "predecessor-comparison-scenarios-v1.json").read_bytes()
         failures = validation.declaration_failures(
-            declaration, ledger=self.ledger, ledger_sha256=hashlib.sha256(ledger_bytes).hexdigest(),
+            self.declaration, ledger=self.ledger, ledger_sha256=hashlib.sha256(ledger_bytes).hexdigest(),
             candidate_version=DECLARED_RELEASE, baseline_tag=DECLARED_BASELINE["tag"],
             baseline_tag_object=DECLARED_BASELINE["tagObject"],
             changelog=(ROOT / "CHANGELOG.md").read_text(encoding="utf-8"),
         )
         self.assertEqual([], failures)
+
+    def test_every_change_since_the_baseline_is_declared(self) -> None:
+        # The formal run reads the baseline tag's ledger; an all-equal run leaves only the coverage changes.
+        baseline_ledger = git_json(DECLARED_BASELINE["tagObject"], rolling.LEDGER)
+
+        def failures(ledger: dict[str, Any]) -> list[validation.Failure]:
+            report = {
+                "scenarios": [{"scenarioId": row["scenarioId"], "outcome": "equal", "declarationEntryId": None}
+                              for row in ledger["scenarios"]],
+                "coverage": validation.rolling_coverage(ledger, baseline_ledger, self.policy, self.manifest, self.declaration),
+            }
+            return validation.declared_change_failures(report, self.declaration, {}, ledger=ledger,
+                                                       baseline_ledger=baseline_ledger, candidate_version=DECLARED_RELEASE)
+
+        self.assertEqual([], failures(self.ledger))
+        revised = copy.deepcopy(self.ledger)
+        scenario = revised["scenarios"][0]
+        scenario["inputRevision"] += 1
+        self.assertEqual([("PREDECESSOR_UNDECLARED_CHANGE", scenario["scenarioId"])],
+                         [(failure.code, failure.subject) for failure in failures(revised)])
 
     def test_debt_exemption_is_not_inherited_by_successor_routes(self) -> None:
         debt = set(self.ledger["debtSet"]["routeIds"])

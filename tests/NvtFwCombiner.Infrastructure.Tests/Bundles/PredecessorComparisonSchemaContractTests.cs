@@ -329,12 +329,17 @@ public sealed class PredecessorComparisonSchemaContractTests
         InventorySchema,
     ];
 
-    /// <summary>Committed predecessor-comparison documents and their exact schemas.</summary>
+    /// <summary>Committed predecessor-comparison documents and their exact schemas, including every release declaration.</summary>
     public static TheoryData<string, string> Instances()
     {
         TheoryData<string, string> data = [];
         data.Add("predecessor-comparison-v1.schema.json", "predecessor-comparison-v1.json");
         data.Add("predecessor-comparison-scenarios-v1.schema.json", "predecessor-comparison-scenarios-v1.json");
+        foreach (string declaration in DeclarationNames())
+        {
+            data.Add(DeclarationSchema, declaration);
+        }
+
         return data;
     }
 
@@ -550,6 +555,21 @@ public sealed class PredecessorComparisonSchemaContractTests
     private static string ContractPath(string fileName)
     {
         return RepositoryPaths.FromRepositoryRoot("docs", "contracts", fileName);
+    }
+
+    /// <summary>
+    /// Every file under the declaration directory the comparison contract names, relative to
+    /// <c>docs/contracts</c>. The directory is enumerated, so a new release declaration cannot skip validation.
+    /// </summary>
+    private static string[] DeclarationNames()
+    {
+        using JsonDocument contract = JsonDocument.Parse(File.ReadAllText(ContractPath("predecessor-comparison-v1.json")));
+        string directory = RepositoryPaths.FromRepositoryRoot(
+            contract.RootElement.GetProperty("interfaces").GetProperty("declarationDirectory").GetString()!);
+        string contracts = ContractPath(string.Empty);
+        return [.. Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
+            .Select(path => Path.GetRelativePath(contracts, path).Replace(Path.DirectorySeparatorChar, '/'))
+            .Order(StringComparer.Ordinal)];
     }
 
     private static string Quoted(string value)
