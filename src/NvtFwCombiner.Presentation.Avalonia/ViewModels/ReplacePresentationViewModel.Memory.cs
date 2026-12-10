@@ -310,8 +310,7 @@ internal sealed partial class ReplacePresentationViewModel
     }
 
     private void ApplyReplaceMemoryDisplay(
-        string rangeLabel,
-        IReadOnlyList<MemoryMapRowViewModel> rows,
+        string rangeLabel, IReadOnlyList<MemoryMapRowViewModel> rows,
         IReadOnlyList<MemoryCoverageSegmentViewModel> coverageSegments,
         IReadOnlyList<MemoryCoverageSegmentViewModel>? overview = null)
     {
@@ -324,6 +323,7 @@ internal sealed partial class ReplacePresentationViewModel
 
     private void PublishReplaceMemoryContext()
     {
+        Issues.Refresh();
         OutputLayoutBankDisplay? bank = HasCtrlRamBankView ? new(IsViewingCtrlRamBankB,
             Text.FormatCtrlRamBankView(false, IsCtrlRamBothBanksSelected || IsCtrlRamBankASelected),
             Text.FormatCtrlRamBankView(true, IsCtrlRamBothBanksSelected || IsCtrlRamBankBSelected),
@@ -333,7 +333,7 @@ internal sealed partial class ReplacePresentationViewModel
             ReplaceCoverageSegments, CtrlRamOverview, CtrlRamFocusLanes,
             HasCtrlRamFocusLayout, bank, GetReplaceMemorySlots(),
             IsGeneralReplaceModeSelected ? _generalReplaceAdmission : null,
-            BuildAvailability, Text.GetReplaceMemorySummary(SelectedReplaceMode)), Text);
+            BuildAvailability, Text.GetReplaceMemorySummary(SelectedReplaceMode), Issues.Projection.Model), Text);
         NotifyOutputFileNamesChanged();
     }
 

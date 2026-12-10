@@ -7,6 +7,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -79,7 +80,7 @@ public sealed class ReplaceOutputLayoutPageTests
         Assert.Equal(loaded.RowSegments.Select(OutputLayoutRowIdentity.For), host.Model.RowSegments.Select(OutputLayoutRowIdentity.For));
     }
 
-    /// <summary>Rejected input clears accepted geometry and exposes the complete canonical error on both production modes.</summary>
+    /// <summary>A rejected Reference drops geometry and uses Issues when available, otherwise its canonical notice.</summary>
     [AvaloniaTheory]
     [InlineData(ExperienceIds.GeneralReplace)]
     [InlineData(ExperienceIds.CtrlRamReplace)]
@@ -93,24 +94,65 @@ public sealed class ReplaceOutputLayoutPageTests
             workspace.Write("invalid-reference.bin", [0]), TestContext.Current.CancellationToken);
         await host.SettleAsync();
         Assert.NotSame(previous, host.Model);
-        Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
-        if (host.Shell.Replace.GeneralReplaceAdmission is { IsAdmitted: false } admission)
+        if (mode == ExperienceIds.CtrlRamReplace)
         {
+            Assert.Equal(1, host.Shell.Replace.Issues.Projection.Model!.ErrorCount);
+            Assert.Equal(1, host.Model.ErrorCount);
+            Assert.Null(host.Model.Notice);
+        }
+        else if (host.Shell.Replace.GeneralReplaceAdmission is { IsAdmitted: false } admission)
+        {
+            Assert.Null(host.Shell.Replace.Issues.Projection.Model);
+            Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
             Assert.Equal(host.Shell.ReplaceBuildBlockerCard.AutomationText, host.Model.Notice.Reason);
             Assert.Equal(admission.Issues.Count, host.Model.ErrorCount);
         }
         else
         {
-            Assert.Equal(Assert.Single(host.Shell.Replace.OutputLayout.Current.Rows).Detail, host.Model.Notice.Reason);
+            Assert.Equal(Assert.Single(host.Shell.Replace.OutputLayout.Current.Rows).Detail, host.Model.Notice!.Reason);
             Assert.Equal(host.Shell.Replace.ReplaceBaseSlot.IsSemanticStateError ? 1 : 0, host.Model.ErrorCount);
         }
         Assert.Empty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
         Assert.Empty(host.Panel.FindControl<StackPanel>("LayoutGroups")!.Children);
         Assert.Null(host.Model.Bank);
         Assert.Empty(host.Model.LaneLinks);
-        Assert.Contains(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
-            text => text.IsEffectivelyVisible && text.Text == host.Model.Notice.Reason);
         Assert.False(host.Shell.Replace.CanBuildReplace);
+        foreach (bool chinese in new[] { false, true, false })
+        {
+            host.Shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
+            host.Render();
+            if (mode == ExperienceIds.CtrlRamReplace)
+            {
+                Assert.Equal(1, host.Shell.Replace.Issues.Projection.Model!.ErrorCount);
+                Assert.Equal(1, host.Model.ErrorCount);
+                Assert.Null(host.Model.Notice);
+                Assert.Equal(host.Shell.Replace.ReplaceReadinessStatus, host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
+            }
+            else
+            {
+                Assert.Null(host.Shell.Replace.Issues.Projection.Model);
+                Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
+                Assert.Contains(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
+                    text => text.IsEffectivelyVisible && text.Text == host.Model.Notice.Reason);
+            }
+        }
+    }
+
+    /// <summary>General Replace has no Issues list, so an invalid Reference keeps its reason on the Base card.</summary>
+    [AvaloniaFact]
+    public async Task GeneralInvalidReferenceKeepsItsReasonOnTheBaseCard()
+    {
+        using var workspace = TempWorkspace.Create("replace-layout-general-invalid");
+        await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadGeneralAsync(workspace);
+        FirmwareSlotViewModel reference = host.Shell.Replace.ReplaceBaseSlot;
+        // A changed Reference is not read again. General Replace has no Issues list for it.
+        reference.SetInputInspection(FirmwareInputInspectionSeverity.Blocking, "Reference changed while it was checked.",
+            availabilityIssue: MemoryInputAvailabilityIssue.ContentChanged);
+        host.Shell.Replace.RefreshReplaceMemoryMapState(refreshAuthoring: false);
+        host.Render();
+        Assert.Null(host.Shell.Replace.Issues.Projection.Model);
+        FirmwareSlotCardAssertions.ReasonShown(host.Window, reference);
     }
 
     /// <summary>One completion publishes the trailing-byte warning and retains exact Reference geometry in either language.</summary>

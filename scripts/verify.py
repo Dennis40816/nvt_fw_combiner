@@ -709,19 +709,38 @@ def ci_bootstrap_filter(shard: str) -> str | None:
 
 
 def ci_bootstrap_partition(discovered: Counter[str]) -> dict[str, Counter[str]]:
-    """Assign every Bootstrap identity once, rejecting unlisted comparison classes."""
+    """Assign every Bootstrap identity once, rejecting unlisted comparison classes.
+
+    Every declared term must select a discovered test; otherwise a renamed or
+    mistyped type would run unnoticed in the remainder.
+    """
 
     parts: dict[str, Counter[str]] = {name: Counter() for name in ("bootstrap", *CI_BOOTSTRAP_PARTS)}
+    unmatched = {(name, term) for name, terms in CI_BOOTSTRAP_PARTS.items() for term in terms}
     for identity, count in discovered.items():
-        owners = [
-            name for name, terms in CI_BOOTSTRAP_PARTS.items()
-            if any(term.lower() in identity.lower() for term in terms)
+        selecting = [
+            (name, term)
+            for name, terms in CI_BOOTSTRAP_PARTS.items()
+            for term in terms
+            if term.lower() in identity.lower()
         ]
+        unmatched.difference_update(selecting)
+        owners = list(dict.fromkeys(name for name, _term in selecting))
         if not owners and CI_BOOTSTRAP_COMPARISON.lower() not in identity.lower():
             owners = ["bootstrap"]
         if len(owners) != 1:
             raise RuntimeError(f"Bootstrap identity must select exactly one CI shard: {identity!r}: {owners}")
         parts[owners[0]][identity] += count
+    stale = [
+        f"{name}: {term}"
+        for name, terms in CI_BOOTSTRAP_PARTS.items()
+        for term in terms
+        if (name, term) in unmatched
+    ]
+    if stale:
+        raise RuntimeError(
+            "Bootstrap CI declared terms select no discovered test: " + ", ".join(stale)
+        )
     if any(not selected for selected in parts.values()):
         raise RuntimeError("Bootstrap CI partition selects zero tests")
     return parts

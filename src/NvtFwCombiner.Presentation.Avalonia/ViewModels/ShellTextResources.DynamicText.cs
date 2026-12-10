@@ -292,12 +292,8 @@ internal sealed partial class ShellTextResources
     }
 
     public string GetAbMergeReadinessStatus(
-        string ic,
-        bool supported,
-        int selectedCount,
-        int requiredCount,
-        int blockingCount,
-        int warningCount,
+        string ic, bool supported, int selectedCount,
+        int requiredCount, long blockingCount, int warningCount,
         bool requiresDp = true)
     {
         string selected = SelectLanguage($"{selectedCount}/{requiredCount} selected", $"已選 {selectedCount}/{requiredCount}");
@@ -305,8 +301,8 @@ internal sealed partial class ShellTextResources
             "AB Code is unavailable for this IC; select another IC or workflow.",
             "此 IC 無法使用 AB Code，請選擇其他 IC 或工作流程。") + Environment.NewLine + ic
             : blockingCount > 0 ? SelectLanguage(
-                "An input is blocking Build; review the input cards and select compatible BINs.",
-                "有輸入阻擋 Build，請查看輸入卡並選擇相容的 BIN。") + Environment.NewLine +
+                "An input is blocking Build; review Issues and select compatible BINs.",
+                "有輸入阻擋 Build，請查看「問題」並選擇相容的 BIN。") + Environment.NewLine +
                 SelectLanguage($"{blockingCount} input error(s) · ", $"{blockingCount} 個輸入錯誤 · ") + selected
             : selectedCount < requiredCount ? SelectLanguage(
                 "Required inputs are missing; select the BINs for the empty input cards.",

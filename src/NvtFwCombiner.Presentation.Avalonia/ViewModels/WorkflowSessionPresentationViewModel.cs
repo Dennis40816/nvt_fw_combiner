@@ -131,18 +131,13 @@ internal sealed partial class WorkflowSessionPresentationViewModel : ObservableO
                      .Concat([_replace.ReplaceBaseSlot])
                      .Distinct())
         {
-            if (slot.CurrentInspectionProjection is not { } projected)
-            {
-                continue;
-            }
-
-            if (projected.AuthoringCompilationIssues.Count > 0)
-            {
-                FirmwareInspectionProjection.ApplyAuthoringIssues(slot, projected.AuthoringCompilationIssues, Text);
-            }
-            else if (projected.InputSlotStatus is { } status)
+            if (slot.InputIssueStatus is { } status)
             {
                 FirmwareInspectionProjection.ApplyInputSlotInspection(slot, status, Text);
+            }
+            else if (slot.InputAuthoringIssues.Count > 0)
+            {
+                FirmwareInspectionProjection.ApplyAuthoringIssues(slot, slot.InputAuthoringIssues, Text);
             }
         }
     }

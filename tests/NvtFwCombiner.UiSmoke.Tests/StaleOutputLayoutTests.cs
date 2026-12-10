@@ -56,10 +56,10 @@ public sealed class StaleOutputLayoutTests
         Assert.True(slot.BlocksBuild);
         Assert.Null(slot.CurrentInspectionProjection!.AbMergeFacts!.EventBufferFormat);
         Assert.False(shell.Merge.CanBuildMerge);
-        AssertWithdrawn(successful, shell.Merge.OutputLayout.Current);
+        AssertWithdrawn(successful, shell.Merge.OutputLayout.Current, blockingInputIssueCount: 1);
 
         shell.Merge.RefreshMergeMemoryMapState();
-        AssertWithdrawn(successful, shell.Merge.OutputLayout.Current);
+        AssertWithdrawn(successful, shell.Merge.OutputLayout.Current, blockingInputIssueCount: 1);
         shell.Merge.SelectedMergeMode = ExperienceIds.StandardMerge;
         shell.Merge.SelectedMergeMode = ExperienceIds.AbMerge;
         await SettleAsync(shell.Merge.Inspection);
@@ -67,7 +67,7 @@ public sealed class StaleOutputLayoutTests
 
         shell.SelectedLanguage = "Traditional Chinese";
         await SettleAsync(shell.Merge.Inspection);
-        AssertWithdrawn(successful, shell.Merge.OutputLayout.Current);
+        AssertWithdrawn(successful, shell.Merge.OutputLayout.Current, blockingInputIssueCount: 1);
 
         shell.OpenSettingsCommand.Execute(null);
         shell.Settings.SelectSectionCommand.Execute(SettingsSection.EventBufferFormat);
@@ -115,14 +115,14 @@ public sealed class StaleOutputLayoutTests
         Assert.True(slot.IsInputInspectionBlocking);
         Assert.True(slot.BlocksBuild);
         Assert.False(shell.Replace.CanBuildReplace);
-        AssertWithdrawn(successful, shell.Replace.OutputLayout.Current);
+        AssertWithdrawn(successful, shell.Replace.OutputLayout.Current, blockingInputIssueCount: 1);
 
         shell.Replace.RefreshReplaceMemoryMapState();
-        AssertWithdrawn(successful, shell.Replace.OutputLayout.Current);
+        AssertWithdrawn(successful, shell.Replace.OutputLayout.Current, blockingInputIssueCount: 1);
 
         shell.SelectedLanguage = "Traditional Chinese";
         await SettleAsync(shell.Replace.Inspection);
-        AssertWithdrawn(successful, shell.Replace.OutputLayout.Current);
+        AssertWithdrawn(successful, shell.Replace.OutputLayout.Current, blockingInputIssueCount: 1);
 
         if (then == "switch")
         {
@@ -140,7 +140,10 @@ public sealed class StaleOutputLayoutTests
             await File.WriteAllBytesAsync(unreadable, [], TestContext.Current.CancellationToken);
             await shell.WorkflowSession.SetSlotFileAsync("replace-ctrlram-nf", unreadable, TestContext.Current.CancellationToken);
             await SettleAsync(shell.Replace.Inspection);
-            Assert.Equal(OutputLayoutNoticeKind.Blocked, shell.Replace.OutputLayout.Current.Panel?.Notice?.Kind);
+            Assert.Equal(1, shell.Replace.Issues.Projection.Model!.ErrorCount);
+            Assert.Equal(1, shell.Replace.OutputLayout.Current.Panel!.BlockingInputIssueCount);
+            Assert.Equal(1, shell.Replace.OutputLayout.Current.Panel.ErrorCount);
+            Assert.Null(shell.Replace.OutputLayout.Current.Panel.Notice);
         }
 
         if (then == "clear")
@@ -223,10 +226,10 @@ public sealed class StaleOutputLayoutTests
         {
             await rejected;
             await SettleAsync(shell.Replace.Inspection);
-            AssertWithdrawn(successful, shell.Replace.OutputLayout.Current);
+            AssertWithdrawn(successful, shell.Replace.OutputLayout.Current, blockingInputIssueCount: 0);
             shell.SelectedLanguage = "Traditional Chinese";
             shell.Replace.RefreshReplaceMemoryMapState();
-            AssertWithdrawn(successful, shell.Replace.OutputLayout.Current);
+            AssertWithdrawn(successful, shell.Replace.OutputLayout.Current, blockingInputIssueCount: 0);
             await shell.WorkflowSession.SetSlotFileAsync("replace-ctrlram-nf", replacement, TestContext.Current.CancellationToken);
         }
         await SettleAsync(shell.Replace.Inspection);
@@ -288,12 +291,20 @@ public sealed class StaleOutputLayoutTests
         Assert.Contains(panel.RowSegments, static segment => segment.IsSelectedForWrite);
     }
 
-    private static void AssertWithdrawn(OutputLayoutPublication successful, OutputLayoutPublication current)
+    private static void AssertWithdrawn(OutputLayoutPublication successful, OutputLayoutPublication current, int blockingInputIssueCount)
     {
-        Assert.Equal(OutputLayoutNoticeKind.Unavailable, current.Panel?.Notice?.Kind);
-        // The notice must say the input is blocked, not that the preview failed and Build can continue.
-        Assert.True(current.Panel?.Notice?.Reason is
-            "This input is blocked; review its status before Build." or "此輸入目前受阻擋，請在 Build 前查看其狀態。");
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(current.Panel);
+        Assert.Equal(blockingInputIssueCount, panel.BlockingInputIssueCount);
+        if (blockingInputIssueCount > 0)
+        {
+            Assert.Equal(blockingInputIssueCount, panel.ErrorCount);
+            Assert.Null(panel.Notice);
+        }
+        else
+        {
+            Assert.Equal(OutputLayoutNoticeKind.Unavailable, panel.Notice!.Kind);
+            Assert.Equal(panel.Text.BlockedInputDetail, panel.Notice.Reason);
+        }
         string observed = Describe(current);
         TestContext.Current.TestOutputHelper!.WriteLine("After failure: " + observed);
         bool retainsRows = current.Rows.Any(row => successful.Rows.Any(previous => previous.RangeLabel == row.RangeLabel));

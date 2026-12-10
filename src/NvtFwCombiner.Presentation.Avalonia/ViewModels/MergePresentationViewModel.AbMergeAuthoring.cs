@@ -31,7 +31,7 @@ internal sealed partial class MergePresentationViewModel
         AuthoringSessionTransitionResult activated =
             _abMergeSession.Activate(projection.Catalog);
         ApplyAbMergeReadiness(projection);
-        SyncAbMergeMembership(activated.Snapshot);
+        SyncInputMembership(activated.Snapshot, AbMergeSlots, static slot => slot.SlotId);
         return !activated.Succeeded
             ? EmptyInspectionLeases()
             : BeginInputInspections(
@@ -60,7 +60,7 @@ internal sealed partial class MergePresentationViewModel
         if (completed && selected.Length > 0)
         {
             OutputLayout.AcceptInputs(AbCodeMergeMode);
-            SyncAbMergeMembership(snapshot);
+            SyncInputMembership(snapshot, AbMergeSlots, static slot => slot.SlotId);
         }
         return completed;
     }
@@ -81,7 +81,7 @@ internal sealed partial class MergePresentationViewModel
         AuthoringSessionTransitionResult activated =
             _abMergeSession.Activate(projection.Catalog);
         ApplyAbMergeReadiness(projection);
-        SyncAbMergeMembership(activated.Snapshot);
+        SyncInputMembership(activated.Snapshot, AbMergeSlots, static slot => slot.SlotId);
     }
 
     private CompiledAuthoringSelectionSnapshot ResolveAbMergeAuthoringSnapshot(
@@ -140,11 +140,6 @@ internal sealed partial class MergePresentationViewModel
                 FirmwareInspectionProjection.ApplyInputSlotInspection(slot, status, Text);
             }
         }
-    }
-
-    private void SyncAbMergeMembership(ActiveSessionSnapshot? snapshot)
-    {
-        SyncInputMembership(snapshot, AbMergeSlots, static slot => slot.SlotId);
     }
 
     internal async Task RefreshAbMergeActionReadinessAsync(
@@ -249,6 +244,7 @@ internal sealed partial class MergePresentationViewModel
                 string?[] paths = [.. AbMergeSlots.Select(static slot => slot.FilePath)];
                 OutputLayout.WithdrawWhile(AbCodeMergeMode, () => !IsAbCodeMergeModeSelected ? null :
                     SelectedIc == ic && paths.SequenceEqual(AbMergeSlots.Select(static slot => slot.FilePath)), Text);
+                RefreshMergeMemoryMapState(refreshAuthoring: false);
                 await RefreshAbMergeActionReadinessAsync(CancellationToken.None);
                 return false;
             }
@@ -271,7 +267,7 @@ internal sealed partial class MergePresentationViewModel
                 FirmwareInspectionProjection.ApplyInputSlotInspection(slot, status, Text);
             }
             OutputLayout.AcceptInputs(AbCodeMergeMode);
-            SyncAbMergeMembership(result.Snapshot);
+            SyncInputMembership(result.Snapshot, AbMergeSlots, static slot => slot.SlotId);
             if (IsAbCodeMergeModeSelected)
             {
                 RefreshMergeMemoryMapState(refreshAuthoring: false);
