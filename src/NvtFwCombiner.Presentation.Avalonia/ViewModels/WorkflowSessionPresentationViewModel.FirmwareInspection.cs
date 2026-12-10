@@ -205,14 +205,14 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             slot.SlotId == CompositionSlotIds.ReplaceBase && context.IsCtrlRamReplace
                 ? new CtrlRamInspectionRequest(SelectedNumber)
                 : null,
-            publishFacts,
-            promptForMismatch,
-            applyVerifiedContext && IsNumberSelectorVisible,
+            publishFacts, promptForMismatch, applyVerifiedContext && IsNumberSelectorVisible,
             context.IsAbMerge ? AbMergeAddressSpaceBySlotId.GetValueOrDefault(slot.SlotId) : null,
             context.IsAbMerge ? _merge.GetSelectedAbMergeTopologyToken() : null,
             context.IsStandardMerge && _merge.IsStandardMergeSlot(slot) ? slot.AddressSpaceId : null,
-            context.IsCtrlRamReplace && (ReferenceEquals(slot, ReplaceBaseSlot) ||
-                slot.ReplaceInputRole == ReplaceInputRole.CtrlRam)
+            // A CtrlRAM input is checked against the Base; without one only the file is read.
+            context.IsCtrlRamReplace && ReplaceBaseSlot.HasFile &&
+                (ReferenceEquals(slot, ReplaceBaseSlot) ||
+                    slot.ReplaceInputRole == ReplaceInputRole.CtrlRam)
                 ? ReferenceEquals(slot, ReplaceBaseSlot)
                     ? CompositionAddressSpaceIds.ReferenceBase
                     : slot.AddressSpaceId
