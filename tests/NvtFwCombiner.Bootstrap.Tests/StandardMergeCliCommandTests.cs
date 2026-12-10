@@ -1,3 +1,4 @@
+using static NvtFwCombiner.Bootstrap.Tests.StandardMergeTestSupport;
 using System.Text.Json;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
@@ -846,20 +847,6 @@ public sealed class StandardMergeCliCommandTests
         Assert.Equal(100_000_000, bytes.LongLength);
         Assert.Equal(0, bytes[0]);
         Assert.Equal(0, bytes[^1]);
-    }
-
-    private static void StampValidSingleIcFirmwareConfig(byte[] tp)
-    {
-        const int backupStart = 0x1000;
-        const int markerStart = backupStart + 0xFFC;
-        const byte version = 0x81;
-        tp[backupStart + FirmwareConfigLayout.FirmwareVersionOffset] = version;
-        tp[backupStart + FirmwareConfigLayout.FirmwareVersionBarOffset] = unchecked((byte)~version);
-        tp[backupStart + FirmwareConfigLayout.ChipNumberOffset] = 1;
-        tp[markerStart] = 0x00;
-        tp[markerStart + 1] = (byte)'N';
-        tp[markerStart + 2] = (byte)'V';
-        tp[markerStart + 3] = (byte)'T';
     }
 
     private static void StampValidDpPerspectiveTp(byte[] tp)

@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 
@@ -5,6 +6,20 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 
 internal static class StandardMergeTestSupport
 {
+    internal static void StampValidSingleIcFirmwareConfig(byte[] tp)
+    {
+        const int backupStart = 0x1000;
+        const int markerStart = backupStart + 0xFFC;
+        const byte version = 0x81;
+        tp[backupStart + FirmwareConfigLayout.FirmwareVersionOffset] = version;
+        tp[backupStart + FirmwareConfigLayout.FirmwareVersionBarOffset] = unchecked((byte)~version);
+        tp[backupStart + FirmwareConfigLayout.ChipNumberOffset] = 1;
+        tp[markerStart] = 0x00;
+        tp[markerStart + 1] = (byte)'N';
+        tp[markerStart + 2] = (byte)'V';
+        tp[markerStart + 3] = (byte)'T';
+    }
+
     internal static async ValueTask<CompositionRunResult> RunAsync(
         CompositionHostServices host,
         string icId,
