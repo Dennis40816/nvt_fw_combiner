@@ -76,7 +76,8 @@ internal sealed partial class FirmwareSlotViewModel
 
     public bool IsSemanticStateNotApplicable => SemanticState == FirmwareSlotSemanticState.NotApplicable;
 
-    public string SemanticStateLabel => SelectionReadinessOwnsSemanticText
+    /// <summary>An error marker always reads the localized Error label.</summary>
+    public string SemanticStateLabel => SelectionReadinessOwnsSemanticText && !IsSemanticStateError
         ? SelectionReadinessLabel
         : SemanticState switch
         {

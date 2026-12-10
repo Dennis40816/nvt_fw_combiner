@@ -4,13 +4,14 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 /// <summary>Shared localized wording for existing AB authoring diagnostics.</summary>
 internal static class AbMergeIssueText
 {
-    /// <summary>Returns the shared card sentence for a diagnostic code, or the generic AB sentence for an unknown code.</summary>
+    /// <summary>Returns the shared card sentence for a diagnostic code, or a generic Merge sentence for an unknown code.</summary>
     internal static string Sentence(string code, ShellLanguage language)
     {
+        // Standard and AB Merge both publish compilation refusals here, so the fallback names no single mode.
         return AuthoringIssueText.Find(language, code) ?? Pick(
             language,
-            "AB Merge cannot compile these inputs. Review the diagnostic code in Merge Issues.",
-            "AB Merge 無法編譯這些輸入，請確認 Merge Issues 中的診斷代碼。");
+            "Merge cannot compile these inputs. Review the diagnostic code in Merge Issues.",
+            "Merge 無法編譯這些輸入，請確認 Merge Issues 中的診斷代碼。");
     }
 
     /// <summary>Returns the AB sentence for a known AB diagnostic code, or null; <see cref="AuthoringIssueText"/> chains it.</summary>

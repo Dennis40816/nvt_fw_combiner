@@ -111,7 +111,12 @@ public sealed partial class CtrlRamIssueTests
                 await host.Shell.WorkflowSession.SetSlotFileAsync("replace-ctrlram-diff",
                     workspace.Write("new-record.bin", CreateHexPattern(0x1400)), TestContext.Current.CancellationToken);
                 break;
-            case "publication": host.Shell.Replace.InvalidateCanonicalCatalogSessions(); break;
+            case "publication":
+                host.Shell.Replace.InvalidateCanonicalCatalogSessions();
+                // Catalog refresh invalidates sessions and cached inspections together.
+                host.Shell.WorkflowSession.InvalidateFirmwareInspection(WorkflowInspectionOwner.Replace,
+                    clearBaseProjection: true, clearSlotProjections: true);
+                break;
             case "language": host.Shell.SelectedLanguage = "Traditional Chinese"; break;
             default:
                 host.Shell.ShowHomeCommand.Execute(null);

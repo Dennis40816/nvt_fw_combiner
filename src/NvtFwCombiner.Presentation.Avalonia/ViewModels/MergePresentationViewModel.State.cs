@@ -224,15 +224,15 @@ internal sealed partial class MergePresentationViewModel
                 IsAbMergeSupported,
                 MergeSlots.Count(static slot => slot.HasFile),
                 MergeSlots.Count,
-                MergeSlots.Count(static slot => slot.IsInputInspectionBlocking),
+                MergeIssuePresentationViewModel.CountInputErrors(
+                    MergeSlots, Issues.Projection.Model).Errors,
                 MergeSlots.Count(static slot => slot.IsInputInspectionWarning),
                 _abMergeBindingsByAddressSpace.ContainsKey(CompositionAddressSpaceIds.DpAbInput))
+            : !IsGeneralMergeModeSelected && Issues.Projection.Model is { ErrorCount: > 0 } issues
+                ? Text.FormatBlockedByInputIssues(issues.ErrorCount)
             : Text.GetMergeReadinessStatus(
-                SelectedMergeMode,
-                SelectedIc,
-                GetRequiredStandardMergeSlotLabels(),
-                IsStandardMergeSupported,
-                GeneralMergeMappings.Count(mapping => mapping.HasFile));
+                SelectedMergeMode, SelectedIc, GetRequiredStandardMergeSlotLabels(),
+                IsStandardMergeSupported, GeneralMergeMappings.Count(mapping => mapping.HasFile));
 
     public bool CanBuildMerge => CanRunMerge();
 
