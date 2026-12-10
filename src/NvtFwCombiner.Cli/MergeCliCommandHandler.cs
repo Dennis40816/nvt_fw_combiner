@@ -119,9 +119,8 @@ internal static partial class MergeCliCommandHandler
 
         if (action == "build" && !bundleBuild)
         {
-            ProtectedPathGuard.EnsureDoesNotAlias(
-                outputTarget.FullPath,
-                "Output path",
+            CliCompositionRunSupport.EnsureOutputDoesNotAlias(
+                outputTarget,
                 protectedPaths,
                 "--output");
         }
