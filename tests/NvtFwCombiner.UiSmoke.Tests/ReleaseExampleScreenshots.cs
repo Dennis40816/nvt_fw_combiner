@@ -29,6 +29,7 @@ public sealed class ReleaseExampleScreenshots
     [InlineData("nt51929-ab-t05-d06")]
     [InlineData("nt51950-ab-boe-d82t80")]
     [InlineData("nt51950-ab-hiway-d82t80")]
+    [InlineData("nt51951-ab-boe-d82t80-workflow-alias")]
     [InlineData("nt51926-fw200-single-auto-prj-597-20260718")]
     [InlineData("nt51927-fw141-single-auto-prj-529-20260717")]
     [InlineData("nt51927-3chip-self-20260705")]
@@ -86,6 +87,22 @@ public sealed class ReleaseExampleScreenshots
             Assert.Equal(ShellPreloadStageState.Succeeded, preload.Stage(ShellPreloadSession.HistoryStageId).State);
             Assert.False(preload.HasOptionalStatus);
             MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
+            if (exampleId == "nt51951-ab-boe-d82t80-workflow-alias")
+            {
+                AbMergeLaunchRequest alias = Assert.IsType<AbMergeLaunchRequest>(options.AbMerge);
+                // Keep the alias IC explicitly and finish selecting the canonical files after the filename notice.
+                (string Slot, string Path)[] aliasInputs =
+                [
+                    ("dp-ab-input", alias.DpPath), ("tp-a-input", alias.TpAPath), ("tp-b-input", alias.TpBPath),
+                ];
+                foreach ((string slot, string path) in aliasInputs)
+                {
+                    shell.WorkflowSession.DismissFirmwareIcMismatchCommand.Execute(null);
+                    await shell.WorkflowSession.SetSlotFileAsync(slot, path, TestContext.Current.CancellationToken);
+                }
+                shell.WorkflowSession.DismissFirmwareIcMismatchCommand.Execute(null);
+                Assert.Equal("NT51951", shell.WorkflowSession.SelectedIc);
+            }
             if (chineseDark) { shell.SelectedLanguage = "Traditional Chinese"; }
             Grid interaction = window.FindControl<Grid>("ShellInteractionHost")!;
             using (var wait = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
@@ -105,6 +122,10 @@ public sealed class ReleaseExampleScreenshots
                 $"report={shell.Reports.HasLoadedReport}:" +
                 string.Join(" | ", shell.Reports.LoadedReport.Issues.Select(issue => issue.Detail)));
             Assert.All(selected, slot => Assert.NotNull(slot.CurrentInspectionProjection));
+            if (exampleId == "nt51951-ab-boe-d82t80-workflow-alias")
+            {
+                Assert.Equal(3, selected.Length);
+            }
             if (options.CtrlRam is { } ctrlRam)
             {
                 foreach (CtrlRamLaunchInput input in ctrlRam.Inputs)
@@ -178,6 +199,11 @@ public sealed class ReleaseExampleScreenshots
                 Save("dp-inline");
             }
         }
+        catch
+        {
+            Save("startup-failed");
+            throw;
+        }
         finally { await CloseAndFlushAsync(window); }
 
         void Save(string state)
@@ -211,13 +237,15 @@ public sealed class ReleaseExampleScreenshots
                 "--ctrlram", "replace-ctrlram-nf=" + Artifact(ctrl, "postbuild-nf-ctrlram")];
         }
 
-        JsonElement golden = Case(exampleId);
+        // Use the canonical NT51951 workflow alias without claiming a direct NT51951 Golden.
+        bool isNt51951AbAlias = exampleId == "nt51951-ab-boe-d82t80-workflow-alias";
+        JsonElement golden = Case(isNt51951AbAlias ? "nt51950-ab-boe-d82t80" : exampleId);
         string workflow = golden.GetProperty("workflow").GetString()!;
         string topology = golden.GetProperty("topology").GetString()!;
-        string number = golden.TryGetProperty("icCount", out JsonElement count)
+        string number = isNt51951AbAlias ? "single" : golden.TryGetProperty("icCount", out JsonElement count)
             ? count.GetInt32() == 1 ? "single" : count.GetInt32().ToString(CultureInfo.InvariantCulture)
             : topology.StartsWith("cascade-", StringComparison.Ordinal) ? topology[8..] : "single";
-        List<string> args = ["--workflow", workflow, "--ic", golden.GetProperty("ic").GetString()!,
+        List<string> args = ["--workflow", workflow, "--ic", isNt51951AbAlias ? "NT51951" : golden.GetProperty("ic").GetString()!,
             "--ic-num", number];
         if (workflow == "standard-merge")
         {

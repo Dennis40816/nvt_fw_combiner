@@ -69,6 +69,10 @@ behavioral tests and independent review are host gates, not claimed by local edi
 
 ## Adoption and evidence
 
+### AB Merge amendment, 2026-12-09
+
+NT51951 native AB Merge overlays complete DP AB and optional LDC AB files with the written windows of one FF-filled TP intermediate, using this same exclusive-merge operation; the combiner still reads the final overlay through FF-filled bank transport, and its declared B fields overwrite afterwards. NT51950 retains its copy mechanism; both native AB outputs end at the furthest input placement or write-back end, while Desay and AB Replace retain their existing declarations.
+
 ### Standard Merge amendment, 2026-12-05
 
 The owner authorized NT51950 and NT51951 Standard Merge to use one shared

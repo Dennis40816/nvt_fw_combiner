@@ -23,6 +23,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task RetainedAbAuthoringMatchesV2Async(string ic, string? topology, byte count, byte format,
             AbMergeDpMode mode, int dpLength)
         {
+            ArgumentNullException.ThrowIfNull(ic);
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
             byte[] tp = AbMergeFormatRuntimeTests.CreateTp(format, count);
@@ -55,13 +56,23 @@ public sealed partial class IcRuleRouteComparisonTests
 
             Assert.Equal(expectedSelection.Issues, actualSelection.Issues);
             Assert.Equal(expectedSelection.Slots, actualSelection.Slots);
-            Assert.Null(IcContractStructuralComparer.FirstDifference(expectedSelection.InputBindings,
+            IReadOnlyList<CompiledAuthoringInputBinding> expectedBindings = format == 0x84
+                ? [.. expectedSelection.InputBindings.Select(static binding => binding.SlotId == "dp-ab-input"
+                    ? binding with { ExpectedOuterLengths = [] } : binding)] : expectedSelection.InputBindings;
+            Assert.Null(IcContractStructuralComparer.FirstDifference(expectedBindings,
                 actualSelection.InputBindings, "InputBindings"));
             Assert.Equal(expectedCapability.Identity, actualCapability.Identity);
             Assert.Same(expectedCapability, Assert.Single(expectedSelection.Catalog.Routes).ExactCapability);
             Assert.Same(actualCapability, Assert.Single(actualSelection.Catalog.Routes).ExactCapability);
-            Assert.Empty(NeutralPlanComparison.Compare(expectedCapability.CompiledComposition.Plan,
-                actualCapability.CompiledComposition.Plan));
+            if (format == 0x84)
+            {
+                Comparison.AssertCapturedNativeAbPlan(expectedCapability.CompiledComposition, actualCapability.CompiledComposition);
+            }
+            else
+            {
+                Assert.Empty(NeutralPlanComparison.Compare(expectedCapability.CompiledComposition.Plan,
+                    actualCapability.CompiledComposition.Plan));
+            }
             (AbMergeFormatSelection? expectedFormat, IReadOnlyList<CompositionIssue> expectedIssues) =
                 await ((AbMergeAuthoringExperience)v2.AbMergeAuthoring).AssessAcceptedFormatAsync(
                     expectedSession, TestContext.Current.CancellationToken);

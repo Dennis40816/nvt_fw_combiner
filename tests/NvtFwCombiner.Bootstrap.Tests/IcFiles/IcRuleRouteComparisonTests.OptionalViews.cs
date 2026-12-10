@@ -47,7 +47,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 Comparison.Products.Catalog, identity.IcId, declaration.BindingId, declaration.Facts)).Value;
             string mapId = IcBuiltInFirmwareRouteCompilation.DeclaredLayoutMapId(identity, selection);
             IcCatalogSelectionDeclaration normal = Assert.Single(row.Publication.Selections, item =>
-                item.BindingId == declaration.BindingId && item.Facts.ContainsKey("dp-ab-input"));
+                item.BindingId == declaration.BindingId && item.Facts.ContainsKey("dp-ab-input") && !item.Facts.ContainsKey("ldc-input"));
             IcRuleSelection normalSelection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
                 Comparison.Products.Catalog, identity.IcId, normal.BindingId, normal.Facts)).Value;
             CompiledComposition expected = Comparison.CompileSelectedAb(identity, normalSelection);
@@ -55,7 +55,14 @@ public sealed partial class IcRuleRouteComparisonTests
             CanonicalCompiledRoute actual = new IcBuiltInFirmwareRouteCompilation(Comparison.Products.DynamicSource)
                 .CompileMapBoundPublication(identity, null, [], null, mapId, null, declarationOnly: true).Require();
 
-            Assert.Empty(NeutralPlanComparison.Compare(expected.Plan, actual.Composition.Plan));
+            if (normalSelection.Plan.Initial.Length is { FurthestPlacementEnd: true })
+            {
+                Comparison.AssertDeclaredNativeAbPlan(normalSelection, expected.Plan, actual.Composition);
+            }
+            else
+            {
+                Assert.Empty(NeutralPlanComparison.Compare(expected.Plan, actual.Composition.Plan));
+            }
             Assert.Contains(actual.Composition.V2Details.InputContract.Slots, static slot => slot.SlotId == "dp-ab-input");
         }
 
@@ -78,7 +85,14 @@ public sealed partial class IcRuleRouteComparisonTests
 
             Assert.Empty(issues);
             Assert.NotNull(actual);
-            Assert.Null(IcContractStructuralComparer.FirstDifference(expected.V2Details.RegionAccessContract,
+            CompiledRegionAccessContract expectedAccess = expected.V2Details.RegionAccessContract;
+            if (selection.Plan.Initial.Length is { FurthestPlacementEnd: true })
+            {
+                // Native full-file DP/output extents are opaque envelopes. Fixed
+                // physical slices and every access requirement remain unchanged.
+                expectedAccess = NativeAbAccess(expectedAccess);
+            }
+            Assert.Null(IcContractStructuralComparer.FirstDifference(expectedAccess,
                 actual.V2Details.RegionAccessContract, "RegionAccessContract"));
         }
     }

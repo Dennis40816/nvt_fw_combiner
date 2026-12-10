@@ -75,8 +75,8 @@ public sealed partial class IcRuleRouteComparisonTests
             string binding = Assert.IsType<string>(pin.Actual);
             Assert.DoesNotContain(binding, baseline.SemanticBindingIds);
             semanticBindings = [.. semanticBindings, binding];
-            // ADR 0090 offers the optional Standard input; AB keeps its declaration closed.
-            offered = identity.WorkflowId == ExperienceIds.StandardMerge ? [.. offered, binding] : offered;
+            // ADR 0090, 2026-12-09: NT51951 native AB also offers one optional LDC at its own addresses.
+            offered = [.. offered, binding];
         }
         CanonicalCapabilityCompilationContract normalized = new(baseline.ProfileId, baseline.ProfileVersion,
             actual.TrustedDefinitionSha256, baseline.AllowedMapVariantIds, baseline.CompilerSemanticId,

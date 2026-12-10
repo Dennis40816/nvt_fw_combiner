@@ -34,6 +34,7 @@ internal sealed record IcTopology(string Kind, long MinimumCount, long? MaximumC
 internal sealed record IcExtent(long? Length, string? Reference, string? Setting)
 {
     internal bool LongestInputLength { get; init; }
+    internal bool FurthestPlacementEnd { get; init; }
 }
 
 internal sealed record IcLayout(
@@ -227,6 +228,7 @@ internal sealed partial record IcStep(
     internal IcEndpoint? To { get; init; }
     internal string? InitializeTargetSpace { get; init; }
     internal ImmutableArray<IcEndpoint> OverlaySources { get; init; } = [];
+    internal ImmutableArray<IcEndpoint?> OverlayPlacements { get; init; } = [];
     internal byte? Fill { get; init; }
     internal string? Scalar { get; init; }
     internal string? Encoding { get; init; }

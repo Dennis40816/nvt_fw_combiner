@@ -99,7 +99,7 @@ internal sealed partial class AbMergeAuthoringExperience :
                 retained.CompiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext { TopologyRequirement: { } requirement } &&
                 requirement.Matches(topology) &&
                 retained.CompiledComposition.V2Details.InputContract.Slots.Any(slot =>
-                    definition.SelectionGroupMemberSlotIds.Contains(slot.SlotId, StringComparer.Ordinal)) == (dpMode == AbMergeDpMode.Normal)
+                    definition.IsDpInput(slot.SlotId)) == (dpMode == AbMergeDpMode.Normal)
                 ? new CompiledAuthoringWorkflowService(new AbMergeAuthoringResolver(topology, _compiler, dpMode, retained))
                     .ProjectSelection(icId, authoringRevision, selectedSlotIds, acceptedFileStamps, retainedSession)
                 : DeclarationSelection(route, definition, selectedSlotIds, dpMode);

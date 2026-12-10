@@ -155,9 +155,9 @@ routes:
       -
         file: "ic/nt51950.yaml"
         binding: "nt51950-ab-merge@nt51950-ab-merge-512k"
-        layout: "nt51950-ab-merge-512k-ab-merge-banks"
+        layout: "nt51950-ab-merge-512k-ab-merge-banks-unbounded"
         rule: "ab-merge.nt51950"
-        plan: "ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks"
+        plan: "ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks-unbounded"
         facts:
           ic-count: 1
           reference-base.length: 524288
@@ -165,7 +165,7 @@ routes:
           tp-a-input: "present"
           tp-b-input: "present"
           fields.nt51950-partial-family-ab-event-buffer: "common"
-        v2-plan-fingerprint: "ad6a5a41a63ba1cbb423304d5756c16bf5c6ad1e8244ecdf78f63419dc8198d1"
+        v2-plan-fingerprint: "95373cdb609ced35c24d1bcf3bbed11c24aa0ac29873167c71ee174b036df391"
       -
         file: "ic/nt51950.yaml"
         binding: "nt51950-ab-merge@nt51950-ab-merge-512k@format=desay"
@@ -183,16 +183,16 @@ routes:
       -
         file: "ic/nt51950.yaml"
         binding: "nt51950-ab-merge@nt51950-ab-merge-512k"
-        layout: "nt51950-ab-merge-512k-ab-merge-banks"
+        layout: "nt51950-ab-merge-512k-ab-merge-banks-unbounded"
         rule: "ab-merge.nt51950"
-        plan: "ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks"
+        plan: "ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks-unbounded"
         facts:
           ic-count: 1
           reference-base.length: 524288
           tp-a-input: "present"
           tp-b-input: "present"
           fields.nt51950-partial-family-ab-event-buffer: "common"
-        v2-plan-fingerprint: "06d0cbc310ace77873b4b094269efea11c34e730a9e156495ec9292f26c82250"
+        v2-plan-fingerprint: "a9affb754bfa8bc5fbbdaddaed01e0f96a596a40d3fed3f51a5b7b5bafcd7d38"
   -
     route-id: "route-7-nt51950-8-ab-merge-9-2-plus-ic-23-nt51950-ab-cascade-maps"
     ic: "NT51950"
@@ -348,9 +348,9 @@ routes:
       -
         file: "ic/nt51950.yaml"
         binding: "nt51950-ab-merge-cascade@nt51950-ab-merge-1024k"
-        layout: "nt51950-ab-merge-1024k-ab-merge-banks"
+        layout: "nt51950-ab-merge-1024k-ab-merge-banks-unbounded"
         rule: "ab-merge.nt51950"
-        plan: "ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks"
+        plan: "ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks-unbounded"
         facts:
           ic-count: 2
           reference-base.length: 1048576
@@ -358,7 +358,7 @@ routes:
           tp-a-input: "present"
           tp-b-input: "present"
           fields.nt51950-partial-family-ab-event-buffer: "common"
-        v2-plan-fingerprint: "51d95fcd018535836f78bfc43d778705ca7f16add51d280fe4751597ca718a18"
+        v2-plan-fingerprint: "fd43c68bab33b5fccd53455a05e7b50672f60580b1aa599d4382937f609323d9"
       -
         file: "ic/nt51950.yaml"
         binding: "nt51950-ab-merge-cascade@nt51950-ab-merge-1024k@format=desay"
@@ -376,16 +376,16 @@ routes:
       -
         file: "ic/nt51950.yaml"
         binding: "nt51950-ab-merge-cascade@nt51950-ab-merge-1024k"
-        layout: "nt51950-ab-merge-1024k-ab-merge-banks"
+        layout: "nt51950-ab-merge-1024k-ab-merge-banks-unbounded"
         rule: "ab-merge.nt51950"
-        plan: "ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks"
+        plan: "ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks-unbounded"
         facts:
           ic-count: 2
           reference-base.length: 1048576
           tp-a-input: "present"
           tp-b-input: "present"
           fields.nt51950-partial-family-ab-event-buffer: "common"
-        v2-plan-fingerprint: "8b09fc412a609608a70b066f77bd832be5b9956baf7e6eedecb6179d96590ab6"
+        v2-plan-fingerprint: "a7580e4b0d4a9883f3a869552a4746dc6528b4500f2c3533460b846f30fb46d8"
   -
     route-id: "route-7-nt51950-15-ctrlram-replace-4-1-ic-39-nt51950-ctrlram-fw200-single-full-flash"
     ic: "NT51950"

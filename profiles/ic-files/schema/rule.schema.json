@@ -29,17 +29,33 @@
       "items": {
         "type": "object",
         "properties": {
-          "id": { "type": "string", "minLength": 1 },
-          "kind": { "const": "preserve" },
-          "reason": { "type": "string", "minLength": 1 },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "const": "preserve"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
           "sources": {
             "type": "array",
-            "items": { "type": "string", "minLength": 1 },
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
             "minItems": 1,
             "uniqueItems": true
           }
         },
-        "required": ["id", "kind", "reason", "sources"],
+        "required": [
+          "id",
+          "kind",
+          "reason",
+          "sources"
+        ],
         "additionalProperties": false
       }
     },
@@ -293,8 +309,26 @@
       "oneOf": [
         {
           "type": "object",
-          "properties": { "inputs": { "const": "longest" } },
-          "required": ["inputs"],
+          "properties": {
+            "inputs": {
+              "const": "longest"
+            }
+          },
+          "required": [
+            "inputs"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "placements": {
+              "const": "furthest-end"
+            }
+          },
+          "required": [
+            "placements"
+          ],
           "additionalProperties": false
         },
         {
@@ -530,11 +564,22 @@
         {
           "type": "object",
           "properties": {
-            "id": { "const": "requested-fill-byte" },
-            "type": { "const": "fill-byte" },
-            "default": { "type": "integer", "const": 0 }
+            "id": {
+              "const": "requested-fill-byte"
+            },
+            "type": {
+              "const": "fill-byte"
+            },
+            "default": {
+              "type": "integer",
+              "const": 0
+            }
           },
-          "required": ["id", "type", "default"],
+          "required": [
+            "id",
+            "type",
+            "default"
+          ],
           "additionalProperties": false,
           "description": "General Merge blank initializer request fact: integer 0..255, default 0. Publication inherits this fact and its canonical default from the selected rule."
         },
@@ -924,15 +969,7 @@
             "from": {
               "type": "array",
               "items": {
-                "oneOf": [
-                  { "$ref": "#/$defs/regionEndpoint" },
-                  {
-                    "type": "object",
-                    "properties": { "space": { "type": "string", "minLength": 1 } },
-                    "required": ["space"],
-                    "additionalProperties": false
-                  }
-                ]
+                "$ref": "#/$defs/overlaySource"
               },
               "minItems": 1
             },
@@ -1390,6 +1427,81 @@
               "$ref": "#/$defs/contract-id"
             }
           }
+        }
+      ]
+    },
+    "overlaySource": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "space": {
+              "type": "string",
+              "minLength": 1
+            },
+            "region": {
+              "type": "string",
+              "minLength": 1
+            },
+            "offset": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "length": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "placement": {
+              "$ref": "#/$defs/regionEndpoint"
+            }
+          },
+          "required": [
+            "space",
+            "region"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "space": {
+              "type": "string",
+              "minLength": 1
+            },
+            "start": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "end": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "placement": {
+              "$ref": "#/$defs/regionEndpoint"
+            }
+          },
+          "required": [
+            "space",
+            "start",
+            "end"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "space": {
+              "type": "string",
+              "minLength": 1
+            },
+            "placement": {
+              "$ref": "#/$defs/regionEndpoint"
+            }
+          },
+          "required": [
+            "space"
+          ],
+          "additionalProperties": false
         }
       ]
     }

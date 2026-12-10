@@ -55,7 +55,28 @@ public sealed partial class IcRuleRouteComparisonTests
 
             publication.CompilationContract.ValidateCompilation(identity, actual, MetadataPlanDefinition.Empty, proof, publication.MemoryLayoutContext);
             Assert.Empty(commands);
-            Assert.True(MatchesExpectedDifferences(identity.RouteId, [.. CompositionDifferences(baseline, actual)]));
+            List<PlanDifference> differences = CompositionDifferences(baseline, actual);
+            if (ic is "NT51950" or "NT51951")
+            {
+                // Replace still has the same executable plan and bank-local
+                // contracts. Only its associated Merge layout now uses native AB.
+                Comparison.AssertCapturedNativeAbPlan(original.Layout, current.Layout);
+                CompiledRegionAccessContract access = NativeAbAccess(baseline.V2Details.RegionAccessContract);
+                Assert.Null(IcContractStructuralComparer.FirstDifference(access, actual.V2Details.RegionAccessContract, "Access"));
+                PlanDifference[] associatedLayout =
+                [
+                    .. IcContractStructuralComparer.AllDifferences(baseline.V2Details.RegionAccessContract, access, "RegionAccessContract"),
+                    .. NeutralPlanComparison.Compare(original.Layout.Plan, current.Layout.Plan).Select(static difference =>
+                        difference with { Path = "Physical.BankReference.LayoutComposition." + difference.Path }),
+                    .. IcContractStructuralComparer.AllDifferences(original.Layout.V2Details.InputContract,
+                        current.Layout.V2Details.InputContract, "Physical.BankReference.LayoutComposition.InputContract"),
+                    .. IcContractStructuralComparer.AllDifferences(original.Layout.V2Details.RegionAccessContract,
+                        current.Layout.V2Details.RegionAccessContract, "Physical.BankReference.LayoutComposition.RegionAccessContract"),
+                ];
+                Assert.All(associatedLayout.Except(ExpectedLdcDifferences(identity.RouteId)),
+                    difference => Assert.True(differences.Remove(difference), difference.ToString()));
+            }
+            Assert.True(MatchesExpectedDifferences(identity.RouteId, [.. differences]), string.Join("; ", differences));
             Assert.Equal(original.Layout.V2Details.Provenance.PhysicalContext.TopologySelection,
                 current.Layout.V2Details.Provenance.PhysicalContext.TopologySelection);
             Assert.Equal(baseline.V2Details.Provenance.PhysicalContext.TopologySelection,

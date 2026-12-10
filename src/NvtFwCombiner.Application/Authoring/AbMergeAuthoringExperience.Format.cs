@@ -91,7 +91,7 @@ internal sealed partial class AbMergeAuthoringExperience
             [.. inputs], definition.InputBindings);
         if (normalized.Select(static input => input.SlotId).Distinct(StringComparer.Ordinal).Count() != normalized.Length ||
             normalized.Any(input => !definition.InputBindings.Any(binding => binding.SlotId == input.SlotId) ||
-                (dpMode == AbMergeDpMode.Dummy && definition.SelectionGroupMemberSlotIds.Contains(input.SlotId, StringComparer.Ordinal))))
+                (dpMode == AbMergeDpMode.Dummy && definition.IsDpInput(input.SlotId))))
         {
             return new(declarationRoute, definition, null, null,
                 [new CompositionIssue("AB_FORMAT_INPUT_INVALID", "The selected inputs do not match the declared AB input mode.")]);
@@ -103,7 +103,8 @@ internal sealed partial class AbMergeAuthoringExperience
         }
         AbMergeFormatSelection? format = null;
         ResolvedCapabilityRoute route = declarationRoute;
-        IReadOnlyCollection<string> selectedSlots = dpMode == AbMergeDpMode.Dummy ? [] : definition.SelectionGroupMemberSlotIds;
+        string[] selectedSlots = [.. normalized.Select(static input => input.SlotId)
+            .Intersect(definition.SelectionGroupMemberSlotIds, StringComparer.Ordinal)];
         if (definition.Family.AbFormatPolicy is not null)
         {
             var candidates = new List<CompiledComposition>();
@@ -156,8 +157,7 @@ internal sealed partial class AbMergeAuthoringExperience
             selectedSlots, out _, out ResolvedCapability? capability,
             out IReadOnlyList<CompositionIssue> issues, topology);
         CompiledAuthoringSelectedInput? selectedDp = format is null ? null : normalized.FirstOrDefault(input =>
-            definition.InputBindings.Any(binding => binding.SlotId == input.SlotId &&
-                binding.AddressSpaceId == CompositionAddressSpaceIds.DpAbInput));
+            definition.IsDpInput(input.SlotId));
         if (capability is not null && issues.Count == 0 && selectedDp?.Bytes is { } dpBytes &&
             dpBytes.Length != capability.CompiledComposition.Plan.OutputInitialization.Capacity)
         {
@@ -209,11 +209,13 @@ internal sealed partial class AbMergeAuthoringExperience
         AbMergeDpMode dpMode, IReadOnlyList<CompositionIssue>? issues = null)
     {
         CompiledAuthoringInputBinding[] bindings = [.. definition.InputBindings.Where(binding =>
-            dpMode != AbMergeDpMode.Dummy || !definition.SelectionGroupMemberSlotIds.Contains(binding.SlotId, StringComparer.Ordinal))];
+            dpMode != AbMergeDpMode.Dummy || !definition.IsDpInput(binding.SlotId))];
         return new(AuthoringCapabilityCatalogSnapshot.FromDynamicRoute(route, bindings.Select(static binding => binding.SlotId)),
             [.. bindings.Select(binding => new InputSelectionMemberReadiness(binding.SlotId,
                 selectedSlotIds.Contains(binding.SlotId, StringComparer.Ordinal), ResolvedChildReadiness.PendingInput,
-                CanSelect: true, Reason: null, NextAction: null, IsRequired: true))], bindings, issues ?? []);
+                CanSelect: true, Reason: null, NextAction: null,
+                IsRequired: definition.IsDpInput(binding.SlotId) ||
+                    !definition.SelectionGroupMemberSlotIds.Contains(binding.SlotId, StringComparer.Ordinal)))], bindings, issues ?? []);
     }
 
     /// <summary>Captures config and bytes before exact compilation; no fallback to a previously accepted format.</summary>

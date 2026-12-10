@@ -37,6 +37,14 @@ public sealed partial class FirmwareInspectionSlotTests
         await model.WorkflowSession.SetSlotFileAsync("tp-a-input", workspace.Write("a.bin", good), TestContext.Current.CancellationToken);
         await model.WorkflowSession.SetSlotFileAsync("tp-b-input", workspace.Write("b.bin", good), TestContext.Current.CancellationToken);
         Assert.True(model.Merge.CanBuildMerge);
+        if (ic == "NT51951")
+        {
+            FirmwareSlotViewModel ldc = Assert.Single(model.Merge.MergeSlots, static slot => slot.SlotId == "ldc-input");
+            Assert.True(ldc.IsOptional);
+            Assert.False(ldc.HasFile);
+            Assert.False(ldc.BlocksBuild);
+            Assert.Equal(FirmwareSlotKind.Dp, ldc.SlotKind);
+        }
         await model.WorkflowSession.SetSlotFileAsync("tp-b-input", workspace.Write("invalid-b.bin", bad), TestContext.Current.CancellationToken);
         FirmwareSlotViewModel slot = model.Merge.MergeSlots.Single(static item => item.SlotId == "tp-b-input");
         Assert.True(slot.BlocksBuild);
