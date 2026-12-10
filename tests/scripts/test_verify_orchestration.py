@@ -6813,8 +6813,53 @@ class VerifyOrchestrationTests(unittest.TestCase):
             self.assertRaisesRegex(RuntimeError, "exactly one"),
         ):
             MODULE.ci_bootstrap_partition(Counter(cases))
-        with self.assertRaisesRegex(RuntimeError, "zero tests"):
+        # Remainder tests alone leave every declared term stale; that error names them first.
+        with self.assertRaisesRegex(RuntimeError, "select no discovered test: .*bootstrap-group01: "):
             MODULE.ci_bootstrap_partition(Counter(cases[:3]))
+        # Every term selects a test but the remainder is empty.
+        with self.assertRaisesRegex(RuntimeError, "zero tests"):
+            MODULE.ci_bootstrap_partition(Counter(cases[3:]))
+
+    def test_ci_bootstrap_partition_names_each_declared_term_that_selects_no_test(self) -> None:
+        # The complete discovery keeps the real names; only one declared term or C# type drifts.
+        cases = self.ci_bootstrap_cases()
+        namespace = "NvtFwCombiner.Bootstrap.Tests."
+        mutations = {
+            "wrong type name": lambda term: term.removesuffix("s.") + ".",
+            "dropped IcFiles prefix": lambda term: term.replace(".IcFiles.", ".", 1),
+            "wrong namespace": lambda term: term.replace(namespace, "NvtFwCombiner.Bootstrap.Test.", 1),
+        }
+        declared = [
+            (part, term)
+            for part, terms in MODULE.CI_BOOTSTRAP_PARTS.items()
+            for term in terms
+            if not term.startswith(MODULE.CI_BOOTSTRAP_COMPARISON)
+        ]
+        applied: set[str] = set()
+        for part, term in declared:
+            self.assertTrue(term.startswith(namespace) and term.endswith("Tests."), term)
+            for mutation, mutate in mutations.items():
+                stale = mutate(term)
+                if stale == term:
+                    continue
+                applied.add(mutation)
+                terms = tuple(stale if entry == term else entry for entry in MODULE.CI_BOOTSTRAP_PARTS[part])
+                with (
+                    self.subTest(mutation=mutation, term=stale),
+                    patch.dict(MODULE.CI_BOOTSTRAP_PARTS, {part: terms}),
+                    self.assertRaisesRegex(RuntimeError, re.escape(f"{part}: {stale}")),
+                ):
+                    MODULE.ci_bootstrap_partition(Counter(cases))
+            renamed = tuple(case.replace(term, mutations["wrong type name"](term)) for case in cases)
+            with (
+                self.subTest(renamed=term),
+                self.assertRaisesRegex(RuntimeError, re.escape(f"{part}: {term}")),
+            ):
+                MODULE.ci_bootstrap_partition(Counter(renamed))
+        self.assertEqual(set(mutations), applied)
+        outer = MODULE.CI_BOOTSTRAP_COMPARISON + "."
+        with self.assertRaisesRegex(RuntimeError, re.escape(f"bootstrap-group06: {outer}")):
+            MODULE.ci_bootstrap_partition(Counter(case for case in cases if not case.startswith(outer)))
 
     def test_ci_bootstrap_discovery_rejects_filtered_or_real_identity_drift(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
