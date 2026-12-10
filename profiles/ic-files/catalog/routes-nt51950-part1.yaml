@@ -35,7 +35,7 @@ routes:
             map-source:
               family: "nt51950-ab-merge"
               version: "0.7.4"
-              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              content-hash: "0b1dc3f40d92afcddbe3c7e93e951108e478eee2d5352da4812ea1fddbdcb966"
               map: "nt51950-ab-merge-512k"
             target-references:
               -
@@ -56,7 +56,7 @@ routes:
             map-source:
               family: "nt51950-ab-merge"
               version: "0.7.4"
-              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              content-hash: "0b1dc3f40d92afcddbe3c7e93e951108e478eee2d5352da4812ea1fddbdcb966"
               map: "nt51950-ab-merge-512k"
             target-references:
               -
@@ -77,7 +77,7 @@ routes:
             map-source:
               family: "nt51950-ab-merge"
               version: "0.7.4"
-              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              content-hash: "0b1dc3f40d92afcddbe3c7e93e951108e478eee2d5352da4812ea1fddbdcb966"
               map: "nt51950-ab-merge-512k"
             target-references:
               -
@@ -95,7 +95,7 @@ routes:
             map-source:
               family: "nt51950-ab-merge"
               version: "0.7.4"
-              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              content-hash: "0b1dc3f40d92afcddbe3c7e93e951108e478eee2d5352da4812ea1fddbdcb966"
               map: "nt51950-ab-merge-512k"
             target-references:
               -
@@ -168,20 +168,6 @@ routes:
         v2-plan-fingerprint: "ad6a5a41a63ba1cbb423304d5756c16bf5c6ad1e8244ecdf78f63419dc8198d1"
       -
         file: "ic/nt51950.yaml"
-        binding: "nt51950-ab-merge@nt51950-ab-merge-512k@format=desay"
-        layout: "nt51950-ab-merge-512k-ab-merge-banks"
-        rule: "ab-merge.nt51950"
-        plan: "ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks"
-        facts:
-          ic-count: 1
-          reference-base.length: 524288
-          dp-ab-input: "present"
-          tp-a-input: "present"
-          tp-b-input: "present"
-          fields.nt51950-partial-family-ab-event-buffer: "desay"
-        v2-plan-fingerprint: "ad6a5a41a63ba1cbb423304d5756c16bf5c6ad1e8244ecdf78f63419dc8198d1"
-      -
-        file: "ic/nt51950.yaml"
         binding: "nt51950-ab-merge@nt51950-ab-merge-512k"
         layout: "nt51950-ab-merge-512k-ab-merge-banks"
         rule: "ab-merge.nt51950"
@@ -228,7 +214,7 @@ routes:
             map-source:
               family: "nt51950-ab-merge"
               version: "0.7.4"
-              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              content-hash: "0b1dc3f40d92afcddbe3c7e93e951108e478eee2d5352da4812ea1fddbdcb966"
               map: "nt51950-ab-merge-1024k"
             target-references:
               -
@@ -249,7 +235,7 @@ routes:
             map-source:
               family: "nt51950-ab-merge"
               version: "0.7.4"
-              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              content-hash: "0b1dc3f40d92afcddbe3c7e93e951108e478eee2d5352da4812ea1fddbdcb966"
               map: "nt51950-ab-merge-1024k"
             target-references:
               -
@@ -270,7 +256,7 @@ routes:
             map-source:
               family: "nt51950-ab-merge"
               version: "0.7.4"
-              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              content-hash: "0b1dc3f40d92afcddbe3c7e93e951108e478eee2d5352da4812ea1fddbdcb966"
               map: "nt51950-ab-merge-1024k"
             target-references:
               -
@@ -288,7 +274,7 @@ routes:
             map-source:
               family: "nt51950-ab-merge"
               version: "0.7.4"
-              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              content-hash: "0b1dc3f40d92afcddbe3c7e93e951108e478eee2d5352da4812ea1fddbdcb966"
               map: "nt51950-ab-merge-1024k"
             target-references:
               -
@@ -358,20 +344,6 @@ routes:
           tp-a-input: "present"
           tp-b-input: "present"
           fields.nt51950-partial-family-ab-event-buffer: "common"
-        v2-plan-fingerprint: "51d95fcd018535836f78bfc43d778705ca7f16add51d280fe4751597ca718a18"
-      -
-        file: "ic/nt51950.yaml"
-        binding: "nt51950-ab-merge-cascade@nt51950-ab-merge-1024k@format=desay"
-        layout: "nt51950-ab-merge-1024k-ab-merge-banks"
-        rule: "ab-merge.nt51950"
-        plan: "ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks"
-        facts:
-          ic-count: 2
-          reference-base.length: 1048576
-          dp-ab-input: "present"
-          tp-a-input: "present"
-          tp-b-input: "present"
-          fields.nt51950-partial-family-ab-event-buffer: "desay"
         v2-plan-fingerprint: "51d95fcd018535836f78bfc43d778705ca7f16add51d280fe4751597ca718a18"
       -
         file: "ic/nt51950.yaml"

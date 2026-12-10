@@ -18,24 +18,25 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>Format routes retain complete output and report parity in Preview and Build.</summary>
         [Theory]
         [InlineData("NT51950", "single", 1, 0x84, AbMergeDpMode.Dummy, 0x80000, false)]
-        [InlineData("NT51950", "single", 1, 0x97, AbMergeDpMode.Normal, 0x80000, true)]
+        [InlineData("NT51950", "single", 1, SyntheticAbFormatFamily.PrimaryRaw, AbMergeDpMode.Normal, 0x80000, true)]
         [InlineData("NT51950", "cascade", 3, 0x84, AbMergeDpMode.Normal, 0x100000, true)]
-        [InlineData("NT51950", "cascade", 3, 0x97, AbMergeDpMode.Dummy, 0x100000, false)]
+        [InlineData("NT51950", "cascade", 3, SyntheticAbFormatFamily.PrimaryRaw, AbMergeDpMode.Dummy, 0x100000, false)]
         [InlineData("NT51951", null, 2, 0x84, AbMergeDpMode.Dummy, 0x100000, true)]
-        [InlineData("NT51951", null, 2, 0x97, AbMergeDpMode.Normal, 0x100000, false)]
+        [InlineData("NT51951", null, 2, SyntheticAbFormatFamily.PrimaryRaw, AbMergeDpMode.Normal, 0x100000, false)]
         [InlineData("NT51950", "single", 1, 0x84, AbMergeDpMode.Dummy, 0x80000, true)]
-        [InlineData("NT51950", "single", 1, 0x97, AbMergeDpMode.Normal, 0x80000, false)]
+        [InlineData("NT51950", "single", 1, SyntheticAbFormatFamily.PrimaryRaw, AbMergeDpMode.Normal, 0x80000, false)]
         [InlineData("NT51950", "cascade", 3, 0x84, AbMergeDpMode.Normal, 0x100000, false)]
-        [InlineData("NT51950", "cascade", 3, 0x97, AbMergeDpMode.Dummy, 0x100000, true)]
+        [InlineData("NT51950", "cascade", 3, SyntheticAbFormatFamily.PrimaryRaw, AbMergeDpMode.Dummy, 0x100000, true)]
         [InlineData("NT51951", null, 2, 0x84, AbMergeDpMode.Dummy, 0x100000, false)]
-        [InlineData("NT51951", null, 2, 0x97, AbMergeDpMode.Normal, 0x100000, true)]
+        [InlineData("NT51951", null, 2, SyntheticAbFormatFamily.PrimaryRaw, AbMergeDpMode.Normal, 0x100000, true)]
         public async Task AbFormatReportExecutionMatchesV2Async(string ic, string? topology, byte count,
             byte format, AbMergeDpMode mode, int dpLength, bool build)
         {
             ArgumentNullException.ThrowIfNull(ic);
             using TempWorkspace workspace = TempWorkspace.Create("ab-format-source-report");
-            CompositionHostServices v2 = await Comparison.CreateCtrlRamHostAsync(false);
-            CompositionHostServices current = await Comparison.CreateCtrlRamHostAsync(true);
+            bool synthetic = format == SyntheticAbFormatFamily.PrimaryRaw;
+            CompositionHostServices v2 = await Comparison.CreateCtrlRamHostAsync(false, synthetic);
+            CompositionHostServices current = await Comparison.CreateCtrlRamHostAsync(true, synthetic);
             byte[] tp = AbMergeFormatRuntimeTests.CreateTp(format, count);
             Dictionary<string, byte[]> inputs = mode == AbMergeDpMode.Dummy
                 ? new(StringComparer.Ordinal) { ["tp-a-input"] = tp, ["tp-b-input"] = tp }
@@ -80,9 +81,10 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task AbFormatReportRefusalsMatchV2Async(string scenario)
         {
             ArgumentNullException.ThrowIfNull(scenario);
-            CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
-            CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
-            byte[] tp = AbMergeFormatRuntimeTests.CreateTp(0x97, 1);
+            // The configurable synthetic format keeps a non-Common selection under every mutation.
+            CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false, syntheticAbFormat: true);
+            CompositionHostServices current = await Comparison.CtrlRamHostAsync(true, syntheticAbFormat: true);
+            byte[] tp = AbMergeFormatRuntimeTests.CreateTp(SyntheticAbFormatFamily.PrimaryRaw, 1);
             CompiledAuthoringSelectedInput[] inputs = [new("tp-a-input", "a.bin", tp), new("tp-b-input", "b.bin", tp)];
             (CompiledComposition expectedComposition, AbMergeFormatSelection expectedSelection, InputArtifactBinding[] expectedBindings) =
                 await CaptureAbReportAsync(v2, inputs);

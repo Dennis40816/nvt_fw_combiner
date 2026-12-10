@@ -72,18 +72,26 @@ public sealed class AbMergeAuthoringDefinitionTests
             declaration.SelectionGroupMemberSlotIds.Concat(declaration.UnofferedAuxiliaryGroupMemberSlotIds).Order(StringComparer.Ordinal));
     }
 
-    /// <summary>Candidate declarations are available without pretending a new executable route is published.</summary>
+    /// <summary>Active candidate declarations need no executable map; retained profiles cannot load from the runtime bundle.</summary>
     [Theory]
     [InlineData("nt51950-ab-merge-desay", "0.2.1")]
     [InlineData("nt51951-ab-merge-desay", "0.2.1")]
     [InlineData("nt51950-ab-merge-cascade", "0.4.0")]
     public void CandidateDeclarationNeedsNoExecutableMap(string profileId, string profileVersion)
     {
+        ArgumentNullException.ThrowIfNull(profileId);
         var bundle = new BuiltInV2Bundle("nt51950-ab-merge", "1.1.15-dp-regions.2",
-            "ca9e992249652028db9666e1f02197d5b92a5f9a017854ab41c14a2774e108a1",
+            "fe29bd3d541565cfce1a72197b83b45787bf84399758aecfe672d72ea8ed29c8",
             "built-in-profile-bundle-v2");
         bool loaded = bundle.TryGetAbAuthoringDefinition(profileId, profileVersion,
             out CanonicalAbAuthoringDefinition? definition, out IReadOnlyList<CompositionIssue> issues);
+        if (profileId.EndsWith("-desay", StringComparison.Ordinal))
+        {
+            Assert.False(loaded);
+            Assert.Null(definition);
+            Assert.Equal("profile.v2.builtin-bundle-load-failed", Assert.Single(issues).Code);
+            return;
+        }
         Assert.True(loaded, string.Join(" | ", issues.Select(static issue => issue.Message)));
         Assert.Empty(issues);
         Assert.NotNull(definition);

@@ -32,7 +32,7 @@ public sealed class EventBufferFormatConfigurationCatalog
         ArgumentNullException.ThrowIfNull(family);
         FirmwareAbFormatPolicy policy = family.AbFormatPolicy
             ?? throw new ArgumentException("Family has no Event Buffer configuration policy.", nameof(family));
-        EventBufferFormatIdentity[] identities = [.. policy.Formats.Select(format =>
+        EventBufferFormatIdentity[] identities = [.. policy.ConfigurableFormats.Select(format =>
             new EventBufferFormatIdentity(format.UniqueId, format.DisplayName))];
         EventBufferFormatOutputEffect[] effects = [.. policy.Variants
             .Where(variant => variant.FormatId != policy.CommonFormatId)

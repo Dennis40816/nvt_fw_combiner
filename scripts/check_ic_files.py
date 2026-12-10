@@ -1447,7 +1447,7 @@ class Tree:
             {x["expected"] for x in routes if "expected" in x} == expected_ids,
             "Expected route IDs changed",
         )
-        require(len(routes) == 132, "Coverage matrix row count drift")
+        require(len(routes) == len(canonical) + len(expected_ids), "Coverage matrix row count drift")
         require(
             len({x["id"] for x in routes}) == len(routes),
             "Duplicate new route identity",
@@ -1735,6 +1735,12 @@ def layout_uses(tree, file, layout):
             if link["layout"] == layout["id"]:
                 rule = tree.rules[binding["rule"]]
                 surfaces += [next(p for p in rule["plans"] if p["id"] == link["plan"]), rule["naming"], binding["variants"]]
+    # Retained definitions are audited through the same plans, without restoring
+    # an IC binding or a published selection that can execute them.
+    for retained in tree.routes.get("retainedDefinitions", []):
+        if retained["file"] == file and retained["layout"] == layout["id"]:
+            rule = tree.rules[retained["rule"]]
+            surfaces += [next(plan for plan in rule["plans"] if plan["id"] == retained["plan"]), rule["naming"]]
     for field in layout.get("fields", []):
         surfaces.append(tree.located(field))
     pending = list(surfaces)

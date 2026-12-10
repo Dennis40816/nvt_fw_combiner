@@ -1471,25 +1471,6 @@ layouts:
     include: []
 rules:
   -
-    id: "nt51951-ab-merge-desay@nt51951-ab-desay-1024k"
-    ic-refs: ["NT51951"]
-    rule: "ab-merge.nt51951"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "tp-a-input"
-                kind: "present"
-            use: "nt51951-ab-desay-1024k"
-    plan-bindings:
-      -
-        layout: "nt51951-ab-desay-1024k"
-        plan: "ab-merge-for-nt51951-ab-desay-1024k"
-        naming-ref: "nt51951-ab-merge"
-  -
     id: "nt51951-ab-merge@nt51951-ab-merge-1024k"
     ic-refs: ["NT51951"]
     rule: "ab-merge.nt51951"
@@ -1533,53 +1514,6 @@ rules:
                 start: "0x8A130"
                 end: "0x8A134"
     contract: "nt51951-ab-merge-with-ldc"
-  -
-    id: "nt51951-ab-merge@nt51951-ab-merge-1024k@format=desay"
-    ic-refs: ["NT51951"]
-    rule: "ab-merge.nt51951"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "fields.nt51950-partial-family-ab-event-buffer"
-                kind: "equals"
-                equals: "desay"
-              -
-                fact: "ldc-input"
-                kind: "absent"
-              -
-                fact: "tp-a-input"
-                kind: "present"
-            use: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
-    plan-bindings:
-      -
-        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
-        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
-        naming-ref: "nt51951-ab-merge"
-        integrity:
-          -
-            id: "header-crc"
-            kind: "preserve"
-            reason: "Rule-scoped V2 preservation proof for nt51951-ab-merge: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
-            sources: ["dp-ab-input", "tp-a-input", "tp-b-input"]
-            processor-stages: ["nt51951-ab-combiner"]
-            write-locations:
-              -
-                space: "output-image"
-                start: "0x8A100"
-                end: "0x8A104"
-              -
-                space: "output-image"
-                start: "0x8A110"
-                end: "0x8A114"
-              -
-                space: "output-image"
-                start: "0x8A130"
-                end: "0x8A134"
-    contract: "nt51951-ab-merge"
   -
     id: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k"
     ic-refs: ["NT51951"]

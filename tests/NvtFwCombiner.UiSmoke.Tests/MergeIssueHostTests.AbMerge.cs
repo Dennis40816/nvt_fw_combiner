@@ -20,7 +20,8 @@ public sealed partial class MergeIssueHostTests
     [InlineData(1, 1, 0x97, 0x97, "single", "firmware-config.chip-count-unreadable", "tp-b-input")]
     [InlineData(2, 3, 0x97, 0x97, "cascade", "AB_TP_TOPOLOGY_MISMATCH", "tp-b-input")]
     [InlineData(2, 2, 0x97, 0x97, "single", "AB_TP_TOPOLOGY_SELECTION_MISMATCH", null)]
-    [InlineData(1, 1, 0x97, 0x84, "single", "AB_FORMAT_MISMATCH", null)]
+    // A retired TP A format is refused before the format pair is compared.
+    [InlineData(1, 1, 0x97, 0x84, "single", "AB_FORMAT_ROUTE_UNAVAILABLE", null)]
     public async Task AbMergeBlockingIssuesAreLocalizedAndWithdrawAfterCorrection(
         byte countA, byte countB, byte formatA, byte formatB, string topology, string code, string? sourceId)
     {
@@ -158,8 +159,8 @@ public sealed partial class MergeIssueHostTests
             ("AB_TP_TOPOLOGY_MISMATCH", true) => "TPA 與 TPB 的 IC Count 不同，請選擇 IC Count 相同的 TP 輸入。",
             ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", false) => "The selected topology does not match the TP IC Counts. Review the topology or TP inputs.",
             ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", true) => "所選拓撲與 TP IC Count 不符，請確認拓撲或 TP 輸入。",
-            ("AB_FORMAT_MISMATCH", false) => "TPA and TPB use different Event Buffer Formats. Select TP inputs with matching formats.",
-            ("AB_FORMAT_MISMATCH", true) => "TPA 與 TPB 的 Event Buffer Format 不同，請選擇格式相同的 TP 輸入。",
+            ("AB_FORMAT_ROUTE_UNAVAILABLE", false) => "The detected AB format has no unique output route. Review the IC profile.",
+            ("AB_FORMAT_ROUTE_UNAVAILABLE", true) => "偵測到的 AB 格式沒有唯一的輸出路徑，請確認 IC profile。",
             _ => throw new ArgumentOutOfRangeException(nameof(code)),
         };
     }

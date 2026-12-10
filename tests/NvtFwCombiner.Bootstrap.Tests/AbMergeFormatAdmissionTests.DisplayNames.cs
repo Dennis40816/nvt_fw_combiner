@@ -3,6 +3,7 @@ using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -18,20 +19,28 @@ public sealed partial class AbMergeFormatAdmissionTests
     public void ObservedByteNamesDoNotReplaceConfiguredFormatAuthority(
         byte rawA, byte rawB, string? nameA, string? nameB, bool customRecognition)
     {
+        const string alias = "My_vendor";
         MetadataPlanDefinition plan = Plan("NT51950", 1);
-        FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
+        // Custom recognition needs a configurable format; the built-in family has none after the retirement.
+        FirmwareFamilyResolutionDefinition family = customRecognition
+            ? SyntheticAbFormatFamily.AddConfigurableFormat(plan.Entries[0].FamilyDefinition)
+            : plan.Entries[0].FamilyDefinition;
         byte[] a = Tp(rawA, count: 1);
         byte[] b = Tp(rawB, count: 1);
         EventBufferFormatConfigurationState configuration = Configuration(family,
-            values: customRecognition ? [rawA, rawB] : null, alias: "My_vendor");
+            values: customRecognition ? [rawA, rawB] : null, alias: alias);
         AbMergeFormatAdmissionResult result = AssessFormat(family, "NT51950", configuration,
             Inspect(plan, a, b), Topology(1), Artifacts(a, b));
+        if (rawA is 0x97 or 0xA6 || rawB is 0x97 or 0xA6)
+        {
+            AssertBlocked(result, "AB_FORMAT_ROUTE_UNAVAILABLE");
+            return;
+        }
         Assert.True(result.Succeeded, string.Join(" | ", result.Issues.Select(issue => issue.Code)));
         AbMergeFormatSelection selection = Assert.IsType<AbMergeFormatSelection>(result.Selection);
-        bool desay = customRecognition || rawA == 0x97;
         Assert.Equal("nt51950-ab-merge-512k", selection.MapId);
-        Assert.Equal(desay ? "desay" : "common", selection.FormatId);
-        Assert.Equal(desay ? "My_vendor" : "Common", selection.DisplayName);
+        Assert.Equal(customRecognition ? SyntheticAbFormatFamily.FormatId : "common", selection.FormatId);
+        Assert.Equal(customRecognition ? alias : "Common", selection.DisplayName);
         foreach ((string space, byte raw, string? name, FirmwareMetadataStructureResolution primary) in new[]
         {
             (CompositionAddressSpaceIds.TpAInput, rawA, nameA, selection.TpAPrimary),

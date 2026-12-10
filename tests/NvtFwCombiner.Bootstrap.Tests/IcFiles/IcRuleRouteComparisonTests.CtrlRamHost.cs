@@ -53,14 +53,17 @@ public sealed partial class IcRuleRouteComparisonTests
         }
     }
 
-    private Task<CompositionHostServices> CtrlRamHostAsync(bool useIc)
+    private Task<CompositionHostServices> CtrlRamHostAsync(bool useIc, bool syntheticAbFormat = false)
     {
-        return products.GetOrCompile("ctrlram-public-host", useIc, () => CreateCtrlRamHostAsync(useIc));
+        return products.GetOrCompile(syntheticAbFormat ? "ctrlram-public-host-synthetic-ab-format" : "ctrlram-public-host",
+            useIc, () => CreateCtrlRamHostAsync(useIc, syntheticAbFormat));
     }
 
-    private Task<CompositionHostServices> CreateCtrlRamHostAsync(bool useIc)
+    // A synthetic host adds only the test-owned configurable AB format to both sources.
+    private Task<CompositionHostServices> CreateCtrlRamHostAsync(bool useIc, bool syntheticAbFormat = false)
     {
-        return BuiltInFirmwareComparisonTestSupport.CreateHostAsync(useIc, products.Policy, TestContext.Current.CancellationToken);
+        return BuiltInFirmwareComparisonTestSupport.CreateHostAsync(useIc, products.Policy, TestContext.Current.CancellationToken,
+            syntheticAbFormat);
     }
 
     private static Dictionary<string, byte[]> CtrlRamHostInputs(string caseId, int referenceLength)

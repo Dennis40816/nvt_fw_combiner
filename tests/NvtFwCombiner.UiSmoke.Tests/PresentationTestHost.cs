@@ -12,18 +12,21 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 internal static class PresentationTestHost
 {
-    internal static async Task<MainWindowViewModel> CreateConfiguredFormatViewModelAsync(TempWorkspace workspace)
+    /// <summary>Saves default formats, then publishes a shell; a null host means the default built-in host.</summary>
+    internal static async Task<MainWindowViewModel> CreateConfiguredFormatViewModelAsync(TempWorkspace workspace,
+        CompositionHostServices? host = null)
     {
         PresentationHostServices services = await CreateConfiguredFormatServicesAsync(
-            workspace, ApplicationVersionProvider.InformationalVersion);
+            workspace, ApplicationVersionProvider.InformationalVersion, host: host);
         return PublishCanonicalCatalog(services, ShellViewModelFactory.Create(services, ShellLanguage.English));
     }
 
     internal static async Task<PresentationHostServices> CreateConfiguredFormatServicesAsync(
         TempWorkspace workspace, string version,
-        Func<IAbMergeAuthoring, IAbMergeAuthoring>? abMergeAuthoringDecorator = null)
+        Func<IAbMergeAuthoring, IAbMergeAuthoring>? abMergeAuthoringDecorator = null,
+        CompositionHostServices? host = null)
     {
-        CompositionHostServices host = CompositionHostServices.Create(
+        host ??= CompositionHostServices.Create(
             new ExternalProcessorEnvironmentLoader(ExternalEnvironment.Value),
             NvtFwCombiner.Infrastructure.Capabilities.BuiltInCanonicalCapabilityPolicy.Load,
             workspace.PathFor("local-state"), configurationPath: workspace.PathFor("format.json"));

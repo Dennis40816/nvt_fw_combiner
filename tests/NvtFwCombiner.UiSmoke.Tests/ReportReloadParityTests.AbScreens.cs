@@ -2,9 +2,11 @@
 
 using System.Text.Json.Nodes;
 using Avalonia.Headless.XUnit;
+using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
@@ -118,28 +120,37 @@ public sealed partial class ReportReloadParityTests
     {
         ArgumentNullException.ThrowIfNull(context);
         using TempWorkspace workspace = TempWorkspace.Create("event-buffer-reapply-parity");
-        string a = workspace.Write("a.bin", CreateUiAbFormatTpImage(0x97, 1));
-        byte secondFormat = (byte)(context == "failure" ? 0xA6 : 0x97);
+        string a = workspace.Write("a.bin", CreateUiAbFormatTpImage(SyntheticAbFormatFamily.PrimaryRaw, 1));
+        byte secondFormat = context == "failure" ? SyntheticAbFormatFamily.SecondaryRaw : SyntheticAbFormatFamily.PrimaryRaw;
         string b = workspace.Write("b.bin", CreateUiAbFormatTpImage(secondFormat, 1));
-        (MainWindowViewModel v2, MainWindowViewModel current) = await CreateScreenModelsAsync();
-        (CompositionHostServices v2Host, CompositionHostServices icHost) = await _fixture.Hosts;
-        try
-        {
-            JsonObject v2Loaded = await LoadFormatAbScreenAsync(v2, a, b, chinese);
-            JsonObject icLoaded = await LoadFormatAbScreenAsync(current, a, b, chinese);
-            File.Delete(a);
-            File.Delete(b);
-            JsonObject expected = await ReapplyFormatScreenAsync(v2, v2Host, v2Loaded, context);
-            JsonObject actual = await ReapplyFormatScreenAsync(current, icHost, icLoaded, context);
+        // Dedicated hosts: the shared fixture hosts keep the built-in catalog for the other report cases.
+        (CompositionHostServices v2Host, CompositionHostServices icHost) = await CreateSyntheticFormatHostsAsync(workspace);
+        MainWindowViewModel v2 = await PresentationTestHost.CreateViewModelAsync(v2Host, TestContext.Current.CancellationToken);
+        MainWindowViewModel current = await PresentationTestHost.CreateViewModelAsync(icHost, TestContext.Current.CancellationToken);
+        JsonObject v2Loaded = await LoadFormatAbScreenAsync(v2, a, b, chinese);
+        JsonObject icLoaded = await LoadFormatAbScreenAsync(current, a, b, chinese);
+        File.Delete(a);
+        File.Delete(b);
+        JsonObject expected = await ReapplyFormatScreenAsync(v2, v2Host, v2Loaded, context);
+        JsonObject actual = await ReapplyFormatScreenAsync(current, icHost, icLoaded, context);
 
-            DeliveredReportComparison.AssertEqual(expected, actual, "EventBuffer.Reapply.Screen");
-        }
-        finally
+        DeliveredReportComparison.AssertEqual(expected, actual, "EventBuffer.Reapply.Screen");
+    }
+
+    private static async Task<(CompositionHostServices V2, CompositionHostServices Ic)> CreateSyntheticFormatHostsAsync(
+        TempWorkspace workspace)
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        CanonicalCapabilityPolicySnapshot policy = BuiltInCanonicalCapabilityPolicy.Load();
+        CompositionHostServices v2 = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(false, policy, cancellationToken,
+            syntheticAbFormat: true, configurationPath: workspace.PathFor("v2-format.json"));
+        CompositionHostServices ic = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(true, policy, cancellationToken,
+            syntheticAbFormat: true, configurationPath: workspace.PathFor("ic-format.json"));
+        foreach (CompositionHostServices host in new[] { v2, ic })
         {
-            // These hosts also serve the existing report cases; leave their format policy at the default.
-            await SaveScreenFormatDefaultsAsync(v2Host);
-            await SaveScreenFormatDefaultsAsync(icHost);
+            await SaveScreenFormatDefaultsAsync(host);
         }
+        return (v2, ic);
     }
 
     private static async Task<JsonObject> LoadAndRefreshAbScreenAsync(MainWindowViewModel model, string ic,
@@ -240,14 +251,14 @@ public sealed partial class ReportReloadParityTests
         {
             IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(
                 TestContext.Current.CancellationToken);
-            Assert.True((await configuration.SaveAsync([new("desay", null, [])], TestContext.Current.CancellationToken)).Succeeded);
+            Assert.True((await configuration.SaveAsync([new(SyntheticAbFormatFamily.FormatId, null, [])], TestContext.Current.CancellationToken)).Succeeded);
             await model.Settings.ReloadEventBufferFormatCommand.ExecuteAsync(null);
         }
         else
         {
             if (context == "alias") { row.AliasName = "My vendor"; }
             else { row.RecognitionValues.Clear(); }
-            if (context == "failure") { row.RecognitionValues.Add(0xA6); }
+            if (context == "failure") { row.RecognitionValues.Add(SyntheticAbFormatFamily.SecondaryRaw); }
             stages.Add("Draft", FormatScreen(model));
             await model.Settings.SaveEventBufferFormatCommand.ExecuteAsync(null);
         }

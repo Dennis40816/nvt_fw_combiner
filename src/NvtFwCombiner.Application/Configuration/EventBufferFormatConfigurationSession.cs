@@ -30,7 +30,7 @@ internal sealed class EventBufferFormatConfigurationSession : IEventBufferFormat
     internal EventBufferFormatConfigurationSession(
         FirmwareFamilyResolutionDefinition family, IEventBufferFormatConfigurationStorage storage)
         : this(EventBufferFormatConfigurationCatalog.FromFamily(family),
-            [.. family.AbFormatPolicy!.Formats.Select(format => new EventBufferFormatDraftEntry(
+            [.. family.AbFormatPolicy!.ConfigurableFormats.Select(format => new EventBufferFormatDraftEntry(
                 format.UniqueId, null, [.. format.DefaultRecognitionValues.Select(value => (int)value)]))], storage)
     {
     }

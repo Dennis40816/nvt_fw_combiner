@@ -1,21 +1,25 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 public sealed partial class AbMergeFormatAdmissionTests
 {
-    /// <summary>Format disagreement points to each primary field, never the Backup or selector.</summary>
-    [Fact]
-    public void FormatMismatchPublishesBothExactPrimaryBytes()
+    /// <summary>Retired and mismatched formats point to each primary field, never the Backup or selector.</summary>
+    [Theory]
+    [InlineData(0x97, false, "AB_FORMAT_ROUTE_UNAVAILABLE")]
+    [InlineData(SyntheticAbFormatFamily.PrimaryRaw, true, "AB_FORMAT_MISMATCH")]
+    public void FormatRefusalPublishesBothExactPrimaryBytes(byte rawA, bool configurable, string code)
     {
-        FirmwareFamilyResolutionDefinition family = BuiltInV2RegistrationRegistry.FindAbMergeRegistration(
+        FirmwareFamilyResolutionDefinition builtIn = BuiltInV2RegistrationRegistry.FindAbMergeRegistration(
             "NT51951", "nt51951-ab-merge-1024k")!.GetFirmwareFamily();
+        FirmwareFamilyResolutionDefinition family = configurable ? SyntheticAbFormatFamily.AddConfigurableFormat(builtIn) : builtIn;
         AbMergeFormatAdmissionResult result = AssessFormat(family, "NT51951", Configuration(family), null,
-            Artifacts(Tp(0x97), Tp(0x84)));
+            Artifacts(Tp(rawA), Tp(0x84)));
         CompositionIssue issue = Assert.Single(result.Issues);
-        Assert.Equal("AB_FORMAT_MISMATCH", issue.Code);
+        Assert.Equal(code, issue.Code);
         Assert.Null(result.Selection);
         Assert.Collection(result.Findings,
             finding =>

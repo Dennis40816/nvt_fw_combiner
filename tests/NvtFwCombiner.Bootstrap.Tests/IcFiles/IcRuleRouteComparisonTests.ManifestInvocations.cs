@@ -7,7 +7,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Requires complete AB plan equality with independently resolved manifest commands.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    /// <summary>Gets all six partial-family Merge selections from the canonical route inventory.</summary>
+    /// <summary>Gets the three remaining partial-family Merge selections from the canonical route inventory.</summary>
     public static TheoryData<string, string> PartialAbMergeRows()
     {
         TheoryData<string, string> rows = [];
@@ -20,7 +20,7 @@ public sealed partial class IcRuleRouteComparisonTests
             }
         }
 
-        Assert.Equal(6, rows.Count);
+        Assert.Equal(3, rows.Count);
         return rows;
     }
 

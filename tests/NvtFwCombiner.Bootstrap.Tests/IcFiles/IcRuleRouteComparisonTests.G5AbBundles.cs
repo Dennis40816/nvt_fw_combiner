@@ -8,7 +8,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Extends AB bundle comparisons across admitted DP modes, formats and additional deliveries.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    /// <summary>Gets Common and Desay, Normal and Dummy, shared and distinct TP files, and both folder intents.</summary>
+    /// <summary>Gets Common, Normal and Dummy, shared and distinct TP files, and both folder intents.</summary>
     public static TheoryData<string, string?, byte, byte, AbMergeDpMode, bool, bool> G5AbFormatBundleCases()
     {
         TheoryData<string, string?, byte, byte, AbMergeDpMode, bool, bool> rows = [];
@@ -18,7 +18,7 @@ public sealed partial class IcRuleRouteComparisonTests
             ("NT51950", "cascade", 2),
             ("NT51951", null, 2),
         ];
-        byte[] formats = [0x84, 0x97];
+        byte[] formats = [0x84];
         AbMergeDpMode[] modes = [AbMergeDpMode.Normal, AbMergeDpMode.Dummy];
         foreach ((string ic, string? topology, byte count) in routes)
         {
@@ -33,7 +33,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 }
             }
         }
-        Assert.Equal(48, rows.Count);
+        Assert.Equal(24, rows.Count);
         return rows;
     }
 

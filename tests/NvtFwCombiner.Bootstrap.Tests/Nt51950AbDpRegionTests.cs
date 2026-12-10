@@ -1,10 +1,11 @@
 using System.Globalization;
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
+using System.Text;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Profiles.V2;
 using NvtFwCombiner.TestSupport;
 
@@ -13,19 +14,21 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>Decisions 192 and 195 declare the DP complement and CMI positions while preserving AB writes.</summary>
 public sealed class Nt51950AbDpRegionTests
 {
-    private const string BundleHash = "ca9e992249652028db9666e1f02197d5b92a5f9a017854ab41c14a2774e108a1";
+    private const string BundleHash = "fe29bd3d541565cfce1a72197b83b45787bf84399758aecfe672d72ea8ed29c8";
 
     /// <summary>Publication pins follow the existing dynamic compiler without changing route decisions.</summary>
     [Fact]
     public void PublishedRoutesPinTheCurrentAbDeclarations()
     {
-        CanonicalCapabilityPolicyRoute[] routes = [.. CanonicalCapabilityCatalogMigrationTests.LoadV2Policy().Routes.Where(route =>
+        CanonicalCapabilityPolicyRoute[] routes = [.. BuiltInCanonicalCapabilityPolicy.Load().Routes.Where(route =>
             route.Identity.IcId is "NT51950" or "NT51951" &&
             (route.Identity.WorkflowId == ExperienceIds.AbMerge ||
              (route.Identity.WorkflowId == ExperienceIds.CtrlRamReplace && route.Identity.MapVariant.Contains("-ab-", StringComparison.Ordinal))))];
         Assert.Equal(7, routes.Length);
+        Func<CapabilityRouteIdentity, CanonicalDynamicRoute> resolve = CompositionHostServices.CreateBuiltInFirmwareSource()
+            .CreateCatalogBindings().Require().CreateDynamicRouteResolver();
         (CanonicalCapabilityPolicyRoute Policy, CanonicalDynamicRoute Current)[] actual =
-            [.. routes.Select(route => (route, CanonicalDynamicRouteInventory.Resolve(route.Identity)))];
+            [.. routes.Select(route => (route, resolve(route.Identity)))];
         foreach ((CanonicalCapabilityPolicyRoute policy, CanonicalDynamicRoute current) in actual)
         {
             TestContext.Current.TestOutputHelper!.WriteLine(
@@ -61,6 +64,17 @@ public sealed class Nt51950AbDpRegionTests
         using var workspace = TempWorkspace.Create("nfc-ab-dp-range-audit");
         TrustedProfileBundleCatalog catalog = AbMergeCandidateTestSupport.LoadSourceCandidateCatalog(
             workspace, "nt51950-ab-merge", BundleHash);
+        ArgumentNullException.ThrowIfNull(ic);
+        if (suffix == "-desay")
+        {
+            V2CompositionPlanCompileResult rejected = catalog.Compile(
+                $"{ic.ToLowerInvariant()}-ab-merge{suffix}", version, ic, ExperienceIds.AbMerge, capacity,
+                count == 0 ? null : new TopologySelection(count, $"{count} IC", TopologySelectionSource.Requested, "test"), []);
+            Assert.False(rejected.IsCompiled);
+            Assert.Equal("profile.v2.selection.not-found", Assert.Single(rejected.Issues).Code);
+            return;
+        }
+
         foreach (bool dummy in new[] { false, true })
         {
             CompiledComposition composition = Compile(catalog, ic, suffix, version, count, capacity, dummy);
@@ -120,6 +134,17 @@ public sealed class Nt51950AbDpRegionTests
         using var workspace = TempWorkspace.Create("nfc-ab-dp-declarations");
         TrustedProfileBundleCatalog catalog = AbMergeCandidateTestSupport.LoadSourceCandidateCatalog(
             workspace, "nt51950-ab-merge", BundleHash);
+        ArgumentNullException.ThrowIfNull(ic);
+        if (suffix == "-desay")
+        {
+            V2CompositionPlanCompileResult rejected = catalog.Compile(
+                $"{ic.ToLowerInvariant()}-ab-merge{suffix}", version, ic, ExperienceIds.AbMerge, capacity,
+                count == 0 ? null : new TopologySelection(count, $"{count} IC", TopologySelectionSource.Requested, "test"), []);
+            Assert.False(rejected.IsCompiled);
+            Assert.Equal("profile.v2.selection.not-found", Assert.Single(rejected.Issues).Code);
+            return;
+        }
+
         FirmwareImageMap map = Compile(catalog, ic, suffix, version, count, capacity, false)
             .V2Details.Provenance.ResolvedMap.ImageMap;
         FirmwareRegion bCmi = Assert.Single(map.Regions, region => region.RegionId == "b-cmi-dp-version");

@@ -14,11 +14,10 @@ def audit(checker, tree, profile, layout, plan, regions, addressed, require, fai
     expected = sorted(profile['operations'], key=lambda o: o['sequence'])
     actual = [s for phase in ['pre', 'steps', 'post'] for s in plan[phase]
               if s['kind'] not in {'initialize', 'check-non-uniform'}]
-    # Both format bindings share this declaration, even when LDC is not selected.
+    # The remaining Common binding carries this declaration even without LDC.
     # This allowance audits declarations only; it grants no publication authority.
     if (len(expected) == 10 and len(actual) == 12 and file == 'ic/nt51951.yaml'
-            and binding['id'] in {'nt51951-ab-merge@nt51951-ab-merge-1024k',
-                                  'nt51951-ab-merge@nt51951-ab-merge-1024k@format=desay'}
+            and binding['id'] == 'nt51951-ab-merge@nt51951-ab-merge-1024k'
             and any(row.get('routeId') ==
                     'route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k'
                     and any(selection['file'] == file and selection['binding'] == binding['id']

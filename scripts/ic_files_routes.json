@@ -1611,21 +1611,6 @@
             "reference-base.length": 524288,
             "fields.nt51950-partial-family-ab-event-buffer": "common"
           }
-        },
-        {
-          "file": "ic/nt51950.yaml",
-          "binding": "nt51950-ab-merge@nt51950-ab-merge-512k@format=desay",
-          "layout": "nt51950-ab-merge-512k-ab-merge-banks",
-          "rule": "ab-merge.nt51950",
-          "plan": "ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks",
-          "facts": {
-            "dp-ab-input": "present",
-            "tp-a-input": "present",
-            "tp-b-input": "present",
-            "ic-count": 1,
-            "reference-base.length": 524288,
-            "fields.nt51950-partial-family-ab-event-buffer": "desay"
-          }
         }
       ],
       "ic-count-variant": "1-ic"
@@ -1650,21 +1635,6 @@
             "ic-count": 2,
             "reference-base.length": 1048576,
             "fields.nt51950-partial-family-ab-event-buffer": "common"
-          }
-        },
-        {
-          "file": "ic/nt51950.yaml",
-          "binding": "nt51950-ab-merge-cascade@nt51950-ab-merge-1024k@format=desay",
-          "layout": "nt51950-ab-merge-1024k-ab-merge-banks",
-          "rule": "ab-merge.nt51950",
-          "plan": "ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks",
-          "facts": {
-            "dp-ab-input": "present",
-            "tp-a-input": "present",
-            "tp-b-input": "present",
-            "ic-count": 2,
-            "reference-base.length": 1048576,
-            "fields.nt51950-partial-family-ab-event-buffer": "desay"
           }
         }
       ],
@@ -1877,21 +1847,6 @@
             "ic-count": 1,
             "reference-base.length": 1048576,
             "fields.nt51950-partial-family-ab-event-buffer": "common"
-          }
-        },
-        {
-          "file": "ic/nt51951.yaml",
-          "binding": "nt51951-ab-merge@nt51951-ab-merge-1024k@format=desay",
-          "layout": "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks",
-          "rule": "ab-merge.nt51951",
-          "plan": "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks",
-          "facts": {
-            "dp-ab-input": "present",
-            "tp-a-input": "present",
-            "tp-b-input": "present",
-            "ic-count": 1,
-            "reference-base.length": 1048576,
-            "fields.nt51950-partial-family-ab-event-buffer": "desay"
           }
         }
       ],
@@ -2308,75 +2263,6 @@
         }
       ],
       "ic-count-variant": "2-ic"
-    },
-    {
-      "id": "c-cecee388051e",
-      "status": "written (new field: banks)",
-      "ic": "NT51950",
-      "workflow": "ab-merge / legacy compatibility",
-      "expected": "expected:source-profile:NT51950:nt51950-ab-merge-desay@nt51950-ab-desay-single-1024k",
-      "selections": [
-        {
-          "file": "ic/nt51950.yaml",
-          "binding": "nt51950-ab-merge-desay@nt51950-ab-desay-single-1024k",
-          "layout": "nt51950-ab-desay-single-1024k",
-          "rule": "ab-merge.nt51950",
-          "plan": "ab-merge-for-nt51950-ab-desay-single-1024k",
-          "facts": {
-            "dp-ab-input": "present",
-            "tp-a-input": "present",
-            "tp-b-input": "present",
-            "ic-count": 1,
-            "reference-base.length": 1048576
-          }
-        }
-      ]
-    },
-    {
-      "id": "c-29dc6853224b",
-      "status": "written (new field: banks)",
-      "ic": "NT51950",
-      "workflow": "ab-merge / legacy compatibility",
-      "expected": "expected:source-profile:NT51950:nt51950-ab-merge-desay@nt51950-ab-desay-cascade-1024k",
-      "selections": [
-        {
-          "file": "ic/nt51950.yaml",
-          "binding": "nt51950-ab-merge-desay@nt51950-ab-desay-cascade-1024k",
-          "layout": "nt51950-ab-desay-cascade-1024k",
-          "rule": "ab-merge.nt51950",
-          "plan": "ab-merge-for-nt51950-ab-desay-single-1024k",
-          "facts": {
-            "dp-ab-input": "present",
-            "tp-a-input": "present",
-            "tp-b-input": "present",
-            "ic-count": 2,
-            "reference-base.length": 1048576
-          }
-        }
-      ]
-    },
-    {
-      "id": "c-65d5547d5183",
-      "status": "written (new field: banks)",
-      "ic": "NT51951",
-      "workflow": "ab-merge / legacy compatibility",
-      "expected": "expected:source-profile:NT51951:nt51951-ab-merge-desay@nt51951-ab-desay-1024k",
-      "selections": [
-        {
-          "file": "ic/nt51951.yaml",
-          "binding": "nt51951-ab-merge-desay@nt51951-ab-desay-1024k",
-          "layout": "nt51951-ab-desay-1024k",
-          "rule": "ab-merge.nt51951",
-          "plan": "ab-merge-for-nt51951-ab-desay-1024k",
-          "facts": {
-            "dp-ab-input": "present",
-            "tp-a-input": "present",
-            "tp-b-input": "present",
-            "ic-count": 1,
-            "reference-base.length": 1048576
-          }
-        }
-      ]
     },
     {
       "id": "c-7f9a3010ee5d",
@@ -4537,39 +4423,6 @@
       "ic-count": 2
     },
     {
-      "id": "selection-e17e2e015fb5",
-      "route": "c-61316556dd9d",
-      "ic": "NT51950",
-      "file": "ic/nt51950.yaml",
-      "binding": "nt51950-ab-merge-cascade@nt51950-ab-merge-1024k@format=desay",
-      "layout": "nt51950-ab-merge-1024k-ab-merge-banks",
-      "rule": "ab-merge.nt51950",
-      "plan": "ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks",
-      "ic-count": 2
-    },
-    {
-      "id": "selection-a9e4053581a5",
-      "route": "c-cecee388051e",
-      "ic": "NT51950",
-      "file": "ic/nt51950.yaml",
-      "binding": "nt51950-ab-merge-desay@nt51950-ab-desay-single-1024k",
-      "layout": "nt51950-ab-desay-single-1024k",
-      "rule": "ab-merge.nt51950",
-      "plan": "ab-merge-for-nt51950-ab-desay-single-1024k",
-      "ic-count": 1
-    },
-    {
-      "id": "selection-f238532cafba",
-      "route": "c-29dc6853224b",
-      "ic": "NT51950",
-      "file": "ic/nt51950.yaml",
-      "binding": "nt51950-ab-merge-desay@nt51950-ab-desay-cascade-1024k",
-      "layout": "nt51950-ab-desay-cascade-1024k",
-      "rule": "ab-merge.nt51950",
-      "plan": "ab-merge-for-nt51950-ab-desay-single-1024k",
-      "ic-count": 2
-    },
-    {
       "id": "selection-ee00cae49aa0",
       "route": "c-474629ad645c",
       "ic": "NT51950",
@@ -4581,44 +4434,11 @@
       "ic-count": 1
     },
     {
-      "id": "selection-812f9dad7292",
-      "route": "c-474629ad645c",
-      "ic": "NT51950",
-      "file": "ic/nt51950.yaml",
-      "binding": "nt51950-ab-merge@nt51950-ab-merge-512k@format=desay",
-      "layout": "nt51950-ab-merge-512k-ab-merge-banks",
-      "rule": "ab-merge.nt51950",
-      "plan": "ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks",
-      "ic-count": 1
-    },
-    {
-      "id": "selection-babf29240bd1",
-      "route": "c-65d5547d5183",
-      "ic": "NT51951",
-      "file": "ic/nt51951.yaml",
-      "binding": "nt51951-ab-merge-desay@nt51951-ab-desay-1024k",
-      "layout": "nt51951-ab-desay-1024k",
-      "rule": "ab-merge.nt51951",
-      "plan": "ab-merge-for-nt51951-ab-desay-1024k",
-      "ic-count": 1
-    },
-    {
       "id": "selection-15aa00e79e28",
       "route": "c-00db99e79d7c",
       "ic": "NT51951",
       "file": "ic/nt51951.yaml",
       "binding": "nt51951-ab-merge@nt51951-ab-merge-1024k",
-      "layout": "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks",
-      "rule": "ab-merge.nt51951",
-      "plan": "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks",
-      "ic-count": 1
-    },
-    {
-      "id": "selection-898d1a385770",
-      "route": "c-00db99e79d7c",
-      "ic": "NT51951",
-      "file": "ic/nt51951.yaml",
-      "binding": "nt51951-ab-merge@nt51951-ab-merge-1024k@format=desay",
       "layout": "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks",
       "rule": "ab-merge.nt51951",
       "plan": "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks",
@@ -5778,6 +5598,29 @@
       "rule": "general-merge",
       "plan": "general-merge-for-logical-output",
       "ic-count": 1
+    }
+  ],
+  "retainedDefinitions": [
+    {
+      "file": "ic/nt51950.yaml",
+      "binding": "nt51950-ab-merge-desay@nt51950-ab-desay-single-1024k",
+      "layout": "nt51950-ab-desay-single-1024k",
+      "rule": "ab-merge.nt51950",
+      "plan": "ab-merge-for-nt51950-ab-desay-single-1024k"
+    },
+    {
+      "file": "ic/nt51950.yaml",
+      "binding": "nt51950-ab-merge-desay@nt51950-ab-desay-cascade-1024k",
+      "layout": "nt51950-ab-desay-cascade-1024k",
+      "rule": "ab-merge.nt51950",
+      "plan": "ab-merge-for-nt51950-ab-desay-single-1024k"
+    },
+    {
+      "file": "ic/nt51951.yaml",
+      "binding": "nt51951-ab-merge-desay@nt51951-ab-desay-1024k",
+      "layout": "nt51951-ab-desay-1024k",
+      "rule": "ab-merge.nt51951",
+      "plan": "ab-merge-for-nt51951-ab-desay-1024k"
     }
   ]
 }

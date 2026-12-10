@@ -2,6 +2,8 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
+using NvtFwCombiner.Infrastructure.Configuration;
+using NvtFwCombiner.Contracts.Configuration;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -18,7 +20,7 @@ public sealed partial class AbMergeCliCommandTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("ab-cli-pre-run-refusal");
         CompositionHostServices host = await CreateFormatCliHostAsync(workspace);
-        string[] args = CreateFormatCliArguments(workspace, "NT51950", 0x97);
+        string[] args = CreateFormatCliArguments(workspace, "NT51950", 0x84);
         args[0] = build ? "build" : "preview";
         int acquisitions = 0;
         var destinations = new CliRefusalDestinations();
@@ -35,9 +37,10 @@ public sealed partial class AbMergeCliCommandTests
             {
                 IEventBufferFormatConfigurationSession config = await host.GetEventBufferFormatConfigurationAsync(
                     TestContext.Current.CancellationToken);
-                Assert.True((await config.SaveAsync(
-                    [.. config.CreateDefaultsDraft().Select(static entry => entry! with { RecognitionValues = [0x97] })],
-                    TestContext.Current.CancellationToken)).Succeeded);
+                _ = await new EventBufferFormatConfigurationStorage(host.LocalFiles, workspace.PathFor("format.json")).WriteAsync(
+                    new EventBufferFormatConfigurationDocument(1, config.Catalog.ScopeId,
+                        [new EventBufferFormatConfigurationEntryDocument("desay", null, ["0x97"])]),
+                    TestContext.Current.CancellationToken);
             }
         });
         var services = new CliCompositionServices(host.CompositionCapabilityExperience, host.SavedRuleAuthoring,
@@ -50,7 +53,7 @@ public sealed partial class AbMergeCliCommandTests
 
         Assert.Equal(1, exitCode);
         Assert.Equal(1, changingExecution.Calls);
-        Assert.Contains(change == "invalid" ? "AB_FORMAT_CONFIGURATION_INVALID" : "AB_FORMAT_MISMATCH",
+        Assert.Contains("AB_FORMAT_CONFIGURATION_INVALID",
             error.ToString(), StringComparison.Ordinal);
         Assert.Equal(0, acquisitions);
         Assert.Equal(0, destinations.Calls);
@@ -88,13 +91,14 @@ public sealed partial class AbMergeCliCommandTests
     [Theory]
     [InlineData("nt51950-ab-merge-desay", 0x84, 64)]
     [InlineData("nt51950-ab-merge-desay", 0x97, 64)]
+    [InlineData("nt51951-ab-merge-desay", 0x97, 64)]
     [InlineData("nt51950-ab-merge-common-2ic", 0x84, 64)]
     [InlineData("nt51950-ab-merge-common-2ic", 0x97, 64)]
     [InlineData("nt51950-ab-merge", 0x84, 1)]
     [InlineData("nt51950-ab-merge", 0x97, 1)]
     [InlineData("nt51950-ab-merge-cascade", 0x84, 0)]
-    [InlineData("nt51950-ab-merge-cascade", 0x97, 0)]
-    [InlineData("NT51950", 0x97, 0)]
+    [InlineData("nt51950-ab-merge-cascade", 0x97, 1)]
+    [InlineData("NT51950", 0x97, 1)]
     [InlineData("51950", 0x84, 0)]
     public async Task ExplicitProfileCannotSilentlySelectAnotherFormatAsync(string selector, byte format, int expectedExit)
     {
@@ -111,8 +115,15 @@ public sealed partial class AbMergeCliCommandTests
         }
         else
         {
-            Assert.Contains(selector, result.Error, StringComparison.Ordinal);
-            if (expectedExit == 1) { Assert.Contains("nt51950-ab-merge-cascade", result.Error, StringComparison.Ordinal); }
+            if (expectedExit == 64 || format != 0x97)
+            {
+                Assert.Contains(selector, result.Error, StringComparison.Ordinal);
+            }
+            if (expectedExit == 1)
+            {
+                Assert.Contains(format == 0x97 ? "AB_FORMAT_ROUTE_UNAVAILABLE" : "nt51950-ab-merge-cascade",
+                    result.Error, StringComparison.Ordinal);
+            }
             Assert.DoesNotContain("Status: Succeeded", result.Output, StringComparison.Ordinal);
             Assert.False(File.Exists(workspace.PathFor("report.json")));
         }

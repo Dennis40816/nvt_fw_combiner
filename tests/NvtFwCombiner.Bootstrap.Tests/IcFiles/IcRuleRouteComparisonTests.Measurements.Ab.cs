@@ -17,17 +17,17 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>Dummy and one physical TP in both Normal roles retain complete Preview and Build outputs.</summary>
         [Theory]
         [InlineData("NT51950", "single", 1, 0x84, AbMergeDpMode.Dummy, 0x80000)]
-        [InlineData("NT51950", "single", 1, 0x97, AbMergeDpMode.Dummy, 0x80000)]
+        [InlineData("NT51950", "single", 1, SyntheticAbFormatFamily.PrimaryRaw, AbMergeDpMode.Dummy, 0x80000)]
         [InlineData("NT51950", "cascade", 2, 0x84, AbMergeDpMode.Dummy, 0x100000)]
-        [InlineData("NT51950", "cascade", 2, 0x97, AbMergeDpMode.Dummy, 0x100000)]
+        [InlineData("NT51950", "cascade", 2, SyntheticAbFormatFamily.PrimaryRaw, AbMergeDpMode.Dummy, 0x100000)]
         [InlineData("NT51951", null, 1, 0x84, AbMergeDpMode.Dummy, 0x100000)]
-        [InlineData("NT51951", null, 1, 0x97, AbMergeDpMode.Dummy, 0x100000)]
+        [InlineData("NT51951", null, 1, SyntheticAbFormatFamily.PrimaryRaw, AbMergeDpMode.Dummy, 0x100000)]
         [InlineData("NT51950", "single", 1, 0x84, AbMergeDpMode.Normal, 0x80000)]
-        [InlineData("NT51950", "single", 1, 0x97, AbMergeDpMode.Normal, 0x80000)]
+        [InlineData("NT51950", "single", 1, SyntheticAbFormatFamily.PrimaryRaw, AbMergeDpMode.Normal, 0x80000)]
         [InlineData("NT51950", "cascade", 2, 0x84, AbMergeDpMode.Normal, 0x100000)]
-        [InlineData("NT51950", "cascade", 2, 0x97, AbMergeDpMode.Normal, 0x100000)]
+        [InlineData("NT51950", "cascade", 2, SyntheticAbFormatFamily.PrimaryRaw, AbMergeDpMode.Normal, 0x100000)]
         [InlineData("NT51951", null, 1, 0x84, AbMergeDpMode.Normal, 0x100000)]
-        [InlineData("NT51951", null, 1, 0x97, AbMergeDpMode.Normal, 0x100000)]
+        [InlineData("NT51951", null, 1, SyntheticAbFormatFamily.PrimaryRaw, AbMergeDpMode.Normal, 0x100000)]
         public async Task MeasurementAbInputModesHostsMatchV2(string ic, string? topology, byte count, byte format,
             AbMergeDpMode mode, int dpLength)
         {
@@ -49,15 +49,17 @@ public sealed partial class IcRuleRouteComparisonTests
             }
             Comparison.CapturedOutput.WriteLine($"synthetic: existing format TP builder; {mode}; not Golden");
 
-            _ = await Comparison.AssertMeasuredAbHostsEqualAsync(ic, topology, paths, mode, workspace);
+            _ = await Comparison.AssertMeasuredAbHostsEqualAsync(ic, topology, paths, mode, workspace,
+                format == SyntheticAbFormatFamily.PrimaryRaw);
         }
     }
 
     private async Task<(CompositionRunResult Preview, CompositionRunResult Build)> AssertMeasuredAbHostsEqualAsync(
-        string ic, string? topology, Dictionary<string, string> paths, AbMergeDpMode mode, TempWorkspace workspace)
+        string ic, string? topology, Dictionary<string, string> paths, AbMergeDpMode mode, TempWorkspace workspace,
+        bool syntheticAbFormat)
     {
-        CompositionHostServices v2 = await CtrlRamHostAsync(false);
-        CompositionHostServices current = await CtrlRamHostAsync(true);
+        CompositionHostServices v2 = await CtrlRamHostAsync(false, syntheticAbFormat);
+        CompositionHostServices current = await CtrlRamHostAsync(true, syntheticAbFormat);
         CompiledAuthoringSelectedInput[] inputs = [.. paths.Select(static pair =>
             new CompiledAuthoringSelectedInput(pair.Key, pair.Value, IcRuleGoldenExecutionTests.ReadPath(pair.Value)))];
         CompiledAuthoringSessionPreparation expected = await v2.AbMergeAuthoring.PrepareSessionAsync(

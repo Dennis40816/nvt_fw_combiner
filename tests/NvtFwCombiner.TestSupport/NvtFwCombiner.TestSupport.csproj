@@ -13,5 +13,6 @@
     <Compile Remove="BuiltInFirmwareComparisonTestSupport.cs" />
     <Compile Remove="BuiltInFirmwareComparisonTestSupport.Rebinding.cs" />
     <Compile Remove="DeliveredReportComparison.cs" />
+    <Compile Remove="SyntheticAbFormatFirmwareSource.cs" />
   </ItemGroup>
 </Project>

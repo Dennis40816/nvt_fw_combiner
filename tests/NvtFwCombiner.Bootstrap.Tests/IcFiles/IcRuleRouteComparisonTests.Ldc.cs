@@ -170,22 +170,15 @@ public sealed partial class IcRuleRouteComparisonTests
             }
         }
 
-        /// <summary>Desay with LDC has no admitted variant; without LDC the existing selection remains available.</summary>
+        /// <summary>The retired Desay binding is unavailable before any LDC compilation.</summary>
         [Fact]
         public void LdcDesaySelectionIsRefusedBeforeCompilation()
         {
             const string binding = "nt51951-ab-merge@nt51951-ab-merge-1024k@format=desay";
-            IcRuleInventorySelection inventory = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes()
-                .Where(static route => route.IcId == "NT51951").SelectMany(static route => route.Selections),
-                static selection => selection.Binding == binding);
-            IcRuleSelection absent = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
-                IcRuleSelector.Select(Comparison.Products.Catalog, "NT51951", binding, inventory.Facts)).Value;
-
             IcFileError refusal = Assert.IsType<IcFileResult<IcRuleSelection>.Failure>(IcRuleSelector.Select(
-                Comparison.Products.Catalog, "NT51951", binding, inventory.Facts.SetItem("ldc-input", IcFactValue.String("selected")))).Error;
-
-            Assert.Equal(LdcAbLayout, absent.Layout.Id);
-            Assert.Equal(IcFileErrorCode.NoVariant, refusal.Code);
+                Comparison.Products.Catalog, "NT51951", binding,
+                ImmutableDictionary<string, IcFactValue>.Empty)).Error;
+            Assert.Equal(IcFileErrorCode.DanglingReference, refusal.Code);
         }
 
         /// <summary>The nominal 256K layout extends to the selected LDC whole-file length.</summary>

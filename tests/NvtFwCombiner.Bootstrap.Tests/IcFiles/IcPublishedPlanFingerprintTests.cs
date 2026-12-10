@@ -14,10 +14,10 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
     [Fact]
     public void GeneratePublishedV2PlanFingerprintRows()
     {
-        ImmutableArray<PublishedPlanFingerprintRow> rows = CapturePublishedPlanFingerprints();
+        ImmutableArray<PublishedPlanFingerprintRow> rows = CapturePublishedPlanFingerprints(IcRuleRouteComparisonFixture.LoadRoutes());
 
         Assert.Equal(94, rows.Select(static row => row.RouteId).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(116, rows.Length);
+        Assert.Equal(113, rows.Length);
         Assert.All(rows, row =>
         {
             output.WriteLine(JsonSerializer.Serialize(row));
@@ -29,9 +29,9 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
     [Fact]
     public void EveryDeclaredPlanFingerprintEqualsCurrentV2Product()
     {
-        ImmutableArray<PublishedPlanFingerprintRow> rows = CapturePublishedPlanFingerprints();
+        ImmutableArray<PublishedPlanFingerprintRow> rows = CapturePublishedPlanFingerprints(IcRuleRouteComparisonFixture.LoadRoutes());
 
-        Assert.Equal(116, rows.Length);
+        Assert.Equal(113, rows.Length);
         Assert.All(rows, row =>
         {
             IcPublishedRoute route = Assert.Single(products.Catalog.PublishedRoutes, route => route.RouteId == row.RouteId);
@@ -41,11 +41,34 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
         });
     }
 
-    private ImmutableArray<PublishedPlanFingerprintRow> CapturePublishedPlanFingerprints()
+    /// <summary>Regenerates both DP states through the existing comparer without changing any remaining AB plan pin.</summary>
+    [Theory]
+    [InlineData("route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps")]
+    [InlineData("route-7-nt51950-8-ab-merge-9-2-plus-ic-23-nt51950-ab-cascade-maps")]
+    [InlineData("route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k")]
+    public void RetainedAbPlansKeepPublishedFingerprints(string routeId)
+    {
+        ArgumentNullException.ThrowIfNull(routeId);
+        IcRuleInventoryRoute inventory = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes(), route => route.RouteId == routeId);
+        IcPublishedRoute published = Assert.Single(products.Catalog.PublishedRoutes, route => route.RouteId == routeId);
+
+        ImmutableArray<PublishedPlanFingerprintRow> rows = CapturePublishedPlanFingerprints([inventory]);
+
+        Assert.Equal(2, rows.Length);
+        Assert.All(rows, row =>
+        {
+            output.WriteLine(JsonSerializer.Serialize(row));
+            Assert.Equal("PASS", row.Status);
+            Assert.NotNull(row.V2PlanFingerprint);
+            Assert.Equal(published.Publication.Selections[row.SelectionIndex].V2PlanFingerprint, row.V2PlanFingerprint);
+        });
+    }
+
+    private ImmutableArray<PublishedPlanFingerprintRow> CapturePublishedPlanFingerprints(IEnumerable<IcRuleInventoryRoute> routes)
     {
         using IcRuleRouteComparisonTests comparison = new(output, products);
         ImmutableArray<PublishedPlanFingerprintRow>.Builder rows = ImmutableArray.CreateBuilder<PublishedPlanFingerprintRow>();
-        foreach (IcRuleInventoryRoute route in IcRuleRouteComparisonFixture.LoadRoutes())
+        foreach (IcRuleInventoryRoute route in routes)
         {
             CapabilityRouteIdentity identity = products.Policy.Routes.First(row => row.Identity.RouteId == route.RouteId).Identity;
             for (int index = 0; index < route.Selections.Length; index++)

@@ -331,8 +331,8 @@ public sealed class ToolchainSettingsTests
     public async Task ClosingTwoDirtyConfigPagesDoesNotDiscardTheSecondDraftImplicitly()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
-        CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(), null, IsolatedLocalState.CreateDirectory(),
-            configurationPath: workspace.PathFor("config.json"));
+        // No built-in format is configurable after the Desay retirement, so the dirty page edits the synthetic one.
+        CompositionHostServices host = SyntheticAbFormatFirmwareSource.CreateHost(workspace.PathFor("config.json"));
         IEventBufferFormatConfigurationSession formats = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
         var runtime = new ToolchainUiSession();
         MainWindowViewModel vm = CreateToolchainViewModel(runtime, formatSession: formats);

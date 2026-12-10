@@ -22,6 +22,8 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData(false, 0x97, "desay")]
     [InlineData(false, 0x84, "common")]
     [InlineData(true, 0x97, "desay")]
+    [InlineData(false, SyntheticAbFormatFamily.PrimaryRaw, SyntheticAbFormatFamily.FormatId)]
+    [InlineData(true, SyntheticAbFormatFamily.PrimaryRaw, SyntheticAbFormatFamily.FormatId)]
     public async Task MissingConfigurationBuildsAbInputsWithoutSavingAsync(bool deleteOverride, byte format, string expected)
     {
         using TempWorkspace workspace = TempWorkspace.Create("ab-first-use-defaults");
@@ -29,8 +31,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         var environment = new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools"));
         Assert.True((await ((NvtFwCombiner.Application.ExternalTools.IExternalProcessorEnvironmentLoader)environment)
             .LoadToCompletionAsync(null, TestContext.Current.CancellationToken)).Succeeded);
-        CompositionHostServices host = CompositionHostServices.Create(environment,
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: path);
+        CompositionHostServices host = SyntheticAbFormatFirmwareSource.CreateHost(path, environment);
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
         if (deleteOverride)
         {
@@ -45,6 +46,12 @@ public sealed partial class AbMergeFormatRuntimeTests
             new AuthoringSessionState(ExperienceIds.AbMerge), "NT51950", "single",
             [new("tp-a-input", a, File.ReadAllBytes(a)), new("tp-b-input", b, File.ReadAllBytes(b))],
             AbMergeDpMode.Dummy, TestContext.Current.CancellationToken);
+        if (format is 0x97 or 0xA6)
+        {
+            Assert.False(prepared.Succeeded);
+            Assert.Equal("AB_FORMAT_ROUTE_UNAVAILABLE", Assert.Single(prepared.Issues).Code);
+            return;
+        }
         Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(issue => issue.Message)));
         NvtFwCombiner.Application.Composition.CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
         Assert.Equal(expected, proposal.Confirmation!.Format!.FormatId);
@@ -66,17 +73,23 @@ public sealed partial class AbMergeFormatRuntimeTests
     [Theory]
     [InlineData(0x97, 3, TopologyRequirementKind.Cascade)]
     [InlineData(0x84, 2, TopologyRequirementKind.Cascade)]
+    [InlineData(SyntheticAbFormatFamily.PrimaryRaw, 3, TopologyRequirementKind.Cascade)]
     public async Task OutputConfirmationRetainsCompiledTopologyConstraintAsync(byte format, byte bCount, TopologyRequirementKind expectedKind)
     {
         using TempWorkspace workspace = TempWorkspace.Create("confirmation-topology");
-        CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+        CompositionHostServices host = SyntheticAbFormatFirmwareSource.CreateHost(workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
         Assert.True((await configuration.SaveAsync(configuration.CreateDefaultsDraft(), TestContext.Current.CancellationToken)).Succeeded);
         CompiledAuthoringSessionPreparation prepared = await host.AbMergeAuthoring.PrepareSessionAsync(
             new AuthoringSessionState(ExperienceIds.AbMerge), "NT51950", "cascade",
             [new("tp-a-input", workspace.PathFor("a.bin"), CreateTp(format, bCount)), new("tp-b-input", workspace.PathFor("b.bin"), CreateTp(format, bCount))],
             AbMergeDpMode.Dummy, TestContext.Current.CancellationToken);
+        if (format is 0x97 or 0xA6)
+        {
+            Assert.False(prepared.Succeeded);
+            Assert.Equal("AB_FORMAT_ROUTE_UNAVAILABLE", Assert.Single(prepared.Issues).Code);
+            return;
+        }
         Assert.True(prepared.Succeeded);
         CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
         TopologyRequirement requirement = Assert.IsType<TopologyRequirement>(proposal.Confirmation!.TopologyRequirement);
@@ -101,7 +114,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         string a = workspace.PathFor("never-created-a.bin");
         string b = sameFile ? a : workspace.PathFor("never-created-b.bin");
         CompiledAuthoringSessionPreparation prepared = await host.AbMergeAuthoring.PrepareSessionAsync(session, "NT51950", "single",
-            [new("tp-a-input", a, CreateTp(0x97, 1)), new("tp-b-input", b, CreateTp(sameFile ? (byte)0x97 : (byte)0xA6, 1))],
+            [new("tp-a-input", a, CreateTp(0x84, 1)), new("tp-b-input", b, CreateTp(sameFile ? (byte)0x84 : (byte)0x85, 1))],
             AbMergeDpMode.Dummy, TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded);
         CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(
@@ -111,14 +124,14 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.Equal(ExperienceIds.AbMerge, summary.WorkflowId);
         Assert.Equal(1, summary.Topology!.ChipCount);
         Assert.Equal(0x80000, summary.OutputLengthBytes);
-        Assert.Equal("desay", summary.Format!.FormatId);
-        Assert.Equal("Desay", summary.Format.DisplayName);
+        Assert.Equal("common", summary.Format!.FormatId);
+        Assert.Equal("Common", summary.Format.DisplayName);
         Assert.Equal(new CompositionOutputFlashMapSummary("nt51950-ab-merge-512k", "Common"), summary.FlashMap);
         Assert.True(summary.HasGeneratedInputs);
         Assert.Equal(sameFile ? 1 : 2, proposal.Sources.Count);
         Assert.Equal(2, summary.Inputs.Count);
         Assert.Equal<string>(["tp-a-input", "tp-b-input"], summary.Inputs.Select(static input => input.BindingId));
-        Assert.Equal<byte>([0x97, sameFile ? (byte)0x97 : (byte)0xA6], summary.Inputs.Select(static input => input.EventBufferFormat!.RawByte));
+        Assert.Equal<byte>([0x84, sameFile ? (byte)0x84 : (byte)0x85], summary.Inputs.Select(static input => input.EventBufferFormat!.RawByte));
         Assert.All(summary.Inputs, input =>
         {
             AuthoringInputSlotStatus acceptedStatus = prepared.Snapshot!.InputSlotStatuses.Single(status => status.AddressSpaceId == input.BindingId);
@@ -146,13 +159,12 @@ public sealed partial class AbMergeFormatRuntimeTests
     public async Task OutputConfirmationRejectsChangedConfigurationAsync(string change)
     {
         using TempWorkspace workspace = TempWorkspace.Create("output-confirmation-current");
-        CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+        CompositionHostServices host = SyntheticAbFormatFirmwareSource.CreateHost(workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
         Assert.True((await configuration.SaveAsync(configuration.CreateDefaultsDraft(), TestContext.Current.CancellationToken)).Succeeded);
         CompiledAuthoringSessionPreparation prepared = await host.AbMergeAuthoring.PrepareSessionAsync(
             new AuthoringSessionState(ExperienceIds.AbMerge), "NT51950", "single",
-            [new("tp-a-input", workspace.PathFor("a.bin"), CreateTp(0x97, 1)), new("tp-b-input", workspace.PathFor("b.bin"), CreateTp(0xA6, 1))],
+            [new("tp-a-input", workspace.PathFor("a.bin"), CreateTp(SyntheticAbFormatFamily.PrimaryRaw, 1)), new("tp-b-input", workspace.PathFor("b.bin"), CreateTp(SyntheticAbFormatFamily.SecondaryRaw, 1))],
             AbMergeDpMode.Dummy, TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded);
         CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
@@ -161,7 +173,7 @@ public sealed partial class AbMergeFormatRuntimeTests
             ? entry! with { AliasName = "Customer alias" } : entry! with { RecognitionValues = [] })],
             TestContext.Current.CancellationToken)).Succeeded);
         Assert.False(await host.CompositionOutputNaming.IsProposalCurrentAsync(proposal, TestContext.Current.CancellationToken));
-        Assert.Equal("Desay", proposal.Confirmation!.Format!.DisplayName);
+        Assert.Equal(SyntheticAbFormatFamily.DisplayName, proposal.Confirmation!.Format!.DisplayName);
         if (change == "alias")
         {
             CompositionOutputBundleProposal refreshed = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
@@ -205,7 +217,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         CompiledAuthoringSessionPreparation prepared = await host.AbMergeAuthoring.PrepareSessionAsync(
             new AuthoringSessionState(ExperienceIds.AbMerge), "NT51950", "single",
             [new("dp-ab-input", workspace.PathFor("dp.bin"), new byte[dpLength]),
-             new("tp-a-input", workspace.PathFor("a.bin"), CreateTp(0x97, 1)), new("tp-b-input", workspace.PathFor("b.bin"), CreateTp(0xA6, 1))],
+             new("tp-a-input", workspace.PathFor("a.bin"), CreateTp(0x84, 1)), new("tp-b-input", workspace.PathFor("b.bin"), CreateTp(0x85, 1))],
             AbMergeDpMode.Normal, TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded);
         CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
@@ -236,16 +248,15 @@ public sealed partial class AbMergeFormatRuntimeTests
     public async Task InputFormatFactsRequireSuccessfulAdmissionAsync(string state)
     {
         using TempWorkspace workspace = TempWorkspace.Create("ab-input-format-facts");
-        CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+        CompositionHostServices host = SyntheticAbFormatFirmwareSource.CreateHost(workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
         if (state == "invalid") { _ = workspace.Write("format.json", "invalid"u8.ToArray()); }
         if (state is not ("unsaved" or "invalid"))
         {
             Assert.True((await configuration.SaveAsync(configuration.CreateDefaultsDraft(), TestContext.Current.CancellationToken)).Succeeded);
         }
-        byte[] a = state == "short-primary" ? new byte[0x22200] : CreateTp(0x97, 1);
-        byte[] b = CreateTp(state == "mismatch" ? (byte)0x84 : (byte)0xA6, 1);
+        byte[] a = state == "short-primary" ? new byte[0x22200] : CreateTp(SyntheticAbFormatFamily.PrimaryRaw, 1);
+        byte[] b = CreateTp(state == "mismatch" ? (byte)0x84 : SyntheticAbFormatFamily.SecondaryRaw, 1);
         AbMergeInspectionBatch result = await ((AbMergeAuthoringExperience)host.AbMergeAuthoring).InspectInputSlotsAsync("NT51950",
             [new("a", "a.bin", AbMergeAddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy),
              new("b", "b.bin", AbMergeAddressSpaceId: "tp-b-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy)],
@@ -260,13 +271,13 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.Empty(result.Issues);
         foreach ((string id, string space, byte raw, byte[] bytes) in new[]
         {
-            ("a", "tp-a-input", (byte)0x97, a), ("b", "tp-b-input", (byte)0xA6, b),
+            ("a", "tp-a-input", SyntheticAbFormatFamily.PrimaryRaw, a), ("b", "tp-b-input", SyntheticAbFormatFamily.SecondaryRaw, b),
         })
         {
             EventBufferFormatObservation format = Assert.IsType<EventBufferFormatObservation>(result.Facts[id].EventBufferFormat);
             Assert.Equal(raw, format.RawByte);
-            Assert.Equal("desay", format.FormatId);
-            Assert.Equal("Desay", format.DisplayName);
+            Assert.Equal(SyntheticAbFormatFamily.FormatId, format.FormatId);
+            Assert.Equal(SyntheticAbFormatFamily.DisplayName, format.DisplayName);
             Assert.Equal(space, format.ArtifactIdentity.ArtifactId);
             Assert.Equal(FileStamp.FromBytes(bytes).Sha256, format.ArtifactIdentity.Sha256);
             Assert.Equal(0x22200, format.PrimaryRange.Range.Start);
@@ -294,12 +305,12 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.True(session.Activate(declaration.Catalog).Succeeded);
         var paths = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["tp-a-input"] = workspace.Write("a.bin", CreateTp(0x97, 1)),
+            ["tp-a-input"] = workspace.Write("a.bin", CreateTp(0x84, 1)),
         };
         if (inputState != "missing-tp")
         {
             paths.Add("tp-b-input", inputState == "unreadable"
-                ? workspace.PathFor("absent-b.bin") : workspace.Write("b.bin", CreateTp(0x97, 1)));
+                ? workspace.PathFor("absent-b.bin") : workspace.Write("b.bin", CreateTp(0x84, 1)));
         }
         AuthoringSlotInspectionBatchStartResult started = session.BeginSlotFileInspections(paths);
         Assert.True(started.Succeeded);
@@ -361,7 +372,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         using TempWorkspace workspace = TempWorkspace.Create("ab-format-source-copy");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
-        byte[] source = CreateTp(0x97, 1);
+        byte[] source = CreateTp(0x84, 1);
         byte[] expected = [.. source];
         AbMergeInspectionBatch inspected = await ((AbMergeAuthoringExperience)host.AbMergeAuthoring).InspectInputSlotsAsync("NT51950",
             [new("tp-a-input", "a.bin", AbMergeAddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy)],
@@ -383,14 +394,13 @@ public sealed partial class AbMergeFormatRuntimeTests
         var environment = new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools"));
         Assert.True((await ((NvtFwCombiner.Application.ExternalTools.IExternalProcessorEnvironmentLoader)environment)
             .LoadToCompletionAsync(null, TestContext.Current.CancellationToken)).Succeeded);
-        CompositionHostServices host = CompositionHostServices.Create(environment,
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+        CompositionHostServices host = SyntheticAbFormatFirmwareSource.CreateHost(workspace.PathFor("format.json"), environment);
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
         Assert.True((await configuration.SaveAsync(
             [.. configuration.CreateDefaultsDraft().Select(static entry => entry! with { AliasName = "Before Save" })],
             TestContext.Current.CancellationToken)).Succeeded);
-        string a = workspace.Write("a.bin", CreateTp(0x97, 2));
-        string b = workspace.Write("b.bin", CreateTp(0xA6, 2));
+        string a = workspace.Write("a.bin", CreateTp(SyntheticAbFormatFamily.PrimaryRaw, 2));
+        string b = workspace.Write("b.bin", CreateTp(SyntheticAbFormatFamily.SecondaryRaw, 2));
         var session = new AuthoringSessionState(ExperienceIds.AbMerge);
         CompiledAuthoringSessionPreparation prepared = await host.AbMergeAuthoring.PrepareSessionAsync(session, "NT51950", "cascade",
             [new("tp-a-input", a, File.ReadAllBytes(a)), new("tp-b-input", b, File.ReadAllBytes(b))],
@@ -409,10 +419,10 @@ public sealed partial class AbMergeFormatRuntimeTests
                 "A format-admitted run must retain its execution-time format evidence.");
         }
         AbMergeFormatRunSummary before = Assert.IsType<AbMergeFormatRunSummary>(baseline.Report.AbMergeFormat);
-        Assert.Equal("desay", before.FormatId);
+        Assert.Equal(SyntheticAbFormatFamily.FormatId, before.FormatId);
         Assert.Equal("Before Save", before.DisplayName);
-        Assert.Equal(0x97, before.TpA.FormatByte);
-        Assert.Equal(0xA6, before.TpB.FormatByte);
+        Assert.Equal(SyntheticAbFormatFamily.PrimaryRaw, before.TpA.FormatByte);
+        Assert.Equal(SyntheticAbFormatFamily.SecondaryRaw, before.TpB.FormatByte);
         using var destination = new HeldFormatDestination(TestContext.Current.CancellationToken);
         var executor = new CompositionExecutionExperience(host.Catalog, destination, () =>
         {
@@ -443,9 +453,9 @@ public sealed partial class AbMergeFormatRuntimeTests
             Assert.Equal(captured.Generation, summary.ConfigurationGeneration);
             Assert.Equal(captured.SourceSha256, summary.ConfigurationSourceSha256);
             Assert.Equal("Before Save", summary.DisplayName);
-            Assert.Equal("desay", summary.FormatId);
-            Assert.Equal(0x97, summary.TpA.FormatByte);
-            Assert.Equal(0xA6, summary.TpB.FormatByte);
+            Assert.Equal(SyntheticAbFormatFamily.FormatId, summary.FormatId);
+            Assert.Equal(SyntheticAbFormatFamily.PrimaryRaw, summary.TpA.FormatByte);
+            Assert.Equal(SyntheticAbFormatFamily.SecondaryRaw, summary.TpB.FormatByte);
             Assert.NotEqual(configuration.Current.SourceSha256, summary.ConfigurationSourceSha256);
             using JsonDocument completedJson = JsonDocument.Parse(CompositionRunReportJson.Serialize(completed));
             JsonElement formatJson = completedJson.RootElement.GetProperty("AbMergeFormat");
@@ -533,7 +543,7 @@ public sealed partial class AbMergeFormatRuntimeTests
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
         Assert.True((await configuration.SaveAsync(configuration.CreateDefaultsDraft(), TestContext.Current.CancellationToken)).Succeeded);
-        byte[] tp = CreateTp(0x97, 1);
+        byte[] tp = CreateTp(0x84, 1);
         string path = workspace.PathFor("same.bin");
         CompiledAuthoringSessionPreparation prepared = await host.AbMergeAuthoring.PrepareSessionAsync(
             new AuthoringSessionState(ExperienceIds.AbMerge), "NT51950", "single",
@@ -662,8 +672,8 @@ public sealed partial class AbMergeFormatRuntimeTests
             Assert.True(session.Activate(declaration.Catalog).Succeeded);
             var paths = new Dictionary<string, string>(StringComparer.Ordinal)
             {
-                ["tp-a-input"] = workspace.Write("a.bin", CreateTp(0x97, 1)),
-                ["tp-b-input"] = workspace.Write("b.bin", CreateTp(0x97, 1)),
+                ["tp-a-input"] = workspace.Write("a.bin", CreateTp(0x84, 1)),
+                ["tp-b-input"] = workspace.Write("b.bin", CreateTp(0x84, 1)),
             };
             AuthoringSlotInspectionBatchStartResult started = session.BeginSlotFileInspections(paths);
             FirmwareInspectionBatchResult inspected = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950",
@@ -678,7 +688,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         if (!preCompilation)
         {
             Assert.True((await host.AbMergeAuthoring.PrepareSessionAsync(session, "NT51950", "single",
-                [new("tp-a-input", "a.bin", CreateTp(0x97, 1)), new("tp-b-input", "b.bin", CreateTp(0x97, 1))],
+                [new("tp-a-input", "a.bin", CreateTp(0x84, 1)), new("tp-b-input", "b.bin", CreateTp(0x84, 1))],
                 AbMergeDpMode.Dummy, TestContext.Current.CancellationToken)).Succeeded);
         }
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -737,8 +747,8 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.True((await configuration.SaveAsync(configuration.CreateDefaultsDraft(), TestContext.Current.CancellationToken)).Succeeded);
         var session = new AuthoringSessionState(ExperienceIds.AbMerge);
         CompiledAuthoringSessionPreparation prepared = await host.AbMergeAuthoring.PrepareSessionAsync(session, "NT51950", "cascade",
-            [new("tp-a-input", workspace.PathFor("absent-a.bin"), CreateTp(0x97, 2)),
-             new("tp-b-input", workspace.PathFor("absent-b.bin"), CreateTp(0x97, 2))], AbMergeDpMode.Dummy, TestContext.Current.CancellationToken);
+            [new("tp-a-input", workspace.PathFor("absent-a.bin"), CreateTp(0x84, 2)),
+             new("tp-b-input", workspace.PathFor("absent-b.bin"), CreateTp(0x84, 2))], AbMergeDpMode.Dummy, TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded);
         ActiveSessionSnapshot original = prepared.Snapshot!;
         _ = workspace.Write("format.json", "invalid"u8.ToArray());
@@ -772,15 +782,14 @@ public sealed partial class AbMergeFormatRuntimeTests
     public async Task EquivalentConfigurationReassessesAcceptedBytesWithoutReopeningPathsAsync(bool aliasChange)
     {
         using TempWorkspace workspace = TempWorkspace.Create("ab-format-equivalent-run");
-        CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+        CompositionHostServices host = SyntheticAbFormatFirmwareSource.CreateHost(workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
         Assert.True((await configuration.SaveAsync(configuration.CreateDefaultsDraft(), TestContext.Current.CancellationToken)).Succeeded);
         var session = new AuthoringSessionState(ExperienceIds.AbMerge);
         CompiledAuthoringSessionPreparation prepared = await host.AbMergeAuthoring.PrepareSessionAsync(
             session, "NT51950", "single",
-            [new("tp-a-input", workspace.PathFor("never-created-a.bin"), CreateTp(0x97, 1)),
-             new("tp-b-input", workspace.PathFor("never-created-b.bin"), CreateTp(0xA6, 1))],
+            [new("tp-a-input", workspace.PathFor("never-created-a.bin"), CreateTp(SyntheticAbFormatFamily.PrimaryRaw, 1)),
+             new("tp-b-input", workspace.PathFor("never-created-b.bin"), CreateTp(SyntheticAbFormatFamily.SecondaryRaw, 1))],
             AbMergeDpMode.Dummy, TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded);
         var owner = (AbMergeAuthoringExperience)host.AbMergeAuthoring;
@@ -804,12 +813,12 @@ public sealed partial class AbMergeFormatRuntimeTests
         CompiledAuthoringSessionPreparation reapplied = Assert.IsType<CompiledAuthoringSessionPreparation>(
             await owner.ReapplyAcceptedInputsAsync(session, TestContext.Current.CancellationToken));
         Assert.True(reapplied.Succeeded);
-        foreach ((string slotId, byte raw) in new[] { ("tp-a-input", (byte)0x97), ("tp-b-input", (byte)0xA6) })
+        foreach ((string slotId, byte raw) in new[] { ("tp-a-input", SyntheticAbFormatFamily.PrimaryRaw), ("tp-b-input", SyntheticAbFormatFamily.SecondaryRaw) })
         {
             AbMergeInputFacts facts = reapplied.AbMergeFacts[slotId];
             EventBufferFormatObservation format = Assert.IsType<EventBufferFormatObservation>(facts.EventBufferFormat);
             Assert.Equal(raw, format.RawByte);
-            Assert.Equal("desay", format.FormatId);
+            Assert.Equal(SyntheticAbFormatFamily.FormatId, format.FormatId);
             Assert.Equal(aliasChange ? "My vendor" : first.DisplayName, format.DisplayName);
             Assert.True(format.ConfigurationGeneration > first.ConfigurationGeneration);
             Assert.Equal(configuration.Current.SourceSha256, format.ConfigurationSourceSha256);
@@ -846,14 +855,13 @@ public sealed partial class AbMergeFormatRuntimeTests
         var environment = new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools"));
         Assert.True((await ((NvtFwCombiner.Application.ExternalTools.IExternalProcessorEnvironmentLoader)environment)
             .LoadToCompletionAsync(null, TestContext.Current.CancellationToken)).Succeeded);
-        CompositionHostServices host = CompositionHostServices.Create(environment,
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+        CompositionHostServices host = SyntheticAbFormatFirmwareSource.CreateHost(workspace.PathFor("format.json"), environment);
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
         Assert.True((await configuration.SaveAsync(removeCustom
             ? [.. configuration.CreateDefaultsDraft().Select(static entry => entry! with { RecognitionValues = [] })]
             : configuration.CreateDefaultsDraft(), TestContext.Current.CancellationToken)).Succeeded);
-        string a = workspace.Write("a.bin", CreateTp(0x97, 1));
-        string b = workspace.Write("b.bin", CreateTp(0xA6, 1));
+        string a = workspace.Write("a.bin", CreateTp(SyntheticAbFormatFamily.PrimaryRaw, 1));
+        string b = workspace.Write("b.bin", CreateTp(SyntheticAbFormatFamily.SecondaryRaw, 1));
         CompiledAuthoringSessionPreparation prepared = await host.AbMergeAuthoring.PrepareSessionAsync(
             new AuthoringSessionState(ExperienceIds.AbMerge), "NT51950", "single",
             [new("tp-a-input", a, File.ReadAllBytes(a)), new("tp-b-input", b, File.ReadAllBytes(b))],
@@ -881,8 +889,8 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.Equal(baseline.OutputBytes.ToArray(), result.OutputBytes.ToArray());
         AbMergeFormatRunSummary before = Assert.IsType<AbMergeFormatRunSummary>(baseline.Report.AbMergeFormat);
         AbMergeFormatRunSummary after = Assert.IsType<AbMergeFormatRunSummary>(result.Report.AbMergeFormat);
-        Assert.Equal(removeCustom ? "desay" : "common", after.FormatId);
-        Assert.Equal(removeCustom ? "Desay" : "Common", after.DisplayName);
+        Assert.Equal(removeCustom ? SyntheticAbFormatFamily.FormatId : "common", after.FormatId);
+        Assert.Equal(removeCustom ? SyntheticAbFormatFamily.DisplayName : "Common", after.DisplayName);
         Assert.NotEqual(before.FormatId, after.FormatId);
         Assert.True(after.ConfigurationGeneration > before.ConfigurationGeneration);
         Assert.NotEqual(before.ConfigurationSourceSha256, after.ConfigurationSourceSha256);
@@ -902,12 +910,11 @@ public sealed partial class AbMergeFormatRuntimeTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("ab-format-fresh-run");
         string configurationPath = workspace.PathFor("format.json");
-        CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: configurationPath);
+        CompositionHostServices host = SyntheticAbFormatFirmwareSource.CreateHost(configurationPath);
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
         Assert.True((await configuration.SaveAsync(configuration.CreateDefaultsDraft(), TestContext.Current.CancellationToken)).Succeeded);
-        string a = workspace.Write("a.bin", CreateTp(0x97, 1));
-        string b = workspace.Write("b.bin", CreateTp(0xA6, 1));
+        string a = workspace.Write("a.bin", CreateTp(SyntheticAbFormatFamily.PrimaryRaw, 1));
+        string b = workspace.Write("b.bin", CreateTp(SyntheticAbFormatFamily.SecondaryRaw, 1));
         CompiledAuthoringSessionPreparation prepared = await host.AbMergeAuthoring.PrepareSessionAsync(
             new AuthoringSessionState(ExperienceIds.AbMerge), "NT51950", "single",
             [new("tp-a-input", a, File.ReadAllBytes(a)), new("tp-b-input", b, File.ReadAllBytes(b))],
@@ -917,7 +924,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         if (change == "mismatch")
         {
             Assert.True((await configuration.SaveAsync(
-                [.. configuration.CreateDefaultsDraft().Select(static entry => entry! with { RecognitionValues = [0x97] })],
+                [.. configuration.CreateDefaultsDraft().Select(static entry => entry! with { RecognitionValues = [SyntheticAbFormatFamily.PrimaryRaw] })],
                 TestContext.Current.CancellationToken)).Succeeded);
         }
         string expectedCode = change == "invalid" ? "AB_FORMAT_CONFIGURATION_INVALID" : "AB_FORMAT_MISMATCH";
@@ -988,12 +995,12 @@ public sealed partial class AbMergeFormatRuntimeTests
                 inspected = await owner.InspectInputSlotsAsync("NT51950",
                     [new("a", "a.bin", AbMergeAddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy),
                      new("b", "b.bin", AbMergeAddressSpaceId: "tp-b-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy)],
-                    _ => CreateTp(0x97, 1), cancellation.Token);
+                    _ => CreateTp(0x84, 1), cancellation.Token);
             }
             else
             {
                 prepared = await owner.PrepareSessionAsync(session, "NT51950", "single",
-                    [new("tp-a-input", "a.bin", CreateTp(0x97, 1)), new("tp-b-input", "b.bin", CreateTp(0x97, 1))],
+                    [new("tp-a-input", "a.bin", CreateTp(0x84, 1)), new("tp-b-input", "b.bin", CreateTp(0x84, 1))],
                     AbMergeDpMode.Dummy, cancellation.Token);
             }
         }
@@ -1086,7 +1093,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     /// <summary>Format discovery may adopt a complete exact batch only for the original current source leases.</summary>
     [Theory]
     [InlineData("valid", 0x84)]
-    [InlineData("valid", 0x97)]
+    [InlineData("valid", SyntheticAbFormatFamily.PrimaryRaw)]
     [InlineData("foreign-session", 0x84)]
     [InlineData("changed-path", 0x84)]
     [InlineData("old-revision", 0x84)]
@@ -1096,8 +1103,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     public async Task FormatBatchAdoptionRetainsSourceLeaseOwnershipAsync(string mutation, byte format)
     {
         using TempWorkspace workspace = TempWorkspace.Create("ab-format-adoption");
-        CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+        CompositionHostServices host = SyntheticAbFormatFirmwareSource.CreateHost(workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
         Assert.True((await configuration.SaveAsync(configuration.CreateDefaultsDraft(), TestContext.Current.CancellationToken)).Succeeded);
         var session = new AuthoringSessionState(ExperienceIds.AbMerge);
@@ -1173,10 +1179,10 @@ public sealed partial class AbMergeFormatRuntimeTests
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(
             TestContext.Current.CancellationToken);
         Assert.True((await configuration.SaveAsync(configuration.CreateDefaultsDraft(), TestContext.Current.CancellationToken)).Succeeded);
-        byte[] tpA = CreateTp(0x97, 1);
+        byte[] tpA = CreateTp(0x84, 1);
         if (invalidPrimary) { tpA[0x22201] = 0; }
         string a = workspace.Write("a.bin", tpA);
-        string b = workspace.Write("b.bin", CreateTp(0xA6, 1));
+        string b = workspace.Write("b.bin", CreateTp(0x85, 1));
         FirmwareInspectionBatchResult result = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950",
             [new("a", a, AbMergeAddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single"),
              new("b", b, AbMergeAddressSpaceId: "tp-b-input", AbMergeTopologyToken: "single")], TestContext.Current.CancellationToken);
@@ -1202,24 +1208,37 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData("NT51950", "cascade", 2, 0xA6, "nt51950-ab-merge-cascade", "nt51950-ab-merge-1024k")]
     [InlineData("NT51951", null, 2, 0x97, "nt51951-ab-merge", "nt51951-ab-merge-1024k")]
     [InlineData("NT51950", "cascade", 2, 0x84, "nt51950-ab-merge-cascade", "nt51950-ab-merge-1024k")]
+    [InlineData("NT51950", "single", 1, SyntheticAbFormatFamily.PrimaryRaw, "nt51950-ab-merge", "nt51950-ab-merge-512k")]
+    [InlineData("NT51950", "cascade", 2, SyntheticAbFormatFamily.SecondaryRaw, "nt51950-ab-merge-cascade", "nt51950-ab-merge-1024k")]
+    [InlineData("NT51951", null, 2, SyntheticAbFormatFamily.PrimaryRaw, "nt51951-ab-merge", "nt51951-ab-merge-1024k")]
     public async Task SavedFormatSelectsActualAbProfileAsync(
         string icId, string? topology, byte actualCount, byte format, string expectedProfile, string expectedMap)
     {
         using TempWorkspace workspace = TempWorkspace.Create("ab-format-runtime");
-        CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+        CompositionHostServices host = SyntheticAbFormatFirmwareSource.CreateHost(workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(
             TestContext.Current.CancellationToken);
         Assert.True((await configuration.SaveAsync(configuration.CreateDefaultsDraft(),
             TestContext.Current.CancellationToken)).Succeeded);
         byte[] tpA = CreateTp(format, actualCount);
-        byte[] tpB = CreateTp(format == 0x97 ? (byte)0xA6 : format, actualCount);
+        byte[] tpB = CreateTp(format switch
+        {
+            0x97 => 0xA6,
+            SyntheticAbFormatFamily.PrimaryRaw => SyntheticAbFormatFamily.SecondaryRaw,
+            _ => format,
+        }, actualCount);
 
         CompiledAuthoringSessionPreparation prepared = await host.AbMergeAuthoring.PrepareSessionAsync(
             new AuthoringSessionState(ExperienceIds.AbMerge), icId, topology,
             [new("tp-a-input", "tp-a.bin", tpA), new("tp-b-input", "tp-b.bin", tpB)], AbMergeDpMode.Dummy,
             TestContext.Current.CancellationToken);
 
+        if (format is 0x97 or 0xA6)
+        {
+            Assert.False(prepared.Succeeded);
+            Assert.Equal("AB_FORMAT_ROUTE_UNAVAILABLE", Assert.Single(prepared.Issues).Code);
+            return;
+        }
         Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(issue => issue.Code)));
         Assert.NotNull(prepared.Snapshot?.ExactCapability);
         CompiledComposition composition = prepared.Snapshot.ExactCapability.CompiledComposition;
@@ -1232,7 +1251,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         (InputArtifactBinding[] bindings, _) = AcceptedSessionExecutionInputs.CreateBindings(composition, prepared.Snapshot);
         AbMergeFormatRunSummary summary = AbMergeFormatRunSummary.Create(
             Assert.IsType<AbMergeFormatSelection>(selection), composition, bindings);
-        Assert.Equal(format == 0x84 ? "common" : "desay", summary.FormatId);
+        Assert.Equal(format == 0x84 ? "common" : SyntheticAbFormatFamily.FormatId, summary.FormatId);
         Assert.Equal(format, summary.TpA.FormatByte);
         Assert.Equal(tpB[0x2220C], summary.TpB.FormatByte);
     }
@@ -1245,8 +1264,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     public async Task InvalidCurrentFormatCannotPrepareLegacyOutputAsync(string failure, string expectedCode)
     {
         using TempWorkspace workspace = TempWorkspace.Create("ab-format-runtime-invalid");
-        CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+        CompositionHostServices host = SyntheticAbFormatFirmwareSource.CreateHost(workspace.PathFor("format.json"));
         if (failure == "invalid-config") { _ = workspace.Write("format.json", "invalid"u8.ToArray()); }
         if (failure != "invalid-config")
         {
@@ -1255,8 +1273,8 @@ public sealed partial class AbMergeFormatRuntimeTests
             Assert.True((await configuration.SaveAsync(configuration.CreateDefaultsDraft(),
                 TestContext.Current.CancellationToken)).Succeeded);
         }
-        byte[] tpA = CreateTp(0x97, 1);
-        byte[] tpB = CreateTp(failure == "mismatched-format" ? (byte)0x84 : (byte)0xA6, 1);
+        byte[] tpA = CreateTp(SyntheticAbFormatFamily.PrimaryRaw, 1);
+        byte[] tpB = CreateTp(failure == "mismatched-format" ? (byte)0x84 : SyntheticAbFormatFamily.SecondaryRaw, 1);
         if (failure == "invalid-primary")
         {
             tpA[0x22201] = 0; // A valid Backup cannot repair the invalid primary complement.

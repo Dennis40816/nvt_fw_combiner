@@ -239,14 +239,21 @@ public sealed class OutputConfirmationTests
     [InlineData(true, false, false, 1, 1, false, false, 0xA3, 0xA4, true)]
     [InlineData(true, false, true, 1, 1, false, false, 0xF1, 0xF2, true)]
     public async Task ApprovedOutputConfirmationStates(bool bundle, bool additional, bool chineseDark, byte countA,
-        byte countB, bool tallerCjkMetrics = false, bool oversizedTp = false, byte rawA = 0x97, byte rawB = 0xA6,
+        byte countB, bool tallerCjkMetrics = false, bool oversizedTp = false, byte rawA = 0xA3, byte rawB = 0xA4,
         bool customAlias = false)
     {
         using TempWorkspace workspace = TempWorkspace.Create("output-confirmation-reference");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(), loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
-        Assert.True((await configuration.SaveAsync(customAlias ? [new("desay", "My_vendor", [rawA, rawB])] :
-            configuration.CreateDefaultsDraft(), TestContext.Current.CancellationToken)).Succeeded);
+        if (customAlias)
+        {
+            EventBufferFormatConfigurationOperationResult rejected = await configuration.SaveAsync(
+                [new EventBufferFormatDraftEntry("desay", "My_vendor", [rawA, rawB])], TestContext.Current.CancellationToken);
+            Assert.False(rejected.Succeeded);
+            Assert.Equal(EventBufferFormatConfigurationIssueCode.UnknownIdentity, Assert.Single(rejected.Issues).Code);
+            return;
+        }
+        Assert.True((await configuration.SaveAsync(configuration.CreateDefaultsDraft(), TestContext.Current.CancellationToken)).Succeeded);
         string ic = additional ? "NT51932" : "NT51950";
         byte[] tp = new byte[additional ? 0x40000 : oversizedTp ? 0x37010 : 0x37000];
         tp[0x22200] = 0x31;

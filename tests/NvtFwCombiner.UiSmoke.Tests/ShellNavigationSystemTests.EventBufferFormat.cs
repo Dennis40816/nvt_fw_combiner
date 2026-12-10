@@ -166,12 +166,14 @@ public sealed partial class ShellNavigationSystemTests
     public async Task EventBufferFormatSaveReappliesLoadedAbInputsWithoutFileReload(string context)
     {
         using TempWorkspace workspace = TempWorkspace.Create("ui-ab-config-reapply");
-        CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+        CompositionHostServices host = SyntheticAbFormatFirmwareSource.CreateHost(workspace.PathFor("format.json"));
         MainWindowViewModel viewModel = await CreateLoadedFormatAbViewModelAsync(workspace, host,
-            secondFormat: context == "failure" ? (byte)0xA6 : (byte)0x97);
+            firstFormat: SyntheticAbFormatFamily.PrimaryRaw, secondFormat: context == "failure" ? SyntheticAbFormatFamily.SecondaryRaw : SyntheticAbFormatFamily.PrimaryRaw);
         FirmwareSlotViewModel slot = viewModel.Merge.AbMergeSlots.Single(static slot => slot.SlotId == "tp-a-input");
-        Assert.Contains(slot.FirmwareFacts, fact => fact.Label == "Event Buffer Version" && fact.Value == "Auto Desay (0x97)");
+        // The synthetic byte has no fixed raw-byte name, so the fact shows the resolved format's display name.
+        string raw = $"(0x{SyntheticAbFormatFamily.PrimaryRaw:X2})";
+        Assert.Contains(slot.FirmwareFacts, fact => fact.Label == "Event Buffer Version" &&
+            fact.Value == $"{SyntheticAbFormatFamily.DisplayName} {raw}");
         File.Delete(workspace.PathFor("a.bin"));
         File.Delete(workspace.PathFor("b.bin"));
         if (context == "standard") { viewModel.Merge.SelectedMergeMode = ExperienceIds.StandardMerge; }
@@ -191,14 +193,14 @@ public sealed partial class ShellNavigationSystemTests
         if (context == "reload")
         {
             IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
-            Assert.True((await configuration.SaveAsync([new("desay", null, [])], TestContext.Current.CancellationToken)).Succeeded);
+            Assert.True((await configuration.SaveAsync([new(SyntheticAbFormatFamily.FormatId, null, [])], TestContext.Current.CancellationToken)).Succeeded);
             await viewModel.Settings.ReloadEventBufferFormatCommand.ExecuteAsync(null);
         }
         else
         {
             if (context == "alias") { Assert.Single(viewModel.Settings.EventBufferFormatRows).AliasName = "My vendor"; }
             else { Assert.Single(viewModel.Settings.EventBufferFormatRows).RecognitionValues.Clear(); }
-            if (context == "failure") { Assert.Single(viewModel.Settings.EventBufferFormatRows).RecognitionValues.Add(0xA6); }
+            if (context == "failure") { Assert.Single(viewModel.Settings.EventBufferFormatRows).RecognitionValues.Add(SyntheticAbFormatFamily.SecondaryRaw); }
             await viewModel.Settings.SaveEventBufferFormatCommand.ExecuteAsync(null);
         }
         if (context == "failure")
@@ -231,7 +233,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.False(slot.BlocksBuild);
         _ = Assert.NotNull(slot.CurrentInspectionProjection.InputSlotStatus!.AcceptedBytes);
         Assert.Contains(slot.FirmwareFacts, fact => fact.Label == viewModel.Text.EventBufferVersionLabel &&
-            fact.Value == "Auto Desay (0x97)");
+            fact.Value == $"{(context == "alias" ? "My vendor" : "Common")} {raw}");
         Assert.Equal(context == "alias" ? "My vendor" : "Common",
             slot.CurrentInspectionProjection.AbMergeFacts!.EventBufferFormat!.DisplayName);
         Assert.False(viewModel.Settings.HasEventBufferFormatUnsavedChanges);
@@ -241,8 +243,9 @@ public sealed partial class ShellNavigationSystemTests
     }
 
     private static async Task<MainWindowViewModel> CreateLoadedFormatAbViewModelAsync(
-        TempWorkspace workspace, CompositionHostServices host, IAbMergeAuthoring? authoring = null, byte secondFormat = 0x97,
-        ICompositionExecution? execution = null, bool initializeConfiguration = true, ICompositionOutputNaming? outputNaming = null)
+        TempWorkspace workspace, CompositionHostServices host, IAbMergeAuthoring? authoring = null, byte secondFormat = 0x84,
+        ICompositionExecution? execution = null, bool initializeConfiguration = true, ICompositionOutputNaming? outputNaming = null,
+        byte firstFormat = 0x84)
     {
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
         if (initializeConfiguration)
@@ -261,7 +264,7 @@ public sealed partial class ShellNavigationSystemTests
         byte[] tp = new byte[0x37000];
         tp[0x22200] = 0x31;
         tp[0x22201] = 0xCE;
-        tp[0x2220C] = 0x97;
+        tp[0x2220C] = firstFormat;
         tp[0x36000] = 0x42;
         tp[0x36001] = 0xBD;
         tp[0x36017] = 1;
@@ -320,10 +323,9 @@ public sealed partial class ShellNavigationSystemTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("ui-ab-config-blocker");
         if (initiallyInvalid) { _ = workspace.Write("format.json", "invalid"u8.ToArray()); }
-        CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+        CompositionHostServices host = SyntheticAbFormatFirmwareSource.CreateHost(workspace.PathFor("format.json"));
         MainWindowViewModel viewModel = await CreateLoadedFormatAbViewModelAsync(workspace, host,
-            secondFormat: mismatchedRepair ? (byte)0xA6 : (byte)0x97, initializeConfiguration: !initiallyInvalid);
+            firstFormat: SyntheticAbFormatFamily.PrimaryRaw, secondFormat: mismatchedRepair ? SyntheticAbFormatFamily.SecondaryRaw : SyntheticAbFormatFamily.PrimaryRaw, initializeConfiguration: !initiallyInvalid);
         File.Delete(workspace.PathFor("a.bin"));
         File.Delete(workspace.PathFor("b.bin"));
         _ = workspace.Write("format.json", "invalid"u8.ToArray());
@@ -352,7 +354,7 @@ public sealed partial class ShellNavigationSystemTests
         {
             EventBufferFormatDraftRowViewModel row = Assert.Single(viewModel.Settings.EventBufferFormatRows);
             row.RecognitionValues.Clear();
-            row.RecognitionValues.Add(0xA6);
+            row.RecognitionValues.Add(SyntheticAbFormatFamily.SecondaryRaw);
         }
         await viewModel.Settings.SaveEventBufferFormatCommand.ExecuteAsync(null);
         Assert.DoesNotContain(viewModel.Merge.BuildAvailability.Blockers, static item => item.Dimension == CapabilityReadinessDimension.Configuration);
@@ -380,10 +382,10 @@ public sealed partial class ShellNavigationSystemTests
         var environment = new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools"));
         Assert.True((await ((NvtFwCombiner.Application.ExternalTools.IExternalProcessorEnvironmentLoader)environment)
             .LoadToCompletionAsync(null, TestContext.Current.CancellationToken)).Succeeded);
-        CompositionHostServices host = CompositionHostServices.Create(environment,
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+        CompositionHostServices host = SyntheticAbFormatFirmwareSource.CreateHost(workspace.PathFor("format.json"), environment);
         var execution = new HeldAbResultPublication(host.CompositionExecution);
-        MainWindowViewModel viewModel = await CreateLoadedFormatAbViewModelAsync(workspace, host, execution: execution);
+        MainWindowViewModel viewModel = await CreateLoadedFormatAbViewModelAsync(workspace, host, execution: execution,
+            firstFormat: SyntheticAbFormatFamily.PrimaryRaw, secondFormat: SyntheticAbFormatFamily.PrimaryRaw);
         Task running = viewModel.Merge.PreviewMergeCommand.ExecuteAsync(null);
         try
         {
@@ -488,8 +490,7 @@ public sealed partial class ShellNavigationSystemTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("ui-ab-config-race");
         var environment = new ExternalProcessorEnvironmentLoader();
-        CompositionHostServices host = CompositionHostServices.Create(environment,
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+        CompositionHostServices host = SyntheticAbFormatFirmwareSource.CreateHost(workspace.PathFor("format.json"), environment);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         int holdNext = 0;
@@ -503,12 +504,12 @@ public sealed partial class ShellNavigationSystemTests
             return await host.GetEventBufferFormatConfigurationAsync(token);
         });
         MainWindowViewModel viewModel = await CreateLoadedFormatAbViewModelAsync(workspace, host, authoring,
-            oldFormatFails ? (byte)0xA6 : (byte)0x97, initializeConfiguration: !preCompilation);
+            oldFormatFails ? SyntheticAbFormatFamily.SecondaryRaw : SyntheticAbFormatFamily.PrimaryRaw, initializeConfiguration: !preCompilation, firstFormat: SyntheticAbFormatFamily.PrimaryRaw);
         viewModel.OpenSettingsCommand.Execute(null);
         viewModel.Settings.SelectSectionCommand.Execute(SettingsSection.EventBufferFormat);
         await viewModel.Settings.EventBufferFormatLoadTask;
         Assert.Single(viewModel.Settings.EventBufferFormatRows).RecognitionValues.Clear();
-        if (oldFormatFails) { Assert.Single(viewModel.Settings.EventBufferFormatRows).RecognitionValues.Add(0xA6); }
+        if (oldFormatFails) { Assert.Single(viewModel.Settings.EventBufferFormatRows).RecognitionValues.Add(SyntheticAbFormatFamily.SecondaryRaw); }
         Volatile.Write(ref holdNext, 1);
         Task save = viewModel.Settings.SaveEventBufferFormatCommand.ExecuteAsync(null);
         try

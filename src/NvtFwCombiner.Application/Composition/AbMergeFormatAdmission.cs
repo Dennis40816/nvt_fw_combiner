@@ -144,7 +144,7 @@ internal static partial class AbMergeFormatAdmission
             ? new(new(selected.MapId, selected.FormatId, selected.DisplayName,
                 rawA, rawB, state!.Generation, state.SourceSha256!, family.FamilyId, family.FamilyVersion,
                 family.FamilyContentHash, primaryA, primaryB), [])
-            : new(null, resolved.Issues, resolved.Issues is [{ Code: "AB_FORMAT_MISMATCH" } issue]
+            : new(null, resolved.Issues, resolved.Issues is [{ Code: "AB_FORMAT_MISMATCH" or "AB_FORMAT_ROUTE_UNAVAILABLE" } issue]
                 ? [PrimaryFinding(issue, primaryA, policy.PrimaryBindings.FieldId), PrimaryFinding(issue, primaryB, policy.PrimaryBindings.FieldId)] : []);
     }
 
@@ -160,7 +160,7 @@ internal static partial class AbMergeFormatAdmission
 
         // Reuse the config owner against this family catalog; a stale same-scope catalog is not authority.
         return EventBufferFormatConfigurationAdmission.Admit(policy.ScopeId,
-            [.. policy.Formats.Select(format => new EventBufferFormatIdentity(format.UniqueId, format.DisplayName))],
+            [.. policy.ConfigurableFormats.Select(format => new EventBufferFormatIdentity(format.UniqueId, format.DisplayName))],
             [.. configuration.Entries.Select(entry => new EventBufferFormatDraftEntry(entry.UniqueId, entry.AliasName,
                 [.. entry.RecognitionValues.Select(value => (int)value)]))]).Configuration;
     }

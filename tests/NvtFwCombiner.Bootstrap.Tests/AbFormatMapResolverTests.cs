@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -10,7 +11,7 @@ public sealed class AbFormatMapResolverTests
     /// <summary>Map labels use exact canonical associations, never unrelated maps or arbitrary special names.</summary>
     [Theory]
     [InlineData("shared", "Common")]
-    [InlineData("special", "Vendor layout")]
+    [InlineData("special", SyntheticAbFormatFamily.DisplayName)]
     [InlineData("ambiguous", null)]
     [InlineData("unassociated", "Common")]
     [InlineData("no-policy", "Common")]
@@ -19,12 +20,13 @@ public sealed class AbFormatMapResolverTests
         FirmwareFamilyResolutionDefinition original = Family();
         FirmwareAbFormatPolicy policy = original.AbFormatPolicy!;
         const string mapId = "nt51950-ab-merge-512k";
-        var formats = new List<FirmwareAbFormatDefinition>
-        {
-            new("desay", "Vendor layout", [0x97, 0xA6]),
-        };
+        var formats = new List<FirmwareAbFormatDefinition> { SyntheticAbFormatFamily.Definition };
         var variants = policy.Variants.Where(variant => variant.MapId != mapId ||
             scenario == "shared" || (scenario is "special" or "ambiguous" && variant.FormatId != policy.CommonFormatId)).ToList();
+        if (scenario is "special" or "ambiguous")
+        {
+            variants.Add(new("NT51950", SyntheticAbFormatFamily.FormatId, mapId));
+        }
         if (scenario == "ambiguous")
         {
             formats.Add(new("second-special", "Another layout", [0x20]));
@@ -50,18 +52,22 @@ public sealed class AbFormatMapResolverTests
     [InlineData("NT51951", 0, "nt51951-ab-merge-1024k")]
     public void DisabledSpecializationUsesCommonMap(string member, int count, string expectedMap)
     {
-        FirmwareFamilyResolutionDefinition family = Family();
+        FirmwareFamilyResolutionDefinition family = SyntheticAbFormatFamily.AddConfigurableFormat(Family());
         AbFormatMapResolutionResult common = AbFormatMapResolver.Resolve(family, member, Configuration(family),
             0x84, 0x85, Topology(count), count, count);
+        AbFormatMapResolutionResult configured = AbFormatMapResolver.Resolve(family, member, Configuration(family),
+            SyntheticAbFormatFamily.PrimaryRaw, SyntheticAbFormatFamily.SecondaryRaw, Topology(count), count, count);
         AbFormatMapResolutionResult desay = AbFormatMapResolver.Resolve(family, member, Configuration(family),
             0x97, 0xA6, Topology(count), count, count);
 
         Assert.Empty(common.Issues);
-        Assert.Empty(desay.Issues);
+        Assert.Empty(configured.Issues);
+        Assert.Equal("AB_FORMAT_ROUTE_UNAVAILABLE", Assert.Single(desay.Issues).Code);
+        Assert.Null(desay.Selection);
         Assert.Equal(expectedMap, common.Selection!.MapId);
-        Assert.Equal(expectedMap, desay.Selection!.MapId);
+        Assert.Equal(expectedMap, configured.Selection!.MapId);
         Assert.Equal("common", common.Selection.FormatId);
-        Assert.Equal("desay", desay.Selection.FormatId);
+        Assert.Equal(SyntheticAbFormatFamily.FormatId, configured.Selection.FormatId);
     }
 
     /// <summary>Every configured family map retains its explicit result, independent of a page or artifact DTO.</summary>
@@ -77,25 +83,35 @@ public sealed class AbFormatMapResolverTests
     [InlineData("NT51950", 2, 2, 3, 0x97, 0xA6, "desay", "Desay", "nt51950-ab-merge-1024k")]
     [InlineData("NT51951", 0, null, null, 0x84, 0x85, "common", "Common", "nt51951-ab-merge-1024k")]
     [InlineData("NT51951", 0, null, null, 0x97, 0xA6, "desay", "Desay", "nt51951-ab-merge-1024k")]
+    [InlineData("NT51950", 1, 1, 1, SyntheticAbFormatFamily.PrimaryRaw, SyntheticAbFormatFamily.SecondaryRaw, SyntheticAbFormatFamily.FormatId, SyntheticAbFormatFamily.DisplayName, "nt51950-ab-merge-512k")]
+    [InlineData("NT51950", 2, 2, 3, SyntheticAbFormatFamily.PrimaryRaw, SyntheticAbFormatFamily.SecondaryRaw, SyntheticAbFormatFamily.FormatId, SyntheticAbFormatFamily.DisplayName, "nt51950-ab-merge-1024k")]
+    [InlineData("NT51951", 0, null, null, SyntheticAbFormatFamily.PrimaryRaw, SyntheticAbFormatFamily.SecondaryRaw, SyntheticAbFormatFamily.FormatId, SyntheticAbFormatFamily.DisplayName, "nt51951-ab-merge-1024k")]
     public void DeclaredMapsUseObservedCountsAndCurrentFormat(
         string member, int selectedCount, int? countA, int? countB, byte rawA, byte rawB,
         string format, string displayName, string map)
     {
-        FirmwareFamilyResolutionDefinition family = Family();
+        FirmwareFamilyResolutionDefinition family = SyntheticAbFormatFamily.AddConfigurableFormat(Family());
         AbFormatMapResolutionResult result = AbFormatMapResolver.Resolve(family, member, Configuration(family),
             rawA, rawB, Topology(selectedCount), countA, countB);
 
+        if (format == "desay")
+        {
+            Assert.Null(result.Selection);
+            Assert.Equal("AB_FORMAT_ROUTE_UNAVAILABLE", Assert.Single(result.Issues).Code);
+            return;
+        }
         Assert.Empty(result.Issues);
         Assert.Equal(new AbFormatMapSelection(map, format, displayName), result.Selection);
     }
 
     /// <summary>Format disagreement wins over an unavailable baseline; neither failure produces a map.</summary>
     [Theory]
-    [InlineData(0x97, 0x84, "AB_FORMAT_MISMATCH", "TPA and TPB resolve to different Event Buffer Formats.")]
+    [InlineData(SyntheticAbFormatFamily.PrimaryRaw, 0x84, "AB_FORMAT_MISMATCH", "TPA and TPB resolve to different Event Buffer Formats.")]
+    [InlineData(0x97, 0x84, "AB_FORMAT_ROUTE_UNAVAILABLE", "The detected Event Buffer Format has been retired.")]
     [InlineData(0x84, 0x85, "AB_FORMAT_MAP_UNAVAILABLE", "No unique AB baseline matches the selected format and topology.")]
     public void FailureOrderingAndMessagesRemainStable(byte rawA, byte rawB, string code, string message)
     {
-        FirmwareFamilyResolutionDefinition family = Family();
+        FirmwareFamilyResolutionDefinition family = SyntheticAbFormatFamily.AddConfigurableFormat(Family());
         AbFormatMapResolutionResult result = AbFormatMapResolver.Resolve(family, "NT51950", Configuration(family),
             rawA, rawB, null, 2, 2);
 
@@ -109,19 +125,23 @@ public sealed class AbFormatMapResolverTests
     [Fact]
     public void IndependentConfigurationsDoNotShareSelectionState()
     {
-        FirmwareFamilyResolutionDefinition family = Family();
+        FirmwareFamilyResolutionDefinition family = SyntheticAbFormatFamily.AddConfigurableFormat(Family());
         AbFormatMapResolutionResult original = AbFormatMapResolver.Resolve(family, "NT51951", Configuration(family),
-            0x97, 0xA6, null, null, null);
-        EventBufferFormatConfiguration changed = Configuration(family, [0x10, 0x11], "Panel format");
+            SyntheticAbFormatFamily.PrimaryRaw, SyntheticAbFormatFamily.SecondaryRaw, null, null, null);
+        EventBufferFormatConfiguration changed = Configuration(family, [0x20, 0x21], "Panel format");
         AbFormatMapResolutionResult common = AbFormatMapResolver.Resolve(family, "NT51951", changed,
-            0x97, 0xA6, null, null, null);
+            SyntheticAbFormatFamily.PrimaryRaw, SyntheticAbFormatFamily.SecondaryRaw, null, null, null);
         AbFormatMapResolutionResult renamed = AbFormatMapResolver.Resolve(family, "NT51951", changed,
-            0x10, 0x11, null, null, null);
+            0x20, 0x21, null, null, null);
+        AbFormatMapResolutionResult retired = AbFormatMapResolver.Resolve(family, "NT51951", changed,
+            0x97, 0xA6, null, null, null);
 
-        Assert.Equal(new AbFormatMapSelection("nt51951-ab-merge-1024k", "desay", "Desay"), original.Selection);
+        Assert.Equal(new AbFormatMapSelection("nt51951-ab-merge-1024k", SyntheticAbFormatFamily.FormatId, SyntheticAbFormatFamily.DisplayName), original.Selection);
         Assert.Equal(new AbFormatMapSelection("nt51951-ab-merge-1024k", "common", "Common"), common.Selection);
-        Assert.Equal(new AbFormatMapSelection("nt51951-ab-merge-1024k", "desay", "Panel format"), renamed.Selection);
+        Assert.Equal(new AbFormatMapSelection("nt51951-ab-merge-1024k", SyntheticAbFormatFamily.FormatId, "Panel format"), renamed.Selection);
         Assert.All<AbFormatMapResolutionResult>([original, common, renamed], result => Assert.Empty(result.Issues));
+        Assert.Null(retired.Selection);
+        Assert.Equal("AB_FORMAT_ROUTE_UNAVAILABLE", Assert.Single(retired.Issues).Code);
     }
 
     /// <summary>Invalid canonical declarations cannot be constructed to bypass the selection preconditions.</summary>
@@ -159,8 +179,8 @@ public sealed class AbFormatMapResolverTests
     {
         FirmwareAbFormatPolicy policy = family.AbFormatPolicy!;
         return EventBufferFormatConfigurationAdmission.Admit(policy.ScopeId,
-            [.. policy.Formats.Select(format => new EventBufferFormatIdentity(format.UniqueId, format.DisplayName))],
-            [.. policy.Formats.Select(format => new EventBufferFormatDraftEntry(format.UniqueId, alias,
+            [.. policy.ConfigurableFormats.Select(format => new EventBufferFormatIdentity(format.UniqueId, format.DisplayName))],
+            [.. policy.ConfigurableFormats.Select(format => new EventBufferFormatDraftEntry(format.UniqueId, alias,
                 values ?? [.. format.DefaultRecognitionValues.Select(value => (int)value)]))]).Configuration!;
     }
 

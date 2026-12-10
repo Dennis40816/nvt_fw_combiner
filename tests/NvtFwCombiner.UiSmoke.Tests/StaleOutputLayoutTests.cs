@@ -16,24 +16,17 @@ public sealed class StaleOutputLayoutTests
     public async Task FailedAbFormatReapplyWithdrawsSuccessfulLayout()
     {
         using var workspace = TempWorkspace.Create("stale-output-layout-ab-format");
-        MainWindowViewModel shell = await PresentationTestHost.CreateConfiguredFormatViewModelAsync(workspace);
+        // No built-in format is configurable after the Desay retirement, so the test edits the synthetic one.
+        MainWindowViewModel shell = await PresentationTestHost.CreateConfiguredFormatViewModelAsync(workspace,
+            SyntheticAbFormatFirmwareSource.CreateHost(workspace.PathFor("format.json")));
         shell.ShowMergeCommand.Execute(null);
         shell.WorkflowSession.SelectedIc = "NT51950";
         shell.WorkflowSession.SelectedNumber = IcNumberSelectionTokens.SingleChip;
         shell.Merge.SelectedMergeMode = ExperienceIds.AbMerge;
         await shell.WorkflowSession.SetAbDummyDpModeAsync(true, TestContext.Current.CancellationToken);
         Assert.True(shell.Merge.UseDummyDpForAbMerge);
-        byte[] tp = new byte[0x37000];
-        tp[0x22200] = 0x31;
-        tp[0x22201] = 0xCE;
-        tp[0x2220C] = 0x97;
-        tp[0x36000] = 0x42;
-        tp[0x36001] = 0xBD;
-        tp[0x36017] = 1;
-        new byte[] { 0, 0x4E, 0x56, 0x54 }.CopyTo(tp, 0x36FFC);
-        string a = workspace.Write("a.bin", tp);
-        tp[0x2220C] = 0xA6;
-        string b = workspace.Write("b.bin", tp);
+        string a = workspace.Write("a.bin", FirmwareByteTestData.CreateUiAbFormatTpImage(SyntheticAbFormatFamily.PrimaryRaw, 1));
+        string b = workspace.Write("b.bin", FirmwareByteTestData.CreateUiAbFormatTpImage(SyntheticAbFormatFamily.SecondaryRaw, 1));
         await shell.WorkflowSession.SetSlotFileAsync("tp-a-input", a, TestContext.Current.CancellationToken);
         await shell.WorkflowSession.SetSlotFileAsync("tp-b-input", b, TestContext.Current.CancellationToken);
         await SettleAsync(shell.Merge.Inspection);
@@ -45,7 +38,7 @@ public sealed class StaleOutputLayoutTests
         await shell.Settings.EventBufferFormatLoadTask;
         EventBufferFormatDraftRowViewModel row = Assert.Single(shell.Settings.EventBufferFormatRows);
         row.RecognitionValues.Clear();
-        row.RecognitionValues.Add(0xA6);
+        row.RecognitionValues.Add(SyntheticAbFormatFamily.SecondaryRaw);
         await shell.Settings.SaveEventBufferFormatCommand.ExecuteAsync(null);
         Assert.Equal(shell.Text.EventBufferFormatReapplyFailedLabel, shell.Settings.EventBufferFormatStatus);
         Assert.False(shell.Settings.HasEventBufferFormatUnsavedChanges);
@@ -73,7 +66,7 @@ public sealed class StaleOutputLayoutTests
         shell.Settings.SelectSectionCommand.Execute(SettingsSection.EventBufferFormat);
         await shell.Settings.EventBufferFormatLoadTask;
         row = Assert.Single(shell.Settings.EventBufferFormatRows);
-        row.RecognitionValues.Add(0x97);
+        row.RecognitionValues.Add(SyntheticAbFormatFamily.PrimaryRaw);
         await shell.Settings.SaveEventBufferFormatCommand.ExecuteAsync(null);
         shell.CloseSettingsCommand.Execute(null);
         await SettleAsync(shell.Merge.Inspection);

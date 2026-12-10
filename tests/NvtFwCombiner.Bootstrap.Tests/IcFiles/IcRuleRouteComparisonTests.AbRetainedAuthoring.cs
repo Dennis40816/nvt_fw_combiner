@@ -3,6 +3,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -15,16 +16,17 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>Current IC sessions retain the same picker state, plan and format choice as V2.</summary>
         [Theory]
         [InlineData("NT51950", "single", 1, 0x84, AbMergeDpMode.Dummy, 0x80000)]
-        [InlineData("NT51950", "single", 1, 0x97, AbMergeDpMode.Normal, 0x80000)]
+        [InlineData("NT51950", "single", 1, SyntheticAbFormatFamily.PrimaryRaw, AbMergeDpMode.Normal, 0x80000)]
         [InlineData("NT51950", "cascade", 3, 0x84, AbMergeDpMode.Normal, 0x100000)]
-        [InlineData("NT51950", "cascade", 3, 0x97, AbMergeDpMode.Dummy, 0x100000)]
+        [InlineData("NT51950", "cascade", 3, SyntheticAbFormatFamily.PrimaryRaw, AbMergeDpMode.Dummy, 0x100000)]
         [InlineData("NT51951", null, 2, 0x84, AbMergeDpMode.Dummy, 0x100000)]
-        [InlineData("NT51951", null, 2, 0x97, AbMergeDpMode.Normal, 0x100000)]
+        [InlineData("NT51951", null, 2, SyntheticAbFormatFamily.PrimaryRaw, AbMergeDpMode.Normal, 0x100000)]
         public async Task RetainedAbAuthoringMatchesV2Async(string ic, string? topology, byte count, byte format,
             AbMergeDpMode mode, int dpLength)
         {
-            CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
-            CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
+            bool synthetic = format == SyntheticAbFormatFamily.PrimaryRaw;
+            CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false, synthetic);
+            CompositionHostServices current = await Comparison.CtrlRamHostAsync(true, synthetic);
             byte[] tp = AbMergeFormatRuntimeTests.CreateTp(format, count);
             CompiledAuthoringSelectedInput[] tpInputs =
                 [new("tp-a-input", "a.bin", tp), new("tp-b-input", "b.bin", tp)];
@@ -80,16 +82,19 @@ public sealed partial class IcRuleRouteComparisonTests
         }
 
         /// <summary>Existing format and topology owners refuse the same invalid immutable inputs as V2.</summary>
+        /// <remarks>A retired TP A byte is refused as an unavailable route; the synthetic byte keeps the format mismatch.</remarks>
         [Theory]
-        [InlineData(0x84, 1, 1, 0xCE)]
-        [InlineData(0x97, 1, 2, 0xCE)]
-        [InlineData(0x97, 2, 2, 0xCE)]
-        [InlineData(0x97, 1, 1, 0)]
-        public async Task AbFormatAndTopologyRefusalsMatchV2Async(byte formatB, byte countA, byte countB, byte complement)
+        [InlineData(0x97, 0x84, 1, 1, 0xCE)]
+        [InlineData(SyntheticAbFormatFamily.PrimaryRaw, 0x84, 1, 1, 0xCE)]
+        [InlineData(0x97, 0x97, 1, 2, 0xCE)]
+        [InlineData(0x97, 0x97, 2, 2, 0xCE)]
+        [InlineData(0x97, 0x97, 1, 1, 0)]
+        public async Task AbFormatAndTopologyRefusalsMatchV2Async(byte formatA, byte formatB, byte countA, byte countB, byte complement)
         {
-            CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
-            CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
-            byte[] tpA = AbMergeFormatRuntimeTests.CreateTp(0x97, countA);
+            bool synthetic = formatA == SyntheticAbFormatFamily.PrimaryRaw;
+            CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false, synthetic);
+            CompositionHostServices current = await Comparison.CtrlRamHostAsync(true, synthetic);
+            byte[] tpA = AbMergeFormatRuntimeTests.CreateTp(formatA, countA);
             byte[] tpB = AbMergeFormatRuntimeTests.CreateTp(formatB, countB);
             tpA[0x22201] = complement;
             CompiledAuthoringSelectedInput[] inputs =

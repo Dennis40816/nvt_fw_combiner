@@ -4,12 +4,15 @@ using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Runs each format policy through the existing resolver, terminal admission and configuration catalog.</summary>
 public sealed class IcMetadataConsumerFormatTests(IcMetadataComparisonFixture fixture) : IClassFixture<IcMetadataComparisonFixture>
 {
+    private const byte CommonRaw = 0x84;
+
     /// <summary>All fourteen layouts with the NT51950/NT51951 policy retain a separate comparison.</summary>
     public static TheoryData<string, string> PolicyCases()
     {
@@ -23,21 +26,17 @@ public sealed class IcMetadataConsumerFormatTests(IcMetadataComparisonFixture fi
         return rows;
     }
 
-    /// <summary>Each policy runs both formats on all three member/topology baseline maps.</summary>
-    public static TheoryData<string, string, string, int, byte> SelectionCases()
+    /// <summary>Each policy runs the Common format, the only executable one, on all three member/topology baseline maps.</summary>
+    public static TheoryData<string, string, string, int> SelectionCases()
     {
-        TheoryData<string, string, string, int, byte> rows = [];
+        TheoryData<string, string, string, int> rows = [];
         (string Member, int Count)[] selectors = [("NT51950", 1), ("NT51950", 2), ("NT51951", 0)];
-        byte[] formats = [0x84, 0x97];
         foreach ((string file, string layout, _, _, _) in IcMetadataComparisonInventory.Rows()
                      .Where(static row => row.Pins is 10 or 13 or 14))
         {
             foreach ((string member, int count) in selectors)
             {
-                foreach (byte format in formats)
-                {
-                    rows.Add(file, layout, member, count, format);
-                }
+                rows.Add(file, layout, member, count);
             }
         }
 
@@ -47,8 +46,9 @@ public sealed class IcMetadataConsumerFormatTests(IcMetadataComparisonFixture fi
     /// <summary>The complete map choice and all issues agree for each projected policy.</summary>
     [Theory]
     [MemberData(nameof(SelectionCases))]
-    public void ProjectedPoliciesDriveTheSameFormatMapResolver(string file, string layoutId, string member, int count, byte raw)
+    public void ProjectedPoliciesDriveTheSameFormatMapResolver(string file, string layoutId, string member, int count)
     {
+        const byte raw = CommonRaw;
         FirmwareFamilyResolutionDefinition product = Product();
         FirmwareFamilyResolutionDefinition projected = Projected(file, layoutId);
         EventBufferFormatConfiguration configuration = Configuration(product).Configuration!;
@@ -67,8 +67,9 @@ public sealed class IcMetadataConsumerFormatTests(IcMetadataComparisonFixture fi
     /// <summary>The complete terminal format result retains primary decode evidence and configuration identity.</summary>
     [Theory]
     [MemberData(nameof(SelectionCases))]
-    public void ProjectedPoliciesDriveTheSameTerminalFormatAdmission(string file, string layoutId, string member, int count, byte raw)
+    public void ProjectedPoliciesDriveTheSameTerminalFormatAdmission(string file, string layoutId, string member, int count)
     {
+        const byte raw = CommonRaw;
         FirmwareFamilyResolutionDefinition product = Product();
         FirmwareFamilyResolutionDefinition projected = Projected(file, layoutId);
         EventBufferFormatConfigurationState configuration = Configuration(product);
@@ -87,13 +88,19 @@ public sealed class IcMetadataConsumerFormatTests(IcMetadataComparisonFixture fi
     [MemberData(nameof(PolicyCases))]
     public void ProjectedPoliciesDriveTheSameEventBufferCatalog(string file, string layoutId)
     {
-        EventBufferFormatConfigurationCatalog expected = EventBufferFormatConfigurationCatalog.FromFamily(Product());
-        EventBufferFormatConfigurationCatalog actual = EventBufferFormatConfigurationCatalog.FromFamily(Projected(file, layoutId));
+        EventBufferFormatConfigurationCatalog retired = EventBufferFormatConfigurationCatalog.FromFamily(Projected(file, layoutId));
+        EventBufferFormatConfigurationCatalog expected = EventBufferFormatConfigurationCatalog.FromFamily(
+            SyntheticAbFormatFamily.AddConfigurableFormat(Product()));
+        EventBufferFormatConfigurationCatalog actual = EventBufferFormatConfigurationCatalog.FromFamily(
+            SyntheticAbFormatFamily.AddConfigurableFormat(Projected(file, layoutId)));
 
+        // A retained definition without a variant offers no configuration choice or output effect.
+        Assert.Empty(retired.Identities);
+        Assert.Empty(retired.OutputEffects);
         Assert.Equal(expected.ScopeId, actual.ScopeId);
         Assert.Equal(expected.Identities, actual.Identities);
         Assert.Equal(expected.OutputEffects, actual.OutputEffects);
-        _ = Assert.Single(actual.Identities);
+        Assert.Equal(SyntheticAbFormatFamily.FormatId, Assert.Single(actual.Identities).UniqueId);
         Assert.Equal(3, actual.OutputEffects.Count);
     }
 
@@ -102,16 +109,43 @@ public sealed class IcMetadataConsumerFormatTests(IcMetadataComparisonFixture fi
     [MemberData(nameof(PolicyCases))]
     public void FormatMapResolverRejectsMismatchedInputs(string file, string layoutId)
     {
-        FirmwareFamilyResolutionDefinition product = Product();
+        FirmwareFamilyResolutionDefinition product = SyntheticAbFormatFamily.AddConfigurableFormat(Product());
+        FirmwareFamilyResolutionDefinition projected = SyntheticAbFormatFamily.AddConfigurableFormat(Projected(file, layoutId));
         EventBufferFormatConfiguration configuration = Configuration(product).Configuration!;
 
-        AbFormatMapResolutionResult expected = AbFormatMapResolver.Resolve(product, "NT51951", configuration, 0x97, 0x84, null, 1, 1);
-        AbFormatMapResolutionResult actual = AbFormatMapResolver.Resolve(Projected(file, layoutId), "NT51951", configuration, 0x97, 0x84, null, 1, 1);
+        AbFormatMapResolutionResult expected = AbFormatMapResolver.Resolve(product, "NT51951", configuration,
+            SyntheticAbFormatFamily.PrimaryRaw, CommonRaw, null, 1, 1);
+        AbFormatMapResolutionResult actual = AbFormatMapResolver.Resolve(projected, "NT51951", configuration,
+            SyntheticAbFormatFamily.PrimaryRaw, CommonRaw, null, 1, 1);
 
         Assert.Null(expected.Selection);
         Assert.Null(actual.Selection);
         EqualIssues(expected.Issues, actual.Issues);
         Assert.Equal("AB_FORMAT_MISMATCH", Assert.Single(actual.Issues).Code);
+    }
+
+    /// <summary>Both retired recognition bytes return the same refusal for both policies, in the resolver and terminal admission.</summary>
+    [Theory]
+    [MemberData(nameof(PolicyCases))]
+    public void ProjectedPoliciesRefuseRetiredFormats(string file, string layoutId)
+    {
+        FirmwareFamilyResolutionDefinition product = Product();
+        FirmwareFamilyResolutionDefinition projected = Projected(file, layoutId);
+        EventBufferFormatConfigurationState state = Configuration(product);
+        FirmwareBinInspectionArtifact[] artifacts = [new("tp-a-input", Tp(0x97, 1)), new("tp-b-input", Tp(0xA6, 1))];
+        CompiledComposition[] candidates = Candidates("NT51951", 0);
+
+        AbFormatMapResolutionResult expected = AbFormatMapResolver.Resolve(product, "NT51951", state.Configuration!, 0x97, 0xA6, null, 1, 1);
+        AbFormatMapResolutionResult actual = AbFormatMapResolver.Resolve(projected, "NT51951", state.Configuration!, 0x97, 0xA6, null, 1, 1);
+        AbMergeFormatAdmissionResult expectedAdmission = AbMergeFormatAdmission.Assess(product, "NT51951", state, null, artifacts, candidates);
+        AbMergeFormatAdmissionResult actualAdmission = AbMergeFormatAdmission.Assess(projected, "NT51951", state, null, artifacts, candidates);
+
+        Assert.Null(actual.Selection);
+        EqualIssues(expected.Issues, actual.Issues);
+        Assert.Equal("AB_FORMAT_ROUTE_UNAVAILABLE", Assert.Single(actual.Issues).Code);
+        EqualAdmission(expectedAdmission, actualAdmission);
+        Assert.False(actualAdmission.Succeeded);
+        Assert.Equal("AB_FORMAT_ROUTE_UNAVAILABLE", Assert.Single(actualAdmission.Issues).Code);
     }
 
     /// <summary>An invalid primary complement never becomes an admitted format selection.</summary>
@@ -155,8 +189,8 @@ public sealed class IcMetadataConsumerFormatTests(IcMetadataComparisonFixture fi
     public void FormatConsumerInventoryHasExactCounts()
     {
         Assert.Equal(14, PolicyCases().Count);
-        Assert.Equal(84, SelectionCases().Count);
-        Assert.Equal(6, Assert.IsType<FirmwareAbFormatPolicy>(Product().AbFormatPolicy).Variants.Count);
+        Assert.Equal(42, SelectionCases().Count);
+        Assert.Equal(3, Assert.IsType<FirmwareAbFormatPolicy>(Product().AbFormatPolicy).Variants.Count);
     }
 
     private FirmwareFamilyResolutionDefinition Product()
@@ -174,8 +208,8 @@ public sealed class IcMetadataConsumerFormatTests(IcMetadataComparisonFixture fi
     {
         FirmwareAbFormatPolicy policy = Assert.IsType<FirmwareAbFormatPolicy>(family.AbFormatPolicy);
         EventBufferFormatConfigurationAdmissionResult admitted = EventBufferFormatConfigurationAdmission.Admit(policy.ScopeId,
-            [.. policy.Formats.Select(static format => new EventBufferFormatIdentity(format.UniqueId, format.DisplayName))],
-            [.. policy.Formats.Select(static format => new EventBufferFormatDraftEntry(format.UniqueId, null,
+            [.. policy.ConfigurableFormats.Select(static format => new EventBufferFormatIdentity(format.UniqueId, format.DisplayName))],
+            [.. policy.ConfigurableFormats.Select(static format => new EventBufferFormatDraftEntry(format.UniqueId, null,
                 [.. format.DefaultRecognitionValues.Select(static value => (int)value)]))]);
         EventBufferFormatConfiguration configuration = Assert.IsType<EventBufferFormatConfiguration>(admitted.Configuration);
         string hash = new('a', 64);

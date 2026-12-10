@@ -118,12 +118,12 @@ public sealed class AbMergePrimaryFirmwareConfigTests
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
         Assert.True((await configuration.SaveAsync(configuration.CreateDefaultsDraft(), TestContext.Current.CancellationToken)).Succeeded);
-        CompiledAuthoringSessionPreparation first = await PrepareAsync(host, 0x97);
+        CompiledAuthoringSessionPreparation first = await PrepareAsync(host, 0x85);
         CompiledAuthoringSessionPreparation second = await PrepareAsync(host, 0x84, primaryVersion: 0x55);
         Assert.True(first.Succeeded, string.Join(",", first.Issues.Select(issue => issue.Code)));
         Assert.True(second.Succeeded, string.Join(",", second.Issues.Select(issue => issue.Code)));
         MetadataInspectionSnapshot metadata = Assert.IsType<MetadataInspectionSnapshot>(first.Inspection!.MetadataInspection);
-        AssertPrimary(Primaries(metadata)[0], "tp-a-input", 0x97, valid: true);
+        AssertPrimary(Primaries(metadata)[0], "tp-a-input", 0x85, valid: true);
         AssertPrimary(Primaries(second.Inspection!.MetadataInspection!)[0], "tp-a-input", 0x84, valid: true);
         Assert.Equal(first.Inspection.Statuses["tp-a-input"].Observation.Versions,
             second.Inspection.Statuses["tp-a-input"].Observation.Versions);

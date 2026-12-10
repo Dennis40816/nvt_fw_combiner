@@ -16,18 +16,18 @@ public sealed partial class IcRuleRouteInventoryTests
         string[] actual = SelectionKeys(document);
         string[] expected = ReadLines("RouteSelectionInventory.txt");
 
-        Assert.Equal(132, document.RootElement.GetProperty("routes").GetArrayLength());
-        Assert.Equal(172, document.RootElement.GetProperty("combinations").GetArrayLength());
-        Assert.Equal(189, document.RootElement.GetProperty("routes").EnumerateArray()
+        Assert.Equal(129, document.RootElement.GetProperty("routes").GetArrayLength());
+        Assert.Equal(166, document.RootElement.GetProperty("combinations").GetArrayLength());
+        Assert.Equal(183, document.RootElement.GetProperty("routes").EnumerateArray()
             .Sum(static row => row.GetProperty("selections").GetArrayLength()));
-        Assert.Equal(99, IcRuleRouteComparisonFixture.LoadFrozenRoutes().Sum(static route => route.Selections.Length));
-        Assert.Equal(206, actual.Length);
+        Assert.Equal(96, IcRuleRouteComparisonFixture.LoadFrozenRoutes().Sum(static route => route.Selections.Length));
+        Assert.Equal(200, actual.Length);
         Assert.Equal(expected, actual);
-        Assert.Equal(116, IcRuleRouteComparisonFixture.LoadRoutes().Sum(static route => route.Selections.Length));
+        Assert.Equal(113, IcRuleRouteComparisonFixture.LoadRoutes().Sum(static route => route.Selections.Length));
         Assert.All(IcRuleRouteComparisonFixture.LoadRoutes(), static route => Assert.NotEmpty(route.Selections));
     }
 
-    /// <summary>All 38 omitted rows have an exact ID, inventory identity and a named reason.</summary>
+    /// <summary>Every omitted row has an exact ID, inventory identity and a named reason.</summary>
     [Fact]
     public void RowsWithoutRouteIdsMatchNamedDispositionTable()
     {
@@ -40,7 +40,7 @@ public sealed partial class IcRuleRouteInventoryTests
             .Select(static line => line.Split('|', StringSplitOptions.TrimEntries))];
         string[] expected = [.. table.Select(static cells => string.Join("|", cells[1..5])).Order(StringComparer.Ordinal)];
 
-        Assert.Equal(38, actual.Length);
+        Assert.Equal(35, actual.Length);
         Assert.Equal(expected, actual);
         Assert.All(table, static cells => Assert.False(string.IsNullOrWhiteSpace(cells[5])));
     }

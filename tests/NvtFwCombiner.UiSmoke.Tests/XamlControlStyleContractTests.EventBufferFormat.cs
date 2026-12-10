@@ -8,8 +8,8 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Configuration;
-using NvtFwCombiner.Bootstrap;
-using NvtFwCombiner.Infrastructure.ExternalTools;
+using NvtFwCombiner.Infrastructure.Configuration;
+using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -28,12 +28,10 @@ public sealed partial class XamlControlStyleContractTests
         bool useDarkTheme, bool traditionalChinese, double width, double height)
     {
         using TempWorkspace workspace = TempWorkspace.Create();
+        using EventBufferFormatConfigurationSession session = CreateEventBufferReferenceSession(workspace);
         MainWindowViewModel viewModel = await Task.Run(async () =>
         {
-            CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(), null, IsolatedLocalState.CreateDirectory(),
-                configurationPath: workspace.PathFor("config.json"));
-            IEventBufferFormatConfigurationSession session = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
-            Assert.True((await session.SaveAsync([.. session.CreateDefaultsDraft().Select(entry => entry! with { AliasName = "Desay" })],
+            Assert.True((await session.SaveAsync([.. session.CreateDefaultsDraft().Select(entry => entry! with { AliasName = EventBufferReferenceName })],
                 TestContext.Current.CancellationToken)).Succeeded);
             return CreateEventBufferReferenceViewModel(session,
                 traditionalChinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
@@ -41,7 +39,7 @@ public sealed partial class XamlControlStyleContractTests
         viewModel.OpenSettingsCommand.Execute(null);
         viewModel.Settings.SelectSectionCommand.Execute(SettingsSection.EventBufferFormat);
         await viewModel.Settings.EventBufferFormatLoadTask;
-        Assert.Equal([0x97, 0xA6], Assert.Single(viewModel.Settings.EventBufferFormatRows).RecognitionValues);
+        Assert.Equal([EventBufferFirstValue, EventBufferSecondValue], Assert.Single(viewModel.Settings.EventBufferFormatRows).RecognitionValues);
         Assert.False(viewModel.Settings.HasEventBufferFormatUnsavedChanges);
         var modal = new SettingsModal { DataContext = viewModel, IsOpen = true };
         var window = new Window
@@ -90,8 +88,8 @@ public sealed partial class XamlControlStyleContractTests
             AssertEventBufferFits(EventBufferBounds(pageSubtitle, window), editorBounds);
             ComboBox identity = Assert.Single(editor.GetVisualDescendants().OfType<ComboBox>(),
                 control => control.DataContext is EventBufferFormatDraftRowViewModel);
-            TextBox alias = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>(), control => control.Text == "Desay");
-            Assert.Equal("Desay", Assert.IsType<EventBufferFormatIdentity>(identity.SelectedItem).DisplayName);
+            TextBox alias = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>(), control => control.Text == EventBufferReferenceName);
+            Assert.Equal(EventBufferReferenceName, Assert.IsType<EventBufferFormatIdentity>(identity.SelectedItem).DisplayName);
             Assert.Equal(13, identity.FontSize);
             Assert.Equal(13, alias.FontSize);
             Rect identityBounds = EventBufferBounds(identity, window);
@@ -100,7 +98,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.InRange(Math.Abs(identityBounds.Center.Y - aliasBounds.Center.Y), 0, 8);
             Assert.InRange(aliasBounds.Height, 40, 48);
             Assert.InRange(identityBounds.Width, aliasBounds.Width * .75, aliasBounds.Width * 1.1);
-            foreach (string byteLabel in new[] { "0x97", "0xA6" })
+            foreach (string byteLabel in new[] { $"0x{EventBufferFirstValue:X2}", $"0x{EventBufferSecondValue:X2}" })
             {
                 TextBlock chipText = Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(),
                     control => control.Text == byteLabel);
@@ -118,7 +116,8 @@ public sealed partial class XamlControlStyleContractTests
             Assert.All(editor.GetVisualDescendants().OfType<TextBox>().Where(control => control.IsEffectivelyVisible),
                 control => AssertEventBufferFits(EventBufferBounds(control, window), editorBounds));
             TextBlock outputEffect = Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(),
-                control => control.DataContext is EventBufferFormatDraftRowViewModel && control.Text == Assert.Single(viewModel.Settings.EventBufferFormatRows).OutputEffect);
+                control => control.DataContext is EventBufferFormatDraftRowViewModel && Grid.GetColumn(control) == 3 &&
+                    control.Text == Assert.Single(viewModel.Settings.EventBufferFormatRows).OutputEffect);
             Assert.Equal(13, outputEffect.FontSize);
             Grid outputEffectRow = outputEffect.GetVisualAncestors().OfType<Grid>().First();
             AssertEventBufferFits(EventBufferBounds(outputEffect, window), EventBufferBounds(outputEffectRow, window));
@@ -168,7 +167,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Equal("0x84", row.RecognitionValueDraft);
             PressSettingsControl(window, Action(row.AddRecognitionValueCommand));
             RenderSettingsVersion(window);
-            Assert.Equal([0x97, 0xA6, 0x84], row.RecognitionValues);
+            Assert.Equal([EventBufferFirstValue, EventBufferSecondValue, 0x84], row.RecognitionValues);
             Assert.Same(Action(row.BeginAddRecognitionValueCommand), window.FocusManager?.GetFocusedElement());
 
             PressSettingsControl(window, Action(row.BeginAddRecognitionValueCommand));
@@ -181,10 +180,10 @@ public sealed partial class XamlControlStyleContractTests
             Assert.False(row.IsAddingRecognitionValue);
             Assert.Same(Action(row.BeginAddRecognitionValueCommand), window.FocusManager?.GetFocusedElement());
             Button remove = Assert.Single(editor.GetVisualDescendants().OfType<Button>(),
-                control => control.Command == row.RemoveRecognitionValueCommand && control.CommandParameter is 0x97);
+                control => control.Command == row.RemoveRecognitionValueCommand && control.CommandParameter is EventBufferFirstValue);
             PressSettingsControl(window, remove);
             RenderSettingsVersion(window);
-            Assert.Equal([0xA6, 0x84], row.RecognitionValues);
+            Assert.Equal([EventBufferSecondValue, 0x84], row.RecognitionValues);
             Assert.True(save.IsEnabled);
             Assert.False(reload.IsEffectivelyEnabled);
             Assert.Equal(viewModel.Text.EventBufferFormatUnsavedChangesLabel, viewModel.Settings.EventBufferFormatDraftStatus);
@@ -238,10 +237,10 @@ public sealed partial class XamlControlStyleContractTests
             RenderSettingsVersion(window);
             PressSettingsControl(window, Action(viewModel.Settings.CancelEventBufferFormatCloseCommand));
             Assert.False(viewModel.Settings.IsEventBufferFormatCloseConfirmationOpen);
-            Assert.Equal([0xA6, 0x84], row.RecognitionValues);
+            Assert.Equal([EventBufferSecondValue, 0x84], row.RecognitionValues);
             // Removed chips can leave no focused descendant; the TopLevel Escape route must still work.
             PressSettingsControl(window, Assert.Single(editor.GetVisualDescendants().OfType<Button>(),
-                control => control.Command == row.RemoveRecognitionValueCommand && control.CommandParameter is 0xA6));
+                control => control.Command == row.RemoveRecognitionValueCommand && control.CommandParameter is EventBufferSecondValue));
             RenderSettingsVersion(window);
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, "");
             window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, "");
@@ -249,7 +248,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Same(keepEditing, window.FocusManager?.GetFocusedElement());
             PressSettingsControl(window, Action(viewModel.Settings.ConfirmEventBufferFormatCloseCommand));
             Assert.False(viewModel.IsSettingsModalOpen);
-            Assert.Equal([0x97, 0xA6], Assert.Single(viewModel.Settings.EventBufferFormatRows).RecognitionValues);
+            Assert.Equal([EventBufferFirstValue, EventBufferSecondValue], Assert.Single(viewModel.Settings.EventBufferFormatRows).RecognitionValues);
         }
         finally
         {
@@ -275,9 +274,7 @@ public sealed partial class XamlControlStyleContractTests
     public async Task EventBufferFormatMountedBeforeFirstLoadEnablesSaveAndRestore()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
-        CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(), null, IsolatedLocalState.CreateDirectory(),
-            configurationPath: workspace.PathFor("config.json"));
-        IEventBufferFormatConfigurationSession session = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
+        using EventBufferFormatConfigurationSession session = CreateEventBufferReferenceSession(workspace);
         var acquisition = new TaskCompletionSource<IEventBufferFormatConfigurationSession>(TaskCreationOptions.RunContinuationsAsynchronously);
         MainWindowViewModel viewModel = await Task.Run(
             () => CreateEventBufferReferenceViewModel(session, ShellLanguage.English, acquisition.Task), TestContext.Current.CancellationToken);
@@ -328,6 +325,19 @@ public sealed partial class XamlControlStyleContractTests
             _ = acquisition.TrySetResult(session);
             window.Close();
         }
+    }
+
+    // Editor geometry uses the synthetic configurable identity, independent of retired runtime routes.
+    private const string EventBufferReferenceName = SyntheticAbFormatFamily.DisplayName;
+    private const int EventBufferFirstValue = SyntheticAbFormatFamily.PrimaryRaw;
+    private const int EventBufferSecondValue = SyntheticAbFormatFamily.SecondaryRaw;
+
+    private static EventBufferFormatConfigurationSession CreateEventBufferReferenceSession(TempWorkspace workspace)
+    {
+        return new EventBufferFormatConfigurationSession("editor-test",
+            [new EventBufferFormatIdentity(SyntheticAbFormatFamily.FormatId, EventBufferReferenceName)],
+            [new EventBufferFormatDraftEntry(SyntheticAbFormatFamily.FormatId, null, [EventBufferFirstValue, EventBufferSecondValue])],
+            new EventBufferFormatConfigurationStorage(new LocalFileStore(), workspace.PathFor("config.json")));
     }
 
     private static MainWindowViewModel CreateEventBufferReferenceViewModel(IEventBufferFormatConfigurationSession session, ShellLanguage language,

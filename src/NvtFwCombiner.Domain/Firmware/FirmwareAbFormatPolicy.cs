@@ -101,14 +101,24 @@ public sealed class FirmwareAbFormatPolicy
     /// <summary>Display label for the reserved Common format.</summary>
     public string CommonDisplayName { get; }
 
-    /// <summary>Configurable non-Common formats in ordinal id order.</summary>
+    /// <summary>Retained non-Common format definitions in ordinal id order.</summary>
     public IReadOnlyList<FirmwareAbFormatDefinition> Formats { get; }
+
+    /// <summary>Only definitions with an executable variant may appear in configuration choices.</summary>
+    public IEnumerable<FirmwareAbFormatDefinition> ConfigurableFormats => _formats.Where(format =>
+        _variants.Any(variant => variant.FormatId == format.UniqueId));
 
     /// <summary>Canonical primary-structure binding facts.</summary>
     public FirmwareAbPrimaryBindings PrimaryBindings { get; }
 
     /// <summary>Exact member/format/map variants in deterministic declaration order.</summary>
     public IReadOnlyList<FirmwareAbFormatVariant> Variants { get; }
+
+    /// <summary>Recognizes retained definitions that no longer have any executable variant.</summary>
+    public bool IsRetiredFormat(byte formatByte)
+    {
+        return _formats.Except(ConfigurableFormats).Any(format => format.DefaultRecognitionValues.Contains(formatByte));
+    }
 
     internal void ValidateFamily(FirmwareFamilyResolutionDefinition family)
     {

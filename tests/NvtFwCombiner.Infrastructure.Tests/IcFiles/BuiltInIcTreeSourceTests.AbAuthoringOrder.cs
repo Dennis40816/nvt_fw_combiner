@@ -25,12 +25,13 @@ public sealed partial class BuiltInIcTreeSourceTests
         int first = text.IndexOf(entry, StringComparison.Ordinal);
         int second = text.IndexOf(entry, first + entry.Length, StringComparison.Ordinal);
         int third = text.IndexOf(entry, second + entry.Length, StringComparison.Ordinal);
+        third = third < 0 ? text.IndexOf("  -\n    route-id:", second + entry.Length, StringComparison.Ordinal) : third;
         fixture.ReplaceAndResealTree(publication.Path, text[..first] + text[second..third] + text[first..second] + text[third..]);
         IcBuiltInFirmwareSource source = new(fixture.Source());
 
         CanonicalAbAuthoringDefinition actual = source.ReadAbAuthoringDefinition(identity).Require();
 
-        Assert.EndsWith("@format=desay", source.FindDynamicPublication(identity)!.Publication.Selections[0].BindingId, StringComparison.Ordinal);
+        Assert.Equal("nt51951-ab-merge@nt51951-ab-merge-1024k", source.FindDynamicPublication(identity)!.Publication.Selections[0].BindingId);
         Assert.Equal(expected.InputBindings, actual.InputBindings);
         Assert.DoesNotContain(actual.InputBindings, static binding => binding.SlotId == "ldc-input");
         Assert.Equal(["dp-ab-input"], actual.SelectionGroupMemberSlotIds);

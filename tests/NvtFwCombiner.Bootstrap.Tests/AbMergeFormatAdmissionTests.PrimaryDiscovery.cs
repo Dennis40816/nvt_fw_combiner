@@ -85,6 +85,11 @@ public sealed partial class AbMergeFormatAdmissionTests
 
         FirmwareBinInspectionArtifact[] artifacts = Artifacts(a, b);
         AbMergeFormatAdmissionResult result = AssessFormat(family, ic, Configuration(family), Topology(count), artifacts);
+        if (rawA is 0x97 or 0xA6 || rawB is 0x97 or 0xA6)
+        {
+            AssertBlocked(result, "AB_FORMAT_ROUTE_UNAVAILABLE");
+            return;
+        }
         Assert.True(result.Succeeded, string.Join(" | ", result.Issues.Select(issue => issue.Code)));
         AbMergeFormatSelection selection = Assert.IsType<AbMergeFormatSelection>(result.Selection);
         Assert.Equal(expectedMap, selection.MapId);
@@ -111,7 +116,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     [InlineData("missing", "AB_FORMAT_PRIMARY_INVALID")]
     [InlineData("duplicate", "AB_FORMAT_PRIMARY_INVALID")]
     [InlineData("config", "AB_FORMAT_CONFIGURATION_INVALID")]
-    [InlineData("mismatch", "AB_FORMAT_MISMATCH")]
+    [InlineData("mismatch", "AB_FORMAT_ROUTE_UNAVAILABLE")]
     public void PrimaryDiscoveryFailsClosed(string mutation, string code)
     {
         FirmwareFamilyResolutionDefinition family = BuiltInV2RegistrationRegistry.FindAbMergeRegistration("NT51951", "nt51951-ab-merge-1024k")!.GetFirmwareFamily();
@@ -158,10 +163,9 @@ public sealed partial class AbMergeFormatAdmissionTests
         b[0x2220C] = 0x84;
         AbMergeFormatAdmissionResult old = AssessFormat(family, "NT51951", Configuration(family), null, captured);
         AbMergeFormatAdmissionResult current = AssessFormat(family, "NT51951", Configuration(family), null, Artifacts(a, b));
-        Assert.True(old.Succeeded);
+        AssertBlocked(old, "AB_FORMAT_ROUTE_UNAVAILABLE");
         Assert.True(current.Succeeded);
-        Assert.Equal("desay", old.Selection!.FormatId);
         Assert.Equal("common", current.Selection!.FormatId);
-        Assert.NotEqual(old.Selection.TpAPrimary.Resolved!.ArtifactIdentity, current.Selection.TpAPrimary.Resolved!.ArtifactIdentity);
+        Assert.NotEqual(captured[0].Sha256, current.Selection.TpAPrimary.Resolved!.ArtifactIdentity.Sha256);
     }
 }

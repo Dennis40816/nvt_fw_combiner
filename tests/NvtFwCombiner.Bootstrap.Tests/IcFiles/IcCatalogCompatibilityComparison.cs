@@ -71,7 +71,8 @@ internal static class IcCatalogCompatibilityComparison
             Pin(facts, pins, "/routes/" + identity.RouteId + "/integrity-blocker", CapabilityPublicationStatus.Supported,
                 "layout.integrity: an explicit known contract is required before support admission", issue);
         }
-        CanonicalCapabilityPolicySnapshot v2Policy = CanonicalCapabilityCatalogMigrationTests.LoadV2Policy();
+        CanonicalCapabilityPolicySnapshot v2Policy = CanonicalCapabilityCatalogMigrationTests.RebindV2Policy(
+            CanonicalCapabilityCatalogMigrationTests.LoadV2Policy(), new V2BuiltInFirmwareSource());
         Assert.Equal(v2Policy.SourceSha256, product.SourceSha256);
         Assert.Equal(BuiltInCanonicalCapabilityPolicy.ExpectedSha256, projected.Policy.SourceSha256);
         Add(facts, "/catalog", (product.CatalogId, product.CatalogVersion),

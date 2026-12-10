@@ -12,7 +12,7 @@ public sealed partial class IcMetadataOwnerFactTests(IcMetadataComparisonFixture
 {
     /// <summary>Every policy component and variant equals the current product policy.</summary>
     [Fact]
-    public void AllSixFormatVariantsEqualTheirProductOwner()
+    public void EveryFormatVariantEqualsItsProductOwner()
     {
         FirmwareFamilyResolutionDefinition product = fixture.Families["nt51950-ab-merge/families/nt51950-ab-merge.json"];
         FirmwareAbFormatPolicy expected = Assert.IsType<FirmwareAbFormatPolicy>(product.AbFormatPolicy);

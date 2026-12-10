@@ -33,11 +33,11 @@ $ApprovedRuntimeCatalogPackagePaths = @(
     'profiles/built-in/ctrlram-postbuild-v2/flash-map.json'
 ) | Sort-Object
 $PackageTrustIndexPackagePath = 'profiles/built-in/package-trust-index.json'
-$ApprovedPackageTrustIndexSha256 = 'a2c1b199f693f1525b4264efeb4a661fe0d53f1b282a2ebf60382e04bbb81037'
+$ApprovedPackageTrustIndexSha256 = 'e56af154e7bf86cf55bc7716d579fb1ca2502dbd6ee6ef9c4a400d6a3db47c98'
 $ApprovedCanonicalCapabilityPolicyPackageContract = [pscustomobject]@{
     path = 'docs/contracts/canonical-capability-policy-v1.json'
     role = 'capabilityPolicy'
-    sha256 = '85c57c6aeced2bef780647a77186561e416975f25a36a8c3f54747a7a6ae5466'
+    sha256 = '52fe44a1ae5e71c080695517f9b81d08531c870d5ebf4c61425f460d750334e9'
 }
 $ApprovedCanonicalGoldenAllowlistPath = Join-Path $PSScriptRoot '../testdata/golden/release-canonical-v1.json'
 $ApprovedCanonicalGoldenAllowlistSha256 = '8cf5e2c610f7012ea53db83da7f8a41aa3191b81774ae3689165ad1ceb28e718'

@@ -33,7 +33,8 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             (CapabilityRouteIdentity identity, IcPublishedRoute row, IcRuleSelection[] selections, FirmwareFamilyResolutionDefinition family) =
                 Comparison.MapBoundPublicationCase("NT51951", ExperienceIds.AbMerge);
-            IcViewContract narrow = Assert.IsType<IcViewContract>(selections[sameIds ? 0 : 1].Contract);
+            IcRuleSelection narrowSelection = Comparison.WithoutOptionalLdc(selections[0]);
+            IcViewContract narrow = Assert.IsType<IcViewContract>((sameIds ? selections[0] : narrowSelection).Contract);
             CompositionInputSlotDefinition input = narrow.Inputs[0];
             IcInputBinding binding = narrow.Bindings[0];
             IcViewContract changed = narrow with
@@ -50,7 +51,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
             BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused>(
                 Comparison.Products.DynamicSource.ProjectMapBoundPublication(identity, row.Profiles[0],
-                    [selections[0], selections[1] with { Contract = changed }], family, Comparison.Products.LoadIcUnitHash(identity.IcId))).Refusal;
+                    [selections[0], narrowSelection with { Contract = changed }], family, Comparison.Products.LoadIcUnitHash(identity.IcId))).Refusal;
 
             Assert.Equal("Dynamic.MapBound.SelectionBindings", refusal.Fact);
         }

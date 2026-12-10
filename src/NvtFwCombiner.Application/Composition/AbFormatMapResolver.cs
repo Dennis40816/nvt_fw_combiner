@@ -39,6 +39,11 @@ internal static class AbFormatMapResolver
         FirmwareAbFormatPolicy policy = family.AbFormatPolicy ??
             throw new ArgumentException("The caller must provide a declared AB format policy.", nameof(family));
 
+        if (policy.IsRetiredFormat(rawA) || policy.IsRetiredFormat(rawB))
+        {
+            return Blocked("AB_FORMAT_ROUTE_UNAVAILABLE", "The detected Event Buffer Format has been retired.");
+        }
+
         EventBufferFormatEntry? formatA = configuration.Match(policy.ScopeId, rawA);
         EventBufferFormatEntry? formatB = configuration.Match(policy.ScopeId, rawB);
         string formatId = formatA?.UniqueId ?? policy.CommonFormatId;

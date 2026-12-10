@@ -11,7 +11,7 @@ public sealed partial class AbMergeCliCommandTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("nfc-cli-selected-file-change");
         CompositionHostServices host = await CreateFormatCliHostAsync(workspace);
-        string[] args = CreateFormatCliArguments(workspace, "NT51950", 0x97);
+        string[] args = CreateFormatCliArguments(workspace, "NT51950", 0x84);
         args[0] = "build";
         args[^3] = workspace.PathFor("not-created/output.bin");
         args[^1] = workspace.PathFor("not-created/report.json");

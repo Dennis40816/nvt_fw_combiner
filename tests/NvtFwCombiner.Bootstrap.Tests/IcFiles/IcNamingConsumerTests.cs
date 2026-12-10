@@ -25,10 +25,10 @@ public sealed partial class IcNamingConsumerTests(
     public void EverySelectionHasAnExactNamingConsumerDisposition()
     {
         Assert.Equal(94, fixture.Cases.Keys.Select(static key => key.Split('|')[0]).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(116, fixture.Cases.Count);
+        Assert.Equal(113, fixture.Cases.Count);
         Assert.Equal(71, fixture.Cases.Values.Count(static item => item.Selection.Naming.Tokens.IsEmpty));
         Assert.Equal(20, fixture.Cases.Values.Count(static item => item.Selection.Naming.RuleId == "normal-flashcode-v1"));
-        Assert.Equal(15, fixture.Cases.Values.Count(static item => item.Product.V2Details.OutputNamingRequirement.RendererKind ==
+        Assert.Equal(12, fixture.Cases.Values.Count(static item => item.Product.V2Details.OutputNamingRequirement.RendererKind ==
             CompiledOutputNameRendererKind.AbCodeV1));
         Assert.Equal(10, fixture.Cases.Values.Count(static item => item.Selection.Plan.Kind == ExperienceIds.GeneralMerge));
     }

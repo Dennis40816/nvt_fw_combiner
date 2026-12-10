@@ -34,7 +34,7 @@ public sealed partial class IcRuleRouteComparisonTests
                     .Where(selection => route.IcId != "NT51951" || !selection.Facts.ContainsKey("ldc-input"))
                     .Select(selection => (route, selection)))];
 
-            Assert.Equal(99, original.Length);
+            Assert.Equal(96, original.Length);
             Assert.All(original, static item => Assert.Equal(
                 $"{item.Route.RouteId}|{item.Selection.Binding}|{item.Selection.Layout}|{item.Selection.Plan}" +
                     (item.Selection.Facts.ContainsKey("ldc-input") ? "|with=ldc-input" : string.Empty),

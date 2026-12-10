@@ -51,14 +51,18 @@ public sealed partial class AbMergeFormatAdmissionTests
     [InlineData(true, 0x97, "desay", "nt51951-ab-merge-1024k")]
     [InlineData(false, 0x84, "common", "nt51951-ab-merge-1024k")]
     [InlineData(true, 0x84, "common", "nt51951-ab-merge-1024k")]
+    [InlineData(false, SyntheticAbFormatFamily.PrimaryRaw, SyntheticAbFormatFamily.FormatId, "nt51951-ab-merge-1024k")]
+    [InlineData(true, SyntheticAbFormatFamily.PrimaryRaw, SyntheticAbFormatFamily.FormatId, "nt51951-ab-merge-1024k")]
     public async Task PersistedConfigurationIsAcceptedByFormatAdmissionAsync(bool reload, byte raw, string format, string map)
     {
         MetadataPlanDefinition plan = Plan("NT51951", 0);
-        FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
+        FirmwareFamilyResolutionDefinition family = format == SyntheticAbFormatFamily.FormatId
+            ? SyntheticAbFormatFamily.AddConfigurableFormat(plan.Entries[0].FamilyDefinition)
+            : plan.Entries[0].FamilyDefinition;
         FirmwareAbFormatPolicy policy = Assert.IsType<FirmwareAbFormatPolicy>(family.AbFormatPolicy);
-        EventBufferFormatIdentity[] identities = [.. policy.Formats.Select(item =>
+        EventBufferFormatIdentity[] identities = [.. policy.ConfigurableFormats.Select(item =>
             new EventBufferFormatIdentity(item.UniqueId, item.DisplayName))];
-        EventBufferFormatDraftEntry[] defaults = [.. policy.Formats.Select(item => new EventBufferFormatDraftEntry(
+        EventBufferFormatDraftEntry[] defaults = [.. policy.ConfigurableFormats.Select(item => new EventBufferFormatDraftEntry(
             item.UniqueId, null, [.. item.DefaultRecognitionValues.Select(value => (int)value)]))];
         using TempWorkspace workspace = TempWorkspace.Create();
         string path = workspace.PathFor("config/event-buffer-format.v1.json");
@@ -77,6 +81,11 @@ public sealed partial class AbMergeFormatAdmissionTests
         AbMergeFormatAdmissionResult result = AssessFormat(family, "NT51951", current.State,
             Inspect(plan, tp, tp), null, Artifacts(tp, tp));
 
+        if (format == "desay")
+        {
+            AssertBlocked(result, "AB_FORMAT_ROUTE_UNAVAILABLE");
+            return;
+        }
         Assert.True(result.Succeeded, string.Join(" | ", result.Issues.Select(issue => issue.Code)));
         AbMergeFormatSelection selected = Assert.IsType<AbMergeFormatSelection>(result.Selection);
         Assert.Equal(format, selected.FormatId);
@@ -95,11 +104,16 @@ public sealed partial class AbMergeFormatAdmissionTests
     [InlineData("NT51950", 1, 1, 1, 0x84, 0x84, "common", "nt51950-ab-merge-512k")]
     [InlineData("NT51951", 0, 1, 1, 0x97, 0xA6, "desay", "nt51951-ab-merge-1024k")]
     [InlineData("NT51951", 0, 2, 2, 0x84, 0x84, "common", "nt51951-ab-merge-1024k")]
+    [InlineData("NT51950", 1, 1, 1, SyntheticAbFormatFamily.PrimaryRaw, SyntheticAbFormatFamily.SecondaryRaw, SyntheticAbFormatFamily.FormatId, "nt51950-ab-merge-512k")]
+    [InlineData("NT51950", 2, 3, 3, SyntheticAbFormatFamily.SecondaryRaw, SyntheticAbFormatFamily.PrimaryRaw, SyntheticAbFormatFamily.FormatId, "nt51950-ab-merge-1024k")]
+    [InlineData("NT51951", 0, 1, 1, SyntheticAbFormatFamily.PrimaryRaw, SyntheticAbFormatFamily.SecondaryRaw, SyntheticAbFormatFamily.FormatId, "nt51951-ab-merge-1024k")]
     public void CompiledPrimaryAndSuccessfulTopologySelectDeclaredMap(
         string ic, int requestedCount, byte countA, byte countB, byte rawA, byte rawB, string format, string map)
     {
         MetadataPlanDefinition plan = Plan(ic, requestedCount);
-        FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
+        FirmwareFamilyResolutionDefinition family = format == SyntheticAbFormatFamily.FormatId
+            ? SyntheticAbFormatFamily.AddConfigurableFormat(plan.Entries[0].FamilyDefinition)
+            : plan.Entries[0].FamilyDefinition;
         byte[] tpA = Tp(rawA, countA);
         byte[] tpB = Tp(rawB, countB);
 
@@ -108,6 +122,11 @@ public sealed partial class AbMergeFormatAdmissionTests
         AbMergeFormatAdmissionResult result = AssessFormat(family, ic, Configuration(family), primary,
             topology, Artifacts(tpA, tpB));
 
+        if (format == "desay")
+        {
+            AssertBlocked(result, "AB_FORMAT_ROUTE_UNAVAILABLE");
+            return;
+        }
         Assert.True(result.Succeeded, string.Join(" | ", result.Issues.Select(issue => issue.Code)));
         AbMergeFormatSelection selected = Assert.IsType<AbMergeFormatSelection>(result.Selection);
         Assert.Equal(map, selected.MapId);
@@ -121,15 +140,29 @@ public sealed partial class AbMergeFormatAdmissionTests
 
     /// <summary>Changing alias alone cannot select another map; configured bytes actually change recognition.</summary>
     [Theory]
-    [InlineData(0x97, "customer alias", "desay", "customer alias")]
-    [InlineData(0x84, "customer alias", "common", "Common")]
-    public void ConfigurationValuesAndDisplayAliasHaveSeparateAuthority(byte recognition, string alias, string expectedFormat, string label)
+    [InlineData(0x97, "customer alias")]
+    [InlineData(0x84, "customer alias")]
+    public void RetiredRecognitionCannotBeRestoredByConfigurationOrAlias(byte recognition, string alias)
     {
         MetadataPlanDefinition plan = Plan("NT51951", 0);
         FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
         AbMergeFormatAdmissionResult result = AssessFormat(family, "NT51951",
             Configuration(family, values: [recognition], alias: alias), Inspect(plan, Tp(0x97), Tp(0x97)), null, Artifacts(Tp(0x97), Tp(0x97)));
-        Assert.True(result.Succeeded);
+        AssertBlocked(result, "AB_FORMAT_ROUTE_UNAVAILABLE");
+    }
+
+    /// <summary>Changing alias alone cannot select another map; configured bytes actually change recognition.</summary>
+    [Theory]
+    [InlineData(SyntheticAbFormatFamily.PrimaryRaw, "customer alias", SyntheticAbFormatFamily.FormatId, "customer alias")]
+    [InlineData(0x84, "customer alias", "common", "Common")]
+    public void ConfigurationValuesAndDisplayAliasHaveSeparateAuthority(byte recognition, string alias, string expectedFormat, string label)
+    {
+        MetadataPlanDefinition plan = Plan("NT51951", 0);
+        FirmwareFamilyResolutionDefinition family = SyntheticAbFormatFamily.AddConfigurableFormat(plan.Entries[0].FamilyDefinition);
+        byte[] tp = Tp(SyntheticAbFormatFamily.PrimaryRaw);
+        AbMergeFormatAdmissionResult result = AssessFormat(family, "NT51951",
+            Configuration(family, values: [recognition], alias: alias), Inspect(plan, tp, tp), null, Artifacts(tp, tp));
+        Assert.True(result.Succeeded, string.Join(" | ", result.Issues.Select(issue => issue.Code)));
         Assert.Equal(expectedFormat, result.Selection!.FormatId);
         Assert.Equal(label, result.Selection.DisplayName);
     }
@@ -141,7 +174,11 @@ public sealed partial class AbMergeFormatAdmissionTests
         MetadataPlanDefinition plan = Plan("NT51951", 0);
         FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
         AssertBlocked(AssessFormat(family, "NT51951", Configuration(family),
-            Inspect(plan, Tp(0x97), Tp(0x84)), null, Artifacts(Tp(0x97), Tp(0x84))), "AB_FORMAT_MISMATCH");
+            Inspect(plan, Tp(0x97), Tp(0x84)), null, Artifacts(Tp(0x97), Tp(0x84))), "AB_FORMAT_ROUTE_UNAVAILABLE");
+        FirmwareFamilyResolutionDefinition configured = SyntheticAbFormatFamily.AddConfigurableFormat(family);
+        byte[] tpA = Tp(SyntheticAbFormatFamily.PrimaryRaw);
+        AssertBlocked(AssessFormat(configured, "NT51951", Configuration(configured),
+            Inspect(plan, tpA, Tp(0x84)), null, Artifacts(tpA, Tp(0x84))), "AB_FORMAT_MISMATCH");
     }
 
     /// <summary>Invalid primary relations cannot borrow valid Backup values or imply Common.</summary>
@@ -329,8 +366,8 @@ public sealed partial class AbMergeFormatAdmissionTests
         FirmwareFamilyResolutionDefinition family, string? scope = null, IReadOnlyList<int>? values = null, string? alias = null)
     {
         FirmwareAbFormatPolicy policy = Assert.IsType<FirmwareAbFormatPolicy>(family.AbFormatPolicy);
-        EventBufferFormatIdentity[] identities = [.. policy.Formats.Select(format => new EventBufferFormatIdentity(format.UniqueId, format.DisplayName))];
-        EventBufferFormatDraftEntry[] draft = [.. policy.Formats.Select(format => new EventBufferFormatDraftEntry(
+        EventBufferFormatIdentity[] identities = [.. policy.ConfigurableFormats.Select(format => new EventBufferFormatIdentity(format.UniqueId, format.DisplayName))];
+        EventBufferFormatDraftEntry[] draft = [.. policy.ConfigurableFormats.Select(format => new EventBufferFormatDraftEntry(
             format.UniqueId, alias, values ?? [.. format.DefaultRecognitionValues.Select(value => (int)value)]))];
         EventBufferFormatConfiguration configuration = EventBufferFormatConfigurationAdmission.Admit(scope ?? policy.ScopeId, identities, draft).Configuration!;
         return new(1, EventBufferFormatConfigurationStatus.Ready, configuration, ConfigHash, configuration, ConfigHash);

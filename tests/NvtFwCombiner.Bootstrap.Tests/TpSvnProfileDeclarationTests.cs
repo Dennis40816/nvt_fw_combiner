@@ -216,7 +216,7 @@ public sealed class TpSvnProfileDeclarationTests
             }
         }
 
-        Assert.Equal(27, displayBindings);
+        Assert.Equal(23, displayBindings);
         foreach (string path in Directory.EnumerateFiles(root, "*.json", SearchOption.AllDirectories)
                      .Where(static path => path.Contains($"{Path.DirectorySeparatorChar}families{Path.DirectorySeparatorChar}", StringComparison.Ordinal)))
         {
@@ -261,8 +261,8 @@ public sealed class TpSvnProfileDeclarationTests
 
     /// <summary>
     /// Decisions 44 and 83: the B-code stamp of an AB image is at the b-bank start of the map the published route
-    /// compiles + TP start + 0x24. The published NT51950 cascade and NT51951 routes keep the Common map for the Desay
-    /// format too, so a 1 MiB image has B at 0x8A024; the published NT51950 512 KiB route has B at 0x4A024. The map
+    /// compiles + TP start + 0x24. The published NT51950 cascade and NT51951 routes reject the retired Desay
+    /// format. A Common 1 MiB image has B at 0x8A024; the published NT51950 512 KiB route has B at 0x4A024. The map
     /// comes from the runtime registration and the production format selection; the positions are the owner values.
     /// </summary>
     [Theory]
@@ -294,6 +294,12 @@ public sealed class TpSvnProfileDeclarationTests
         AbFormatMapResolutionResult selection = AbFormatMapResolver.Resolve(family, icId, configuration, rawA, rawB,
             count is { } selected ? new TopologySelection(selected, "test", TopologySelectionSource.Requested, "test") : null,
             count, count);
+        if (format == "desay")
+        {
+            Assert.Null(selection.Selection);
+            Assert.Equal("AB_FORMAT_ROUTE_UNAVAILABLE", Assert.Single(selection.Issues).Code);
+            return;
+        }
         Assert.Empty(selection.Issues);
         Assert.Equal((mapId, format), (selection.Selection!.MapId, selection.Selection.FormatId));
 

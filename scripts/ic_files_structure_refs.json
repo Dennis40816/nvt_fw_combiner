@@ -626,11 +626,7 @@
     "nt51950-ab-desay-single-1024k",
     "nt51950-ab-merge",
     "nt51950-ab-merge-cascade@nt51950-ab-merge-1024k",
-    "nt51950-ab-merge-cascade@nt51950-ab-merge-1024k@format=desay",
-    "nt51950-ab-merge-desay@nt51950-ab-desay-cascade-1024k",
-    "nt51950-ab-merge-desay@nt51950-ab-desay-single-1024k",
     "nt51950-ab-merge@nt51950-ab-merge-512k",
-    "nt51950-ab-merge@nt51950-ab-merge-512k@format=desay",
     "nt51950-cascade-header-crc",
     "nt51950-cascade-merge-crc",
     "nt51950-ctrlram-replace-fw1x-cascade",
@@ -653,9 +649,7 @@
     "nt51951-ab-combiner",
     "nt51951-ab-desay-1024k",
     "nt51951-ab-merge",
-    "nt51951-ab-merge-desay@nt51951-ab-desay-1024k",
     "nt51951-ab-merge@nt51951-ab-merge-1024k",
-    "nt51951-ab-merge@nt51951-ab-merge-1024k@format=desay",
     "nt51951-cascade-header-crc",
     "nt51951-cascade-merge-crc",
     "nt51951-ctrlram-replace-fw1x-cascade",
@@ -812,10 +806,7 @@
     "expected:NT51951:footer",
     "expected:NT51951:general-replace",
     "expected:NT51951:ldc-overlay",
-    "expected:NT51951:new-map",
-    "expected:source-profile:NT51950:nt51950-ab-merge-desay@nt51950-ab-desay-cascade-1024k",
-    "expected:source-profile:NT51950:nt51950-ab-merge-desay@nt51950-ab-desay-single-1024k",
-    "expected:source-profile:NT51951:nt51951-ab-merge-desay@nt51951-ab-desay-1024k"
+    "expected:NT51951:new-map"
   ],
   "generalMergeProfiles": {
     "NT51917": "profiles/built-in/nt51917-nt51927-general-merge-logical-candidate/profiles/nt51917-general-merge-logical-candidate.json",

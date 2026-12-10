@@ -204,4 +204,27 @@ public sealed partial class IcRuleRouteComparisonTests
             item.Declaration.SourceContentHash == source.ContentHash).Family;
         return (identity, row, selections, family);
     }
+
+    // The retired Desay binding was the only catalog selection without the optional LDC group.
+    // This copy takes the IC file's base contract and declares LDC absent, as that binding did.
+    private IcRuleSelection WithoutOptionalLdc(IcRuleSelection selection)
+    {
+        IcViewContract narrow = products.Catalog.Rules[selection.Binding.RuleId].Contracts["nt51951-ab-merge"];
+        Assert.DoesNotContain(narrow.Groups, static group => group.Definition.GroupId == "ldc-selection");
+        return selection with
+        {
+            Binding = selection.Binding with
+            {
+                Variants = [.. selection.Binding.Variants.Select(variant => variant with
+                {
+                    Cases = [.. variant.Cases.Select(item => item with
+                    {
+                        When = new IcWhen([.. item.When.Conditions,
+                            new WhenCondition<IcFactValue>.Absent("ldc-input", selection.Binding.Mark)]),
+                    })],
+                })],
+            },
+            Contract = narrow,
+        };
+    }
 }

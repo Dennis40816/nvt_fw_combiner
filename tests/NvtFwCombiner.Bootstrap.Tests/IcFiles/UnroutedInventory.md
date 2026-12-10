@@ -4,9 +4,6 @@ These rows are inventoried, not certified by the canonical route comparison.
 
 | ID | IC | Workflow | Inventory identity | Reason |
 | --- | --- | --- | --- | --- |
-| c-cecee388051e | NT51950 | ab-merge / legacy compatibility | expected:source-profile:NT51950:nt51950-ab-merge-desay@nt51950-ab-desay-single-1024k | Legacy compatibility source profile has no canonical capability route ID. |
-| c-29dc6853224b | NT51950 | ab-merge / legacy compatibility | expected:source-profile:NT51950:nt51950-ab-merge-desay@nt51950-ab-desay-cascade-1024k | Legacy compatibility source profile has no canonical capability route ID. |
-| c-65d5547d5183 | NT51951 | ab-merge / legacy compatibility | expected:source-profile:NT51951:nt51951-ab-merge-desay@nt51951-ab-desay-1024k | Legacy compatibility source profile has no canonical capability route ID. |
 | c-7f9a3010ee5d | NT51917 | General Replace / recompute dialog | expected:NT51917:general-replace | Feature row covers the General Replace recompute dialog, not a separate canonical composition route. |
 | c-cbd9a96e8b71 | NT51917 | 16-byte output footer / default off | expected:NT51917:footer | Feature row covers the default-off 16-byte output footer; no separate canonical route ID is declared. |
 | c-196ef8eacdd9 | NT51917 | New map / read-only regions, DP version, checks, steps | expected:NT51917:new-map | Feature row covers read-only regions, DP version, checks and steps, not a distinct canonical route. |

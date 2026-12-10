@@ -499,14 +499,13 @@ public sealed class TpSvnInputInspectionTests
     }
 
     /// <summary>
-    /// T3 (decision 83): the published NT51950 cascade and NT51951 routes build a Desay-format AB image on the Common
-    /// 1 MiB map, so each TP input's own stamp lands at 0x0A024 (A) and 0x8A024 (B); the retired closed-Desay
-    /// position 0x4A024 does not hold the B stamp. Synthetic TP inputs: no Golden exists for these routes.
+    /// Retired Desay input cannot reach stamp placement through the published NT51950 or NT51951 route.
+    /// The independent Common map remains declared. Synthetic TP inputs; no Golden claim.
     /// </summary>
     [Theory]
     [InlineData("NT51950", "cascade", 2, "nt51950-ab-merge-1024k")]
     [InlineData("NT51951", null, 1, "nt51951-ab-merge-1024k")]
-    public async Task PublishedDesayAbMergePlacesTheBCodeStampAtTheCommonMapPosition(
+    public async Task PublishedDesayAbMergeIsRejectedBeforeStampWrites(
         string icId, string? topology, byte chipCount, string mapId)
     {
         using TempWorkspace workspace = TempWorkspace.Create("tp-svn-published-desay");
@@ -523,25 +522,11 @@ public sealed class TpSvnInputInspectionTests
             new AuthoringSessionState(ExperienceIds.AbMerge), icId, topology,
             [new("tp-a-input", a, File.ReadAllBytes(a)), new("tp-b-input", b, File.ReadAllBytes(b))],
             AbMergeDpMode.Dummy, TestContext.Current.CancellationToken);
-        Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(static issue => issue.Message)));
-        Assert.Equal(mapId,
-            prepared.Snapshot!.ExactCapability!.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
-        CapabilityActionReadinessSnapshot? readiness = await host.AbMergeAuthoring.GetActionReadinessAsync(
-            prepared.Snapshot, TestContext.Current.CancellationToken);
-        string output = workspace.PathFor("output.bin");
-        CompositionRunResult run = await host.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(prepared.Snapshot,
-                new Dictionary<string, string> { ["tp-a-input"] = a, ["tp-b-input"] = b },
-                build: true, outputPath: output, actionReadiness: readiness),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
-        Assert.True(run.Succeeded, CompositionRunReportJson.Serialize(run));
-        Assert.Equal("desay", run.Report.AbMergeFormat!.FormatId);
-
-        byte[] image = File.ReadAllBytes(output);
-        Assert.Equal(0x100000, image.Length);
-        Assert.Equal("C0202601", Convert.ToHexString(image, 0xA024, 4));
-        Assert.Equal("80202602", Convert.ToHexString(image, 0x8A024, 4));
-        Assert.NotEqual("80202602", Convert.ToHexString(image, 0x4A024, 4));
+        Assert.False(prepared.Succeeded);
+        Assert.Equal("AB_FORMAT_ROUTE_UNAVAILABLE", Assert.Single(prepared.Issues).Code);
+        Assert.Null(prepared.Snapshot?.ExactCapability);
+        Assert.Contains(host.Catalog.GetCurrentSnapshot().DynamicRoutes, route => route.Identity.IcId == icId &&
+            route.CompilationContract.AllowedMapVariantIds.Contains(mapId, StringComparer.Ordinal));
     }
 
     /// <summary>T4: a Reference no layout recognizes shows no stamp and no bank; no position is guessed.</summary>

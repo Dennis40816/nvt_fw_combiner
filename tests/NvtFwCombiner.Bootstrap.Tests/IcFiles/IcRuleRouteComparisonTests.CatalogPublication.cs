@@ -38,8 +38,9 @@ public sealed partial class IcRuleRouteComparisonTests
         [Fact]
         public void MapBoundPublicationRetainsTheFullestSelectionRegardlessOfOrder()
         {
-            (CapabilityRouteIdentity identity, IcPublishedRoute row, IcRuleSelection[] selections, FirmwareFamilyResolutionDefinition family) =
+            (CapabilityRouteIdentity identity, IcPublishedRoute row, IcRuleSelection[] catalog, FirmwareFamilyResolutionDefinition family) =
                 Comparison.MapBoundPublicationCase("NT51951", ExperienceIds.AbMerge);
+            IcRuleSelection[] selections = [catalog[0], Comparison.WithoutOptionalLdc(catalog[0]), catalog[1]];
             string hash = Comparison.Products.LoadIcUnitHash(identity.IcId);
 
             CanonicalDynamicRoute original = Comparison.Products.DynamicSource.ProjectMapBoundPublication(
@@ -64,8 +65,9 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             (CapabilityRouteIdentity identity, IcPublishedRoute row, IcRuleSelection[] selections, FirmwareFamilyResolutionDefinition family) =
                 Comparison.MapBoundPublicationCase("NT51951", ExperienceIds.AbMerge);
+            IcRuleSelection narrowSelection = Comparison.WithoutOptionalLdc(selections[0]);
             IcViewContract common = Assert.IsType<IcViewContract>(selections[0].Contract);
-            IcViewContract narrow = Assert.IsType<IcViewContract>(selections[1].Contract);
+            IcViewContract narrow = Assert.IsType<IcViewContract>(narrowSelection.Contract);
             IcInputGroup optional = Assert.Single(common.Groups, static group => group.Definition.GroupId == "ldc-selection");
             IcInputGroup changedGroup = optional with
             {
@@ -75,16 +77,16 @@ public sealed partial class IcRuleRouteComparisonTests
             IcRuleSelection[] changed =
             [
                 selections[0] with { Contract = common with { Groups = [.. common.Groups.Where(group => group != optional), changedGroup] } },
-                selections[1] with
+                narrowSelection with
                 {
-                    Binding = sharedGroupDrift == "absent" ? selections[1].Binding with
+                    Binding = sharedGroupDrift == "absent" ? narrowSelection.Binding with
                     {
-                        Variants = [.. selections[1].Binding.Variants.Select(variant => variant with
+                        Variants = [.. narrowSelection.Binding.Variants.Select(variant => variant with
                         {
                             Cases = [.. variant.Cases.Select(item => item with { When = new IcWhen([.. item.When.Conditions.Where(static condition =>
                                 condition is not WhenCondition<IcFactValue>.Absent { FactId: "ldc-input" })]) })],
                         })],
-                    } : selections[1].Binding,
+                    } : narrowSelection.Binding,
                     Contract = narrow with
                     {
                         Inputs = offersInput ? [.. narrow.Inputs, common.Inputs.First(static input => input.SlotId == "ldc-input")] : narrow.Inputs,

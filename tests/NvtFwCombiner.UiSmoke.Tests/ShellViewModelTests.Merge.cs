@@ -246,13 +246,35 @@ public sealed partial class MergeWorkflowTests
     [Theory]
     [InlineData("NT51950", 0x84, 1, 0x80000, "0x00000-0x7FFFF (len 0x80000)")]
     [InlineData("NT51950", 0x84, 2, 0x100000, "0x00000-0xFFFFF (len 0x100000)")]
-    [InlineData("NT51950", 0x97, 1, 0x80000, "0x00000-0x7FFFF (len 0x80000)")]
-    [InlineData("NT51950", 0xA6, 2, 0x100000, "0x00000-0xFFFFF (len 0x100000)")]
     [InlineData("NT51951", 0x84, 1, 0x100000, "0x00000-0xFFFFF (len 0x100000)")]
-    [InlineData("NT51951", 0x97, 1, 0x100000, "0x00000-0xFFFFF (len 0x100000)")]
     public async Task AbMemoryCapacityComesFromDetectedFormat(string icId, byte format, byte count, int dpLength, string range)
     {
         using var workspace = TempWorkspace.Create("ab-memory-format-capacity");
+        MainWindowViewModel viewModel = await LoadFormatMemoryAsync(workspace, icId, format, count, dpLength);
+        Assert.Equal(range, viewModel.Merge.OutputLayout.Current.RangeLabel);
+        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, static row => row.AfterSource == "TPA");
+        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, static row => row.AfterSource == "TPB");
+    }
+
+    /// <summary>A retired format publishes no capacity; the merge names the refusal and cannot build.</summary>
+    [Theory]
+    [InlineData("NT51950", 0x97, 1, 0x80000)]
+    [InlineData("NT51950", 0xA6, 2, 0x100000)]
+    [InlineData("NT51951", 0x97, 1, 0x100000)]
+    public async Task AbMemoryCapacityIsWithheldForRetiredFormat(string icId, byte format, byte count, int dpLength)
+    {
+        using var workspace = TempWorkspace.Create("ab-memory-retired-format");
+        MainWindowViewModel viewModel = await LoadFormatMemoryAsync(workspace, icId, format, count, dpLength);
+        Assert.DoesNotContain(viewModel.Merge.OutputLayout.Current.Rows, static row => row.AfterSource is "TPA" or "TPB");
+        Assert.Contains(viewModel.Merge.Issues.Projection.Model!.Issues,
+            static item => item.DetailLines.Contains("AB_FORMAT_ROUTE_UNAVAILABLE"));
+        Assert.True(viewModel.Merge.AbMergeSlots.Single(static slot => slot.SlotId == "tp-a-input").BlocksBuild);
+        Assert.False(viewModel.Merge.CanBuildMerge);
+    }
+
+    private static async Task<MainWindowViewModel> LoadFormatMemoryAsync(TempWorkspace workspace, string icId,
+        byte format, byte count, int dpLength)
+    {
         MainWindowViewModel viewModel = await PresentationTestHost.CreateConfiguredFormatViewModelAsync(workspace);
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = icId;
@@ -265,9 +287,7 @@ public sealed partial class MergeWorkflowTests
         await viewModel.WorkflowSession.SetSlotFileAsync("dp-ab-input", workspace.Write("dp.bin", new byte[dpLength]), TestContext.Current.CancellationToken);
         Assert.Equal(viewModel.Text.NotAvailableLabel, Assert.Single(viewModel.Merge.OutputLayout.Current.Rows).RangeLabel);
         await LoadFormatMemoryTpPairAsync(viewModel, workspace, format, count);
-        Assert.Equal(range, viewModel.Merge.OutputLayout.Current.RangeLabel);
-        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, static row => row.AfterSource == "TPA");
-        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, static row => row.AfterSource == "TPB");
+        return viewModel;
     }
 
     private static async Task LoadFormatMemoryTpPairAsync(MainWindowViewModel viewModel, TempWorkspace workspace,

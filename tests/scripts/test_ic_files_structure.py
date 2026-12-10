@@ -473,7 +473,8 @@ def test_registered_profile_cannot_bind_a_different_ic(checker) -> None:
 
 def test_retained_desay_binding_cannot_move_to_another_ic(checker) -> None:
     tree = checker.Tree(IC_FILES)
-    binding = copy.deepcopy(next(b for b in tree.documents["ic/nt51950.yaml"]["rules"] if b["id"].startswith("nt51950-ab-merge-desay@")))
+    binding = copy.deepcopy(next(b for b in tree.documents["ic/nt51950.yaml"]["rules"] if b["id"].startswith("nt51950-ab-merge@")))
+    binding["id"] = "nt51950-ab-merge-desay@nt51950-ab-desay-single-1024k"
     binding["ic-refs"] = ["NT51926"]
     tree.documents["ic/nt51926.yaml"]["rules"].append(binding)
     tree.documents = {"ic/nt51926.yaml": {**tree.documents["ic/nt51926.yaml"], "rules": [binding]}}
@@ -501,18 +502,20 @@ def test_bindings_use_registered_profiles_only(checker, registration_tree, fault
         checker.registered_profile_checks(tree)
 
 
-@pytest.mark.parametrize("change", ["registered", "unused", "unregistered-profile"])
+@pytest.mark.parametrize("change", ["registered", "reachable", "unregistered-profile"])
 def test_candidate_profile_list_stays_exact(checker, registration_tree, monkeypatch, change) -> None:
     tree = registration_tree
     registered = checker.registered_profile_ics()
     if change == "registered":
         monkeypatch.setattr(checker, "registered_profile_ics", lambda: registered | {"nt51950-ab-merge-desay": {"NT51950"}})
-    elif change == "unused":
+    elif change == "reachable":
         rules = tree.documents["ic/nt51951.yaml"]["rules"]
-        rules[:] = [b for b in rules if not b["id"].startswith("nt51951-ab-merge-desay@")]
+        binding = copy.deepcopy(next(b for b in rules if b["id"].startswith("nt51951-ab-merge@")))
+        binding["id"] = "nt51951-ab-merge-desay@nt51951-ab-desay-1024k"
+        rules.append(binding)
     else:
         monkeypatch.setattr(checker, "registered_profile_ics", lambda: {k: v for k, v in registered.items() if k != "nt51950-ab-merge"})
-    message = "Binding uses an unregistered built-in profile:" if change == "unregistered-profile" else "Candidate profile list is stale"
+    message = "Binding uses an unregistered built-in profile:" if change == "unregistered-profile" else "Retired profiles must remain unregistered" if change == "registered" else "Retired profile binding is reachable"
     with pytest.raises(ValueError, match=message):
         checker.registered_profile_checks(tree)
 
@@ -659,9 +662,9 @@ def test_repository_ic_files_pass_both_engines_without_writes(
     result = run_checker(IC_FILES, *arguments)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "75 documents / 6 document types" in result.stdout
-    assert "170 rule/layout pairs" in result.stdout
-    assert "94 canonical routeId values once; 38 exact expected IDs" in result.stdout
-    assert "PASS built-in processor stages: 82 bindings; 100 rule/layout pairs" in result.stdout
+    assert "164 rule/layout pairs" in result.stdout
+    assert "94 canonical routeId values once; 35 exact expected IDs" in result.stdout
+    assert "PASS built-in processor stages: 76 bindings; 94 rule/layout pairs" in result.stdout
     assert "PASS built-in stage coverage: 51 distinct invocations / 31 stage IDs" in result.stdout
     assert "NOT COMPARED (no same-id built-in profile): 48 bindings" in result.stdout
     assert result.stdout.count("  NOT COMPARED:") == 48

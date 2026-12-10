@@ -32,13 +32,14 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>A fresh catalog token requires new inspection and reaches the same declarations as V2.</summary>
         [Theory]
         [InlineData("NT51950", "single", 1, 0x84)]
-        [InlineData("NT51950", "cascade", 3, 0x97)]
-        [InlineData("NT51951", null, 2, 0x97)]
+        [InlineData("NT51950", "cascade", 3, SyntheticAbFormatFamily.PrimaryRaw)]
+        [InlineData("NT51951", null, 2, SyntheticAbFormatFamily.PrimaryRaw)]
         public async Task AbRefreshReinspectsInsteadOfRetainingStaleExecutionAsync(string ic, string? topology, byte count, byte format)
         {
             ArgumentNullException.ThrowIfNull(ic);
-            CompositionHostServices v2 = await Comparison.CreateCtrlRamHostAsync(false);
-            CompositionHostServices current = await Comparison.CreateCtrlRamHostAsync(true);
+            bool synthetic = format == SyntheticAbFormatFamily.PrimaryRaw;
+            CompositionHostServices v2 = await Comparison.CreateCtrlRamHostAsync(false, synthetic);
+            CompositionHostServices current = await Comparison.CreateCtrlRamHostAsync(true, synthetic);
             byte[] tp = AbMergeFormatRuntimeTests.CreateTp(format, count);
             CompiledAuthoringSelectedInput[] inputs = [new("tp-a-input", "a.bin", tp), new("tp-b-input", "b.bin", tp)];
             AuthoringSessionState expectedState = new(ExperienceIds.AbMerge);
@@ -96,11 +97,11 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData(true)]
         public async Task AbForeignRetainedSessionFallsBackToCurrentDeclarationAsync(bool useIcSource)
         {
-            CompositionHostServices v2 = await Comparison.CreateCtrlRamHostAsync(false);
-            CompositionHostServices current = await Comparison.CreateCtrlRamHostAsync(true);
+            CompositionHostServices v2 = await Comparison.CreateCtrlRamHostAsync(false, syntheticAbFormat: true);
+            CompositionHostServices current = await Comparison.CreateCtrlRamHostAsync(true, syntheticAbFormat: true);
             CompositionHostServices source = useIcSource ? current : v2;
             CompositionHostServices target = useIcSource ? v2 : current;
-            byte[] tp = AbMergeFormatRuntimeTests.CreateTp(0x97, 1);
+            byte[] tp = AbMergeFormatRuntimeTests.CreateTp(SyntheticAbFormatFamily.PrimaryRaw, 1);
             CompiledAuthoringSessionPreparation prepared = await source.AbMergeAuthoring.PrepareSessionAsync(
                 new AuthoringSessionState(ExperienceIds.AbMerge), "NT51950", "single",
                 [new("tp-a-input", "a.bin", tp), new("tp-b-input", "b.bin", tp)], AbMergeDpMode.Dummy,
@@ -125,13 +126,13 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task AbRefreshRefusesWithdrawnRouteAsync(bool useIc)
         {
             V2BuiltInFirmwareSource v2Source = new();
-            IBuiltInFirmwareSource source = useIc ? Comparison.Products.DynamicSource : v2Source;
+            IBuiltInFirmwareSource source = new SyntheticAbFormatFirmwareSource(useIc ? Comparison.Products.DynamicSource : v2Source);
             CanonicalCapabilityPolicySnapshot original = useIc ? Comparison.Products.Policy : RebindV2Policy(Comparison.Products.Policy, v2Source);
             CanonicalCapabilityPolicySnapshot policy = original;
             CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
                 () => policy, IsolatedLocalState.CreateDirectory("ab-withdrawal"), builtInFirmwareSource: source);
             Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
-            byte[] tp = AbMergeFormatRuntimeTests.CreateTp(0x97, 1);
+            byte[] tp = AbMergeFormatRuntimeTests.CreateTp(SyntheticAbFormatFamily.PrimaryRaw, 1);
             CompiledAuthoringSessionPreparation prepared = await host.AbMergeAuthoring.PrepareSessionAsync(
                 new AuthoringSessionState(ExperienceIds.AbMerge), "NT51950", "single",
                 [new("tp-a-input", "a.bin", tp), new("tp-b-input", "b.bin", tp)], AbMergeDpMode.Dummy,

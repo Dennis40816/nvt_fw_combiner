@@ -17,7 +17,7 @@ from test_ic_files_integrity import (
 ROUTE = 'route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k'
 
 
-@pytest.fixture(params=[0, 1], ids=['common', 'desay'])
+@pytest.fixture(params=[0], ids=['common'])
 def ldc_route(route_checker, route_baseline, request):
     tree = copy.deepcopy(route_baseline)
     file, binding, link = list(selected(tree, ROUTE))[request.param]

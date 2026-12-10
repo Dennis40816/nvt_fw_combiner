@@ -18,10 +18,7 @@
     "variants": [
       { "memberId": "NT51950", "formatId": "common", "mapId": "nt51950-ab-merge-512k" },
       { "memberId": "NT51950", "formatId": "common", "mapId": "nt51950-ab-merge-1024k" },
-      { "memberId": "NT51950", "formatId": "desay", "mapId": "nt51950-ab-merge-512k" },
-      { "memberId": "NT51950", "formatId": "desay", "mapId": "nt51950-ab-merge-1024k" },
-      { "memberId": "NT51951", "formatId": "common", "mapId": "nt51951-ab-merge-1024k" },
-      { "memberId": "NT51951", "formatId": "desay", "mapId": "nt51951-ab-merge-1024k" }
+      { "memberId": "NT51951", "formatId": "common", "mapId": "nt51951-ab-merge-1024k" }
     ]
   },
   "members": [

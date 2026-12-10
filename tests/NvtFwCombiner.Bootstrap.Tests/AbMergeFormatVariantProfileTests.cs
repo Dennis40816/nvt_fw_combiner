@@ -11,7 +11,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>Independent synthetic byte evidence; not real Combiner or certified Golden evidence.</summary>
 public sealed class AbMergeFormatVariantProfileTests
 {
-    private const string BundleHash = "ca9e992249652028db9666e1f02197d5b92a5f9a017854ab41c14a2774e108a1";
+    private const string BundleHash = "fe29bd3d541565cfce1a72197b83b45787bf84399758aecfe672d72ea8ed29c8";
     private const int Capacity = 0x100000;
     private static readonly int[] HeaderOffsets = [0xA100, 0xA110, 0xA130];
 
@@ -30,7 +30,16 @@ public sealed class AbMergeFormatVariantProfileTests
     public async Task ClosedVariantExecutesExactIndependentOutput(
         string ic, string format, int count, int bankLength, bool dummy)
     {
+        ArgumentNullException.ThrowIfNull(ic);
         using var workspace = TempWorkspace.Create("nfc-ab-format-variant");
+        if (format == "desay")
+        {
+            V2CompositionPlanCompileResult rejected = CompileResult(workspace, ic, format, count, false);
+            Assert.False(rejected.IsCompiled);
+            Assert.Equal("profile.v2.selection.not-found", Assert.Single(rejected.Issues).Code);
+            return;
+        }
+
         CompiledComposition composition = Compile(workspace, ic, format, count, dummy);
         Assert.Equal(Capacity, composition.Plan.OutputInitialization.Capacity);
         Assert.True(composition.IsV2AbFunctionOpenCandidate);
@@ -114,35 +123,22 @@ public sealed class AbMergeFormatVariantProfileTests
         using var workspace = TempWorkspace.Create("nfc-ab-format-count");
         V2CompositionPlanCompileResult result = CompileResult(workspace, "NT51951", "desay", 1, false);
         Assert.False(result.IsCompiled);
-        Assert.Contains(result.Issues, issue => issue.Code == "profile.v2.compile.topology-not-declared");
+        Assert.Contains(result.Issues, issue => issue.Code == "profile.v2.selection.not-found");
     }
 
-    /// <summary>DP excess is not copied, while a short source cannot silently become padded output.</summary>
+    /// <summary>Neither DP boundary case can restore a retired profile.</summary>
     [Theory]
     [InlineData("NT51950", 1, -1)]
     [InlineData("NT51950", 1, 1)]
     [InlineData("NT51951", 0, -1)]
     [InlineData("NT51951", 0, 1)]
-    public async Task DesayDpCoverageRemainsFailClosed(string ic, int count, int delta)
+    public void DesayDpCoverageRemainsFailClosed(string ic, int count, int delta)
     {
         using var workspace = TempWorkspace.Create("nfc-ab-format-dp-coverage");
-        CompiledComposition composition = Compile(workspace, ic, "desay", count, false);
-        byte[] dp = Pattern(Capacity + delta, 0x61);
-        CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(composition.Plan,
-            Inputs(false, dp, Pattern(0x37000, 0x21), Pattern(0x37000, 0x21)),
-            (_, bytes, _, _, _) => ValueTask.FromResult(CompositionExternalProcessorResult.Success(bytes)),
-            CancellationToken.None);
-        if (delta < 0)
-        {
-            Assert.NotEqual(CompositionExecutionStatus.Succeeded, result.Status);
-            Assert.Empty(result.OutputBytes.ToArray());
-        }
-        else
-        {
-            Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-            Assert.Equal(Capacity, result.OutputBytes.Length);
-            Assert.Equal(dp.AsSpan(0x77000, Capacity - 0x77000).ToArray(), result.OutputBytes.Span[0x77000..].ToArray());
-        }
+        ArgumentNullException.ThrowIfNull(ic);
+        V2CompositionPlanCompileResult result = CompileResult(workspace, ic, "desay", count, delta > 0);
+        Assert.False(result.IsCompiled);
+        Assert.Equal("profile.v2.selection.not-found", Assert.Single(result.Issues).Code);
     }
 
     /// <summary>The real host's diff policy rejects bytes adjacent to compiled header authority.</summary>
@@ -152,7 +148,16 @@ public sealed class AbMergeFormatVariantProfileTests
     [InlineData("NT51950", "cascade", 2, 0x80000)]
     public void HostPolicyRejectsWritesOutsideCompiledHeaderSlices(string ic, string format, int count, int bankLength)
     {
+        ArgumentNullException.ThrowIfNull(ic);
         using var workspace = TempWorkspace.Create("nfc-ab-format-write-boundary");
+        if (format == "desay")
+        {
+            V2CompositionPlanCompileResult rejected = CompileResult(workspace, ic, format, count, false);
+            Assert.False(rejected.IsCompiled);
+            Assert.Equal("profile.v2.selection.not-found", Assert.Single(rejected.Issues).Code);
+            return;
+        }
+
         CompiledComposition composition = Compile(workspace, ic, format, count, false);
         ExternalProcessorInvocation invocation = composition.Plan.OrderedOperations
             .Single(operation => operation.ExternalProcessorInvocation is not null).ExternalProcessorInvocation!;

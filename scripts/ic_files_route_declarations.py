@@ -97,7 +97,7 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
                 expected_selections.append(selection)
         if row["workflow"] == "ab-merge":
             for present in copied[identity]["selections"]:
-                if "dp-ab-input" in present["facts"] and "@format=desay" not in present["binding"]:
+                if "dp-ab-input" in present["facts"]:
                     omitted = copy.deepcopy(present)
                     del omitted["facts"]["dp-ab-input"]
                     expected_selections.append(omitted)

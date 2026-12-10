@@ -102,7 +102,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
         byte[] tp = new byte[0x37000];
         tp[0x22200] = 0x31;
         tp[0x22201] = 0xCE;
-        tp[0x2220C] = 0x97;
+        // Common is the only executable built-in format; the retired 0x97 byte is now refused.
+        tp[0x2220C] = 0x84;
         tp[0x36000] = 0x42;
         tp[0x36001] = 0xBD;
         tp[0x36017] = 1;

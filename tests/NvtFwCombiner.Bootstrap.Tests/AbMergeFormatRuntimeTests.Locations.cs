@@ -13,7 +13,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData(0, 2, 0x97, 0x97, "firmware-config.chip-count-required", 1, 0x36017)]
     [InlineData(1, 2, 0x97, 0x97, "AB_TP_TOPOLOGY_MISMATCH", 2, 0x36017)]
     [InlineData(2, 2, 0x97, 0x97, "AB_TP_TOPOLOGY_SELECTION_MISMATCH", 2, 0x36017)]
-    [InlineData(1, 1, 0x97, 0x84, "AB_FORMAT_MISMATCH", 2, 0x2220C)]
+    [InlineData(1, 1, 0x97, 0x84, "AB_FORMAT_ROUTE_UNAVAILABLE", 2, 0x2220C)]
     public async Task PrecompileLocationsBelongToTheirCapturedInputs(
         byte countA, byte countB, byte formatA, byte formatB, string code, int findingCount, long offset)
     {

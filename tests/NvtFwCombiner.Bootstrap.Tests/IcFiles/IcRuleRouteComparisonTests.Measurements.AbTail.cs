@@ -14,11 +14,11 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>Nonstandard DP length preserves every sentinel tail byte in Preview and committed Build.</summary>
         [Theory]
         [InlineData("NT51950", "single", 1, 0x84, 0x80000)]
-        [InlineData("NT51950", "single", 1, 0x97, 0x80000)]
+        [InlineData("NT51950", "single", 1, SyntheticAbFormatFamily.PrimaryRaw, 0x80000)]
         [InlineData("NT51950", "cascade", 2, 0x84, 0x100000)]
-        [InlineData("NT51950", "cascade", 2, 0x97, 0x100000)]
+        [InlineData("NT51950", "cascade", 2, SyntheticAbFormatFamily.PrimaryRaw, 0x100000)]
         [InlineData("NT51951", null, 1, 0x84, 0x100000)]
-        [InlineData("NT51951", null, 1, 0x97, 0x100000)]
+        [InlineData("NT51951", null, 1, SyntheticAbFormatFamily.PrimaryRaw, 0x100000)]
         public async Task MeasurementAbEnvelopeTailHostsMatchV2(string ic, string? topology, byte count, byte format,
             int templateCapacity)
         {
@@ -36,7 +36,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Comparison.CapturedOutput.WriteLine("synthetic: existing pattern/format builders; output-image tail [templateCapacity, DP.length); not Golden");
 
             (CompositionRunResult preview, CompositionRunResult build) = await Comparison.AssertMeasuredAbHostsEqualAsync(
-                ic, topology, paths, AbMergeDpMode.Normal, workspace);
+                ic, topology, paths, AbMergeDpMode.Normal, workspace, format == SyntheticAbFormatFamily.PrimaryRaw);
 
             Assert.Equal(dp.Length, preview.OutputBytes.Length);
             Assert.Equal(dp.Length, build.OutputBytes.Length);

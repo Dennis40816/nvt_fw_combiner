@@ -8,16 +8,13 @@
       BuiltInProfileSourceRoot="$(BuiltInProfileSourceRoot)"
       ProfileContractRoot="$(ProfileContractRoot)">
       <Output TaskParameter="Bundles" ItemName="BuiltInProfileBundle" />
+      <Output TaskParameter="SourceFiles" ItemName="_BuiltInProfileSource" />
     </LoadProfileBundleTrustIndex>
     <PropertyGroup>
       <_BuiltInProfilePublishedRoot>$(OutDir)profiles\built-in</_BuiltInProfilePublishedRoot>
     </PropertyGroup>
     <RemoveDir Directories="$(BuiltInProfileMaterializedRoot);$(_BuiltInProfilePublishedRoot)" />
     <ItemGroup>
-      <_BuiltInProfileSource Include="$(BuiltInProfileSourceRoot)\%(BuiltInProfileBundle.Identity)\**\*"
-        Exclude="$(BuiltInProfileSourceRoot)\%(BuiltInProfileBundle.Identity)\schemas\**\*">
-        <BundleDirectory>%(BuiltInProfileBundle.Identity)</BundleDirectory>
-      </_BuiltInProfileSource>
       <_BuiltInProfileFamilySchema Include="@(BuiltInProfileBundle)"
         Condition="'%(BuiltInProfileBundle.HasFirmwareFamilySchema)' == 'true'">
         <SourceFile>$(ProfileContractRoot)\%(BuiltInProfileBundle.FirmwareFamilySchemaFile)</SourceFile>
@@ -54,7 +51,7 @@
       Text="Built-in profile canonical firmware-family destination collides with a checked-in bundle file for '%(_BuiltInProfileCanonicalFamily.Identity)': %(_BuiltInProfileCanonicalFamily.BundleSourceFile)" />
     <Copy
       SourceFiles="@(_BuiltInProfileSource)"
-      DestinationFiles="@(_BuiltInProfileSource->'$(BuiltInProfileMaterializedRoot)\%(BundleDirectory)\%(RecursiveDir)%(Filename)%(Extension)')" />
+      DestinationFiles="@(_BuiltInProfileSource->'$(BuiltInProfileMaterializedRoot)\%(BundleDirectory)\%(BundleRelativePath)')" />
     <Copy
       SourceFiles="@(_BuiltInProfileFamilySchema->'%(SourceFile)')"
       DestinationFiles="@(_BuiltInProfileFamilySchema->'%(DestinationFile)')" />

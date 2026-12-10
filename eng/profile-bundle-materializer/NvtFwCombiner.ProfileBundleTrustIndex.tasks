@@ -11,6 +11,7 @@
       <TrustIndexSha256 ParameterType="System.String" Output="true" />
       <ManifestSetSha256 ParameterType="System.String" Output="true" />
       <Bundles ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+      <SourceFiles ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
     </ParameterGroup>
     <Task>
       <Reference Include="$(MSBuildToolsPath)\Sdks\Microsoft.NET.Sdk\tools\net472\Newtonsoft.Json.dll" />
@@ -224,6 +225,7 @@
 
         var directories = new HashSet<string>(StringComparer.Ordinal);
         var bundles = new List<ITaskItem>();
+        List<ITaskItem> sourceFiles = [];
         var manifestIdentities = new SortedDictionary<string, string>(StringComparer.Ordinal);
         if (!isToken(trustIndexId) ||
             !isToken(trustAnchorBindingId) ||
@@ -409,6 +411,7 @@
             string manifestPath = resolveUnderRoot(
                 BuiltInProfileSourceRoot,
                 directory + "/profile-bundle.json");
+            List<string> manifestSourceFiles = [manifestPath];
             byte[] manifestBytes = readBoundedFile(manifestPath, 16384);
             manifestIdentities.Add(directory, sha256Hex(manifestBytes));
             JObject manifest;
@@ -521,6 +524,11 @@
                     : resolveUnderRoot(
                         BuiltInProfileSourceRoot,
                         directory + "/" + entryPath);
+                // Retained source declarations are not trusted manifest entries.
+                if (entryKind != "schema" && (canonicalDestination == null || entryPath != canonicalDestination))
+                {
+                    manifestSourceFiles.Add(entrySourcePath);
+                }
                 byte[] entryBytes = readBoundedFile(entrySourcePath, 131072);
                 totalEntryBytes = checked(totalEntryBytes + entryBytes.Length);
                 if (totalEntryBytes > 262144 || sha256Hex(entryBytes) != entryContentHash)
@@ -550,7 +558,14 @@
                     "Bundle manifest canonical entry-array content hash differs from its trust-index identity.");
             }
 
-            var item = new TaskItem(directory);
+            TaskItem item = new(directory);
+            foreach (string source in manifestSourceFiles)
+            {
+                TaskItem sourceItem = new TaskItem(source);
+                sourceItem.SetMetadata("BundleDirectory", directory);
+                sourceItem.SetMetadata("BundleRelativePath", source.Substring(Path.GetDirectoryName(manifestPath).Length + 1));
+                sourceFiles.Add(sourceItem);
+            }
             item.SetMetadata(
                 "CompositionProfileSchemaFile",
                 compositionProfileSchemaFile);
@@ -577,6 +592,7 @@
         }
 
         Bundles = bundles.ToArray();
+        SourceFiles = sourceFiles.ToArray();
         TrustIndexSha256 = sha256Hex(trustIndexBytes);
         // Validated directory tokens and lowercase hashes are ASCII-safe RFC 8785 strings.
         string manifestSet = "[" + string.Join(",", manifestIdentities.Select(pair =>

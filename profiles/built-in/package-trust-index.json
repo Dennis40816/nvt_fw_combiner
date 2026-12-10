@@ -747,7 +747,7 @@
       "bundleDirectory": "nt51950-ab-merge",
       "bundleSchemaVersion": "1.0",
       "bundleVersion": "1.1.15-dp-regions.2",
-      "contentHash": "ca9e992249652028db9666e1f02197d5b92a5f9a017854ab41c14a2774e108a1",
+      "contentHash": "fe29bd3d541565cfce1a72197b83b45787bf84399758aecfe672d72ea8ed29c8",
       "materialization": {
         "compositionProfileSchemaFile": "composition-profile-v2.17.schema.json",
         "firmwareFamilySchemaFile": "firmware-family-v1.2-ab-format.schema.json"

@@ -29,7 +29,8 @@ public sealed class EventBufferFormatConfigurationHostTests
         FirmwareFamilyResolutionDefinition Load()
         {
             _ = Interlocked.Increment(ref loads);
-            return BuiltInV2RegistrationRegistry.FindAbMergeRegistration("NT51950", "nt51950-ab-merge-maps")!.GetFirmwareFamily();
+            return SyntheticAbFormatFamily.AddConfigurableFormat(
+                BuiltInV2RegistrationRegistry.FindAbMergeRegistration("NT51950", "nt51950-ab-merge-maps")!.GetFirmwareFamily());
         }
 
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(), null, IsolatedLocalState.CreateDirectory(),
@@ -44,11 +45,11 @@ public sealed class EventBufferFormatConfigurationHostTests
         Assert.NotNull(current.Current.Configuration);
         Assert.True(current.Current.UsesBuiltInDefaults);
         Assert.False(File.Exists(workspace.PathFor("config.json")));
-        Assert.Equal("desay", Assert.Single(current.Catalog.Identities).UniqueId);
+        Assert.Equal(SyntheticAbFormatFamily.FormatId, Assert.Single(current.Catalog.Identities).UniqueId);
         Assert.Equal(3, current.Catalog.OutputEffects.Count);
         Assert.All(current.Catalog.OutputEffects, effect =>
         {
-            Assert.Equal("desay", effect.UniqueId);
+            Assert.Equal(SyntheticAbFormatFamily.FormatId, effect.UniqueId);
             Assert.Equal("flash", effect.AddressSpaceId);
             Assert.Equal(
                 effect.MapId.EndsWith("1024k", StringComparison.Ordinal)
@@ -129,17 +130,17 @@ public sealed class EventBufferFormatConfigurationHostTests
     {
         FirmwareFamilyResolutionDefinition original = BuiltInV2RegistrationRegistry.FindAbMergeRegistration("NT51950", "nt51950-ab-merge-maps")!.GetFirmwareFamily();
         FirmwareAbFormatPolicy policy = original.AbFormatPolicy!;
-        var changedPolicy = new FirmwareAbFormatPolicy(policy.ScopeId, policy.CommonFormatId, policy.CommonDisplayName,
-            policy.Formats, policy.PrimaryBindings, policy.Variants.Select(variant =>
-                variant.MemberId == "NT51951" && variant.FormatId == "desay"
-                    ? new FirmwareAbFormatVariant(variant.MemberId, variant.FormatId, "nt51951-ab-merge-1024k")
-                    : variant));
-        var changed = new FirmwareFamilyResolutionDefinition(original.FamilyId, original.FamilyVersion, original.FamilyContentHash,
-            original.ImageMaps, original.MetadataSets, original.CapabilityBindings, original.FamilyRelationships, changedPolicy);
-        EventBufferFormatConfigurationCatalog catalog = EventBufferFormatConfigurationCatalog.FromFamily(changed);
-        Assert.Equal(3, catalog.OutputEffects.Count);
-        Assert.Equal(new ByteRange(0x8A000, 0x2D000), Assert.Single(catalog.OutputEffects, effect => effect.MemberId == "NT51951").TpBRange);
-        Assert.All(catalog.OutputEffects, effect =>
+        EventBufferFormatConfigurationCatalog catalog = EventBufferFormatConfigurationCatalog.FromFamily(original);
+        Assert.Equal("desay", Assert.Single(policy.Formats).UniqueId);
+        Assert.Empty(policy.ConfigurableFormats);
+        Assert.Empty(catalog.Identities);
+        Assert.Empty(catalog.OutputEffects);
+        Assert.DoesNotContain(policy.Variants, static variant => variant.FormatId == "desay");
+        FirmwareFamilyResolutionDefinition changed = SyntheticAbFormatFamily.AddConfigurableFormat(original);
+        EventBufferFormatConfigurationCatalog configured = EventBufferFormatConfigurationCatalog.FromFamily(changed);
+        Assert.Equal(3, configured.OutputEffects.Count);
+        Assert.Equal(new ByteRange(0x8A000, 0x2D000), Assert.Single(configured.OutputEffects, effect => effect.MemberId == "NT51951").TpBRange);
+        Assert.All(configured.OutputEffects, effect =>
         {
             FirmwareImageMap map = changed.ImageMaps.Single(item => item.MapId == effect.MapId);
             Assert.Contains(effect.MemberId, map.Applicability.MemberIds);

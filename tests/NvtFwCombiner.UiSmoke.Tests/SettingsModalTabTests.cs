@@ -7,7 +7,6 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Bootstrap;
-using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
@@ -30,8 +29,9 @@ public sealed class SettingsModalTabTests
         using TempWorkspace workspace = TempWorkspace.Create("settings-tab");
         IEventBufferFormatConfigurationSession session = await Task.Run(async () =>
         {
-            CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
-                null, workspace.Root, configurationPath: workspace.PathFor("config.json"));
+            // No built-in format is configurable after the Desay retirement, so the page edits the synthetic one.
+            CompositionHostServices host = SyntheticAbFormatFirmwareSource.CreateHost(workspace.PathFor("config.json"),
+                localStateDirectory: workspace.Root);
             return await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
         }, TestContext.Current.CancellationToken);
         MainWindowViewModel vm = ToolchainSettingsTests.CreateToolchainViewModel(new ToolchainUiSession(), formatSession: session);

@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 
-# ADR 0072 (2026-09-21) disables Desay specialization and retains closed
-# definitions for future explicit readmission, without runtime registration.
+# Retained Desay definitions have no executable binding after retirement.
+# The owner keeps these files until the separate deletion change.
 CANDIDATE_PROFILE_IDS = frozenset({"nt51950-ab-merge-desay", "nt51951-ab-merge-desay"})
 
 
@@ -61,7 +61,14 @@ def registered_profile_checks(tree, documents, registered):
                     + ("built-in profile registration" if is_registered else "retained built-in profile maps")
                     + ": " + context + ":" + identity,
                 )
-    require(CANDIDATE_PROFILE_IDS <= used & unregistered, "Candidate profile list is stale")
+    retained = tree.routes.get("retainedDefinitions", [])
+    retained_maps = {(item["binding"].split("@", 1)[0], item["layout"]) for item in retained}
+    expected_retained_maps = {(identity, map_id) for identity in CANDIDATE_PROFILE_IDS
+                              for map_id in profiles[identity]["mapBinding"]["mapIds"]}
+    require(len(retained) == len(retained_maps) and retained_maps == expected_retained_maps,
+            "Retained profile definitions differ from their kept maps")
+    require(CANDIDATE_PROFILE_IDS <= unregistered, "Retired profiles must remain unregistered")
+    require(not CANDIDATE_PROFILE_IDS & used, "Retired profile binding is reachable")
 
 
 def reference_range(reference, regions, context):

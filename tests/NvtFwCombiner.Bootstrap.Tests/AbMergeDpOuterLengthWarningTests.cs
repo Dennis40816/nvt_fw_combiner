@@ -5,6 +5,7 @@ using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
 
@@ -19,13 +20,13 @@ public sealed class AbMergeDpOuterLengthWarningTests
     /// <summary>Both recognized formats retain the complete DP outside the two declared TP overlays.</summary>
     [Theory]
     [InlineData("NT51950", "single", 0x84, 0x80001, 0x40000, 1)]
-    [InlineData("NT51950", "single", 0x97, 0x80001, 0x40000, 1)]
-    [InlineData("NT51950", "single", 0x97, 0x100000, 0x40000, 1)]
     [InlineData("NT51950", "cascade", 0x84, 0x100001, 0x80000, 2)]
-    [InlineData("NT51950", "cascade", 0x97, 0x100001, 0x80000, 2)]
     [InlineData("NT51950", "cascade", 0x84, 0x100001, 0x80000, 3)]
     [InlineData("NT51951", null, 0x84, 0x100001, 0x80000, 1)]
-    [InlineData("NT51951", null, 0x97, 0x100001, 0x80000, 1)]
+    [InlineData("NT51950", "single", SyntheticAbFormatFamily.PrimaryRaw, 0x80001, 0x40000, 1)]
+    [InlineData("NT51950", "single", SyntheticAbFormatFamily.PrimaryRaw, 0x100000, 0x40000, 1)]
+    [InlineData("NT51950", "cascade", SyntheticAbFormatFamily.PrimaryRaw, 0x100001, 0x80000, 2)]
+    [InlineData("NT51951", null, SyntheticAbFormatFamily.PrimaryRaw, 0x100001, 0x80000, 1)]
     public async Task NonstandardNormalDpBuildsFromCompleteCapturedSourceAsync(
         string ic, string? topology, byte format, int length, int bankLength, byte count)
     {
@@ -67,11 +68,11 @@ public sealed class AbMergeDpOuterLengthWarningTests
     /// <summary>Both recognized formats use exact Common DP capacity and produce a complete output.</summary>
     [Theory]
     [InlineData("NT51950", "single", 0x84, 0x80000)]
-    [InlineData("NT51950", "single", 0x97, 0x80000)]
     [InlineData("NT51950", "cascade", 0x84, 0x100000)]
-    [InlineData("NT51950", "cascade", 0x97, 0x100000)]
     [InlineData("NT51951", null, 0x84, 0x100000)]
-    [InlineData("NT51951", null, 0x97, 0x100000)]
+    [InlineData("NT51950", "single", SyntheticAbFormatFamily.PrimaryRaw, 0x80000)]
+    [InlineData("NT51950", "cascade", SyntheticAbFormatFamily.PrimaryRaw, 0x100000)]
+    [InlineData("NT51951", null, SyntheticAbFormatFamily.PrimaryRaw, 0x100000)]
     public async Task BothFormatsBuildWithExactCommonDpCapacityAsync(string ic, string? topology, byte format, int capacity)
     {
         using TempWorkspace workspace = TempWorkspace.Create("common-dp-capacity");
@@ -89,11 +90,11 @@ public sealed class AbMergeDpOuterLengthWarningTests
     /// <summary>Any DP shorter than the fixed two-bank transport remains a blocking input error.</summary>
     [Theory]
     [InlineData("NT51950", "single", 0x84, 0x80000, -1)]
-    [InlineData("NT51950", "single", 0x97, 0x80000, -1)]
     [InlineData("NT51950", "cascade", 0x84, 0x100000, -1)]
-    [InlineData("NT51950", "cascade", 0x97, 0x100000, -1)]
     [InlineData("NT51951", null, 0x84, 0x100000, -1)]
-    [InlineData("NT51951", null, 0x97, 0x100000, -1)]
+    [InlineData("NT51950", "single", SyntheticAbFormatFamily.PrimaryRaw, 0x80000, -1)]
+    [InlineData("NT51950", "cascade", SyntheticAbFormatFamily.PrimaryRaw, 0x100000, -1)]
+    [InlineData("NT51951", null, SyntheticAbFormatFamily.PrimaryRaw, 0x100000, -1)]
     public async Task ShortDpCapacityBlocksForBothFormatsAsync(string ic, string? topology, byte format, int capacity, int delta)
     {
         using TempWorkspace workspace = TempWorkspace.Create("common-dp-boundary");
@@ -122,21 +123,23 @@ public sealed class AbMergeDpOuterLengthWarningTests
         using TempWorkspace workspace = TempWorkspace.Create("desay-dp-unaffected");
         CompositionHostServices host = await CreateHostAsync(workspace);
         CompositionRunResult result = await BuildAsync(host, workspace, ic, topology,
-            dummy ? null : new byte[Capacity], "unaffected", dummy ? (byte)0x97 : (byte)0x84, expectedWarning: false);
+            dummy ? null : new byte[Capacity], "unaffected", dummy ? SyntheticAbFormatFamily.PrimaryRaw : (byte)0x84, expectedWarning: false);
         Assert.DoesNotContain(result.Report.Issues, issue => issue.Code == WarningCode);
-        Assert.Equal(dummy ? "desay" : "common", result.Report.AbMergeFormat!.FormatId);
+        Assert.Equal(dummy ? SyntheticAbFormatFamily.FormatId : "common", result.Report.AbMergeFormat!.FormatId);
     }
 
     /// <summary>All enclosing-bundle route pins remain exact, without changing publication/evidence decisions.</summary>
     [Fact]
     public void AffectedBundleRoutePinsMatchCanonicalSource()
     {
-        CanonicalCapabilityPolicyRoute[] routes = [.. CanonicalCapabilityCatalogMigrationTests.LoadV2Policy().Routes.Where(route =>
+        CanonicalCapabilityPolicyRoute[] routes = [.. BuiltInCanonicalCapabilityPolicy.Load().Routes.Where(route =>
             (route.Identity.WorkflowId is ExperienceIds.AbMerge or ExperienceIds.StandardMerge or ExperienceIds.CtrlRamReplace) &&
             (route.Identity.IcId is "NT51950" or "NT51951"))];
         Assert.NotEmpty(routes);
+        Func<CapabilityRouteIdentity, CanonicalDynamicRoute> resolve = CompositionHostServices.CreateBuiltInFirmwareSource()
+            .CreateCatalogBindings().Require().CreateDynamicRouteResolver();
         (CanonicalCapabilityPolicyRoute Policy, CanonicalDynamicRoute Actual)[] pairs =
-            [.. routes.Select(route => (route, CanonicalDynamicRouteInventory.Resolve(route.Identity)))];
+            [.. routes.Select(route => (route, resolve(route.Identity)))];
         foreach ((CanonicalCapabilityPolicyRoute policy, CanonicalDynamicRoute actual) in pairs)
         {
             TestContext.Current.TestOutputHelper!.WriteLine($"PIN {policy.Identity.RouteId} {actual.CapabilityFingerprint}");
@@ -149,7 +152,7 @@ public sealed class AbMergeDpOuterLengthWarningTests
         var environment = new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools"));
         Assert.True((await ((IExternalProcessorEnvironmentLoader)environment)
             .LoadToCompletionAsync(null, TestContext.Current.CancellationToken)).Succeeded);
-        CompositionHostServices host = CompositionHostServices.Create(environment, loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+        CompositionHostServices host = SyntheticAbFormatFirmwareSource.CreateHost(workspace.PathFor("format.json"), environment);
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
         Assert.True((await configuration.SaveAsync(configuration.CreateDefaultsDraft(), TestContext.Current.CancellationToken)).Succeeded);
         return host;

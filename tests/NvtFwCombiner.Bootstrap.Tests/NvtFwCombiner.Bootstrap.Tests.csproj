@@ -26,6 +26,8 @@
              Link="BuiltInFirmwareComparisonTestSupport.Rebinding.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\DeliveredReportComparison.cs"
              Link="DeliveredReportComparison.cs" />
+    <Compile Include="..\NvtFwCombiner.TestSupport\SyntheticAbFormatFirmwareSource.cs"
+             Link="SyntheticAbFormatFirmwareSource.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\VendorOptionsSamples.cs" Link="UiPorts\VendorOptionsSamples.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeVendorOptionsSession.cs"
              Link="UiPorts\FakeVendorOptionsSession.cs" />
