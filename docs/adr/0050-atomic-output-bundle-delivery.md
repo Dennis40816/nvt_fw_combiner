@@ -89,7 +89,9 @@ NT51929 or NT51932 joins that same atomic transaction. Existing folder clashes
 receive the existing numeric suffix; nothing in an existing folder is overwritten.
 The TPFW name is declared by the IC rule, locked, and not renameable. It follows
 ADR 0036 and is independent of a primary-name override. This is the exception
-to the independent BIN renaming decision below; confirmation shows it read-only.
+to the independent BIN renaming decision below. Confirmation shows it read-only
+for loose delivery. Bundle-only delivery lists TPFW in the bundle contents line
+and hides the name row, so the window stays within its 720-pixel height.
 For Normal AB CLI, this supersedes ADR 0037's explicit `--bundle-parent`
 prerequisite: the default bundle also accepts `--include-a-flashcode`.
 

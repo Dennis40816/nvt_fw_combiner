@@ -63,7 +63,8 @@ exactly the primary FlashCode's accepted token rules and captured instant.
 TP A and relocated TP B occupy their declared AB positions; every other byte
 is `0xFF`. The primary FlashCode name and bytes are unchanged. A primary-name
 override does not rename this required artifact. Its IC-rule declaration is
-locked: the TPFW name is not renameable and confirmation shows it read-only.
+locked: the TPFW name is not renameable. Confirmation shows it read-only for
+loose delivery. Bundle-only delivery lists TPFW in the bundle contents line.
 Existing destination protection
 and atomic artifact publication apply to both files.
 
