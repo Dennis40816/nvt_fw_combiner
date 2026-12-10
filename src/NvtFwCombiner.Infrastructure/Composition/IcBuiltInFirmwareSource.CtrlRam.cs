@@ -24,12 +24,14 @@ internal sealed partial class IcBuiltInFirmwareSource
         (CapabilityRouteIdentity Identity, IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection)[] candidates =
             BuiltInCtrlRamRoute.SelectReferenceTemplates(matches, referenceLength,
                 static match => match.Selection.Layout.Size.Length,
-                static match => match.Selection.Layout.SourceEnvelope is { Reference: true });
+                static match => DeclaresReferenceEnvelope(match.Selection));
         if (candidates.Length != 1)
         {
             return new BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute>.Refused(
                 BuiltInCtrlRamRoute.CreateReferenceLengthRefusal(plan, referenceLength,
-                    matches.Select(static match => match.Selection.Layout.Size.Length).OfType<long>()));
+                    matches.Select(static match => match.Selection.Layout.Size.Length).OfType<long>(),
+                    BuiltInCtrlRamRoute.AcceptsLongerReference(matches, static match => match.Selection.Layout.Size.Length,
+                        static match => DeclaresReferenceEnvelope(match.Selection))));
         }
         (CapabilityRouteIdentity selectedIdentity, IcCatalogSelectionDeclaration selectedDeclaration, IcRuleSelection selectedRule) = candidates[0];
         BuiltInFirmwareSourceResult<CanonicalDynamicRoute> publication = ReadDynamicRoute(selectedIdentity);
@@ -107,6 +109,12 @@ internal sealed partial class IcBuiltInFirmwareSource
     {
         return refusal.IcError?.Code == IcFileErrorCode.NoVariant ||
             refusal.Fact is "Dynamic.ExactSelectedLayout" or "Dynamic.ExactPublishedSelection";
+    }
+
+    // A layout with a reference envelope also admits a reference longer than its template capacity.
+    private static bool DeclaresReferenceEnvelope(IcRuleSelection selection)
+    {
+        return selection.Layout.SourceEnvelope is { Reference: true };
     }
 
     private BuiltInFirmwareSourceResult<MetadataPlanDefinition> ReadCtrlRamReportMetadata(CapabilityRouteIdentity identity)

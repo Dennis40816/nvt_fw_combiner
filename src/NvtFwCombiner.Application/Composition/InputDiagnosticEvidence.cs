@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -11,7 +12,8 @@ public sealed partial record InputDiagnosticEvidence
         long? actualLength,
         long? requiredEndExclusive,
         ByteRange? sourceRange,
-        byte? repeatedByte)
+        byte? repeatedByte,
+        IEnumerable<long>? allowedLengths = null)
     {
         AddressSpaceId = CompositionSummaryValue.NotBlank(addressSpaceId, nameof(addressSpaceId));
         if (actualLength is { } actual)
@@ -36,6 +38,20 @@ public sealed partial record InputDiagnosticEvidence
                 nameof(repeatedByte));
         }
 
+        if (allowedLengths is not null && actualLength is null)
+        {
+            throw new ArgumentException(
+                "Allowed lengths require an observed actual length.", nameof(allowedLengths));
+        }
+
+        long[]? allowed = allowedLengths is null ? null : [.. allowedLengths.Order()];
+        if (allowed is { Length: 0 } || allowed?.Any(static length => length <= 0) == true ||
+            allowed?.Distinct().Count() != allowed?.Length)
+        {
+            throw new ArgumentException(
+                "Allowed lengths must be a nonempty set of unique positive lengths.", nameof(allowedLengths));
+        }
+
         if (actualLength is null && requiredEndExclusive is null &&
             sourceRange is null && repeatedByte is null)
         {
@@ -46,6 +62,7 @@ public sealed partial record InputDiagnosticEvidence
         RequiredEndExclusive = requiredEndExclusive;
         SourceRange = sourceRange;
         RepeatedByte = repeatedByte;
+        AllowedLengths = allowed is null ? null : Array.AsReadOnly(allowed);
     }
 
     /// <summary>Compiler-declared immutable input address space.</summary>
@@ -62,6 +79,45 @@ public sealed partial record InputDiagnosticEvidence
 
     /// <summary>One repeated byte observed in <see cref="SourceRange"/>, never source contents.</summary>
     public byte? RepeatedByte { get; }
+
+    /// <summary>
+    /// Compiler-declared closed set of the exact lengths accepted for the address space on the selected
+    /// CtrlRAM route (IC, IC Count selection and branch), ascending. It does not cover another route. It is
+    /// present only when that set is complete for the route, for example a route without a reference
+    /// envelope; otherwise null.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<long>? AllowedLengths { get; }
+
+    /// <summary>Compares every fact; the allowed-length list is compared by sequence.</summary>
+    public bool Equals(InputDiagnosticEvidence? other)
+    {
+        return other is not null &&
+            AddressSpaceId == other.AddressSpaceId &&
+            ActualLength == other.ActualLength &&
+            RequiredEndExclusive == other.RequiredEndExclusive &&
+            SourceRange == other.SourceRange &&
+            RepeatedByte == other.RepeatedByte &&
+            (AllowedLengths is null ? other.AllowedLengths is null :
+                other.AllowedLengths is not null && AllowedLengths.SequenceEqual(other.AllowedLengths));
+    }
+
+    /// <inheritdoc />
+    public override int GetHashCode()
+    {
+        HashCode hash = new();
+        hash.Add(AddressSpaceId);
+        hash.Add(ActualLength);
+        hash.Add(RequiredEndExclusive);
+        hash.Add(SourceRange);
+        hash.Add(RepeatedByte);
+        foreach (long length in AllowedLengths ?? [])
+        {
+            hash.Add(length);
+        }
+
+        return hash.ToHashCode();
+    }
 }
 
 /// <summary>One input diagnostic bound by index to the final report issue list.</summary>
