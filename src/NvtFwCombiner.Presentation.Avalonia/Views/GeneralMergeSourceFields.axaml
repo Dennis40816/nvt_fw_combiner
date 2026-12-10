@@ -13,9 +13,10 @@
             Text="{Binding SourceStartAddress, Mode=TwoWay}" />
       </StackPanel>
       <StackPanel Grid.Column="1" Spacing="{DynamicResource NfcSpace4}">
-        <TextBlock Classes="fieldLabel" Text="{Binding Text.OutputStart, ElementName=Root}" />
+        <TextBlock Classes="fieldLabel"
+            Text="{Binding $parent[views:FirmwareSlotCard].Display.Text.OutputStart}" />
         <TextBox Classes="technicalCenteredInput addressInput" TabIndex="4"
-            AutomationProperties.Name="{Binding Text.OutputStart, ElementName=Root}"
+            AutomationProperties.Name="{Binding $parent[views:FirmwareSlotCard].Display.Text.OutputStart}"
             Text="{Binding TargetStartAddress, Mode=TwoWay}" />
       </StackPanel>
       <StackPanel Grid.Column="2" Spacing="{DynamicResource NfcSpace4}">

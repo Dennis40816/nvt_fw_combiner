@@ -189,7 +189,6 @@ public sealed partial class XamlControlStyleContractTests
             "Views/OutputLayoutVisuals.cs",
             "Views/OutputLayoutPanelPresenter.cs",
             "Views/OutputLayoutDetails.cs",
-            "Views/OutputLayoutPartVisuals.cs",
             "Views/CtrlRamZoomBar.cs",
             "Views/OutputLayoutBankSwitch.cs",
             "Views/SharedInputHintRow.cs",
@@ -342,11 +341,17 @@ public sealed partial class XamlControlStyleContractTests
         XElement home = Assert.Single(pages.Descendants(), element =>
             element.Name.LocalName == "DataTemplate" &&
             (string?)element.Attribute(x + "Key") == "HomePageTemplate");
-        XElement[] textBlocks = [.. home.Descendants().Where(element => element.Name.LocalName == "TextBlock")];
+        XElement card = Assert.Single(pages.Descendants(), element =>
+            element.Name.LocalName == "DataTemplate" &&
+            (string?)element.Attribute(x + "Key") == "WorkflowEntryCardTemplate");
+        XElement[] textBlocks = [.. home.Descendants().Concat(card.Descendants())
+            .Where(element => element.Name.LocalName == "TextBlock")];
 
         Assert.Equal(3, textBlocks.Count(element => HasClass(element, "workflowKicker")));
         Assert.Equal(3, textBlocks.Count(element => HasClass(element, "pageSubtitle")));
-        Assert.Equal(6, textBlocks.Count(element => HasClass(element, "workflowActionText")));
+        _ = Assert.Single(textBlocks, element => HasClass(element, "workflowActionText"));
+        Assert.Equal(6, home.Descendants().Count(element =>
+            (string?)element.Attribute("ContentTemplate") == "{StaticResource WorkflowEntryCardTemplate}"));
         Assert.All(textBlocks, static textBlock =>
         {
             Assert.Null(textBlock.Attribute("FontFamily"));

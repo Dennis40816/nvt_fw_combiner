@@ -6,16 +6,17 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 /// <summary>Only component-owned text is localized; supplied content is preserved verbatim.</summary>
 internal sealed class IssueListTextResources(ShellLanguage language)
 {
-    internal string Title => Pick("Issues", "問題");
-    internal string Selected => Pick("Selected", "已選取");
-    internal string NotSelected => Pick("Not selected", "未選取");
+    private readonly ShellTextResources _text = ShellTextResources.For(language);
+    internal string Title => _text.SelectLanguage("Issues", "問題");
+    internal string Selected => _text.SelectLanguage("Selected", "已選取");
+    internal string NotSelected => _text.SelectLanguage("Not selected", "未選取");
 
     internal string Severity(IssueListSeverity severity)
     {
         return severity switch
         {
-            IssueListSeverity.Error => Pick("Error", "錯誤"),
-            IssueListSeverity.Warning => Pick("Warning", "警告"),
+            IssueListSeverity.Error => _text.SelectLanguage("Error", "錯誤"),
+            IssueListSeverity.Warning => _text.SelectLanguage("Warning", "警告"),
             _ => throw new ArgumentOutOfRangeException(nameof(severity)),
         };
     }
@@ -24,8 +25,8 @@ internal sealed class IssueListTextResources(ShellLanguage language)
     {
         string label = severity switch
         {
-            IssueListSeverity.Error => Pick("Errors", "錯誤"),
-            IssueListSeverity.Warning => Pick("Warnings", "警告"),
+            IssueListSeverity.Error => _text.SelectLanguage("Errors", "錯誤"),
+            IssueListSeverity.Warning => _text.SelectLanguage("Warnings", "警告"),
             _ => throw new ArgumentOutOfRangeException(nameof(severity)),
         };
         return $"{label}: {count.ToString(CultureInfo.InvariantCulture)}";
@@ -42,10 +43,5 @@ internal sealed class IssueListTextResources(ShellLanguage language)
     internal static string Multiplicity(int count)
     {
         return $"×{count.ToString(CultureInfo.InvariantCulture)}";
-    }
-
-    private string Pick(string english, string chinese)
-    {
-        return language == ShellLanguage.ChineseTraditional ? chinese : english;
     }
 }
