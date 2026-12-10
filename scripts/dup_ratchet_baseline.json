@@ -8,7 +8,7 @@
  },
  "repos": {
   "nfc": {
-   "tokens": 5344,
+   "tokens": 5190,
    "commit": "ca096880715d6a71df3075eb8f8745445ab2108b",
    "files": {
     "src/NvtFwCombiner.Application/Authoring/AuthoringInputSlotInspection.cs": 158,
@@ -28,8 +28,6 @@
     "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MainWindowViewModel.Context.cs": 100,
     "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MainWindowViewModel.MessageCenter.cs": 100,
     "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/SettingsViewModel.EventBufferFormat.cs": 152,
-    "src/NvtFwCombiner.Presentation.Avalonia/Views/GeneralMergeSourceFields.axaml.cs": 77,
-    "src/NvtFwCombiner.Presentation.Avalonia/Views/GeneralMergeSources.axaml.cs": 77,
     "src/NvtFwCombiner.Presentation.Avalonia/Views/OutputLayoutPanel.Issues.cs": 102,
     "src/NvtFwCombiner.Presentation.Avalonia/Views/OutputLayoutPanelPresenter.cs": 102,
     "src/NvtFwCombiner.Profiles/FirmwareFamilies/FirmwareFamilyResolutionNormalizer.Scalars.cs": 77,

@@ -2,7 +2,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
-using static NvtFwCombiner.Presentation.Avalonia.Views.OutputLayoutPartVisuals;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
@@ -22,7 +21,7 @@ public sealed class SharedInputHintRow : UserControl
     /// <summary>Creates a passive row without a pointer popup or keyboard stop.</summary>
     public SharedInputHintRow()
     {
-        _text = Text(string.Empty);
+        _text = OutputLayoutVisuals.Text(string.Empty, "layoutPartCaption");
         Content = _text;
         Refresh();
     }
@@ -46,7 +45,7 @@ public sealed class SharedInputHintRow : UserControl
         _text.IsVisible = !string.IsNullOrWhiteSpace(Hint) &&
             !StringComparer.Ordinal.Equals(Hint, ShellTextResources.For(ShellLanguage.English).MemoryFocusHint) &&
             !StringComparer.Ordinal.Equals(Hint, ShellTextResources.For(ShellLanguage.ChineseTraditional).MemoryFocusHint);
-        Identify(this, "OutputLayout.SharedInputHint", _text.IsVisible
-            ? $"{OutputLayoutPartsTextResources.From(Labels).SharedInput}: {Hint}" : string.Empty);
+        OutputLayoutVisuals.Name(this, _text.IsVisible
+            ? $"{OutputLayoutPartsTextResources.From(Labels).SharedInput}: {Hint}" : string.Empty, "OutputLayout.SharedInputHint");
     }
 }

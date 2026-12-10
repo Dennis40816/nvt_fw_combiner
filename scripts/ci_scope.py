@@ -10,9 +10,9 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 
 if __package__:
-    from .authority_check import Git, compile_pattern
+    from .authority_check import Change, Git, compile_pattern
 else:
-    from authority_check import Git, compile_pattern
+    from authority_check import Change, Git, compile_pattern
 
 ROOT = Path(__file__).resolve().parents[1]
 ALL = (True, True, True)
@@ -86,6 +86,35 @@ MIRROR_PULL_REQUEST_PATHS = tuple(
 )
 
 
+# The pin names the nvt-testdata commit that must mirror the repository copy
+# (scripts/testdata_mirror_check.py, PIN_FILE). The mirror compares every other
+# file below testdata/, so a PR that changes one of them must also move the pin.
+TESTDATA_PREFIX = "testdata/"
+TESTDATA_PIN = "testdata/nvt-testdata.json"
+PIN_REPORT_LIMIT = 5
+
+
+def require_testdata_pin(changes: Iterable[Change]) -> None:
+    """Fail a PR that changes repository test data without bumping the mirror pin."""
+    changed: set[str] = set()
+    for change in changes:
+        # A copy leaves its source unchanged; every other status changes all its paths.
+        paths = change.paths[1:] if change.status == "C" else change.paths
+        changed.update(paths)
+    if TESTDATA_PIN in changed:
+        return
+    data = sorted(path for path in changed if path.startswith(TESTDATA_PREFIX))
+    if data:
+        shown = ", ".join(data[:PIN_REPORT_LIMIT])
+        more = len(data) - PIN_REPORT_LIMIT
+        raise RuntimeError(
+            f"This pull request changes repository test data but not {TESTDATA_PIN}: "
+            f"{shown}{f' and {more} more' if more > 0 else ''}. Update the nvt-testdata "
+            "mirror and bump the pin in this pull request; see CONTRIBUTING.md, "
+            "'Changing repository test data'."
+        )
+
+
 def path_scope(path: str) -> tuple[bool, bool, bool]:
     """Unknown or non-canonical Git paths require all work."""
     if "\\" in path or any(part in {"", ".", ".."} for part in path.split("/")):
@@ -146,6 +175,7 @@ def calculate_scope(root: Path, event: str, base: str, head: str) -> dict[str, o
         )
     merge_base = git.merge_base(base_sha, head_sha)
     changes = git.changes(merge_base, head_sha) if event == "pull_request" else ()
+    require_testdata_pin(changes)
     diff = git.run(
         "diff",
         "--raw",

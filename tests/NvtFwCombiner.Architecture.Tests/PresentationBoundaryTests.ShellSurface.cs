@@ -80,12 +80,12 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("BeginNormalMergeFromHomeCommand", pageTemplates, StringComparison.Ordinal);
         Assert.Contains("BeginAbMergeFromHomeCommand", pageTemplates, StringComparison.Ordinal);
         Assert.Contains("BeginGeneralMergeFromHomeCommand", pageTemplates, StringComparison.Ordinal);
-        Assert.Contains("Text=\"Standard Merge\"", pageTemplates, StringComparison.Ordinal);
-        Assert.Contains("Text=\"Customized Merge\"", pageTemplates, StringComparison.Ordinal);
-        Assert.Contains("Text=\"Customized Replace\"", pageTemplates, StringComparison.Ordinal);
-        Assert.DoesNotContain("Text=\"Normal Merge\"", pageTemplates, StringComparison.Ordinal);
-        Assert.DoesNotContain("Text=\"General Merge\"", pageTemplates, StringComparison.Ordinal);
-        Assert.DoesNotContain("Text=\"General Replace\"", pageTemplates, StringComparison.Ordinal);
+        Assert.Contains("Content=\"Standard Merge\"", pageTemplates, StringComparison.Ordinal);
+        Assert.Contains("Content=\"Customized Merge\"", pageTemplates, StringComparison.Ordinal);
+        Assert.Contains("Content=\"Customized Replace\"", pageTemplates, StringComparison.Ordinal);
+        Assert.DoesNotContain("Content=\"Normal Merge\"", pageTemplates, StringComparison.Ordinal);
+        Assert.DoesNotContain("Content=\"General Merge\"", pageTemplates, StringComparison.Ordinal);
+        Assert.DoesNotContain("Content=\"General Replace\"", pageTemplates, StringComparison.Ordinal);
         Assert.Contains("WindowState=\"Maximized\"", shell, StringComparison.Ordinal);
         Assert.Contains("RowDefinitions=\"Auto,Auto,Auto,*,Auto\"", shell, StringComparison.Ordinal);
         Assert.Contains(
@@ -158,7 +158,7 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("Model=\"{Binding OutputLayout.Current.Panel}\"", shell, StringComparison.Ordinal);
         Assert.Contains("Name=\"LayoutTitle\"", outputLayoutPanel, StringComparison.Ordinal);
         Assert.Contains("Find<TextBlock>(\"LayoutTitle\").Text = Text.Title;", outputLayoutPresenter, StringComparison.Ordinal);
-        Assert.Contains("internal string Title => Pick(\"Output layout\", \"輸出配置\");", outputLayoutText, StringComparison.Ordinal);
+        Assert.Contains("internal string Title => shell.SelectLanguage(\"Output layout\", \"輸出配置\");", outputLayoutText, StringComparison.Ordinal);
         Assert.DoesNotContain("IsEnabled=\"False\"", pageTemplates, StringComparison.Ordinal);
         Assert.Contains("LoadReportJsonButton_OnClick", shell, StringComparison.Ordinal);
         Assert.Contains("SaveReportButton_OnClick", reportModal, StringComparison.Ordinal);

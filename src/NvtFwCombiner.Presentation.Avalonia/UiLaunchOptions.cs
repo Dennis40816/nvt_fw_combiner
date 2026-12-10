@@ -200,15 +200,47 @@ internal sealed partial class UiLaunchOptions
         }
         bool isAbMerge = parsed.InputOptions.GetValueOrDefault("--workflow") == ExperienceIds.AbMerge;
         bool isStandardMerge = parsed.InputOptions.GetValueOrDefault("--workflow") == ExperienceIds.StandardMerge;
-        parsed.AbMerge = isAbMerge ? ParseAbMergeRequest(
-            parsed.InputOptions, parsed.Page, parsed.OpenSettings, parsed.ReportPath, parsed.OpenReport,
-            parsed.UnknownArguments, parsed.Issues) : null;
-        parsed.StandardMerge = isStandardMerge ? ParseStandardMergeRequest(
-            parsed.InputOptions, parsed.Page, parsed.OpenSettings, parsed.ReportPath, parsed.OpenReport,
-            parsed.UnknownArguments, parsed.Issues) : null;
-        parsed.CtrlRam = isAbMerge || isStandardMerge ? null : ParseCtrlRamRequest(
-            parsed.InputOptions, parsed.CtrlRamInputs, parsed.Page, parsed.OpenSettings, parsed.ReportPath, parsed.OpenReport,
-            parsed.UnknownArguments, parsed.Issues);
+        parsed.AbMerge = isAbMerge ? ParseAbMergeRequest(parsed) : null;
+        parsed.StandardMerge = isStandardMerge ? ParseStandardMergeRequest(parsed) : null;
+        parsed.CtrlRam = isAbMerge || isStandardMerge ? null : ParseCtrlRamRequest(parsed);
+    }
+
+    private static void RequireInputOptions(
+        LaunchParseState parsed, string workflow, params string[] names)
+    {
+        foreach (string name in names)
+        {
+            if (!parsed.InputOptions.TryGetValue(name, out string? value) ||
+                string.IsNullOrWhiteSpace(value))
+            {
+                parsed.Issues.Add($"{workflow} startup requires {name}.");
+            }
+        }
+    }
+
+    /// <summary>Applies the rules all input startups share, then builds the request.</summary>
+    private static T? CreateInputRequest<T>(
+        LaunchParseState parsed, string workflow, ShellPage page, Func<T> create) where T : class
+    {
+        if ((parsed.Page is { } requested && requested != page) || parsed.OpenSettings ||
+            parsed.ReportPath is not null || parsed.OpenReport)
+        {
+            parsed.Issues.Add($"{workflow} startup cannot be combined with another page, Settings or report loading.");
+        }
+        foreach (string argument in parsed.UnknownArguments)
+        {
+            parsed.Issues.Add($"Unsupported input startup argument '{argument}'.");
+        }
+        if (parsed.Issues.Count > 0) { return null; }
+        try
+        {
+            return create();
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            parsed.Issues.Add(exception.Message);
+            return null;
+        }
     }
 
     static partial void ConsumeCaptureToken(LaunchParseState parsed, IReadOnlyList<string> args, ref int index, ref bool consumed);

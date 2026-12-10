@@ -254,6 +254,82 @@ public sealed class MergeWorkspaceNarrowTests
         host.Capture("merge-workspace-narrow-empty");
     }
 
+    /// <summary>A real short DP finding sits in the right column above Build, then moves to the bottom bar at the minimum width.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ShortDpIssueMovesFromBesideBuildToTheBottomBar(bool dark)
+    {
+        using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
+        string dpPath = golden.ManifestPath(golden.CaseByIc("51929").GetProperty("inputs").GetProperty("dp-input"));
+        using var workspace = TempWorkspace.Create("merge-workspace-narrow-short-dp");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1600, 900, dark);
+        host.Window.WindowState = WindowState.Normal;
+        await host.LoadStandardAsync();
+        await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeDp,
+            workspace.Write("short-dp.bin", File.ReadAllBytes(dpPath)[..0x5FFF]), TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+        Assert.True(host.Shell.Merge.Issues.Projection.Model!.ErrorCount > 0);
+        MergeWorkspace view = Assert.Single(host.Window.GetVisualDescendants().OfType<MergeWorkspace>());
+        IssueList issues = view.FindControl<IssueList>("MergeIssues")!;
+        MergeIssueToggleButton toggle = view.FindControl<MergeIssueToggleButton>("MergeIssueToggle")!;
+        ContentControl wideHost = view.FindControl<ContentControl>("MergeWideIssuesHost")!;
+        ContentControl narrowHost = view.FindControl<ContentControl>("MergeNarrowIssuesHost")!;
+        Control inputs = view.FindControl<ContentControl>("MergeInputs")!;
+        ScrollViewer main = view.FindControl<ScrollViewer>("MergeMainScroll")!;
+        Button build = host.Window.BuildPart<Button>("Merge", "BuildButton");
+        string theme = dark ? "dark" : "light";
+
+        // Wide: the list is in the right column, above Build and right of the inputs.
+        main.Offset = new Vector(0, main.Extent.Height);
+        host.Render();
+        Rect viewport = new(default, host.Window.ClientSize);
+        Rect list = Bounds(issues, host.Window);
+        Rect buildBounds = Bounds(build, host.Window);
+        Assert.Contains(wideHost, issues.GetVisualAncestors());
+        Assert.Null(narrowHost.Content);
+        Assert.True(issues.IsVisible);
+        Assert.False(toggle.IsVisible);
+        AssertContained(viewport, list);
+        Assert.True(list.Left > Bounds(inputs, host.Window).Right);
+        Assert.True(list.Left < buildBounds.Right && list.Right > buildBounds.Left);
+        Assert.True(list.Bottom <= buildBounds.Top);
+        host.Capture($"short-dp-wide-1600-{theme}");
+
+        // Narrow: the same list moves into the bottom bar, left of Build and below the page.
+        host.Window.Width = 940;
+        host.Render();
+        viewport = new(default, host.Window.ClientSize);
+        buildBounds = Bounds(build, host.Window);
+        Assert.Contains(narrowHost, issues.GetVisualAncestors());
+        Assert.Null(wideHost.Content);
+        Assert.False(view.FindControl<StackPanel>("MergeWideColumn")!.IsVisible);
+        Assert.True(toggle.IsVisible);
+        Assert.False(issues.IsVisible);
+        Rect bar = Bounds(toggle, host.Window);
+        AssertContained(viewport, bar);
+        Assert.True(Bounds(main, host.Window).Bottom <= bar.Top);
+        Assert.True(bar.Right < buildBounds.Left);
+        host.Capture($"short-dp-narrow-940-{theme}");
+
+        toggle.IsChecked = true;
+        host.Render();
+        list = Bounds(issues, host.Window);
+        Assert.True(issues.IsVisible);
+        AssertContained(viewport, list);
+        Assert.True(Bounds(main, host.Window).Bottom <= list.Top);
+        Assert.True(list.Right < buildBounds.Left);
+        host.Capture($"short-dp-narrow-940-open-{theme}");
+
+        // Wide again: the list returns to the right column.
+        host.Window.Width = 1600;
+        host.Render();
+        Assert.Contains(wideHost, issues.GetVisualAncestors());
+        Assert.Null(narrowHost.Content);
+        Assert.True(issues.IsVisible);
+        Assert.False(toggle.IsVisible);
+    }
+
     private static void PublishWarning(MergeOutputLayoutTestHost host)
     {
         MergeIssueProjection projection = host.Shell.Merge.Issues.Projection;
