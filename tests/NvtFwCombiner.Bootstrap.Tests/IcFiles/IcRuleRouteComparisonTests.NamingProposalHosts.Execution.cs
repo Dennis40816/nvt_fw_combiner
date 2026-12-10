@@ -30,7 +30,7 @@ public sealed partial class IcRuleRouteComparisonTests
         return (prepared, build, validations);
     }
 
-    private static async Task<(CompositionOutputBundleProposal Proposal, CompositionRunResult Build,
+    internal static async Task<(CompositionOutputBundleProposal Proposal, CompositionRunResult Build,
         CompositionOutputBundleDestinationValidation[] Validations)> PrepareAndExecuteNamingProposalHostAsync(
         CompositionHostServices host, ActiveSessionSnapshot session, Dictionary<string, string> paths,
         CapabilityActionReadinessSnapshot? readiness, FakeClock clock, TempWorkspace workspace, string side)
@@ -40,6 +40,7 @@ public sealed partial class IcRuleRouteComparisonTests
         // persisted-format assessor and processor leases; no reflection or alternative semantic path.
         CompositionOutputNamingExperience naming = new(host.Catalog, clock,
             new FileSystemCompositionArtifactIdentityPolicy(), new FileSystemCompositionOutputBundleDestinationValidator(),
+            ab.ResolveTpFirmwareFileName,
             ab.AssessAcceptedFormatAsync);
         CompositionOutputPreparation resolved = naming.ResolveAcceptedOutput(session);
         CompositionOutputBundleProposal synchronous = naming.ResolveAcceptedBundleProposal(session);

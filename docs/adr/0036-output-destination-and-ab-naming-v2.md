@@ -36,18 +36,44 @@ tokens use the compiled A/B CMI views (Reg17 major and Reg18 high-nibble
 minor); TP tokens use the accepted TP prefix described by ADR 0035.  Jira,
 paths, filenames, UI labels, and whole-file hashes are not filename inputs.
 
-The date is the one injected run-start UTC system date in invariant
+The date is the local calendar date of the one injected run-start instant, using
+`run-date-local` in invariant
 `yyyyMMdd` form.  Unknown DP or TP metadata remains non-blocking and renders
 `Dxxxx` or `Txxxx` with typed report diagnostics.
 
 For owner-approved `v1.1.4` AB Dummy DP, both DP tokens are the literal `Dummy`,
 not a firmware version. This follows the compiled omission of the DP input and
 blank `0xFF` initializer, never an absent file in AB Normal mode. TP tokens,
-UTC date and overrides are unchanged. Report token provenance has no DP source
+local date and overrides are unchanged. Report token provenance has no DP source
 address or input hash and records `compiled-profile-dummy-dp;fill=0xFF`; one
 informational message states that non-TP regions use `0xFF`. Intentional Dummy
 tokens do not produce missing-DP-metadata warnings. Normal missing metadata
 retains the existing placeholder and warning behavior.
+
+### Normal AB TP-firmware intermediate (1.3.0 amendment, 2026-12-09)
+
+Every Normal AB Merge also saves a TP-only image under the profile-declared name:
+
+```text
+{canonical-ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin
+```
+
+The selected IC, TP tokens (including `Txxxx` placeholders) and local date use
+exactly the primary FlashCode's accepted token rules and captured instant.
+TP A and relocated TP B occupy their declared AB positions; every other byte
+is `0xFF`. The primary FlashCode name and bytes are unchanged. A primary-name
+override does not rename this required artifact. Its IC-rule declaration is
+locked: the TPFW name is not renameable and confirmation shows it read-only.
+Existing destination protection
+and atomic artifact publication apply to both files.
+
+Explicit Dummy DP keeps its existing single primary, automatic Dummy name and
+loose default. That primary already fulfils the TP-only role; it does not gain
+another TPFW artifact. Application's `AbMergeAuthoringExperience` owns the
+Normal/Dummy decision through accepted selection-group membership. The bundle
+proposal derives its delivery default from that owner's prepared TPFW name,
+shared by both hosts. A route requiring DP selection refuses TP-only
+intermediate preparation before attempting an empty selection.
 
 ### Effective output identity
 
@@ -79,7 +105,7 @@ host-created staging copies.
   it does not create an AB-only publisher.
 - Under the 2026-09-25 WS-FLOW F5 owner decision, each Build revalidates its
   effective output identity, compilation, and accepted input snapshots. A
-  changed override or UTC date is reflected in that Build's report.
+  changed override or local date is reflected in that Build's report.
 - Profiles still declare their automatic template and whether an override is
   allowed; this ADR does not infer ranges, banks, topology, or processor
   authority.
@@ -91,5 +117,5 @@ host-created staging copies.
   target aliases any DP/TP/reference/replacement input path.
 - Test that report and CLI primary output fields always use the effective name.
 - Test AB token source independence from UI text, filenames, Jira, and ignored
-  TP tail bytes; test UTC date and each run's effective output identity.
+  TP tail bytes; test local date and each run's effective output identity.
 - Test atomic failure leaves an existing unrelated target unchanged.

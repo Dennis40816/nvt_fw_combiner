@@ -20,6 +20,7 @@ public sealed partial class AbMergeCliCommandTests
         CompositionHostServices host = await CreateFormatCliHostAsync(workspace);
         string[] args = CreateFormatCliArguments(workspace, "NT51950", 0x97);
         args[0] = build ? "build" : "preview";
+        args = build ? [.. args, "--loose-files"] : args;
         int acquisitions = 0;
         var destinations = new CliRefusalDestinations();
         var execution = new CompositionExecutionExperience(host.Catalog, destinations, () =>

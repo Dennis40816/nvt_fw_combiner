@@ -14,6 +14,8 @@ internal sealed partial class ShellTextResources
     public string OutputConfirmationFlashMapLabel => SelectLanguage("Flash map", "Flash 配置");
     public string OutputConfirmationSizeLabel => SelectLanguage("Flash output size", "Flash 輸出大小");
     public string OutputConfirmationInputsLabel => SelectLanguage("Input sources", "輸入來源");
+    public string OutputConfirmationTpFirmwareLabel => SelectLanguage("TP firmware (TPFW)", "TP 韌體（TPFW）");
+    public string OutputConfirmationLooseTpFirmwareHint => SelectLanguage("Save the Flash BIN and TP firmware together. Source files are not copied.", "一併儲存 Flash BIN 與 TP 韌體，不複製來源檔案。");
     public string OutputConfirmationLooseHint => SelectLanguage("Save the Flash BIN directly. Source files are not copied.", "直接儲存 Flash BIN，不複製來源檔案。");
     public string OutputConfirmationGeneratedHint => SelectLanguage("Dummy DP will be generated; it is not an input file.", "將產生 Dummy DP；它不屬於輸入檔案。");
     internal string FormatOutputWarningsTitle(int count)
@@ -31,10 +33,8 @@ internal sealed partial class ShellTextResources
     }
     public string OutputConfirmationEventLabel => SelectLanguage("Event Buffer Format", "Event Buffer 格式");
 
-    internal string FormatOutputBundleContents(int count)
-    {
-        return SelectLanguage($"Flash BIN + {count} source files", $"Flash BIN + {count} 個來源檔案");
-    }
+    internal string FormatOutputBundleContents(int count, bool hasTpFirmware)
+    { return SelectLanguage($"Flash BIN{(hasTpFirmware ? " + TPFW" : "")} + {count} source files", $"Flash BIN{(hasTpFirmware ? " + TPFW" : "")} + {count} 個來源檔案"); }
 
     internal static string GetOutputInputLabel(string bindingId)
     {

@@ -173,7 +173,7 @@ internal static partial class V2CompositionPlanCompiler
         CompositionProfileDefinition profile,
         V2CompilationContext context)
     {
-        return profile.Output.RendererKind == CompiledOutputNameRendererKind.AbCodeV1 &&
+        return profile.Output.IsAbFlashCode &&
             context is MapBoundV2CompilationContext mapContext
             ? AbAdditionalDeliveryCompiler.Create(mapContext.ResolvedMap.ImageMap.Regions, mapContext.ResolvedMap.ImageMap.CapacityBytes)
             : [];

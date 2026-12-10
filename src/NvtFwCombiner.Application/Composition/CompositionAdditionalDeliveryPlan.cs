@@ -47,7 +47,11 @@ public sealed class CompositionAdditionalDeliveryPlan
 /// <summary>One accepted automatic primary name and every compiled optional delivery suggestion.</summary>
 public sealed record CompositionOutputPreparation(
     CompositionOutputNamePreview OutputName,
-    IReadOnlyList<CompositionAdditionalDeliveryPlan> AdditionalDeliveries);
+    IReadOnlyList<CompositionAdditionalDeliveryPlan> AdditionalDeliveries)
+{
+    /// <summary>Profile-owned mandatory Normal AB artifact name, resolved from the accepted primary tokens.</summary>
+    public string? TpFirmwareFileName { get; internal init; }
+}
 
 /// <summary>Renders additional-delivery filenames only from a compiled declaration and accepted naming provenance.</summary>
 public static class CompositionAdditionalDeliveryPlanner

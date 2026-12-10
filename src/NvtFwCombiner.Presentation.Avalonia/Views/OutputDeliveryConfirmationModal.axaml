@@ -340,6 +340,12 @@
                         IsVisible="{Binding OffersAdditionalDelivery}"
                         IsCheckedChanged="AdditionalToggle_OnIsCheckedChanged" />
               <StackPanel x:Name="DeliveredItemsSummary" Spacing="{DynamicResource NfcSpace8}">
+                <Grid x:Name="TpFirmwareDeliveryRow" ColumnDefinitions="188,*" ColumnSpacing="{DynamicResource NfcSpace12}" Margin="0,0,0,-4" IsVisible="{Binding HasTpFirmware}">
+                  <TextBlock Classes="mutedText" Text="{Binding Text.OutputConfirmationTpFirmwareLabel}" />
+                  <TextBlock x:Name="TpFirmwareFileNameValue" Grid.Column="1" Text="{Binding TpFirmwareFileName}"
+                             AutomationProperties.Name="{Binding Text.OutputConfirmationTpFirmwareLabel}"
+                             TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TpFirmwareFileName}" />
+                </Grid>
                 <Grid ColumnDefinitions="188,*" ColumnSpacing="{DynamicResource NfcSpace12}" IsVisible="{Binding ShowsBundleContents}">
                   <TextBlock Classes="mutedText" Text="Flash BIN" />
                   <TextBlock Grid.Column="1" Text="{Binding OutputFileName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding OutputFileName}" />
@@ -377,7 +383,7 @@
                   <TextBlock Classes="mutedText" Text="{Binding Text.OutputConfirmationInputsLabel}" />
                   <TextBlock Grid.Column="1" Text="{Binding SourcesSummary}" />
                 </Grid>
-                <TextBlock Classes="detailText" Text="{Binding Text.OutputConfirmationLooseHint}"
+                <TextBlock Classes="detailText" Text="{Binding LooseDeliveryHint}"
                            IsVisible="{Binding !BundleEnabled}" TextWrapping="Wrap" />
               </StackPanel>
 

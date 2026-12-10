@@ -250,6 +250,13 @@ public sealed partial class BundleCliCommandTests
         JsonElement primary = Assert.Single(
             artifacts,
             artifact => artifact.GetProperty("Role").GetString() == "output");
+        JsonElement intermediate = Assert.Single(artifacts,
+            static artifact => artifact.GetProperty("Role").GetString() == "intermediate");
+        JsonElement date = Assert.Single(report.RootElement.GetProperty("OutputNaming").GetProperty("Tokens").EnumerateArray(),
+            static token => token.GetProperty("TokenId").GetString() == "date");
+        Assert.Equal($"NT51929_TPFW_A_TA700_B_TA700_{date.GetProperty("Value").GetString()}.bin",
+            intermediate.GetProperty("DeliveredFileName").GetString());
+        Assert.True(File.Exists(Path.Combine(bundleDirectory, intermediate.GetProperty("DeliveredFileName").GetString()!)));
         byte[] primaryBytes = await File.ReadAllBytesAsync(
             Path.Combine(bundleDirectory, primary.GetProperty("DeliveredFileName").GetString()!),
             TestContext.Current.CancellationToken);
@@ -449,6 +456,7 @@ public sealed partial class BundleCliCommandTests
             [
                 "ab-merge",
                 "build",
+                "--loose-files",
                 "--include-a-flashcode",
                 "--profile",
                 "NT51929",
@@ -457,7 +465,7 @@ public sealed partial class BundleCliCommandTests
 
         Assert.Equal(64, result.ExitCode);
         Assert.Contains(
-            "--include-a-flashcode requires --bundle-parent",
+            "cannot be combined with bundle options or --include-a-flashcode",
             result.Error,
             StringComparison.Ordinal);
         Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.Root));

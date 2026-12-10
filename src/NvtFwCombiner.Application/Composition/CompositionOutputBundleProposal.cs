@@ -28,8 +28,16 @@ public sealed class CompositionOutputBundleProposal
     /// <summary>Application-proposed plain folder name that the host may let the user edit.</summary>
     public string FolderName { get; }
 
+    /// <summary>Application-owned AB delivery default; other workflows retain their host's existing choice.</summary>
+    public bool? DefaultBundleEnabled => Admission.WorkflowId == ExperienceIds.AbMerge
+        ? TpFirmwareFileName is not null
+        : null;
+
     /// <summary>The exact output-name preparation resolved in the same Application call.</summary>
     public CompositionOutputPreparation OutputPreparation { get; }
+
+    /// <summary>Exact mandatory TP-firmware filename; absent when the primary already fulfils that role.</summary>
+    public string? TpFirmwareFileName => OutputPreparation.TpFirmwareFileName;
 
     /// <summary>The injected UTC instant retained by typed output naming, when that route uses one.</summary>
     public DateTimeOffset? ResolvedAtUtc { get; }

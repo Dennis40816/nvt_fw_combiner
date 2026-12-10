@@ -15,6 +15,7 @@ public sealed partial class AbMergeCliCommandTests
         args[0] = "build";
         args[^3] = workspace.PathFor("not-created/output.bin");
         args[^1] = workspace.PathFor("not-created/report.json");
+        args = [.. args, "--loose-files"];
         BeforeCliExecution changingExecution = new(host.CompositionExecution, () =>
         {
             byte[] bytes;

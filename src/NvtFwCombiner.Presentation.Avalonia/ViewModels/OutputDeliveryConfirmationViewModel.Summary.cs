@@ -33,11 +33,14 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
         ? map.DisplayName ?? map.MapId : Text.FirmwareSlotNotApplicableLabel;
     public string FlashOutputSize => Confirmation is { } summary ? VendorOutputSize(summary.OutputLengthBytes) : string.Empty;
     public string AdditionalOutputSize => _request?.AdditionalDelivery is { } delivery ? FormatOutputBytes(delivery.SourceRange.Length) : string.Empty;
+    public string? TpFirmwareFileName => _request?.Proposal.TpFirmwareFileName;
+    public bool HasTpFirmware => TpFirmwareFileName is not null;
     public bool HasGeneratedInputs => Confirmation?.HasGeneratedInputs == true;
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
     public bool ShowsBundleContents => BundleEnabled && AdditionalDeliveryEnabled;
     public string DeliveryDescription => BundleEnabled && !AdditionalDeliveryEnabled
-        ? Text.FormatOutputBundleContents(Sources.Count) : Text.OutputDeliveryBundleLabel;
+        ? Text.FormatOutputBundleContents(Sources.Count, HasTpFirmware) : Text.OutputDeliveryBundleLabel;
+    public string LooseDeliveryHint => HasTpFirmware ? Text.OutputConfirmationLooseTpFirmwareHint : Text.OutputConfirmationLooseHint;
     public bool UsesIssueSnapshot => Confirmation?.IssueSnapshot is not null &&
         Confirmation.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge or ExperienceIds.GeneralMerge;
     internal CompositionIssueSnapshot? IssueSnapshot => UsesIssueSnapshot ? Confirmation!.IssueSnapshot : null;
@@ -96,6 +99,9 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
         OnPropertyChanged(nameof(FlashMapSummary));
         OnPropertyChanged(nameof(FlashOutputSize));
         OnPropertyChanged(nameof(AdditionalOutputSize));
+        OnPropertyChanged(nameof(TpFirmwareFileName));
+        OnPropertyChanged(nameof(HasTpFirmware));
+        OnPropertyChanged(nameof(LooseDeliveryHint));
         OnPropertyChanged(nameof(HasGeneratedInputs));
         OnPropertyChanged(nameof(HasInputWarnings));
         OnPropertyChanged(nameof(WarningRows));

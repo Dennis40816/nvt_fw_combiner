@@ -40,7 +40,7 @@ internal static partial class IcContractProjector
         {
             throw NamingError(selection.Plan.Mark, "Profile.Ab/AdditionalDeliveries");
         }
-        if (naming.RendererKind != CompiledOutputNameRendererKind.AbCodeV1)
+        if (!naming.IsAbFlashCode)
         {
             return [];
         }
