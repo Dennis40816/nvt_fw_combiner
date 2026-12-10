@@ -58,12 +58,17 @@ public sealed partial class VendorFooterSharedHostTests
             $"{goldenCase.GetProperty("caseId").GetString()} | {routeId} | complete 262160 bytes including footer | PASS");
     }
 
-    /// <summary>The complete canonical comparison rejects a one-byte change in the footer tail.</summary>
+    /// <summary>The complete comparison rejects a one-byte change in the footer tail of a 262160-byte image.</summary>
     [Fact]
     public void CanonicalFooterComparisonRejectsChangedFinalByte()
     {
-        JsonElement goldenCase = LoadCanonicalFooterCase(CanonicalFooterCaseId);
-        byte[] expected = ReadFooterExpected(goldenCase, 262160, CanonicalFooterCaseRoot);
+        // Synthetic bytes keep this comparator check in every shard; the owner case needs the mirror.
+        byte[] expected = new byte[262160];
+        for (int index = 0; index < expected.Length; index++)
+        {
+            expected[index] = (byte)((index * 31) + 7);
+        }
+
         byte[] actual = [.. expected];
         actual[^1] ^= 1;
 
