@@ -629,6 +629,92 @@ CI_DOTNET_SHARDS: dict[str, tuple[CiDotnetProject, ...]] = {
         ),
     ),
 }
+CI_BOOTSTRAP_COMPARISON = (
+    "NvtFwCombiner.Bootstrap.Tests.IcFiles.IcRuleRouteComparisonTests"
+)
+# Exact nested types; the trailing dot excludes similarly named future types.
+CI_BOOTSTRAP_PARTS: dict[str, tuple[str, ...]] = {
+    **{
+        f"bootstrap-group{index:02}": (
+            f"{CI_BOOTSTRAP_COMPARISON}+Group{index:02}.",
+            *((f"{CI_BOOTSTRAP_COMPARISON}.",) if index == 6 else ()),
+        )
+        for index in range(1, 9)
+    },
+    **{
+        f"bootstrap-edgecounts{index:02}": (
+            f"{CI_BOOTSTRAP_COMPARISON}+EdgeCounts{index:02}.",
+        )
+        for index in range(1, 7)
+    },
+}
+CI_DOTNET_SHARDS = {
+    "bootstrap": CI_DOTNET_SHARDS["bootstrap"],
+    **{name: CI_DOTNET_SHARDS["bootstrap"] for name in CI_BOOTSTRAP_PARTS},
+    **{name: projects for name, projects in CI_DOTNET_SHARDS.items() if name != "bootstrap"},
+}
+
+
+def ci_bootstrap_filter(shard: str) -> str | None:
+    """Project the existing CI shard inventory onto one Bootstrap test filter."""
+
+    if shard == "bootstrap":
+        return f"FullyQualifiedName!~{CI_BOOTSTRAP_COMPARISON}"
+    if shard in CI_BOOTSTRAP_PARTS:
+        return "|".join(f"FullyQualifiedName~{term}" for term in CI_BOOTSTRAP_PARTS[shard])
+    return None
+
+
+def ci_bootstrap_partition(discovered: Counter[str]) -> dict[str, Counter[str]]:
+    """Assign every compiled Bootstrap identity exactly once, rejecting new classes."""
+
+    parts: dict[str, Counter[str]] = {name: Counter() for name in ("bootstrap", *CI_BOOTSTRAP_PARTS)}
+    for identity, count in discovered.items():
+        owners = (
+            ["bootstrap"]
+            if CI_BOOTSTRAP_COMPARISON.lower() not in identity.lower()
+            else [
+                name for name, terms in CI_BOOTSTRAP_PARTS.items()
+                if any(term.lower() in identity.lower() for term in terms)
+            ]
+        )
+        if len(owners) != 1:
+            raise RuntimeError(f"Bootstrap identity must select exactly one CI shard: {identity!r}: {owners}")
+        parts[owners[0]][identity] += count
+    if any(not selected for selected in parts.values()):
+        raise RuntimeError("Bootstrap CI partition selects zero tests")
+    return parts
+
+
+def require_ci_bootstrap_discovery(
+    shard: str, discovery: Path, unfiltered: Path, fully_qualified: Path,
+) -> Counter[str]:
+    """Bind real filter identities to the complete listing and admit this part."""
+
+    complete = parse_vstest_discovery(unfiltered)
+    names = parse_vstest_fully_qualified_listing(fully_qualified)
+    require_partition_binding(set(complete), names, description="Bootstrap CI")
+    selected = ci_bootstrap_partition(complete)[shard]
+    if parse_vstest_discovery(discovery) != selected:
+        raise RuntimeError(f"{shard} discovery differs from its declared Bootstrap partition")
+    return complete
+
+
+def ci_bootstrap_approved_skips(
+    project: CiDotnetProject, complete: Counter[str], selected: Counter[str],
+) -> Counter[str]:
+    """Require every approved skip in the complete discovery, then keep this part's."""
+
+    approved = approved_platform_skip_identities(project, CI_DOTNET_PRODUCER_PLATFORM)
+    missing = approved - complete
+    if missing:
+        raise RuntimeError(
+            f"{project.name} approved skipped tests are missing from the complete "
+            f"discovery: {sorted(missing)}"
+        )
+    return approved & selected
+
+
 INFRASTRUCTURE_TEST_PROJECT = "NvtFwCombiner.Infrastructure.Tests"
 INFRASTRUCTURE_VSTEST_SETTINGS = (
     "xUnit.ParallelizeTestCollections=false",
@@ -3025,7 +3111,8 @@ def flatten_ci_dotnet_projects() -> tuple[CiDotnetProject, ...]:
 
     projects = tuple(
         project
-        for shard_projects in CI_DOTNET_SHARDS.values()
+        for shard, shard_projects in CI_DOTNET_SHARDS.items()
+        if shard not in CI_BOOTSTRAP_PARTS
         for project in shard_projects
     )
     paths = tuple(project.relative_path for project in projects)
@@ -5341,6 +5428,7 @@ def collect_ci_project_evidence(
     producer_platform: str,
     *,
     allow_failed: bool = False,
+    approved_skips: Counter[str] | None = None,
 ) -> tuple[dict[str, object], tuple[Path, ...]]:
     trx_report, json_report, cobertura_report = canonicalize_dotnet_project_reports(
         project.name,
@@ -5356,6 +5444,7 @@ def collect_ci_project_evidence(
         counters,
         producer_platform,
         allow_failed=allow_failed,
+        approved_skips=approved_skips,
     )
 
     evidence_paths = (discovery_report, trx_report, json_report, cobertura_report)
@@ -6013,12 +6102,40 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                 )
                 test_assembly = source_output / f"{project.name}.dll"
                 test_assembly_sha256 = sha256_file(test_assembly)
+                test_case_filter = ci_bootstrap_filter(shard)
+                unfiltered = results_directory / "unfiltered-tests.txt"
                 run(
                     dotnet_vstest_discovery_command(dotnet, test_assembly),
                     environment=environment,
-                    log_path=discovery_report,
+                    log_path=unfiltered if test_case_filter is not None else discovery_report,
                 )
-                parse_vstest_discovery(discovery_report)
+                partition_paths: tuple[Path, ...] = ()
+                approved_skips = None
+                if test_case_filter is not None:
+                    fully_qualified = results_directory / "unfiltered-fqn.txt"
+                    run(
+                        dotnet_vstest_fully_qualified_discovery_command(
+                            dotnet, test_assembly, fully_qualified,
+                        ),
+                        environment=environment,
+                        log_path=log_path,
+                    )
+                    run(
+                        dotnet_vstest_discovery_command(
+                            dotnet, test_assembly, test_case_filter=test_case_filter,
+                        ),
+                        environment=environment,
+                        log_path=discovery_report,
+                    )
+                    complete = require_ci_bootstrap_discovery(
+                        shard, discovery_report, unfiltered, fully_qualified,
+                    )
+                    partition_paths = (unfiltered, fully_qualified)
+                    approved_skips = ci_bootstrap_approved_skips(
+                        project, complete, parse_vstest_discovery(discovery_report),
+                    )
+                else:
+                    parse_vstest_discovery(discovery_report)
                 attempt_log = results_directory / "attempt.log"
                 attempt_log.touch()
                 first_error: subprocess.CalledProcessError | None = None
@@ -6029,6 +6146,7 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                             test_assembly,
                             adapter_path,
                             results_directory,
+                            test_case_filter=test_case_filter,
                             ci_blame_hang=True,
                         ),
                         environment=environment,
@@ -6054,7 +6172,9 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                     test_assembly_sha256,
                     CI_DOTNET_PRODUCER_PLATFORM,
                     allow_failed=True,
+                    approved_skips=approved_skips,
                 )
+                paths = (*paths, *partition_paths)
                 row["attemptLog"] = ci_relative_path(attempt_log, evidence_root)
                 row["retry"] = None
                 paths = (*paths, attempt_log)
@@ -6524,9 +6644,11 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
     }
     if actual_build_files != build_files:
         raise RuntimeError("build .NET CI artifact contains missing or extra files")
-    coverage_sources: list[tuple[CiDotnetProject, Path, Path]] = []
+    coverage_sources: list[tuple[str, CiDotnetProject, Path, Path]] = []
     project_counters: list[dict[str, int]] = []
     all_flaky: list[dict[str, str]] = []
+    bootstrap_complete: Counter[str] | None = None
+    bootstrap_selected: Counter[str] = Counter()
 
     for shard, projects in CI_DOTNET_SHARDS.items():
         artifact_root = artifact_roots[shard]
@@ -6631,6 +6753,26 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
             }
             if manifest_counters != counters:
                 raise RuntimeError(f"{project.name} manifest/TRX counters changed")
+            approved_skips = None
+            if ci_bootstrap_filter(shard) is not None:
+                partition_root = PurePosixPath(
+                    "shards", shard, "results", project.name, "attempt-1",
+                )
+                partition_paths = tuple(
+                    (partition_root / name).as_posix()
+                    for name in ("unfiltered-tests.txt", "unfiltered-fqn.txt")
+                )
+                complete = require_ci_bootstrap_discovery(
+                    shard, discovery,
+                    *(resolve_ci_evidence_file(artifact_root, path) for path in partition_paths),
+                )
+                if bootstrap_complete is not None and complete != bootstrap_complete:
+                    raise RuntimeError("Bootstrap CI shards disagree on the complete discovery")
+                bootstrap_complete = complete
+                selected = parse_vstest_discovery(discovery)
+                bootstrap_selected.update(selected)
+                approved_skips = ci_bootstrap_approved_skips(project, complete, selected)
+                expected_paths.update(partition_paths)
             require_discovered_test_results(
                 project,
                 discovery,
@@ -6638,6 +6780,7 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
                 counters,
                 CI_DOTNET_PRODUCER_PLATFORM,
                 allow_failed=True,
+                approved_skips=approved_skips,
             )
             retry = row["retry"]
             if counters["failed"]:
@@ -6675,6 +6818,7 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
             project_counters.append(counters)
             coverage_sources.append(
                 (
+                    shard,
                     project,
                     json_report,
                     cobertura_report,
@@ -6704,6 +6848,8 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
             raise RuntimeError(f"{shard} flaky list disagrees with attempt evidence")
         all_flaky.extend(shard_flaky)
 
+    if bootstrap_complete is not None and bootstrap_selected != bootstrap_complete:
+        raise RuntimeError("Bootstrap CI shards do not cover every discovered test exactly once")
     if any(result != "success" for result in job_results.values()):
         raise RuntimeError(f".NET CI producer jobs did not all succeed: {job_results}")
 
@@ -6711,16 +6857,16 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
     require_ci_flaky_bug_records(all_flaky)
 
     coverage_root = reset_coverage_directory("dotnet")
-    for project, json_report, cobertura_report in coverage_sources:
-        destination = coverage_root / project.name
-        destination.mkdir()
+    for shard, project, json_report, cobertura_report in coverage_sources:
+        destination = coverage_root / project.name / shard
+        destination.mkdir(parents=True)
         shutil.copyfile(json_report, destination / "coverage.json")
         shutil.copyfile(cobertura_report, destination / "coverage.cobertura.xml")
     verify_coverage("dotnet", coverage_root)
     projects = flatten_ci_dotnet_projects()
     golden_counters = next(
         counters
-        for project, counters in zip(projects, project_counters, strict=True)
+        for (_, project, _, _), counters in zip(coverage_sources, project_counters, strict=True)
         if project.name == "NvtFwCombiner.GoldenRegression.Tests"
     )
     print(

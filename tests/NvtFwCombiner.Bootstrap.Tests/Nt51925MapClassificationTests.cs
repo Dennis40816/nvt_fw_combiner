@@ -29,7 +29,7 @@ public sealed class Nt51925MapClassificationTests
         Assert.Equal(CompiledFirmwareArtifactKind.TpFirmware, classification?.Kind);
         Assert.Null(exactCapability);
         Assert.Equal(2, Assert.IsType<IReadOnlyList<ResolvedCapability>>(consensusCapabilities, exactMatch: false).Count);
-        var adapter = new BuiltInCtrlRamAuthoringAdapter(canonical.Catalog, canonical.Projection);
+        var adapter = new BuiltInCtrlRamAuthoringAdapter(CompositionHostServices.CreateBuiltInFirmwareSource(), canonical.Catalog, canonical.Projection);
         CtrlRamBaseInspection inspection = resolver.ResolveCtrlRamBase("NT51925", null, tp, null, adapter);
         Assert.Equal(CtrlRamBaseKind.StandardTp, inspection.Kind);
         Assert.Empty(inspection.Issues);
@@ -62,7 +62,7 @@ public sealed class Nt51925MapClassificationTests
         CanonicalTestContext canonical = BootstrapTestHost.Canonical;
         ResolvedCapabilityRoute route = Assert.Single(canonical.Catalog.GetCurrentSnapshot().DynamicRoutes,
             candidate => candidate.Identity.IcId == icId && candidate.Identity.WorkflowId == ExperienceIds.StandardMerge);
-        var adapter = new BuiltInV2DynamicCompilationAdapter();
+        ICanonicalDynamicCompilationAdapter adapter = CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require();
         adapter.Compile(route.Identity, null, [], [], mapId, out CompiledComposition? composition,
             out MetadataPlanDefinition? metadata, out IReadOnlyList<CompositionIssue> issues);
         Assert.Equal(allowed, canonical.Compiler.TryCompilePublishedClassificationCandidate(route, [],
@@ -71,8 +71,10 @@ public sealed class Nt51925MapClassificationTests
         {
             Assert.Empty(issues);
             Assert.NotNull(metadata);
-            Assert.Equal(mapId, Assert.IsType<CompiledComposition>(composition).V2Details.Provenance.ResolvedMap.ImageMap.MapId);
-            Assert.Equal(mapId, Assert.IsType<ResolvedCapability>(capability).CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
+            Assert.Equal(mapId, Assert.IsType<IPhysicalCompilationContext>(
+                Assert.IsType<CompiledComposition>(composition).V2Details.Provenance.Context, exactMatch: false).MapId);
+            Assert.Equal(mapId, Assert.IsType<IPhysicalCompilationContext>(
+                Assert.IsType<ResolvedCapability>(capability).CompiledComposition.V2Details.Provenance.Context, exactMatch: false).MapId);
             adapter.Compile(route.Identity, null, [], out composition, out metadata, out issues);
             Assert.Null(composition);
             Assert.Null(metadata);
@@ -280,7 +282,8 @@ public sealed class Nt51925MapClassificationTests
 
     private sealed class ChangedPlausibilityAdapter(bool disagree = false, string fault = "") : ICanonicalDynamicCompilationAdapter
     {
-        private readonly BuiltInV2DynamicCompilationAdapter _inner = new();
+        private readonly ICanonicalDynamicCompilationAdapter _inner =
+            CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require();
 
         public CanonicalMapSelectionPrerequisite? GetMapSelectionPrerequisite(string icId, string workflowId)
         {
@@ -293,20 +296,48 @@ public sealed class Nt51925MapClassificationTests
             ThrowLoadFault("metadata");
             MetadataPlanDefinition plan = _inner.GetDeclaredMapMetadataPlan(icId, workflowId)!;
             MetadataPlanSourceIdentity source = plan.SourceIdentity!;
+            if (fault == "missing-source")
+            {
+                _ = Assert.Throws<ArgumentException>(() => new MetadataPlanDefinition(plan.Entries));
+                return new MetadataPlanDefinition([]);
+            }
+            if (fault == "bundle")
+            {
+                return ChangedDefinitionIdentity(plan);
+            }
+            MetadataPlanDefinition selected = fault == "map"
+                ? BootstrapTestHost.Canonical.Catalog.ResolveUniqueMetadataPlan(
+                    "NT51926", ExperienceIds.StandardMerge, "selector-free").MetadataPlan!.Definition
+                : plan;
             IEnumerable<MetadataPlanEntry> entries = fault switch
             {
-                "map" => BootstrapTestHost.Canonical.Catalog.ResolveUniqueMetadataPlan(
-                    "NT51926", ExperienceIds.StandardMerge, "selector-free").MetadataPlan!.Definition.Entries,
                 "empty" => [],
-                "missing-source" => plan.Entries.Where(static entry =>
-                    !entry.Purposes.Contains(MetadataReferencePurpose.ReportClassification)),
-                _ => plan.Entries,
+                _ => selected.Entries,
             };
-            MetadataPlanSourceIdentity? changedSource = fault == "missing-source" ? null : new(
+            MetadataPlanSourceIdentity changedSource = MetadataPlanSourceIdentity.ForIcSource(
                 fault == "profile" ? "foreign-profile" : source.ProfileId!,
                 fault == "version" ? "9.9.9" : source.ProfileVersion!,
-                fault == "bundle" ? new string('a', 64) : source.TrustedDefinitionSha256);
+                selected.SourceIdentity!.IcIdentity!);
             return new MetadataPlanDefinition(entries, changedSource);
+        }
+
+        private static MetadataPlanDefinition ChangedDefinitionIdentity(MetadataPlanDefinition plan)
+        {
+            MetadataPlanSourceIdentity source = plan.SourceIdentity!;
+            IcCompilationIdentity original = source.IcIdentity!;
+            IcCompilationIdentity changed = new(original.ReceiptSha256, original.Tree, original.SourcePath,
+                original.SourceH1, original.BindingId, original.RuleId, original.PlanId, original.NamingId,
+                new string('a', 64), original.LayoutId, original.MemberId);
+            MetadataPlanSourceIdentity changedSource = MetadataPlanSourceIdentity.ForIcSource(
+                source.ProfileId!, source.ProfileVersion!, changed);
+            IcPhysicalMapCompilationContext context = plan.Entries[0].IcContext!;
+            IcPhysicalMapCompilationContext changedContext = new(changed, context.ModeId, context.MapId,
+                context.Geometry, context.Banks, context.TopologySelection,
+                topologyRequirement: context.TopologyRequirement, metadataMap: context.MetadataMap);
+            return new MetadataPlanDefinition(plan.Entries.Select(entry => MetadataPlanEntry.ForIcContext(
+                entry.BindingId, entry.SpaceId, entry.SlotId, changedContext, entry.ImageMap,
+                entry.MetadataSetBinding, entry.StructureDefinition, entry.TargetReferences,
+                entry.Purposes, entry.EvidenceRefs, changedSource)), changedSource);
         }
 
         private void ThrowLoadFault(string phase)
@@ -349,7 +380,7 @@ public sealed class Nt51925MapClassificationTests
             V2CompiledCompositionDetails details = composition.V2Details;
             V2CompilationProvenance original = details.Provenance;
             string changedSpace = disagree ? CompositionAddressSpaceIds.TpInput : CompositionAddressSpaceIds.DpInput;
-            var provenance = new V2CompilationProvenance(original.Bundle, original.ProfileEntry, original.Context,
+            V2CompilationProvenance provenance = new(original.IcIdentity!, original.Context,
                 original.Promotion, original.ProfileEvidenceRefs,
                 original.ValidationRequirements.Select(validation =>
                     validation is CompiledUniformInputRangeValidation uniform && uniform.AddressSpaceId == changedSpace

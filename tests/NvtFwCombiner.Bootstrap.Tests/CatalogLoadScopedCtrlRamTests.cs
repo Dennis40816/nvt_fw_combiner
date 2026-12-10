@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.Capabilities;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -12,7 +11,7 @@ public sealed class CatalogLoadScopedCtrlRamTests
     [Fact]
     public void EveryLoadExpandsOnceAndPreservesAllPolicyFingerprints()
     {
-        CanonicalCapabilityPolicySnapshot policy = BuiltInCanonicalCapabilityPolicy.Load();
+        CanonicalCapabilityPolicySnapshot policy = CanonicalCapabilityCatalogMigrationTests.LoadV2Policy();
         var expansions = new List<int[]>();
         var catalog = new CanonicalCapabilityCatalog(CreateSource(() =>
         {
@@ -69,7 +68,7 @@ public sealed class CatalogLoadScopedCtrlRamTests
     [Fact]
     public void NonCtrlRamResolutionDoesNotExpandCtrlRam()
     {
-        CanonicalCapabilityPolicyRoute policy = BuiltInCanonicalCapabilityPolicy.Load().Routes
+        CanonicalCapabilityPolicyRoute policy = CanonicalCapabilityCatalogMigrationTests.LoadV2Policy().Routes
             .First(route => route.Identity.WorkflowId == ExperienceIds.GeneralMerge);
         Func<CapabilityRouteIdentity, CanonicalDynamicRoute> resolver = CanonicalDynamicRouteInventory.CreateResolver(
             () => throw new InvalidOperationException("CtrlRAM must remain deferred."));
@@ -127,7 +126,7 @@ public sealed class CatalogLoadScopedCtrlRamTests
         int disclosures = 0;
         using var cancellation = new CancellationTokenSource();
         var source = new CanonicalCapabilityCatalogSource(
-            BuiltInCanonicalCapabilityPolicy.Load,
+            CanonicalCapabilityCatalogMigrationTests.LoadV2Policy,
             CanonicalDynamicRouteInventory.IsDynamic,
             CanonicalCompiledRouteInventory.Resolve,
             () =>
@@ -175,7 +174,7 @@ public sealed class CatalogLoadScopedCtrlRamTests
     private static CanonicalCapabilityCatalogSource CreateSource(
         Func<Func<CapabilityRouteIdentity, CanonicalDynamicRoute>> factory)
     {
-        return new(BuiltInCanonicalCapabilityPolicy.Load,
+        return new(CanonicalCapabilityCatalogMigrationTests.LoadV2Policy,
             CanonicalDynamicRouteInventory.IsDynamic,
             CanonicalCompiledRouteInventory.Resolve,
             factory,

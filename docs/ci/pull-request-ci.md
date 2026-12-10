@@ -12,7 +12,12 @@ The executable workflow is [`.github/workflows/ci.yml`](../../.github/workflows/
    canonical architecture fields.
 2. **`python-worker / verify`** runs Ruff format/check, Pyright strict, Pylint, pytest, branch coverage, protocol/process tests, plus the structure gate.
 3. **`dotnet / build-test`** is the stable final verdict over one complete
-   Release-build producer and three closed test shards. The canonical
+   Release-build producer and 17 closed test shards: Bootstrap without the
+   route comparison, 14 route comparison classes (the two comparison invariants
+   run with group 6), UiSmoke, and the other projects. The Bootstrap shards are
+   a [verified partition](../adr/0079-test-architecture.md#amendment-2026-12-05-ci-bootstrap-partition):
+   together they must run every discovered Bootstrap test exactly once. The
+   nvt-testdata mirror job runs the same shard list. The canonical
    verifier validates the exact eight-project/TRX/coverage manifest, reconciles
    every execution with compiled test discovery and the declared platform skips,
    and requires complete GoldenRegression execution, coverage policy, and
@@ -76,9 +81,13 @@ by `scripts/release_promotion_policy.py` and the
 
 ### Selection and verdict
 
-1. Each project builds and discovers once, then executes unfiltered with
-   coverage. Empty/invalid discovery fails before execution. A build or discovery
-   failure is not retried: it does not identify a complete set of failed tests.
+1. Each project builds once per shard, discovers its tests, then executes with
+   coverage. A Bootstrap shard lists tests three times: the complete names, the
+   complete fully qualified names, and its declared partition filter. It
+   executes only that filter. Every other project lists tests once and executes
+   unfiltered. Empty or invalid discovery fails before execution. Every approved
+   skip must exist in the complete discovery. A build or discovery failure is
+   not retried: it does not identify a complete set of failed tests.
 2. One job-local retry is allowed only after VSTest exits 1 and a complete,
    non-aborted TRX, unchanged assembly snapshot, full discovery reconciliation,
    admitted skips and normalized coverage pair validate. `Failed` test outcomes
