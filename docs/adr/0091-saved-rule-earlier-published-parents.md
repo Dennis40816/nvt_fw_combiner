@@ -1,6 +1,6 @@
 # ADR 0091: Saved Rule Earlier Published Parent Identities
 
-Status: Proposed
+Status: Accepted. The owner accepted this record on 2026-12-09.
 
 Date: 2026-11-30
 

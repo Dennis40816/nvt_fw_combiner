@@ -64,6 +64,11 @@ class CiStructureContractTests(unittest.TestCase):
                 )
                 self.assertIn("pull_request", workflow["on"])
 
+    def test_scoped_workflow_retains_repository_workflow_policy(self) -> None:
+        errors: list[str] = []
+        repository_validator.validate_workflows(errors)
+        self.assertEqual([], errors)
+
     def test_ci_jobs_bind_one_exact_event_source_and_current_base(self) -> None:
         expected_ref = "${{ github.event.pull_request.head.sha || github.sha }}"
         expected_base = "${{ github.event.pull_request.base.sha }}"
@@ -83,7 +88,7 @@ class CiStructureContractTests(unittest.TestCase):
                     if str(step.get("uses", "")).startswith("actions/checkout@")
                 ]
 
-                self.assertEqual(7, len(checkout_steps))
+                self.assertEqual(8, len(checkout_steps))
                 for step in checkout_steps:
                     checkout_with = step["with"]
                     self.assertEqual(expected_ref, checkout_with["ref"])
@@ -179,6 +184,7 @@ class CiStructureContractTests(unittest.TestCase):
 
     def test_ci_workflow_validator_rejects_every_non_windows_topology(self) -> None:
         expected_jobs = {
+            "scope",
             "structure",
             "python-worker",
             "repository-scripts",

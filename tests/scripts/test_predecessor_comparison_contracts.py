@@ -47,6 +47,9 @@ SEED_RENAMES = {
 }
 DECISION_64_CASES = {"nt51950-ab-hiway-d82t80", "nt51950-ab-osd-d03t02-20260924"}
 SUCCESSOR_ROUTE = "route-7-nt51950-8-ab-merge-9-2-plus-ic-23-nt51950-ab-cascade-maps"
+# The release the committed ledger and its declaration cover, and that release's predecessor baseline.
+DECLARED_RELEASE = "1.3.0"
+DECLARED_BASELINE = {"tag": "v1.2.1", "tagObject": "2a638546a072910a9ae94e2686e9231b155c0c90"}
 
 
 def load_json(path) -> Any:
@@ -394,20 +397,24 @@ class PredecessorComparisonContractTests(unittest.TestCase):
         self.assertEqual(26, len(debt & self.universe))
         self.assertEqual(20, len(accepted))
         self.assertEqual(set(), pending)
-        self.assertEqual({"1.2.2"}, {row["approvedInVersion"] for row in self.ledger["acceptedGaps"]})
+        self.assertEqual({DECLARED_RELEASE}, {row["approvedInVersion"] for row in self.ledger["acceptedGaps"]})
+        self.assertEqual([], validation.accepted_gap_scope_failures(self.ledger, DECLARED_RELEASE))
         self.assertEqual(
             {route for route in accepted if route.startswith("route-7-nt51925-")},
-            {row["routeId"] for row in self.ledger["acceptedGaps"] if row["declarationEntryId"] == "RP-1.2.2-02"})
-        self.assertEqual({"RP-1.2.2-01", "RP-1.2.2-02"}, {row["declarationEntryId"] for row in self.ledger["acceptedGaps"]})
+            {row["routeId"] for row in self.ledger["acceptedGaps"]
+             if row["declarationEntryId"] == f"RP-{DECLARED_RELEASE}-02"})
+        self.assertEqual({f"RP-{DECLARED_RELEASE}-01", f"RP-{DECLARED_RELEASE}-02"},
+                         {row["declarationEntryId"] for row in self.ledger["acceptedGaps"]})
         self.assertEqual("awaiting-owner-approval", self.ledger["pendingAcceptedGaps"]["status"])
 
     def test_declaration_binds_this_ledger_and_its_accepted_gaps(self) -> None:
-        declaration = load_json(CONTRACTS / "predecessor-comparison-declarations" / "1.2.2.json")
+        declaration = load_json(CONTRACTS / "predecessor-comparison-declarations" / f"{DECLARED_RELEASE}.json")
         ledger_bytes = (CONTRACTS / "predecessor-comparison-scenarios-v1.json").read_bytes()
         self.assertEqual(hashlib.sha256(ledger_bytes).hexdigest(), declaration["ledgerSha256"])
+        self.assertEqual((DECLARED_RELEASE, DECLARED_BASELINE), (declaration["candidateVersion"], declaration["baseline"]))
         entries = [row for row in declaration["entries"] if row["kind"] == "accepted-gap"]
-        self.assertEqual(["RP-1.2.2-01", "RP-1.2.2-02"], [entry["id"] for entry in entries])
-        notes = validation.render_release_notes((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), "1.2.2")
+        self.assertEqual([f"RP-{DECLARED_RELEASE}-01", f"RP-{DECLARED_RELEASE}-02"], [entry["id"] for entry in entries])
+        notes = validation.render_release_notes((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), DECLARED_RELEASE)
         for entry in entries:
             with self.subTest(entry=entry["id"]):
                 gaps = [row for row in self.ledger["acceptedGaps"] if row["declarationEntryId"] == entry["id"]]
@@ -417,6 +424,17 @@ class PredecessorComparisonContractTests(unittest.TestCase):
                 self.assertEqual([entry["approval"]], [dict(approval) for approval in {
                     tuple(sorted(row["approval"].items())) for row in gaps}])
                 self.assertRegex(notes, rf"(?<![0-9A-Za-z.-]){entry['id'].replace('.', r'\.')}(?![0-9])")
+
+    def test_declaration_passes_the_semantic_validator(self) -> None:
+        declaration = load_json(CONTRACTS / "predecessor-comparison-declarations" / f"{DECLARED_RELEASE}.json")
+        ledger_bytes = (CONTRACTS / "predecessor-comparison-scenarios-v1.json").read_bytes()
+        failures = validation.declaration_failures(
+            declaration, ledger=self.ledger, ledger_sha256=hashlib.sha256(ledger_bytes).hexdigest(),
+            candidate_version=DECLARED_RELEASE, baseline_tag=DECLARED_BASELINE["tag"],
+            baseline_tag_object=DECLARED_BASELINE["tagObject"],
+            changelog=(ROOT / "CHANGELOG.md").read_text(encoding="utf-8"),
+        )
+        self.assertEqual([], failures)
 
     def test_debt_exemption_is_not_inherited_by_successor_routes(self) -> None:
         debt = set(self.ledger["debtSet"]["routeIds"])

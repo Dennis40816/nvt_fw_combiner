@@ -11,7 +11,7 @@ The executable workflow is [`.github/workflows/ci.yml`](../../.github/workflows/
    action pins, version/license consistency, dependency direction, and
    canonical architecture fields.
 2. **`python-worker / verify`** runs Ruff format/check, Pyright strict, Pylint, pytest, branch coverage, protocol/process tests, plus the structure gate.
-3. **`dotnet / build-test`** is the stable final verdict over one complete
+3. **`dotnet / build-test`** validates the PR scope decision or gives the stable final verdict over one complete
    Release-build producer and 17 closed test shards: 13 Bootstrap parts,
    three UiSmoke parts, and the other projects in `core`. The two comparison
    invariants run with group 6. Bootstrap and UiSmoke use
@@ -29,6 +29,102 @@ The executable workflow is [`.github/workflows/ci.yml`](../../.github/workflows/
    bounded failed-FQN retry and mandatory flaky bug-record gate.
 
 Private firmware golden regression remains an approved-runner gate once private vectors exist. It must publish reports/hashes only, never firmware payloads.
+
+## Changed-path scope
+
+The short Windows `scope / changed paths` job runs
+`python scripts/ci_scope.py --output artifacts/ci-scope/scope.json`.
+`RULES` in that script is the sole ordered classification table. It follows the
+existing executable CI shard-table convention rather than introducing a public
+contract or changing the release evidence format. First matching rule wins;
+the scopes of all changed paths are combined. In a PR, an empty diff or an
+unknown path requires everything except for the deferred mirror below. A non-PR
+event requires everything, including the mirror. Pushes to all existing branches
+still run everything. Existing draft-PR conditions are unchanged.
+
+The classifier (`scripts/ci_scope.py`), `.github/workflows/ci.yml` and
+`scripts/verify.py` all come from the PR head.
+A PR that edits any of these files runs the full CI, except for the deferred
+mirror below.
+
+### Deferred mirror until the 1.3.0 release
+
+Owner decision C (2026-12-10) runs the 17 nvt-testdata mirror jobs after merge
+only, until the NFC 1.3.0 release on 2026-12-18. Until then a PR runs the mirror
+only when it changes the test-data pointer (`testdata`), `.gitmodules`,
+`scripts/testdata_mirror_check.py` or `.github/actions/checkout-testdata/**`.
+For those changes the mirror is the only check of the pinned test data. Every
+push to `main` and to the version branches still runs the mirror, so each merge
+into `1.3.0` and each release candidate keeps it. The workflow is unchanged.
+`MIRROR_ON_PULL_REQUESTS` in `scripts/ci_scope.py` holds the switch; the
+ordered `RULES` table keeps the restored mirror routes.
+
+A red mirror after a merge is fixed or reverted at once. Commander checks the
+latest `ci` push run on `1.3.0` for mirror failures and reports them.
+
+To restore per-PR mirror coverage after the release, revert the change that
+added `MIRROR_ON_PULL_REQUESTS`. A manual restore sets it to `True` and also
+restores the mirror counts in the table below and the expectations in
+`tests/scripts/test_ci_scope.py`: the deferred-mirror test and the job counts.
+
+The classifier reuses the authority check's read-only Git reader and glob
+matcher. It compares the merge base of the event base/head to the exact head,
+including both sides of renames/copies, deletions and submodule pointers.
+`diffDigest` is SHA-256 of Git's NUL-delimited raw diff with full blob IDs,
+rename detection disabled, external diff/text conversion disabled and submodule
+changes included. Together with `baseSha` and `headSha`, this binds the decision
+to the exact inputs, not just a list of filenames.
+
+The outputs `dotnet`, `mirror` and `python` gate producers only. All current
+rules require Python repository policy. Both required aggregators retain
+`always()` and the existing draft condition. They download the exact scope
+artifact named by the successful scope job (including its producer attempt),
+and recompute the decision from their checkout and runner event. Missing,
+malformed, stale or altered scope evidence fails. The worker also requires
+every repository-script shard to succeed before it runs worker verification.
+
+When recomputation explicitly says `dotnet: false`, `--ci-dotnet-finalize`
+requires both producer results to be exactly `skipped`, then writes the head SHA,
+diff digest and an explicit statement that this PR does not require .NET
+evidence. It claims no build/test/coverage pass. Failed, cancelled, missing or
+unexpectedly executed producers cannot use this branch. When .NET is required,
+the existing complete evidence, download, provenance, discovery, Golden and
+coverage gates apply unchanged. Without a scope file the finalizer retains its
+original complete-evidence behavior, including for release consumers.
+
+The reader guard in `tests/scripts/test_ci_scope_readers.py` scans C# source
+under `src` and `tests`, including literal path components and dynamic filename
+tails. A repository input classified without .NET fails the guard. The current
+code reads more than the original slimming draft listed: architecture tests
+count every docs Markdown file, `CatalogProbeCopy` copies the scripts tree,
+and .NET schema tests read Python fixture files. Therefore the conservative
+table retains both .NET and mirror for `docs/**` and `scripts/**`, since the
+mirror executes the same test shards against private test data. README, SPEC,
+CHANGELOG, root AGENTS and `tests/scripts/fixtures/**` retain plain .NET.
+Only Python files under `tests/scripts/**/*.py` and non-CI workflows can skip
+both .NET and mirror work; non-Python files under `tests/scripts/**` require
+everything unless the unchanged fixtures rule applies. The reader guard also
+checks that docs and scripts inputs retain mirror coverage.
+
+For non-draft PRs, counts below mean executed jobs, excluding skipped matrix
+entries. They include the new scope job; the previous full workflow had 42.
+The counts apply while the mirror is deferred. After restoration, every row
+whose table route keeps the mirror runs 43 jobs again.
+
+| Example change | .NET | Mirror | Executed jobs |
+| --- | --- | --- | --- |
+| Documentation only (`docs/ci/pull-request-ci.md`) | yes | deferred | 26 |
+| Ordinary script (`scripts/example.py`) | yes | deferred | 26 |
+| Root prose (`README.md`) or script fixture | yes | no | 26 |
+| Other workflow (`release.yml`) or Python test only | no | no | 8 |
+| Product source (`src/**`) | yes | deferred | 26 |
+| CI workflow or unknown path | yes | deferred | 26 |
+| Test-data pointer or mirror checker | yes | yes | 43 |
+
+The three required public check names are unchanged. Workflow publication needs
+the owner's approved workflow-write push route; the ordinary App push route
+does not include workflow-write permission. Local preparation does not prove
+hosted execution.
 
 ## Security rules
 

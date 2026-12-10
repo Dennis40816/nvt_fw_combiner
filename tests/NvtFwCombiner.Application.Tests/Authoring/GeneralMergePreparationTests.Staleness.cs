@@ -103,6 +103,21 @@ public sealed partial class GeneralMergePreparationTests
         Assert.Equal(session.CurrentAuthoringRevision, prepared.Readiness!.AuthoringRevision);
     }
 
+    /// <summary>Invalidating derived results revokes a pending preparation even when no session is active.</summary>
+    [Fact]
+    public void DerivedInvalidationRevokesPreparationWithoutActiveSession()
+    {
+        AuthoringSessionState session = new(ExperienceIds.GeneralMerge);
+        AuthoringSessionState candidate = session.BeginGeneralMergePreparation();
+        Assert.Null(session.CurrentSnapshot);
+
+        session.InvalidateDerivedPublications();
+        AuthoringSessionTransitionResult adopted = session.TryAdoptGeneralMergePreparation(candidate, null);
+
+        Assert.Equal(AuthoringSessionIssueCodes.StalePublication, Assert.IsType<AuthoringSessionIssue>(adopted.Issue).Code);
+        Assert.Null(session.CurrentSnapshot);
+    }
+
     private static async Task<AuthoringSessionState> CreateSessionAsync(
         GeneralAuthoringExperience experience, bool initiallyActive)
     {

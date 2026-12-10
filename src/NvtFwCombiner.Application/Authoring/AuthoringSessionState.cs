@@ -68,6 +68,8 @@ public sealed partial class AuthoringSessionState
     {
         lock (_transitionLock)
         {
+            // Every invalidation revokes a pending General Merge preparation, including when no session is active.
+            _generalMergePreparationIdentity = null;
             if (_current is null)
             {
                 return;

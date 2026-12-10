@@ -43,6 +43,7 @@ except ModuleNotFoundError as error:
 
 if __package__:
     from .canonical_golden_validation import validate_canonical_golden
+    from .ci_scope import validated_scope
     from .nuget_paths import resolve_nuget_packages_root
     from .coverage_policy import (
         load_baseline,
@@ -51,6 +52,7 @@ if __package__:
     )
 else:
     from canonical_golden_validation import validate_canonical_golden
+    from ci_scope import validated_scope
     from nuget_paths import resolve_nuget_packages_root
     from coverage_policy import (
         load_baseline,
@@ -673,15 +675,33 @@ CI_BOOTSTRAP_PARTS["bootstrap-catalog-cli"] = tuple(
         "CliReportReceiptTests",
     )
 )
+# Move the four heaviest remainder classes into the four lightest measured
+# parts (ADR 0079 amendment 2026-12-10); the remainder keeps every other type.
+for part, type_name in (
+    ("bootstrap-group05", "FirmwareInspectionSnapshotTests"),
+    ("bootstrap-edgecounts06", "AcceptedSessionFileIdentityTests"),
+    ("bootstrap-edgecounts01", "HeadlessInputSlotInspectionContractTests"),
+    ("bootstrap-edgecounts03", "IcFiles.IcRuleGoldenExecutionTests"),
+):
+    CI_BOOTSTRAP_PARTS[part] += (f"NvtFwCombiner.Bootstrap.Tests.{type_name}.",)
 
 
 def ci_bootstrap_filter(shard: str) -> str | None:
     """Project the existing CI shard inventory onto one Bootstrap test filter."""
 
     if shard == "bootstrap":
+        # The remainder excludes the comparison prefix and every named non-comparison type.
         return "&".join(
             f"FullyQualifiedName!~{term}"
-            for term in (CI_BOOTSTRAP_COMPARISON, *CI_BOOTSTRAP_PARTS["bootstrap-catalog-cli"])
+            for term in dict.fromkeys((
+                CI_BOOTSTRAP_COMPARISON,
+                *(
+                    term
+                    for terms in CI_BOOTSTRAP_PARTS.values()
+                    for term in terms
+                    if not term.startswith(CI_BOOTSTRAP_COMPARISON)
+                ),
+            ))
         )
     if shard in CI_BOOTSTRAP_PARTS:
         return "|".join(f"FullyQualifiedName~{term}" for term in CI_BOOTSTRAP_PARTS[shard])
@@ -4976,7 +4996,9 @@ def require_release_golden_results(
             outcomes[project] = {}
     references: dict[tuple[str, str], list[str]] = {}
     for case_id, refs in cases.items():
-        for reference in refs:
+        if len(set(refs)) != len(refs):
+            failures.append(f"release Golden case has a duplicate evidence reference: {case_id}")
+        for reference in dict.fromkeys(refs):
             references.setdefault(reference, []).append(case_id)
     passed_references: Counter[str] = Counter()
     for (project, symbol), case_ids in references.items():
@@ -5008,7 +5030,7 @@ def require_release_golden_results(
         categories = {"output-compared": list(cases)}
     ledger = {
         "schemaVersion": 1,
-        "succeeded": not failures,
+        "succeeded": not failures and passed == set(cases),
         "approvedSkippedTests": list(nt51925_golden_skip_identities(
             CiDotnetProject("tests/NvtFwCombiner.Bootstrap.Tests/NvtFwCombiner.Bootstrap.Tests.csproj")
         )),
@@ -5088,7 +5110,7 @@ def verify_dotnet(
             cleanup_dotnet_batch(dotnet, environment, log_path)
         except BaseException as error:
             failure = combine_failures(failure, error)
-        if golden_plan is not None:
+        if golden_plan is not None and not isinstance(failure, KeyboardInterrupt):
             try:
                 require_release_golden_results(
                     coverage_directory, golden_plan[1], golden_plan[2], run_failure=failure,
@@ -5912,6 +5934,12 @@ def combine_failures(
 ) -> BaseException:
     if primary is None:
         return secondary
+    if isinstance(primary, KeyboardInterrupt):
+        primary.add_note(f"{secondary_label} also failed: {secondary}")
+        return primary
+    if isinstance(secondary, KeyboardInterrupt):
+        secondary.add_note(f"prior failure: {primary}")
+        return secondary
     return RuntimeError(f"{primary}; {secondary_label} also failed: {secondary}")
 
 
@@ -6716,6 +6744,31 @@ def require_ci_project_evidence_paths(
 
 def finalize_ci_dotnet_evidence(download_root: Path) -> None:
     """Validate the complete build/test evidence set and publish canonical coverage."""
+
+    scope_file = os.environ.get("NFC_CI_SCOPE_FILE")
+    if scope_file:
+        if os.environ.get("NFC_CI_SCOPE_RESULT") != "success":
+            raise RuntimeError("CI scope job did not succeed")
+        scope = validated_scope(Path(scope_file), ROOT, os.environ)
+        if scope["dotnet"] is False:
+            # Skipped producers are admitted only by a recomputed PR decision.
+            # A cancellation/failure (or an unexpected producer run) still fails.
+            if any(
+                os.environ.get(key) != "skipped"
+                for key in (
+                    "NFC_CI_DOTNET_BUILD_RESULT",
+                    "NFC_CI_DOTNET_TEST_RESULT",
+                )
+            ):
+                raise RuntimeError("CI scope did not authorize the .NET producer results")
+            message = (
+                "This PR does not require .NET evidence under CI scope: "
+                f"head {scope['headSha']}, diff digest {scope['diffDigest']}. "
+                "No build, test or coverage pass is claimed."
+            )
+            print(message)
+            append_ci_step_summary(message + "\n")
+            return
 
     job_results = {
         "build": os.environ.get("NFC_CI_DOTNET_BUILD_RESULT"),

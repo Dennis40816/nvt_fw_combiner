@@ -1375,6 +1375,7 @@ def _validate_windows_only_ci_topology(path: Path, errors: list[str]) -> None:
         path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.name
     )
     expected_jobs = {
+        "scope",
         "structure",
         "python-worker",
         "repository-scripts",
@@ -1529,7 +1530,7 @@ def validate_workflows(errors: list[str]) -> None:
     required_ci_dotnet_topology = (
         "  dotnet-build:",
         "  dotnet-test:",
-        "  dotnet:\n    name: dotnet / build-test\n    needs: [dotnet-build, dotnet-test]",
+        "  dotnet:\n    name: dotnet / build-test\n    needs: [scope, dotnet-build, dotnet-test]",
         "if: >-\n      always() &&",
         "pattern: dotnet-*-evidence",
         "path: artifacts/ci-dotnet-upload/",
@@ -1549,7 +1550,7 @@ def validate_workflows(errors: list[str]) -> None:
         errors.append("CI workflow must not duplicate the canonical .NET project map")
     verifier = (ROOT / "scripts/verify.py").read_text(encoding="utf-8")
     validate_ci_dotnet_verifier_contract(verifier, errors)
-    dotnet_job = ci[ci.index("  dotnet:") :] if "  dotnet:" in ci else ""
+    dotnet_job = ci[ci.index("\n  dotnet:\n") :] if "\n  dotnet:\n" in ci else ""
     if "fetch-depth: 0" not in dotnet_job:
         errors.append("CI dotnet job must fetch the fixed coverage baseline revision")
     rehearsal = (ROOT / ".github/workflows/release-rehearsal.yml").read_text(

@@ -77,7 +77,7 @@ Archived records are retained for historical tracing.
 | 0075 | [Bounded bundle preloading inside the required catalog stage](0075-bounded-catalog-bundle-preload.md) | Accepted | — | startup |
 | 0076 | [Layout-declared NVT end flag](0076-layout-declared-nvt-end-flag.md) | Proposed | — | FWConfig |
 | 0077 | [Pre-built profile catalog from build-time bundle admission](0077-prebuilt-profile-catalog.md) | Accepted | — | catalog |
-| 0078 | [Predecessor comparison for 1.x releases](0078-predecessor-comparison-for-1x-releases.md) | Proposed | — | parity |
+| 0078 | [Predecessor comparison for 1.x releases](0078-predecessor-comparison-for-1x-releases.md) | Accepted | — | parity |
 | 0079 | [Test architecture: selection groups, categories, class size and UI smoke scheduling](0079-test-architecture.md) | Accepted | — | testing |
 | 0080 | [Retire capability-reuse history replay and reset the development flow](0080-governance-reset.md) | Accepted | — | governance |
 | 0081 | [Bounded, observed cleanup for external tool processes](0081-external-process-cleanup.md) | Accepted | — | processes |
@@ -85,15 +85,12 @@ Archived records are retained for historical tracing.
 | 0083 | [NVT Core boundary and package consumption](0083-nvt-core-boundary-and-package-consumption.md) | Accepted | — | Core packages |
 | 0084 | [Prepare isolated NT51925 Standard Merge and CtrlRAM Replace candidates](0084-restore-nt51925-standard-merge-and-ctrlram-replace.md) | Accepted | — | IC support |
 | 0086 | [User scripts in Saved Rules through the staged host](0086-user-scripts-in-saved-rules.md) | Proposed | — | Saved Rules |
-| 0087 | [One rule run service](0087-one-rule-run-service.md) | Proposed | — | rule execution |
+| 0087 | [One rule run service](0087-one-rule-run-service.md) | Accepted | — | rule execution |
 | 0088 | [Bind embedded IC files to the reviewed executable release](0088-embedded-ic-file-receipt.md) | Accepted | — | IC custody |
 | 0089 | [Exclusive merge step](0089-exclusive-merge-step.md) | Accepted | — | Standard Merge |
-| 0090 | [Separate NT51951 LDC slot](0090-nt51951-separate-ldc-slot.md) | Proposed | — | Standard Merge |
-| 0091 | [Saved Rule Earlier Published Parent Identities](0091-saved-rule-earlier-published-parents.md) | Proposed | — | Saved Rules |
+| 0090 | [Separate NT51951 LDC slot](0090-nt51951-separate-ldc-slot.md) | Accepted | — | Standard Merge |
+| 0091 | [Saved Rule Earlier Published Parent Identities](0091-saved-rule-earlier-published-parents.md) | Accepted | — | Saved Rules |
 | 0092 | [Generic vendor options port](0092-generic-vendor-options-port.md) | Accepted | — | UI |
-
-ADR 0090 is Accepted on the open NT51950/NT51951 Standard Merge branch. This
-row changes when that pull request merges.
 
 ## Archived
 
