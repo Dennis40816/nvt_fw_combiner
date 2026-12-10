@@ -128,6 +128,14 @@ public sealed partial class ShellNavigationSystemTests
         try
         {
             Assert.Same(captured.AcceptedSession, await naming.Entered.Task.WaitAsync(TestContext.Current.CancellationToken));
+            if (!batch)
+            {
+                // Keep the captured proposal, but leave only the slot being cleared selected.
+                // Otherwise re-inspecting TP-B revokes it even without the clear invalidation.
+                FirmwareSlotSelection.Clear(Assert.Single(shell.Merge.AbMergeSlots,
+                    static slot => slot.SlotId == "tp-b-input"));
+                Assert.True(captured.IsPublicationCurrent);
+            }
             await (batch
                 ? shell.WorkflowSession.ClearSlotFilesAsync([.. shell.Merge.AbMergeSlots],
                     cancellationToken: TestContext.Current.CancellationToken)

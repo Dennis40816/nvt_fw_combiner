@@ -13,25 +13,16 @@ internal sealed partial class V2BuiltInFirmwareSource
     public BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute> ReadCtrlRamRoute(
         LegacyCombinerPostbuildCommandPlan plan, long referenceLength)
     {
-        try
-        {
-            return TryResolveCtrlRamCapability(plan, referenceLength);
-        }
-        catch (InvalidDataException exception)
-        {
-            return new BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute>.Refused(new(
-                BuiltInFirmwareSourceRefusalKind.SelectionRejected, "CtrlRam.ReferenceLength")
-            {
-                CompilationIssues = [new CompositionIssue(CompositionIssueCodes.InputAddressSpaceLengthMismatch,
-                    exception.Message, CompositionSlotIds.ReplaceBase)],
-            });
-        }
+        return TryResolveCtrlRamCapability(plan, referenceLength);
     }
 
-    private static BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute> TryResolveCtrlRamCapability(
+    private BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute> TryResolveCtrlRamCapability(
         LegacyCombinerPostbuildCommandPlan plan, long referenceLength)
     {
-        if (!CtrlRamV2RouteRegistry.TryResolve(plan, out CtrlRamV2Route? route))
+        CtrlRamV2Route? route = _resolveCtrlRamRoute is null
+            ? CtrlRamV2RouteRegistry.TryResolve(plan, out CtrlRamV2Route? selected) ? selected : null
+            : _resolveCtrlRamRoute(plan);
+        if (route is null)
         {
             return new BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute>.Refused(new(
                 BuiltInFirmwareSourceRefusalKind.SelectionRejected, "CtrlRam.ExactRoute")
@@ -40,8 +31,13 @@ internal sealed partial class V2BuiltInFirmwareSource
                     "The selected CtrlRAM Replace shape has no exact evidence-backed V2 route.", "number")],
             });
         }
-        CapabilityRouteIdentity identity = CanonicalDynamicRouteInventory.ResolveCtrlRamIdentity(plan: plan,
-            route: route, referenceLength: referenceLength);
+        BuiltInFirmwareSourceResult<CapabilityRouteIdentity> resolved =
+            CanonicalDynamicRouteInventory.ResolveCtrlRamIdentity(plan: plan, route: route, referenceLength: referenceLength);
+        if (resolved is BuiltInFirmwareSourceResult<CapabilityRouteIdentity>.Refused refused)
+        {
+            return new BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute>.Refused(refused.Refusal);
+        }
+        CapabilityRouteIdentity identity = resolved.Require();
         return new BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute>.Available(new(identity,
             CreateCompileRequest(route, referenceLength), route.ReportMetadataPlan,
             (topology, reference, request) => CompileCtrlRamV2(route, topology, reference, request)));

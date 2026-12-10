@@ -9,7 +9,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>CtrlRAM refusal locations come from the original source contracts without tightening admission.</summary>
-public sealed class CtrlRamBlockingLocationTests
+public sealed partial class CtrlRamBlockingLocationTests
 {
     /// <summary>A nonzero source-offset failure points at the exact block, rather than its firmware destination.</summary>
     [Fact]
@@ -96,11 +96,14 @@ public sealed class CtrlRamBlockingLocationTests
             "replace-ctrlram-vn", [0xA5]);
         CompiledInputArtifactInspectionFinding finding = Assert.Single(context.Findings);
         Assert.Equal(CompositionIssueCodes.InputAddressSpaceLengthMismatch, finding.Issue!.Code);
-        Assert.Contains("required at least", finding.Issue.Message, StringComparison.Ordinal);
+        // NT51927 3-chip postbuild catalog: its Base block copies firmware [0, 217088); no other block ends later.
+        const long RequiredCapacity = 0x35000;
+        Assert.Contains($"required at least {RequiredCapacity} bytes", finding.Issue.Message, StringComparison.Ordinal);
         Assert.Equal(CompositionAddressSpaceIds.ReferenceBase, finding.ToLocation().AddressSpaceId);
         Assert.Equal(CompositionSlotIds.ReplaceBase, finding.ToLocation().SlotId);
         Assert.Equal(0x2000, finding.DiagnosticEvidence!.ActualLength);
-        Assert.Equal(new ByteRange(0, finding.DiagnosticEvidence.RequiredEndExclusive!.Value), finding.ToLocation().SourceRange);
+        Assert.Equal(RequiredCapacity, finding.DiagnosticEvidence.RequiredEndExclusive);
+        Assert.Equal(new ByteRange(0, RequiredCapacity), finding.ToLocation().SourceRange);
     }
 
     /// <summary>Unmatched Base capacity and short DiffDLM both survive slot filtering and still refuse the session.</summary>
@@ -168,7 +171,8 @@ public sealed class CtrlRamBlockingLocationTests
     }
 
     private static BuiltInCtrlRamAuthoringAdapter.CtrlRamReplaceRunContext Context(
-        string ic, string number, byte[] reference, string slot, byte[] source)
+        string ic, string number, byte[] reference, string slot, byte[] source,
+        IBuiltInFirmwareSource? firmwareSource = null)
     {
         Dictionary<string, string> paths = new(StringComparer.Ordinal)
         {
@@ -180,7 +184,7 @@ public sealed class CtrlRamBlockingLocationTests
             [CompositionSlotIds.ReplaceBase] = reference,
             [slot] = source,
         };
-        return BuiltInCtrlRamAuthoringAdapter.CreateCtrlRamReplaceRunContext(CompositionHostServices.CreateBuiltInFirmwareSource(),
+        return BuiltInCtrlRamAuthoringAdapter.CreateCtrlRamReplaceRunContext(firmwareSource ?? CompositionHostServices.CreateBuiltInFirmwareSource(),
             BootstrapTestHost.Canonical.Projection, ic, number, paths, null, bytes);
     }
 
