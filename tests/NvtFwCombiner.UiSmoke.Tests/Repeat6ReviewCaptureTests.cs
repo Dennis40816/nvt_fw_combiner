@@ -143,7 +143,7 @@ public sealed class Repeat6ReviewCaptureTests
     private static void RevealIssues(Window window, string name)
     {
         IssueList list = window.GetVisualDescendants().OfType<IssueList>().Single(control => control.Name == name);
-        list.SelectedKey = list.Model?.Issues.FirstOrDefault()?.Key;
+        list.SelectedKey = list.Model?.Issues is { Count: > 0 } issues ? issues[0].Key : null;
         window.UpdateLayout();
         list.BringIntoView();
         window.UpdateLayout();
