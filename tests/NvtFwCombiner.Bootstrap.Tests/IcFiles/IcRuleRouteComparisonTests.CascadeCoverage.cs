@@ -24,16 +24,20 @@ public sealed partial class IcRuleRouteComparisonTests
         return rows;
     }
 
-    /// <summary>Both compilers receive every block and the selected DiffDLM source.</summary>
-    [Theory]
-    [MemberData(nameof(FullCascadeSelections))]
-    public void CascadeFullSourcesMatchIndependentProduct(string routeId, string binding)
+    /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
+    public sealed partial class Group08
     {
-        (IcRuleInventoryRoute route, IcRuleSelection rule, IcRuleCatalog catalog) = SelectCascade(routeId, binding);
+        /// <summary>Both compilers receive every block and the selected DiffDLM source.</summary>
+        [Theory]
+        [MemberData(nameof(FullCascadeSelections), MemberType = typeof(IcRuleRouteComparisonTests))]
+        public void CascadeFullSourcesMatchIndependentProduct(string routeId, string binding)
+        {
+            (IcRuleInventoryRoute route, IcRuleSelection rule, IcRuleCatalog catalog) = Comparison.SelectCascade(routeId, binding);
 
-        IcRuleRouteComparisonResult comparison = CompareCtrlRam(catalog, RouteIdentity(routeId), route, rule, fullSources: true);
+            IcRuleRouteComparisonResult comparison = Comparison.CompareCtrlRam(catalog, Comparison.RouteIdentity(routeId), route, rule, fullSources: true);
 
-        Assert.True(comparison.Compared && comparison.Status == "PASS", $"{routeId} | {binding} | full sources | {comparison.Detail}");
+            Assert.True(comparison.Compared && comparison.Status == "PASS", $"{routeId} | {binding} | full sources | {comparison.Detail}");
+        }
     }
 
     /// <summary>Gets counts three through eight for every Perfect CtrlRAM cascade route.</summary>
@@ -54,16 +58,20 @@ public sealed partial class IcRuleRouteComparisonTests
         return rows;
     }
 
-    /// <summary>Full source mappings and validation ranges remain equal at each active record count.</summary>
-    [Theory]
-    [MemberData(nameof(PerfectCtrlRamCounts))]
-    public void PerfectCtrlRamCountMatchesProduct(string routeId, string binding, int count)
+    /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
+    public sealed partial class Group08
     {
-        (IcRuleInventoryRoute route, IcRuleSelection rule, IcRuleCatalog catalog) = SelectCascade(routeId, binding, count);
+        /// <summary>Full source mappings and validation ranges remain equal at each active record count.</summary>
+        [Theory]
+        [MemberData(nameof(PerfectCtrlRamCounts), MemberType = typeof(IcRuleRouteComparisonTests))]
+        public void PerfectCtrlRamCountMatchesProduct(string routeId, string binding, int count)
+        {
+            (IcRuleInventoryRoute route, IcRuleSelection rule, IcRuleCatalog catalog) = Comparison.SelectCascade(routeId, binding, count);
 
-        IcRuleRouteComparisonResult comparison = CompareCtrlRam(catalog, RouteIdentity(routeId), route, rule, fullSources: true);
+            IcRuleRouteComparisonResult comparison = Comparison.CompareCtrlRam(catalog, Comparison.RouteIdentity(routeId), route, rule, fullSources: true);
 
-        Assert.True(comparison.Compared && comparison.Status == "PASS", $"{routeId} | {binding} | count={count} | {comparison.Detail}");
+            Assert.True(comparison.Compared && comparison.Status == "PASS", $"{routeId} | {binding} | count={count} | {comparison.Detail}");
+        }
     }
 
     /// <summary>Gets A, B and Both for counts three through eight on every Perfect AB Replace route.</summary>
@@ -88,16 +96,20 @@ public sealed partial class IcRuleRouteComparisonTests
         return rows;
     }
 
-    /// <summary>Each selected bank retains its independent local plan and validation obligations.</summary>
-    [Theory]
-    [MemberData(nameof(PerfectBankCounts))]
-    public void PerfectBankCountMatchesProduct(string routeId, string binding, int count, string banks)
+    /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
+    public sealed partial class Group08
     {
-        (IcRuleInventoryRoute _, IcRuleSelection rule, IcRuleCatalog catalog) = SelectCascade(routeId, binding, count, banks);
+        /// <summary>Each selected bank retains its independent local plan and validation obligations.</summary>
+        [Theory]
+        [MemberData(nameof(PerfectBankCounts), MemberType = typeof(IcRuleRouteComparisonTests))]
+        public void PerfectBankCountMatchesProduct(string routeId, string binding, int count, string banks)
+        {
+            (IcRuleInventoryRoute _, IcRuleSelection rule, IcRuleCatalog catalog) = Comparison.SelectCascade(routeId, binding, count, banks);
 
-        IcRuleRouteComparisonResult comparison = CompareBankReplace(catalog, RouteIdentity(routeId), rule);
+            IcRuleRouteComparisonResult comparison = Comparison.CompareBankReplace(catalog, Comparison.RouteIdentity(routeId), rule);
 
-        Assert.True(comparison.Compared && comparison.Status == "PASS", $"{routeId} | {binding} | count={count} | banks={banks} | {comparison.Detail}");
+            Assert.True(comparison.Compared && comparison.Status == "PASS", $"{routeId} | {binding} | count={count} | banks={banks} | {comparison.Detail}");
+        }
     }
 
     /// <summary>Gets length-plus-one and longer sources on all seven dynamic DiffDLM selections.</summary>
@@ -122,17 +134,21 @@ public sealed partial class IcRuleRouteComparisonTests
         return rows;
     }
 
-    /// <summary>Full DiffDLM blocks accept longer supplied sources without changing active ranges.</summary>
-    [Theory]
-    [MemberData(nameof(LongerDiffDlmSelections))]
-    public void LongerDiffDlmSourceMatchesProduct(string routeId, string binding, int extraLength)
+    /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
+    public sealed partial class Group08
     {
-        (IcRuleInventoryRoute route, IcRuleSelection rule, IcRuleCatalog catalog) = SelectCascade(routeId, binding);
+        /// <summary>Full DiffDLM blocks accept longer supplied sources without changing active ranges.</summary>
+        [Theory]
+        [MemberData(nameof(LongerDiffDlmSelections), MemberType = typeof(IcRuleRouteComparisonTests))]
+        public void LongerDiffDlmSourceMatchesProduct(string routeId, string binding, int extraLength)
+        {
+            (IcRuleInventoryRoute route, IcRuleSelection rule, IcRuleCatalog catalog) = Comparison.SelectCascade(routeId, binding);
 
-        IcRuleRouteComparisonResult comparison = CompareCtrlRam(catalog, RouteIdentity(routeId), route, rule,
-            fullSources: true, extraSourceLength: extraLength);
+            IcRuleRouteComparisonResult comparison = Comparison.CompareCtrlRam(catalog, Comparison.RouteIdentity(routeId), route, rule,
+                fullSources: true, extraSourceLength: extraLength);
 
-        Assert.True(comparison.Compared && comparison.Status == "PASS", $"{routeId} | {binding} | source+{extraLength} | {comparison.Detail}");
+            Assert.True(comparison.Compared && comparison.Status == "PASS", $"{routeId} | {binding} | source+{extraLength} | {comparison.Detail}");
+        }
     }
 
     private static IcRuleInventoryRoute[] PerfectCascadeRoutes(bool banks)
@@ -148,7 +164,7 @@ public sealed partial class IcRuleRouteComparisonTests
         string routeId, string binding, int? count = null, string? banks = null)
     {
         IcRuleInventoryRoute route = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes(), route => route.RouteId == routeId);
-        IcRuleInventorySelection seed = Assert.Single(route.Selections, selection => selection.Binding == binding);
+        IcRuleInventorySelection seed = SeedSelection(route, binding);
         IcRuleCatalog catalog = products.Catalog;
         System.Collections.Immutable.ImmutableDictionary<string, IcFactValue> facts = seed.Facts;
         facts = count is { } selectedCount ? facts.SetItem("ic-count", IcFactValue.Integer(selectedCount)) : facts;

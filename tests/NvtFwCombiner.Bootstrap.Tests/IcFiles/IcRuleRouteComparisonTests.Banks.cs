@@ -12,47 +12,51 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Compares the AB declaration path against the existing typed compiler and host invocation catalog.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    /// <summary>Perfect-family AB routes reach both real compilers, even when their contracts differ.</summary>
-    [Theory]
-    [InlineData("NT51919")]
-    [InlineData("NT51929")]
-    [InlineData("NT51932")]
-    public void PerfectAbRouteReachesBothCompilers(string ic)
+    /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
+    public sealed partial class Group04
     {
-        IcRuleCatalog catalog = products.Catalog;
-        IcRuleInventoryRoute route = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes(),
-            route => route.IcId == ic && route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal));
-        IcRuleInventorySelection inventory = Assert.Single(route.Selections);
-        IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
-            IcRuleSelector.Select(catalog, ic, inventory.Binding, inventory.Facts)).Value;
-        CapabilityRouteIdentity identity = Assert.Single(BuiltInCanonicalCapabilityPolicy.Load().Routes,
-            candidate => candidate.Identity.RouteId == route.RouteId).Identity;
+        /// <summary>Perfect-family AB routes reach both real compilers, even when their contracts differ.</summary>
+        [Theory]
+        [InlineData("NT51919")]
+        [InlineData("NT51929")]
+        [InlineData("NT51932")]
+        public void PerfectAbRouteReachesBothCompilers(string ic)
+        {
+            IcRuleCatalog catalog = Comparison.Products.Catalog;
+            IcRuleInventoryRoute route = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes(),
+                route => route.IcId == ic && route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal));
+            IcRuleInventorySelection inventory = Assert.Single(route.Selections, static selection => selection.Facts.ContainsKey("dp-ab-input"));
+            IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
+                IcRuleSelector.Select(catalog, ic, inventory.Binding, inventory.Facts)).Value;
+            CapabilityRouteIdentity identity = Assert.Single(BuiltInCanonicalCapabilityPolicy.Load().Routes,
+                candidate => candidate.Identity.RouteId == route.RouteId).Identity;
 
-        IcRuleRouteComparisonResult result = CompareAbMerge(catalog, identity, rule);
+            IcRuleRouteComparisonResult result = Comparison.CompareAbMerge(catalog, identity, rule);
 
-        Assert.True(result.Compared, result.Detail);
-        string[] comparedStatuses = ["PASS", "DIFF"];
-        Assert.Contains(result.Status, comparedStatuses);
+            Assert.True(result.Compared, result.Detail);
+            string[] comparedStatuses = ["PASS", "DIFF"];
+            Assert.Contains(result.Status, comparedStatuses);
+        }
+
+        /// <summary>Matching capacity cannot override a mismatched declared bank locator.</summary>
+        [Fact]
+        public void AbFixtureRejectsMismatchedBankGeometry()
+        {
+            IcRuleCatalog catalog = Comparison.Products.Catalog;
+            IcRuleInventoryRoute route = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes(),
+                static route => route.IcId == "NT51929" && route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal));
+            IcRuleInventorySelection inventory = Assert.Single(route.Selections, static selection => selection.Facts.ContainsKey("dp-ab-input"));
+            IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
+                IcRuleSelector.Select(catalog, "NT51929", inventory.Binding, inventory.Facts)).Value;
+            rule = rule with { Layout = rule.Layout with { Banks = [new IcBank("a-bank", 0), new IcBank("b-bank", 0x40001)] } };
+            CapabilityRouteIdentity identity = Assert.Single(BuiltInCanonicalCapabilityPolicy.Load().Routes,
+                candidate => candidate.Identity.RouteId == route.RouteId).Identity;
+
+            _ = Assert.Throws<InvalidDataException>(() => Comparison.CompileSelectedAb(identity, rule));
+        }
     }
 
-    /// <summary>Matching capacity cannot override a mismatched declared bank locator.</summary>
-    [Fact]
-    public void AbFixtureRejectsMismatchedBankGeometry()
-    {
-        IcRuleCatalog catalog = products.Catalog;
-        IcRuleInventoryRoute route = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes(),
-            static route => route.IcId == "NT51929" && route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal));
-        IcRuleInventorySelection inventory = Assert.Single(route.Selections);
-        IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
-            IcRuleSelector.Select(catalog, "NT51929", inventory.Binding, inventory.Facts)).Value;
-        rule = rule with { Layout = rule.Layout with { Banks = [new IcBank("a-bank", 0), new IcBank("b-bank", 0x40001)] } };
-        CapabilityRouteIdentity identity = Assert.Single(BuiltInCanonicalCapabilityPolicy.Load().Routes,
-            candidate => candidate.Identity.RouteId == route.RouteId).Identity;
-
-        _ = Assert.Throws<InvalidDataException>(() => CompileSelectedAb(identity, rule));
-    }
-
-    private CompiledComposition CompileSelectedAb(CapabilityRouteIdentity identity, IcRuleSelection rule, int? sourceLength = null, bool includeDp = true)
+    private CompiledComposition CompileSelectedAb(CapabilityRouteIdentity identity, IcRuleSelection rule, int? sourceLength = null)
     {
         BuiltInV2Registration registration = BuiltInV2RegistrationRegistry.FindAbMergeRegistration(identity.IcId, identity.MapVariant)
             ?? BuiltInV2RegistrationRegistry.FindUniqueAbMergeRegistration(identity.IcId)
@@ -70,7 +74,10 @@ public sealed partial class IcRuleRouteComparisonTests
         FirmwareImageMap selected = matches is [FirmwareImageMap map] ? map
             : throw new InvalidDataException("AB geometry does not identify exactly one trusted map.");
         TopologySelection? topology = HeadlessRouteSelection.CreateTopologySelection(selected.Applicability.TopologyRequirement, selected.MapId);
-        string[] selectedInputs = [.. rule.Plan.UsesInputs.Where(slot => includeDp || slot != "dp-ab-input")];
+        HashSet<string> active = IcContractProjector.ProjectActiveInputSlotIds(rule, rule.Contract!);
+        bool selectedDp = rule.Facts.ContainsKey("dp-ab-input");
+        string[] selectedInputs = [.. rule.Plan.UsesInputs.Where(active.Contains)
+            .Where(slot => selectedDp || slot != "dp-ab-input")];
         (CompiledComposition? compiled, IReadOnlyList<CompositionIssue> issues) = CompileRegisteredProduct(
             registration, sourceLength ?? selected.CapacityBytes, topology, selectedInputs,
             sourceLength is { } length ? [new FirmwareArtifactPayload("dp-ab-input", new byte[length])] : [],
@@ -101,7 +108,7 @@ public sealed partial class IcRuleRouteComparisonTests
             new IcRuleCompileRequest([.. inputs], [], processors.ToImmutable()));
         if (candidate is IcFileResult<IcCompiledRulePlan>.Failure failure)
         {
-            return Block("IC-rule AB compile", failure.Error);
+            return Block("IC-rule AB compile", failure.Error) with { V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan) };
         }
 
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)candidate).Value;
@@ -116,6 +123,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 string.Join("; ", differences.Select(static difference =>
                     $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
         {
+            V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan),
             Projection = CompareContractProjection(existing, rule, compiled, [.. inputs]),
         };
     }
