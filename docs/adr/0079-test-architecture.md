@@ -1419,5 +1419,18 @@ part.
 `tests/scripts/test_verify_orchestration.py` derives its Bootstrap cases from
 every non-comparison term in every part. It failed with two selected parts
 for each moved type before the remainder filter changed, and passes after.
-`require_ci_bootstrap_discovery` still binds each hosted part to the complete
-discovery and fails closed on any drift.
+
+`require_ci_bootstrap_discovery` binds each hosted part in two steps. First,
+the display names of the complete discovery must equal its real fully
+qualified names. Second, the part's filtered discovery must equal its share
+under `ci_bootstrap_partition`. That function fails when a test of the
+complete discovery selects more than one part or none. Only a comparison test
+of an unlisted nested class selects none. Any other test that no term selects,
+such as a new type, runs in the remainder without error. The function also
+fails when a declared term selects no test of the complete discovery, or when
+a part selects no test. The term error names each such part and term. A
+renamed or mistyped type therefore fails instead of running in the remainder.
+A test replaces each non-comparison term with a wrong type name, a dropped
+`IcFiles.` segment or a wrong namespace. It also renames each such type in the
+discovery and removes the comparison class's own tests. Each case must fail
+with the term error.
