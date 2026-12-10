@@ -100,6 +100,12 @@ internal sealed partial class IcBuiltInFirmwarePublication
             long? length = input.Sizes is [long exact] ? exact :
                 input.TooLong == "coverage-warning" || input.Padding is not null ? input.MinimumLength :
                 input.MinimumLength == input.MaximumLength ? input.MinimumLength : null;
+            // A placement-length declaration has no fixed input size. Its map
+            // supplies the DP template only; captured lengths replace it later.
+            length ??= selection.Plan.Initial.Length is { FurthestPlacementEnd: true }
+                ? selection.Layout.SourceEnvelope?.Binding.SourceSlotId == slot ? selection.Layout.Size.Length
+                    : IcRuleInputGeometry.CreateDeclaredRuleInputAddressSpace(input, selection.Plan.Mark).Length
+                : null;
             if (length is not > 0)
             {
                 throw StaticMissing(selection, $"InputContract.Slots[{slot}].StaticLength");

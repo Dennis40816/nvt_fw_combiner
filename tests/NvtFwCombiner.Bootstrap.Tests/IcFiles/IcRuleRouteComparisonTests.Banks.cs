@@ -113,7 +113,9 @@ public sealed partial class IcRuleRouteComparisonTests
 
         IcCompiledRulePlan compiled = ((IcFileResult<IcCompiledRulePlan>.Success)candidate).Value;
         ImmutableArray<PlanDifference> differences = [
-            .. NeutralPlanComparison.Compare(existing.Plan, compiled.Plan),
+            .. rule.Plan.Initial.Length is { FurthestPlacementEnd: true }
+                ? CompareSyntheticNativeAbPlan(existing.Plan, compiled.Plan)
+                : NeutralPlanComparison.Compare(existing.Plan, compiled.Plan),
             .. NeutralPlanComparison.CompareValidations(existing.V2Details.Provenance.ValidationRequirements, compiled.Validations),
             .. CompareNeutralExecution(existing.Plan, compiled.Plan),
             .. NeutralPlanComparison.CompareNaming(existing.V2Details.OutputNamingRequirement.FileNameTemplate,

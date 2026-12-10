@@ -40,7 +40,10 @@ public sealed partial class IcRuleRouteComparisonTests
                 IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(catalog,
                     route.Identity.IcId, declaration.BindingId, declaration.Facts)).Value;
                 string map = IcBuiltInFirmwareRouteCompilation.DeclaredLayoutMapId(route.Identity, selection);
-                if (route.Identity.WorkflowId != ExperienceIds.AbMerge || IcBuiltInFirmwareSource.MatchesDeclaredCommonAbFormat(selection, map))
+                // Native AB with LDC has no V2 counterpart; its public entry is
+                // exercised by SyntheticNativeAbPublicationRetainsCapturedLengths.
+                if (route.Identity.WorkflowId != ExperienceIds.AbMerge ||
+                    (!declaration.Facts.ContainsKey("ldc-input") && IcBuiltInFirmwareSource.MatchesDeclaredCommonAbFormat(selection, map)))
                 {
                     cases.Add(route.Identity.RouteId, index);
                 }

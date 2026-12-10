@@ -60,6 +60,10 @@ The proof changes output identity, so the change follows the firmware-semantic
 R3 gate: firmware-owner review, exact write-range audit and the owner's
 approval of the changed route pins.
 
+## AB Merge decision, 2026-12-09
+
+NT51951 native AB Merge accepts one optional, nonempty LDC AB image at its own addresses through the shared overlay, without a minimum/container length, uniform-content warning or replication into either bank; its CRC bytes remain unverified and preserved outside the declared combiner overwrite fields. SyntheticOracle tests exercise both-bank placement, conflicts and output growth without entering the Golden census or conferring support; Desay retains its existing plan and public selection.
+
 ## Remaining owner decisions and evidence
 
 - Define the AB special format, bank placement, relocation and CRC boundaries;

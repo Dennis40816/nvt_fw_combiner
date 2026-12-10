@@ -78,7 +78,8 @@ internal static class IcSourceContracts
                     plan.Initial.Input == envelope.Binding.SourceSlotId
                 : (plan.Kind is ExperienceIds.StandardMerge or ExperienceIds.AbMerge) &&
                     plan.Initial.Kind == IcInitialKind.Blank && plan.Initial.Input == envelope.Binding.SourceSlotId &&
-                    plan.Initial.Root == envelope.Binding.RootRegionId && plan.Initial.SizeWithoutSource is not null;
+                    plan.Initial.Root == envelope.Binding.RootRegionId &&
+                    (plan.Initial.SizeWithoutSource is not null || plan.Initial.Length is { FurthestPlacementEnd: true });
             if (!valid)
             {
                 throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, envelope.Mark, "source-envelope.initial"));
@@ -129,6 +130,10 @@ internal static class IcSourceContracts
     {
         IcSourceContracts.Validate(selection.Layout);
         IcSourceContracts.ValidatePlan(selection.Layout, selection.Plan);
+        if (selection.Plan.Initial.Length is { FurthestPlacementEnd: true })
+        {
+            return null;
+        }
         IcSourceEnvelope? declaration = selection.Layout.SourceEnvelope;
         SourceEnvelopeProfileBinding? binding = declaration?.Binding;
         if (binding is null && selection.Plan.Initial is

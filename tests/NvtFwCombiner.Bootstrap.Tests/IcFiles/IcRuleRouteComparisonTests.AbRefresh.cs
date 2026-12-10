@@ -86,8 +86,16 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.NotEqual(actualOld.ResolutionToken, actualNew.Snapshot!.ResolutionToken);
             Assert.True(expectedNew.Snapshot.HasCurrentInputInspection);
             Assert.True(actualNew.Snapshot.HasCurrentInputInspection);
-            Assert.Empty(NeutralPlanComparison.Compare(expectedNew.Snapshot.ExactCapability!.CompiledComposition.Plan,
-                actualNew.Snapshot.ExactCapability!.CompiledComposition.Plan));
+            if (format == 0x84)
+            {
+                Comparison.AssertCapturedNativeAbPlan(expectedNew.Snapshot.ExactCapability!.CompiledComposition,
+                    actualNew.Snapshot.ExactCapability!.CompiledComposition);
+            }
+            else
+            {
+                Assert.Empty(NeutralPlanComparison.Compare(expectedNew.Snapshot.ExactCapability!.CompiledComposition.Plan,
+                    actualNew.Snapshot.ExactCapability!.CompiledComposition.Plan));
+            }
         }
 
         /// <summary>Another source's exact session is never adopted as current execution authority.</summary>

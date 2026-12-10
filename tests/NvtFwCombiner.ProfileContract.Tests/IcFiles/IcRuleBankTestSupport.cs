@@ -56,11 +56,12 @@ internal static class IcRuleBankTestSupport
 
     internal static IcRuleCompileRequest MergeRequest(IcRuleSelection selection, IcRuleCatalog? catalog = null)
     {
-        ImmutableArray<IcResolvedInput> inputs = [.. selection.Plan.UsesInputs.Select(slot =>
+        ImmutableArray<IcResolvedInput> inputs = [.. selection.Plan.UsesInputs
+            .Where(slot => selection.Layout.Inputs[slot].Required || selection.Facts.ContainsKey(slot)).Select(slot =>
         {
             IcInput declaration = selection.Layout.Inputs[slot];
             long length = slot == "dp-ab-input" ? selection.Layout.Size.Length!.Value
-                : declaration.MinimumLength ?? declaration.Sizes.Min();
+                : declaration.MinimumLength ?? declaration.Sizes.DefaultIfEmpty(1).Min();
             return new IcResolvedInput(slot, slot, length);
         })];
         ImmutableDictionary<string, IcResolvedProcessor> processors = selection.Plan.Steps
