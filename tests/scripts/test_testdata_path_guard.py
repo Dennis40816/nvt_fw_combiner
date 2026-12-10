@@ -28,6 +28,10 @@ IDENTITY_USES = {
     'scripts/ab_merge_fixture_validation.py': (
         ('and collection.get("legacyRoot") == "testdata/golden/ab-merge"', 1, 'Manifest legacyRoot identity; reads use the resolver.'),
     ),
+    'scripts/ci_scope.py': (
+        ('"testdata",', 1, 'CI-scope changed-path pattern; the classifier reads Git diff names, not test data.'),
+        ('"testdata/**",', 1, 'CI-scope changed-path pattern; the classifier reads Git diff names, not test data.'),
+    ),
     'scripts/diagnostic_golden_validation.py': (
         ('PurePosixPath("testdata") / path.relative_to(resolve_testdata_root(repository_root)).as_posix()', 1, 'Reconstructs a repository identity for inventory comparison.'),
     ),
@@ -91,11 +95,25 @@ IDENTITY_USES = {
         ('"diagnosticsRoot": "testdata/diagnostics/golden-evidence",', 1, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
         ('path = self.root / "testdata/golden/release-canonical-v1.json"', 1, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
         ('self.root / "testdata/golden/release-canonical-v1.json",', 14, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
-        ('oracle = self.root / "testdata/public-synthetic/oracle.json"', 1, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
-        ('"oracleReference": "testdata/public-synthetic/oracle.json",', 1, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
+        ('oracle = self.root / "testdata/public-synthetic/synthetic-oracle.json"', 1, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
+        ('"oracleReference": "testdata/public-synthetic/synthetic-oracle.json",', 1, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
+        ('"testdata/public-synthetic/oracle.json"', 1, 'Unnamed synthetic oracle identity in a temporary repository; probes the naming rule.'),
+        ('directory = self.root / "testdata/public-synthetic"', 3, 'Synthetic sample layout in a temporary repository; probes the naming rule.'),
+        ('target = self.root / "testdata/golden/synthetic-oracle.json"', 1, 'Misplaced synthetic sample in a temporary repository; probes the Golden placement rule.'),
+        ('self.write_json(self.root / "testdata/golden/sample.json", {', 1, 'Misplaced synthetic sample in a temporary repository; probes the Golden placement rule.'),
+        ('(self.root / "testdata/golden/synthetic-sample.bin").write_bytes(b"sample")', 1, 'Misplaced synthetic sample in a temporary repository; probes the Golden placement rule.'),
         ('retired_manifest = self.root / "testdata/golden/ctrlram-replace/manifest.json"', 1, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
         ('"testdata/diagnostics/golden-evidence/payload.bin"', 1, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
         ('self.root_manifest["diagnosticsRoot"] = "testdata/golden/canonical/diagnostics"', 1, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
+    ),
+    'tests/scripts/test_ci_scope.py': (
+        ('(["testdata"], ALL),', 1, 'Changed-path probe for the CI-scope classifier, not a file read.'),
+        ('(["testdata/vector.json"], ALL),', 1, 'Changed-path probe for the CI-scope classifier, not a file read.'),
+        ('("M", ("testdata",), ALL),', 1, 'Changed-path probe for the CI-scope classifier, not a file read.'),
+        ('("testdata", 43),', 1, 'Changed-path probe for the CI-scope classifier, not a file read.'),
+    ),
+    'tests/scripts/test_ci_scope_readers.py': (
+        ('"testdata",', 1, 'Repository root name that the reader-path scan recognizes, not a file read.'),
     ),
     'tests/scripts/test_ctrlram_canonical_20260717.py': (
         ('"testdata/golden/ctrlram-replace/" + item["path"]', 1, 'Legacy artifact identity comparison.'),

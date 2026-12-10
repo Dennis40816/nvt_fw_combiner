@@ -426,7 +426,6 @@ class PredecessorComparisonContractTests(unittest.TestCase):
                 self.assertRegex(notes, rf"(?<![0-9A-Za-z.-]){entry['id'].replace('.', r'\.')}(?![0-9])")
 
     def test_declaration_passes_the_semantic_validator(self) -> None:
-        # Fails until the firmware owner's board decision and date replace PENDING-OWNER-DECISION.
         declaration = load_json(CONTRACTS / "predecessor-comparison-declarations" / f"{DECLARED_RELEASE}.json")
         ledger_bytes = (CONTRACTS / "predecessor-comparison-scenarios-v1.json").read_bytes()
         failures = validation.declaration_failures(

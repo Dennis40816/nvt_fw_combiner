@@ -43,6 +43,7 @@ except ModuleNotFoundError as error:
 
 if __package__:
     from .canonical_golden_validation import validate_canonical_golden
+    from .ci_scope import validated_scope
     from .nuget_paths import resolve_nuget_packages_root
     from .coverage_policy import (
         load_baseline,
@@ -51,6 +52,7 @@ if __package__:
     )
 else:
     from canonical_golden_validation import validate_canonical_golden
+    from ci_scope import validated_scope
     from nuget_paths import resolve_nuget_packages_root
     from coverage_policy import (
         load_baseline,
@@ -6716,6 +6718,31 @@ def require_ci_project_evidence_paths(
 
 def finalize_ci_dotnet_evidence(download_root: Path) -> None:
     """Validate the complete build/test evidence set and publish canonical coverage."""
+
+    scope_file = os.environ.get("NFC_CI_SCOPE_FILE")
+    if scope_file:
+        if os.environ.get("NFC_CI_SCOPE_RESULT") != "success":
+            raise RuntimeError("CI scope job did not succeed")
+        scope = validated_scope(Path(scope_file), ROOT, os.environ)
+        if scope["dotnet"] is False:
+            # Skipped producers are admitted only by a recomputed PR decision.
+            # A cancellation/failure (or an unexpected producer run) still fails.
+            if any(
+                os.environ.get(key) != "skipped"
+                for key in (
+                    "NFC_CI_DOTNET_BUILD_RESULT",
+                    "NFC_CI_DOTNET_TEST_RESULT",
+                )
+            ):
+                raise RuntimeError("CI scope did not authorize the .NET producer results")
+            message = (
+                "This PR does not require .NET evidence under CI scope: "
+                f"head {scope['headSha']}, diff digest {scope['diffDigest']}. "
+                "No build, test or coverage pass is claimed."
+            )
+            print(message)
+            append_ci_step_summary(message + "\n")
+            return
 
     job_results = {
         "build": os.environ.get("NFC_CI_DOTNET_BUILD_RESULT"),

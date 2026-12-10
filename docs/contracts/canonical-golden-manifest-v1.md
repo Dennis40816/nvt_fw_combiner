@@ -80,6 +80,26 @@ honest fallback when there is no route-specific executable oracle; it is a norma
 existing repository file with an optional non-empty `#locator`. A contract-only row cannot carry a
 case, expected hash, oracle, alias source, or fact scope.
 
+## Synthetic samples
+
+These rules keep synthetic samples apart from Golden evidence.
+
+- Every synthetic sample contains `synthetic` (case-insensitive) in its file name or case name. A
+  directory name alone is not enough. A multi-case file without `synthetic` in its file name names
+  every case that way.
+- Synthetic samples stay outside `testdata/golden/**` and outside `golden/**` of the configured
+  external test-data mirror. A `synthetic-oracle` row in `routeEvidence` may still reference a sample
+  or a named test outside those trees. That row is classification metadata, not a Golden case or
+  payload.
+- `SyntheticOracle` results never count toward Golden counts, Golden ledgers, or release Golden
+  evidence. A Golden case runner cannot reuse a synthetic oracle runner.
+- `scripts/canonical_golden_validation.py` enforces the naming, the placement and this evidence
+  boundary. It checks the repository copy and the `NFC_TESTDATA_ROOT` mirror. It does not check the
+  pinned Git snapshots that parity certification materializes, because those snapshots keep the rules
+  of their own commit.
+- A pull request that adds synthetic samples lists every sample location in its body, including
+  named generated test cases. This is a review requirement. No check enforces it.
+
 ## Case path and manifest
 
 Each case manifest is located at:

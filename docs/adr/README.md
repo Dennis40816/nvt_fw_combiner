@@ -63,9 +63,9 @@ NT51951 LDC slot for 1.3.0 and a scoped amendment to ADR 0031. The owner
 adopted its selected-LDC preservation proof as provenance only on 2026-12-09;
 a selected LDC is disclosed as unverified. ADR 0085 remains unallocated.
 
-[ADR 0091](0091-saved-rule-earlier-published-parents.md) proposes the closed
-earlier-published-parent exception for Saved Rule v2, limited to unchanged
-profile bytes, family bytes and map. Owner approval accompanies the 1.14.0 x64 PR.
+[ADR 0091](0091-saved-rule-earlier-published-parents.md) records the accepted
+closed earlier-published-parent exception for Saved Rule v2, limited to unchanged
+profile bytes, family bytes and map. The owner accepted it on 2026-12-09.
 
 [ADR 0092](0092-generic-vendor-options-port.md) records the accepted generic
 vendor options port and Build confirmation design of 2026-12-02, replacing

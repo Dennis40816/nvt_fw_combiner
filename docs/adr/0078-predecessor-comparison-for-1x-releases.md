@@ -1,6 +1,6 @@
 # ADR 0078: Predecessor comparison for 1.x releases
 
-- Status: Proposed
+- Status: Accepted. The owner accepted this record on 2026-12-09.
 - Date: 2026-09-26
 - Owners: Repository owner, as firmware owner and release owner
 - Amends: ADR 0057 (adds a non-terminal 1.x mode; the terminal certification

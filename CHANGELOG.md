@@ -26,7 +26,7 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 - Support status: Experimental. This change does not certify NT51925 for production use.
 - Compatibility: NT51925 output names end in `_UNVERIFIED`, including when you supply a custom name. For Common FW 2.0.0 CtrlRAM Replace, the chip count comes from the Base BIN.
 - Verification: Existing tests cover selection, layout choice, chip count, replacement and the required filename marker. These notes do not claim final release validation.
-- Limitations: NT51925 still needs output verification before production use. Common FW 2.0.0 CtrlRAM Replace has a known difference in four CRC values compared with the official postbuild output. AB Merge is not offered for NT51925. The release comparison with 1.2.1 does not cover the nine NT51925 Standard Merge and CtrlRAM Replace combinations, because no earlier release can build NT51925 (declaration entry `RP-1.3.0-02`).
+- Limitations: NT51925 still needs output verification before production use. Common FW 2.0.0 CtrlRAM Replace has a known difference in four CRC values compared with the official postbuild output. AB Merge is not offered for NT51925. The release comparison with 1.2.1 does not cover the nine NT51925 Standard Merge and CtrlRAM Replace combinations, because no earlier release can build NT51925 (declaration entry `RP-1.3.0-02`). The owner accepted this gap for 1.3.0 only.
 
 #### 2. Output layouts are easier to inspect
 
@@ -170,7 +170,7 @@ Source BINs remain read-only during composition. Imported scripts are not truste
 ### Known issues
 
 - NT51925 remains experimental. Its Common FW 2.0.0 CtrlRAM Replace output has the CRC difference described above; verify outputs before production use.
-- Not every available IC and operation has been compared with an independent reference output. Available means the operation can be selected, not that every input has been verified. The release comparison with 1.2.1 also skips 11 combinations, because no reference input exists for them (declaration entry `RP-1.3.0-01`). They are 10 CtrlRAM Replace combinations that use an AB Merge image and one AB Merge Cascade combination, on NT51919, NT51929, NT51932, NT51950 and NT51951.
+- Not every available IC and operation has been compared with an independent reference output. Available means the operation can be selected, not that every input has been verified. The release comparison with 1.2.1 also skips 11 combinations, because no reference input exists for them (declaration entry `RP-1.3.0-01`). The owner accepted this gap for 1.3.0 only. They are 10 CtrlRAM Replace combinations that use an AB Merge image and one AB Merge Cascade combination, on NT51919, NT51929, NT51932, NT51950 and NT51951.
 - Ordinary Customized Merge entry points remain closed pending acceptance. The IC editor and vendor options are not announced as available Desktop features in this entry.
 - Earlier Customized Merge rules cannot be converted automatically.
 - These notes describe merged changes, not completion of final package, installation or firmware validation.

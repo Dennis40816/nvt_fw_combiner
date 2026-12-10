@@ -1,6 +1,7 @@
 # ADR 0087: One rule run service
 
-- Status: Proposed
+- Status: Accepted for the staged contract only. The owner accepted this scope
+  on 2026-12-09. Production registration needs its own decision.
 - Date: 2026-11-30
 - Scope: staged 1.3.0 Application, adapter and CLI core; no production registration
 

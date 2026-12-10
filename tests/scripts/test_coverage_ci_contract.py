@@ -3,9 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
-import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -24,6 +21,7 @@ from coverage_configuration_policy import (  # noqa: E402
     validate_restored_test_coverage_collector_version,
 )
 from coverage_policy import load_baseline  # noqa: E402
+from ci_scope import require_python_scope  # noqa: E402
 from verify import (  # noqa: E402
     CI_DOTNET_SHARDS,
     CI_REPOSITORY_SCRIPT_LANE_TIMEOUT_SECONDS,
@@ -38,14 +36,6 @@ SCHEDULED_SECURITY_TEMPLATE = (
 RELEASE_REHEARSAL_WORKFLOW = ROOT / ".github" / "workflows" / "release-rehearsal.yml"
 VERIFIER = ROOT / "scripts" / "verify.py"
 
-# A captured pwsh error view can truncate a line with an ellipsis, encoded in
-# whatever code page the host console uses (e.g. Big5 on a zh-TW Windows
-# host). Force UTF-8 so this subprocess's captured output decodes the same
-# way on every host, including CI.
-PWSH_FORCE_UTF8_OUTPUT = (
-    "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)"
-)
-
 
 class CoverageCiContractTests(unittest.TestCase):
     def test_repository_script_ci_shards_are_complete_and_runner_isolated(self) -> None:
@@ -56,7 +46,7 @@ class CoverageCiContractTests(unittest.TestCase):
                 self.assertIn("repository-scripts", jobs)
                 shards = jobs["repository-scripts"]
                 self.assertEqual("windows-latest", shards["runs-on"])
-                self.assertNotIn("needs", shards)
+                self.assertEqual(["scope"], shards["needs"])
                 self.assertEqual(expected_shards, shards["strategy"]["matrix"]["shard"])
                 self.assertIs(False, shards["strategy"]["fail-fast"])
                 self.assertNotIn("continue-on-error", shards)
@@ -65,7 +55,7 @@ class CoverageCiContractTests(unittest.TestCase):
                     shards["timeout-minutes"] * 60, CI_REPOSITORY_SCRIPT_LANE_TIMEOUT_SECONDS + 300
                 )
                 self.assertEqual(
-                    "github.event_name == 'push' || github.event.pull_request.draft == false",
+                    "needs.scope.outputs.python == 'true' && (github.event_name == 'push' || github.event.pull_request.draft == false)",
                     shards["if"],
                 )
                 checkout = shards["steps"][0]["with"]
@@ -81,52 +71,44 @@ class CoverageCiContractTests(unittest.TestCase):
                 self.assertFalse(any(step.get("continue-on-error") for step in shards["steps"]))
 
     def test_required_python_gate_checks_matrix_failure_before_running_worker(self) -> None:
-        shell = shutil.which("pwsh")
-        if shell is None:
-            self.skipTest("PowerShell is required to execute the Windows CI gate")
         for workflow_path in (CI_WORKFLOW, CI_WORKFLOW_TEMPLATE):
             with self.subTest(workflow=workflow_path):
                 jobs = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))["jobs"]
                 worker = jobs["python-worker"]
-                self.assertEqual(["repository-scripts"], worker.get("needs"))
+                self.assertEqual(["scope", "repository-scripts"], worker.get("needs"))
                 self.assertEqual("python-worker / verify", worker["name"])
                 self.assertEqual(
                     "always() && (github.event_name == 'push' || "
                     "github.event.pull_request.draft == false)",
                     " ".join(worker["if"].split()),
                 )
-                gate = worker["steps"][0]
-                self.assertEqual("pwsh", gate["shell"])
+                gate = next(
+                    step for step in worker["steps"]
+                    if step.get("name") == "Require every repository-script shard to succeed"
+                )
                 self.assertEqual(
-                    {"NFC_REPOSITORY_SCRIPTS_RESULT": "${{ needs.repository-scripts.result }}"},
+                    {
+                        "NFC_CI_SCOPE_RESULT": "${{ needs.scope.result }}",
+                        "NFC_REPOSITORY_SCRIPTS_RESULT": "${{ needs.repository-scripts.result }}",
+                    },
                     gate["env"],
                 )
                 self.assertNotIn("if", gate)
+                self.assertEqual("pwsh", gate["shell"])
                 self.assertNotIn("continue-on-error", gate)
                 self.assertNotIn("continue-on-error", worker)
+                self.assertEqual(
+                    'python scripts/ci_scope.py --output artifacts/ci-scope/scope.json '
+                    '--verify-python-result "$env:NFC_REPOSITORY_SCRIPTS_RESULT"',
+                    gate["run"],
+                )
                 for result in ("success", "failure", "cancelled", "skipped", ""):
                     with self.subTest(result=result):
-                        environment = os.environ.copy()
-                        environment["NFC_REPOSITORY_SCRIPTS_RESULT"] = result
-                        completed = subprocess.run(
-                            [
-                                shell,
-                                "-NoProfile",
-                                "-NonInteractive",
-                                "-Command",
-                                f"{PWSH_FORCE_UTF8_OUTPUT}; {gate['run']}",
-                            ],
-                            env=environment,
-                            capture_output=True,
-                            text=True,
-                            encoding="utf-8",
-                            timeout=30,
-                            check=False,
-                        )
-                        self.assertEqual(
-                            result == "success", completed.returncode == 0,
-                            completed.stdout + completed.stderr,
-                        )
+                        if result == "success":
+                            require_python_scope({"python": True}, result)
+                        else:
+                            with self.assertRaisesRegex(RuntimeError, "did not complete successfully"):
+                                require_python_scope({"python": True}, result)
                 worker_steps = [
                     step for step in worker["steps"]
                     if step.get("run") == "python scripts/verify.py --ci-python-shard python"
@@ -137,7 +119,7 @@ class CoverageCiContractTests(unittest.TestCase):
 
     def test_dotnet_job_fetches_the_fixed_coverage_baseline_revision(self) -> None:
         workflow = CI_WORKFLOW.read_text(encoding="utf-8")
-        dotnet_job = workflow[workflow.index("  dotnet:") :]
+        dotnet_job = workflow[workflow.index("\n  dotnet:\n") :]
 
         self.assertIn("fetch-depth: 0", dotnet_job)
 
@@ -172,10 +154,10 @@ class CoverageCiContractTests(unittest.TestCase):
             workflow,
         )
         self.assertIn("  dotnet:", workflow)
-        finalizer = workflow[workflow.index("  dotnet:") :]
+        finalizer = workflow[workflow.index("\n  dotnet:\n") :]
         finalizer_header = finalizer[: finalizer.index("    steps:")]
         self.assertIn("name: dotnet / build-test", finalizer)
-        self.assertIn("needs: [dotnet-build, dotnet-test]", finalizer_header)
+        self.assertIn("needs: [scope, dotnet-build, dotnet-test]", finalizer_header)
         self.assertIn("if: >-\n      always() &&", finalizer_header)
         self.assertIn("python scripts/verify.py --ci-dotnet-finalize", finalizer)
         self.assertIn("pattern: dotnet-*-evidence", finalizer)
@@ -214,7 +196,7 @@ class CoverageCiContractTests(unittest.TestCase):
                 download = next(
                     step
                     for step in steps
-                    if str(step.get("uses", "")).startswith("actions/download-artifact@")
+                    if step.get("id") == "download-evidence"
                 )
                 self.assertEqual("download-evidence", download["id"])
                 self.assertIs(True, download["continue-on-error"])
@@ -241,8 +223,8 @@ class CoverageCiContractTests(unittest.TestCase):
         self.assertEqual(
             4,
             workflow.count(
-                "if: github.event_name == 'push' || "
-                "github.event.pull_request.draft == false"
+                "&& (github.event_name == 'push' || "
+                "github.event.pull_request.draft == false)"
             ),
         )
         self.assertIn("if: >-\n      always() &&", workflow)
@@ -366,7 +348,7 @@ class CoverageCiContractTests(unittest.TestCase):
         self.assertIn("path: artifacts/coverage/python/", workflow)
         self.assertIn("name: dotnet-coverage", workflow)
         self.assertIn("path: artifacts/coverage/dotnet/", workflow)
-        self.assertEqual(5, workflow.count("retention-days: 3"))
+        self.assertEqual(6, workflow.count("retention-days: 3"))
 
     def test_collector_pin_matches_the_baseline_and_test_reference(self) -> None:
         errors: list[str] = []
