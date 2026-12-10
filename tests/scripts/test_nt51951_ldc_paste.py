@@ -11,8 +11,10 @@ from pathlib import Path
 
 import pytest
 
+from scripts.testdata_paths import resolve_testdata_root
+
 ROOT = Path(__file__).resolve().parents[2]
-CSV = ROOT / "testdata/ic-files/nt51951-ldc-map.csv"
+CSV = resolve_testdata_root() / "ic-files" / "nt51951-ldc-map.csv"
 
 
 @pytest.fixture

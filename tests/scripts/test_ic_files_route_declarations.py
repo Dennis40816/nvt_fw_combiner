@@ -150,6 +150,13 @@ def test_standard_publication_trace_matches_each_compiled_layout(sources, ic, la
                 if step["kind"] not in ("initialize", "check-non-uniform")] == ["overlay-selected-inputs"]
         expected = [("overlay-selected-inputs", 100,
                      "Overlay all selected immutable inputs at their own addresses.")]
+        # Copy steps of an optional input stay in the published trace although the default facts
+        # omit that input. The built-in profile has no such operation, so only their order is pinned.
+        optional = [step["id"] for step in optional_input_steps(plan, facts)]
+        assert [item[0] for item in actual[1:]] == optional
+        assert all(100 < item[1] and item[2] for item in actual[1:])
+        assert [item[1] for item in actual] == sorted(item[1] for item in actual)
+        expected += actual[1:]
     else:
         expected = [(step["id"], operations[step["id"]]["sequence"], operations[step["id"]]["reason"])
                     for step in steps if step["kind"] not in ("initialize", "check-non-uniform")]
@@ -159,10 +166,22 @@ def test_standard_publication_trace_matches_each_compiled_layout(sources, ic, la
         (validations[step["diagnostic"]]["ruleId"], step["diagnostic"],
          validations[step["diagnostic"]]["viewId"])
         for step in steps if step["kind"] == "check-non-uniform"]
-    if ic == 'NT51951':
+    # Only the 256k plan keeps the optional LDC plausibility warning; 512k and 1024k paste fixed windows.
+    if ic == 'NT51951' and layout == 'nt51951-standard-merge-256k':
         expected_validations.append(('ldc-content-plausibility', 'LDC_UNIFORM_CONTENT_WARNING', 'ldc-source'))
     assert [(item["rule-id"], item["issue-code"], item["view-id"])
             for item in trace["validations"] if layout in item.get("layouts", [layout])] == expected_validations
+
+
+def optional_input_steps(plan, facts):
+    """Return the copy steps that run only when an optional input is present."""
+    for stage in ("pre", "steps", "post"):
+        for step in plan[stage]:
+            when = step.get("when", [])
+            terms = when if isinstance(when, list) else [when]
+            if (step["kind"] == "copy" and any(term.get("kind") == "present" for term in terms)
+                    and not checker.matches(when, facts)):
+                yield step
 
 
 def standard_layout(sources, ic, layout):
