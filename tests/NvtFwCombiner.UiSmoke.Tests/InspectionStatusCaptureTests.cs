@@ -6,8 +6,8 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Captures both workspace shells and their inspection disclosure across the existing display variants.</summary>
-public sealed class WorkspacePageShellCaptureTests
+/// <summary>Captures the shared inspection disclosure on both pages across the existing display variants.</summary>
+public sealed class InspectionStatusCaptureTests
 {
     /// <summary>Page switching preserves the active inspection state at wide and narrow widths in either language and theme.</summary>
     [AvaloniaTheory]
@@ -19,9 +19,9 @@ public sealed class WorkspacePageShellCaptureTests
     [InlineData(980, false, true)]
     [InlineData(980, true, false)]
     [InlineData(980, true, true)]
-    public async Task WorkspaceAndInspectionDisclosureRetainTheirFrames(int width, bool dark, bool chinese)
+    public async Task InspectionDisclosureRetainsItsFramesOnBothPages(int width, bool dark, bool chinese)
     {
-        using var workspace = TempWorkspace.Create("workspace-page-shell-capture");
+        using var workspace = TempWorkspace.Create("inspection-status-capture");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(
             workspace, width, 800, dark, chinese);
         host.Window.WindowState = WindowState.Normal;

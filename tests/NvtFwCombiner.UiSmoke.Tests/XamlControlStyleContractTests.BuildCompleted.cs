@@ -35,7 +35,7 @@ public sealed partial class XamlControlStyleContractTests
         string actions = ReadPresentationFile("Views/BuildActions.axaml");
         string inspection = ReadPresentationFile("Views/InspectionStatusCard.axaml");
         int latestOutputAction = actions.IndexOf("Command=\"{Binding BuildResult.RevealOutputCommand}\"", StringComparison.Ordinal);
-        string pageShell = ReadPresentationFile("Views/WorkspacePageShell.axaml");
+        string workspace = ReadPresentationFile("Views/MergeWorkspace.axaml");
         int buildAction = actions.IndexOf("Click=\"BuildButton_OnClick\"", StringComparison.Ordinal);
 
         Assert.Contains("RowDefinitions=\"Auto,Auto,Auto,*,Auto\"", shell, StringComparison.Ordinal);
@@ -55,7 +55,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.True(buildAction > latestOutputAction);
         Assert.Contains("BuildRequested=\"BuildReplaceButton_OnClick\"", shell, StringComparison.Ordinal);
         Assert.Contains("BuildRequested=\"BuildMergeButton_OnClick\"", shell, StringComparison.Ordinal);
-        Assert.Contains("ColumnDefinitions=\"1.15*,430\"", pageShell, StringComparison.Ordinal);
+        Assert.Contains("ColumnDefinitions=\"1.15*,430\"", workspace, StringComparison.Ordinal);
         Assert.Contains("Orientation=\"Vertical\"", shell, StringComparison.Ordinal);
         Assert.Contains("ForegroundLoadingStatusTemplate", inspection, StringComparison.Ordinal);
         Assert.Contains("Loading=\"{Binding Merge.Inspection.Loading}\"", shell, StringComparison.Ordinal);

@@ -153,7 +153,7 @@ public sealed partial class PresentationBoundaryTests
             "<Setter Property=\"CornerRadius\" Value=\"{DynamicResource NfcPillCornerRadius}\" />",
             shellStyles,
             StringComparison.Ordinal);
-        Assert.Contains("ColumnDefinitions=\"1.15*,430\"", ReadText("src/NvtFwCombiner.Presentation.Avalonia/Views/WorkspacePageShell.axaml"), StringComparison.Ordinal);
+        Assert.Contains("ColumnDefinitions=\"1.15*,430\"", shell, StringComparison.Ordinal);
         Assert.DoesNotContain("Text=\"{Binding Text.OutputLayoutTitle}\"", workflowTemplates, StringComparison.Ordinal);
         Assert.Contains("Model=\"{Binding OutputLayout.Current.Panel}\"", shell, StringComparison.Ordinal);
         Assert.Contains("Name=\"LayoutTitle\"", outputLayoutPanel, StringComparison.Ordinal);

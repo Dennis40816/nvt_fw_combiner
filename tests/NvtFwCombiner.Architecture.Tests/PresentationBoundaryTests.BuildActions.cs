@@ -1,5 +1,3 @@
-using System.Xml.Linq;
-
 namespace NvtFwCombiner.Architecture.Tests;
 
 public sealed partial class PresentationBoundaryTests
@@ -28,33 +26,6 @@ public sealed partial class PresentationBoundaryTests
                 "Views/InspectionStatusCard.axaml",
             ],
             PageMarkupContaining("ForegroundLoadingStatusTemplate"));
-    }
-
-    /// <summary>Workspace columns and page-part hosts have one owner; pages supply only their bindings and content.</summary>
-    [Fact]
-    public void WorkspacePageShellHasOneDefinition()
-    {
-        Assert.Equal(["Views/WorkspacePageShell.axaml"],
-            PageMarkupContaining("1.15*,430", "{DynamicResource NfcWorkspaceColumnSpacing}"));
-        Assert.Equal(["MainWindow.axaml", "Views/MergeWorkspace.axaml"],
-            PageMarkupContaining("<views:WorkspacePageShell "));
-        foreach (string path in PageMarkupContaining("WorkflowPageHeader", "OutputLayoutPanel"))
-        {
-            XDocument page = XDocument.Parse(File.ReadAllText(Path.Combine(Root.FullName, "src", "NvtFwCombiner.Presentation.Avalonia", path)));
-            foreach (XElement header in page.Descendants().Where(element => element.Name.LocalName == "WorkflowPageHeader"))
-            {
-                Assert.Equal("WorkspacePageShell.Header", header.Parent?.Name.LocalName);
-            }
-            foreach (XElement output in page.Descendants().Where(element => element.Name.LocalName == "OutputLayoutPanel"))
-            {
-                Assert.Contains(output.Ancestors(), element => element.Name.LocalName == "WorkspacePageShell.Output");
-            }
-            foreach (XElement shell in page.Descendants().Where(element => element.Name.LocalName == "WorkspacePageShell"))
-            {
-                Assert.All(["Header", "Input", "Output"], part =>
-                    Assert.Single(shell.Elements(), element => element.Name.LocalName == "WorkspacePageShell." + part));
-            }
-        }
     }
 
     private static string[] PageMarkupContaining(params string[] markers)

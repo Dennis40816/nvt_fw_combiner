@@ -200,49 +200,43 @@
                     </Style>
                   </ContainerQuery>
                 </Border.Styles>
-              <views:WorkspacePageShell RowDefinitions="Auto,Auto,Auto,Auto">
-          <views:WorkspacePageShell.Header>
-            <views:WorkflowPageHeader x:Name="ReplacePageHeader" Classes="replaceInput"
-                Title="{Binding ReplacePreview.Title}" Subtitle="{Binding ReplacePreview.Subtitle}"
-                ModeLabel="{Binding Text.ModeLabel}" ModeChoices="{Binding VisibleReplaceModeChoices}"
-                SelectedMode="{Binding SelectedReplaceMode, Mode=TwoWay}" Evidence="{Binding ModeEvidence}">
-              <views:WorkflowPageHeader.Actions>
-                <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
-                  <TextBlock Classes="fieldLabel" Text="{Binding Text.TargetsLabel}" />
-                  <Button Classes="summaryChip" Command="{Binding ShowReplaceSelectionCommand}"
-                      ToolTip.Tip="{Binding Text.ReviewReplacementInputsTooltip}">
-                    <Grid VerticalAlignment="Center" ColumnDefinitions="Auto,Auto" ColumnSpacing="6">
-                      <TextBlock VerticalAlignment="Center" Classes="bodyEmphasisText" Text="{Binding ReplaceSelectionCountLabel}" />
-                      <TextBlock Grid.Column="1" VerticalAlignment="Center" Classes="captionText" Text="▾" />
-                    </Grid>
-                  </Button>
-                </StackPanel>
-              </views:WorkflowPageHeader.Actions>
-            </views:WorkflowPageHeader>
-          </views:WorkspacePageShell.Header>
-          <views:WorkspacePageShell.Settings>
-            <ContentControl Grid.Row="1" Grid.ColumnSpan="2" Content="{Binding}"
-                            ContentTemplate="{StaticResource CtrlRamModeSettingsTemplate}" />
-          </views:WorkspacePageShell.Settings>
-          <views:WorkspacePageShell.Input>
-            <ContentControl
-                Classes="replaceInput"
-                Grid.Row="2"
-                Content="{Binding}"
-                ContentTemplate="{StaticResource ReplaceModeContentTemplate}" />
+              <Grid ColumnDefinitions="1.15*,430" ColumnSpacing="{DynamicResource NfcWorkspaceColumnSpacing}" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="{DynamicResource NfcSpace16}">
+          <views:WorkflowPageHeader x:Name="ReplacePageHeader" Classes="replaceInput"
+              Title="{Binding ReplacePreview.Title}" Subtitle="{Binding ReplacePreview.Subtitle}"
+              ModeLabel="{Binding Text.ModeLabel}" ModeChoices="{Binding VisibleReplaceModeChoices}"
+              SelectedMode="{Binding SelectedReplaceMode, Mode=TwoWay}" Evidence="{Binding ModeEvidence}">
+            <views:WorkflowPageHeader.Actions>
+              <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
+                <TextBlock Classes="fieldLabel" Text="{Binding Text.TargetsLabel}" />
+                <Button Classes="summaryChip" Command="{Binding ShowReplaceSelectionCommand}"
+                    ToolTip.Tip="{Binding Text.ReviewReplacementInputsTooltip}">
+                  <Grid VerticalAlignment="Center" ColumnDefinitions="Auto,Auto" ColumnSpacing="6">
+                    <TextBlock VerticalAlignment="Center" Classes="bodyEmphasisText" Text="{Binding ReplaceSelectionCountLabel}" />
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Classes="captionText" Text="▾" />
+                  </Grid>
+                </Button>
+              </StackPanel>
+            </views:WorkflowPageHeader.Actions>
+          </views:WorkflowPageHeader>
 
-          </views:WorkspacePageShell.Input>
-          <views:WorkspacePageShell.Output>
-            <StackPanel Classes="replaceOutputColumn" Spacing="{DynamicResource NfcSpace16}" VerticalAlignment="Top">
-              <views:OutputLayoutPanel
-                  x:Name="ReplaceOutputLayoutPanel"
-                  Classes="replaceOutput" VerticalAlignment="Top"
-                  Model="{Binding OutputLayout.Current.Panel}"
-                  ReducedMotion="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}" />
-              <views:IssueList Name="ReplaceIssues" Source="{Binding Issues}" IsVisible="{Binding IsCtrlRamReplaceModeSelected}" />
-            </StackPanel>
-          </views:WorkspacePageShell.Output>
-              </views:WorkspacePageShell>
+          <ContentControl Grid.Row="1" Grid.ColumnSpan="2" Content="{Binding}"
+                          ContentTemplate="{StaticResource CtrlRamModeSettingsTemplate}" />
+
+          <ContentControl
+              Classes="replaceInput"
+              Grid.Row="2"
+              Content="{Binding}"
+              ContentTemplate="{StaticResource ReplaceModeContentTemplate}" />
+
+          <StackPanel Classes="replaceOutputColumn" Spacing="{DynamicResource NfcSpace16}" VerticalAlignment="Top">
+            <views:OutputLayoutPanel
+                x:Name="ReplaceOutputLayoutPanel"
+                Classes="replaceOutput" VerticalAlignment="Top"
+                Model="{Binding OutputLayout.Current.Panel}"
+                ReducedMotion="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}" />
+            <views:IssueList Name="ReplaceIssues" Source="{Binding Issues}" IsVisible="{Binding IsCtrlRamReplaceModeSelected}" />
+          </StackPanel>
+              </Grid>
               </Border>
             </DataTemplate>
           </ContentControl.ContentTemplate>

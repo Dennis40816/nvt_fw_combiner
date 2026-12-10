@@ -346,7 +346,7 @@ public sealed class CtrlRamSelectorLayoutTests
     {
         StackPanel outputColumn = Assert.IsType<StackPanel>(outputPanel.Parent);
         Assert.Contains("replaceOutputColumn", outputColumn.Classes);
-        WorkspacePageShell layout = Assert.IsType<WorkspacePageShell>(outputColumn.Parent);
+        Grid layout = Assert.IsType<Grid>(outputColumn.Parent);
         Assert.Equal(2, layout.ColumnDefinitions.Count);
         if (Grid.GetColumnSpan(outputColumn) == 2)
         {

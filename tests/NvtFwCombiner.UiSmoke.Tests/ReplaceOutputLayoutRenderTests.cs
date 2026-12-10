@@ -50,7 +50,7 @@ public sealed partial class ReplaceOutputLayoutRenderTests
         OutputLayoutPanel panel = host.Panel;
         StackPanel outputColumn = Assert.IsType<StackPanel>(panel.Parent);
         Assert.Contains("replaceOutputColumn", outputColumn.Classes);
-        WorkspacePageShell layout = Assert.IsType<WorkspacePageShell>(outputColumn.Parent);
+        Grid layout = Assert.IsType<Grid>(outputColumn.Parent);
         Assert.Equal(2, layout.ColumnDefinitions.Count);
         Assert.Equal(width == 960 ? 2 : 1, Grid.GetColumnSpan(outputColumn));
         Assert.Equal(width == 960 ? 3 : 2, Grid.GetRow(outputColumn));

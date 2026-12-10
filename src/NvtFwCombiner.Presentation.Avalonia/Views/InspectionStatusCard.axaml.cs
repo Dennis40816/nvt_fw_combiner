@@ -4,11 +4,7 @@ using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
-/// <summary>
-/// The floating inspection status shared by Merge and Replace: the status card, its Collapse button and the
-/// button that opens it again. A host passes only its page's loading state; its data context is the shell
-/// view model. The host's name tells the pages apart, because the parts keep the same names everywhere.
-/// </summary>
+/// <summary>The shared inspection status, collapse action and reopen action for Merge and Replace.</summary>
 public sealed partial class InspectionStatusCard : UserControl
 {
     /// <summary>Defines <see cref="Loading"/>.</summary>
