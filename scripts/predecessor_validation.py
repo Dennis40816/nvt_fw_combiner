@@ -39,6 +39,7 @@ try:
         validate_report_projection_against_compiled_authority,
         validate_semantic_report_ranges,
         _contained,
+        _merged,
     )
 except ModuleNotFoundError as error:
     if error.name != "scripts":
@@ -59,6 +60,7 @@ except ModuleNotFoundError as error:
         validate_report_projection_against_compiled_authority,
         validate_semantic_report_ranges,
         _contained,
+        _merged,
     )
 
 
@@ -484,6 +486,7 @@ def _processor_write_audit_failures(
     The shared range check has already validated all present named ranges. Work-space
     results may only be read inside one allowed write range, and may never be overwritten.
     Decision 278 admits the exact ab-combiner-work B bank read for the v0.9.16 executor only.
+    A later ExclusiveMerge reads through its slots, so each slot window is held to the same rule.
     Unknown operation semantics or missing read authority refuse instead of guessing.
     """
 
@@ -514,14 +517,20 @@ def _processor_write_audit_failures(
             return [_failure("REPORT_INVALID", stage, "unknown work-space processor operation kind")]
         for later in operations[index + 1:]:
             kind = later["kind"]
-            if kind not in {"CopyRange", "ReplaceRange", "TransformScalar", "FillRange", "PatchScalar", "RunExternalProcessor"}:
+            if kind not in {"CopyRange", "ExclusiveMerge", "ReplaceRange", "TransformScalar", "FillRange", "PatchScalar",
+                            "RunExternalProcessor"}:
                 return [_failure("REPORT_INVALID", stage, "unknown later operation kind in work-space processor audit")]
             if later["targetSpaceId"] == space:
                 return [_failure("REPORT_INVALID", stage, "later operation writes the processor work address space")]
             source_space, source = later.get("sourceSpaceId"), later.get("sourceRange")
             if (kind in {"CopyRange", "ReplaceRange", "TransformScalar"} and (not source_space or source is None)
-                    or (source_space is None) != (source is None)):
+                    or (source_space is None) != (source is None)
+                    or kind == "ExclusiveMerge" and (source_space is not None or not later.get("exclusiveMergeSlots"))):
                 return [_failure("REPORT_INVALID", stage, "later operation has no named read range")]
+            # An ExclusiveMerge names one read per slot; the decision 278 exception below covers no slot.
+            if any(slot["sourceSpaceId"] == space and not inside(slot["sourceWindow"], allowed(operation))
+                   for slot in (later.get("exclusiveMergeSlots") or [])):
+                return [_failure("REPORT_INVALID", stage, "later work-space read outside every processor allowed write range")]
             if (source_space == space and not inside(source, allowed(operation))
                     and not (v0916_executor and space == "ab-combiner-work"
                              and (source["start"], source["endExclusive"]) == (262144, 524288))):
@@ -1046,16 +1055,6 @@ def range_projection(ranges: Sequence[Mapping[str, int]] | None) -> dict[str, An
         "ranges": [dict(item) for item in ranges[:REPORTED_RANGE_LIMIT]],
         "rangesTruncated": len(ranges) > REPORTED_RANGE_LIMIT,
     }
-
-
-def _merged(spans: Iterable[tuple[int, int]]) -> list[tuple[int, int]]:
-    result: list[tuple[int, int]] = []
-    for start, end in sorted(spans):
-        if result and start <= result[-1][1]:
-            result[-1] = (result[-1][0], max(result[-1][1], end))
-        else:
-            result.append((start, end))
-    return result
 
 
 def range_list_failures(ranges: Sequence[Mapping[str, int]], subject: str, code: str = "REPORT_INVALID") -> list[Failure]:
