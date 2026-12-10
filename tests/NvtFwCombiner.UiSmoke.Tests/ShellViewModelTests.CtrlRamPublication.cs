@@ -236,7 +236,7 @@ public sealed partial class CtrlRamWorkflowTests
         }
     }
 
-    private sealed class DelayedPathFirmwareInspection(
+    internal sealed class DelayedPathFirmwareInspection(
         IFirmwareInspection inner,
         string delayedPath) : IFirmwareInspection
     {
