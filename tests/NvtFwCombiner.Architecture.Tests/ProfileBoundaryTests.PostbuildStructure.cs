@@ -169,6 +169,7 @@ public sealed partial class ProfileBoundaryTests
         string loader = ReadText(
             "src/NvtFwCombiner.Infrastructure/ExternalTools/ExternalProcessorEnvironmentLoader.cs");
         string host = ReadText("src/NvtFwCombiner.Bootstrap/CompositionHostServices.cs") +
+            ReadText("src/NvtFwCombiner.Bootstrap/CompositionHostServices.FirmwareSource.cs") +
             ReadText("src/NvtFwCombiner.Bootstrap/CompositionHostServices.Toolchain.cs");
         string cli = ReadText("src/NvtFwCombiner.Cli/CliApplication.cs");
         string ctrlRam = ReadText(

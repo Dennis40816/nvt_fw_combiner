@@ -981,6 +981,14 @@ public sealed partial class AbMergeFormatRuntimeTests
             }
         }
         Task capture = CaptureAsync();
+        Task first = await Task.WhenAny(entered.Task, capture).WaitAsync(TestContext.Current.CancellationToken);
+        if (first == capture)
+        {
+            await capture;
+            IReadOnlyList<CompositionIssue> captureIssues = inspection ? inspected!.Issues : prepared!.Issues;
+            Assert.Fail("Capture completed before the configuration callback: " +
+                string.Join("; ", captureIssues.Select(static issue => issue.Code + ": " + issue.Message)));
+        }
         await entered.Task.WaitAsync(TestContext.Current.CancellationToken);
         if (cancel) { await cancellation.CancelAsync(); }
         else { Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded); }
