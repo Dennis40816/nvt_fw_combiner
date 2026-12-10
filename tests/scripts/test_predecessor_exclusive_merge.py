@@ -72,6 +72,18 @@ class ExclusiveMergeOverlapTests(unittest.TestCase):
                         parity.validate_semantic_report_ranges(projection, CAPACITIES, **RANGE_OPTIONS)
                     self.assertEqual("PARITY_REPORT_RANGE_INVALID", raised.exception.code)
 
+    def test_replace_existing_is_refused_even_when_an_earlier_target_covers_every_slot(self):
+        covering = gap_copy(50, 0, 0x4000)
+        merge = exclusive_merge(100)
+        merge["OverlapPolicy"] = "ReplaceExisting"
+        raw = merge_report([covering, merge], [0x4000, 0x2000])
+        projection = evidence(raw).projection
+        parity.validate_report_projection_against_compiled_authority(projection, projection)
+        with self.assertRaises(parity.ParityError) as raised:
+            parity.validate_semantic_report_ranges(projection, CAPACITIES, **RANGE_OPTIONS)
+        self.assertEqual("PARITY_REPORT_RANGE_INVALID", raised.exception.code)
+        self.assertEqual("invalid", verdict(raw).status)
+
     def test_write_ranges_must_lie_inside_the_outer_bounds_without_overlap(self):
         projection = evidence(merge_report([exclusive_merge()], [0x2000])).projection
         for writes in ([], [(0, 0x1000), (0x0800, 0x4000)], [(0, 0x1000), (0x3000, 0x4001)]):
@@ -108,6 +120,16 @@ class ExclusiveMergeMutationTests(unittest.TestCase):
         parity.validate_report_projection_against_compiled_authority(projection, projection)
         parity.validate_semantic_report_ranges(projection, CAPACITIES, **RANGE_OPTIONS)
         self.assertEqual("ready", verdict(raw).status)
+
+    def test_missing_write_ranges_raise_a_named_parity_error_for_a_valid_mutation(self):
+        projection = evidence(merge_report([exclusive_merge()], [0x2000])).projection
+        operation = projection["compiledOperations"][0]
+        operation.pop("exclusiveMergeWriteRanges")
+        with self.assertRaises(parity.ParityError) as raised:
+            parity.validate_report_projection_against_compiled_authority(projection, projection)
+        self.assertEqual("PARITY_PROVENANCE_INVALID", raised.exception.code)
+        self.assertIn(operation["operationId"], str(raised.exception))
+        self.assertIn("exclusiveMergeWriteRanges", str(raised.exception))
 
     def test_a_mutation_write_in_the_gap_fails(self):
         for start, end in ((0x1000, 0x3000), (0x1000, 0x1001), (0, 0x1000), (0x3000, 0x4000)):
@@ -154,6 +176,16 @@ class ExclusiveMergeRejectionTests(unittest.TestCase):
                 parity.validate_semantic_report_ranges(changed, CAPACITIES, skipped_rejection=True)
             self.assertEqual("PARITY_REPORT_RANGE_INVALID", raised.exception.code)
 
+    def test_skipped_slot_windows_keep_their_intrinsic_format_checks(self):
+        projection = evidence(self.rejected_report(), exit_code=1).projection
+        parity.validate_semantic_report_ranges(projection, CAPACITIES, skipped_rejection=True)
+        for fields in ({"endExclusive": 0}, {"addressSpace": "other-space"}, {"start": True}):
+            changed = copy.deepcopy(projection)
+            changed["compiledOperations"][0]["exclusiveMergeSlots"][0]["sourceWindow"].update(fields)
+            with self.subTest(fields=fields), self.assertRaises(parity.ParityError) as raised:
+                parity.validate_semantic_report_ranges(changed, CAPACITIES, skipped_rejection=True)
+            self.assertEqual("PARITY_REPORT_RANGE_INVALID", raised.exception.code)
+
 
 class ExclusiveMergeWorkSpaceReadTests(unittest.TestCase):
     """Decision 271: a slot that reads a processor's work space names its read and stays in an allowed write."""
@@ -177,6 +209,18 @@ class ExclusiveMergeWorkSpaceReadTests(unittest.TestCase):
     def test_a_slot_read_inside_the_processor_write_range_is_accepted(self):
         result = verdict(self.report((10, 12)))
         self.assertEqual(("ready", []), (result.status, result.failures))
+
+    def test_a_slot_read_spanning_adjacent_processor_write_ranges_is_refused(self):
+        # Decision 271 requires one containing range, even for adjacent ranges (contract lines 662-668).
+        for window in ((10, 11), (11, 12), (10, 12)):
+            raw = self.report(window)
+            raw["Operations"][1]["ProcessorAllowedWriteRanges"] = [_written_span(10, 11), _written_span(11, 12)]
+            with self.subTest(window=window):
+                result = verdict(raw)
+                expected = ("invalid", [validation.Failure(
+                    "PREDECESSOR_REPORT_INVALID", "preview",
+                    "later work-space read outside every processor allowed write range")]) if window == (10, 12) else ("ready", [])
+                self.assertEqual(expected, (result.status, result.failures))
 
     def test_a_slot_read_outside_the_processor_write_range_is_refused(self):
         for window in ((8, 12), (10, 13), (0, 2)):

@@ -3253,6 +3253,8 @@ def _valid_mutation(mutation: Mapping[str, Any], operations: Sequence[Mapping[st
     if not (operation_range.get("start", -1) <= start and end <= operation_range.get("endExclusive", -1)):
         return False
     if operation.get("kind") == "ExclusiveMerge":
+        if "exclusiveMergeWriteRanges" not in operation:
+            _fail("PARITY_PROVENANCE_INVALID", f"missing exclusiveMergeWriteRanges for operation: {operation.get('operationId')}")
         writes = [(row["start"], row["endExclusive"]) for row in operation["exclusiveMergeWriteRanges"]]
         bounds = (operation_range.get("start"), operation_range.get("endExclusive"))
         return _exclusive_merge_mutation_fits((start, end), bounds, writes, changed)
