@@ -289,7 +289,7 @@ public sealed class CtrlRamLaunchTests
         CtrlRamLaunchRequest request = UiLaunchOptions.Parse(Arguments).CtrlRam! with
         {
             IcId = "NT51926",
-            BasePath = golden.ExpectedOutputPath(golden.CaseByIc("51926")),
+            BasePath = golden.ExpectedOutputPath(golden.CaseByIc("51926", "nt51926-gen-flash")),
             Inputs = [new("replace-ctrlram-vn", NfPath)],
         };
         await MainWindow.ApplyCtrlRamLaunchAsync(shell, request, TestContext.Current.CancellationToken);

@@ -239,7 +239,7 @@ public sealed class WorkbenchGeneralReplacePatchTests
     public async Task GeneralReplaceVirtualTpPatchFailsClosed()
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-workbench-general-tp-patch");
-        string basePath = GoldenArtifactPath("51950", "expected-output", "dp-256k");
+        string basePath = GoldenArtifactPath("51950", "expected-output", caseId: "51950-dp-256k", variantOrVersion: "dp-256k");
         byte[] baseBytes = await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken);
 
         string outputPath = workspace.PathFor("output.bin");
@@ -262,7 +262,7 @@ public sealed class WorkbenchGeneralReplacePatchTests
     [Fact]
     public async Task GeneralReplaceManyMappingsFailClosed()
     {
-        string basePath = GoldenArtifactPath("51950", "expected-output", "dp-256k");
+        string basePath = GoldenArtifactPath("51950", "expected-output", caseId: "51950-dp-256k", variantOrVersion: "dp-256k");
         byte[] baseBytes = await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken);
         AuthoringMappingState[] patches =
         [

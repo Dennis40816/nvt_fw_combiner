@@ -80,7 +80,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task StandardMergeClearPropagatesCallerCancellationToRetainedSlotRefresh()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         string dpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("dp-input"));
         string tpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("tp-input"));
         var inspection = new MergeCancellationProbeFirmwareInspection(

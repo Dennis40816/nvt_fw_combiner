@@ -429,7 +429,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
     private static void PrepareStandardReady(MainWindowViewModel viewModel, TempWorkspace workspace)
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
+        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         viewModel.WorkflowSession.SelectedIc = "NT51926";
         viewModel.WorkflowSession.SelectedNumber = "cascade";
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);

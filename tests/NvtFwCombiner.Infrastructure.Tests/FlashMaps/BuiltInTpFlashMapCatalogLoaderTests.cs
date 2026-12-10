@@ -39,11 +39,12 @@ public sealed class BuiltInTpFlashMapCatalogLoaderTests
         Assert.False(string.IsNullOrWhiteSpace(profile.BaseShapeEvidence));
     }
 
-    /// <summary>Every direct owner-approved Standard Merge fixture shape must be declared by config.</summary>
+    /// <summary>Every Standard Merge fingerprint fixture shape must be declared by config.</summary>
     [Fact]
     public void DirectGoldenFixtureShapesMatchConfig()
     {
-        using JsonDocument manifest = CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge");
+        using JsonDocument manifest = CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge",
+            caseIds: CanonicalGoldenTestData.StandardMergeFingerprintCaseIds);
 
         foreach (JsonElement fixtureCase in manifest.RootElement.GetProperty("cases").EnumerateArray())
         {

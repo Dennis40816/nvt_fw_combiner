@@ -16,6 +16,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
     public async Task DirectRealToolPureCombinerPastebackMatchesPrePasteFlow(
         string icId,
         string manifestIc,
+        string caseId,
         IcNumberInputMode mode,
         string selectionToken)
     {
@@ -37,7 +38,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
             .OrderBy(region => region.Range.Start)
             .ThenBy(region => region.RegionId, StringComparer.Ordinal)
             .First();
-        byte[] baseBytes = File.ReadAllBytes(FindGoldenExpectedOutput(manifestIc));
+        byte[] baseBytes = File.ReadAllBytes(FindGoldenExpectedOutput(manifestIc, caseId));
         byte[] replacementBytes = baseBytes.AsSpan(
                 (int)selectedRegion.Range.Start,
                 (int)selectedRegion.Range.Length)

@@ -11,7 +11,7 @@ public sealed partial class CtrlRamTwoNvtClassificationTests
     [Fact]
     public void StandardBaseMovedBackupIsReadWithFallbackNotice()
     {
-        byte[] reference = StandardOutput("NT51950");
+        byte[] reference = StandardOutput("NT51950", "51950-dp-256k");
         MoveBackup(reference, 0);
 
         CtrlRamBaseInspection inspected = Inspect("NT51950", reference, IcNumberSelectionTokens.SingleChip);
@@ -48,7 +48,7 @@ public sealed partial class CtrlRamTwoNvtClassificationTests
     [InlineData(true)]
     public void TouchFallbackMarkerWithoutValidOsdBackupIsNotAbEvidence(bool invalidVersionBar)
     {
-        byte[] reference = [.. StandardOutput("NT51950"), .. new byte[0x40000]];
+        byte[] reference = [.. StandardOutput("NT51950", "51950-dp-256k"), .. new byte[0x40000]];
         NvtMarker.CopyTo(reference.AsSpan(0x40000 + 0x34FFC));
         reference[0x40000 + 0x34000] = 0x27;
         reference[0x40000 + 0x34001] = 0xD8;

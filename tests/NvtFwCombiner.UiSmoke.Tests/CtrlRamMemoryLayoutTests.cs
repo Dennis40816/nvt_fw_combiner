@@ -175,7 +175,7 @@ public sealed class CtrlRamMemoryLayoutTests
         using var workspace = TempWorkspace.Create("memory-standard-928");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace,
             width: 1180, height: 1040);
-        await host.LoadStandardAsync("NT51928");
+        await host.LoadStandardAsync("NT51928", "nt51928-gen-flash");
         Assert.True(host.Shell.Merge.IsNormalMergeModeSelected);
         Assert.Equal(3, host.Shell.Merge.MergeSlots.Count(static slot => slot.HasFile));
         Assert.Empty(host.Shell.Reports.ReportHistoryEntries);

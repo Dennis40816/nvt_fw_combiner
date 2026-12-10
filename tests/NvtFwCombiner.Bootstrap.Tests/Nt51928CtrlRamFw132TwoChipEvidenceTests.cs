@@ -286,5 +286,5 @@ public sealed class Nt51928CtrlRamFw132TwoChipEvidenceTests
     private static string BasePath => CanonicalGoldenTestData.ArtifactPath(
         "standard-merge",
         "51928",
-        "expected-output");
+        "expected-output", caseId: "nt51928-gen-flash");
 }

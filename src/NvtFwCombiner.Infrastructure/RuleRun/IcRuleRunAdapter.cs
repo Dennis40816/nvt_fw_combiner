@@ -161,6 +161,14 @@ internal sealed partial class IcRuleRunAdapter(
             };
             IcRuleRuntimeContext? runtime = resolved.Saved is null && admitBuiltIn is not null
                 ? await admitBuiltIn(request, inputs, selection, token).ConfigureAwait(false) : null;
+            if (request.FooterIntent is not null)
+            {
+                if (runtime is null)
+                {
+                    return Block<RuleRunPreparation>("rule.vendor-footer.host-admission-required", selection.Binding.Id);
+                }
+                runtime = BindVendorFooter(request, selection, runtime);
+            }
             IcRuleCompileRequest compilation = runtime?.Compilation ?? new IcRuleCompileRequest(
                 [.. inputs.Select(static pair => new IcResolvedInput(pair.Key, pair.Key, pair.Value.Bytes.Length))], [], []);
             IcRunHandle handle = resolved with { Selection = selection, Compilation = compilation };

@@ -12,12 +12,12 @@ public sealed partial class BundleCliCommandTests
     public async Task AutomaticAndExplicitOutputRetainDistinctNamingIdentity(string workflow)
     {
         using var workspace = TempWorkspace.Create("nfc-cli-naming-identity");
-        byte[] expected = File.ReadAllBytes(BootstrapTestData.GoldenArtifactPath("51926", "expected-output"));
+        byte[] expected = File.ReadAllBytes(BootstrapTestData.GoldenArtifactPath("51926", "expected-output", caseId: "nt51926-gen-flash"));
         string[] inputs;
         if (workflow == "standard-merge")
         {
-            inputs = ["--dp", BootstrapTestData.GoldenArtifactPath("51926", "dp-input"),
-                "--tp", BootstrapTestData.GoldenArtifactPath("51926", "tp-input")];
+            inputs = ["--dp", BootstrapTestData.GoldenArtifactPath("51926", "dp-input", caseId: "nt51926-gen-flash"),
+                "--tp", BootstrapTestData.GoldenArtifactPath("51926", "tp-input", caseId: "nt51926-gen-flash")];
         }
         else
         {

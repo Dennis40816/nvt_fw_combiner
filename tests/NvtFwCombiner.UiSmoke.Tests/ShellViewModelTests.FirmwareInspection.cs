@@ -353,7 +353,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-cross-workflow-memory");
-        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926"));
+        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926", "nt51926-gen-flash"));
         string mergeDpPath = workspace.Write("merge-dp.bin", [0x01]);
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
@@ -379,7 +379,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-tp-context-ctrlram-slots");
-        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926"));
+        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926", "nt51926-gen-flash"));
         string tpPath = workspace.Write("tp.bin", [0x01]);
         MainWindowViewModel viewModel = CreateInspectionViewModel((icId, path, dependentTpPath, request) =>
             string.Equals(path, basePath, StringComparison.Ordinal)
@@ -429,7 +429,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task MergeTpInspectionRequiresDpBeforePublishingPairedFacts()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement fixture = golden.CaseByIc("51950");
+        JsonElement fixture = golden.CaseByIc("51950", "51950-dp-256k");
         string dpPath = golden.ManifestPath(fixture.GetProperty("inputs").GetProperty("dp-input"));
         string tpPath = golden.ManifestPath(fixture.GetProperty("inputs").GetProperty("tp-input"));
 

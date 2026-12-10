@@ -62,7 +62,7 @@ public sealed class FirmwareSlotFactColumnsTests
                 shell.WorkflowSession.SelectedIc = "NT51951";
                 shell.Merge.SelectedMergeMode = ExperienceIds.StandardMerge;
                 using var golden = StandardMergeGoldenManifest.Load();
-                JsonElement inputs = golden.CaseByIc("51951").GetProperty("inputs");
+                JsonElement inputs = golden.CaseByIc("51951", "51951-dp-512k").GetProperty("inputs");
                 await shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeDp,
                     golden.ManifestPath(inputs.GetProperty("dp-input")), TestContext.Current.CancellationToken);
                 await shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeTp,

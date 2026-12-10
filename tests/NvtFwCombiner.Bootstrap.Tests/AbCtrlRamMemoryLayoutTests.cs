@@ -276,7 +276,7 @@ public sealed class AbCtrlRamMemoryLayoutTests
     {
         (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
         bytes[CompositionSlotIds.ReplaceBase] = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
-            "standard-merge", "NT51929", "expected-output"));
+            "standard-merge", "NT51929", "expected-output", caseId: "nt51929-gen-flash"));
         ActiveSessionSnapshot session = Assert.IsType<ActiveSessionSnapshot>(
             BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
                 new(ExperienceIds.CtrlRamReplace), "NT51929", "single", paths, bytes).AcceptedSession);

@@ -31,7 +31,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
         using TempWorkspace destination = TempWorkspace.Create();
-        MainWindowViewModel viewModel = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926"));
+        MainWindowViewModel viewModel = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926", "nt51926-gen-flash"));
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
         viewModel.OutputDelivery.SetBundleEnabled(true);
         viewModel.OutputDelivery.SetParentDirectory(destination.Root);
@@ -52,7 +52,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
         using TempWorkspace destination = TempWorkspace.Create();
-        MainWindowViewModel viewModel = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926"));
+        MainWindowViewModel viewModel = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926", "nt51926-gen-flash"));
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
         Assert.Equal(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), viewModel.OutputDelivery.ParentDirectory);
         viewModel.OutputDelivery.SetParentDirectory(destination.Root);
@@ -73,7 +73,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task BundlePrimaryOverrideMatchesAutomaticBytesAndReport()
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         using TempWorkspace destination = TempWorkspace.Create();
         MainWindowViewModel viewModel = await CreateReadyStandardMergeAsync(golden, goldenCase);
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
@@ -120,7 +120,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task BundlePrimaryNameRemainsEditableAndIndependent(bool chinese)
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel viewModel = await Task.Run(() => CreateReadyStandardMergeAsync(golden, goldenCase));
         if (chinese)
         {
