@@ -1,6 +1,6 @@
 # BUG-20261116-ctrlram-tp-base-preview-error: CtrlRAM Replace preview shows a display error with a TP FW Base and two inputs
 
-Status: open, not reproduced (owner decision 2026-11-28 12:11: record it, keep it open; the owner sends a screenshot the next time it appears)
+Status: open, not reproduced (owner decision 2026-11-28 12:11: record it, keep it open; the owner sends a screenshot the next time it appears). A related state, with the inputs selected before the Base BIN, was fixed on 2026-12-10 (see the recheck below).
 Severity: P2 (the memory preview only; Build and output bytes are not reported as affected)
 Found: 2026-11-16, owner report on the Desktop app.
 Where: CtrlRAM Replace screen, memory layout preview (`ReplacePresentationViewModel.HasMemoryLayoutDisplayError` at `c3cc658`. `903ec4eb8`, 2026-11-28 22:02, removed this property when the new output layout panel replaced the preview).
@@ -39,8 +39,16 @@ A headless UiSmoke probe was also written. It drives `MainWindowViewModel` throu
 
 The screen may build the display regions from a different source than the projection probe. It uses `FirmwareInspectionSnapshot.CtrlRamDisplay` (`BuiltInFirmwareInspection.cs`), which reads the regions from the inspection's FW config. It falls back to `ProjectCtrlRamInspectionDisplay` (`BuiltInFirmwareInspection.cs`, called through `FirmwareInspectionSession.cs`), or to the Base-less `GetDiscoveryDisplay` display (`ReplacePresentationViewModel.Memory.cs`). The compiled capability resolves its postbuild profile and chip count from the FW config backup (`BuiltInCtrlRamAuthoringAdapter.Context.cs`). A mismatch between those two sources is the next thing to check.
 
+## Recheck on the output layout panel (2026-12-10, 1.3.0 at `5290ccce3`)
+
+`CtrlRamTpOnlyLayoutTests` drives NT51950 and NT51951 single in the headless app.
+
+- TP FW Base with Normal and VN: the panel shows the layout. The reported state does not reproduce.
+- TP FW Base alone: the panel waits for a CtrlRAM replacement BIN.
+- Normal and VN selected before the Base BIN ("2 / 3 targets selected"): the panel showed the orange "Memory layout unavailable" notice. Both readable inputs showed "Inspection unavailable".
+- Cause: the screen inspected the CtrlRAM inputs without a Base. The Application reads CtrlRAM inputs only against a reference Base, so it returned no status. The screen treated the empty result as a failed inspection and withdrew the layout.
+- Fix: until a Base BIN is selected, the screen reads CtrlRAM inputs only as files, which keeps the IC check. It asks for the CtrlRAM check when the Base BIN is selected. The panel now waits for the Base BIN.
+
 ## Next step
 
 - When the owner sees it again: a screenshot, the IC, the topology, the Common FW version, and which inputs were loaded, in which order.
-- Check first whether the new output layout panel can show the same error. The orange error of the old preview no longer exists.
-- Then re-run the projection with the inspection-built display regions for that exact state.
