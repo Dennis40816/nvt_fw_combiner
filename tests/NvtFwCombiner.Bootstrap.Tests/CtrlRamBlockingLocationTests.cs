@@ -96,11 +96,14 @@ public sealed class CtrlRamBlockingLocationTests
             "replace-ctrlram-vn", [0xA5]);
         CompiledInputArtifactInspectionFinding finding = Assert.Single(context.Findings);
         Assert.Equal(CompositionIssueCodes.InputAddressSpaceLengthMismatch, finding.Issue!.Code);
-        Assert.Contains("required at least", finding.Issue.Message, StringComparison.Ordinal);
+        // NT51927 3-chip postbuild catalog: its Base block copies firmware [0, 217088); no other block ends later.
+        const long RequiredCapacity = 0x35000;
+        Assert.Contains($"required at least {RequiredCapacity} bytes", finding.Issue.Message, StringComparison.Ordinal);
         Assert.Equal(CompositionAddressSpaceIds.ReferenceBase, finding.ToLocation().AddressSpaceId);
         Assert.Equal(CompositionSlotIds.ReplaceBase, finding.ToLocation().SlotId);
         Assert.Equal(0x2000, finding.DiagnosticEvidence!.ActualLength);
-        Assert.Equal(new ByteRange(0, finding.DiagnosticEvidence.RequiredEndExclusive!.Value), finding.ToLocation().SourceRange);
+        Assert.Equal(RequiredCapacity, finding.DiagnosticEvidence.RequiredEndExclusive);
+        Assert.Equal(new ByteRange(0, RequiredCapacity), finding.ToLocation().SourceRange);
     }
 
     /// <summary>Unmatched Base capacity and short DiffDLM both survive slot filtering and still refuse the session.</summary>

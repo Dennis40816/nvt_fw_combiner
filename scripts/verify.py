@@ -4978,7 +4978,9 @@ def require_release_golden_results(
             outcomes[project] = {}
     references: dict[tuple[str, str], list[str]] = {}
     for case_id, refs in cases.items():
-        for reference in refs:
+        if len(set(refs)) != len(refs):
+            failures.append(f"release Golden case has a duplicate evidence reference: {case_id}")
+        for reference in dict.fromkeys(refs):
             references.setdefault(reference, []).append(case_id)
     passed_references: Counter[str] = Counter()
     for (project, symbol), case_ids in references.items():
@@ -5010,7 +5012,7 @@ def require_release_golden_results(
         categories = {"output-compared": list(cases)}
     ledger = {
         "schemaVersion": 1,
-        "succeeded": not failures,
+        "succeeded": not failures and passed == set(cases),
         "approvedSkippedTests": list(nt51925_golden_skip_identities(
             CiDotnetProject("tests/NvtFwCombiner.Bootstrap.Tests/NvtFwCombiner.Bootstrap.Tests.csproj")
         )),
@@ -5090,7 +5092,7 @@ def verify_dotnet(
             cleanup_dotnet_batch(dotnet, environment, log_path)
         except BaseException as error:
             failure = combine_failures(failure, error)
-        if golden_plan is not None:
+        if golden_plan is not None and not isinstance(failure, KeyboardInterrupt):
             try:
                 require_release_golden_results(
                     coverage_directory, golden_plan[1], golden_plan[2], run_failure=failure,
@@ -5913,6 +5915,12 @@ def combine_failures(
     secondary_label: str = "cleanup",
 ) -> BaseException:
     if primary is None:
+        return secondary
+    if isinstance(primary, KeyboardInterrupt):
+        primary.add_note(f"{secondary_label} also failed: {secondary}")
+        return primary
+    if isinstance(secondary, KeyboardInterrupt):
+        secondary.add_note(f"prior failure: {primary}")
         return secondary
     return RuntimeError(f"{primary}; {secondary_label} also failed: {secondary}")
 
