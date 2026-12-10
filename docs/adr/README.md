@@ -61,7 +61,10 @@ the only planned 1.3.0 adopter, with per-route Golden gates.
 [ADR 0090](0090-nt51951-separate-ldc-slot.md) adopts a separate optional
 NT51951 LDC slot for 1.3.0 and a scoped amendment to ADR 0031. The owner
 adopted its selected-LDC preservation proof as provenance only on 2026-12-09;
-a selected LDC is disclosed as unverified. ADR 0085 remains unallocated.
+a selected LDC is disclosed as unverified. The 2026-12-10 amendment pastes
+only the flash-map primary LDC windows, chosen by the TP IC count, in the
+512k and 1024k Standard routes; 256k keeps the 1.2.1 whole-file LDC overlay.
+ADR 0085 remains unallocated.
 
 [ADR 0091](0091-saved-rule-earlier-published-parents.md) records the accepted
 closed earlier-published-parent exception for Saved Rule v2, limited to unchanged

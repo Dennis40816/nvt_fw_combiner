@@ -81,10 +81,13 @@ to every participating source together. No TP, IC or LDC-specific merge branch
 is permitted. The union of participation ranges remains the write authority.
 
 The coordinator interprets TP participation as flash `[0xA000, 0x37000)`;
-the owner did not state this range word for word. DP and selected LDC participate
-as complete files. Existing input checks and nonstandard-length warnings stay,
-including the minimum LDC length and its fixed-window uniform-content warning.
-Whether those two LDC checks should later change remains an owner question.
+the owner did not state this range word for word. DP participates as a complete
+file. Existing input checks and nonstandard-length warnings stay. The
+2026-12-10 amendment of [ADR 0090](0090-nt51951-separate-ldc-slot.md) removes
+the selected LDC from this overlay for 512k and 1024k: it is pasted afterwards
+in primary windows only, with no uniform-content warning. The 256k route keeps
+the selected LDC in this overlay as a complete file, with its minimum length
+and uniform-content warning, unchanged from 1.2.1.
 
 This amendment supersedes the NT51951-only adoption restriction below and the
 DP-bound output-length rule for these Standard routes. AB Merge is excluded.

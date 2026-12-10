@@ -101,12 +101,16 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
                     omitted = copy.deepcopy(present)
                     del omitted["facts"]["dp-ab-input"]
                     expected_selections.append(omitted)
-        if row['ic'] == 'NT51951' and row['workflow'] == 'standard-merge' and any(
-                'ldc-input' in selection['facts'] for selection in row['selections']):
+        if row['ic'] == 'NT51951' and row['workflow'] == 'standard-merge':
+            # 256k keeps the 1.2.1 whole-file LDC overlay; larger maps paste primary windows.
+            primary_ldc = row['map-variant'] != 'nt51951-standard-merge-256k'
             for original in expected_selections[:]:
-                original['plan'] = 'standard-merge-for-nt51951-with-ldc'
+                original['plan'] = ('standard-merge-for-nt51951-with-ldc' if primary_ldc
+                                    else 'standard-merge-for-nt51951-256k-with-ldc')
                 selected_ldc = copy.deepcopy(original)
                 selected_ldc['facts']['ldc-input'] = 'selected'
+                if primary_ldc:
+                    selected_ldc['facts']['tp-ic-count'] = 1
                 expected_selections.append(selected_ldc)
             for combination in result['combinations']:
                 if combination['binding'] == expected_selections[0]['binding']:

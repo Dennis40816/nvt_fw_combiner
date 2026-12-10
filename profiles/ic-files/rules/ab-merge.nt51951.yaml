@@ -196,16 +196,6 @@ plans:
     option-defaults: []
     pre:
       -
-        kind: "check-non-uniform"
-        id: "ldc-content-plausibility"
-        when:
-          fact: "ldc-input"
-          kind: "present"
-        from:
-          space: "ldc-input"
-          region: "ldc-code"
-        diagnostic: "LDC_UNIFORM_CONTENT_WARNING"
-      -
         kind: "initialize"
         to: "ab-combiner-work"
         initial:
@@ -273,30 +263,84 @@ plans:
           region: "slice-steps-overlay-tpb-into-output-to-output-image"
       -
         kind: "copy"
-        id: "copy-ldc"
+        id: "copy-ldc-1ic-lsgn"
         when:
-          fact: "ldc-input"
-          kind: "present"
+          -
+            fact: "ldc-input"
+            kind: "present"
+          -
+            fact: "tp-ic-count"
+            kind: "equals"
+            equals: 1
         overlap: "replace-existing"
         from:
           space: "ldc-input"
-          region: "ldc-code"
+          region: "ldc-1ic-lsgn"
         to:
           space: "output-image"
-          region: "ldc-code"
+          region: "ldc-1ic-lsgn"
       -
         kind: "copy"
-        id: "copy-ldc-b"
+        id: "copy-ldc-1ic-main"
+        when:
+          -
+            fact: "ldc-input"
+            kind: "present"
+          -
+            fact: "tp-ic-count"
+            kind: "equals"
+            equals: 1
+        overlap: "replace-existing"
+        from:
+          space: "ldc-input"
+          region: "ldc-1ic-main"
+        to:
+          space: "output-image"
+          region: "ldc-1ic-main"
+      -
+        kind: "copy"
+        id: "copy-ldc-2ic-main"
+        when:
+          -
+            fact: "ldc-input"
+            kind: "present"
+          -
+            fact: "tp-ic-count"
+            kind: "equals"
+            equals: 2
+        overlap: "replace-existing"
+        from:
+          space: "ldc-input"
+          region: "ldc-2ic-main"
+        to:
+          space: "output-image"
+          region: "ldc-2ic-main"
+      -
+        kind: "copy"
+        id: "copy-ldc-bk-main"
         when:
           fact: "ldc-input"
           kind: "present"
         overlap: "replace-existing"
         from:
           space: "ldc-input"
-          region: "ldc-code"
+          region: "ldc-bk-main"
         to:
           space: "output-image"
-          region: "ldc-b-code"
+          region: "ldc-bk-main"
+      -
+        kind: "copy"
+        id: "copy-ldc-bk-lsgn"
+        when:
+          fact: "ldc-input"
+          kind: "present"
+        overlap: "replace-existing"
+        from:
+          space: "ldc-input"
+          region: "ldc-bk-lsgn"
+        to:
+          space: "output-image"
+          region: "ldc-bk-lsgn"
       -
         kind: "copy"
         id: "copy-a-bank-to-combiner-work"

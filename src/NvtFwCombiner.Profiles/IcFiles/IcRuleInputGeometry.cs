@@ -11,7 +11,8 @@ internal static class IcRuleInputGeometry
     {
         long[] lengths = [.. inputs.Where(input =>
             selection.Layout.Inputs.TryGetValue(input.SlotId, out IcInput? declaration) &&
-            (declaration.Required || selection.Facts.ContainsKey(input.SlotId)))
+            (declaration.Required || (selection.Facts.ContainsKey(input.SlotId) &&
+                WholeInputTemplateLength(selection, input.SlotId) is not null)))
             .Select(static input => input.Length)];
         return lengths.Length == 0
             ? throw new IcBindingException(new IcFileError(IcFileErrorCode.MissingFact, selection.Plan.Mark, "length.inputs"))

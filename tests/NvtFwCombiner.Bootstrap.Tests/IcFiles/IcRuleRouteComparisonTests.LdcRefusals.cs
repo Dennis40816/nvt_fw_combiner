@@ -2,11 +2,10 @@
 
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Retains the public V2 refusal for AB selections outside the published static trace.</summary>
+/// <summary>Retains the public V2 refusal for AB LDC selections the published route does not offer.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
     private bool AssertUnpublishedAbLdcRefusal(string layout, bool includeLdc, bool includeDp = true)
@@ -16,14 +15,7 @@ public sealed partial class IcRuleRouteComparisonTests
             return false;
         }
 
-        (IcRuleCatalog catalog, IcRuleSelection seed) = EnvelopeSelection("NT51951", layout);
-        System.Collections.Immutable.ImmutableDictionary<string, IcFactValue> facts =
-            seed.Facts.SetItem("ldc-input", IcFactValue.String("selected"));
-        facts = includeDp ? facts : facts.Remove("dp-ab-input");
-        IcFileError selectionError = Assert.IsType<IcFileResult<IcRuleSelection>.Failure>(
-            IcRuleSelector.Select(catalog, "NT51951", seed.Binding.Id, facts)).Error;
-        Assert.Equal(IcFileErrorCode.MissingFact, selectionError.Code);
-        Assert.Equal("StaticTrace.Validations", selectionError.Subject);
+        // The AB plan with LDC compiles (IcRuleRouteComparisonTests.LdcAb); the public route offers no LDC slot yet.
         AssertPublicAbLdcRefusal(includeDp);
         return true;
     }

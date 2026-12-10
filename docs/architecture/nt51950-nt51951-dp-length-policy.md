@@ -10,23 +10,30 @@ bank operations and needs separate admission and output evidence.
 The owner authorized one `ExclusiveMerge` over all selected inputs at their
 own addresses. Initialize output-image `[0, M)` to `0xFF`, with `M` the maximum
 captured whole-file length of all selected inputs, before normalization. DP
-and selected optional LDC participate as complete files. TP participates in
+participates as a complete file. TP participates in
 flash `[0xA000, 0x37000)` as the coordinator's interpretation; the owner did not
 state that range word for word. FF contributes no value, equal non-FF values
 warn, and different values fail atomically without output. No new CRC or
 integrity step is introduced; AB Merge remains outside this change.
 
+The 2026-12-10 amendment of [ADR 0090](../adr/0090-nt51951-separate-ldc-slot.md)
+removes LDC from this overlay for 512k and 1024k. There a selected NT51951
+LDC is pasted after it, at the same flash addresses, only in the primary
+windows chosen by the TP IC count. It does not extend the output, and its tail
+is ignored. The 256k route keeps the 1.2.1 rule: a selected LDC joins this
+overlay as a complete file and can extend the output.
+
 The three canonical DP capacities, nonstandard-DP template selection, input
 checks, naming and length warnings remain. The source envelope must distinguish
-captured DP length from actual output length: a longer TP or LDC does not make
+captured DP length from actual output length: a longer TP does not make
 the DP longer. Necessary source reads must fit their own sources; output writes
 must fit `M`. The old DP-only `0x37000` output-target minimum does not apply
 when another selected input supplies the required output extent.
 
-The existing LDC minimum length and uniform check of its fixed window remain.
-Whether to remove these checks is an open owner question; removal would admit
-shorter LDC files or suppress the existing uniform-window warning respectively.
-Neither check limits LDC participation. Both existing Golden cases require
+For 512k and 1024k, a selected LDC must cover `0x5E000` bytes and has no
+uniform-content check; ADR 0090 records the windows and the refusals. The
+256k route keeps the 1.2.1 `0x5D000` minimum and fixed-window uniform check.
+Both existing Golden cases require
 complete comparisons with unchanged expected bytes. Other capacities,
 nonstandard lengths, long TP, selected LDC and N-input tests use independent
 complete-output oracles and confer no Golden certification. Closed public
@@ -36,8 +43,8 @@ routes without LDC carry the binding-scoped DP/TP preservation proof of
 [ADR 0089](../adr/0089-exclusive-merge-step.md), so a longer TP extends the
 output and keeps the input header and CRC content. The proof creates no
 verification or recomputation duty and claims no verified CRC. Raw layouts stay
-`unknown`. A selected LDC joins the same preservation proof through its effective
-provenance and is disclosed as unverified
+`unknown`. A selected LDC joins the same preservation proof through its bounded
+same-address copies and is disclosed as unverified
 ([ADR 0090](../adr/0090-nt51951-separate-ldc-slot.md)). Metadata admission and
 the complete template plan pin remain mandatory. A DP that does not cover its required source views is
 still refused, whatever length the other inputs add to the output.

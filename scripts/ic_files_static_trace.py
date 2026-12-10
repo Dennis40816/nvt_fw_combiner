@@ -15,7 +15,8 @@ def required(row, profile):
 
 def value(profile, layouts=None):
     overlay = layouts and all(plan['steps'] and
-                              all(step['kind'] == 'overlay' for step in plan['steps'])
+                              plan['steps'][0]['kind'] == 'overlay' and
+                              all(step['kind'] == 'copy' for step in plan['steps'][1:])
                               for plan in layouts.values())
     trace = {
         "operations": [{"operation-id": item["operationId"], "sequence": item["sequence"],
@@ -26,11 +27,29 @@ def value(profile, layouts=None):
     if overlay:
         trace['operations'] = [{'operation-id': 'overlay-selected-inputs', 'sequence': 100,
                                 'reason': 'Overlay all selected immutable inputs at their own addresses.'}]
+        copies = {step['id']: step for plan in layouts.values() for step in plan['steps'][1:]}
+        trace['operations'].extend({'operation-id': step['id'], 'sequence': index * 100,
+                                    'reason': 'Paste the optional primary LDC window at the same flash address for the observed TP IC count.'}
+                                   for index, step in enumerate(copies.values(), 2))
         ldc = next((step for plan in layouts.values() for step in plan['pre']
                     if step.get('from') == {'space': 'ldc-input', 'region': 'ldc-code'}), None)
         if ldc:
             trace['validations'].append({'rule-id': ldc['id'], 'issue-code': ldc['diagnostic'],
                                          'view-id': 'ldc-source'})
+    pastes = [step for plan in (layouts or {}).values() for step in plan['steps']
+              if plan['kind'] == 'ab-merge' and step.get('from', {}).get('space') == 'ldc-input']
+    if pastes:
+        # NT51951 AB Merge pastes optional LDC windows right after the TP overlays.
+        plan, = layouts.values()
+        index = [item['operation-id'] for item in trace['operations']].index(
+            plan['steps'][plan['steps'].index(pastes[0]) - 1]['id'])
+        base = trace['operations'][index]['sequence']
+        trace['operations'][index + 1:index + 1] = [
+            {'operation-id': step['id'], 'sequence': base + 10 * number,
+             'reason': 'Paste the optional ' + ('backup' if step['id'].startswith('copy-ldc-bk-') else 'primary')
+                       + ' LDC window at the same flash address'
+                       + ('.' if step['id'].startswith('copy-ldc-bk-') else ' for the observed TP IC count.')}
+            for number, step in enumerate(pastes, 1)]
     if layouts:
         for field, identity, plan_identity in (("operations", "operation-id", "id"),
                                               ("validations", "issue-code", "diagnostic")):
@@ -46,12 +65,16 @@ def value(profile, layouts=None):
 
 
 def layout_plans(row, documents):
-    if row["workflow"] != "standard-merge":
+    if row["workflow"] not in ("standard-merge", "ab-merge"):
         return None
     rules = {document["rule"]: document for document in documents.values() if "rule" in document}
     plans = {selection["layout"]: copy.deepcopy(next(plan for plan in rules[selection["rule"]]["plans"]
                                                     if plan["id"] == selection["plan"]))
              for selection in row["selections"]}
+    if row["workflow"] == "ab-merge":
+        # Only an AB plan with optional LDC pastes extends its V2 trace.
+        return plans if len(plans) == 1 and any(step.get("from", {}).get("space") == "ldc-input"
+                                                for plan in plans.values() for step in plan["steps"]) else None
     for layout, plan in plans.items():
         plan['pre'] = [step for step in plan['pre']
                        if step.get('when', {}).get('kind') != 'present' or any(
@@ -80,10 +103,11 @@ def check_membership(row, layout, plan, facts, matches):
                     expected.append(step["id"])
             else:
                 when = step.get("when", [])
-                when = when[0] if isinstance(when, list) and len(when) == 1 else when
-                if not isinstance(when, dict) or when.get("kind") != "present":
+                terms = when if isinstance(when, list) else [when]
+                present = next((term for term in terms if term.get("kind") == "present"), None)
+                if present is None or any(term.get("kind") not in {"present", "equals"} for term in terms):
                     continue
-                input_id = when["fact"]
+                input_id = present["fact"]
                 declared = inputs.get(input_id, {})
                 if (input_id in plan["uses-inputs"] and declared.get("required") is False
                         and declared.get("count", {}).get("min") == 0):

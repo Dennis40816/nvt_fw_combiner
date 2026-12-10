@@ -78,8 +78,8 @@ public sealed partial class IcRuleRouteComparisonTests
 
             Assert.Empty(issues);
             Assert.NotNull(actual);
-            Assert.Null(IcContractStructuralComparer.FirstDifference(expected.V2Details.RegionAccessContract,
-                actual.V2Details.RegionAccessContract, "RegionAccessContract"));
+            Assert.Equal(LdcPasteAccessDifferences(routeId), IcContractStructuralComparer.AllDifferences(
+                expected.V2Details.RegionAccessContract, actual.V2Details.RegionAccessContract, "RegionAccessContract"));
         }
     }
 }

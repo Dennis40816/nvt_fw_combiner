@@ -196,6 +196,20 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
     {
         (IcCatalogSelectionDeclaration declaration, IcRuleSelection selection,
             FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap physical) = candidate;
+        if (!declarationOnly && selection.Plan.Kind is ExperienceIds.StandardMerge or ExperienceIds.AbMerge &&
+            selection.Facts.ContainsKey("ldc-input") && selection.Plan.Steps.Any(static step =>
+                step.When.Conditions.Any(static term => term.FactId == "tp-ic-count")))
+        {
+            CompositionIssue? issue = LdcTpIcCountAdmission.Assess(selection.Plan.Kind, physical, artifacts, out long count);
+            if (issue is not null)
+            {
+                return DynamicFailure<CanonicalCompiledRoute>(issue);
+            }
+            if (count != 0)
+            {
+                selection = selection with { Facts = selection.Facts.SetItem("tp-ic-count", IcFactValue.Integer(count)) };
+            }
+        }
         IcRuleCompileRequest request = CreateMapBoundRequest(selection, artifacts, declarationOnly);
         request = AdmitMapBoundSourceCapacity(row, selection, request, requestedCapacity);
         IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanAdmission Admission)> compiled =
