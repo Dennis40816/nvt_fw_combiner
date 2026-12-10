@@ -12,21 +12,21 @@ public sealed partial class IcNamingConsumerTests(
 {
     /// <summary>Gets every exact route, binding, layout and plan selection.</summary>
     public static TheoryData<string> Selections => [.. IcRuleRouteComparisonFixture.LoadRoutes().SelectMany(route => route.Selections.Select(selection =>
-            IcNamingConsumerFixture.Key(route, selection)))];
+            IcRuleRouteComparisonFixture.SelectionKey(route, selection)))];
 
     /// <summary>Gets each selection declaring the unresolved local date.</summary>
     public static TheoryData<string> DateSelections => [.. IcRuleRouteComparisonFixture.LoadRoutes().Where(static route =>
                 route.Workflow.StartsWith("standard-merge", StringComparison.Ordinal) ||
                 route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal))
-            .SelectMany(route => route.Selections.Select(selection => IcNamingConsumerFixture.Key(route, selection)))];
+            .SelectMany(route => route.Selections.Select(selection => IcRuleRouteComparisonFixture.SelectionKey(route, selection)))];
 
     /// <summary>Requires the exact inventory size and disposition of all original naming declarations.</summary>
     [Fact]
     public void EverySelectionHasAnExactNamingConsumerDisposition()
     {
         Assert.Equal(94, fixture.Cases.Keys.Select(static key => key.Split('|')[0]).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(99, fixture.Cases.Count);
-        Assert.Equal(63, fixture.Cases.Values.Count(static item => item.Selection.Naming.Tokens.IsEmpty));
+        Assert.Equal(107, fixture.Cases.Count);
+        Assert.Equal(71, fixture.Cases.Values.Count(static item => item.Selection.Naming.Tokens.IsEmpty));
         Assert.Equal(17, fixture.Cases.Values.Count(static item => item.Selection.Naming.RuleId == "normal-flashcode-v1"));
         Assert.Equal(9, fixture.Cases.Values.Count(static item => item.Product.V2Details.OutputNamingRequirement.RendererKind ==
             CompiledOutputNameRendererKind.AbCodeV1));
