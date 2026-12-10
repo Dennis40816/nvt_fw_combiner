@@ -299,17 +299,15 @@ public static partial class CliApplication
             }
         }
 
-        if (build && !bundleBuild)
-        {
+        bool outputIdentityVerified = build && !bundleBuild &&
             CliCompositionRunSupport.EnsureOutputDoesNotAliasInputs(outputTarget, bindings);
-        }
 
         string? reportPath = options.Values.GetValueOrDefault("--report");
         CliCompositionRunSupport.EnsureReportDoesNotAliasProtectedPaths(
             reportPath,
             bindings,
             outputTarget,
-            build && !bundleBuild);
+            outputIdentityVerified);
 
         CompositionRunResult result;
         try

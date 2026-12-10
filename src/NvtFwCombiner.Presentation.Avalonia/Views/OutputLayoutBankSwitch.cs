@@ -7,7 +7,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
-using static NvtFwCombiner.Presentation.Avalonia.Views.OutputLayoutPartVisuals;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
@@ -58,10 +57,10 @@ public sealed class OutputLayoutBankSwitch : UserControl
             Tag = new OutputLayoutPanelPresenter.FocusAnchor(null, null, "bank"),
         };
         var choices = new StackPanel { Orientation = global::Avalonia.Layout.Orientation.Horizontal, Children = { a, b } };
-        TextBlock subtitle = Text(string.Empty, "layoutPartBody");
+        TextBlock subtitle = OutputLayoutVisuals.Text(string.Empty, "layoutPartBody");
         var track = new Border { Child = choices, ClipToBounds = true, Classes = { "layoutPartBankTrack" } };
         var root = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { track, subtitle } };
-        Resource(root, Grid.ColumnSpacingProperty, "NfcSpace12");
+        OutputLayoutVisuals.Resource(root, Grid.ColumnSpacingProperty, "NfcSpace12");
         Grid.SetColumn(subtitle, 1);
         _parts = new(root, a, b, subtitle);
         Content = root;
@@ -97,9 +96,9 @@ public sealed class OutputLayoutBankSwitch : UserControl
         parts.A.SetCurrentValue(ToggleButton.IsCheckedProperty, !IsViewingBankB);
         parts.B.SetCurrentValue(ToggleButton.IsCheckedProperty, IsViewingBankB);
         parts.Subtitle.Text = IsViewingBankB ? BankBLabel : BankALabel;
-        Identify(this, "OutputLayout.BankView", OutputLayoutPartsTextResources.From(Labels).BankView);
-        Identify(parts.A, "OutputLayout.Bank.A", BankALabel);
-        Identify(parts.B, "OutputLayout.Bank.B", BankBLabel);
+        OutputLayoutVisuals.Name(this, OutputLayoutPartsTextResources.From(Labels).BankView, "OutputLayout.BankView");
+        OutputLayoutVisuals.Name(parts.A, BankALabel, "OutputLayout.Bank.A");
+        OutputLayoutVisuals.Name(parts.B, BankBLabel, "OutputLayout.Bank.B");
         _select.NotifyCanExecuteChanged();
     }
 

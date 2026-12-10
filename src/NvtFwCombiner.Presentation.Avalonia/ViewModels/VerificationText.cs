@@ -17,13 +17,13 @@ internal static class VerificationText
     /// <summary>Short badge text for a route whose output has no independent Golden evidence.</summary>
     public static string Unverified(ShellTextResources text)
     {
-        return Pick(text, "Unverified", "未驗證");
+        return text.SelectLanguage("Unverified", "未驗證");
     }
 
     /// <summary>Plain-language sentence shown next to the output of an unverified route.</summary>
     public static string OutputSentence(ShellTextResources text)
     {
-        return Pick(text, "This output has no independent Golden result.", "這個輸出沒有獨立的 Golden 結果。");
+        return text.SelectLanguage("This output has no independent Golden result.", "這個輸出沒有獨立的 Golden 結果。");
     }
 
     /// <summary>Whether the exact selected route is unverified.</summary>
@@ -42,18 +42,12 @@ internal static class VerificationText
     public static (string StatusLabel, string Summary) ForReport(ShellLanguage language, CapabilityRunSummary? capability)
     {
         ShellTextResources text = ShellTextResources.For(language);
-        string label = capability is null ? Pick(text, "Not recorded", "未記錄")
+        string label = capability is null ? text.SelectLanguage("Not recorded", "未記錄")
             : CapabilityWorkflowReadinessProjector.IsUnverified(capability.Evidence)
                 ? text.SupportMatrixEvidenceValue(capability.Evidence)
-                : Pick(
-                    text,
+                : text.SelectLanguage(
                     $"{text.SupportMatrixReviewedEvidenceLabel} ({text.SupportMatrixEvidenceValue(capability.Evidence)})",
                     $"{text.SupportMatrixReviewedEvidenceLabel}（{text.SupportMatrixEvidenceValue(capability.Evidence)}）");
-        return (label, $"{FieldLabel(text)}{Pick(text, ": ", "：")}{label}");
-    }
-
-    private static string Pick(ShellTextResources text, string english, string traditionalChinese)
-    {
-        return text.Language == ShellLanguage.ChineseTraditional ? traditionalChinese : english;
+        return (label, $"{FieldLabel(text)}{text.SelectLanguage(": ", "：")}{label}");
     }
 }

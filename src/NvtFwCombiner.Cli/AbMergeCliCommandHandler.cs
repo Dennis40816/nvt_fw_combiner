@@ -224,7 +224,7 @@ internal static partial class AbMergeCliCommandHandler
 
         if (build && !bundleBuild)
         {
-            CliCompositionRunSupport.EnsureOutputDoesNotAliasInputs(outputTarget, bindings);
+            _ = CliCompositionRunSupport.EnsureOutputDoesNotAliasInputs(outputTarget, bindings);
         }
 
         CliCompositionRunSupport.EnsureReportDoesNotAliasProtectedPaths(

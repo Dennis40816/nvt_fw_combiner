@@ -26,31 +26,24 @@ internal sealed partial class ReportHexDiffRangeViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(detail);
         ArgumentException.ThrowIfNullOrWhiteSpace(outputSpaceId);
+        ShellTextResources text = ShellTextResources.For(language);
         Descriptor = descriptor;
         Detail = detail;
         OutputSpaceId = outputSpaceId;
         Status = descriptor.IsAccepted
-            ? language == ShellLanguage.ChineseTraditional ? "預期" : "Expected"
-            : language == ShellLanguage.ChineseTraditional ? "待審查" : "Review required";
+            ? text.SelectLanguage("Expected", "預期")
+            : text.SelectLanguage("Review required", "待審查");
         Result = descriptor.IsAccepted
-            ? language == ShellLanguage.ChineseTraditional ? "所選 profile 已接受此區段。" : "Accepted by the selected profile."
-            : language == ShellLanguage.ChineseTraditional ? "請在 release 前審查此區段。" : "Review this range before release.";
-        AccessibleRange = language == ShellLanguage.ChineseTraditional
-            ? string.Create(
-                CultureInfo.InvariantCulture,
-                $"{OutputSpaceId} 0x{Start:X}-0x{EndExclusive:X} 半開區間")
-            : string.Create(
-                CultureInfo.InvariantCulture,
-                $"{OutputSpaceId} 0x{Start:X}-0x{EndExclusive:X} half-open range");
+            ? text.SelectLanguage("Accepted by the selected profile.", "所選 profile 已接受此區段。")
+            : text.SelectLanguage("Review this range before release.", "請在 release 前審查此區段。");
+        AccessibleRange = text.SelectLanguage(
+            string.Create(CultureInfo.InvariantCulture, $"{OutputSpaceId} 0x{Start:X}-0x{EndExclusive:X} half-open range"),
+            string.Create(CultureInfo.InvariantCulture, $"{OutputSpaceId} 0x{Start:X}-0x{EndExclusive:X} 半開區間"));
         AccessibleLabel = string.Join("; ", Status, Title, AccessibleRange, ChangedSummary);
         Replay = replay;
         ReplayCoverage = replay is not null
-            ? language == ShellLanguage.ChineseTraditional
-                ? "報告已保留完整變更區段與前後最多各兩列對齊 context，可重現此 viewport。"
-                : "The report retains the complete changed range and up to two aligned context rows on each side."
-            : language == ShellLanguage.ChineseTraditional
-                ? "此報告未保留完整 replay bytes；byte viewport 不可用。"
-                : "This report does not retain complete replay bytes; the byte viewport is unavailable.";
+            ? text.SelectLanguage("The report retains the complete changed range and up to two aligned context rows on each side.", "報告已保留完整變更區段與前後最多各兩列對齊 context，可重現此 viewport。")
+            : text.SelectLanguage("This report does not retain complete replay bytes; the byte viewport is unavailable.", "此報告未保留完整 replay bytes；byte viewport 不可用。");
     }
 
     internal ReportHexDiffRangeDescriptor Descriptor { get; }

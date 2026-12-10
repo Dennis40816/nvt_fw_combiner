@@ -9,7 +9,7 @@ internal sealed partial class ReportHexDiffViewModel : ObservableObject
 {
     private readonly CompositionRunInspectionSnapshot? _verifiedSnapshot;
     private readonly ReportHexDiffSource _source;
-    private readonly ShellLanguage _language;
+    private readonly ShellTextResources _text;
     private readonly bool _reportBoundsValid;
     private readonly bool _snapshotWasRejected;
     private readonly RelayCommand<ReportHexDiffRangeViewModel> _selectRangeCommand;
@@ -28,7 +28,7 @@ internal sealed partial class ReportHexDiffViewModel : ObservableObject
     {
         _verifiedSnapshot = verifiedSnapshot;
         _source = source;
-        _language = language;
+        _text = ShellTextResources.For(language);
         _reportBoundsValid = reportBoundsValid;
         _snapshotWasRejected = snapshotWasRejected;
         OutputSpaceId = verifiedSnapshot?.OutputSpaceId ?? source.OutputSpaceId;
@@ -111,21 +111,19 @@ internal sealed partial class ReportHexDiffViewModel : ObservableObject
         {
             if (_selectedByteAddress is not long selected || !ViewportSnapshot.TryGetVisibleCell(selected, out HexViewportCell cell))
             {
-                return T(_language, "No Hex Diff byte selected.", "尚未選取 Hex Diff 位元組。");
+                return _text.SelectLanguage("No Hex Diff byte selected.", "尚未選取 Hex Diff 位元組。");
             }
 
             string address = FormattableString.Invariant($"0x{selected:X6}");
             string output = FormattableString.Invariant($"0x{cell.PrimaryValue:X2}");
             string state = cell.IsDataChanged
-                ? T(_language, "changed", "已變更")
-                : T(_language, "unchanged context", "未變更的 context");
+                ? _text.SelectLanguage("changed", "已變更")
+                : _text.SelectLanguage("unchanged context", "未變更的 context");
             return ShowOriginalRows && cell.ComparisonValue is byte original
-                ? T(
-                    _language,
+                ? _text.SelectLanguage(
                     $"Address {address}, output {output}, original 0x{original:X2}, {state}.",
                     $"位址 {address}，輸出 {output}，原始值 0x{original:X2}，{state}。")
-                : T(
-                    _language,
+                : _text.SelectLanguage(
                     $"Address {address}, output {output}, {state}.",
                     $"位址 {address}，輸出 {output}，{state}。");
         }
@@ -289,35 +287,30 @@ internal sealed partial class ReportHexDiffViewModel : ObservableObject
         IsReportedRangeMode = _verifiedSnapshot is null && _activeReplay is not null;
         if (_verifiedSnapshot is not null)
         {
-            AvailabilityTitle = T(_language, "Complete Hex Diff", "完整 Hex Diff");
-            AvailabilityDetail = T(
-                _language,
+            AvailabilityTitle = _text.SelectLanguage("Complete Hex Diff", "完整 Hex Diff");
+            AvailabilityDetail = _text.SelectLanguage(
                 $"Verified {OutputSpaceId} output against {ReferenceSpaceId} from the same run.",
                 $"已用同一次執行的 {ReferenceSpaceId} 驗證 {OutputSpaceId} output。");
         }
         else if (_activeReplay is not null)
         {
-            AvailabilityTitle = T(_language, "Replayable Report Hex Diff", "可重播的報告 Hex Diff");
+            AvailabilityTitle = _text.SelectLanguage("Replayable Report Hex Diff", "可重播的報告 Hex Diff");
             AvailabilityDetail = _snapshotWasRejected
-                ? T(
-                    _language,
+                ? _text.SelectLanguage(
                     "The in-session bytes do not match this report; the exact persisted range replay is shown.",
                     "目前 session bytes 與此報告不相符；顯示報告保留的完整 range replay。")
-                : T(
-                    _language,
+                : _text.SelectLanguage(
                     "The persisted range contains complete before/output bytes and aligned context.",
                     "報告 range 已保留完整變更前／輸出 bytes 與對齊 context。");
         }
         else
         {
-            AvailabilityTitle = T(_language, "Hex Diff unavailable", "無法使用 Hex Diff");
+            AvailabilityTitle = _text.SelectLanguage("Hex Diff unavailable", "無法使用 Hex Diff");
             AvailabilityDetail = !_reportBoundsValid
-                ? T(
-                    _language,
+                ? _text.SelectLanguage(
                     "The reported ranges do not fit the declared output bounds.",
                     "已報告區段不符合宣告的 output 範圍。")
-                : SelectedRange?.ReplayCoverage ?? T(
-                    _language,
+                : SelectedRange?.ReplayCoverage ?? _text.SelectLanguage(
                     "Select a reported range to inspect its bytes.",
                     "選擇一個報告 range 以檢視 bytes。");
         }
@@ -385,11 +378,6 @@ internal sealed partial class ReportHexDiffViewModel : ObservableObject
         ViewportSnapshot = ViewportSnapshot.WithSelectedAddress(selected);
         OnPropertyChanged(nameof(ViewportSnapshot));
         OnPropertyChanged(nameof(SelectedByteAccessibleLabel));
-    }
-
-    private static string T(ShellLanguage language, string english, string traditionalChinese)
-    {
-        return language == ShellLanguage.ChineseTraditional ? traditionalChinese : english;
     }
 
     partial void OnShowOriginalRowsChanged(bool value)

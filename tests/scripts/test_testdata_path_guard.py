@@ -31,6 +31,8 @@ IDENTITY_USES = {
     'scripts/ci_scope.py': (
         ('"testdata",', 2, 'CI-scope changed-path pattern; the classifier reads Git diff names, not test data.'),
         ('"testdata/**",', 2, 'CI-scope changed-path pattern; the classifier reads Git diff names, not test data.'),
+        ('TESTDATA_PREFIX = "testdata/"', 1, 'Pin-check changed-path prefix; it matches Git diff names, not test data.'),
+        ('TESTDATA_PIN = "testdata/nvt-testdata.json"', 1, 'Pin-check changed-path name; it matches Git diff names, not test data.'),
     ),
     'scripts/diagnostic_golden_validation.py': (
         ('PurePosixPath("testdata") / path.relative_to(resolve_testdata_root(repository_root)).as_posix()', 1, 'Reconstructs a repository identity for inventory comparison.'),
@@ -114,6 +116,16 @@ IDENTITY_USES = {
         ('("M", ("testdata",), ALL),', 1, 'Changed-path probe for the CI-scope classifier, not a file read.'),
         ('("R", ("testdata/old.json", "src/App/File.cs"), ALL),', 1, 'Changed-path probe for the CI-scope classifier, not a file read.'),
         ('("testdata", 43),', 1, 'Changed-path probe for the CI-scope classifier, not a file read.'),
+        ('Change("M", ("testdata/golden/canonical/manifest.json",)),', 1, 'Changed-path probe for the test-data pin check, not a file read.'),
+        ('Change("M", ("testdata/nvt-testdata.json",)),', 1, 'Changed-path probe for the test-data pin check, not a file read.'),
+        ('pytest.param((Change("M", ("testdata/nvt-testdata.json",)),), id="pin-only"),', 1, 'Changed-path probe for the test-data pin check, not a file read.'),
+        ('(Change("C", ("testdata/vector.json", "tests/App.Tests/vector.json")),),', 1, 'Changed-path probe for the test-data pin check, not a file read.'),
+        ('(Change("M", ("testdata/golden/canonical/manifest.json",)),),', 1, 'Changed-path probe for the test-data pin check, not a file read.'),
+        ('pytest.param((Change("A", ("testdata/new.bin",)),), id="added"),', 1, 'Changed-path probe for the test-data pin check, not a file read.'),
+        ('pytest.param((Change("D", ("testdata/old.bin",)),), id="deleted"),', 1, 'Changed-path probe for the test-data pin check, not a file read.'),
+        ('(Change("R", ("testdata/old.json", "src/App/File.cs")),),', 1, 'Changed-path probe for the test-data pin check, not a file read.'),
+        ('(Change("C", ("src/App/File.cs", "testdata/copy.cs")),),', 1, 'Changed-path probe for the test-data pin check, not a file read.'),
+        ('return_value=fake_git((Change("M", ("testdata/vector.json",)),)),', 1, 'Changed-path probe for the test-data pin check, not a file read.'),
     ),
     'tests/scripts/test_ci_scope_readers.py': (
         ('"testdata",', 1, 'Repository root name that the reader-path scan recognizes, not a file read.'),

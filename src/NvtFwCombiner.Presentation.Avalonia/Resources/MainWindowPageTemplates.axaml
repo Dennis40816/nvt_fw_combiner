@@ -11,6 +11,18 @@
     <ResourceInclude Source="avares://NvtFwCombiner.Presentation.Avalonia/Resources/SettingsToolchainPageTemplate.axaml" />
   </ResourceDictionary.MergedDictionaries>
 
+<DataTemplate x:Key="WorkflowEntryCardTemplate" x:DataType="x:String">
+  <Border Classes="workflowCard">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+      <TextBlock Classes="strongText" Text="{Binding}" />
+      <Border Grid.Column="1" Classes="workflowOpenPill">
+        <TextBlock Classes="workflowActionText"
+            Text="{ReflectionBinding $parent[Button].DataContext.Text.OpenLabel}" />
+      </Border>
+    </Grid>
+  </Border>
+</DataTemplate>
+
 <DataTemplate x:Key="HomePageTemplate" DataType="vm:MainWindowViewModel">
   <Grid
       ColumnDefinitions="*,*,*"
@@ -28,29 +40,15 @@
         <StackPanel Grid.Row="1" Margin="0,18,0,0" Spacing="{DynamicResource NfcSpace8}">
           <Button
               Classes="command"
-              Command="{Binding BeginCtrlRamReplaceFromHomeCommand}">
-            <Border Classes="workflowCard">
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
-                <TextBlock Classes="strongText" Text="CtrlRAM Replace" />
-                <Border Grid.Column="1" Classes="workflowOpenPill">
-                  <TextBlock Classes="workflowActionText" Text="{Binding Text.OpenLabel}" />
-                </Border>
-              </Grid>
-            </Border>
-          </Button>
+              Command="{Binding BeginCtrlRamReplaceFromHomeCommand}"
+              Content="CtrlRAM Replace"
+              ContentTemplate="{StaticResource WorkflowEntryCardTemplate}" />
           <Button
               Classes="command"
               IsVisible="{x:Static converters:WorkflowModeDisplayConverters.CustomizedEntriesVisible}"
-              Command="{Binding BeginGeneralReplaceFromHomeCommand}">
-            <Border Classes="workflowCard">
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
-                <TextBlock Classes="strongText" Text="Customized Replace" />
-                <Border Grid.Column="1" Classes="workflowOpenPill">
-                  <TextBlock Classes="workflowActionText" Text="{Binding Text.OpenLabel}" />
-                </Border>
-              </Grid>
-            </Border>
-          </Button>
+              Command="{Binding BeginGeneralReplaceFromHomeCommand}"
+              Content="Customized Replace"
+              ContentTemplate="{StaticResource WorkflowEntryCardTemplate}" />
         </StackPanel>
       </Grid>
     </Border>
@@ -67,43 +65,22 @@
         <Grid Grid.Row="1" Margin="0,18,0,0" RowDefinitions="Auto,Auto,Auto" RowSpacing="{DynamicResource NfcSpace8}">
           <Button
               Classes="command"
-              Command="{Binding BeginNormalMergeFromHomeCommand}">
-            <Border Classes="workflowCard">
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
-                <TextBlock Classes="strongText" Text="Standard Merge" />
-                <Border Grid.Column="1" Classes="workflowOpenPill">
-                  <TextBlock Classes="workflowActionText" Text="{Binding Text.OpenLabel}" />
-                </Border>
-              </Grid>
-            </Border>
-          </Button>
+              Command="{Binding BeginNormalMergeFromHomeCommand}"
+              Content="Standard Merge"
+              ContentTemplate="{StaticResource WorkflowEntryCardTemplate}" />
           <Button
               Grid.Row="1"
               Classes="command"
-              Command="{Binding BeginAbMergeFromHomeCommand}">
-            <Border Classes="workflowCard">
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
-                <TextBlock Classes="strongText" Text="AB Code" />
-                <Border Grid.Column="1" Classes="workflowOpenPill">
-                  <TextBlock Classes="workflowActionText" Text="{Binding Text.OpenLabel}" />
-                </Border>
-              </Grid>
-            </Border>
-          </Button>
+              Command="{Binding BeginAbMergeFromHomeCommand}"
+              Content="AB Code"
+              ContentTemplate="{StaticResource WorkflowEntryCardTemplate}" />
           <Button
               Grid.Row="2"
               Classes="command"
               IsVisible="{x:Static converters:WorkflowModeDisplayConverters.CustomizedEntriesVisible}"
-              Command="{Binding BeginGeneralMergeFromHomeCommand}">
-            <Border Classes="workflowCard">
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
-                <TextBlock Classes="strongText" Text="Customized Merge" />
-                <Border Grid.Column="1" Classes="workflowOpenPill">
-                  <TextBlock Classes="workflowActionText" Text="{Binding Text.OpenLabel}" />
-                </Border>
-              </Grid>
-            </Border>
-          </Button>
+              Command="{Binding BeginGeneralMergeFromHomeCommand}"
+              Content="Customized Merge"
+              ContentTemplate="{StaticResource WorkflowEntryCardTemplate}" />
         </Grid>
       </Grid>
     </Border>
@@ -121,16 +98,9 @@
           <Button
               Classes="command"
               Command="{Binding ShowHexEditorCommand}"
-              ToolTip.Tip="{Binding Text.HexEditorDetail}">
-            <Border Classes="workflowCard">
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
-                <TextBlock Classes="strongText" Text="{Binding Text.HexEditorTitle}" />
-                <Border Grid.Column="1" Classes="workflowOpenPill">
-                  <TextBlock Classes="workflowActionText" Text="{Binding Text.OpenLabel}" />
-                </Border>
-              </Grid>
-            </Border>
-          </Button>
+              ToolTip.Tip="{Binding Text.HexEditorDetail}"
+              Content="{Binding Text.HexEditorTitle}"
+              ContentTemplate="{StaticResource WorkflowEntryCardTemplate}" />
         </Grid>
       </Grid>
     </Border>

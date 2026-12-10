@@ -22,11 +22,10 @@ internal sealed partial class ProtectedCompositionDestinationProvider :
             new ProtectedPathGuard.ProtectedPath(path.Path, path.Description)));
         if (request.BundleDelivery is null && !request.OutputPathUsesAutomaticName)
         {
-            ProtectedPathGuard.EnsureDoesNotAlias(
+            EnsurePrimaryDoesNotAlias(
                 ProtectedPathGuard.CombineFullPath(
                     request.OutputDirectory,
                     request.OutputFileName),
-                "Output path",
                 protectedPaths,
                 nameof(request.OutputFileName));
         }
@@ -101,9 +100,8 @@ internal sealed partial class ProtectedCompositionDestinationProvider :
             string outputPath = ProtectedPathGuard.CombineFullPath(
                 _outputDirectory,
                 fileName);
-            ProtectedPathGuard.EnsureDoesNotAlias(
+            EnsurePrimaryDoesNotAlias(
                 outputPath,
-                "Output path",
                 _protectedPaths,
                 nameof(fileName));
             return outputPath;
