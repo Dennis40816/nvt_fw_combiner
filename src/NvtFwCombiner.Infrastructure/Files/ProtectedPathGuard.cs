@@ -10,19 +10,6 @@ public static class ProtectedPathGuard
     /// <summary>One path whose bytes must not be overwritten.</summary>
     public readonly record struct ProtectedPath(string Path, string Description);
 
-    /// <summary>Rejects an output path that aliases an input artifact.</summary>
-    public static void EnsureOutputDoesNotAliasInputs(
-        string outputPath,
-        IEnumerable<InputArtifactBinding> bindings,
-        string parameterName)
-    {
-        EnsureDoesNotAlias(
-            outputPath,
-            "Output path",
-            CreateProtectedPaths(bindings, outputPath: null),
-            parameterName);
-    }
-
     /// <summary>Rejects a report path that aliases an input or built output.</summary>
     public static void EnsureReportDoesNotAliasProtectedPaths(
         string reportPath,

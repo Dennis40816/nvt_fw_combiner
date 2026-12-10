@@ -117,21 +117,18 @@ internal static partial class MergeCliCommandHandler
                 "saved-rule input"));
         }
 
-        if (action == "build" && !bundleBuild)
-        {
-            ProtectedPathGuard.EnsureDoesNotAlias(
-                outputTarget.FullPath,
-                "Output path",
+        bool outputIdentityVerified = action == "build" && !bundleBuild &&
+            CliCompositionRunSupport.EnsureOutputDoesNotAlias(
+                outputTarget,
                 protectedPaths,
                 "--output");
-        }
 
         if (options.Values.TryGetValue("--report", out string? reportPath))
         {
             ProtectedPathGuard.EnsureDoesNotAlias(
                 reportPath,
                 "Report path",
-                action == "build" && !bundleBuild
+                outputIdentityVerified
                     ? [.. protectedPaths, new ProtectedPathGuard.ProtectedPath(outputTarget.FullPath, "built firmware output")]
                     : protectedPaths,
                 "--report");
