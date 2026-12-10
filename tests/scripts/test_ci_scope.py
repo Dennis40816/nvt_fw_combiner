@@ -81,9 +81,47 @@ POLICY = (False, False, True)
     ],
 )
 def test_path_table(paths: list[str], expected: tuple[bool, bool, bool]) -> None:
+    # The table is the route that returns when per-PR mirror coverage is restored.
+    with patch.object(ci_scope, "MIRROR_ON_PULL_REQUESTS", True):
+        assert ci_scope.classify_paths(paths, "pull_request") == dict(
+            zip(ci_scope.KEYS, expected)
+        )
+
+
+@pytest.mark.parametrize(
+    ("paths", "expected"),
+    [
+        (["docs/ci/example.md"], PLAIN),
+        (["scripts/example.py"], PLAIN),
+        (["scripts/verify.py"], PLAIN),
+        (["scripts/ci_scope.py"], PLAIN),
+        ([".github/workflows/ci.yml"], PLAIN),
+        ([".github/actions/setup/action.yml"], PLAIN),
+        (["src/App/File.cs"], PLAIN),
+        (["unlisted/new-file.xyz"], PLAIN),
+        (["docs\\example.md"], PLAIN),
+        ([], PLAIN),
+        (["README.md"], PLAIN),
+        (["tests/scripts/test_example.py"], POLICY),
+        (["testdata"], ALL),
+        (["testdata/vector.json"], ALL),
+        ([".gitmodules"], ALL),
+        (["scripts/testdata_mirror_check.py"], ALL),
+        ([".github/actions/checkout-testdata/action.yml"], ALL),
+        (["src/App/File.cs", "testdata"], ALL),
+        (["tests/scripts/test_example.py", "testdata"], ALL),
+    ],
+)
+def test_pull_requests_defer_the_mirror_until_the_release(
+    paths: list[str], expected: tuple[bool, bool, bool]
+) -> None:
+    # Owner decision C (2026-12-10): only test-data pin and mirror-check changes
+    # keep the mirror on a PR until the 1.3.0 release; pushes keep everything.
+    assert ci_scope.MIRROR_ON_PULL_REQUESTS is False
     assert ci_scope.classify_paths(paths, "pull_request") == dict(
         zip(ci_scope.KEYS, expected)
     )
+    assert ci_scope.classify_paths(paths, "push") == dict.fromkeys(ci_scope.KEYS, True)
 
 
 @pytest.mark.parametrize(
@@ -107,13 +145,14 @@ def fake_git(changes: tuple[Change, ...]) -> Mock:
 @pytest.mark.parametrize(
     "status, paths, expected",
     [
-        ("R", ("src/App/File.cs", "tests/scripts/moved.txt"), ALL),
-        ("R", ("tests/scripts/old.py", "src/App/File.cs"), ALL),
-        ("R", ("docs/old name.md", "tests/scripts/new name.py"), ALL),
-        ("C", ("src/App/File.cs", "tests/scripts/copy.txt"), ALL),
-        ("D", ("scripts/verify.py",), ALL),
+        ("R", ("src/App/File.cs", "tests/scripts/moved.txt"), PLAIN),
+        ("R", ("tests/scripts/old.py", "src/App/File.cs"), PLAIN),
+        ("R", ("docs/old name.md", "tests/scripts/new name.py"), PLAIN),
+        ("C", ("src/App/File.cs", "tests/scripts/copy.txt"), PLAIN),
+        ("D", ("scripts/verify.py",), PLAIN),
         ("D", ("tests/scripts/old.py",), POLICY),
         ("M", ("testdata",), ALL),
+        ("R", ("testdata/old.json", "src/App/File.cs"), ALL),
     ],
 )
 def test_git_changes_include_rename_copy_deletion_and_pointer(
@@ -512,14 +551,16 @@ def test_workflow_has_one_scope_owner_and_unconditional_required_aggregates() ->
 @pytest.mark.parametrize(
     "path, expected",
     [
-        ("docs/ci/example.md", 43),
-        ("scripts/example.py", 43),
+        ("docs/ci/example.md", 26),
+        ("scripts/example.py", 26),
+        ("README.md", 26),
         (".github/workflows/release.yml", 8),
         ("tests/scripts/test_example.py", 8),
-        ("src/App/File.cs", 43),
+        ("src/App/File.cs", 26),
         ("testdata", 43),
-        (".github/workflows/ci.yml", 43),
-        ("unlisted/path", 43),
+        ("scripts/testdata_mirror_check.py", 43),
+        (".github/workflows/ci.yml", 26),
+        ("unlisted/path", 26),
     ],
 )
 def test_scope_job_counts_match_the_executed_workflow(path: str, expected: int) -> None:
