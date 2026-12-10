@@ -675,15 +675,33 @@ CI_BOOTSTRAP_PARTS["bootstrap-catalog-cli"] = tuple(
         "CliReportReceiptTests",
     )
 )
+# Move the four heaviest remainder classes into the four lightest measured
+# parts (ADR 0079 amendment 2026-12-10); the remainder keeps every other type.
+for part, type_name in (
+    ("bootstrap-group05", "FirmwareInspectionSnapshotTests"),
+    ("bootstrap-edgecounts06", "AcceptedSessionFileIdentityTests"),
+    ("bootstrap-edgecounts01", "HeadlessInputSlotInspectionContractTests"),
+    ("bootstrap-edgecounts03", "IcFiles.IcRuleGoldenExecutionTests"),
+):
+    CI_BOOTSTRAP_PARTS[part] += (f"NvtFwCombiner.Bootstrap.Tests.{type_name}.",)
 
 
 def ci_bootstrap_filter(shard: str) -> str | None:
     """Project the existing CI shard inventory onto one Bootstrap test filter."""
 
     if shard == "bootstrap":
+        # The remainder excludes the comparison prefix and every named non-comparison type.
         return "&".join(
             f"FullyQualifiedName!~{term}"
-            for term in (CI_BOOTSTRAP_COMPARISON, *CI_BOOTSTRAP_PARTS["bootstrap-catalog-cli"])
+            for term in dict.fromkeys((
+                CI_BOOTSTRAP_COMPARISON,
+                *(
+                    term
+                    for terms in CI_BOOTSTRAP_PARTS.values()
+                    for term in terms
+                    if not term.startswith(CI_BOOTSTRAP_COMPARISON)
+                ),
+            ))
         )
     if shard in CI_BOOTSTRAP_PARTS:
         return "|".join(f"FullyQualifiedName~{term}" for term in CI_BOOTSTRAP_PARTS[shard])
