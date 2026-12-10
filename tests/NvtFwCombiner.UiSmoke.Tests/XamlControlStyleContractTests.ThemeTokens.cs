@@ -251,8 +251,9 @@ public sealed partial class XamlControlStyleContractTests
 
         foreach ((string path, int fields, int groups, int columns) in new[]
                  {
-                     ("MainWindow.axaml", 1, 0, 1),
-                     ("Views/MergeWorkspace.axaml", 0, 0, 1),
+                     ("MainWindow.axaml", 1, 0, 0),
+                     ("Views/MergeWorkspace.axaml", 0, 0, 0),
+                     ("Views/WorkspacePageShell.axaml", 0, 0, 1),
                      ("Views/WorkflowPageHeader.axaml", 1, 0, 0),
                      ("Views/GeneralMergeSources.axaml", 1, 0, 0),
                      ("Resources/MainWindowWorkflowTemplates.axaml", 7, 5, 0),
@@ -276,7 +277,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.All(groupCallers, static attribute => Assert.Equal(
                 attribute.Parent!.Name.LocalName == "Grid" ? "ColumnSpacing" : "Spacing",
                 attribute.Name.LocalName));
-            XElement[] workspaceCallers = [.. document.Descendants().Where(element =>
+            XElement[] workspaceCallers = [.. document.Root!.DescendantsAndSelf().Where(element =>
                 (string?)element.Attribute("ColumnSpacing") == "{DynamicResource NfcWorkspaceColumnSpacing}")];
             Assert.Equal(columns, workspaceCallers.Length);
             Assert.All(workspaceCallers, element =>
