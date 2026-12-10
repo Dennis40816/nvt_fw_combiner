@@ -10,11 +10,14 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal static class MergeIssueText
 {
     internal static IssueListItem Format(string key, CompositionIssue issue,
-        ShellTextResources text, Func<string, string?> locationName)
+        ShellTextResources text, Func<string, string?> locationName, IEnumerable<string>? affectedInputs = null,
+        bool inputRefusal = false)
     {
         string? input = issue.OperationId is { } id ? locationName(id) : null;
         return new(key, issue.Severity == CompositionIssueSeverity.Error ? IssueListSeverity.Error : IssueListSeverity.Warning,
-            AbMergeIssueText.Sentence(issue.Code, text.Language), input is null ? [] : [input], 1, [issue.Code]);
+            inputRefusal ? text.GetInputIssueHelp(issue.Code, issue.Severity)?.Title ?? UnnamedInputSentence(issue.Severity, text)
+                : AbMergeIssueText.Sentence(issue.Code, text.Language),
+            affectedInputs ?? (input is null ? [] : [input]), 1, [issue.Code]);
     }
 
     internal static IssueListItem Format(string key, CompiledInputArtifactInspectionFinding finding,

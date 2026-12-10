@@ -317,7 +317,7 @@ public sealed partial class XamlControlStyleContractTests
             "Blocked. Reference length rejects this child.");
 
         Assert.Equal(FirmwareSlotSemanticState.Error, slot.SemanticState);
-        Assert.Equal("Blocked", slot.SemanticStateLabel);
+        Assert.Equal("Error", slot.SemanticStateLabel);
         Assert.Equal("Reference length rejects this child.", slot.SemanticStateDetail);
         Assert.Contains("Reference length rejects this child.", slot.SemanticStateAutomationText, StringComparison.Ordinal);
         Assert.Equal(slot.IssueCard!.AutomationText, slot.SemanticStateAutomationText);

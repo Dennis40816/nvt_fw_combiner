@@ -16,7 +16,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Exercises the minimum Common FW rejection on the production Standard Merge page.</summary>
 public sealed class StandardMergeMinimumCommonFwTests
 {
-    /// <summary>A below-minimum TP blocks Build and exposes the minimum on its input card in both languages.</summary>
+    /// <summary>A below-minimum TP has one Issues reason and one shared blocked count in either language.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
@@ -61,7 +61,7 @@ public sealed class StandardMergeMinimumCommonFwTests
         host.Render();
         TextBlock detail = Assert.Single(card.GetVisualDescendants().OfType<TextBlock>(),
             control => control.Classes.Contains("slotStateDetail"));
-        Assert.True(detail.IsEffectivelyVisible);
+        Assert.False(detail.IsEffectivelyVisible);
         TestContext.Current.TestOutputHelper!.WriteLine($"{(chinese ? "zh-TW" : "en")}: {detail.Text}");
         const string code = "profile.v2.compile.common-fw-version-below-minimum";
         const string message = "TP FWConfig Common FW version must be at least 1.0.0.";
@@ -77,5 +77,30 @@ public sealed class StandardMergeMinimumCommonFwTests
         {
             Assert.Equal(message, issue.Summary);
         }
+        foreach (bool useChinese in new[] { chinese, !chinese, chinese })
+        {
+            host.Shell.SelectedLanguage = useChinese ? "Traditional Chinese" : "English";
+            host.Render();
+            IssueList list = Assert.Single(host.Window.GetVisualDescendants().OfType<IssueList>(),
+                control => control.Name == "MergeIssues");
+            IssueListModel model = Assert.IsType<IssueListModel>(list.Model);
+            IssueListItem item = Assert.Single(model.Issues);
+            Assert.Equal(IssueListSeverity.Error, item.Severity);
+            Assert.Equal(useChinese ? "TP FWConfig 的 Common FW 版本必須至少為 1.0.0。" : message, item.Sentence);
+            Assert.Equal(1, model.ErrorCount);
+            list.SelectedKey = item.Key;
+            list.BringIntoView();
+            host.Render();
+            Assert.Contains(list.GetVisualDescendants().OfType<TextBlock>(), text =>
+                text.IsEffectivelyVisible && text.Text == item.Sentence);
+            Assert.Equal(1, host.Model.ErrorCount);
+            string blocked = useChinese ? "有 1 個輸入問題阻擋 Build" : "Blocked by 1 input issue";
+            Assert.Equal(blocked, host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
+            Assert.Equal(blocked, host.Shell.Merge.MergeReadinessStatus);
+            Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<TextBlock>(), text =>
+                text.IsEffectivelyVisible && text.Text?.Contains(item.Sentence, StringComparison.Ordinal) == true);
+            await FirmwareSlotCardAssertions.ErrorMarkerOnlyAsync(host.Window, slot, slot.IssueCard!.Summary, host.Render);
+        }
     }
+
 }

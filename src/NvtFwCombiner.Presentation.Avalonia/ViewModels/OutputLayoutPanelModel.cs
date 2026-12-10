@@ -80,7 +80,7 @@ internal sealed class OutputLayoutPanelModel
         IEnumerable<MemoryCoverageSegmentViewModel>? rowSegments = null,
         IEnumerable<MemoryCoverageSegmentViewModel>? contextRows = null,
         IEnumerable<string>? inputErrors = null, IEnumerable<string>? inputErrorSlotIds = null,
-        IReadOnlyDictionary<string, int>? mappingNumbers = null)
+        IReadOnlyDictionary<string, int>? mappingNumbers = null, IssueListModel? issues = null)
     {
         _mappingNumbers = mappingNumbers;
         ArgumentNullException.ThrowIfNull(segments);
@@ -96,12 +96,15 @@ internal sealed class OutputLayoutPanelModel
         CoverageRows = Array.AsReadOnly((coverageRows ?? []).ToArray());
         ContextRows = Array.AsReadOnly((contextRows ?? []).ToArray());
         CapacityLabel = capacityLabel;
-        RangeLabel = rangeLabel;
+        Issues = issues;
+        BlockingInputIssueCount = issues?.ErrorCount ?? 0;
+        bool listedInputBlock = BlockingInputIssueCount > 0 && notice?.Kind == OutputLayoutNoticeKind.Blocked;
+        RangeLabel = listedInputBlock ? string.Empty : rangeLabel;
         StartAddress = startAddress;
         EndAddress = endAddress;
         WarningCount = warningCount;
-        ErrorCount = errorCount;
-        Notice = notice;
+        ErrorCount = issues is null ? errorCount : checked((int)issues.ErrorCount);
+        Notice = listedInputBlock ? null : notice;
         WriteDisposition = writeDisposition;
         SharedInputHint = sharedInputHint;
         SummaryText = summaryText;
@@ -255,6 +258,8 @@ internal sealed class OutputLayoutPanelModel
     public string EndAddress { get; }
     public int WarningCount { get; }
     public int ErrorCount { get; }
+    internal IssueListModel? Issues { get; }
+    public long BlockingInputIssueCount { get; }
     public OutputLayoutNotice? Notice { get; }
     public MemoryWorkflowDisposition WriteDisposition { get; }
     public string? SharedInputHint { get; }

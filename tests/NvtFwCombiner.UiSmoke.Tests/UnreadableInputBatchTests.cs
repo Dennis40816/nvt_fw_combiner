@@ -152,7 +152,7 @@ public sealed class UnreadableInputBatchTests
         {
             Assert.False(shell.Replace.CanBuildReplace);
             Assert.False(shell.Replace.PreviewReplaceCommand.CanExecute(null));
-            AssertLayoutWithdrawn(shell);
+            AssertLayoutWithdrawn(shell, blockingInputIssueCount: 1);
             Assert.Empty(shell.Replace.ReplaceMemoryRows);
             Assert.Empty(shell.Replace.ReplaceCoverageSegments);
             Assert.Empty(shell.Replace.CtrlRamOverview);
@@ -238,7 +238,7 @@ public sealed class UnreadableInputBatchTests
             Assert.Null(reference.CurrentInspectionProjection);
             Assert.False(shell.Replace.CanBuildReplace);
             Assert.False(shell.Replace.PreviewReplaceCommand.CanExecute(null));
-            AssertLayoutWithdrawn(shell);
+            AssertLayoutWithdrawn(shell, blockingInputIssueCount: 0);
             Assert.Equal("nt51929-ctrlram-replace.bin", shell.Replace.ReplaceOutputFileName);
         }
 
@@ -278,10 +278,24 @@ public sealed class UnreadableInputBatchTests
         return Assert.Single(shell.Replace.ReplaceSlots, slot => slot.SlotId == slotId);
     }
 
-    private static void AssertLayoutWithdrawn(MainWindowViewModel shell)
+    private static void AssertLayoutWithdrawn(MainWindowViewModel shell, int blockingInputIssueCount)
     {
         OutputLayoutPublication layout = shell.Replace.OutputLayout.Current;
-        Assert.Equal(OutputLayoutNoticeKind.Unavailable, layout.Panel!.Notice!.Kind);
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(layout.Panel);
+        Assert.Equal(blockingInputIssueCount, panel.BlockingInputIssueCount);
+        Assert.Equal(1, panel.ErrorCount);
+        if (blockingInputIssueCount > 0)
+        {
+            Assert.Equal(blockingInputIssueCount, shell.Replace.Issues.Projection.Model!.ErrorCount);
+            Assert.Equal(blockingInputIssueCount, panel.Issues!.ErrorCount);
+            Assert.Null(panel.Notice);
+        }
+        else
+        {
+            Assert.Null(shell.Replace.Issues.Projection.Model);
+            Assert.Null(panel.Issues);
+            Assert.Equal(OutputLayoutNoticeKind.Unavailable, panel.Notice!.Kind);
+        }
         Assert.Empty(layout.Rows);
         Assert.Empty(layout.CoverageSegments);
         Assert.Empty(layout.CoverageRows);

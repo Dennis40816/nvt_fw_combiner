@@ -87,7 +87,7 @@ public sealed class MergeOutputLayoutPageTests
             static button => AutomationProperties.GetAutomationId(button) == "OutputLayout.ShowIssue");
     }
 
-    /// <summary>Invalid inputs block Build while the exact capability's planned layout remains available.</summary>
+    /// <summary>Invalid inputs retain planned facts but hide the map while Issues explains the block.</summary>
     [AvaloniaTheory]
     [InlineData(ExperienceIds.StandardMerge)]
     [InlineData(ExperienceIds.AbMerge)]
@@ -105,8 +105,9 @@ public sealed class MergeOutputLayoutPageTests
         Assert.Equal(planned, host.Model.Segments.Select(
             static segment => (segment.RangeStart, segment.RangeEndExclusive, segment.SourceSlotId)));
         Assert.Equal(1, host.Model.ErrorCount);
-        Assert.True(host.Panel.FindControl<StackPanel>("LayoutMap")!.IsVisible);
-        Assert.NotEmpty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
+        Assert.False(host.Panel.FindControl<StackPanel>("LayoutMap")!.IsVisible);
+        Assert.False(host.Panel.FindControl<TextBlock>("LayoutScaleUnavailable")!.IsVisible);
+        Assert.Empty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
         FirmwareSlotViewModel blocked = Assert.Single(host.Shell.Merge.MergeSlots,
             static input => input.IsInputInspectionBlocking);
         Assert.Equal(slot, blocked.SlotId);

@@ -55,22 +55,24 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
     {
         ActiveSessionSnapshot? session = CurrentSession;
         CompositionIssueScopedInput<IReadOnlyList<CompositionIssue>>? selectedFiles = SelectedFileIssues(session);
-        bool abIssues = _merge?.IsAbCodeMergeModeSelected == true && Slots.Any(static slot =>
+        bool compilationFailed = _merge?.IsGeneralMergeModeSelected == false && Slots.Any(static slot =>
             slot.CurrentInspectionProjection?.AuthoringCompilationIssues.Any(static issue =>
                 issue.Severity == CompositionIssueSeverity.Error) == true);
-        if (abIssues || (session is null && _replace?.IsCtrlRamReplaceModeSelected == true))
+        if (compilationFailed || (session is null && _replace?.IsCtrlRamReplaceModeSelected == true))
         {
             // Pre-compilation rows have no accepted input-detail occurrence to own the card text.
-            if (abIssues)
+            if (compilationFailed)
             {
                 foreach (FirmwareSlotViewModel slot in Slots) { slot.IsIssueListed = false; }
             }
-            FirmwareSlotViewModel[] inspected = (_merge?.Inspection ?? _replace!.Inspection).State is
-                WorkflowInspectionAttemptState.Failed or WorkflowInspectionAttemptState.Succeeded
-                ? [.. Slots.Where(static slot => !slot.IsInputUnread)] : [];
-            Projection.PublishFindings(abIssues ? [] : inspected.Select(static slot =>
+            // Adopted slot results can be terminal before the batch lifecycle finishes.
+            FirmwareSlotViewModel[] inspected = [.. Slots.Where(static slot => !slot.IsInputUnread)];
+            Projection.PublishFindings(compilationFailed ? [] : inspected.Select(static slot =>
                 (slot.DisplayName, slot.CurrentInspectionProjection)), Text, LocationName,
-                abIssues ? inspected.SelectMany(static slot => slot.CurrentInspectionProjection?.AuthoringCompilationIssues ?? []) : null);
+                compilationFailed ? inspected.SelectMany(static slot => slot.CurrentInspectionProjection?.AuthoringCompilationIssues ?? []) : null,
+                compilationFailed ? issue => inspected.Where(slot => slot.InputAuthoringIssues.Contains(issue) ||
+                    session?.InputSlotStatuses.Any(status => status.SlotId == slot.SlotId &&
+                        status.SelectionReadiness.IssueCode == issue.Code) == true).Select(static slot => slot.Title) : null);
             OnPropertyChanged(nameof(IsBuildAvailable));
             OnPropertyChanged(nameof(Text));
             return;
