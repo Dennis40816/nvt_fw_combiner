@@ -115,6 +115,7 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 
 #### 11. Scripts can be managed in Settings
 
+- Fixed: Saving a missing interpreter path now shows the existing interpreter error and recovery actions in Settings.
 - Before → After: There was no Scripts settings page. Settings now lets you manage imported scripts and configure their interpreters, including recovery when an interpreter is missing. This gives you one place to prepare the script library and fix its configuration.
 - Affected: Settings, Scripts.
 - Support status: Adding a script does not certify its output or add IC support.
