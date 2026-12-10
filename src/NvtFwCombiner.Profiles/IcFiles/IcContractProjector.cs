@@ -20,14 +20,14 @@ internal sealed record IcContractProjection(
 internal static partial class IcContractProjector
 {
     internal static IcContractProjection Project(IcRuleSelection selection, IcCompiledRulePlan compiled,
-        ImmutableArray<IcResolvedInput> resolvedInputs = default)
+        ImmutableArray<IcResolvedInput> resolvedInputs = default, string? compiledMemberId = null)
     {
         ArgumentNullException.ThrowIfNull(selection);
         ArgumentNullException.ThrowIfNull(compiled);
         List<IcFileError> missing = [];
         IcFileResult<CompiledInputContract> inputs = Capture(selection, () => ProjectInputs(selection, compiled, resolvedInputs));
-        IcFileResult<CompiledRegionAccessContract> access = Capture(selection, () => ProjectAccess(selection));
-        IcFileResult<CompiledOutputNamingRequirement> naming = Capture(selection, () => ProjectNaming(selection, compiled));
+        IcFileResult<CompiledRegionAccessContract> access = Capture(selection, () => ProjectAccess(selection, compiled.SourceEnvelope));
+        IcFileResult<CompiledOutputNamingRequirement> naming = Capture(selection, () => ProjectNaming(selection, compiled, compiledMemberId));
         IcFileResult<FirmwareMapGeometry?> memory = Capture(selection, () => ProjectMemory(selection));
         IcFileResult<CompositionContextFacts> context = ProjectContext(selection);
         missing.Add(new IcFileError(IcFileErrorCode.MissingFact, selection.Plan.Mark,
@@ -96,10 +96,11 @@ internal static partial class IcContractProjector
         return new IcFileResult<CompiledInputContract>.Success(new CompiledInputContract([slotRequirement], bindings));
     }
 
-    private static IcFileResult<CompiledRegionAccessContract> ProjectAccess(IcRuleSelection selection)
+    internal static IcFileResult<CompiledRegionAccessContract> ProjectAccess(
+        IcRuleSelection selection, SourceEnvelopeExtent? sourceEnvelope = null)
     {
         return selection.Contract is { } contract
-            ? ProjectDeclaredAccess(selection, contract)
+            ? ProjectDeclaredAccess(selection, contract, sourceEnvelope)
             : selection.Plan.Kind == ExperienceIds.GeneralMerge
             ? new IcFileResult<CompiledRegionAccessContract>.Success(new CompiledRegionAccessContract([], []))
             : Missing<CompiledRegionAccessContract>(selection, "RegionAccessContract.Requirements",
