@@ -22,7 +22,7 @@ import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
-from typing import Any, Iterator, Mapping, NamedTuple, Sequence
+from typing import Any, Iterable, Iterator, Mapping, NamedTuple, Sequence
 from urllib.parse import quote, urlencode
 
 import yaml
@@ -3252,6 +3252,10 @@ def _valid_mutation(mutation: Mapping[str, Any], operations: Sequence[Mapping[st
     operation_range = operation.get("targetRange", {})
     if not (operation_range.get("start", -1) <= start and end <= operation_range.get("endExclusive", -1)):
         return False
+    if operation.get("kind") == "ExclusiveMerge":
+        writes = [(row["start"], row["endExclusive"]) for row in operation["exclusiveMergeWriteRanges"]]
+        bounds = (operation_range.get("start"), operation_range.get("endExclusive"))
+        return _exclusive_merge_mutation_fits((start, end), bounds, writes, changed)
     return True
 
 
@@ -3369,6 +3373,24 @@ def _non_overlapping(ranges: Sequence[tuple[int, int]]) -> bool:
     return all(left[1] <= right[0] for left, right in zip(ordered, ordered[1:]))
 
 
+def _merged(spans: Iterable[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Ordered union in which touching or overlapping spans are joined."""
+    result: list[tuple[int, int]] = []
+    for start, end in sorted(spans):
+        if result and start <= result[-1][1]:
+            result[-1] = (result[-1][0], max(result[-1][1], end))
+        else:
+            result.append((start, end))
+    return result
+
+
+def _exclusive_merge_mutation_fits(
+    outcome: tuple[int, int], bounds: tuple[int, int], writes: Sequence[tuple[int, int]], changed: int,
+) -> bool:
+    """The engine records an ExclusiveMerge mutation on its outer bounds; only its write ranges change bytes."""
+    return outcome == bounds and changed <= sum(end - start for start, end in writes)
+
+
 def _invalid_declared_overlap(
     operation: Mapping[str, Any], target: tuple[int, int], earlier: Sequence[tuple[int, int]],
 ) -> bool:
@@ -3406,6 +3428,11 @@ def validate_semantic_report_ranges(
     every other kind with ReplaceExisting is refused. Other policies must not overlap targets,
     even where a processor's allowed writes are disjoint. Allowed writes keep their own audit.
 
+    An ExclusiveMerge target is only the outer bounds of its slots. Its write ranges stand in for
+    the target in every overlap test, and other targets may fill the gaps between them. Its
+    mutation row names the outer bounds and counts no more bytes than its write ranges hold.
+    Each slot's source window is checked in its own address space.
+
     `declared_work_ranges` names the address spaces without a measured capacity and the ranges
     the authority declared in each; a range in such a space must lie inside one of them.
 
@@ -3433,9 +3460,11 @@ def validate_semantic_report_ranges(
                 if type(sequence) is not int or (previous_sequence is not None and sequence <= previous_sequence):
                     _fail("PARITY_REPORT_RANGE_INVALID")
                 previous_sequence = sequence
+            exclusive_merge = operation.get("kind") == "ExclusiveMerge"
             if skipped_rejection:
                 if (operation.get("kind") not in {
-                    "CopyRange", "ReplaceRange", "FillRange", "PatchScalar", "RunExternalProcessor", "TransformScalar",
+                    "CopyRange", "ExclusiveMerge", "ReplaceRange", "FillRange", "PatchScalar", "RunExternalProcessor",
+                    "TransformScalar",
                 } or operation.get("status") != "skipped" or operation.get("executedCommands") != []):
                     _fail("PARITY_REPORT_RANGE_INVALID")
                 _range(operation["targetRange"], expected_space=operation["targetSpaceId"],
@@ -3450,16 +3479,32 @@ def validate_semantic_report_ranges(
                     for field in ("allowedReadRanges", "allowedWriteRanges"):
                         for row in processor[field]:
                             _range(row, expected_space=operation["targetSpaceId"], capacities=capacities, unexecuted=True)
+                if exclusive_merge:
+                    for row in operation["exclusiveMergeWriteRanges"]:
+                        _range(row, expected_space=operation["targetSpaceId"], capacities=capacities, unexecuted=True)
+                    for slot in operation["exclusiveMergeSlots"]:
+                        _range(slot["sourceWindow"], expected_space=slot["sourceSpaceId"], capacities=capacities,
+                               unexecuted=True)
                 continue
             target = _range(operation["targetRange"], expected_space=operation["targetSpaceId"], capacities=capacities, declared=declared_work_ranges)
-            target_ranges.append(target)
+            # An ExclusiveMerge target is only outer bounds; its merged slot destinations carry write authority.
+            writes = [target]
+            if exclusive_merge:
+                writes = [_range(row, expected_space=operation["targetSpaceId"], capacities=capacities,
+                                 declared=declared_work_ranges) for row in operation["exclusiveMergeWriteRanges"]]
+                if not writes or not _non_overlapping(writes) or any(not _contained(row, target) for row in writes):
+                    _fail("PARITY_REPORT_RANGE_INVALID")
+                for slot in operation["exclusiveMergeSlots"]:
+                    _range(slot["sourceWindow"], expected_space=slot["sourceSpaceId"], capacities=capacities,
+                           declared=declared_work_ranges)
+            target_ranges.extend(writes)
             earlier = targets_by_space.setdefault(operation["targetSpaceId"], [])
             source = operation.get("sourceRange")
             if source is not None:
                 source_range = _range(source, expected_space=operation["sourceSpaceId"], capacities=capacities, declared=declared_work_ranges)
                 if operation.get("kind") == "CopyRange" and source_range[1] - source_range[0] != target[1] - target[0]:
                     _fail("PARITY_REPORT_RANGE_INVALID")
-            by_id[operation["operationId"]] = (operation, target)
+            by_id[operation["operationId"]] = (operation, target, writes)
             processor = operation.get("processor")
             if processor:
                 for field in ("allowedReadRanges", "allowedWriteRanges"):
@@ -3467,15 +3512,18 @@ def validate_semantic_report_ranges(
                     if not _non_overlapping(admitted) or any(not _contained(row, target) for row in admitted):
                         _fail("PARITY_REPORT_RANGE_INVALID")
             if declared_overlap:
-                if _invalid_declared_overlap(operation, target, earlier):
+                if any(_invalid_declared_overlap(operation, row, earlier) for row in writes):
                     _fail("PARITY_REPORT_RANGE_INVALID")
-                earlier.append(target)
+                earlier.extend(writes)
         if not declared_overlap and not _non_overlapping(target_ranges):
             _fail("PARITY_REPORT_RANGE_INVALID")
         for mutation in mutations:
-            operation, target = by_id[mutation["operationId"]]
+            operation, target, writes = by_id[mutation["operationId"]]
             outcome = _range(mutation["targetRange"], expected_space=mutation["targetSpaceId"], capacities=capacities, declared=declared_work_ranges)
             if mutation["targetSpaceId"] != operation["targetSpaceId"] or not _contained(outcome, target) or mutation["changedByteCount"] > outcome[1] - outcome[0]:
+                _fail("PARITY_REPORT_RANGE_INVALID")
+            if (operation.get("kind") == "ExclusiveMerge"
+                    and not _exclusive_merge_mutation_fits(outcome, target, writes, mutation["changedByteCount"])):
                 _fail("PARITY_REPORT_RANGE_INVALID")
             processor = operation.get("processor")
             if processor and not audited_processor_writes:
@@ -3590,6 +3638,26 @@ def _exclusive_merge_range(raw: Any, space: str) -> dict[str, Any]:
     return result
 
 
+def _exclusive_merge_shape_valid(operation: Mapping[str, Any]) -> bool:
+    """The projected row matches CompositionOperation.ExclusiveMerge.
+
+    At least one slot, unique slot ids, each source window as long as its destination, write
+    ranges equal to the merged slot destinations (`DeclaredWriteRanges`), outer bounds equal to
+    [min, max) of those destinations, and no row-level source: each slot names its own read.
+    """
+    slots = operation["exclusiveMergeSlots"]
+    if not slots or len({slot["slotId"] for slot in slots}) != len(slots):
+        return False
+    lengths = [(slot["sourceWindow"]["endExclusive"] - slot["sourceWindow"]["start"],
+                slot["destinationRange"]["endExclusive"] - slot["destinationRange"]["start"]) for slot in slots]
+    merged = _merged((slot["destinationRange"]["start"], slot["destinationRange"]["endExclusive"]) for slot in slots)
+    target = operation["targetRange"]
+    return (all(source == destination for source, destination in lengths)
+            and [(row["start"], row["endExclusive"]) for row in operation["exclusiveMergeWriteRanges"]] == merged
+            and target is not None and (target["start"], target["endExclusive"]) == (merged[0][0], merged[-1][1])
+            and operation["sourceSpaceId"] is None and operation["sourceRange"] is None)
+
+
 def _exclusive_merge_issue(raw: Any) -> dict[str, Any]:
     """Keep structured CompositionIssue facts; presentation text remains unconsumed."""
     def message_arguments(value: Any) -> dict[str, str]:
@@ -3642,8 +3710,10 @@ def _normalize_raw_operation(raw: Mapping[str, Any], *, written_commands: bool =
     By default (the terminal path, unchanged) an executable stands directly in `external-tools`,
     absolute arguments stand directly in the working directory and no command repeats. With
     `written_commands` each command follows `_written_command`, and a repeated command keeps its
-    place in the sequence. The legacy member set remains valid; only ExclusiveMerge may add
-    its slots and destination union, together, with optional operation issues.
+    place in the sequence. The legacy member set remains valid for every other kind. Only with
+    `written_commands` is an ExclusiveMerge row read: it must carry its slots and destination union,
+    with optional operation issues, in the shape `_exclusive_merge_shape_valid` requires. The terminal
+    path refuses the kind, because its TargetRange is only outer bounds, not write authority.
     """
     required = {
         "OperationId", "Sequence", "Kind", "Status", "SourceSpaceId", "SourceRange",
@@ -3653,9 +3723,9 @@ def _normalize_raw_operation(raw: Mapping[str, Any], *, written_commands: bool =
     }
     extensions = set(raw) - required
     exclusive = {"ExclusiveMergeSlots", "ExclusiveMergeWriteRanges"}
-    if (not required <= raw.keys()
-            or (extensions and (raw["Kind"] != "ExclusiveMerge"
-                                or extensions not in (exclusive, exclusive | {"Issues"})))):
+    exclusive_merge = raw.get("Kind") == "ExclusiveMerge"
+    if (not required <= raw.keys() or (exclusive_merge and not written_commands)
+            or extensions not in ((exclusive, exclusive | {"Issues"}) if exclusive_merge else (set(),))):
         _fail("PARITY_PROVENANCE_INVALID")
     target_space = raw["TargetSpaceId"]
     result: dict[str, Any] = {
@@ -3667,7 +3737,7 @@ def _normalize_raw_operation(raw: Mapping[str, Any], *, written_commands: bool =
         "reason": raw["Reason"],
         "provenance": {"kind": raw["Provenance"]["Kind"], "sourceId": raw["Provenance"]["SourceId"], "sourceVersion": raw["Provenance"]["SourceVersion"]},
     }
-    if extensions:
+    if exclusive_merge:
         if (not isinstance(raw["ExclusiveMergeSlots"], list)
                 or not isinstance(raw["ExclusiveMergeWriteRanges"], list)):
             _fail("PARITY_PROVENANCE_INVALID")
@@ -3684,6 +3754,8 @@ def _normalize_raw_operation(raw: Mapping[str, Any], *, written_commands: bool =
         result["exclusiveMergeSlots"] = slots
         result["exclusiveMergeWriteRanges"] = [
             _exclusive_merge_range(row, target_space) for row in raw["ExclusiveMergeWriteRanges"]]
+        if not _exclusive_merge_shape_valid(result):
+            _fail("PARITY_PROVENANCE_INVALID")
         if "Issues" in raw:
             if not isinstance(raw["Issues"], list):
                 _fail("PARITY_PROVENANCE_INVALID")
