@@ -27,6 +27,7 @@ public sealed partial class MergeWorkflowTests
         using var destination = TempWorkspace.Create("ab-picker-context-output");
         MainWindowViewModel model = await CreateAbOutputNamingModelAsync(inputs);
         await model.Merge.RequestBuildOutputDeliveryAsync();
+        model.OutputDelivery.SetBundleEnabled(false);
         model.OutputDelivery.SetAdditionalDeliveryEnabled(true);
         var pending = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         Task confirmation = OutputDeliveryConfirmationModal.ConfirmPreparedLooseWithPickersAsync(model.OutputDelivery,
