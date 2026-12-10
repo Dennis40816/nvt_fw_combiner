@@ -44,7 +44,10 @@ public sealed partial class CtrlRamBlockingLocationTests
         Assert.Empty(context.Findings);
     }
 
-    /// <summary>An unsupported exact Base length alone retains the Base slot and length evidence.</summary>
+    /// <summary>
+    /// An unsupported exact Base length alone retains the Base slot and length evidence. NT51951 declares a
+    /// reference envelope, so the exact template lengths are not the complete accepted set and are not attached.
+    /// </summary>
     [Fact]
     public void UnmatchedBaseCapacityAlonePublishesBaseFinding()
     {
@@ -56,11 +59,16 @@ public sealed partial class CtrlRamBlockingLocationTests
         CompositionIssue issue = Assert.Single(context.ValidationIssues);
         Assert.Equal(CompositionIssueCodes.InputAddressSpaceLengthMismatch, issue.Code);
         Assert.Equal(CompositionSlotIds.ReplaceBase, issue.OperationId);
+        Assert.Contains("accepted exact reference lengths are 0x37000 / 0x80000", issue.Message,
+            StringComparison.Ordinal);
         Assert.Equal(new InputDiagnosticEvidence(CompositionAddressSpaceIds.ReferenceBase,
             reference.LongLength, null, null, null), Assert.Single(context.Findings).DiagnosticEvidence);
     }
 
-    /// <summary>The V2 source preserves its exact-length refusal independently of definition rejection.</summary>
+    /// <summary>
+    /// The V2 source preserves its exact-length refusal independently of definition rejection. The NT51951
+    /// reference envelope keeps the typed accepted-length set off the refusal; the message is unchanged.
+    /// </summary>
     [Fact]
     public void V2UnmatchedBaseRetainsLengthRefusal()
     {
@@ -79,6 +87,10 @@ public sealed partial class CtrlRamBlockingLocationTests
         Assert.Equal(CompositionSlotIds.ReplaceBase, issue.OperationId);
         Assert.Contains("accepted exact reference lengths are 0x37000 / 0x80000", issue.Message,
             StringComparison.Ordinal);
+        BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute>.Refused>(result)
+            .Refusal;
+        Assert.Same(issue, Assert.Single(refusal.CompilationIssues));
+        Assert.Null(refusal.ReferenceLength);
     }
 
     private static V2BuiltInFirmwareSource RejectedDefinitionSource()

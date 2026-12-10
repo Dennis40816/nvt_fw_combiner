@@ -125,6 +125,7 @@ public sealed partial class CtrlRamBlockingLocationTests
         Assert.Equal(CompositionIssueCodes.InputAddressSpaceLengthMismatch, baseFinding.Identity.IssueCode);
         Assert.Equal(new CompositionIssueLocation(CompositionAddressSpaceIds.ReferenceBase,
             CompositionSlotIds.ReplaceBase, operationId: CompositionSlotIds.ReplaceBase), baseFinding.ToLocation());
+        // NT51951 declares a reference envelope, so the exact template lengths are not attached as a closed set.
         Assert.Equal(new InputDiagnosticEvidence(CompositionAddressSpaceIds.ReferenceBase,
             reference.LongLength, null, null, null), baseFinding.DiagnosticEvidence);
         Assert.Same(Assert.Single(context.ValidationIssues,
