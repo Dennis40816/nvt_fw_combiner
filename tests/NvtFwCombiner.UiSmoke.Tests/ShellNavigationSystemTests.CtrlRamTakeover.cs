@@ -9,6 +9,34 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class ShellNavigationSystemTests
 {
+    /// <summary>Clearing Base revokes a captured accepted context without deleting its source.</summary>
+    [Fact]
+    public async Task CtrlRamBaseClearRevokesCapturedContextBeforeOutputPreparation()
+    {
+        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
+        await XamlControlStyleContractTests.LoadNt51950GoldenCtrlRamInputsAsync(
+            viewModel, TestContext.Current.CancellationToken);
+        Assert.True(viewModel.Replace.CanBuildReplace, viewModel.Replace.ReplaceReadinessStatus);
+        await viewModel.Replace.PreviewReplaceCommand.ExecuteAsync(null);
+        Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
+        CompositionRunContext captured = viewModel.Replace.CaptureRunContext(ExperienceIds.CtrlRamReplace);
+        ActiveSessionSnapshot accepted = Assert.IsType<ActiveSessionSnapshot>(captured.AcceptedSession);
+        string basePath = Assert.IsType<string>(viewModel.Replace.ReplaceBaseSlot.FilePath);
+        Assert.True(captured.IsPublicationCurrent);
+
+        await viewModel.WorkflowSession.ClearSlotFileAsync(
+            CompositionSlotIds.ReplaceBase, TestContext.Current.CancellationToken);
+
+        Assert.False(captured.IsPublicationCurrent);
+        Assert.False(viewModel.Replace.CanBuildReplace);
+        Assert.False(viewModel.Replace.PreviewReplaceCommand.CanExecute(null));
+        Assert.False(await viewModel.Replace.RequestBuildOutputDeliveryAsync(exactSession: accepted));
+        Assert.False(viewModel.OutputDelivery.IsOpen);
+        Assert.False(viewModel.RunSession.LastRunResult.Succeeded);
+        Assert.Equal("Context changed", viewModel.RunSession.LastRunResult.Title);
+        Assert.True(File.Exists(basePath));
+    }
+
     /// <summary>A source selected before Base acceptance is held back until it can acquire an accepted stamp.</summary>
     [Fact]
     public async Task CtrlRamSourceSelectionWaitsForAcceptedBase()
