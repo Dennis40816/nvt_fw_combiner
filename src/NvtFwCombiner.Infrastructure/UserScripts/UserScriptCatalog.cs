@@ -146,11 +146,18 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
     private async ValueTask<UserScriptCatalogSnapshot> ReadUnderLockAsync(ImmutableHashSet<UserScriptIdentity> skippedGlobals,
         CancellationToken cancellationToken)
     {
-        HashSet<string> approved = await ReadApprovalsUnderLockAsync(cancellationToken).ConfigureAwait(false);
-        ImmutableArray<UserScriptIdentity> versions = await _library.ListUnderLockAsync(cancellationToken).ConfigureAwait(false);
         UserScriptInterpreterSettings settings = await ReadInterpreterSettingsUnderLockAsync(cancellationToken).ConfigureAwait(false);
         ImmutableArray<UserScriptInterpreter> interpreters = await _resolver.ReadKnownAsync(settings, _seams.ReadInterpreterVersion,
             cancellationToken).ConfigureAwait(false);
+        return await ReadUnderLockAsync(skippedGlobals, interpreters, [], cancellationToken).ConfigureAwait(false);
+    }
+
+    private async ValueTask<UserScriptCatalogSnapshot> ReadUnderLockAsync(ImmutableHashSet<UserScriptIdentity> skippedGlobals,
+        ImmutableArray<UserScriptInterpreter> interpreters, ImmutableHashSet<UserScriptIdentity> skippedSourceReads,
+        CancellationToken cancellationToken)
+    {
+        HashSet<string> approved = await ReadApprovalsUnderLockAsync(cancellationToken).ConfigureAwait(false);
+        ImmutableArray<UserScriptIdentity> versions = await _library.ListUnderLockAsync(skippedSourceReads, cancellationToken).ConfigureAwait(false);
         ImmutableArray<UserScriptCatalogEntry>.Builder entries = ImmutableArray.CreateBuilder<UserScriptCatalogEntry>();
         foreach (UserScriptIdentity script in versions)
         {

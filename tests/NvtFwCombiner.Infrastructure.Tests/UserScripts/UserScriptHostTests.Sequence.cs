@@ -10,9 +10,9 @@ namespace NvtFwCombiner.Infrastructure.Tests.UserScripts;
 /// <summary>Sequence integration reuses the real staged host and existing fake process runner.</summary>
 public sealed partial class UserScriptHostTests
 {
-    /// <summary>The sequence adopts host output and projects exact warning/audit facts without recalculating them.</summary>
+    /// <summary>The sequence retains refused host mutation facts and starts no later global.</summary>
     [Fact]
-    public async Task SequenceReusesHostMutationAuditAndHandsBytesToNextGlobal()
+    public async Task SequenceRetainsRefusedHostMutationAuditAndStopsNextGlobal()
     {
         using TempWorkspace workspace = TempWorkspace.Create("nfc-script-sequence");
         List<byte[]> before = [];
@@ -22,6 +22,7 @@ public sealed partial class UserScriptHostTests
             before.Add(await ReadBytesAsync(Path.Combine(command.WorkingDirectory, "work.bin"), token));
             await WriteBytesAsync(Path.Combine(command.WorkingDirectory, "work.bin"), actual, token);
             await WriteBytesAsync(Path.Combine(command.WorkingDirectory, "inputs", "dp.bin"), new ReadOnlyMemory<byte>([9]), token);
+            await WriteResultAsync(command.WorkingDirectory, """{"notes":["retained"]}""", token);
         });
         UserScriptLibrary library = new(workspace.PathFor("user"), TimeProvider.System);
         UserScriptApprovalStore approvals = new(workspace.PathFor("user"), TimeProvider.System);
@@ -46,19 +47,23 @@ public sealed partial class UserScriptHostTests
 
         UserScriptSequenceResult result = await sequence.RunAsync(request, TestContext.Current.CancellationToken);
 
-        Assert.Equal(UserScriptSequenceCode.Complete, result.Code);
-        Assert.Equal(actual, result.OutputBytes.ToArray());
-        Assert.Equal(new byte[8], before[0]);
-        Assert.Equal(actual, before[1]);
-        Assert.Equal(4, runner.Commands.Count); // One version probe and one script per invocation.
+        Assert.Equal(UserScriptSequenceCode.ScriptFailed, result.Code);
+        Assert.Equal(UserScriptFailureReason.OutputMutationNotAllowed, result.Audit[0].FailureReason);
+        Assert.True(result.OutputBytes.IsEmpty);
+        Assert.Equal(new byte[8], Assert.Single(before));
+        Assert.Equal(2, runner.Commands.Count); // One version probe and one refused script.
+        Assert.Equal([UserScriptSequenceDisposition.Failed, UserScriptSequenceDisposition.NotStarted],
+            result.Audit.Select(static step => step.Disposition));
         Assert.Equal([new UserScriptRange("work", 8, 10)], result.Audit[0].ChangedRanges);
         Assert.Equal([new UserScriptRange("work", 8, 10)], result.Audit[0].OutsideWriteRanges);
         Assert.Equal(2, result.Audit[0].LengthChange);
         Assert.Equal(["dp"], result.Audit[0].ChangedInputSlots);
+        Assert.Equal(["retained"], result.Audit[0].Notes);
         Assert.Equal([UserScriptWarningCode.LengthChanged, UserScriptWarningCode.OutsideWriteRange,
             UserScriptWarningCode.InputCopyChanged], result.Audit[0].Warnings.Select(warning => warning.Code));
         Assert.Equal(UserScriptPhase.Global, result.Audit[0].Phase);
-        Assert.Equal(result.Audit[0].AfterSha256, result.Audit[1].BeforeSha256);
+        Assert.Equal(UserScriptProcessorAdapter.Hash(actual), result.Audit[0].AfterSha256);
+        Assert.Null(result.Audit[1].BeforeSha256);
         Assert.Equal(InputSource, Assert.Single(template.Inputs).Bytes.ToArray());
     }
 

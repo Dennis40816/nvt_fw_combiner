@@ -20,6 +20,13 @@ public sealed partial class StagedExternalProcessorHost
             new UserScriptCatalogSeams(timeProvider, readRulesUsingScript, ReadCatalogInterpreterVersionAsync), resolver);
     }
 
+    internal StagedExternalProcessorHost CreateUserScriptExecutionHost(UserScriptExecutionSettings settings,
+        IUserScriptApprovalStore approvals, TimeProvider timeProvider, UserScriptInterpreterResolver? resolver = null)
+    {
+        return new(_stagingRoot, _processRunner, new UserScriptProcessorAdapter(approvals, settings.Interpreters,
+            resolver ?? UserScriptInterpreterResolver.Production, timeProvider));
+    }
+
     private async ValueTask<string?> ReadCatalogInterpreterVersionAsync(ResolvedUserScriptInterpreter interpreter,
         CancellationToken cancellationToken)
     {

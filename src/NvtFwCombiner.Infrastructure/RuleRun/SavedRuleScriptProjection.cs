@@ -1,5 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
+using System.Collections.Immutable;
 using System.Text.Json;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Profiles.IcFiles;
@@ -10,6 +11,17 @@ namespace NvtFwCombiner.Infrastructure.RuleRun;
 // Pure adapter projection shared by execution and editing; no new admission policy.
 internal static class SavedRuleScriptProjection
 {
+    internal static ImmutableArray<UserScriptSequenceStep> ProjectGlobals(UserScriptCatalogSnapshot catalog)
+    {
+        return [.. catalog.Globals.Select(entry => Project(new SavedRuleStep.Script(entry.Script.Name, [])
+        {
+            Sha256 = entry.Script.Sha256,
+            Language = catalog.Entries.First(item => item.Script == entry.Script).Language == UserScriptLanguage.Python
+                ? "python" : "powershell",
+            TimeoutSeconds = entry.Timeout is { } timeout ? checked((int)timeout.TotalSeconds) : UserScriptLimits.DefaultTimeoutSeconds,
+        }))];
+    }
+
     internal static UserScriptSequenceStep Project(SavedRuleStep.Script script)
     {
         using MemoryStream bytes = new();

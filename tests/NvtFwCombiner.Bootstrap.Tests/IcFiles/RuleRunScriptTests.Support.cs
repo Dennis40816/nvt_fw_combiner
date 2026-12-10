@@ -31,18 +31,22 @@ public sealed partial class UserScriptHostTests
         }
     }
 
-    private static async Task<RuleFixture> RuleAsync(TempWorkspace workspace, ScriptRunner runner,
+    private static async Task<RuleFixture> RuleAsync(TempWorkspace workspace, IExternalProcessRunner runner,
         bool localScripts = true, bool globalScripts = true, bool allow = true, IcRuleCatalog? supplied = null,
         Func<string, string?>? findExecutable = null, Func<Guid>? createRunNonce = null,
         Func<IUserScriptHost, IUserScriptHost>? decorateHost = null,
-        Func<IcRuleRunAdapter, IRuleRunSource>? decorateSource = null)
+        Func<IcRuleRunAdapter, IRuleRunSource>? decorateSource = null, string? globalScriptPath = null,
+        UserScriptExecutionSettings? scriptSettings = null)
     {
         ManualTimeProvider clock = new();
         UserScriptLibrary library = new(workspace.PathFor("user"), clock);
         UserScriptApprovalStore approvals = new(workspace.PathFor("user"), clock);
         UserScriptIdentity pre = await ImportRuleScriptAsync(workspace, library, "pre.py");
         UserScriptIdentity post = await ImportRuleScriptAsync(workspace, library, "post.py");
-        UserScriptIdentity global = await ImportRuleScriptAsync(workspace, library, "global.py");
+        UserScriptIdentity global = globalScriptPath is null
+            ? await ImportRuleScriptAsync(workspace, library, "global.py")
+            : Assert.IsType<UserScriptIdentity>((await library.ImportAsync("global.py", globalScriptPath,
+                TestContext.Current.CancellationToken)).Identity);
         UserScriptIdentity skipped = await ImportRuleScriptAsync(workspace, library, "skipped.py");
         SavedRuleDocument document = new(1, "script-rule", "SYNTHETIC-IC", "flash", "synthetic-base", null, [],
             [new SavedRuleInput("source", "input.bin")], [], [MappingStep()], [])
@@ -58,11 +62,17 @@ public sealed partial class UserScriptHostTests
         string path = workspace.Write("rule.yaml", Encoding.UTF8.GetBytes(text));
         _ = Directory.CreateDirectory(workspace.PathFor("output"));
         IcRuleCatalog catalog = supplied ?? RuleCatalog();
-        ImmutableArray<UserScriptSequenceStep> globals = globalScripts ? [SequenceScript(global), SequenceScript(skipped)] : [];
+        ImmutableArray<UserScriptSequenceStep> globals = scriptSettings?.Globals ??
+            (globalScripts ? [SequenceScript(global), SequenceScript(skipped)] : []);
         IcRuleRunAdapter adapter = new(catalog, SavedRuleIdHistory.Create([], [], SavedRuleScope.UserRule).Value!,
             [], new LocalFileStore(), new FileContentSnapshotInspector([workspace.Root]), globalScripts: globals, createRunNonce: createRunNonce);
         StagedExternalProcessorHost host = new(workspace.PathFor("staging"), runner,
             new UserScriptProcessorAdapter(approvals, new(), new(false, findExecutable ?? (_ => workspace.PathFor("interpreter"))), clock));
+        if (scriptSettings is not null)
+        {
+            host = host.CreateUserScriptExecutionHost(scriptSettings, approvals, clock,
+                new UserScriptInterpreterResolver(false, findExecutable ?? workspace.PathFor));
+        }
         RuleRunApplicationStages stages = new(decorateSource is null ? adapter : decorateSource(adapter),
             new FileContentSnapshotInspector([workspace.Root]), new ProtectedCompositionDestinationProvider(), clock,
             new SavedRunCheckPolicy(), new UserScriptSequence(decorateHost is null ? host : decorateHost(host), library, approvals));

@@ -13,6 +13,21 @@ _work = bytearray((_folder / "work.bin").read_bytes())
 _warnings = []
 
 
+def input_bytes(slot):
+    """Read an original input copy by its exact slot name as immutable bytes."""
+    for item in _request["inputs"]:
+        if item["slot"] == slot:
+            return (_folder / item["path"]).read_bytes()
+    raise KeyError(slot)
+
+
+def output(name):
+    """Return the full post/global work image; host-declared write limits still apply."""
+    if name != "flashcode" or _request["step"]["phase"] not in {"post", "global"}:
+        raise KeyError(name)
+    return memoryview(_work)
+
+
 def region(name):
     """Return a bounded memoryview; hidden regions fail and read-only views reject writes."""
     item = next((entry for entry in _request["regions"] if entry["name"] == name), None)

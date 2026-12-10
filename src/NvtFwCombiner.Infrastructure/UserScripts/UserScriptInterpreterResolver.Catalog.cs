@@ -12,7 +12,7 @@ internal sealed partial class UserScriptInterpreterResolver
     // only admits its own resolved candidates and projects path-free descriptors.
     internal async ValueTask<ImmutableArray<UserScriptInterpreter>> ReadKnownAsync(
         UserScriptInterpreterSettings settings,
-        Func<ResolvedUserScriptInterpreter, CancellationToken, ValueTask<string?>> readVersion,
+        Func<ResolvedUserScriptInterpreter, CancellationToken, ValueTask<string?>>? readVersion,
         CancellationToken cancellationToken)
     {
         ImmutableArray<UserScriptInterpreter>.Builder known = ImmutableArray.CreateBuilder<UserScriptInterpreter>();
@@ -27,7 +27,8 @@ internal sealed partial class UserScriptInterpreterResolver
             }
 
             bool configured = language == UserScriptLanguage.Python ? settings.PythonPath is not null : settings.PowerShellPath is not null;
-            string? version = configured ? await ReadVersionAsync(resolved, readVersion, cancellationToken).ConfigureAwait(false) : null;
+            string? version = configured && readVersion is not null
+                ? await ReadVersionAsync(resolved, readVersion, cancellationToken).ConfigureAwait(false) : null;
             known.Add(new UserScriptInterpreter(
                 new UserScriptInterpreterId(language == UserScriptLanguage.Python ? "python-main" : "powershell-main"),
                 language, language == UserScriptLanguage.Python ? "Python" : "PowerShell", version));

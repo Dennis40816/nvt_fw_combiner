@@ -10,7 +10,8 @@ namespace NvtFwCombiner.Infrastructure.UserScripts;
 public sealed partial class UserScriptLibrary
 {
     // Catalog holds the same folder lock across enumeration, verification and mutation.
-    internal async ValueTask<ImmutableArray<UserScriptIdentity>> ListUnderLockAsync(CancellationToken cancellationToken)
+    internal async ValueTask<ImmutableArray<UserScriptIdentity>> ListUnderLockAsync(ImmutableHashSet<UserScriptIdentity> skipped,
+        CancellationToken cancellationToken)
     {
         string scripts = Path.Combine(_folder.Root, "scripts");
         UserScriptUserFolder.RejectLinkedAncestors(scripts);
@@ -57,10 +58,13 @@ public sealed partial class UserScriptLibrary
                 }
 
                 UserScriptIdentity identity = new(name, hash);
-                UserScriptLibraryResult read = await ReadAsync(identity, cancellationToken).ConfigureAwait(false);
-                if (read.Failure is { } failure)
+                if (!skipped.Contains(identity))
                 {
-                    throw new UserScriptUserFolder.StoreException(failure);
+                    UserScriptLibraryResult read = await ReadAsync(identity, cancellationToken).ConfigureAwait(false);
+                    if (read.Failure is { } failure)
+                    {
+                        throw new UserScriptUserFolder.StoreException(failure);
+                    }
                 }
 
                 identities.Add(identity);
