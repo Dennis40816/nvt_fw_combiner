@@ -191,6 +191,12 @@ To roll back, close 1.3.0 and use the preserved complete earlier installation an
 
 The Windows x64 portable package is named `NvtFwCombiner-v1.3.0-win-x64.zip` and includes its runtime. The program file `NvtFwCombiner.exe` is larger than in 1.2.x, about 85 MB, so that the application keeps its startup speed. When the release is published, use the complete package and its accompanying SHA-256 checksum list, software component list and build provenance to check the download. A managed installation also needs the matching Launcher package. This entry prepares the release notes; it does not state that these downloads are already published.
 
+## [1.3.0-g.1] - Unreleased
+
+### Changed
+
+- Move NFC 1.3.0 development to the `1.3.0-g.1` display identity. The managed identity stays `1.3.0`.
+
 ## [1.3.0-g.0] - Unreleased
 
 ### Added
