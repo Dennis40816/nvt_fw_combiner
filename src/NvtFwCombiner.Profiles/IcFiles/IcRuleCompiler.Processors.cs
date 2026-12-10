@@ -10,6 +10,38 @@ internal static partial class IcRuleCompiler
 {
     private sealed partial class Compilation
     {
+        private const string CombinerTransportSpace = "ab-combiner-transport";
+
+        private IcAddressedRange? PrepareCombinerBankSource(IcAddressedRange target, IcAddressedRange? source)
+        {
+            if (selection.Plan.Kind != ExperienceIds.AbMerge ||
+                selection.Plan.Initial.Length is not { FurthestPlacementEnd: true } ||
+                target.Space != "ab-combiner-work" || source is not { Space: CompositionAddressSpaceIds.OutputImage } output)
+            {
+                return source;
+            }
+
+            if (!Spaces.ContainsKey(CombinerTransportSpace))
+            {
+                long outputLength = Spaces[CompositionAddressSpaceIds.OutputImage].Length;
+                long capacity = Math.Max(outputLength, Spaces[target.Space].Length);
+                AddInitialization(CombinerTransportSpace, new IcInitial(IcInitialKind.Blank, 0xFF, null,
+                    new IcExtent(capacity, null, null), null, null));
+                ByteRange actual = new(0, outputLength);
+                Operations.Add(CompositionOperation.CopyRange("stage-ab-combiner-transport", NextOperationSequence(),
+                    CompositionAddressSpaceIds.OutputImage, actual, CombinerTransportSpace, actual,
+                    OverlapPolicy.Reject, "Copy actual output bytes into the FF-filled private combiner transport."));
+            }
+
+            return output with { Space = CombinerTransportSpace };
+        }
+
+        private IcAddressedRange CombinerArtifactSource(IcAddressedRange source)
+        {
+            return source.Space == CompositionAddressSpaceIds.OutputImage && Spaces.ContainsKey(CombinerTransportSpace)
+                ? source with { Space = CombinerTransportSpace } : source;
+        }
+
         private void AppendProcessor(IcStep step)
         {
             if (step.Run is null || !catalog.Invocations.TryGetValue(step.Run, out IcInvocation? invocation) ||
@@ -39,7 +71,7 @@ internal static partial class IcRuleCompiler
 
             ExternalProcessorStagedArtifactBinding[] artifacts = [.. declaration.Artifacts.Select(artifact =>
             {
-                IcAddressedRange source = Range(artifact.From);
+                IcAddressedRange source = CombinerArtifactSource(Range(artifact.From));
                 return new ExternalProcessorStagedArtifactBinding(artifact.Id, source.Space, source.Range);
             })];
             bool narrowsAuthority = selection.Plan.Kind == ExperienceIds.CtrlRamReplace && !selection.Plan.UserMappings.IsEmpty;

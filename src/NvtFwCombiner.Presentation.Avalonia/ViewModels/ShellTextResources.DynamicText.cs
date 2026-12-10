@@ -205,6 +205,7 @@ internal sealed partial class ShellTextResources
             "dp-ab" => "DP_AB BIN",
             "tp-a" => "TPA BIN",
             "tp-b" => "TPB BIN",
+            "ldc" => "LDC BIN",
             _ => throw new InvalidOperationException($"Unknown AB input role '{role}'."),
         };
     }
@@ -212,6 +213,10 @@ internal sealed partial class ShellTextResources
     public string GetAbSlotDescription(CompiledAuthoringInputBinding input)
     {
         ArgumentNullException.ThrowIfNull(input);
+        if (input.Role == "ldc")
+        {
+            return MergeLdcSlotDescription;
+        }
         if (input.RequiredEndExclusive is null)
         {
             string role = input.Role switch
@@ -477,7 +482,7 @@ internal sealed partial class ShellTextResources
                     $"Waiting for {GetInputArtifactRoleLabel(nextAction.SubjectId)}",
                     $"等待 {GetInputArtifactRoleLabel(nextAction.SubjectId)}"),
             ResolvedChildReadiness.PendingInput =>
-                SelectLanguage("Waiting for required input", "等待必要輸入"),
+                member.IsRequired ? SelectLanguage("Waiting for required input", "等待必要輸入") : OptionalLabel,
             ResolvedChildReadiness.NotApplicable =>
                 SelectLanguage("Not applicable", "不適用"),
             ResolvedChildReadiness.Blocked =>

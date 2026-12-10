@@ -49,11 +49,18 @@ public sealed partial class IcRuleRouteComparisonTests
             CompositionRunResult actual = await ExecuteAbFormatReportAsync(current, ic, topology, selected, mode,
                 paths, build, workspace.PathFor("ic/result.bin"));
 
-            AssertCtrlRamHostOutputsEqual(expected, actual);
-            Comparison.AssertReportProjectionEqual(
-                Assert.IsType<JsonObject>(JsonNode.Parse(CompositionRunReportJson.Serialize(expected))),
-                Assert.IsType<JsonObject>(JsonNode.Parse(CompositionRunReportJson.Serialize(actual))),
-                Assert.IsType<ResolvedCapability>(expected.ResolvedCapability), Assert.IsType<ResolvedCapability>(actual.ResolvedCapability));
+            if (format == 0x84)
+            {
+                await Comparison.AssertNativeAbFormatRunAsync(expected, actual, inputs);
+            }
+            else
+            {
+                AssertCtrlRamHostOutputsEqual(expected, actual);
+                Comparison.AssertReportProjectionEqual(
+                    Assert.IsType<JsonObject>(JsonNode.Parse(CompositionRunReportJson.Serialize(expected))),
+                    Assert.IsType<JsonObject>(JsonNode.Parse(CompositionRunReportJson.Serialize(actual))),
+                    Assert.IsType<ResolvedCapability>(expected.ResolvedCapability), Assert.IsType<ResolvedCapability>(actual.ResolvedCapability));
+            }
             AbMergeFormatRunSummary expectedSummary = Assert.IsType<AbMergeFormatRunSummary>(expected.Report.AbMergeFormat);
             AbMergeFormatRunSummary actualSummary = Assert.IsType<AbMergeFormatRunSummary>(actual.Report.AbMergeFormat);
             JsonObject expectedJson = Comparison.ExpectedAbFormatSummary(

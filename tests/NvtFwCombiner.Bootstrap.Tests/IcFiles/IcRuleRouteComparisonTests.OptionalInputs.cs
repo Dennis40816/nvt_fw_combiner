@@ -21,7 +21,8 @@ public sealed partial class IcRuleRouteComparisonTests
             for (int index = 0; index < row.Publication.Selections.Length; index++)
             {
                 IcCatalogSelectionDeclaration selection = row.Publication.Selections[index];
-                if (row.Publication.Axes.WorkflowId == ExperienceIds.AbMerge && !selection.Facts.ContainsKey("dp-ab-input"))
+                if (row.Publication.Axes.WorkflowId == ExperienceIds.AbMerge && !selection.Facts.ContainsKey("dp-ab-input") &&
+                    !selection.Facts.ContainsKey("ldc-input"))
                 {
                     rows.Add(row.RouteId, index);
                 }
@@ -67,7 +68,9 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Null(wrongAdmission.Binding);
             Assert.Equal(IcPublishedPlanRefusalKind.MissingFingerprint, Assert.IsType<IcPublishedPlanRefusal>(emptyAdmission.Refusal).Kind);
             Assert.Equal(IcPublishedPlanRefusalKind.FingerprintMismatch, Assert.IsType<IcPublishedPlanRefusal>(wrongAdmission.Refusal).Kind);
-            Assert.Equal(CompiledComposition.FingerprintRulePlan(v2.Plan), Assert.IsType<IcPublishedPlanRefusal>(wrongAdmission.Refusal).Actual);
+            IcCompiledRulePlan declared = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(
+                IcRuleCompiler.Compile(Comparison.Products.Catalog, selection, request)).Value;
+            Assert.Equal(CompiledComposition.FingerprintRulePlan(declared.Plan), Assert.IsType<IcPublishedPlanRefusal>(wrongAdmission.Refusal).Actual);
         }
 
         /// <summary>AB null still selects DP, and declaration discovery chooses that same single layout.</summary>
@@ -95,10 +98,25 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.NotNull(actual);
             Assert.NotNull(expectedMetadata);
             Assert.NotNull(actualMetadata);
-            Comparison.AssertMapBoundContracts(identity, expected, actual, expectedMetadata, actualMetadata);
+            if (selection.Plan.Initial.Length is { FurthestPlacementEnd: true })
+            {
+                Comparison.AssertDeclaredNativeAbPlan(selection, expected.Plan, actual);
+                Comparison.AssertRouteMetadataEqual(identity, expectedMetadata, actualMetadata);
+            }
+            else
+            {
+                Comparison.AssertMapBoundContracts(identity, expected, actual, expectedMetadata, actualMetadata);
+            }
             CanonicalCompiledRoute declaration = new IcBuiltInFirmwareRouteCompilation(Comparison.Products.DynamicSource)
                 .CompileMapBoundPublication(identity, null, [], null, null, null, declarationOnly: true).Require();
-            Assert.Empty(NeutralPlanComparison.Compare(expected.Plan, declaration.Composition.Plan));
+            if (selection.Plan.Initial.Length is { FurthestPlacementEnd: true })
+            {
+                Comparison.AssertDeclaredNativeAbPlan(selection, expected.Plan, declaration.Composition);
+            }
+            else
+            {
+                Assert.Empty(NeutralPlanComparison.Compare(expected.Plan, declaration.Composition.Plan));
+            }
             Assert.Contains(declaration.Composition.V2Details.InputContract.Slots, static slot => slot.SlotId == "dp-ab-input");
         }
 

@@ -301,7 +301,7 @@ public sealed class CompositionRunReport(
         return Array.AsReadOnly(summaries.ToArray());
     }
 
-    private static MutationRunSummary ToMutationSummary(MutationRecord mutation)
+    internal static MutationRunSummary ToMutationSummary(MutationRecord mutation)
     {
         long changedByteCount = mutation.ChangedRanges.Sum(range => range.Length);
         return new MutationRunSummary(

@@ -163,7 +163,7 @@ internal static partial class IcFileTreeLoader
             .. steps.Where(static step => step.InitializeTargetSpace is not null).Select(static step => step.InitializeTargetSpace!)];
         foreach (IcStep step in steps)
         {
-            List<IcEndpoint> endpoints = [.. step.OverlaySources];
+            List<IcEndpoint> endpoints = [.. step.OverlaySources, .. step.OverlayPlacements.OfType<IcEndpoint>()];
             if (step.From is { } from)
             {
                 endpoints.Add(from);

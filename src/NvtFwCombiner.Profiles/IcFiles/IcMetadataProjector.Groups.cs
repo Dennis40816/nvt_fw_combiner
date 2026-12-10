@@ -47,8 +47,8 @@ internal static partial class IcMetadataProjector
         {
             throw Error(node, IcFileErrorCode.MissingFact, "group.component-kind");
         }
-        _ = source.Flag("required", false);
-        long length = ComponentLength(layout, source.Get("at"));
+        bool required = source.Flag("required", false);
+        long length = ComponentLength(layout, source.Get("at"), required);
         if (source.String("decoder") == "dpcmi-version")
         {
             // This existing formatted value is a declaration, not a scalar
@@ -61,7 +61,7 @@ internal static partial class IcMetadataProjector
         }
     }
 
-    private static long ComponentLength(IcLayout layout, YamlNode node)
+    private static long ComponentLength(IcLayout layout, YamlNode node, bool required)
     {
         if (OptionalText(node, "kind") is not null)
         {
@@ -81,10 +81,13 @@ internal static partial class IcMetadataProjector
             _ = Relative(layout, relative, within, node);
         }
 
-        return CheckInputRange(layout.Inputs, resolved, node);
+        long? templateCapacity = !required && layout.SourceEnvelope is { Reference: false } envelope &&
+            envelope.Binding.SourceSlotId == resolved.Space ? layout.Size.Length : null;
+        return CheckInputRange(layout.Inputs, resolved, node, templateCapacity);
     }
 
-    internal static long CheckInputRange(IReadOnlyDictionary<string, IcInput> inputs, IcAddressedRange resolved, YamlNode node)
+    internal static long CheckInputRange(IReadOnlyDictionary<string, IcInput> inputs, IcAddressedRange resolved, YamlNode node,
+        long? templateCapacity = null)
     {
         if (!inputs.TryGetValue(resolved.Space, out IcInput? input))
         {
@@ -93,7 +96,7 @@ internal static partial class IcMetadataProjector
         AddressSpace space;
         try
         {
-            space = IcRuleInputGeometry.CreateDeclaredRuleInputAddressSpace(input, node.Mark);
+            space = IcRuleInputGeometry.CreateMetadataInputAddressSpace(input, node.Mark, templateCapacity);
         }
         catch (IcBindingException)
         {

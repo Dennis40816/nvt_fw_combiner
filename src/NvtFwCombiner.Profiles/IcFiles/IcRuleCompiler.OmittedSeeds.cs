@@ -26,8 +26,9 @@ internal static partial class IcRuleCompiler
                     !selection.Plan.UsesInputs.Contains(input.Id, StringComparer.Ordinal) ||
                     seed.When.Conditions is not [WhenCondition<IcFactValue>.Present present] ||
                     !StringComparer.Ordinal.Equals(present.FactId, input.Id) ||
-                    request.Inputs.Any(binding => binding.SlotId == input.Id) ||
-                    IcRuleSelector.Matches(seed.When, selection.Facts, seed.Mark))
+                    (selection.Plan.Initial.Length is not { FurthestPlacementEnd: true } &&
+                        (request.Inputs.Any(binding => binding.SlotId == input.Id) ||
+                         IcRuleSelector.Matches(seed.When, selection.Facts, seed.Mark))))
                 {
                     continue;
                 }
@@ -40,15 +41,32 @@ internal static partial class IcRuleCompiler
                     continue;
                 }
 
+                if (selection.Plan.Initial.Length is { FurthestPlacementEnd: true } &&
+                    target.Space == CompositionAddressSpaceIds.OutputImage)
+                {
+                    // The omitted seed covers the actual output root, which may
+                    // now end before the physical map's template boundary.
+                    target = target with
+                    {
+                        Range = new ByteRange(target.Range.Start,
+                            Math.Min(target.Range.Length, Spaces[target.Space].Length))
+                    };
+                    source = source with { Range = target.Range };
+                }
+
                 yield return new OmittedCoveringSeed(CompositionOperationKind.CopyRange, seed.Overlap!.Value,
                     IsEarlier: true,
                     OmittableSingletonInput: !input.Required && input.MinimumCount == 0 && input.MaximumCount == 1,
-                    InactiveBecauseInputAbsent: true, SameWholeRegion: true,
+                    InactiveBecauseInputAbsent: !request.Inputs.Any(binding => binding.SlotId == input.Id), SameWholeRegion: true,
                     target.Space, source.Range, target.Range,
                     AuthorizedWrite: target.Space == CompositionAddressSpaceIds.OutputImage &&
                         CanWriteOmittedSeed(wholeRegion) &&
                         Spaces.TryGetValue(target.Space, out AddressSpace? space) &&
-                        space.Mutability == AddressSpaceMutability.Mutable && space.Contains(target.Range));
+                        space.Mutability == AddressSpaceMutability.Mutable && space.Contains(target.Range))
+                {
+                    PartialCapturedSeed = selection.Plan.Initial.Length is { FurthestPlacementEnd: true } &&
+                        request.Inputs.Any(binding => binding.SlotId == input.Id && binding.Length < target.Range.Length),
+                };
             }
         }
 

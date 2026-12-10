@@ -61,6 +61,7 @@ public sealed partial class AbMergeGoldenRegressionTests
     public async Task Nt51951TpMarkerAwayFromTheEndFlagKeepsTheReferenceOutputAsync()
     {
         byte[] dp = CreatePattern(0x100000, 37, 11);
+        ClearSyntheticNt51951TpWindows(dp);
         byte[] tp = CreateNt51951ValidPrimaryTp();
         byte[] tpWithMarker = [.. tp];
         FirmwareNvtEndFlag.MarkerBytes.CopyTo(tpWithMarker.AsSpan(UncopiedTpMarker));

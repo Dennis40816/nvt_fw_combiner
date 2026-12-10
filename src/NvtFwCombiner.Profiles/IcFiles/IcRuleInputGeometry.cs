@@ -5,7 +5,7 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
-internal static class IcRuleInputGeometry
+internal static partial class IcRuleInputGeometry
 {
     internal static long LongestCapturedInputLength(IcRuleSelection selection, ImmutableArray<IcResolvedInput> inputs)
     {
@@ -30,8 +30,19 @@ internal static class IcRuleInputGeometry
     {
         // Only the shortest declared input can prove coverage for every admitted
         // input. The existing geometry owner applies admission and normalization.
-        long length = declaration.Sizes.IsEmpty ? declaration.MinimumLength ?? 0 : declaration.Sizes.Min();
+        long length = declaration.Sizes.IsEmpty ? declaration.MinimumLength ?? 1 : declaration.Sizes.Min();
         return CreateRuleInputAddressSpace(declaration, declaration.Id, length, mark);
+    }
+
+    internal static AddressSpace CreateMetadataInputAddressSpace(IcInput declaration, SourceMark mark, long? templateCapacity)
+    {
+        // Unbounded merge inputs have optional metadata at template addresses.
+        // This checks declaration geometry, not runtime source coverage; the
+        // metadata reader still reports unavailable bytes on a shorter capture.
+        return templateCapacity is { } capacity && declaration is
+        { Sizes.IsEmpty: true, MinimumLength: null, MaximumLength: null, Padding: null, TooLong: "reject" }
+            ? new AddressSpace(declaration.Id, capacity, AddressSpaceMutability.Immutable)
+            : CreateDeclaredRuleInputAddressSpace(declaration, mark);
     }
 
     // IC declaration admission only. Domain retains normalization, length

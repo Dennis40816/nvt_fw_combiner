@@ -7,7 +7,7 @@ routes:
     ic-count-variant: "selector-free"
     map-variant: "nt51951-ab-merge-1024k"
     request-facts: []
-    discriminator-facts: ["fields.nt51950-partial-family-ab-event-buffer", "dp-ab-input"]
+    discriminator-facts: ["fields.nt51950-partial-family-ab-event-buffer", "dp-ab-input", "ldc-input"]
     profiles:
       -
         profile-id: "nt51951-ab-merge"
@@ -114,10 +114,12 @@ routes:
               operation-id: "copy-dp-ab-image"
               sequence: 100
               reason: "Seed the complete exact-capacity DP AB image."
+              layouts: ["nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"]
             -
               operation-id: "overlay-tpa-into-output"
               sequence: 200
               reason: "Copy the address-aligned immutable TPA section directly into its named output placement."
+              layouts: ["nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"]
             -
               operation-id: "relocate-tpb-diff-for-b-bank"
               sequence: 300
@@ -126,6 +128,7 @@ routes:
               operation-id: "overlay-tpb-into-output"
               sequence: 400
               reason: "Copy the relocated TPB native section into its named B placement."
+              layouts: ["nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"]
             -
               operation-id: "copy-a-bank-to-combiner-work"
               sequence: 500
@@ -150,14 +153,29 @@ routes:
               operation-id: "import-postbuild-b-crc"
               sequence: 820
               reason: "Import only the verified TPB CRC postbuild field."
+            -
+              operation-id: "place-tpa-in-intermediate"
+              sequence: 201
+              reason: "Place the native TP A window in the FF-filled TP intermediate."
+              layouts: ["nt51951-ab-merge-1024k-ab-merge-ic-count1-banks-overlay"]
+            -
+              operation-id: "place-tpb-in-intermediate"
+              sequence: 401
+              reason: "Place the relocated TP B window in the TP intermediate."
+              layouts: ["nt51951-ab-merge-1024k-ab-merge-ic-count1-banks-overlay"]
+            -
+              operation-id: "overlay-ab-inputs"
+              sequence: 450
+              reason: "Overlay DP AB, TP intermediate windows and optional LDC AB at their own addresses."
+              layouts: ["nt51951-ab-merge-1024k-ab-merge-ic-count1-banks-overlay"]
           validations: []
     selections:
       -
         file: "ic/nt51951.yaml"
         binding: "nt51951-ab-merge@nt51951-ab-merge-1024k"
-        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks-overlay"
         rule: "ab-merge.nt51951"
-        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks-overlay"
         facts:
           ic-count: 1
           reference-base.length: 1048576
@@ -165,7 +183,7 @@ routes:
           tp-a-input: "present"
           tp-b-input: "present"
           fields.nt51950-partial-family-ab-event-buffer: "common"
-        v2-plan-fingerprint: "51d95fcd018535836f78bfc43d778705ca7f16add51d280fe4751597ca718a18"
+        v2-plan-fingerprint: "d4440adc2aba8bf8fd4fe7b4b976c9b36c72b5c04517fc84ca8b53db3f8c18bb"
       -
         file: "ic/nt51951.yaml"
         binding: "nt51951-ab-merge@nt51951-ab-merge-1024k@format=desay"
@@ -183,16 +201,45 @@ routes:
       -
         file: "ic/nt51951.yaml"
         binding: "nt51951-ab-merge@nt51951-ab-merge-1024k"
-        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks-overlay"
         rule: "ab-merge.nt51951"
-        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks-overlay"
         facts:
           ic-count: 1
           reference-base.length: 1048576
           tp-a-input: "present"
           tp-b-input: "present"
           fields.nt51950-partial-family-ab-event-buffer: "common"
-        v2-plan-fingerprint: "8b09fc412a609608a70b066f77bd832be5b9956baf7e6eedecb6179d96590ab6"
+        v2-plan-fingerprint: "34e06950df3050a45f2f86f09aab918ef3b5cb10b57c5dff46794251342baeb1"
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ab-merge@nt51951-ab-merge-1024k"
+        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks-overlay"
+        rule: "ab-merge.nt51951"
+        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks-overlay"
+        facts:
+          ic-count: 1
+          reference-base.length: 1048576
+          dp-ab-input: "present"
+          tp-a-input: "present"
+          tp-b-input: "present"
+          ldc-input: "present"
+          fields.nt51950-partial-family-ab-event-buffer: "common"
+        v2-plan-fingerprint: "29348a6f2708e9a5427b0ea3e5bb5994ee1874c2ad58fc99e8c64d3fced64b89"
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ab-merge@nt51951-ab-merge-1024k"
+        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks-overlay"
+        rule: "ab-merge.nt51951"
+        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks-overlay"
+        facts:
+          ic-count: 1
+          reference-base.length: 1048576
+          tp-a-input: "present"
+          tp-b-input: "present"
+          ldc-input: "present"
+          fields.nt51950-partial-family-ab-event-buffer: "common"
+        v2-plan-fingerprint: "935b7ee30750f49cd1fc557d9b289bf57bb0594a92e958982182e7ce6c269821"
   -
     route-id: "route-7-nt51951-15-ctrlram-replace-4-1-ic-39-nt51951-ctrlram-fw200-single-full-flash"
     ic: "NT51951"

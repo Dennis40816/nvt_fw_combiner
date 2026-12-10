@@ -16,6 +16,8 @@ internal sealed record OmittedCoveringSeed(
     ByteRange TargetRange,
     bool AuthorizedWrite)
 {
+    internal bool PartialCapturedSeed { get; init; }
+
     internal static CompositionOperation LowerFirstWrite(
         CompositionOperation overlay,
         IReadOnlyCollection<CompositionOperation> operations,
@@ -36,7 +38,7 @@ internal sealed record OmittedCoveringSeed(
     private bool Covers(CompositionOperation overlay)
     {
         return Kind == CompositionOperationKind.CopyRange && Overlap == OverlapPolicy.Reject &&
-            IsEarlier && OmittableSingletonInput && InactiveBecauseInputAbsent && SameWholeRegion &&
+            IsEarlier && OmittableSingletonInput && (InactiveBecauseInputAbsent || PartialCapturedSeed) && SameWholeRegion &&
             SourceRange == TargetRange && AuthorizedWrite &&
             StringComparer.Ordinal.Equals(TargetSpaceId, overlay.TargetSpaceId) &&
             TargetRange.Contains(overlay.TargetRange);

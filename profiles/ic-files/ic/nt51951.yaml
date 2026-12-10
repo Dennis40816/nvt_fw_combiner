@@ -1469,6 +1469,169 @@ layouts:
         reason: "Header/CRC coverage and algorithm are not declared by the built-in profiles or Legacy Combiner catalog. Declared processor stages retain their separate integrity and write-range contracts."
         write-locations: []
     include: []
+  -
+    id: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks-overlay"
+    size: "0x100000"
+    banks:
+      -
+        id: "a-bank"
+        start: "0x0"
+        region-instance: "a-tp-placement"
+        tp-code-region: "a-tp-code"
+      -
+        id: "b-bank"
+        start: "0x80000"
+        region-instance: "b-tp-placement"
+        tp-code-region: "b-tp-code"
+    regions:
+      -
+        id: "slice-steps-overlay-tpb-into-output-to-output-image"
+        space: "output-image"
+        start: "0x8A000"
+        end: "0xB7000"
+        origin: "operation"
+      -
+        id: "slice-steps-copy-a-bank-to-combiner-work-from-output-image"
+        space: "output-image"
+        start: "0x0"
+        end: "0x80000"
+        origin: "operation"
+      -
+        id: "slice-steps-copy-a-bank-to-combiner-work-to-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x0"
+        end: "0x80000"
+        origin: "operation"
+      -
+        id: "slice-steps-copy-b-bank-to-combiner-work-from-output-image"
+        space: "output-image"
+        start: "0x80000"
+        end: "0x100000"
+        origin: "operation"
+      -
+        id: "slice-steps-copy-b-bank-to-combiner-work-to-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x80000"
+        end: "0x100000"
+        origin: "operation"
+      -
+        id: "slice-steps-import-postbuild-b-ilm-from-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x8A100"
+        end: "0x8A104"
+        origin: "operation"
+      -
+        id: "slice-steps-import-postbuild-b-ilm-to-output-image"
+        space: "output-image"
+        start: "0x8A100"
+        end: "0x8A104"
+        origin: "operation"
+      -
+        id: "slice-steps-import-postbuild-b-dlm-from-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x8A110"
+        end: "0x8A114"
+        origin: "operation"
+      -
+        id: "slice-steps-import-postbuild-b-dlm-to-output-image"
+        space: "output-image"
+        start: "0x8A110"
+        end: "0x8A114"
+        origin: "operation"
+      -
+        id: "slice-steps-import-postbuild-b-crc-from-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x8A130"
+        end: "0x8A134"
+        origin: "operation"
+      -
+        id: "slice-steps-import-postbuild-b-crc-to-output-image"
+        space: "output-image"
+        start: "0x8A130"
+        end: "0x8A134"
+        origin: "operation"
+      -
+        id: "ldc-code"
+        space: "output-image"
+        start: "0x41000"
+        end: "0x5D000"
+        origin: "operation"
+      -
+        id: "ldc-b-code"
+        space: "output-image"
+        start: "0xC1000"
+        end: "0xDD000"
+        origin: "operation"
+    fields:
+      -
+        id: "version-info"
+        required: false
+        version: "dp.initial-code"
+        space: "dp-ab-input"
+    inputs:
+      -
+        id: "ldc-input"
+        kind: "ldc"
+        required: false
+        too-short: "reject"
+        too-long: "reject"
+        count:
+          min: 0
+          max: 1
+    checks: []
+    check-order: []
+    integrity: []
+    extents: []
+    include:
+      -
+        file: "parts/nt51950.facts.yaml"
+        fact-set: "ab-input-1024k"
+        input-refs: ["dp-ab-input"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "shared-regions-and-fields-ab-image"
+        region-refs: ["a-tp-code", "ab-image", "a-dp-before-tp", "a-dp-before-cmi", "a-dp-after-cmi-before-tp"]
+        field-refs: ["nt51950-partial-family-ab-event-buffer"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "shared-regions-and-fields-and-extents-tp-a-svn"
+        region-refs: ["slice-steps-overlay-tpa-into-output-from-tp-a-input", "slice-steps-overlay-tpa-into-output-to-output-image", "slice-steps-relocate-tpb-diff-for-b-bank-from-tp-b-work", "slice-steps-relocate-tpb-diff-for-b-bank-to-tp-b-work", "slice-steps-overlay-tpb-into-output-from-tp-b-work"]
+        field-refs: ["tp-a-primary-firmware-config", "tp-b-primary-firmware-config", "tp-a-fwconfig-backup", "tp-b-fwconfig-backup", "tp-a-svn", "tp-b-svn"]
+        extent-refs: ["tp-b-work-length"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "shared-inputs-and-integrity-source"
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        integrity-refs: ["vendor-footer"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "shared-inputs-reference-base"
+        input-refs: ["reference-base"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "shared-regions-and-integrity-and-extents-a-bank"
+        region-refs: ["a-bank", "a-dp-after-tp", "b-bank", "b-dp-before-tp", "b-cmi-dp-version", "b-dp-before-cmi", "b-dp-after-cmi-before-tp", "b-dp-after-tp", "b-tp-code", "slice-invocation-nt51951-ab-combiner-stage-ab-combiner-work", "slice-invocation-nt51951-ab-combiner-may-read-ab-image-ab-combiner-work", "slice-invocation-nt51951-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51951-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51951-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work", "slice-invocation-nt51951-ab-combiner-artifacts-a-bank-from-output-image", "slice-invocation-nt51951-ab-combiner-artifacts-b-bank-from-output-image"]
+        integrity-refs: ["nt51951-ab-combiner"]
+        extent-refs: ["ab-combiner-work-length"]
+      -
+        file: "parts/integrity-locations.facts.yaml"
+        fact-set: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks-header-locations"
+        integrity-refs: ["header-crc"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "initial-code-version-regions"
+        region-refs: ["a-cmi-dp-version"]
+    additional-deliveries: []
+    source-envelope:
+      kind: "merge"
+      input: "dp-ab-input"
+      template-map: "nt51951-ab-merge-1024k"
+      root-region: "ab-image"
+      when-absent: "resolved-map"
+      expected-lengths: ["0x100000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
+    physical-map: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
 rules:
   -
     id: "nt51951-ab-merge-desay@nt51951-ab-desay-1024k"
@@ -1506,11 +1669,11 @@ rules:
               -
                 fact: "tp-a-input"
                 kind: "present"
-            use: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+            use: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks-overlay"
     plan-bindings:
       -
-        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
-        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks-overlay"
+        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks-overlay"
         naming-ref: "nt51951-ab-merge"
         integrity:
           -
@@ -1532,7 +1695,7 @@ rules:
                 space: "output-image"
                 start: "0x8A130"
                 end: "0x8A134"
-    contract: "nt51951-ab-merge-with-ldc"
+    contract: "nt51951-ab-merge-with-ldc-unbounded"
   -
     id: "nt51951-ab-merge@nt51951-ab-merge-1024k@format=desay"
     ic-refs: ["NT51951"]

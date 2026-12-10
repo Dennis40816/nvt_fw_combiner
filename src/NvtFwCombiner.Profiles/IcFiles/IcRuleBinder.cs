@@ -74,6 +74,12 @@ internal static partial class IcRuleBinder
                     "longest" => true,
                     _ => throw Error(node, IcFileErrorCode.InvalidField, "length.inputs"),
                 },
+                FurthestPlacementEnd = OptionalText(node, "placements") switch
+                {
+                    null => false,
+                    "furthest-end" => true,
+                    _ => throw Error(node, IcFileErrorCode.InvalidField, "length.placements"),
+                },
             };
     }
 
@@ -167,6 +173,8 @@ internal static partial class IcRuleBinder
             OverlaySources = kind == IcStepKind.Overlay ? [.. Items(node, "from").Select(source =>
                 Optional(source, "region") is null && Optional(source, "start") is null
                     ? new IcEndpoint.WholeInput(Text(source, "space"), source.Mark) : Endpoint(source))] : [],
+            OverlayPlacements = kind == IcStepKind.Overlay ? [.. Items(node, "from").Select(source =>
+                Optional(source, "placement") is { } placement ? Endpoint(placement) : null)] : [],
             Fill = Optional(node, "fill") is { } fill ? Fill(fill) : null,
             Scalar = Optional(node, "scalar") is YamlScalar scalar ? scalar.Text : null,
             Encoding = OptionalText(node, "encoding"),

@@ -178,7 +178,8 @@ internal sealed partial class MergePresentationViewModel
                     input.SlotId,
                     ShellTextResources.GetAbSlotTitle(input.Role),
                     Text.GetAbSlotDescription(input),
-                    input.Role == "dp-ab" ? FirmwareSlotKind.Dp : FirmwareSlotKind.Tp);
+                    input.Role is "dp-ab" or "ldc" ? FirmwareSlotKind.Dp : FirmwareSlotKind.Tp,
+                    isOptional: projection.Slots.Any(member => member.SlotId == input.SlotId && !member.IsRequired));
                 _abMergeSlotsByAddressSpace.Add(input.AddressSpaceId, slot);
             }
 

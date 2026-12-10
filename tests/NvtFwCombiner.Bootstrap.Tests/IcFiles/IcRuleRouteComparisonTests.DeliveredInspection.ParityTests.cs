@@ -13,7 +13,7 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group07
     {
-        /// <summary>Accepted LDC offers remain exact for all Standard maps and the closed AB route.</summary>
+        /// <summary>Accepted LDC offers remain exact for all Standard maps and the native AB route.</summary>
         [Theory]
         [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-256k")]
         [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-512k")]
@@ -26,6 +26,11 @@ public sealed partial class IcRuleRouteComparisonTests
             CapabilityRouteIdentity identity = new("NT51951", workflow, "selector-free", map);
             CanonicalCapabilityCompilationContract v2 = Comparison.Products.LoadDynamicPublication(identity).CompilationContract;
             CanonicalCapabilityCompilationContract ic = Comparison.Products.DynamicSource.ReadDynamicRoute(identity).Require().CompilationContract;
+            if (workflow == ExperienceIds.AbMerge)
+            {
+                // ADR 0090, 2026-12-09: DP AB plus the optional native LDC AB image are public offers.
+                Assert.Equal<string>(["dp-ab-input", "ldc-input"], ic.OfferedSelectionGroupMemberSlotIds.Order(StringComparer.Ordinal));
+            }
             string[] unoffered = [.. ic.SemanticBindingIds.Except(ic.OfferedSelectionGroupMemberSlotIds, StringComparer.Ordinal)];
             string[] changedUnoffered = unoffered.Contains("ldc-input", StringComparer.Ordinal)
                 ? [.. unoffered.Except(["ldc-input"], StringComparer.Ordinal)] : [.. unoffered, "ldc-input"];

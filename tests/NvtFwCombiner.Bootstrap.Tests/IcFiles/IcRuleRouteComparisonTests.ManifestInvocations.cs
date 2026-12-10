@@ -14,7 +14,8 @@ public sealed partial class IcRuleRouteComparisonTests
         foreach (IcRuleInventoryRoute route in ManifestRoutes().Where(static route =>
             route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal)))
         {
-            foreach (IcRuleInventorySelection selection in route.Selections.Where(static selection => selection.Facts.ContainsKey("dp-ab-input")))
+            foreach (IcRuleInventorySelection selection in route.Selections.Where(static selection =>
+                selection.Facts.ContainsKey("dp-ab-input") && !selection.Facts.ContainsKey("ldc-input")))
             {
                 rows.Add(route.RouteId, selection.Binding);
             }

@@ -141,6 +141,7 @@ public sealed partial class AbMergeGoldenRegressionTests
             0x1F6CF3EC);
         if (validPrimary)
         {
+            ClearSyntheticNt51951TpWindows(dp);
             // A new runtime-admissible fixture; the original pattern/pinned SHA remains
             // independently exercised by Nt51951CandidatePlanWithCombinerMatchesPythonReferenceAsync.
             sharedTp[0x22201] = (byte)~sharedTp[0x22200];
@@ -169,29 +170,12 @@ public sealed partial class AbMergeGoldenRegressionTests
             Assert.Equal("b84b63f30c964fad9818b612b77167bd9615cc31d6f72c1eab49f1b1579c8f32", Hash(expected));
         }
 
-        CliRunResult result = await CliTestHarness.RunAbAsync(host,
-            [
-                "build",
-                "--profile",
-                "NT51951",
-                "--dp-ab",
-                dpPath,
-                "--tp-a",
-                sharedTpPath,
-                "--tp-b",
-                sharedTpPath,
-                "--output",
-                outputPath,
-                "--report",
-                reportPath,
-            ],
-            TestContext.Current.CancellationToken);
+        CliRunResult result = await BuildNt51951SharedTpPublicHostAsync(
+            host, dpPath, sharedTpPath, outputPath, reportPath);
 
         if (!validPrimary)
         {
-            Assert.Equal(1, result.ExitCode);
-            Assert.Contains("AB_FORMAT_PRIMARY_INVALID", result.Error + result.Output, StringComparison.Ordinal);
-            Assert.False(File.Exists(outputPath));
+            AssertPublicHostRefusal(result, outputPath, "AB_FORMAT_PRIMARY_INVALID");
             Assert.False(File.Exists(reportPath));
             Assert.Equal(originalDp, File.ReadAllBytes(dpPath));
             Assert.Equal(originalTp, File.ReadAllBytes(sharedTpPath));
@@ -215,6 +199,50 @@ public sealed partial class AbMergeGoldenRegressionTests
             "nfc-nt51951-ab-merge-combiner-v1",
             0x8A000,
             "0x80000");
+    }
+
+    /// <summary>The old dense synthetic DP conflicts with the TP windows and commits no output.</summary>
+    [Fact(
+        Skip = "Requires the packaged Windows legacy Combiner processor.",
+        SkipUnless = nameof(IsWindows))]
+    public async Task Nt51951DenseSyntheticDpPublicHostRefusesOverlapAsync()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-nt51951-ab-dense-dp");
+        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        string dpPath = workspace.Write("dp-ab.bin", CreatePattern(0x100000, 37, 11));
+        string tpPath = workspace.Write("shared-tp.bin", CreateNt51951ValidPrimaryTp());
+        string outputPath = workspace.PathFor("output.bin");
+
+        CliRunResult result = await BuildNt51951SharedTpPublicHostAsync(
+            host, dpPath, tpPath, outputPath, workspace.PathFor("report.json"));
+
+        AssertPublicHostRefusal(result, outputPath, CompositionIssueCodes.ExecutionExclusiveMergeOverlap);
+    }
+
+    private static void ClearSyntheticNt51951TpWindows(byte[] dp)
+    {
+        // Synthetic DP fixture: leave both TP destination windows blank for exclusive merge.
+        const int tpWindowLength = 0x2D000;
+        dp.AsSpan(0xA000, tpWindowLength).Fill(0xFF);
+        dp.AsSpan(0x8A000, tpWindowLength).Fill(0xFF);
+    }
+
+    private static async Task<CliRunResult> BuildNt51951SharedTpPublicHostAsync(
+        CompositionHostServices host, string dpPath, string tpPath, string outputPath, string reportPath)
+    {
+        return await CliTestHarness.RunAbAsync(host,
+            [
+                "build", "--profile", "NT51951", "--dp-ab", dpPath,
+                "--tp-a", tpPath, "--tp-b", tpPath, "--output", outputPath, "--report", reportPath,
+            ],
+            TestContext.Current.CancellationToken);
+    }
+
+    private static void AssertPublicHostRefusal(CliRunResult result, string outputPath, string code)
+    {
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains(code, result.Error + result.Output, StringComparison.Ordinal);
+        Assert.False(File.Exists(outputPath));
     }
 
     private static void AssertPublicSameTpBuildReport(

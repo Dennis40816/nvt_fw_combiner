@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Capabilities;
@@ -74,10 +75,16 @@ public sealed class CanonicalAbAuthoringDefinition
     public CompiledAuthoringInputBinding? TpAInputBinding { get; }
     /// <summary>TP-B primary's profile input binding; null only when no format policy exists.</summary>
     public CompiledAuthoringInputBinding? TpBInputBinding { get; }
-    /// <summary>DP mode group members; auxiliary members are declared separately.</summary>
+    /// <summary>Offered selection-group members, including optional auxiliary inputs.</summary>
     public IReadOnlyList<string> SelectionGroupMemberSlotIds { get; }
     /// <summary>Unoffered auxiliary member ids retained only for publication matching and declaration equivalence.</summary>
     public IReadOnlyList<string> UnofferedAuxiliaryGroupMemberSlotIds { get; }
+
+    internal bool IsDpInput(string slotId)
+    {
+        return InputBindings.Any(binding => binding.SlotId == slotId &&
+            binding.AddressSpaceId == CompositionAddressSpaceIds.DpAbInput);
+    }
 
     internal bool Matches(ResolvedCapabilityRoute route)
     {

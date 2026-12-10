@@ -46,7 +46,10 @@ public sealed partial class IcRuleGoldenExecutionTests
                 }
 
                 IcCompiledRulePlan compiled = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(candidate).Value;
-                if (request.Processors.Values.Any(static processor => processor.ManifestInvocation is not null))
+                // Native AB changes its declared staging/overlay plan; complete
+                // byte comparison below remains mandatory for every candidate.
+                if (request.Processors.Values.Any(static processor => processor.ManifestInvocation is not null) &&
+                    selection.Plan.Initial.Length is not { FurthestPlacementEnd: true })
                 {
                     Assert.Empty(NeutralPlanComparison.Compare(existing.Plan, compiled.Plan));
                     Assert.Empty(NeutralPlanComparison.CompareNaming(existing.V2Details.OutputNamingRequirement.FileNameTemplate,
