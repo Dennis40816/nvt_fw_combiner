@@ -69,6 +69,21 @@ COMPILED_RULES = tuple(
     (tuple(compile_pattern(pattern) for pattern in patterns), scope)
     for patterns, scope in RULES
 )
+# Owner decision C (2026-12-10): until the NFC 1.3.0 release on 2026-12-18, a
+# pull request runs the nvt-testdata mirror only when it changes the pinned test
+# data or the mirror's own check. Pushes still run the mirror every time.
+# Restore per-PR mirror coverage after that release by setting this to True.
+MIRROR_ON_PULL_REQUESTS = False
+MIRROR_PULL_REQUEST_PATHS = tuple(
+    compile_pattern(pattern)
+    for pattern in (
+        "testdata",
+        "testdata/**",
+        ".gitmodules",
+        "scripts/testdata_mirror_check.py",
+        ".github/actions/checkout-testdata/**",
+    )
+)
 
 
 def path_scope(path: str) -> tuple[bool, bool, bool]:
@@ -83,7 +98,8 @@ def path_scope(path: str) -> tuple[bool, bool, bool]:
 
 def classify_paths(paths: Iterable[str], event: str) -> dict[str, bool]:
     """Only PRs can skip work; combine every changed path, including old names."""
-    selected = tuple(path_scope(path) for path in paths)
+    changed = tuple(paths)
+    selected = tuple(path_scope(path) for path in changed)
     values = (
         ALL
         if event != "pull_request" or not selected
@@ -91,7 +107,15 @@ def classify_paths(paths: Iterable[str], event: str) -> dict[str, bool]:
             any(scope[index] for scope in selected) for index in range(len(KEYS))
         )
     )
-    return dict(zip(KEYS, values, strict=True))
+    result: dict[str, bool] = dict(zip(KEYS, values, strict=True))
+    if event == "pull_request" and not MIRROR_ON_PULL_REQUESTS:
+        # Narrow the table's mirror decision; never add mirror work it did not ask for.
+        result["mirror"] = result["mirror"] and any(
+            pattern.fullmatch(path)
+            for path in changed
+            for pattern in MIRROR_PULL_REQUEST_PATHS
+        )
+    return result
 
 
 def event_revisions(environment: Mapping[str, str]) -> tuple[str, str, str]:

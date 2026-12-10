@@ -90,19 +90,22 @@ class ReportReaderTests(unittest.TestCase):
         self.assertNotIn("message", issue)
         self.assertNotIn("operationId", issue)
         self.assertEqual(before, raw)
-        for member in ("ExclusiveMergeSlots", "ExclusiveMergeWriteRanges", "Issues"):
+        for member in ("ExclusiveMergeSlots", "Issues"):
             changed = copy.deepcopy(raw)
             changed["Operations"][0][member].reverse()
             if member == "ExclusiveMergeSlots":
                 changed["Operations"][0][member][0]["SlotId"] = "different-slot"
-            elif member == "ExclusiveMergeWriteRanges":
-                changed["Operations"][0][member][0].update(Length=7, EndExclusive=7)
             else:
                 changed["Operations"][0][member][0]["Code"] = "different.code"
             with self.subTest(member=member):
                 other = reader.read_cli_report(changed, report_version="1x").projection
                 self.assertNotEqual(parity.canonical_json_sha256(result.projection["compiledOperations"]),
                                     parity.canonical_json_sha256(other["compiledOperations"]))
+        # Write ranges are bound to the slots: one changed alone is refused, never projected.
+        changed = copy.deepcopy(raw)
+        changed["Operations"][0]["ExclusiveMergeWriteRanges"][0].update(Length=7, EndExclusive=7)
+        with self.assertRaises(reader.ReportReaderError):
+            reader.read_cli_report(changed, report_version="1x")
 
     def test_exclusive_merge_issues_may_be_absent_or_empty(self) -> None:
         for issues in (None, []):
@@ -137,12 +140,92 @@ class ReportReaderTests(unittest.TestCase):
             "overlapPolicy": "Reject", "processor": None, "executedCommands": [], "reason": "synthetic",
             "provenance": {"kind": "built-in-profile", "sourceId": None, "sourceVersion": None},
         }
-        for kind in ("CopyRange", "ExclusiveMerge"):
-            raw["Operations"][0]["Kind"] = kind
-            expected["kind"] = kind
-            for written in (False, True):
-                with self.subTest(kind=kind, written=written):
-                    self.assertEqual(expected, parity.normalize_raw_operation(raw["Operations"][0], written_commands=written))
+        for written in (False, True):
+            with self.subTest(written=written):
+                self.assertEqual(expected, parity.normalize_raw_operation(raw["Operations"][0], written_commands=written))
+        # An ExclusiveMerge row without slots declares no write authority; its TargetRange is only outer bounds.
+        raw["Operations"][0]["Kind"] = "ExclusiveMerge"
+        for written in (False, True):
+            with self.subTest(kind="ExclusiveMerge", written=written):
+                with self.assertRaises(parity.ParityError) as raised:
+                    parity.normalize_raw_operation(raw["Operations"][0], written_commands=written)
+                self.assertEqual("PARITY_PROVENANCE_INVALID", raised.exception.code)
+
+    def test_terminal_path_refuses_exclusive_merge_rows(self) -> None:
+        """The ADR 0057 terminal normalizer keeps its member set; only the 1.x reader admits ExclusiveMerge."""
+        row = exclusive_merge_report()["Operations"][0]
+        self.assertEqual("ExclusiveMerge", parity.normalize_raw_operation(row, written_commands=True)["kind"])
+        for members in (("ExclusiveMergeSlots", "ExclusiveMergeWriteRanges", "Issues"),
+                        ("ExclusiveMergeSlots", "ExclusiveMergeWriteRanges")):
+            raw = copy.deepcopy(row)
+            for member in {"ExclusiveMergeSlots", "ExclusiveMergeWriteRanges", "Issues"} - set(members):
+                raw.pop(member)
+            with self.subTest(members=members):
+                with self.assertRaises(parity.ParityError) as raised:
+                    parity.normalize_raw_operation(raw)
+                self.assertEqual("PARITY_PROVENANCE_INVALID", raised.exception.code)
+
+    def test_exclusive_merge_write_ranges_are_the_merged_slot_destinations(self) -> None:
+        def row(destinations, writes, target):
+            raw = exclusive_merge_report()["Operations"][0]
+            raw["ExclusiveMergeSlots"] = [
+                {"SlotId": f"slot-{index}", "SourceSpaceId": "source", "SourceWindow": span(start, end),
+                 "DestinationRange": span(start, end)} for index, (start, end) in enumerate(destinations)]
+            raw["ExclusiveMergeWriteRanges"] = [span(*item) for item in writes]
+            raw["TargetRange"] = span(*target)
+            return raw
+
+        def span(start, end):
+            return {"Start": start, "Length": end - start, "EndExclusive": end}
+
+        accepted = [
+            ([(0, 4), (8, 12)], [(0, 4), (8, 12)], (0, 12)),
+            ([(8, 12), (0, 4)], [(0, 4), (8, 12)], (0, 12)),
+            ([(0, 4), (4, 8)], [(0, 8)], (0, 8)),
+            ([(0, 6), (2, 8), (10, 12)], [(0, 8), (10, 12)], (0, 12)),
+        ]
+        for destinations, writes, target in accepted:
+            with self.subTest(accepted=destinations):
+                operation = parity.normalize_raw_operation(row(destinations, writes, target), written_commands=True)
+                self.assertEqual([{"addressSpace": "output-image", "start": start, "endExclusive": end}
+                                  for start, end in writes], operation["exclusiveMergeWriteRanges"])
+        refused = [
+            ([(0, 4), (8, 12)], [(8, 12), (0, 4)], (0, 12)),
+            ([(0, 4), (8, 12)], [(0, 12)], (0, 12)),
+            ([(0, 4), (8, 12)], [(0, 4)], (0, 12)),
+            ([(0, 4), (8, 12)], [(0, 4), (8, 12), (14, 16)], (0, 16)),
+            ([(0, 4), (4, 8)], [(0, 4), (4, 8)], (0, 8)),
+            ([(0, 4), (8, 12)], [(0, 4), (8, 12)], (0, 16)),
+            ([(0, 4), (8, 12)], [(0, 4), (8, 12)], (2, 12)),
+            ([], [], (0, 12)),
+        ]
+        for destinations, writes, target in refused:
+            with self.subTest(refused=(destinations, writes, target)):
+                with self.assertRaises(parity.ParityError) as raised:
+                    parity.normalize_raw_operation(row(destinations, writes, target), written_commands=True)
+                self.assertEqual("PARITY_PROVENANCE_INVALID", raised.exception.code)
+
+    def test_exclusive_merge_slots_have_unique_ids_equal_lengths_and_no_row_source(self) -> None:
+        changes = [
+            lambda op: op["ExclusiveMergeSlots"][1].update(SlotId=op["ExclusiveMergeSlots"][0]["SlotId"]),
+            lambda op: op["ExclusiveMergeSlots"][0].update(SourceWindow={"Start": 0, "Length": 4, "EndExclusive": 4}),
+            lambda op: op["ExclusiveMergeSlots"][0].update(SourceWindow={"Start": 0, "Length": 9, "EndExclusive": 9}),
+            lambda op: op.update(SourceSpaceId="source"),
+            lambda op: op.update(SourceSpaceId="source", SourceRange={"Start": 0, "Length": 8, "EndExclusive": 8}),
+        ]
+        for change in changes:
+            raw = exclusive_merge_report()
+            change(raw["Operations"][0])
+            with self.subTest(change=change):
+                with self.assertRaises(parity.ParityError) as raised:
+                    parity.normalize_raw_operation(raw["Operations"][0], written_commands=True)
+                self.assertEqual("PARITY_PROVENANCE_INVALID", raised.exception.code)
+                with self.assertRaises(reader.ReportReaderError):
+                    reader.read_cli_report(raw, report_version="1x")
+        # A source window may start anywhere in its own space; only its length is bound to the destination.
+        raw = exclusive_merge_report()
+        raw["Operations"][0]["ExclusiveMergeSlots"][0]["SourceWindow"] = {"Start": 4, "Length": 8, "EndExclusive": 12}
+        reader.read_cli_report(raw, report_version="1x")
 
     def test_exclusive_merge_extensions_on_other_kinds_are_refused(self) -> None:
         extension = exclusive_merge_report()["Operations"][0]
