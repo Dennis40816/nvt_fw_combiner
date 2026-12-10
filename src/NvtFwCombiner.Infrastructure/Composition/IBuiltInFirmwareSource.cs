@@ -57,6 +57,10 @@ internal sealed record BuiltInGeneralMergeContractComponents(
     CompositionContextFacts Context,
     FirmwareMapGeometry? MemoryGeometry);
 
+// The exact reference-length issue and the complete compiler-declared set of accepted lengths it names.
+// A refusal carries none when that set is incomplete, for example on a route with a reference envelope.
+internal sealed record BuiltInReferenceLengthRefusal(CompositionIssue Issue, ImmutableArray<long> AllowedLengths);
+
 internal enum BuiltInFirmwareSourceRefusalKind
 {
     MissingFact,
@@ -72,6 +76,7 @@ internal sealed partial record BuiltInFirmwareSourceRefusal(
 {
     internal ImmutableArray<CompositionIssue> CompilationIssues { get; init; } = [];
     internal IcCatalogIssue? CatalogIssue { get; init; }
+    internal BuiltInReferenceLengthRefusal? ReferenceLength { get; init; }
 }
 
 internal abstract record BuiltInFirmwareSourceResult<T>

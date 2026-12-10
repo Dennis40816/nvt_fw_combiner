@@ -305,9 +305,12 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                     if (issue.Code == CompositionIssueCodes.InputAddressSpaceLengthMismatch &&
                         issue.OperationId == CompositionSlotIds.ReplaceBase)
                     {
+                        IEnumerable<long>? allowed = route is BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute>.Refused
+                        { Refusal.ReferenceLength: { } lengthRefusal } && ReferenceEquals(lengthRefusal.Issue, issue)
+                            ? lengthRefusal.AllowedLengths : null;
                         findings.Add(CompiledInputArtifactInspectionFinding.FromIssue(issue, CompositionSlotIds.ReplaceBase,
                             CompositionAddressSpaceIds.ReferenceBase, new InputDiagnosticEvidence(CompositionAddressSpaceIds.ReferenceBase,
-                                baseLength, null, null, null)));
+                                baseLength, null, null, null, allowed)));
                     }
                 }
                 if (route is BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute>.Available

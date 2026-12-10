@@ -119,6 +119,7 @@ internal static partial class CanonicalDynamicRouteInventory
     /// <summary>
     /// Resolves the largest route map as the layout template of a longer CtrlRAM reference,
     /// only when the IC's published Standard Merge profile declares a source envelope.
+    /// <paramref name="envelope"/> is that declared envelope even when this length does not use it.
     /// </summary>
     internal static bool TryResolveCtrlRamEnvelopeTemplate(
         CtrlRamV2Route route,
@@ -139,6 +140,7 @@ internal static partial class CanonicalDynamicRouteInventory
             return false;
         }
 
+        envelope = binding;
         FirmwareImageMap[] candidates = BuiltInCtrlRamRoute.SelectReferenceTemplates(maps, referenceLength,
             static map => map.CapacityBytes, static _ => true);
         if (candidates is not [FirmwareImageMap candidate] || referenceLength <= candidate.CapacityBytes)
@@ -147,7 +149,6 @@ internal static partial class CanonicalDynamicRouteInventory
         }
 
         template = candidate;
-        envelope = binding;
         return true;
     }
 
@@ -175,7 +176,8 @@ internal static partial class CanonicalDynamicRouteInventory
                         "unresolved", "unresolved"), issues).Message, ExperienceIds.CtrlRamReplace)],
             });
         }
-        bool allowsEnvelope = TryResolveCtrlRamEnvelopeTemplate(route, maps, referenceLength, out _, out _);
+        bool allowsEnvelope = TryResolveCtrlRamEnvelopeTemplate(route, maps, referenceLength, out _,
+            out SourceEnvelopeProfileBinding? declaredEnvelope);
         FirmwareImageMap[] candidates = BuiltInCtrlRamRoute.SelectReferenceTemplates(maps, referenceLength,
             static map => map.CapacityBytes, _ => allowsEnvelope);
         return candidates is [FirmwareImageMap map]
@@ -190,7 +192,9 @@ internal static partial class CanonicalDynamicRouteInventory
                 map.MapId))
             : new BuiltInFirmwareSourceResult<CapabilityRouteIdentity>.Refused(
                 BuiltInCtrlRamRoute.CreateReferenceLengthRefusal(plan, referenceLength,
-                    maps.Select(static template => template.CapacityBytes)));
+                    maps.Select(static template => template.CapacityBytes),
+                    BuiltInCtrlRamRoute.AcceptsLongerReference(maps, static template => template.CapacityBytes,
+                        _ => declaredEnvelope is not null)));
     }
 
     private static CanonicalDynamicRoute ResolveSelectionGroup(
