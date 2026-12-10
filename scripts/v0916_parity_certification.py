@@ -52,6 +52,12 @@ UTC_RE = re.compile(
 MAX_SAFE_INTEGER = 9_007_199_254_740_991
 MAX_SNAPSHOT_FILES = 20_000
 MAX_SNAPSHOT_BYTES = 512 * 1024 * 1024
+# Every compiled operation kind a predecessor report may carry. The skipped-row check
+# (decision 272) and the work-space processor audit (decision 271) both use this one set.
+KNOWN_OPERATION_KINDS = frozenset({
+    "CopyRange", "ExclusiveMerge", "FillRange", "PatchScalar", "ReplaceRange", "RunExternalProcessor",
+    "TransformScalar",
+})
 _validate_canonical_golden = _canonical_validator
 
 
@@ -3253,6 +3259,8 @@ def _valid_mutation(mutation: Mapping[str, Any], operations: Sequence[Mapping[st
     if not (operation_range.get("start", -1) <= start and end <= operation_range.get("endExclusive", -1)):
         return False
     if operation.get("kind") == "ExclusiveMerge":
+        if "exclusiveMergeWriteRanges" not in operation:
+            _fail("PARITY_PROVENANCE_INVALID", f"missing exclusiveMergeWriteRanges for operation: {operation.get('operationId')}")
         writes = [(row["start"], row["endExclusive"]) for row in operation["exclusiveMergeWriteRanges"]]
         bounds = (operation_range.get("start"), operation_range.get("endExclusive"))
         return _exclusive_merge_mutation_fits((start, end), bounds, writes, changed)
@@ -3462,10 +3470,8 @@ def validate_semantic_report_ranges(
                 previous_sequence = sequence
             exclusive_merge = operation.get("kind") == "ExclusiveMerge"
             if skipped_rejection:
-                if (operation.get("kind") not in {
-                    "CopyRange", "ExclusiveMerge", "ReplaceRange", "FillRange", "PatchScalar", "RunExternalProcessor",
-                    "TransformScalar",
-                } or operation.get("status") != "skipped" or operation.get("executedCommands") != []):
+                if (operation.get("kind") not in KNOWN_OPERATION_KINDS
+                        or operation.get("status") != "skipped" or operation.get("executedCommands") != []):
                     _fail("PARITY_REPORT_RANGE_INVALID")
                 _range(operation["targetRange"], expected_space=operation["targetSpaceId"],
                        capacities=capacities, unexecuted=True)

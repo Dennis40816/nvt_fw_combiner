@@ -1369,3 +1369,55 @@ In these measured instrumented runs the slowest class-duration sums were
 seconds (2.40%). These overlapping sums are not exclusive class wall times.
 The longest observed class span was 808.645 s (13.5 minutes); no indivisible class
 has been shown to make the requested partition impossible.
+
+## Amendment 2026-12-10: Bootstrap remainder rebalance
+
+Decision A of 2026-12-10, the owner's default after the root-cause check of
+the cancelled `dotnet / test (bootstrap)` job of run 48296650635.
+
+### Context
+
+`bootstrap` is the remainder part: every Bootstrap type that no other part
+names runs there, so new types make it grow. Its successful-job median was
+19.7 minutes (16.0 to 29.7) against the unchanged 30-minute limit. In run
+48296650635 the same command took 932 s on one runner and was cancelled at
+1,765 s on another. That slow TRX holds 89.6 busy minutes over a 23.6-minute
+span at an average concurrency of 3.80. The runner region is not the cause.
+
+### Decision
+
+- `scripts/verify.py` stays the only partition owner. No part, job, hosted
+  check name, workflow file or time limit changes.
+- Four whole types move from the remainder to the four lightest parts:
+
+  | Type | Slow-run busy minutes | Receiving part | Part median |
+  | --- | ---: | --- | ---: |
+  | `FirmwareInspectionSnapshotTests` | 9.48 | `bootstrap-group05` | 10.4 |
+  | `AcceptedSessionFileIdentityTests` | 6.98 | `bootstrap-edgecounts06` | 11.1 |
+  | `HeadlessInputSlotInspectionContractTests` | 6.23 | `bootstrap-edgecounts01` | 11.3 |
+  | `IcFiles.IcRuleGoldenExecutionTests` | 5.89 | `bootstrap-edgecounts03` | 11.7 |
+
+- Each term is the full namespace plus a trailing dot, as in
+  `bootstrap-catalog-cli`.
+- The remainder filter excludes the comparison prefix and every
+  non-comparison term of every part. A type named by any part therefore
+  never also runs in the remainder.
+
+### Projections
+
+These are estimates from the slow run, not hosted measurements. The four
+types hold 28.58 of the 89.6 busy minutes (31.9%). At the same concurrency the
+slow remainder span falls from 23.6 to about 16.1 minutes, so that job would
+take about 22.7 minutes. Each moved type is its own xUnit collection and runs
+beside the receiving part's comparison class. If it instead ran after that
+work on the same slow runner, the largest receiving part (`bootstrap-group05`)
+would take about 26 minutes. The pull request's own hosted run measures every
+part.
+
+### Verification
+
+`tests/scripts/test_verify_orchestration.py` derives its Bootstrap cases from
+every non-comparison term in every part. It failed with two selected parts
+for each moved type before the remainder filter changed, and passes after.
+`require_ci_bootstrap_discovery` still binds each hosted part to the complete
+discovery and fails closed on any drift.

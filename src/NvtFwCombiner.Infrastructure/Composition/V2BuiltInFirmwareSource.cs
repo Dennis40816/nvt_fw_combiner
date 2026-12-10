@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
+using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
@@ -11,8 +12,11 @@ using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
-internal sealed partial class V2BuiltInFirmwareSource : IBuiltInFirmwareSource
+internal sealed partial class V2BuiltInFirmwareSource(
+    Func<LegacyCombinerPostbuildCommandPlan, CtrlRamV2Route?>? resolveCtrlRamRoute = null) : IBuiltInFirmwareSource
 {
+    private readonly Func<LegacyCombinerPostbuildCommandPlan, CtrlRamV2Route?>? _resolveCtrlRamRoute = resolveCtrlRamRoute;
+
     public BuiltInProfileAdmission? Current => BuiltInProfileAdmissionStatus.Instance.Current;
 
     public BuiltInFirmwareSourceResult<BuiltInFirmwareCatalogBindings> CreateCatalogBindings()

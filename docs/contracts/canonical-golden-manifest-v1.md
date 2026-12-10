@@ -219,13 +219,24 @@ The retired active CtrlRAM fixture authority (`ctrlram-replace/manifest.json`, i
 provenance. The separately indexed `fixtures/20260717` tree remains diagnostic quarantine and is not
 an executable golden source.
 
-`testdata/golden/release-canonical-v1.json` schema `1.1` is the current v1.1.3 human-gated redistribution authority. It
-pins the canonical README by exact-byte `canonicalReadmeSha256` and every selected `caseId`,
+`testdata/golden/release-canonical-v1.json` schema `1.1` is the current v1.1.4
+human-gated redistribution authority, authorized on 2026-09-10. Its closed
+selection contains 40 cases: 25 Direct Goldens, three direct input-evidence
+cases and twelve fact-scoped aliases, with 177 logical artifact declarations
+and 174 unique artifact paths. One private provenance payload is excluded from
+the public package projection. Aliases may source selected same-workflow Direct
+Golden or direct input-only evidence; input-only evidence confers no output
+parity. See the current [release package projection](../ci/release-package.md#closed-allowlist)
+and the allowlist for exact identities. The packager enforces the 40-case
+selection; these counts do not describe the larger canonical inventory.
+
+The following records the historical v1.1.3 selection, superseded by v1.1.4.
+The v1.1.3 allowlist pinned the canonical README by exact-byte `canonicalReadmeSha256` and every selected `caseId`,
 case-manifest path and exact-byte `manifestSha256`, workflow, test-disposition kind, alias source, and
 logical artifact declaration including role, path, byte size, and SHA-256. On 2026-09-05 the owner
 renewed the v1.1.2 selection approved on 2026-09-04 for v1.1.3, changing only
 `authorizedForVersion` and `redistributionAuthorization.authorizedOn`. Every other allowlist value
-and all canonical README, case-manifest and artifact bytes remain unchanged. This authorization
+and all canonical README, case-manifest and artifact bytes remained unchanged. This authorization
 is limited to immutable reference-payload redistribution. It neither rewrites older
 case provenance nor promotes runtime support or widens a case's declared parity scope.
 
@@ -234,8 +245,8 @@ the two existing named package/smoke pins. Synchronization cannot change the all
 another version or date, or update Golden expectations. Historical release records and
 attestations remain immutable; the final release-owner gate still applies.
 
-The closed selection contains 25 Direct Goldens, one owner-certified direct input-evidence case,
-and nine fact-scoped aliases whose exact same-workflow Direct Golden source is also selected: 35
+That historical closed selection contained 25 Direct Goldens, one owner-certified direct input-evidence case,
+and nine fact-scoped aliases whose exact same-workflow Direct Golden source was also selected: 35
 cases, 161 logical artifact declarations, and 158 unique physical paths. The input-only admission
 is exactly `nt51929-certified-metadata-inputs-20260904`, with 524288-byte Initial Code SHA-256
 `5ccf5802511635dbed73fc8043acb0021ed379568e8479028b640dda5ec2b02a` and FlashCode SHA-256
@@ -245,10 +256,10 @@ storage evidence only: it is not a Direct Golden relabel, expected output, runti
 authority, or full-byte parity assertion. Matching parsed case facts or a self-consistent replacement does not
 satisfy the case-manifest exact-byte identity. Eleven direct cases declare full-output comparison and fourteen
 declare reviewed allowed-byte differences. The two older direct input-evidence cases and the three aliases
-that depend on them remain repository-only evidence; they are not release Goldens. For this
-release-selected snapshot only, an alias may source only a selected same-workflow Direct Golden;
-it may not source input-only evidence. Diagnostics, owner-handoff, quarantine, retired-IC, CJK14/HackMD
-transfer parts, archives, generated, private, and unlisted material is likewise excluded. A canonical
+that depend on them remained repository-only evidence in that selection; they were not release Goldens. For that
+historical release-selected snapshot only, an alias could source only a selected same-workflow Direct Golden;
+it could not source input-only evidence. Diagnostics, owner-handoff, quarantine, retired-IC, CJK14/HackMD
+transfer parts, archives, generated, private, and unlisted material were likewise excluded. A canonical
 path, a `directEvidence` flag, or a raw BIN alone never admits content to the package.
 
 Public CONFIG provenance remains inert, hash-pinned reference bytes. Private

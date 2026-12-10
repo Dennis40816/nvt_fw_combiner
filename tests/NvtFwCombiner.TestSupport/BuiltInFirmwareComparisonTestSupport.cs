@@ -24,7 +24,9 @@ internal static partial class BuiltInFirmwareComparisonTestSupport
         {
             V2BuiltInFirmwareSource source = new();
             CanonicalCapabilityPolicySnapshot policy = RebindV2Policy(v2Policy, source);
-            host = CompositionHostServices.Create(environment, () => policy, state, builtInFirmwareSource: source);
+            // V2 predates the Normal AB TPFW intermediate; its side borrows only the IC rule's TPFW naming.
+            host = CompositionHostServices.Create(environment, () => policy, state,
+                builtInFirmwareSource: new V2ComparisonFirmwareSource(source));
         }
         CapabilityCatalogReloadResult reload = host.Catalog.Reload(cancellationToken);
         Assert.True(reload.Succeeded, string.Join("; ", reload.Issues.Select(static issue => $"{issue.Code}: {issue.Message}")));

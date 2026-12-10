@@ -36,7 +36,8 @@ public sealed class SelectedFileWarningContractTests
         CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity, new(identity, availability), [],
             selectedFileIssues: new(identity, issues));
 
-        Assert.True(availability.IsAvailable);
+        Assert.Equal(2, snapshot.WarningOccurrenceCount);
+        Assert.DoesNotContain(snapshot.Occurrences, static occurrence => occurrence.Severity == CompositionIssueSeverity.Error);
         Assert.Empty(snapshot.PendingReasons);
         Assert.Equal(["first-row", "second-row"], snapshot.Occurrences.Select(static occurrence => occurrence.OccurrenceId.Cause.SubjectId));
         Assert.All(snapshot.Occurrences, occurrence =>
