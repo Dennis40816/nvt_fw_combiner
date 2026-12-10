@@ -108,29 +108,25 @@ internal sealed partial class MergePresentationViewModel
         string icId,
         string? topologyToken)
     {
-        string[] selectedSlotIds =
-        [
-            .. AbMergeSlots
-                .Where(static slot => slot.HasFile)
-                .Select(static slot => slot.SlotId),
-        ];
-        Dictionary<string, FileStamp> accepted = AcceptedInputStamps(
-            _abMergeSession,
-            AbMergeSlots,
-            static slot => slot.SlotId);
+        string[] selectedSlotIds = [.. AbMergeSlots.Where(static slot => slot.HasFile).Select(static slot => slot.SlotId)];
+        Dictionary<string, FileStamp> accepted = AcceptedInputStamps(_abMergeSession, AbMergeSlots, static slot => slot.SlotId);
         return _compositionServices.AbMergeAuthoring.GetAuthoringSnapshot(
-            icId,
-            topologyToken,
-            selectedSlotIds,
-            accepted,
-            AbMergeAuthoringRevision,
-            _abMergeSession.CurrentSnapshot,
-            AbDpMode);
+            icId, topologyToken, selectedSlotIds, accepted, AbMergeAuthoringRevision,
+            _abMergeSession.CurrentSnapshot, AbDpMode);
     }
 
     private void ApplyAbMergeReadiness(CompiledAuthoringSelectionSnapshot projection)
     {
         ApplyInputReadiness(AbMergeSlots, projection.Slots, static slot => slot.SlotId);
+        if (_abMergeSession.CurrentSnapshot is not { } current) { return; }
+        foreach (AuthoringInputSlotStatus status in current.InputSlotStatuses.Where(static status => status.Readiness == ResolvedChildReadiness.Blocked))
+        {
+            FirmwareSlotViewModel? slot = AbMergeSlots.SingleOrDefault(slot => slot.SlotId == status.SlotId);
+            if (slot is not null && StringComparer.Ordinal.Equals(slot.FilePath, status.SelectedPathHint))
+            {
+                FirmwareInspectionProjection.ApplyInputSlotInspection(slot, status, Text);
+            }
+        }
     }
 
     private void SyncAbMergeMembership(ActiveSessionSnapshot? snapshot)

@@ -32,6 +32,7 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 
 - Fixed: Output layouts with an Issues list now show one localized blocking-input count instead of repeating input errors and a blocked-input inspection notice. AB Merge readiness uses the same count; a cascade IC Count mismatch lists DP_AB BIN, TPA BIN and TPB BIN as one issue.
 - Fixed: Standard Merge, AB Merge and CtrlRAM Replace input cards show only a localized red Error marker for input errors. Blocking reasons appear once in Issues, without an error tooltip; language changes preserve Error states and counts. A specific blocking input issue replaces the generic workflow refusal in the list and shared count.
+- Fixed: Invalid CtrlRAM Replace Base lengths keep English diagnostic sentences off Traditional Chinese input cards and output layouts.
 
 - Before → After: The old memory coverage bar and popup made small areas difficult to distinguish. The output layout now groups the relevant areas, shows their input and output positions, and provides a CtrlRAM zoom view and bank selection. You can examine a small area without losing its place in the complete output.
 - Affected: Merge and CtrlRAM Replace output layout displays.

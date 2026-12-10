@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -32,7 +33,7 @@ public sealed partial class CtrlRamIssueTests
         await host.SettleAsync();
         FirmwareSlotViewModel slot = host.Shell.Replace.ReplaceBaseSlot;
         Assert.Null(slot.CurrentInspectionProjection!.InputSlotStatus);
-        var finding = Assert.Single(slot.CurrentInspectionProjection.AuthoringCompilationFindings,
+        CompiledInputArtifactInspectionFinding finding = Assert.Single(slot.CurrentInspectionProjection.AuthoringCompilationFindings,
             item => item.Identity.IssueCode == CompositionIssueCodes.InputAddressSpaceLengthMismatch);
         Assert.Equal(reference.LongLength, finding.DiagnosticEvidence!.ActualLength);
         Assert.Null(finding.DiagnosticEvidence.RequiredEndExclusive);
@@ -56,7 +57,7 @@ public sealed partial class CtrlRamIssueTests
                 Assert.DoesNotContain(card.GetVisualDescendants().Concat(host.Panel.GetVisualDescendants()).OfType<TextBlock>(), text =>
                     text.IsEffectivelyVisible && text.Text is { } value &&
                     (value.Contains("Input size does not match", StringComparison.Ordinal) ||
-                        value.Contains("length", StringComparison.OrdinalIgnoreCase) && !value.Contains("invalid-length-base.bin", StringComparison.Ordinal) ||
+                        (value.Contains("length", StringComparison.OrdinalIgnoreCase) && !value.Contains("invalid-length-base.bin", StringComparison.Ordinal)) ||
                         value.Contains("selected BIN", StringComparison.Ordinal) || value.Contains("not accepted", StringComparison.Ordinal) ||
                         value.Contains("cannot", StringComparison.Ordinal) || value.Contains("does not", StringComparison.Ordinal)));
             }
@@ -106,7 +107,10 @@ public sealed partial class CtrlRamIssueTests
         projection.Publish(fallback, host.Shell.Text);
         Assert.Contains(projection.Model!.Issues, item => item.DetailLines.Contains(CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted));
 
-        string Artifact(string id) => CanonicalGoldenTestData.ArtifactPath(CanonicalGoldenTestData.Artifact(fixture, id));
+        string Artifact(string id)
+        {
+            return CanonicalGoldenTestData.ArtifactPath(CanonicalGoldenTestData.Artifact(fixture, id));
+        }
     }
 
 }

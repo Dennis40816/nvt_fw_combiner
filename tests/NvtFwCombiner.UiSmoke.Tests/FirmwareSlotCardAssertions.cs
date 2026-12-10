@@ -25,8 +25,8 @@ internal static class FirmwareSlotCardAssertions
         Assert.True(slot.IsSemanticStateError);
         Assert.Contains("error", marker.Classes);
         Assert.True(marker.IsEffectivelyVisible);
-        Assert.Contains(Assert.Single(marker.GetVisualDescendants().OfType<TextBlock>(),
-            text => text.Classes.Contains("firmwareSlotStatus")).Text, new[] { "Error", "錯誤" });
+        Assert.True(Assert.Single(marker.GetVisualDescendants().OfType<TextBlock>(),
+            text => text.Classes.Contains("firmwareSlotStatus")).Text is "Error" or "錯誤");
         Assert.False(detail.IsVisible);
         Assert.DoesNotContain(card.GetVisualDescendants().OfType<TextBlock>(), text =>
             text.IsEffectivelyVisible && text.Text?.Contains(sentence, StringComparison.Ordinal) == true);

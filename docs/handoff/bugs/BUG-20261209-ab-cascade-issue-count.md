@@ -1,6 +1,6 @@
 # BUG-20261209-ab-cascade-issue-count: One AB cascade mismatch has three presentation counts
 
-Status: repeat6 follow-up implemented locally; final verification pending
+Status: repeat6 follow-up changed locally; accepted-length evidence and verification remain blocked
 Severity: P2
 Found: 2026-12-09, primary Codex runtime, on `feature/1.3.0/ui-repeat6` at `005a9dcf08cf875e33c3df2102084c3726bd3a93`
 Owner: primary Codex runtime, `feature/1.3.0/ui-repeat6`
@@ -88,7 +88,7 @@ Evidence: `nfcui-repeat6-2` compiled successfully; 11 headless cases ran,
   Touched hotspots: Merge 2,094 (baseline reduced from 2,095), Replace 2,217,
   ShellTextResources 3,088. FirmwareSlotViewModel remains 579 nonblank lines.
 
-## Scoped review
+## Prior scoped review (82a3710e3)
 
 The primary runtime reviewed the complete candidate diff against `005a9dcf0`:
 the list remains the count owner, producer-owned slot evidence supplies the
@@ -100,7 +100,7 @@ files are unchanged. No production correctness finding remains in this scope;
 the startup failures remain unresolved verification findings, with no claim
 that they are pre-existing or caused by machine load.
 
-Resolution: display implementation is complete and locally reviewed; the two
+Prior resolution: display implementation is complete and locally reviewed; the two
 startup timeouts prevent a full passing verification claim. The host must resolve
 or classify those failures and finish the prescribed broad filter before
 integration. No firmware bytes, ranges, order, integrity or support declarations
@@ -117,13 +117,15 @@ changed. No integration or publication claim.
 - Extend-owner: omit a standalone `ExecutionNotAdmitted` row only when a typed
   blocking input occurrence already explains it. Preserve the original snapshot
   and preserve the generic row without a specific input error.
-- Reject-duplicate: remove #873's shown-status sentence replay helpers, AB replay
-  loop and localized sentence lookup. Retain the existing readiness state path
+- Reject-duplicate: remove #873's shown-status sentence replay helpers and localized
+  sentence lookup. Restore the pre-1.3.0 AB loop's `ApplyInputSlotInspection` call.
+  Retain the existing readiness state path
   and read affected-slot evidence from the current authoring session.
 - Searched: `git grep -n -E 'ApplyShownInputSlotStatus|RelocalizeSelectionReadiness|ApplySelectionReadiness|GetDpInputSelectionReadinessDetail|ApplyAbMergeReadiness|AuthoringCompilationIssues.Count|CountSlotErrors' v1.2.1 -- src`.
   The removed helpers and `CountSlotErrors` are absent from v1.2.1. Existing
-  `ApplyAbMergeReadiness`, the Blocked branch and authoring-issue replay remain;
-  only their 1.3.0 additions are removed.
+  `ApplyAbMergeReadiness`, including its blocked-status loop, the Blocked branch
+  and authoring-issue replay remain; only their 1.3.0 additions are removed.
+  The resumed review caught and corrected the WIP's deletion of that legacy loop.
 - Searched: `git grep -n -E 'cannot run|ExecutionNotAdmitted|CompositionIssueBlockerDetail'`
   in Presentation and Application; `CapabilityBlockerText` identifies the resource
   key and `MergeIssueProjection.Publish` is reused for every Issues host.
@@ -141,4 +143,135 @@ changed. No integration or publication claim.
 - Duplication: copies added 0; copies removed 2 total versus `005a9dcf0`
   (slot-based issue deduplication; shown-status sentence replay). No second byte
   facts formatter was added.
-- Verification: pending the prescribed queued filter and Python code-size tests.
+- Verification: see the resumed-run record below. No complete UiSmoke pass.
+
+## Resumed-run verification (2026-12-10)
+
+- `nfcui-repeat6c-2`: queue line 4615; whitespace passed (29 C# files).
+  Build failed on unused `Application.Metadata` import after the WIP removed
+  the AB blocked-status loop. No tests ran.
+- `nfcui-repeat6c-3`: queue line 4618; whitespace passed (29 C# files).
+  Build reached UiSmoke and failed on IDE0008, IDE0048, IDE0061 and CA1861
+  in the new tests. These WIP analyzer failures were corrected locally.
+  No tests ran.
+- `nfcui-repeat6c-4`: queue line 4624; whitespace and build passed.
+  The exact prescribed filter plus `StandardMergeMinimumCommonFwTests` logged
+  **243 passed and 6 failed completed cases** before the 15-minute test limit
+  stopped the process (test exit 124). This is an incomplete run, with no final
+  discovery/completion summary. All six failures timed out in
+  `ReportControlTestHost.AwaitHistoryReadyAsync` before their test behavior:
+  - `MemoryCoverageLegendTests.Nt51950CtrlRamRetainsSectionOverviewAndDistinctReplacementBins`
+  - `MergeOutputLayoutRenderTests.RenderProductionMergeReviewMatrix(expanded, 960, true, true)`
+  - `StandardMemoryLayoutControlTests.LoadedStandardRowsRetainDetailsAndInputs(980, 640, true, false)`
+  - `FirmwareSlotPersistenceControlTests.StructuredReplaceCardsUseTheSameInputColumn(true)`
+  - `CtrlRamCascadeMemoryLayoutTests.CascadeInputsProduceCompleteDiffLayoutAndRetainBuildReadiness(NT51950)`
+  - `ReplaceOutputLayoutRenderTests.RenderProductionReplaceReviewMatrix(ctrlram-waiting, 1280, false, false)`
+- The AB cascade capture, item-26 evidence/localization tests, unreadable-VN
+  regressions and both specifically named prior startup-timeout cases have no
+  completed result in this run. They remain unverified on the final source.
+  The two Standard Merge marker/language tests passed on the c-4 source.
+- All three allowed slots were consumed. No fourth run, startup timeout change,
+  or temporary serial `xunit.runner.json` setting was used.
+- Logs: `<test area>/ui-repeat6/nfcui-repeat6c-{2,3,4}-{build,format,UiSmoke}.txt`
+  (UiSmoke logs exist only for c-4). The wrapper itself returns zero even when
+  its printed build/test result fails; the results above use those inner results.
+- After c-4, the v1.2.1 comparison restored the legacy AB blocked-status loop
+  and its required Metadata import. The three nearby argument/collection
+  declarations were rewrapped without changing behavior, preserving the lower
+  hotspot baseline. The issue-host regression now checks the rendered marker
+  instead of requiring hidden card state to copy the Issues sentence. These
+  final edits have no queued C# build/test result.
+- Final light gates: `python -m pytest tests/scripts/test_code_size_policy.py -q`
+  passed **36/36** in 31.62 seconds after the final code/baseline changes.
+  `validate_code_size_policy(Path('.'))` returned `[]`.
+  Final measured nonblank lines/baselines: Merge **2,081** (baseline 2,095
+  at `005a9dcf0`, 2,085 in the resumed WIP), Replace **2,217** (unchanged),
+  ShellTextResources **3,087** (was 3,088), WorkflowSession **2,794** (was 2,796).
+  FirmwareSlotViewModel remains **579**. No baseline increased.
+
+The c-4 command (local runner path redacted) was:
+
+```powershell
+pwsh -NoProfile -File '<host runners>/rx-narrow.ps1' -Name ui-repeat6 -Build -WorkTree -Spec 'UiSmoke=FullyQualifiedName~AbMergeBlockingIssueCaptureTests|FullyQualifiedName~MergeIssueHostTests|FullyQualifiedName~OutputLayout|FullyQualifiedName~FirmwareInspectionSlotTests|FullyQualifiedName~ShellViewModelTests.FirmwareSlots|FullyQualifiedName~ShellViewModelTests.FirmwareInspection|FullyQualifiedName~Replace|FullyQualifiedName~MemoryLayout|FullyQualifiedName~CtrlRamIssue|FullyQualifiedName~StandardMergeMinimumCommonFwTests' -Tag nfcui-repeat6c-4 -Minutes 15
+```
+
+## Delete after the 1.3.0 release
+
+The blocked-status loop inside `ApplyAbMergeReadiness` already exists in
+`v1.2.1` and is retained with its original `ApplyInputSlotInspection` call.
+Reassess its necessity after the release; this change does not authorize its
+deletion. `GetDpInputSelectionReadinessDetail` and authoring-issue replay also
+predate 1.3.0 and still serve readiness/localization. No unused legacy method
+was deleted.
+
+## Final scoped review
+
+Primary-runtime source review only; this is not an independent integration
+review. `IssueListModel.ErrorCount` remains the count owner, and
+`MergeIssueProjection.Publish` suppresses only a generic standalone
+`ExecutionNotAdmitted` row when an error occurrence already carries typed input
+detail. The snapshot and Build decision are unchanged. Existing session
+readiness supplies affected-input chips. The shared card hides error detail,
+uses the existing localized Error label, removes its error tooltip and retains
+firmware facts and non-error tooltips.
+
+The removed #873 helpers (`ApplyShownInputSlotStatus`,
+`RelocalizeSelectionReadiness`, extracted `ApplySelectionReadiness`), sentence
+lookup and replay override are absent in v1.2.1; the older method/branch/loop
+remain. `CountSlotErrors`, also absent in v1.2.1, is replaced by the existing
+Issues count. The `FirmwareSlotViewModel` production edit remains one expression.
+Application and protected confirmation paths have no diff. Firmware bytes,
+ranges, order, integrity and support declarations are unchanged.
+
+Item 26 remains `blocked-evidence`: the reference-length refusal formats
+accepted exact lengths only into `CompositionIssue.Message`; the adapter
+projects `InputDiagnosticEvidence` with actual length and no required end.
+There is no typed accepted-length collection in this pre-compilation finding.
+No message parser, second byte-facts formatter, profile lookup or Application
+change was added. A future authorized owner change must carry accepted lengths
+through that evidence before Presentation can reuse the short-input formatter.
+
+Integration remains blocked by incomplete UiSmoke evidence and the missing
+item-26 facts. No integration, publication or firmware parity claim.
+
+## Final changed files
+
+`ViewModels/` and `Views/` are under
+`src/NvtFwCombiner.Presentation.Avalonia/`; `UiSmoke/` is under
+`tests/NvtFwCombiner.UiSmoke.Tests/`.
+
+| File | Change |
+| --- | --- |
+| `CHANGELOG.md` | Replace repeated card-sentence wording with markers, shared counts and localized invalid-Base feedback. |
+| This bug record | Public path placeholders, admission, blocked evidence, review and actual run outcomes. |
+| `scripts/code_size_policy.py` | Lower measured Merge, ShellTextResources and WorkflowSession hotspot baselines. |
+| `ViewModels/FirmwareInspectionSession.cs` | Remove #873 shown-status/relocalization helpers; inline their remaining readiness owner call. |
+| `ViewModels/FirmwareSlotViewModel.SemanticState.cs` | Hide inline semantic detail for errors. |
+| `ViewModels/MergeIssuePresentationViewModel.cs` | Publish current AB findings and session-owned affected-input chips. |
+| `ViewModels/MergeIssueProjection.cs` | Share chips and omit redundant generic refusal when a typed input error explains it. |
+| `ViewModels/MergeIssueText.cs` | Reuse existing location chips for all affected AB inputs. |
+| `ViewModels/MergePresentationViewModel.AbMergeAuthoring.cs` | Keep the legacy loop with its original inspection call; rewrap adjacent calls. |
+| `ViewModels/MergePresentationViewModel.Memory.cs` | Publish the current Issues model to the output layout. |
+| `ViewModels/MergePresentationViewModel.State.cs` | Reuse Issues error count in AB readiness. |
+| `ViewModels/OutputLayoutPanelModel.cs` | Use shared Issues counts and suppress repeated blocked notices. |
+| `ViewModels/OutputLayoutPresentationViewModel.cs` | Pass Issues through and remove duplicate slot-based issue counting. |
+| `ViewModels/ReplaceOutputLayoutProjection.cs` | Pass the shared Issues model into the Replace panel. |
+| `ViewModels/ReplacePresentationViewModel.Execution.cs` | Reuse the shared blocking count in Replace readiness. |
+| `ViewModels/ReplacePresentationViewModel.Memory.cs` | Refresh Issues before publishing Replace layout. |
+| `ViewModels/ShellTextResources.DynamicText.cs` | Remove #873 sentence lookup; accept shared long AB count. |
+| `ViewModels/ShellTextResources.MemoryLayout.cs` | Own the bilingual singular/plural blocking-count wording. |
+| `ViewModels/WorkflowSessionPresentationViewModel.cs` | Remove #873 sentence-writer replay override; retain existing localization. |
+| `Views/FirmwareSlotCard.Display.cs` | Localized Error label and no error tooltip; preserve other states' tooltip. |
+| `Views/FirmwareSlotCard.axaml` | Name the existing marker and retain non-error tooltip content. |
+| `Views/OutputLayoutPanelPresenter.Notice.cs` | Suppress repeated input sentences when Issues owns the reason. |
+| `Views/OutputLayoutPanelPresenter.cs` | Render the localized shared blocking count. |
+| `UiSmoke/AbMergeBlockingIssueCaptureTests.cs` | Add cascade count/marker checks across language changes. |
+| `UiSmoke/CtrlRamIssueTests.BaseLengthAndUnreadable.cs` | Item-26 evidence/localization and one unreadable-VN cause regressions. |
+| `UiSmoke/CtrlRamIssueTests.Capture.cs` | Check CtrlRAM marker and shared count after language changes. |
+| `UiSmoke/FirmwareSlotCardAssertions.cs` | Shared actual-card marker, hidden-detail and hover/tooltip assertions. |
+| `UiSmoke/MergeIssueHostTests.AbMerge.cs` | One AB count, affected chips and rendered-marker assertions. |
+| `UiSmoke/MergeIssueHostTests.Locations.cs` | Preserve rejected General draft notice without an Issues publication. |
+| `UiSmoke/MergeOutputLayoutInspectionTests.cs` | Standard error marker and shared count after language changes. |
+| `UiSmoke/OutputLayoutPanelSnapshotTests.cs` | Shared count, no repeated reasons, bilingual singular/plural and geometry retention. |
+| `UiSmoke/ReplaceOutputLayoutPageTests.cs` | Retain no-list rejected-Reference notice across language changes. |
+| `UiSmoke/StandardMergeMinimumCommonFwTests.cs` | Check marker without inline error detail or tooltip across languages. |

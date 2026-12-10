@@ -94,9 +94,7 @@ public sealed partial class MergeIssueHostTests
                     (code.StartsWith("AB_", StringComparison.Ordinal) || slot.SlotId == sourceId);
                 if (belongs)
                 {
-                    Assert.Equal(sentence, slot.InputInspectionStatus);
-                    Assert.Contains(sentence, slot.SemanticStateText, StringComparison.Ordinal);
-                    Assert.False(slot.IsSemanticStateDetailVisible);
+                    await FirmwareSlotCardAssertions.ErrorMarkerOnlyAsync(host.Window, slot, sentence, host.Render);
                 }
                 else
                 {
