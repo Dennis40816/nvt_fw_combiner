@@ -46,10 +46,10 @@ internal sealed partial class ReportHexDiffRangeViewModel : ObservableObject
         Replay = replay;
         ReplayCoverage = replay is not null
             ? language == ShellLanguage.ChineseTraditional
-                ? "Report 已保留完整變更區段與前後最多各兩列對齊 context，可重現此 viewport。"
+                ? "報告已保留完整變更區段與前後最多各兩列對齊 context，可重現此 viewport。"
                 : "The report retains the complete changed range and up to two aligned context rows on each side."
             : language == ShellLanguage.ChineseTraditional
-                ? "此 Report 未保留完整 replay bytes；byte viewport 不可用。"
+                ? "此報告未保留完整 replay bytes；byte viewport 不可用。"
                 : "This report does not retain complete replay bytes; the byte viewport is unavailable.";
     }
 

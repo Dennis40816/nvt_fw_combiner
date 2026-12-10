@@ -38,6 +38,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.Equal("#1", historyEntry.SequenceLabel);
         Assert.Equal("nt51927-standard-merge-gen-flash (NT51927)", historyEntry.Title);
         Assert.Equal("Merge / standard-merge / NT51927", historyEntry.Context);
+        Assert.Equal($"Merge / standard-merge / ui-smoke / {historyEntry.RunDate}", viewModel.Reports.LoadedReport.Subtitle);
         Assert.Equal("abcdef", historyEntry.OutputHash);
         Assert.Equal("No external command", historyEntry.CommandSummary);
         Assert.Equal("No issue", historyEntry.IssueSummary);

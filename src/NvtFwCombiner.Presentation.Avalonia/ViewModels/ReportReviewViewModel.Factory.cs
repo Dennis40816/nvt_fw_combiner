@@ -131,7 +131,7 @@ internal sealed partial class ReportReviewViewModel
                 runId,
                 startedAt,
                 unknown ? T(language, "Incomplete report", "不完整的報告") : $"{profileId} ({icId})",
-                unknown ? sourceName : $"{compositionKind} / {experienceId} / {Shorten(runId, 18)} / {startedAt}",
+                unknown ? sourceName : $"{compositionKind} / {experienceId} / {Shorten(runId, 18)} / {ReportHistoryEntryViewModel.FormatRunDate(startedAt)}",
                 status,
                 ParseOutput(root),
                 outputFileName,
