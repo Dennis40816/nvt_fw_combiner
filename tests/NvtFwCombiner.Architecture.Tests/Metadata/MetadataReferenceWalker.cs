@@ -5,13 +5,14 @@ using System.Reflection.PortableExecutable;
 
 namespace NvtFwCombiner.Architecture.Tests.Metadata;
 
-internal sealed record MetadataReference(string Owner, string Member, string Target, string TargetMember = "");
+internal sealed record MetadataReference(string Owner, string Member, string Target, string TargetMember = "", string Origin = "", string Project = "");
 
 // Reads PE data only. No Assembly.Load, reflection invocation, source readers or production execution.
 internal sealed class MetadataReferenceWalker
 {
     private readonly PEReader _pe;
     private readonly MetadataReader _reader;
+    private readonly string _project;
     private readonly Names _names;
     private readonly Names _silent;
     private readonly HashSet<MetadataReference> _references = [];
@@ -21,12 +22,14 @@ internal sealed class MetadataReferenceWalker
     private readonly HashSet<MethodDefinitionHandle> _resolving = [];
     private string _owner = "";
     private string _member = "";
+    private string _origin = "";
 
     private MetadataReferenceWalker(PEReader pe, string? directory)
     {
         _pe = pe;
         _reader = pe.GetMetadataReader();
-        _names = new Names(_reader, name => _references.Add(new(_owner, _member, name)), directory);
+        _project = _reader.GetString(_reader.GetAssemblyDefinition().Name);
+        _names = new Names(_reader, name => _references.Add(new(_owner, _member, name, Origin: _origin, Project: _project)), directory);
         _silent = new Names(_reader, _ => { }, directory);
     }
     internal static ImmutableArray<MetadataReference> Read(ImmutableArray<byte> image, string? directory = null)
@@ -81,10 +84,12 @@ internal sealed class MetadataReferenceWalker
             }
             foreach (FieldDefinitionHandle field in type.GetFields())
             {
-                _member = typeMember == "<type>" ? _reader.GetString(_reader.GetFieldDefinition(field).Name) : typeMember;
+                _origin = name + "::" + _reader.GetString(_reader.GetFieldDefinition(field).Name);
+                _member = LogicalField(field, typeMember);
                 _ = _reader.GetFieldDefinition(field).DecodeSignature(_names, null);
                 Attributes(_reader.GetFieldDefinition(field).GetCustomAttributes());
             }
+            _origin = "";
             foreach (PropertyDefinitionHandle property in type.GetProperties())
             {
                 _member = _reader.GetString(_reader.GetPropertyDefinition(property).Name);
@@ -147,6 +152,28 @@ internal sealed class MetadataReferenceWalker
         _logical[handle] = result;
         return result;
     }
+    private string LogicalField(FieldDefinitionHandle handle, string typeMember)
+    {
+        FieldDefinition field = _reader.GetFieldDefinition(handle);
+        string name = _reader.GetString(field.Name);
+        if (!name.StartsWith("<>9__", StringComparison.Ordinal) &&
+            !(name.StartsWith('<') && name.Contains(">__", StringComparison.Ordinal)))
+        {
+            return typeMember == "<type>" ? name : typeMember;
+        }
+        string key = Generic(_silent.Type(field.GetDeclaringType())) + "::" + name;
+        if (!_referrers.TryGetValue(key, out HashSet<MethodDefinitionHandle>? referrers))
+        {
+            throw new BadImageFormatException($"Metadata.DelegateCache: no owning member for {_owner}::{name}");
+        }
+        var owners = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (MethodDefinitionHandle referrer in referrers)
+        {
+            MethodDefinitionHandle logical = _stateMachines.GetValueOrDefault(_silent.Type(_reader.GetMethodDefinition(referrer).GetDeclaringType()), referrer);
+            _ = owners.Add(LogicalMethod(logical));
+        }
+        return string.Join("|", owners) + " [delegate-cache]";
+    }
     // Lambdas and local functions: <Enclosing>b__N_M and <Enclosing>g__Local|N_M.
     private static bool IsClosureName(string name)
     {
@@ -191,7 +218,7 @@ internal sealed class MetadataReferenceWalker
             }
         }
     }
-    private static string Generic(string type)
+    internal static string Generic(string type)
     {
         // A constructed generic type refers to its definition by the name without the argument list.
         if (!type.EndsWith('>')) { return type; }
@@ -221,7 +248,11 @@ internal sealed class MetadataReferenceWalker
             Refer(from, _reader.GetMethodSpecification((MethodSpecificationHandle)token).Method);
             return;
         }
-        else if (token.Kind == HandleKind.FieldDefinition) { keys = Keys(_silent.Type(_reader.GetFieldDefinition((FieldDefinitionHandle)token).GetDeclaringType()), ""); }
+        else if (token.Kind == HandleKind.FieldDefinition)
+        {
+            FieldDefinition field = _reader.GetFieldDefinition((FieldDefinitionHandle)token);
+            keys = Keys(_silent.Type(field.GetDeclaringType()), _reader.GetString(field.Name));
+        }
         else if (token.Kind is HandleKind.TypeDefinition or HandleKind.TypeReference or HandleKind.TypeSpecification) { keys = Keys(_silent.Type(token), ""); }
         else { return; }
         foreach (string key in keys)
@@ -253,7 +284,7 @@ internal sealed class MetadataReferenceWalker
     }
     private void AttributeValue(string type, object? value)
     {
-        if (type == "System.Type" && value is string name) { _ = _references.Add(new(_owner, _member, name)); }
+        if (type == "System.Type" && value is string name) { _ = _references.Add(new(_owner, _member, name, Origin: _origin, Project: _project)); }
         if (value is ImmutableArray<CustomAttributeTypedArgument<string>> items)
         {
             foreach (CustomAttributeTypedArgument<string> item in items) { AttributeValue(item.Type, item.Value); }
@@ -284,7 +315,7 @@ internal sealed class MetadataReferenceWalker
             case HandleKind.MemberReference:
                 MemberReference member = _reader.GetMemberReference((MemberReferenceHandle)handle);
                 string parent = _names.Type(member.Parent);
-                _ = _references.Add(new(_owner, _member, parent, _reader.GetString(member.Name)));
+                _ = _references.Add(new(_owner, _member, parent, _reader.GetString(member.Name), _origin, _project));
                 if (member.GetKind() == MemberReferenceKind.Field) { _ = member.DecodeFieldSignature(_names, null); }
                 else { _ = member.DecodeMethodSignature(_names, null); }
                 break;
@@ -295,12 +326,12 @@ internal sealed class MetadataReferenceWalker
                 break;
             case HandleKind.MethodDefinition:
                 MethodDefinition definition = _reader.GetMethodDefinition((MethodDefinitionHandle)handle);
-                _ = _references.Add(new(_owner, _member, _names.Type(definition.GetDeclaringType()), _reader.GetString(definition.Name)));
+                _ = _references.Add(new(_owner, _member, _names.Type(definition.GetDeclaringType()), _reader.GetString(definition.Name), _origin, _project));
                 _ = definition.DecodeSignature(_names, null);
                 break;
             case HandleKind.FieldDefinition:
                 FieldDefinition field = _reader.GetFieldDefinition((FieldDefinitionHandle)handle);
-                _ = _references.Add(new(_owner, _member, _names.Type(field.GetDeclaringType()), _reader.GetString(field.Name)));
+                _ = _references.Add(new(_owner, _member, _names.Type(field.GetDeclaringType()), _reader.GetString(field.Name), _origin, _project));
                 _ = field.DecodeSignature(_names, null);
                 break;
             case HandleKind.StandaloneSignature: _ = _reader.GetStandaloneSignature((StandaloneSignatureHandle)handle).DecodeMethodSignature(_names, null); break;
@@ -390,7 +421,7 @@ internal sealed class MetadataReferenceWalker
             }
         }
     }
-    private sealed class Names(MetadataReader reader, Action<string> seen, string? directory) : ISignatureTypeProvider<string, object?>, ICustomAttributeTypeProvider<string>
+    internal sealed class Names(MetadataReader reader, Action<string> seen, string? directory) : ISignatureTypeProvider<string, object?>, ICustomAttributeTypeProvider<string>
     {
         public string Type(EntityHandle handle)
         {
