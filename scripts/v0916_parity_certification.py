@@ -52,6 +52,12 @@ UTC_RE = re.compile(
 MAX_SAFE_INTEGER = 9_007_199_254_740_991
 MAX_SNAPSHOT_FILES = 20_000
 MAX_SNAPSHOT_BYTES = 512 * 1024 * 1024
+# Every compiled operation kind a predecessor report may carry. The skipped-row check
+# (decision 272) and the work-space processor audit (decision 271) both use this one set.
+KNOWN_OPERATION_KINDS = frozenset({
+    "CopyRange", "ExclusiveMerge", "FillRange", "PatchScalar", "ReplaceRange", "RunExternalProcessor",
+    "TransformScalar",
+})
 _validate_canonical_golden = _canonical_validator
 
 
@@ -3464,10 +3470,8 @@ def validate_semantic_report_ranges(
                 previous_sequence = sequence
             exclusive_merge = operation.get("kind") == "ExclusiveMerge"
             if skipped_rejection:
-                if (operation.get("kind") not in {
-                    "CopyRange", "ExclusiveMerge", "ReplaceRange", "FillRange", "PatchScalar", "RunExternalProcessor",
-                    "TransformScalar",
-                } or operation.get("status") != "skipped" or operation.get("executedCommands") != []):
+                if (operation.get("kind") not in KNOWN_OPERATION_KINDS
+                        or operation.get("status") != "skipped" or operation.get("executedCommands") != []):
                     _fail("PARITY_REPORT_RANGE_INVALID")
                 _range(operation["targetRange"], expected_space=operation["targetSpaceId"],
                        capacities=capacities, unexecuted=True)
