@@ -42,7 +42,7 @@ public sealed partial class MergeIssueProjectionTests
     public void EmptyAndLegalShortSourcesDoNotAcquireRanges(bool legal)
     {
         FirmwareInspectionSnapshot inspection = FindingInspection("source", null, legal ? 1 : 0);
-        if (legal) { inspection = inspection with { AuthoringCompilationFindings = [] }; }
+        if (legal) { inspection = inspection with { AuthoringCompilationIssues = [], AuthoringCompilationFindings = [] }; }
         MergeIssueProjection projection = new();
         projection.PublishFindings([("source.bin", inspection)], ShellTextResources.For(ShellLanguage.English), static id => id);
         Assert.Null(projection.Snapshot);

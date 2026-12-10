@@ -141,38 +141,30 @@ public sealed partial class MergeIssueHostTests
         confirmation.CancelCommand.Execute(null);
     }
 
-    /// <summary>A listed General cause keeps only the notice title; removing the publication restores its reason.</summary>
+    /// <summary>A rejected General draft has no current Issues list, so its existing notice retains the reason.</summary>
     [AvaloniaFact]
-    public async Task ListedGeneralNoticeShowsItsReasonOnlyInTheList()
+    public async Task UnpublishedGeneralDraftKeepsItsExistingNotice()
     {
         using var workspace = TempWorkspace.Create("merge-issue-listed-notice");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
         await host.LoadGeneralAsync(workspace);
         Assert.Single(host.Shell.Merge.GeneralMergeMappings).TargetStartAddress = "0x50000";
         await host.SettleAsync();
-        OutputLayoutNotice notice = Assert.IsType<OutputLayoutNotice>(host.Model.Notice);
-        ActiveSessionSnapshot session = host.Shell.Merge.CurrentIssueSession!;
-        CompositionIssueSnapshotIdentity identity = new(session.WorkflowId, session.SelectedRouteId,
-            session.AuthoringRevision, session.ResolutionToken, CompositionIssueStage.Authoring);
-        GeneralAuthoringAdmissionResult admission = host.Shell.Merge.GeneralMergeAdmission!;
-        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity,
-            new(identity, host.Shell.Merge.BuildAvailability), [], generalAdmission: new(identity, admission));
-        MergeIssueProjection projection = host.Shell.Merge.Issues.Projection;
-        projection.Publish(snapshot, host.Shell.Text);
-        host.Render();
-        StackPanel noticePanel = host.Panel.FindControl<StackPanel>("LayoutNotice")!;
-        Assert.Equal(notice.Title, Assert.Single(noticePanel.GetVisualDescendants().OfType<TextBlock>()).Text);
-        Assert.DoesNotContain(noticePanel.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == notice.Reason);
-        IssueList list = Named<IssueList>(host, "MergeIssues");
-        Button row = Assert.Single(list.GetVisualDescendants().OfType<Button>(), static button => button.CommandParameter is string);
-        row.Command!.Execute(row.CommandParameter);
-        host.Render();
-        Assert.Contains(list.GetVisualDescendants().OfType<TextBlock>(), text =>
-            text.IsEffectivelyVisible && text.Text != null && text.Text.Contains(admission.Issues[0].Message, StringComparison.Ordinal));
-        projection.Publish(null, host.Shell.Text);
-        host.Render();
-        Assert.Contains(noticePanel.GetVisualDescendants().OfType<TextBlock>(), text =>
-            text.IsEffectivelyVisible && text.Text == notice.Reason);
+        foreach (string language in new[] { "English", "Traditional Chinese", "English" })
+        {
+            host.Shell.SelectedLanguage = language;
+            host.Render();
+            Assert.Null(host.Shell.Merge.Issues.Projection.Model);
+            Assert.False(Named<IssueList>(host, "MergeIssues").FindControl<Border>("IssueListCard")!.IsEffectivelyVisible);
+            OutputLayoutNotice notice = Assert.IsType<OutputLayoutNotice>(host.Model.Notice);
+            Assert.Equal(OutputLayoutNoticeKind.Blocked, notice.Kind);
+            Assert.Contains(host.Panel.FindControl<StackPanel>("LayoutNotice")!.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.IsEffectivelyVisible && text.Text == notice.Reason);
+        }
+        Assert.Single(host.Shell.Merge.GeneralMergeMappings).TargetStartAddress = "0x0";
+        await host.SettleAsync();
+        Assert.Equal(0, host.Model.ErrorCount);
+        Assert.False(host.Panel.FindControl<TextBlock>("LayoutIssues")!.IsVisible);
     }
 
     private static void AssertConfirmationWarningRows(MergeOutputLayoutTestHost host)

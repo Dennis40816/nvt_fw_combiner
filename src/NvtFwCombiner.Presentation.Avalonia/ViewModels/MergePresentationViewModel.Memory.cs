@@ -22,6 +22,7 @@ internal sealed partial class MergePresentationViewModel
                 AbCodeMergeMode => _abMergeSession.CurrentSnapshot,
                 _ => _standardMergeSession.CurrentSnapshot,
             };
+            Issues.Refresh();
             OutputLayout.Publish(
                 _compositionServices, acceptedSession, Text,
                 IsGeneralMergeModeSelected || !HasSelectedIc ? [] : MergeSlots,
@@ -32,7 +33,8 @@ internal sealed partial class MergePresentationViewModel
                 SelectedMergeMode == NormalMergeMode ? _appliedStandardMergeRequired : null,
                 Text.GetMergeMemorySummary(SelectedMergeMode, IsStandardMergeSupported,
                     GeneralMergeMappings.Any(static mapping => mapping.HasFile)),
-                IsGeneralMergeModeSelected ? BuildAvailability : null, mappings: IsGeneralMergeModeSelected ? GeneralMergeMappings : null);
+                IsGeneralMergeModeSelected ? BuildAvailability : null, mappings: IsGeneralMergeModeSelected ? GeneralMergeMappings : null,
+                issues: IsGeneralMergeModeSelected ? null : Issues.Projection.Model);
         }
     }
 }

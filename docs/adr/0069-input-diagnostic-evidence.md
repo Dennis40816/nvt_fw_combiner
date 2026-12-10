@@ -83,3 +83,40 @@ cannot safely distinguish equal-looking issues.
   repeated byte.
 - UI `IssueCardProjectionTests` owns defensive JSON read/legacy fallback
   coverage for the report projection.
+
+## Amendment 2026-12-10: optional allowed lengths
+
+- `InputDiagnosticEvidence` may carry `AllowedLengths`, the closed set of the
+  exact input lengths the compiler accepts for the address space on the
+  selected CtrlRAM route (IC, IC Count selection and branch). It does not
+  cover the same address space on another route. It is optional. The set is
+  complete for that route or absent: null means no closed set applies or the
+  compiler cannot state a complete one.
+- Validation: the set is nonempty, every length is positive, and lengths are
+  unique. Evidence stores them ascending and compares them by sequence. A set
+  requires an actual length and never counts as the only fact.
+- JSON omits the field when null, so existing reports keep their shape.
+- The set comes from the compiler-declared template capacities that the
+  CtrlRAM Replace reference-length refusal already names in its message. The
+  refusal carries the set and its exact issue instance only when the set is
+  complete: the route accepts no reference longer than its largest template,
+  the set is nonempty, no capacity is declared twice, and the set does not
+  contain the refused length. Both hosts decide the first condition with the
+  same template selection that accepts a longer reference.
+- A route with a reference envelope also accepts references longer than its
+  largest template, for example NT51950 and NT51951. Its refusal carries no
+  set, and its message is unchanged.
+- The Infrastructure CtrlRAM authoring adapter attaches the set only to the
+  exact issue instance the refusal carries. It never parses the message or
+  matches by code or operation (decision 2).
+- The set appears only in the CtrlRAM inspection result's
+  `AuthoringCompilationFindings`. `CompositionRunReport.InputDiagnostics`
+  never carries it, because the reference-length refusal happens before
+  compilation.
+- Translating bank-local evidence to complete-file coordinates drops the set,
+  because bank-local lengths would contradict the complete-file actual length.
+- Presentation may display the set and must not derive it.
+- Verification: Infrastructure `CtrlRamReferenceLengthRefusalTests` cover each
+  completeness condition. Bootstrap inspection tests show NT51950 single at
+  0x37001 without a set and NT51929 single at 0x40001 with `[0x40000]`. The
+  CtrlRAM route comparison keeps both hosts' evidence equal.

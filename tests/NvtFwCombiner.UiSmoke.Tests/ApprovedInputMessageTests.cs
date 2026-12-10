@@ -76,6 +76,30 @@ public sealed class ApprovedInputMessageTests
         Assert.Contains("2 bytes", detail, StringComparison.Ordinal);
     }
 
+    /// <summary>Item 26: the size row names the typed Base length in bytes and hex, and the shortfall when one exists.</summary>
+    [Theory]
+    [InlineData(false, 0x37001L, null, "Actual: 225,281 bytes (0x37001)")]
+    [InlineData(true, 0x37001L, null, "實際：225,281 bytes (0x37001)")]
+    [InlineData(false, 0x36000L, 0x37000L, "Actual: 221,184 bytes (0x36000) · Required: ≥ 225,280 bytes (0x37000) · Missing: 4,096 bytes (0x1000)")]
+    [InlineData(true, 0x36000L, 0x37000L, "實際：221,184 bytes (0x36000) · 需要：≥ 225,280 bytes (0x37000) · 缺少：4,096 bytes (0x1000)")]
+    public void BaseLengthRowNamesTypedLengths(bool chinese, long actual, long? required, string facts)
+    {
+        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        const string space = CompositionAddressSpaceIds.ReferenceBase;
+        CompositionIssue issue = new(CompositionIssueCodes.InputAddressSpaceLengthMismatch, "Opaque Base refusal", CompositionSlotIds.ReplaceBase);
+        IssueListItem row = MergeIssueText.Format("base", CompiledInputArtifactInspectionFinding.FromIssue(issue, CompositionSlotIds.ReplaceBase, space,
+            new InputDiagnosticEvidence(space, actual, required, required is { } end ? new ByteRange(0, end) : null, null)), text, static _ => null);
+
+        Assert.Equal(chinese ? "輸入檔大小不符" : "Input size does not match", row.Sentence);
+        Assert.Equal(new[] { text.GetInputIssueHelp(issue.Code, issue.Severity)!.Value.Detail, facts },
+            row.DetailLines[1].Split(Environment.NewLine));
+        // The short-input row (item 20) keeps its approved decimal-only facts line.
+        Assert.Contains(chinese ? "實際：4,096 bytes · 需要：≥ 24,576 bytes · 缺少：20,480 bytes"
+            : "Actual: 4,096 bytes · Required: ≥ 24,576 bytes · Missing: 20,480 bytes",
+            text.GetInputIssueHelp("input.source-view.incomplete", "error", new("dp-input", 4096, 24576, null, null))!.Value.Detail
+                .Split(Environment.NewLine));
+    }
+
     /// <summary>Live and reopened report summary titles retain the named input and the approved short-file sentence.</summary>
     [Theory]
     [InlineData(false, "tp-input", "TP BIN")]

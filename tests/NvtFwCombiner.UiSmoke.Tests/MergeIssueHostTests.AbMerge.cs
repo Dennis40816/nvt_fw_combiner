@@ -48,11 +48,14 @@ public sealed partial class MergeIssueHostTests
         await host.Shell.WorkflowSession.SetSlotFileAsync(b.SlotId,
             workspace.Write("blocking-b.bin", bytesB), TestContext.Current.CancellationToken);
         await host.SettleAsync();
+        string[] loadedStates = SlotStates(host);
 
-        foreach (bool chinese in new[] { false, true })
+        foreach (bool chinese in new[] { false, true, false })
         {
             host.Shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
             host.Render();
+            // Card Error/readiness and Build blocking stay as loaded, regardless of the internal health projection.
+            Assert.Equal(loadedStates, SlotStates(host));
             string sentence = AbBlockingSentence(code, chinese);
             MergeIssueProjection projection = host.Shell.Merge.Issues.Projection;
             Assert.False(host.Shell.Merge.CanBuildMerge);
@@ -64,13 +67,14 @@ public sealed partial class MergeIssueHostTests
             Assert.Equal(IssueListSeverity.Error, item.Severity);
             Assert.Equal(1, item.OccurrenceCount);
             // A pair diagnostic blocks both TP cards but is one issue in the list and in the output summary.
-            // The cascade count mismatch also blocks DP_AB through the selection readiness gap noted below.
-            Assert.Equal(code == "AB_TP_TOPOLOGY_MISMATCH" ? 2 : 1, host.Model.ErrorCount);
+            // The cascade count mismatch also blocks DP_AB through the selection readiness.
+            Assert.Equal(1, host.Model.ErrorCount);
             Assert.Equal(sentence, item.Sentence);
             Assert.DoesNotContain(code, item.Sentence, StringComparison.Ordinal);
             if (sourceId is not null)
             {
-                Assert.Equal([(sourceId == a.SlotId ? a : b).Title], item.LocationChips);
+                Assert.Equal(code == "AB_TP_TOPOLOGY_MISMATCH"
+                    ? ["DP_AB BIN", a.Title, b.Title] : [(sourceId == a.SlotId ? a : b).Title], item.LocationChips);
             }
             Assert.Empty(item.HexLocations);
             list.SelectedKey = item.Key;
@@ -86,24 +90,23 @@ public sealed partial class MergeIssueHostTests
             {
                 Assert.DoesNotContain(code, slot.InputInspectionStatus, StringComparison.Ordinal);
                 Assert.DoesNotContain(code, slot.SemanticStateText, StringComparison.Ordinal);
-                // Open gap (PC-NFC, ShellTextResources.DynamicText): a cascade count mismatch also blocks the AB
-                // selection readiness, whose card detail repeats the Application reason in English. Not this change's path.
-                bool readinessReason = code == "AB_TP_TOPOLOGY_MISMATCH";
-                foreach (CompositionIssue diagnostic in (slot.CurrentInspectionProjection?.AuthoringCompilationIssues ?? []).Where(_ => !readinessReason))
-                {
-                    Assert.DoesNotContain(diagnostic.Message, slot.SemanticStateText, StringComparison.Ordinal);
-                }
                 bool belongs = slot.SlotId != "dp-ab-input" &&
                     (code.StartsWith("AB_", StringComparison.Ordinal) || slot.SlotId == sourceId);
-                if (belongs && !readinessReason)
+                if (belongs)
                 {
-                    Assert.Equal(sentence, slot.InputInspectionStatus);
-                    Assert.Contains(sentence, slot.SemanticStateText, StringComparison.Ordinal);
-                    Assert.True(slot.IsSemanticStateDetailVisible);
+                    await FirmwareSlotCardAssertions.ErrorMarkerOnlyAsync(host.Window, slot, sentence, host.Render);
                 }
-                else if (!belongs)
+                else
                 {
-                    Assert.DoesNotContain(sentence, slot.SemanticStateText, StringComparison.Ordinal);
+                    // DP_AB retains its producer-declared blocked readiness without copying the Issues sentence.
+                    if (code == "AB_TP_TOPOLOGY_MISMATCH")
+                    {
+                        Assert.True(slot.IsSemanticStateError);
+                    }
+                    else
+                    {
+                        Assert.DoesNotContain(sentence, slot.SemanticStateText, StringComparison.Ordinal);
+                    }
                     Assert.Empty(slot.InputAuthoringIssues);
                 }
             }
@@ -144,6 +147,12 @@ public sealed partial class MergeIssueHostTests
         }
         await host.SettleAsync();
         Assert.DoesNotContain(host.Shell.Merge.Issues.Projection.Model?.Issues ?? [], item => item.DetailLines[0] == code);
+    }
+
+    private static string[] SlotStates(MergeOutputLayoutTestHost host)
+    {
+        return [.. host.Shell.Merge.MergeSlots.Select(static slot => string.Join('|', slot.SlotId, slot.InputInspectionSeverity, slot.SemanticState,
+            slot.BlocksBuild, slot.SelectionReadinessState, slot.InputAuthoringIssues.Count))];
     }
 
     private static string AbBlockingSentence(string code, bool chinese)

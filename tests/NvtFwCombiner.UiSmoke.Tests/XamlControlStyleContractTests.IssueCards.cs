@@ -231,17 +231,17 @@ public sealed partial class XamlControlStyleContractTests
         frame.SavePng(Path.Combine(destination, $"{state}-production-render.png"));
     }
 
-    /// <summary>Issue badges use the IC-details card hierarchy without changing slot geometry or readiness.</summary>
+    /// <summary>Warning badges use the IC-details card hierarchy without changing slot geometry or readiness.</summary>
+    /// <remarks>Error badges show no card; Issues owns their reason (see FirmwareSlotCardAssertions).</remarks>
     [AvaloniaTheory]
-    [InlineData(false, false, false, 1362)]
-    [InlineData(true, true, false, 1362)]
-    [InlineData(false, true, true, 620)]
-    [InlineData(true, false, true, 620)]
-    public void IssueBadgeUsesCompactCardOnKeyboardFocus(bool dark, bool chinese, bool error, double width)
+    [InlineData(false, false, 1362)]
+    [InlineData(true, true, 1362)]
+    [InlineData(false, true, 620)]
+    [InlineData(true, false, 620)]
+    public void IssueBadgeUsesCompactCardOnKeyboardFocus(bool dark, bool chinese, double width)
     {
         FirmwareSlotViewModel slot = StandardMergeFeedbackTests.Slot(
-            error ? StandardMergeFeedbackTests.Status("input.source-view.incomplete", AuthoringSlotLifecycle.Error, 262143, 262144)
-                : StandardMergeFeedbackTests.Status("TP_UNIFORM_CONTENT_WARNING", AuthoringSlotLifecycle.Warning), chinese);
+            StandardMergeFeedbackTests.Status("TP_UNIFORM_CONTENT_WARNING", AuthoringSlotLifecycle.Warning), chinese);
         var card = new FirmwareSlotCard { Width = width, DataContext = slot, BrowseLabel = "Browse", ClearSelectionLabel = "Clear" };
         (Window host, _, _) = HostWithProductionFirmwareSlotStyles(card);
         host.Styles.Insert(0, new Avalonia.Themes.Fluent.FluentTheme());
@@ -288,7 +288,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.True(surfaceOrigin.X >= 0 && surfaceOrigin.X + surface.Bounds.Width <= tooltip.Bounds.Width,
                 "The native tooltip must not clip either vertical card border.");
             Assert.Equal(before, card.Bounds);
-            Assert.Equal(error, slot.BlocksBuild);
+            Assert.False(slot.BlocksBuild);
             Assert.Contains(tooltip.GetVisualDescendants().OfType<TextBlock>(),
                 block => block.IsEffectivelyVisible && block.Text == "TP BIN");
             Assert.All(tooltip.GetVisualDescendants().OfType<TextBlock>().Where(block => block.IsEffectivelyVisible),
@@ -309,15 +309,12 @@ public sealed partial class XamlControlStyleContractTests
 
     /// <summary>The approved reference is an icon-led card, not a compressed text tooltip.</summary>
     [AvaloniaTheory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    public void IssueCardRetainsApprovedHeaderRowsAndDiagnosticFooter(bool error, bool dark)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void IssueCardRetainsApprovedHeaderRowsAndDiagnosticFooter(bool dark)
     {
-        FirmwareSlotViewModel slot = StandardMergeFeedbackTests.Slot(error
-            ? StandardMergeFeedbackTests.Status("input.source-view.incomplete", AuthoringSlotLifecycle.Error, 262143, 262144)
-            : StandardMergeFeedbackTests.Status("TP_UNIFORM_CONTENT_WARNING", AuthoringSlotLifecycle.Warning), false);
+        FirmwareSlotViewModel slot = StandardMergeFeedbackTests.Slot(
+            StandardMergeFeedbackTests.Status("TP_UNIFORM_CONTENT_WARNING", AuthoringSlotLifecycle.Warning), false);
         var input = new FirmwareSlotCard { Width = 1224, DataContext = slot, BrowseLabel = "Browse", ClearSelectionLabel = "Clear" };
         (Window host, _, _) = HostWithProductionFirmwareSlotStyles(input);
         host.Width = 1710;
@@ -334,7 +331,7 @@ public sealed partial class XamlControlStyleContractTests
             ToolTip tooltip = Assert.IsType<ToolTip>(ToolTip.GetTip(badge));
             IssueDetailsCard card = Assert.Single(tooltip.GetVisualDescendants().OfType<IssueDetailsCard>());
             Border surface = Assert.Single(card.GetVisualDescendants().OfType<Border>(), item => item.Classes.Contains("icDetailCard"));
-            // Reference PNGs: Error ~332x239 and Warning ~297x232. Font rasterization
+            // Reference PNG: Warning ~297x232. Font rasterization
             // and the owner's revised concise text may affect width, not hierarchy.
             Assert.InRange(surface.Bounds.Width, 296, 360);
             Assert.InRange(surface.Bounds.Height, 216, 258);
@@ -347,7 +344,7 @@ public sealed partial class XamlControlStyleContractTests
             TextBlock reason = Assert.Single(card.GetVisualDescendants().OfType<TextBlock>(), item => item.Text == slot.IssueCard!.Summary);
             TextBlock impact = Assert.Single(card.GetVisualDescendants().OfType<TextBlock>(), item => item.Text == slot.IssueCard!.Impact);
             TextBlock action = Assert.Single(card.GetVisualDescendants().OfType<TextBlock>(), item => item.Text == slot.IssueCard!.Action);
-            string code = error ? "input.source-view.incomplete" : "TP_UNIFORM_CONTENT_WARNING";
+            const string code = "TP_UNIFORM_CONTENT_WARNING";
             TextBlock diagnostic = Assert.Single(card.GetVisualDescendants().OfType<TextBlock>(), item => item.Text == code);
             double Y(Control control)
             {

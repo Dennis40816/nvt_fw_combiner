@@ -5,7 +5,7 @@ namespace NvtFwCombiner.Application.Composition;
 
 public sealed partial record InputDiagnosticEvidence
 {
-    /// <summary>Translates bank-local source evidence into its captured complete-file coordinates.</summary>
+    /// <summary>Translates bank-local source evidence into its captured complete-file coordinates; bank-local allowed lengths are dropped.</summary>
     public InputDiagnosticEvidence TranslateSource(string addressSpaceId, long bankStart, long referenceLength)
     {
         return new(addressSpaceId,

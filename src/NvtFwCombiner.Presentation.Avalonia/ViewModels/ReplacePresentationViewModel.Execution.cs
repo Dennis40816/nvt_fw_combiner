@@ -8,10 +8,10 @@ internal sealed partial class ReplacePresentationViewModel
 {
     private Action? _restoreCtrlRamBuildPreparation;
 
-    public string ReplaceReadinessStatus => !HasSelectedIc
-        ? Text.NotAvailableLabel
-        : Inspection.IsRunning
-        ? Text.FirmwareInspectionLoadingStatus
+    public string ReplaceReadinessStatus => !HasSelectedIc ? Text.NotAvailableLabel
+        : Inspection.IsRunning ? Text.FirmwareInspectionLoadingStatus
+        : Issues.Projection.Model is { ErrorCount: > 0 } issues
+            ? Text.FormatBlockedByInputIssues(issues.ErrorCount)
         : IsSelectedReplaceModeSupported
             ? Text.GetReplaceReadinessStatus(SelectedReplaceMode, CanRunReplace())
             : Text.GetReplaceNotSupportedStatus(SelectedIc);

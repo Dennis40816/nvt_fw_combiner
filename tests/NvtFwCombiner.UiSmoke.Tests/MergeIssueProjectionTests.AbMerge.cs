@@ -19,7 +19,7 @@ public sealed partial class MergeIssueProjectionTests
     [InlineData("AB_FORMAT_ROUTE_UNAVAILABLE", "The detected AB format has no unique output route. Review the IC profile.", "偵測到的 AB 格式沒有唯一的輸出路徑，請確認 IC profile。")]
     [InlineData("AB_FORMAT_ROUTE_MISMATCH", "The compiled AB layout differs from the admitted format. Inspect the inputs again.", "編譯的 AB 配置與通過檢查的格式不同，請重新檢查輸入。")]
     [InlineData("AB_FORMAT_PUBLICATION_STALE", "The AB profile changed during inspection. Inspect the inputs again.", "AB profile 在檢查期間已變更，請重新檢查輸入。")]
-    [InlineData("upstream.compiler.refusal", "AB Merge cannot compile these inputs. Review the diagnostic code in Merge Issues.", "AB Merge 無法編譯這些輸入，請確認 Merge Issues 中的診斷代碼。")]
+    [InlineData("upstream.compiler.refusal", "Merge cannot compile these inputs. Review the diagnostic code in Merge Issues.", "Merge 無法編譯這些輸入，請確認 Merge Issues 中的診斷代碼。")]
     public void AbPreCompilationRefusalsShareLocalizedRowsAndCardPlacement(
         string code, string english, string chinese)
     {

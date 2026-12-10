@@ -7,7 +7,7 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
-/// <summary>Formats Application groups without manufacturing findings or changing their membership.</summary>
+/// <summary>Formats existing Application groups for the shared Issues list.</summary>
 internal sealed class MergeIssueProjection : ObservableObject
 {
     private readonly Dictionary<CompositionIssueGroupKey, string> _keys = [];
@@ -69,11 +69,16 @@ internal sealed class MergeIssueProjection : ObservableObject
         Snapshot = snapshot;
         _rows.Clear();
         List<IssueListItem> items = [];
+        bool blockedInput = snapshot?.Occurrences.Any(static occurrence => occurrence.Severity == CompositionIssueSeverity.Error &&
+            occurrence.Details.OfType<CompositionIssueInputDetail>().Any()) == true;
         foreach (CompositionIssueGroup group in (snapshot?.Groups ?? []).Where(static group =>
             group.Key.Severity is CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning))
         {
             CompositionIssueOccurrence[] members = [.. group.Members.Select(id =>
                 snapshot!.Occurrences.Single(occurrence => occurrence.OccurrenceId == id))];
+            // A specific input error already explains the generic execution refusal.
+            if (blockedInput && members.All(static occurrence => occurrence.Details.All(static detail =>
+                detail is CompositionIssueBlockerDetail { Blocker.Code: CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted }))) { continue; }
             if (!_keys.TryGetValue(group.Key, out string? key))
             {
                 key = (++_nextKey).ToString(CultureInfo.InvariantCulture);
@@ -99,17 +104,24 @@ internal sealed class MergeIssueProjection : ObservableObject
 
     internal void PublishFindings(IEnumerable<(string FileName, FirmwareInspectionSnapshot? Inspection)> inputs,
         ShellTextResources text, Func<string, string?> locationName,
-        IEnumerable<CompositionIssue>? compilationIssues = null)
+        IEnumerable<CompositionIssue>? compilationIssues = null,
+        Func<CompositionIssue, IEnumerable<string>>? affectedInputs = null)
     {
         Publish(null, text);
         List<IssueListItem> items = [];
-        foreach (CompositionIssue issue in (compilationIssues ?? []).DistinctBy(static issue =>
+        (string FileName, FirmwareInspectionSnapshot? Inspection)[] inspected = [.. inputs];
+        // A compilation refusal may precede per-input findings. Keep it unless a finding already owns it.
+        CompositionIssue[] unlisted = [.. inspected.SelectMany(static input =>
+            input.Inspection?.AuthoringCompilationIssues ?? []).Where(issue => !inspected.Any(input =>
+                input.Inspection?.AuthoringCompilationFindings.Any(finding => ReferenceEquals(finding.Issue, issue)) == true))];
+        foreach (CompositionIssue issue in (compilationIssues ?? []).Concat(unlisted).DistinctBy(static issue =>
             (issue.Code, issue.OperationId, issue.Severity, issue.Message)))
         {
             if (issue.Severity is not (CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning)) { continue; }
-            items.Add(MergeIssueText.Format((++_nextKey).ToString(CultureInfo.InvariantCulture), issue, text, locationName));
+            items.Add(MergeIssueText.Format((++_nextKey).ToString(CultureInfo.InvariantCulture), issue, text, locationName,
+                affectedInputs?.Invoke(issue), inputRefusal: unlisted.Contains(issue)));
         }
-        foreach ((string fileName, FirmwareInspectionSnapshot? inspection) in inputs)
+        foreach ((string fileName, FirmwareInspectionSnapshot? inspection) in inspected)
         {
             foreach (CompiledInputArtifactInspectionFinding finding in inspection?.AuthoringCompilationFindings ?? [])
             {

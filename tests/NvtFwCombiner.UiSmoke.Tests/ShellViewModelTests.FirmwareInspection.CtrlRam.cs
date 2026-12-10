@@ -133,6 +133,14 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal("Error", baseSlot.SemanticStateLabel);
         Assert.Contains(diagnostic, baseSlot.SemanticStateAutomationText, StringComparison.Ordinal);
         Assert.Equal(baseSlot.IssueCard!.AutomationText, baseSlot.SemanticStateAutomationText);
+        // Item 26: the Issues row names the actual length in both languages.
+        foreach ((string language, string facts) in new[] { ("English", "Actual: 225,281 bytes (0x37001)"), ("Traditional Chinese", "實際：225,281 bytes (0x37001)") })
+        {
+            viewModel.SelectedLanguage = language;
+            IssueListItem row = Assert.Single(viewModel.Replace.Issues.Projection.Model!.Issues,
+                item => item.DetailLines[0] == CompositionIssueCodes.InputAddressSpaceLengthMismatch);
+            Assert.EndsWith(Environment.NewLine + facts, row.DetailLines[1], StringComparison.Ordinal);
+        }
     }
 
     /// <summary>A valid target-family base alone reports discovery without fabricating terminal verification.</summary>

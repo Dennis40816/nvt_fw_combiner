@@ -87,7 +87,7 @@ public sealed class MergeOutputLayoutPageTests
             static button => AutomationProperties.GetAutomationId(button) == "OutputLayout.ShowIssue");
     }
 
-    /// <summary>Invalid inputs block Build while the exact capability's planned layout remains available.</summary>
+    /// <summary>Invalid inputs retain planned facts but hide the map while Issues explains the block.</summary>
     [AvaloniaTheory]
     [InlineData(ExperienceIds.StandardMerge)]
     [InlineData(ExperienceIds.AbMerge)]
@@ -105,12 +105,13 @@ public sealed class MergeOutputLayoutPageTests
         Assert.Equal(planned, host.Model.Segments.Select(
             static segment => (segment.RangeStart, segment.RangeEndExclusive, segment.SourceSlotId)));
         Assert.Equal(1, host.Model.ErrorCount);
-        Assert.True(host.Panel.FindControl<StackPanel>("LayoutMap")!.IsVisible);
-        Assert.NotEmpty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
+        Assert.False(host.Panel.FindControl<StackPanel>("LayoutMap")!.IsVisible);
+        Assert.False(host.Panel.FindControl<TextBlock>("LayoutScaleUnavailable")!.IsVisible);
+        Assert.Empty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
         FirmwareSlotViewModel blocked = Assert.Single(host.Shell.Merge.MergeSlots,
             static input => input.IsInputInspectionBlocking);
         Assert.Equal(slot, blocked.SlotId);
-        Assert.Equal(blocked.SemanticStateText, Assert.Single(host.Model.InputErrors));
+        Assert.Empty(host.Model.InputErrors);
         // The issue list carries this error, so the layout does not write it a second time.
         Assert.NotNull(host.Shell.Merge.Issues.Projection.SlotKey(blocked.InspectedSlotId!));
         Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
@@ -146,6 +147,32 @@ public sealed class MergeOutputLayoutPageTests
             text => text.IsEffectivelyVisible && text.Text == conflict.PreservationSummary);
         Assert.Contains(host.Panel.FindControl<Canvas>("LayoutBar")!.Children,
             block => ReferenceEquals(block.DataContext, conflict));
+    }
+
+    /// <summary>An Issues error does not replace General Merge's own count and map.</summary>
+    [AvaloniaFact]
+    public async Task GeneralIssuesErrorKeepsTheLayoutMapAndCount()
+    {
+        using var workspace = TempWorkspace.Create("merge-layout-general-issues");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadGeneralAsync(workspace);
+        GeneralAuthoringAdmissionResult accepted = host.Shell.Merge.GeneralMergeAdmission!;
+        string mappingId = Assert.Single(host.Shell.Merge.GeneralMergeMappings).MappingId;
+        // One admission error on the accepted draft puts one error in Issues.
+        GeneralAuthoringAdmissionResult refused = new(accepted.Draft, accepted.TrustedParentId,
+            accepted.SavedRuleId, accepted.EffectiveLimits, accepted.InputResources, accepted.OccupancySegments,
+            [new GeneralAuthoringAdmissionIssue(GeneralAuthoringIssueCodes.TargetOutOfBounds, "synthetic-error",
+                "Synthetic General admission error.", [mappingId])], accepted.SavedRule);
+        host.Shell.Merge.Issues.AcceptGeneral(host.Shell.Merge.CurrentIssueSession, refused);
+        host.Shell.Merge.RefreshMergeMemoryMapState(refreshAuthoring: false);
+        host.Render();
+        Assert.Equal(1L, host.Shell.Merge.Issues.Projection.Model!.ErrorCount);
+        Assert.Equal(0L, host.Model.BlockingInputIssueCount);
+        Assert.Equal(0, host.Model.ErrorCount);
+        Assert.Null(host.Model.Notice);
+        Assert.False(host.Panel.FindControl<TextBlock>("LayoutIssues")!.IsVisible);
+        Assert.True(host.Panel.FindControl<StackPanel>("LayoutMap")!.IsVisible);
+        Assert.NotEmpty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
     }
 
     /// <summary>A General blocker keeps the Application sentence and code without repeating status or title.</summary>
