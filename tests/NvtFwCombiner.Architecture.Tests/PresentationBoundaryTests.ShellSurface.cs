@@ -158,7 +158,7 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("Model=\"{Binding OutputLayout.Current.Panel}\"", shell, StringComparison.Ordinal);
         Assert.Contains("Name=\"LayoutTitle\"", outputLayoutPanel, StringComparison.Ordinal);
         Assert.Contains("Find<TextBlock>(\"LayoutTitle\").Text = Text.Title;", outputLayoutPresenter, StringComparison.Ordinal);
-        Assert.Contains("internal string Title => Pick(\"Output layout\", \"輸出配置\");", outputLayoutText, StringComparison.Ordinal);
+        Assert.Contains("internal string Title => shell.SelectLanguage(\"Output layout\", \"輸出配置\");", outputLayoutText, StringComparison.Ordinal);
         Assert.DoesNotContain("IsEnabled=\"False\"", pageTemplates, StringComparison.Ordinal);
         Assert.Contains("LoadReportJsonButton_OnClick", shell, StringComparison.Ordinal);
         Assert.Contains("SaveReportButton_OnClick", reportModal, StringComparison.Ordinal);

@@ -7,24 +7,24 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed class OutputLayoutPanelText(ShellTextResources shell)
 {
     internal ShellTextResources Shell => shell;
-    internal string Title => Pick("Output layout", "輸出配置");
-    internal string Kept => Pick("Kept from base", "保留基底內容");
-    internal string NotWritten => Pick("Not written", "不寫入");
-    internal string Context => Pick("Context", "相關內容");
-    internal string ScaleUnavailable => Pick("A shared scale is unavailable; all ranges remain in the list below.",
+    internal string Title => shell.SelectLanguage("Output layout", "輸出配置");
+    internal string Kept => shell.SelectLanguage("Kept from base", "保留基底內容");
+    internal string NotWritten => shell.SelectLanguage("Not written", "不寫入");
+    internal string Context => shell.SelectLanguage("Context", "相關內容");
+    internal string ScaleUnavailable => shell.SelectLanguage("A shared scale is unavailable; all ranges remain in the list below.",
         "無法顯示共用刻度；所有範圍仍列於下方清單。");
     internal string PinCluster(int count)
     {
-        return Pick($"{count} nearby markers", $"{count} 個相鄰標記");
+        return shell.SelectLanguage($"{count} nearby markers", $"{count} 個相鄰標記");
     }
 
-    internal string Warning => Pick("Warning", "警告");
-    internal string Conflict => Pick("Conflict", "衝突");
-    internal string Partial => Pick("Partial", "部分替換");
-    internal string ShowWarning => Pick("Show warning in Issues", "在問題清單看這則警告");
+    internal string Warning => shell.SelectLanguage("Warning", "警告");
+    internal string Conflict => shell.SelectLanguage("Conflict", "衝突");
+    internal string Partial => shell.SelectLanguage("Partial", "部分替換");
+    internal string ShowWarning => shell.SelectLanguage("Show warning in Issues", "在問題清單看這則警告");
     internal string SmallBlocks(int count)
     {
-        return Pick($"{count} small blocks", $"{count} 個小區塊");
+        return shell.SelectLanguage($"{count} small blocks", $"{count} 個小區塊");
     }
 
     internal string Group(OutputLayoutGroupKind kind, MemoryWorkflowDisposition write)
@@ -42,8 +42,8 @@ internal sealed class OutputLayoutPanelText(ShellTextResources shell)
     internal string Issues(int warnings, int errors)
     {
         var parts = new List<string>();
-        if (errors > 0) { parts.Add(Pick($"{errors} {(errors == 1 ? "error" : "errors")}", $"{errors} 則錯誤")); }
-        if (warnings > 0) { parts.Add(Pick($"{warnings} {(warnings == 1 ? "warning" : "warnings")}", $"{warnings} 則警告")); }
+        if (errors > 0) { parts.Add(shell.SelectLanguage($"{errors} {(errors == 1 ? "error" : "errors")}", $"{errors} 則錯誤")); }
+        if (warnings > 0) { parts.Add(shell.SelectLanguage($"{warnings} {(warnings == 1 ? "warning" : "warnings")}", $"{warnings} 則警告")); }
         return string.Join(" · ", parts);
     }
     internal string Badge(MemoryCoverageSegmentViewModel segment)
@@ -61,9 +61,5 @@ internal sealed class OutputLayoutPanelText(ShellTextResources shell)
             segment.DiagnosticSeverity == MemoryDiagnosticSeverity.Warning ||
             segment.ObservedChange != MemoryObservedChange.NotObserved ||
             MemoryCoverageBarProjection.IsPartialReplacement(segment.DisplayParts);
-    }
-    private string Pick(string english, string chinese)
-    {
-        return shell.Language == ShellLanguage.ChineseTraditional ? chinese : english;
     }
 }
