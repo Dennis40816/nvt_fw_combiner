@@ -45,14 +45,19 @@ public sealed class LockedMergeDestinationTests
 
     /// <summary>The production CLI renders the shared typed refusal with its existing failure exit code.</summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task CliLockedDestinationReturnsCompositionFailure(bool general)
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task CliLockedDestinationReturnsCompositionFailure(bool general, bool reportExists)
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         Dictionary<string, string> inputs = WriteInputs(workspace);
         string destination = workspace.Write("output.bin", [0x77, 0x88]);
-        string report = workspace.PathFor("report.json");
+        byte[] reportBytes = reportExists ? "{\"previous\":\"report\"}"u8.ToArray() : [];
+        string report = reportExists
+            ? workspace.Write("report.json", reportBytes)
+            : workspace.PathFor("report.json");
         string[] before = Directory.GetFileSystemEntries(workspace.Root);
         string[] route = general
             ? ["general-merge", "build", "--profile", "NT51950", "--size", "4",
@@ -68,10 +73,15 @@ public sealed class LockedMergeDestinationTests
 
         _output.WriteLine($"Exit: {result.ExitCode}; stderr: {result.Error}; stdout: {result.Output}");
         AssertEarlierDeliveryUnchanged(locked, workspace, before);
-        Assert.False(File.Exists(report));
+        Assert.Equal(reportExists, File.Exists(report));
+        Assert.Equal(reportBytes, File.Exists(report)
+            ? await File.ReadAllBytesAsync(report, TestContext.Current.CancellationToken)
+            : []);
         Assert.Equal(1, result.ExitCode);
         Assert.Contains("output.destination-refused", result.Error, StringComparison.Ordinal);
         Assert.DoesNotContain("Output:", result.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("Committed:", result.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("Report:", result.Output, StringComparison.Ordinal);
     }
 
     /// <summary>An automatic name receives the same typed lock refusal at resolved-name preflight.</summary>

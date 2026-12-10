@@ -26,11 +26,11 @@ internal static class CliCompositionRunSupport
             : new CliOutputTarget(directory, fileName);
     }
 
-    internal static void EnsureOutputDoesNotAliasInputs(
+    internal static bool EnsureOutputDoesNotAliasInputs(
         CliOutputTarget outputTarget,
         IReadOnlyList<InputArtifactBinding> bindings)
     {
-        EnsureOutputDoesNotAlias(
+        return EnsureOutputDoesNotAlias(
             outputTarget,
             ProtectedPathGuard.CreateProtectedPaths(bindings, outputPath: null),
             nameof(outputTarget));
@@ -38,10 +38,10 @@ internal static class CliCompositionRunSupport
 
     /// <summary>
     /// Refuses a primary output that aliases a protected path before the run. A destination whose identity
-    /// cannot be verified, such as a locked file, is left to Execution: it repeats the same check before any
-    /// work and returns the typed pre-run refusal.
+    /// cannot be verified, such as a locked file, returns false so report/output comparison can wait for
+    /// Execution: it repeats the same check before any work and returns the typed pre-run refusal.
     /// </summary>
-    internal static void EnsureOutputDoesNotAlias(
+    internal static bool EnsureOutputDoesNotAlias(
         CliOutputTarget outputTarget,
         IEnumerable<ProtectedPathGuard.ProtectedPath> protectedPaths,
         string parameterName)
@@ -53,10 +53,12 @@ internal static class CliCompositionRunSupport
                 "Output path",
                 protectedPaths,
                 parameterName);
+            return true;
         }
         catch (IOException)
         {
             // Execution owns this refusal (output.destination-refused) and checks the destination again.
+            return false;
         }
     }
 
