@@ -37,6 +37,8 @@ public sealed partial class SupportMatrixInteractionTests
         try
         {
             await AwaitHistoryReadyAsync(window);
+            // The diagnostics stage refreshes an open Settings page and rebuilds the matrix cells.
+            await window.StartupWork.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
             var shell = (MainWindowViewModel)window.DataContext!;
             shell.SelectedLanguage = darkChinese ? "Traditional Chinese" : "English";
             shell.SelectedTheme = darkChinese ? "Dark" : "Light";
