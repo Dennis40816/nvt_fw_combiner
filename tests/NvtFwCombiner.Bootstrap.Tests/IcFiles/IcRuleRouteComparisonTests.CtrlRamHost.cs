@@ -60,7 +60,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
     private Task<CompositionHostServices> CreateCtrlRamHostAsync(bool useIc)
     {
-        return BuiltInFirmwareComparisonTestSupport.CreateHostAsync(useIc, products.Policy, TestContext.Current.CancellationToken);
+        return BuiltInFirmwareComparisonTestSupport.CreateHostAsync(useIc, useIc ? products.Policy : CanonicalCapabilityCatalogMigrationTests.LoadV2Policy(), TestContext.Current.CancellationToken);
     }
 
     private static Dictionary<string, byte[]> CtrlRamHostInputs(string caseId, int referenceLength)

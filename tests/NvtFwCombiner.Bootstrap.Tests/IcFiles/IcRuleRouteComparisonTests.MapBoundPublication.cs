@@ -56,9 +56,9 @@ public sealed partial class IcRuleRouteComparisonTests
         [Fact]
         public void DynamicPublicationIncludesAllMapBoundRoutes()
         {
-            Assert.Equal(87, CanonicalDynamicPublicationRoutes().Count);
-            Assert.Equal(14, CanonicalMapBoundRoutes().Count);
-            Assert.Equal(25, CanonicalMapBoundCompilationSelections().Count);
+            Assert.Equal(83, CanonicalDynamicPublicationRoutes().Count);
+            Assert.Equal(10, CanonicalMapBoundRoutes().Count);
+            Assert.Equal(19, CanonicalMapBoundCompilationSelections().Count);
         }
 
         /// <summary>AB authoring returns the same unresolved inputs and primary references as V2.</summary>

@@ -56,8 +56,8 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
     ids = [row["route-id"] for row in declared]
     policies = {row["routeId"]: row for row in policy}
     require(len(ids) == len(set(ids)), "Duplicate declared route id")
-    require(set(ids) == set(policies) and len(ids) == 94,
-            "IC declaration must cover 94 exact canonical routes")
+    require(set(ids) == set(policies) and len(ids) == 90,
+            "IC declaration must cover 90 exact canonical routes")
     copied = {row["routeId"]: row for row in checked_copy["routes"] if "routeId" in row}
     require(set(copied) == set(ids), "Checked route copy membership differs from IC declaration")
     profiles = {p["profileId"]: p for p in builtin_documents

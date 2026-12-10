@@ -1,5 +1,5 @@
 # Copyright (c) 2026. All rights reserved.
-"""Prove all six Standard Merge DP/TP bindings without CRC/header writes."""
+"""Prove both retained Standard Merge DP/TP bindings without CRC/header writes."""
 from __future__ import annotations
 
 import copy
@@ -9,8 +9,7 @@ import pytest
 from test_ic_files_integrity import route_checker as route_checker
 
 
-@pytest.fixture(params=[(ic, size) for ic in ['nt51950', 'nt51951']
-                       for size in ['256k', '512k', '1024k']])
+@pytest.fixture(params=[('nt51950', '256k'), ('nt51951', '512k')])
 def standard_route(route_checker, request):
     tree = route_checker.Tree(route_checker.HERE)
     ic, size = request.param

@@ -16,7 +16,7 @@ public sealed partial class IcBuiltInFirmwareMetadataTests
             LoadProductionDisclosures();
 
         Assert.Equal(7, staticCount);
-        Assert.Equal(87, dynamicCount);
+        Assert.Equal(83, dynamicCount);
         string[] workflows = [ExperienceIds.StandardMerge, ExperienceIds.AbMerge];
         Assert.All(workflows, workflow => Assert.Null(IcContractStructuralComparer.FirstDifference(
             expected.GetProfileSummaries(workflow), actual.GetProfileSummaries(workflow), workflow)));

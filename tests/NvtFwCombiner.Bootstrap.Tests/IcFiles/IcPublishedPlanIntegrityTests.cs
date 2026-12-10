@@ -129,7 +129,7 @@ public sealed class IcPublishedPlanIntegrityTests(IcCatalogBaselineFixture fixtu
     {
         IcPublishedRoute route = fixture.Catalog.PublishedRoutes.First(static row =>
             row.Publication.Axes.IcId == "NT51950" && row.Publication.Axes.WorkflowId == ExperienceIds.StandardMerge &&
-            row.Publication.Axes.MapVariant == "nt51950-standard-merge-512k");
+            row.Publication.Axes.MapVariant == "nt51950-standard-merge-256k");
         IcCatalogProjection projection = ProjectUnknown(fixture.Catalog, route);
         Assert.Equal("unknown", Assert.Single(projection.Routes[0].Selections[0].Layout.Integrity,
             static integrity => integrity.Id == "header-crc").Kind);

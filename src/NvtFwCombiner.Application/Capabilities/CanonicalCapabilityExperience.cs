@@ -102,7 +102,8 @@ public sealed class CanonicalCapabilityExperience : ICompositionCapabilityExperi
     public CapabilityWorkflowReadiness GetWorkflowReadiness(
         string icId,
         string workflowId,
-        string? routeId = null)
+        string? routeId = null,
+        ResolvedCapability? exactCapability = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         ArgumentException.ThrowIfNullOrWhiteSpace(workflowId);
@@ -114,7 +115,8 @@ public sealed class CanonicalCapabilityExperience : ICompositionCapabilityExperi
             _catalog.HasAuthorableCapability(normalizedIcId, workflowId),
             "No owner-approved executable and safety contract is registered for this IC and workflow.",
             "Owner must reactivate the scope with a safe executable contract, direct evidence, and firmware-owner review.",
-            routeId);
+            routeId,
+            exactCapability);
     }
 
     /// <inheritdoc />

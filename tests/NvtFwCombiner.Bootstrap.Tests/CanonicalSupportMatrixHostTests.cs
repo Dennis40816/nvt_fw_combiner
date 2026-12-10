@@ -114,7 +114,7 @@ public sealed class CanonicalSupportMatrixHostTests(CanonicalSupportMatrixSeedFi
         Assert.True(reload.Succeeded);
         Assert.Equal(CanonicalSupportMatrixCatalogState.Current, result.State);
         Assert.Equal(reload.Snapshot!.ResolutionToken, result.Matrix!.ResolutionToken);
-        Assert.Equal(94, result.Matrix.Rows.Count);
+        Assert.Equal(90, result.Matrix.Rows.Count);
         Assert.Equal(
             reload.Snapshot.Capabilities.Count + reload.Snapshot.DynamicRoutes.Count,
             result.Matrix.Rows.Count);

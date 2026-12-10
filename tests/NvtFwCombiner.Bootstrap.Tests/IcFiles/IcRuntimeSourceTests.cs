@@ -31,7 +31,7 @@ public sealed partial class IcRuntimeSourceTests(IcCatalogBaselineFixture fixtur
         IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
         ImmutableArray<BuiltInFirmwareSourceRefusal> refusals = ObserveRefusals(source, fixture.Policy);
 
-        Assert.Equal(94, fixture.Policy.Routes.Count);
+        Assert.Equal(90, fixture.Policy.Routes.Count);
         Assert.Empty(refusals);
     }
 

@@ -8,7 +8,7 @@ namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 /// <summary>Checks fixed-layout DP capacity admission through the existing geometry owner.</summary>
 public sealed partial class IcRuleInputGeometryTests
 {
-    /// <summary>Each fixed Standard Merge layout admits exactly its declared DP capacity.</summary>
+    /// <summary>Every former capacity uses the retained template without an execution length limit.</summary>
     [Theory]
     [InlineData("NT51950", "256k", 0x40000)]
     [InlineData("NT51950", "512k", 0x80000)]
@@ -24,17 +24,18 @@ public sealed partial class IcRuleInputGeometryTests
         IcCompiledRulePlan compiled = IcFileAssertions.Success(IcRuleCompiler.Compile(
             catalog, selection, DpCapacityRequest(capacity)));
 
-        Assert.Equal<long?>(capacity, selection.Layout.Size.Length);
-        Assert.Equal<long>([capacity], selection.Layout.Inputs["dp-input"].Sizes);
+        Assert.Equal<long?>(icId == "NT51951" ? 0x80000 : 0x40000, selection.Layout.Size.Length);
+        Assert.Empty(selection.Layout.Inputs["dp-input"].Sizes);
         AddressSpace dp = Assert.Single(compiled.Plan.AddressSpaces,
             static space => space.AddressSpaceId == "dp-input");
         Assert.Equal(capacity, dp.Length);
+        // The plan is compiled for the captured DP, so it admits exactly that whole-file length.
         Assert.Equal<long>([capacity], dp.AllowedInputLengths);
         Assert.Equal(InputOversizePolicy.Reject, dp.InputOversizePolicy);
         Assert.Null(dp.InputPaddingByte);
     }
 
-    /// <summary>DP capacity minus or plus one byte is refused by the canonical IC-rule compiler.</summary>
+    /// <summary>The former capacity boundaries preserve the complete DP source without padding or truncation.</summary>
     [Theory]
     [InlineData("NT51950", "512k", 0x80000, -1)]
     [InlineData("NT51950", "512k", 0x80000, 1)]
@@ -49,11 +50,13 @@ public sealed partial class IcRuleInputGeometryTests
         ArgumentNullException.ThrowIfNull(icId);
         (IcRuleCatalog catalog, IcRuleSelection selection) = SelectDpCapacity(icId, suffix);
 
-        IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(
-            catalog, selection, DpCapacityRequest(checked(capacity + delta))), IcFileErrorCode.InvalidField);
+        int length = checked(capacity + delta);
+        IcCompiledRulePlan compiled = IcFileAssertions.Success(IcRuleCompiler.Compile(
+            catalog, selection, DpCapacityRequest(length)));
 
-        Assert.Equal("dp-input", error.Subject);
-        Assert.Equal(selection.Plan.Mark, error.Mark);
+        Assert.Equal(length, compiled.Plan.OutputInitialization.Capacity);
+        Assert.Equal(length, Assert.Single(compiled.Plan.AddressSpaces,
+            static space => space.AddressSpaceId == "dp-input").Length);
     }
 
     /// <summary>The template layout keeps the product envelope and its warning for a nonstandard DP length.</summary>
@@ -72,7 +75,7 @@ public sealed partial class IcRuleInputGeometryTests
 
         SourceEnvelopeExtent envelope = Assert.IsType<SourceEnvelopeExtent>(plan.SourceEnvelope);
         Assert.Equal(0x40000 + delta, envelope.ActualOutputLength);
-        Assert.Equal(0x40000, envelope.LayoutTemplateCapacity);
+        Assert.Equal(icId == "NT51951" ? 0x80000 : 0x40000, envelope.LayoutTemplateCapacity);
         Assert.Equal([0x40000L, 0x80000L, 0x100000L], envelope.ExpectedOuterLengths);
         Assert.Equal("DP_NONSTANDARD_SIZE_WARNING", envelope.UnexpectedLengthIssueCode);
     }
@@ -94,6 +97,7 @@ public sealed partial class IcRuleInputGeometryTests
     {
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
         string profile = icId.ToLowerInvariant();
+        suffix = icId == "NT51951" ? "512k" : "256k";
         string binding = $"{profile}-standard-merge-dp-perspective@{profile}-standard-merge-{suffix}";
         IcRuleSelection selection = IcFileAssertions.Success(IcRuleSelector.Select(catalog, icId, binding,
             new Dictionary<string, IcFactValue>

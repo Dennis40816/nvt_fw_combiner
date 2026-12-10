@@ -196,7 +196,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
     {
         (IcCatalogSelectionDeclaration declaration, IcRuleSelection selection,
             FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap physical) = candidate;
-        IcRuleCompileRequest request = CreateMapBoundRequest(selection, artifacts, declarationOnly);
+        IcRuleCompileRequest request = CreateMapBoundRequest(selection, artifacts, declarationOnly, requestedCapacity);
         request = AdmitMapBoundSourceCapacity(row, selection, request, requestedCapacity);
         IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanAdmission Admission)> compiled =
             IcPublishedPlanBinding.CompileMapBound(row, declaration, _source.Catalog.Require(), selection, request);
@@ -254,10 +254,10 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                     ? composition : composition.BindCapabilityFingerprint(fingerprint), metadata.Require()));
     }
 
-    private IcRuleCompileRequest CreateMapBoundRequest(IcRuleSelection selection, IReadOnlyList<FirmwareArtifactPayload> artifacts, bool declarationOnly)
+    private IcRuleCompileRequest CreateMapBoundRequest(IcRuleSelection selection, IReadOnlyList<FirmwareArtifactPayload> artifacts, bool declarationOnly, long? requestedCapacity)
     {
         IcViewContract contract = selection.Contract ?? throw IcBuiltInFirmwarePublication.StaticMissing(selection, "InputContract.Declaration");
-        IcRuleCompileRequest declared = IcBuiltInFirmwarePublication.StaticCompileRequest(selection);
+        IcRuleCompileRequest declared = IcBuiltInFirmwarePublication.StaticCompileRequest(selection, requestedCapacity);
         HashSet<string> active = IcContractProjector.ProjectActiveInputSlotIds(selection, contract);
         return declared with
         {
@@ -270,7 +270,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                     artifact.ArtifactId == binding.Definition.SlotId || artifact.ArtifactId == input.BindingId)];
                 return captures.Length > 1 ? throw IcBuiltInFirmwarePublication.StaticMissing(selection, "InputContract.DuplicateCapture")
                     : captures is [FirmwareArtifactPayload capture] ? input with { Length = capture.LengthBytes }
-                    : declarationOnly && selection.Layout.SourceEnvelope is { } envelope && envelope.Binding.SourceSlotId == input.SlotId &&
+                    : declarationOnly && !IcSourceContracts.UsesCapacityFreeStandardMerge(selection) && selection.Layout.SourceEnvelope is { } envelope && envelope.Binding.SourceSlotId == input.SlotId &&
                         selection.Layout.Size.Length is { } capacity ? input with { Length = capacity } : input;
             })],
         };
@@ -347,9 +347,10 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             return SourceOwner.ReadDynamicMapPrerequisite(icId, workflowId).Require();
         }
 
-        public MetadataPlanDefinition? GetDeclaredMapMetadataPlan(string icId, string workflowId)
+        public MetadataPlanDefinition? GetDeclaredMapMetadataPlan(string icId, string workflowId, long? bankCapacity = null)
         {
-            if (GetMapSelectionPrerequisite(icId, workflowId) is not { } prerequisite)
+            CanonicalMapSelectionPrerequisite? prerequisite = GetMapSelectionPrerequisite(icId, workflowId);
+            if (prerequisite is null && bankCapacity is null)
             {
                 return null;
             }
@@ -358,8 +359,13 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             CapabilityRouteIdentity identity = new(icId, workflowId, row.Publication.Axes.IcCountVariant, row.Publication.Axes.MapVariant);
             IcRuleSelection selected = SourceOwner.SelectDynamicDeclaration(identity, row.Publication.Selections[0],
                 row.Publication.Selections[0].Facts).Require();
-            return SourceOwner.CompileMapBoundPublication(identity, prerequisite.MapCapacity, [], null,
-                DeclaredLayoutMapId(identity, selected), null, declarationOnly: true).Require().MetadataPlan;
+            CanonicalCompiledRoute standard = SourceOwner.CompileMapBoundPublication(identity,
+                prerequisite?.MapCapacity ?? bankCapacity, [], null,
+                DeclaredLayoutMapId(identity, selected), null, declarationOnly: true).Require();
+            return bankCapacity is { } capacity
+                ? SourceOwner._source.Publication.CreateStandardBankMetadata(identity, selected,
+                    row.Profiles[0], standard, capacity).Require()
+                : standard.MetadataPlan;
         }
     }
 }

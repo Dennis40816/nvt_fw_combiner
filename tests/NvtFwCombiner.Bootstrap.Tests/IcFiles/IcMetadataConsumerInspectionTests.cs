@@ -10,7 +10,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 public sealed partial class IcMetadataConsumerInspectionTests(IcMetadataComparisonFixture fixture, ITestOutputHelper output)
     : IClassFixture<IcMetadataComparisonFixture>
 {
-    /// <summary>Retains all 161 explicit comparison pairs, including every reference-base pair.</summary>
+    /// <summary>Retains all 157 explicit comparison pairs, including every reference-base pair.</summary>
     public static TheoryData<string, string, string, string, int> LayoutCases()
     {
         TheoryData<string, string, string, string, int> rows = [];
@@ -42,13 +42,13 @@ public sealed partial class IcMetadataConsumerInspectionTests(IcMetadataComparis
 
     /// <summary>Every row has executable metadata, with only independent integrity diagnostics remaining.</summary>
     [Fact]
-    public void InventoryHasExactly161CompleteConsumerRows()
+    public void InventoryHasExactly157CompleteConsumerRows()
     {
         (string File, string Layout, string Family, string Map, int Pins)[] rows = IcMetadataComparisonInventory.Rows();
 
-        Assert.Equal(161, rows.Length);
-        Assert.Equal(158, rows.Select(static row => (row.File, row.Layout)).Distinct().Count());
-        Assert.Equal(161, rows.Count(row => fixture.Project(row.File, row.Layout).Errors.All(
+        Assert.Equal(157, rows.Length);
+        Assert.Equal(154, rows.Select(static row => (row.File, row.Layout)).Distinct().Count());
+        Assert.Equal(157, rows.Count(row => fixture.Project(row.File, row.Layout).Errors.All(
             static error => error.Subject == "integrity.header-crc")));
         Assert.Equal(23, rows.Count(static row => row.Pins is 7 or 10 or 13 or 14 or 16));
     }

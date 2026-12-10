@@ -34,9 +34,9 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
             ImmutableArray<IcRuleInventoryRoute> inventory = IcRuleRouteComparisonFixture.LoadRoutes();
             IcRuleCatalog catalog = Comparison.Products.Catalog;
 
-            Assert.Equal(94, policy.Routes.Count);
-            Assert.Equal(94, inventory.Length);
-            Assert.Equal(94, inventory.Select(static route => route.RouteId).Distinct(StringComparer.Ordinal).Count());
+            Assert.Equal(90, policy.Routes.Count);
+            Assert.Equal(90, inventory.Length);
+            Assert.Equal(90, inventory.Select(static route => route.RouteId).Distinct(StringComparer.Ordinal).Count());
             Assert.Equal(policy.Routes.Select(static route => route.Identity.RouteId).Order(StringComparer.Ordinal),
                 inventory.Select(static route => route.RouteId).Order(StringComparer.Ordinal));
 
@@ -66,7 +66,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
                     catch (Exception error) when (error is InvalidDataException or InvalidOperationException or
                         ArgumentException or KeyNotFoundException or OverflowException or IcBindingException)
                     {
-                        // One malformed route is reported without hiding the other 93 route dispositions.
+                        // One malformed route is reported without hiding the other 89 route dispositions.
                         result = new IcRuleRouteComparisonResult("BLOCKED", false,
                             $"comparison fixture: {error.GetType().Name}: {error.Message}");
                     }

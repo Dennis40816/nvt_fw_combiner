@@ -28,9 +28,9 @@ nominal 256K, 512K or 1024K map capacity. LDC may extend the output beyond DP.
 
 - LDC is optional, with zero or one immutable input. Absence is valid and
   does not substitute DP or another source for LDC.
-- A selected LDC shorter than `0x5D000` is refused. The existing non-uniform
-  warning examines LDC input `[0x41000, 0x5D000)` only; this window does not
-  restrict merge participation. Longer containers retain the size warning.
+- On 2026-12-09 the owner removed the Standard Merge LDC minimum length,
+  container-size warning and fixed-window uniform-content warning. Every
+  nonempty LDC participates in full at its own addresses; an empty LDC is refused.
 - Differing non-FF overlap values refuse the complete operation atomically.
   Equal values warn. Diagnostics and source labels retain every contributor.
 - Initial-code AB exists once and LDC AB exists once. This closes cardinality,

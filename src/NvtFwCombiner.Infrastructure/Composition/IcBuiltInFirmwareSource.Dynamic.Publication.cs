@@ -5,6 +5,7 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
@@ -113,7 +114,11 @@ internal sealed partial class IcBuiltInFirmwareSource
         {
             return new BuiltInFirmwareSourceResult<MemoryLayoutContextMap?>.Available(null);
         }
-        BuiltInFirmwareSourceResult<CanonicalCompiledRoute> memoryResult = ReadDynamicCounterpart(identity, publication.MemoryLayoutRoutes[0]);
+        IcDynamicCounterpart layoutCounterpart = publication.MemoryLayoutRoutes[0];
+        string? publishedMap = _catalog.Value.Require().PublishedRoutes.FirstOrDefault(candidate =>
+            candidate.RouteId == layoutCounterpart.RouteId)?.Publication.Axes.MapVariant;
+        BuiltInFirmwareSourceResult<CanonicalCompiledRoute> memoryResult = ReadDynamicCounterpart(identity,
+            layoutCounterpart with { MapId = publishedMap ?? layoutCounterpart.MapId });
         if (memoryResult is BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused memoryRefused)
         {
             return new BuiltInFirmwareSourceResult<MemoryLayoutContextMap?>.Refused(memoryRefused.Refusal);
@@ -124,6 +129,16 @@ internal sealed partial class IcBuiltInFirmwareSource
             !map.Applicability.MemberIds.Contains(identity.IcId, StringComparer.Ordinal))
         {
             return Missing<MemoryLayoutContextMap?>("Dynamic.Publication.MemoryLayout.ExactMap");
+        }
+        if (layoutCounterpart.MapId != map.MapId)
+        {
+            BuiltInFirmwareSourceResult<FirmwareImageMap> companion = Publication.ReadFullImageCompanionMap(
+                identity.IcId, candidate => candidate.MapId == layoutCounterpart.MapId);
+            if (companion is BuiltInFirmwareSourceResult<FirmwareImageMap>.Refused companionRefused)
+            {
+                return new BuiltInFirmwareSourceResult<MemoryLayoutContextMap?>.Refused(companionRefused.Refusal);
+            }
+            map = companion.Require();
         }
         MemoryLayoutContextMap context = new(identity.IcId, composition.V2Details.ProfileId, composition.V2Details.ProfileVersion,
             composition.V2Details.Provenance.DefinitionContentHash, map);

@@ -79,6 +79,9 @@ public sealed class IcMetadataEnvelopeProductTests(IcBuiltInFirmwareMetadataFixt
 
     internal static FirmwareFamilyResolutionDefinition ReceiptFamily(FirmwareFamilyResolutionDefinition family)
     {
+        family = family.FamilyId == "nt51950-nt51951-dp-perspective"
+            ? IcMetadataProjectionComparisonTests.LoadFamily("nt51950-nt51951-standard-merge/families/nt51950-nt51951-dp-perspective.json")
+            : family;
         string hash = family.AbFormatPolicy is null ? TreeHash() : FormatFamilyHash(IcRuleRouteComparisonFixture.LoadCatalog());
         return new FirmwareFamilyResolutionDefinition(family.FamilyId, family.FamilyVersion, hash,
             family.ImageMaps, family.MetadataSets, family.CapabilityBindings, family.FamilyRelationships,

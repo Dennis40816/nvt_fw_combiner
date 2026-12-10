@@ -15,7 +15,6 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>Standard display coverage belongs to one overlay, with no new scalar or processor writes.</summary>
         [Theory]
         [InlineData(LdcStandard512Layout, true)]
-        [InlineData(LdcStandard1024Layout, true)]
         [InlineData(LdcAbLayout, true)]
         [InlineData(LdcAbLayout, false)]
         public void LdcRangesHaveOnlyOverlayWriters(string layout, bool includeDp)
@@ -82,12 +81,8 @@ public sealed partial class IcRuleRouteComparisonTests
 
         /// <summary>Optional LDC keeps the same zero-or-one group shape as NT51928 with no invented metadata field.</summary>
         [Theory]
-        [InlineData("nt51951-standard-merge-256k", false)]
-        [InlineData("nt51951-standard-merge-256k", true)]
         [InlineData(LdcStandard512Layout, false)]
         [InlineData(LdcStandard512Layout, true)]
-        [InlineData(LdcStandard1024Layout, false)]
-        [InlineData(LdcStandard1024Layout, true)]
         [InlineData(LdcAbLayout, false)]
         [InlineData(LdcAbLayout, true)]
         public void LdcContractProjectsOnlyTheSelectedOptionalInput(string layout, bool includeLdc)
@@ -114,42 +109,35 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(includeLdc, compiled.Plan.AddressSpaces.Any(static space => space.AddressSpaceId == "ldc-input"));
         }
 
-        /// <summary>A source-only LDC view is excluded from physical authority but still rejects input-bound violations.</summary>
+        /// <summary>LDC has no fixed source view; execution still rejects a file that differs from its captured length.</summary>
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void LdcSourceOnlyViewRetainsInputBounds(bool outsideInput)
+        [InlineData(0x5CFFF)]
+        [InlineData(0x5D001)]
+        public void LdcWholeFileRetainsCapturedInputBounds(int changedLength)
         {
-            (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase("nt51951-standard-merge-256k", true);
+            (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(LdcStandard512Layout, true);
             IcCompiledRulePlan compiled = Comparison.CompileLdcCase(rule, request);
             CompiledRegionAccessContract access = Assert.IsType<IcFileResult<CompiledRegionAccessContract>.Success>(
                 IcContractProjector.Project(rule, compiled, request.Inputs).RegionAccessContract).Value;
             Assert.DoesNotContain(access.ResolvedViews, static view => view.ViewId == "ldc-source");
-            IcRegion source = rule.Layout.Regions["ldc-code"];
-            IcRuleSelection changed = rule with
-            {
-                Layout = rule.Layout with
-                {
-                    Regions = rule.Layout.Regions.SetItem(source.Id, source with
-                    {
-                        Range = new ByteRange(outsideInput ? 0x41000 : 0x5D000, 0x1C001),
-                    }),
-                },
-            };
+            Assert.False(rule.Layout.Regions.ContainsKey("ldc-code"));
+            CompositionOperation overlay = Assert.Single(compiled.Plan.OrderedOperations);
+            Assert.Equal(new ByteRange(0, 0x5D000), Assert.Single(overlay.ExclusiveMergeSlots,
+                static slot => slot.SlotId == "ldc-input").SourceWindow);
+            Dictionary<string, byte[]> inputs = LdcCompatibleInputs(request);
+            inputs["ldc-input"] = new byte[changedLength];
 
-            IcFileError error = Assert.IsType<IcFileResult<CompiledRegionAccessContract>.Failure>(
-                IcContractProjector.Project(changed, compiled, request.Inputs).RegionAccessContract).Error;
+            CompositionExecutionResult result = CompositionEngine.Execute(compiled.Plan, new CompositionExecutionInput(inputs));
 
-            Assert.Equal(IcFileErrorCode.RegionOutsideLayout, error.Code);
-            Assert.Equal("ldc-source", error.Subject);
+            Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
+            Assert.Empty(result.OutputBytes.ToArray());
+            Assert.Contains(result.Issues, static issue => issue.Code == CompositionIssueCodes.InputAddressSpaceLengthMismatch);
         }
 
         /// <summary>Each published template admits exactly its declared optional contributor selection.</summary>
         [Theory]
         [InlineData(LdcStandard512Layout, false)]
         [InlineData(LdcStandard512Layout, true)]
-        [InlineData(LdcStandard1024Layout, false)]
-        [InlineData(LdcStandard1024Layout, true)]
         [InlineData(LdcAbLayout, false)]
         [InlineData(LdcAbLayout, true)]
         public void LdcPublicationRetainsTheExistingFingerprintBoundary(string layout, bool includeLdc)
@@ -166,10 +154,13 @@ public sealed partial class IcRuleRouteComparisonTests
                 IcRuleRouteComparisonFixture.MatchesSelection(row, rule.Binding.Id, rule.Layout.Id, rule.Plan.Id, rule.Facts));
             IcCompiledRulePlan compiled = Comparison.CompileLdcCase(rule, request);
 
-            IcPublishedPlanAdmission admission = IcPublishedPlanBinding.Admit(route, selection, compiled.Plan, rule.Facts, Comparison.Products.Catalog);
+            (IcCompiledRulePlan admittedPlan, IcPublishedPlanAdmission admission) =
+                Assert.IsType<IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanAdmission Admission)>.Success>(
+                    IcPublishedPlanBinding.CompileMapBound(route, selection, Comparison.Products.Catalog, rule, request)).Value;
 
             Assert.Null(admission.Refusal);
             Assert.NotNull(admission.Binding);
+            Assert.Equal(CompiledComposition.FingerprintRulePlan(compiled.Plan), CompiledComposition.FingerprintRulePlan(admittedPlan.Plan));
         }
     }
 

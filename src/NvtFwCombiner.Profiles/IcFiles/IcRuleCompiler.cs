@@ -253,6 +253,11 @@ internal static partial class IcRuleCompiler
                 (selection.Plan.Initial.SizeWithoutSource is not null || selection.Plan.Initial.Length is { LongestInputLength: true })
                 ? new IcAddressedRange(space, new ByteRange(addressed.Range.Start, Spaces[CompositionAddressSpaceIds.OutputImage].Length))
                 : addressed with { Space = space };
+            resolved = resolved with
+            {
+                Range = IcSourceContracts.SourceReadRange(selection, endpoint.Space,
+                    resolved.Range, Spaces[space].Length),
+            };
             return Envelope is not null && !Spaces[space].Contains(resolved.Range)
                 ? throw Error(IcFileErrorCode.InvalidCompilation, "profile.v2.plan.invalid-view")
                 : resolved;

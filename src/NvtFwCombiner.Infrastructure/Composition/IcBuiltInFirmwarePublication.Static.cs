@@ -85,7 +85,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
     }
 
     /// <summary>Projects declared static input lengths into the shared compile request.</summary>
-    internal static IcRuleCompileRequest StaticCompileRequest(IcRuleSelection selection)
+    internal static IcRuleCompileRequest StaticCompileRequest(IcRuleSelection selection, long? requestedSourceLength = null)
     {
         IcViewContract contract = selection.Contract ?? throw StaticMissing(selection, "InputContract.Declaration");
         ImmutableArray<IcResolvedInput>.Builder inputs = ImmutableArray.CreateBuilder<IcResolvedInput>();
@@ -97,7 +97,9 @@ internal sealed partial class IcBuiltInFirmwarePublication
             {
                 throw StaticMissing(selection, $"InputContract.Slots[{slot}].SingletonBinding");
             }
-            long? length = input.Sizes is [long exact] ? exact :
+            long? length = IcSourceContracts.UsesCapacityFreeStandardMerge(selection) && slot == selection.Plan.Initial.Input
+                ? requestedSourceLength ?? selection.Layout.Size.Length
+                : input.Sizes is [long exact] ? exact :
                 input.TooLong == "coverage-warning" || input.Padding is not null ? input.MinimumLength :
                 input.MinimumLength == input.MaximumLength ? input.MinimumLength : null;
             if (length is not > 0)

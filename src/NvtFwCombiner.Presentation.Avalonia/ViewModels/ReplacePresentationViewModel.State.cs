@@ -166,11 +166,16 @@ internal sealed partial class ReplacePresentationViewModel
         HasSelectedIc && !string.IsNullOrWhiteSpace(SelectedReplaceMode)
             ? SelectedReplaceMode == CtrlRamReplaceMode && IsAbCtrlRamReference
                 ? AbCtrlRamReadiness
-                : _compositionServices.Capabilities.GetWorkflowReadiness(SelectedIc, SelectedReplaceMode,
-                    (SelectedReplaceMode == CtrlRamReplaceMode ? _ctrlRamReplaceSession
-                        : SelectedReplaceMode == GeneralReplaceMode ? _generalReplaceSession : null)
-                        ?.CurrentSnapshot?.SelectedRouteId)
+                : SelectedReplaceReadiness((SelectedReplaceMode == CtrlRamReplaceMode ? _ctrlRamReplaceSession
+                    : SelectedReplaceMode == GeneralReplaceMode ? _generalReplaceSession : null)?.CurrentSnapshot)
             : null;
+
+    // The badge and notice read the exact compiled capability, as admission and the run summary do.
+    private CapabilityWorkflowReadiness SelectedReplaceReadiness(ActiveSessionSnapshot? snapshot)
+    {
+        return _compositionServices.Capabilities.GetWorkflowReadiness(SelectedIc, SelectedReplaceMode,
+            snapshot?.SelectedRouteId, snapshot?.ExactCapability);
+    }
 
     public bool IsSelectedReplaceUnverified => VerificationText.IsUnverified(SelectedReplaceWorkflowReadiness);
 

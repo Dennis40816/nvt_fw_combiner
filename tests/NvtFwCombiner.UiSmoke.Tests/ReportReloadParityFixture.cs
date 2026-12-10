@@ -17,7 +17,7 @@ public sealed class ReportReloadParityFixture
         // The fixture's test context can end before the second host is created. Read its token first.
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         CanonicalCapabilityPolicySnapshot policy = BuiltInCanonicalCapabilityPolicy.Load();
-        CompositionHostServices v2 = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(false, policy, cancellationToken);
+        CompositionHostServices v2 = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(false, BuiltInFirmwareComparisonTestSupport.LoadV2Policy(), cancellationToken);
         CompositionHostServices ic = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(true, policy, cancellationToken);
         return (v2, ic);
     }

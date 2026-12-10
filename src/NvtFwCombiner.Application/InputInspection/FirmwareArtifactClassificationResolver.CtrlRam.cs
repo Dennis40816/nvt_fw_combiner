@@ -168,8 +168,11 @@ internal sealed partial class FirmwareArtifactClassificationResolver
             standardCapability is not null && IsCurrentCapability(publication, icId, standardCapability) &&
             ReferenceEquals(standardCapability.CompiledComposition, standard) &&
             standardCapability.MetadataPlan.ResolutionToken == publication.ResolutionToken;
+        ResolvedMetadataPlan? bankMetadata = hasStandard
+            ? _compiler.ResolveStandardBankMetadataPlan(icId, banks[0].Range.Length,
+                publication.ResolutionToken, standardCapability!) : null;
         int plausibleBanks = hasStandard ? banks.Count(bank => CompiledFirmwareArtifactClassifier.Classify(standard!,
-            reference.Span.Slice(checked((int)bank.Range.Start), checked((int)bank.Range.Length))).Kind ==
+            reference.Span.Slice(checked((int)bank.Range.Start), checked((int)bank.Range.Length)), bank.Range.Length).Kind ==
                 CompiledFirmwareArtifactKind.FlashCode) : 0;
         // Declared hits retain bank evidence even when Backup checks fail. Fallbacks count only with a valid Backup.
         FirmwareNvtEndFlagResolution bankEndFlag = layout.V2Details.Provenance.PhysicalContext.NvtEndFlagResolution;
@@ -205,12 +208,12 @@ internal sealed partial class FirmwareArtifactClassificationResolver
                     bank.RegionId == "a-bank" ? "a-cmi-dp-version" : "b-cmi-dp-version", reference),
                 eventBufferFormatVersion: valid
                     ? ReadBankEventBufferFormat(icId, publication.ResolutionToken,
-                        hasStandard ? standard : null, hasStandard ? standardCapability : null, bytes, config)
+                        hasStandard ? standard : null, bankMetadata, bytes, config)
                     : null, bankIssues,
                 // TP-SVN-MODEL-1113-01: each bank carries its own stamp, read bank-locally through the exact
                 // Standard plan of the bank length; A and B are never compared and FWConfig validity is not required.
-                tpSvn: hasStandard && bytes.Length == ((IPhysicalCompilationContext)standard!.V2Details.Provenance.Context).Geometry.CapacityBytes
-                    ? TpSvnMetadataProjector.Read(standardCapability!.MetadataPlan, CompositionAddressSpaceIds.TpInput, bytes)
+                tpSvn: hasStandard && bankMetadata is not null && bytes.Length == standard!.Plan.OutputInitialization.Capacity
+                    ? TpSvnMetadataProjector.Read(bankMetadata, CompositionAddressSpaceIds.TpInput, bytes)
                     : null));
             issues.AddRange(bankIssues);
         }
@@ -324,12 +327,12 @@ internal sealed partial class FirmwareArtifactClassificationResolver
     }
 
     private byte? ReadBankEventBufferFormat(string icId, ResolutionToken resolutionToken,
-        CompiledComposition? standard, ResolvedCapability? standardCapability,
+        CompiledComposition? standard, ResolvedMetadataPlan? bankMetadata,
         ReadOnlyMemory<byte> bankBytes, FirmwareConfigMetadata validatedConfig)
     {
         // An accepted Standard compilation owns its exact metadata. Without one, the
         // existing full-image query supplies display authority, never execution support.
-        ResolvedMetadataPlan? plan = standardCapability?.MetadataPlan ??
+        ResolvedMetadataPlan? plan = bankMetadata ??
             _catalog.ResolveFullImageMetadataPlan(icId, bankBytes.Length).MetadataPlan;
         if (plan is null || plan.ResolutionToken != resolutionToken) { return null; }
         if (standard is not null)
@@ -340,7 +343,10 @@ internal sealed partial class FirmwareArtifactClassificationResolver
             if (matches.Length != 1) { return null; }
             MetadataPlanEntry entry = matches[0];
             IPhysicalCompilationContext map = standard.V2Details.Provenance.PhysicalContext;
-            if (bankBytes.Length != map.CapacityBytes || !entry.MatchesClassificationContext(map))
+            if (bankBytes.Length != standard.Plan.OutputInitialization.Capacity || (!entry.MatchesClassificationContext(map) &&
+                !(map is IcPhysicalMapCompilationContext ic && entry.IcContext is { } companion &&
+                    companion.IcIdentity == ic.IcIdentity && companion.ModeId == ic.ModeId && map.CapacityBytes < bankBytes.Length &&
+                    entry.ImageMap.CapacityBytes == bankBytes.Length)))
             {
                 return null;
             }

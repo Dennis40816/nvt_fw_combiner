@@ -16,15 +16,18 @@ public sealed partial class IcRuleRouteInventoryTests
         string[] actual = SelectionKeys(document);
         string[] expected = ReadLines("RouteSelectionInventory.txt");
 
-        Assert.Equal(132, document.RootElement.GetProperty("routes").GetArrayLength());
-        Assert.Equal(172, document.RootElement.GetProperty("combinations").GetArrayLength());
-        Assert.Equal(189, document.RootElement.GetProperty("routes").EnumerateArray()
+        Assert.Equal(128, document.RootElement.GetProperty("routes").GetArrayLength());
+        Assert.Equal(168, document.RootElement.GetProperty("combinations").GetArrayLength());
+        Assert.Equal(181, document.RootElement.GetProperty("routes").EnumerateArray()
             .Sum(static row => row.GetProperty("selections").GetArrayLength()));
-        Assert.Equal(99, IcRuleRouteComparisonFixture.LoadFrozenRoutes().Sum(static route => route.Selections.Length));
-        Assert.Equal(206, actual.Length);
+        Assert.Equal(95, IcRuleRouteComparisonFixture.LoadFrozenRoutes().Sum(static route => route.Selections.Length));
+        Assert.Equal(196, actual.Length);
         Assert.Equal(expected, actual);
-        Assert.Equal(116, IcRuleRouteComparisonFixture.LoadRoutes().Sum(static route => route.Selections.Length));
+        Assert.Equal(110, IcRuleRouteComparisonFixture.LoadRoutes().Sum(static route => route.Selections.Length));
         Assert.All(IcRuleRouteComparisonFixture.LoadRoutes(), static route => Assert.NotEmpty(route.Selections));
+        string[] retired = IcRuleRouteComparisonFixture.RetiredStandardRouteIds();
+        Assert.Equal(IcRuleRouteComparisonTests.RetiredStandardRouteIds, retired);
+        Assert.DoesNotContain(IcRuleRouteComparisonFixture.LoadRoutes(), route => retired.Contains(route.RouteId, StringComparer.Ordinal));
     }
 
     /// <summary>All 38 omitted rows have an exact ID, inventory identity and a named reason.</summary>
@@ -65,7 +68,7 @@ public sealed partial class IcRuleRouteInventoryTests
 
     private static string[] SelectionKeys(JsonDocument document)
     {
-        Dictionary<string, IcRuleInventoryRoute> reviewed = IcRuleRouteComparisonFixture.LoadIndependentRoutes()
+        Dictionary<string, IcRuleInventoryRoute> reviewed = IcRuleRouteComparisonFixture.LoadReviewedFrozenRoutes()
             .ToDictionary(static route => route.RouteId, StringComparer.Ordinal);
         return [.. document.RootElement.GetProperty("routes").EnumerateArray().SelectMany(row =>
             row.TryGetProperty("routeId", out JsonElement routeId)

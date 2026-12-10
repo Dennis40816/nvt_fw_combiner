@@ -11,9 +11,9 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
 {
     /// <summary>The production authoring owner offers optional LDC while requiring only DP/TP.</summary>
     [Theory]
-    [InlineData(0x40000, "nt51951-standard-merge-256k")]
+    [InlineData(0x40000, "nt51951-standard-merge-512k")]
     [InlineData(0x80000, "nt51951-standard-merge-512k")]
-    [InlineData(0x100000, "nt51951-standard-merge-1024k")]
+    [InlineData(0x100000, "nt51951-standard-merge-512k")]
     public void OptionalLdcStandardAuthoringOffersLdcWithoutRequiringIt(int length, string map)
     {
         ReloadCatalog();

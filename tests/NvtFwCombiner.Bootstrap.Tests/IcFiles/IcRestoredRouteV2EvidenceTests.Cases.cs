@@ -8,6 +8,10 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Names each of the twenty-four changed selections explicitly, without a pattern allowance.</summary>
 public sealed partial class IcRestoredRouteV2EvidenceTests
 {
+    // The one NT51951 Standard route that receives the accepted optional-LDC addition.
+    private const string RetainedNt51951StandardRouteId =
+        "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k";
+
     /// <summary>Gets ten fill facts, six omitted-DP selections and eight selected-bank additions.</summary>
     public static TheoryData<string> RestoredSelectionCases()
     {
@@ -87,10 +91,7 @@ public sealed partial class IcRestoredRouteV2EvidenceTests
             Assert.Equal(key, IcRuleRouteComparisonFixture.SelectionKey(route, addition));
         }
 
-        if (route.RouteId is not (
-            "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k" or
-            "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k" or
-            "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k"))
+        if (route.RouteId != RetainedNt51951StandardRouteId)
         {
             return route;
         }

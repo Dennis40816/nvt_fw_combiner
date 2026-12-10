@@ -13,7 +13,7 @@ public sealed class Nt51925VersionSelectionIdentityTests
     /// <summary>
     /// The new opt-in does not alter any other IC's bundle declaration or policy row. NT51925 bundles and routes are
     /// excluded on both sides: the owner decision of 2026-11-28 (9b, 9c) changes the NT51925 CtrlRAM Replace bundle.
-    /// The exact Combiner 1.14.0 amendment changes only processor-backed identities; all other rows retain the task base.
+    /// Formal IC publication pins amend the retained rows; four retired Standard routes are excluded explicitly.
     /// </summary>
     [Fact]
     public void OtherIcIdentitiesRemainExactlyAtTheTaskBase()
@@ -31,7 +31,12 @@ public sealed class Nt51925VersionSelectionIdentityTests
 
         Assert.Equal("d554add5e98eba11064dda83c47b4222b3209341", baseline.RootElement.GetProperty("sourceBase").GetString());
         AssertRows(baseline.RootElement.GetProperty("bundleRows"), actualBundles, IsNt51925Bundle, Combiner114IdentityPins.BundleRows);
-        AssertRows(baseline.RootElement.GetProperty("policyRows"), actualPolicy, static _ => false, Combiner114IdentityPins.PolicyRows);
+        AssertRows(baseline.RootElement.GetProperty("policyRows"), actualPolicy, static key => key is
+            "route-7-nt51950-14-standard-merge-13-selector-free-28-nt51950-standard-merge-1024k" or
+            "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k" or
+            "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k" or
+            "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k",
+            Combiner114IdentityPins.PolicyRows);
     }
 
     /// <summary>All seven previous family schema files retain their exact base bytes.</summary>

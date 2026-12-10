@@ -12,14 +12,10 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group07
     {
-        /// <summary>Pins full plan and naming equivalence for the six formerly differing DP capacity routes.</summary>
+        /// <summary>Pins full plan and naming equivalence for the two retained DP template routes.</summary>
         [Theory]
         [InlineData("route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-256k")]
-        [InlineData("route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k")]
-        [InlineData("route-7-nt51950-14-standard-merge-13-selector-free-28-nt51950-standard-merge-1024k")]
-        [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k")]
         [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k")]
-        [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k")]
         public void StandardMergeDpCapacityRouteMatchesExistingPlan(string routeId)
         {
             ArgumentNullException.ThrowIfNull(routeId);

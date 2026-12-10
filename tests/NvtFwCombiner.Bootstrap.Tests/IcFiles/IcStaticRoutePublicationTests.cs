@@ -91,7 +91,7 @@ public sealed partial class IcStaticRoutePublicationTests(IcCatalogBaselineFixtu
 
         List<string> differences = CensusDifferences(bindings, routes);
 
-        Assert.Equal(94, routes.Length);
+        Assert.Equal(90, routes.Length);
         Assert.Empty(differences);
     }
 
@@ -351,7 +351,7 @@ public sealed partial class IcStaticRoutePublicationTests(IcCatalogBaselineFixtu
 
     private static CapabilityRouteIdentity PreservedIntegrityIdentity()
     {
-        return new("NT51950", ExperienceIds.StandardMerge, "selector-free", "nt51950-standard-merge-512k");
+        return new("NT51950", ExperienceIds.StandardMerge, "selector-free", "nt51950-standard-merge-256k");
     }
 
     private static CapabilityRouteIdentity StandardIdentity()

@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.TestSupport;
 
@@ -15,12 +16,12 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         /// <summary>The accepted rule is independent of map capacity and retains every whole-file contributor.</summary>
         [Theory]
-        [InlineData("nt51951-standard-merge-256k", 0x40000, 0x5D000)]
+        [InlineData(LdcStandard512Layout, 0x40000, 0x5D000)]
         [InlineData(LdcStandard512Layout, 0x80000, 0x5D000)]
-        [InlineData(LdcStandard1024Layout, 0x100000, 0x5D000)]
-        [InlineData("nt51951-standard-merge-256k", 0x40000, 0x110001)]
+        [InlineData(LdcStandard512Layout, 0x100000, 0x5D000)]
+        [InlineData(LdcStandard512Layout, 0x40000, 0x110001)]
         [InlineData(LdcStandard512Layout, 0x80000, 0x110001)]
-        [InlineData(LdcStandard1024Layout, 0x100000, 0x110001)]
+        [InlineData(LdcStandard512Layout, 0x100000, 0x110001)]
         public void LdcIndependentOracleComparesFullOutputAndAtomicOverlaps(string layout, int dpLength, int ldcLength)
         {
             ArgumentNullException.ThrowIfNull(layout);
@@ -39,11 +40,19 @@ public sealed partial class IcRuleRouteComparisonTests
         IcRuleCompileRequest request = new([new IcResolvedInput("dp-input", "dp-input", rule.Layout.Size.Length!.Value),
             new IcResolvedInput("tp-input", "tp-input", 0x37000), new IcResolvedInput("ldc-input", "ldc-input", 0x5D000)], [], []);
         IcCompiledRulePlan compiled = CompareIndependentLdcPlan(rule, request);
+        long ldcTemplateLength = IcRuleInputGeometry.CreateDeclaredRuleInputAddressSpace(
+            rule.Layout.Inputs["ldc-input"], rule.Plan.Mark).Length;
+        IcRuleCompileRequest templateRequest = request with
+        {
+            Inputs = [.. request.Inputs.Select(input => input.SlotId == "ldc-input" ? input with { Length = ldcTemplateLength } : input)],
+        };
+        IcCompiledRulePlan template = CompileLdcCase(rule, templateRequest);
+        AssertSingleByteLdcOutput(template.Plan, templateRequest);
         CapabilityRouteIdentity identity = new("NT51951", ExperienceIds.StandardMerge, "selector-free", rule.Layout.Id);
         CompiledComposition namingBaseline = CompileSelectedStandard(identity, rule with { Facts = rule.Facts.Remove("ldc-input") });
         return new IcRuleRouteComparisonResult("PASS", true, "Complete synthetic output and atomic overlaps match the independent rule oracle.")
         {
-            V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(compiled.Plan),
+            V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(template.Plan),
             Projection = CompareContractProjection(namingBaseline, rule, compiled, request.Inputs),
         };
     }
@@ -105,9 +114,13 @@ public sealed partial class IcRuleRouteComparisonTests
     private CanonicalCompiledRoute CompileIndependentPublishedLdc(CapabilityRouteIdentity identity, IcRuleSelection selection)
     {
         IcBuiltInFirmwareRouteCompilation compiler = new(products.DynamicSource);
-        CanonicalCompiledRoute actual = compiler.CompileMapBoundPublication(identity, selection.Layout.Size.Length!.Value,
-            [], ["dp-input", "tp-input", "ldc-input"], selection.Layout.Id, null, declarationOnly: true).Require();
         (IcRuleSelection _, IcRuleCompileRequest request) = LdcCase(selection.Layout.Id, true);
+        FirmwareArtifactPayload[] captures = [.. LdcCompatibleInputs(request).Select(static pair =>
+            new FirmwareArtifactPayload(pair.Key, pair.Value))];
+        // Like the product runtime compiler, captured inputs select the single published map; an explicit
+        // map ID is reserved for routes that declare a map-selection prerequisite.
+        CanonicalCompiledRoute actual = compiler.CompileMapBoundPublication(identity, selection.Layout.Size.Length!.Value,
+            captures, ["dp-input", "tp-input", "ldc-input"], null, null).Require();
         AssertIndependentLdcOutput(actual.Composition.Plan, request);
         Assert.Equal(["dp-input", "ldc-input", "tp-input"], actual.Composition.V2Details.InputContract.Slots
             .Select(static slot => slot.SlotId).Order(StringComparer.Ordinal));

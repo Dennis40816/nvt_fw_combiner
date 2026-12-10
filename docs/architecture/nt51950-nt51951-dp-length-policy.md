@@ -16,35 +16,51 @@ state that range word for word. FF contributes no value, equal non-FF values
 warn, and different values fail atomically without output. No new CRC or
 integrity step is introduced; AB Merge remains outside this change.
 
-The three canonical DP capacities, nonstandard-DP template selection, input
-checks, naming and length warnings remain. The source envelope must distinguish
+The 2026-12-09 decision below supersedes the three-capacity restriction and
+nonstandard-DP template selection described here; other input checks, naming
+and DP length warnings remain. The source envelope must distinguish
 captured DP length from actual output length: a longer TP or LDC does not make
 the DP longer. Necessary source reads must fit their own sources; output writes
 must fit `M`. The old DP-only `0x37000` output-target minimum does not apply
 when another selected input supplies the required output extent.
 
-The existing LDC minimum length and uniform check of its fixed window remain.
-Whether to remove these checks is an open owner question; removal would admit
-shorter LDC files or suppress the existing uniform-window warning respectively.
-Neither check limits LDC participation. Both existing Golden cases require
+On 2026-12-09 the owner removed the NT51951 Standard Merge LDC minimum length,
+container-size warning and fixed-window uniform-content warning, retaining
+empty-input refusal and whole-file participation. At 12:30 the owner also
+removed fixed Standard Merge input capacities for NT51950 and NT51951: output
+length is the longest selected input across all slots, with NT51950 retaining
+its current merge mechanism. AB Merge remains unchanged. Both existing Golden cases require
 complete comparisons with unchanged expected bytes. Other capacities,
 nonstandard lengths, long TP, selected LDC and N-input tests use independent
 complete-output oracles and confer no Golden certification. Closed public
-gates stay closed. Public authoring forwards the complete captured input batch
-to the same compiler after selecting its existing exact route. All six Standard
-routes without LDC carry the binding-scoped DP/TP preservation proof of
-[ADR 0089](../adr/0089-exclusive-merge-step.md), so a longer TP extends the
-output and keeps the input header and CRC content. The proof creates no
-verification or recomputation duty and claims no verified CRC. Raw layouts stay
-`unknown`. A selected LDC joins the same preservation proof through its effective
-provenance and is disclosed as unverified
-([ADR 0090](../adr/0090-nt51951-separate-ldc-slot.md)). Metadata admission and
-the complete template plan pin remain mandatory. A DP that does not cover its required source views is
-still refused, whatever length the other inputs add to the output.
+gates stay closed.
 
-The following describes the previous DP-only extent and last-writer TP policy;
-those parts are superseded by this amendment. The retained map selection,
-advisory, metadata and evidence rules continue to apply.
+Each IC retains one metadata template and one Standard Merge route: NT51950
+`nt51950-standard-merge-256k`, NT51951 `nt51951-standard-merge-512k`. Template
+capacity is not an execution limit. Public authoring and length-only requests
+select that route and carry the requested or captured DP extent to the shared
+compiler. DP source views use the captured extent; output writes use `M`.
+The three expected sizes remain only the nonblocking
+`DP_NONSTANDARD_SIZE_WARNING`. TP retains its own source coverage, marker and
+IC Count checks. General Merge keeps its separate `0x100000` default.
+
+Execution disclosure retains `DirectGolden` only at the existing Golden DP and
+output lengths (NT51950 `0x40000`, NT51951 `0x80000`) and the existing route
+evidence conditions. Other lengths use `SyntheticOracle` or the route's lower
+existing evidence. Selected NT51951 LDC remains `ContractOnly`. Metadata
+admission and the complete template plan pin remain mandatory. Frozen V2
+metadata envelopes retain their provenance; the active shared metadata family
+projects the retained templates, the declared AB bank companion and their referenced
+regions and relationships. NT51950 cascade AB retains the `0x80000` companion
+map/read-view solely for bank memory context; it has no Standard Merge route or
+full-image discovery offering. Bank plausibility uses its declared bank extent
+and the shared Standard source checks; the template capacity is not the bank
+extent. The existing Application capacity/TP-placement guard remains mandatory.
+Memory layout uses the compiled output extent through the existing Application
+projector.
+
+The following is historical. Its exact-capacity selection, DP-only extent and
+DP minimum are superseded by the 2026-12-09 decisions above.
 
 ## Previous DP-only policy
 
@@ -105,11 +121,13 @@ surviving declared experiences. See the
 
 - Execute the existing exact-map NT51950/NT51951 Golden cases against the
   candidate source without changing expected bytes, SHA, or difference bounds.
-- Compare complete synthetic nonstandard outputs: length equals captured DP;
-  every byte outside TP `[0xA000, 0x37000)` equals that DP; TP bytes equal the
-  selected TP source. Include both members and lengths just beyond exact maps.
-- Reject a DP shorter than a necessary source/output range. Verify captured
-  nonstandard inputs show the warning before Build and exact inputs remain Ready.
+- Compare complete synthetic outputs against the independent byte oracle:
+  initialize `[0, M)` to `0xFF`, place the whole DP and selected LDC at their own
+  addresses, and include only TP `[0xA000, 0x37000)`. Include short DP, Golden
+  one-byte boundaries, intermediate and longer lengths for both members.
+- Accept nonempty DP below the old `0x37000` threshold while retaining TP and
+  selected-empty-LDC refusals. Verify U1 warnings, per-length evidence, General
+  Merge defaults, and actual output extent in the memory layout.
 - Verify automatic naming with missing optional DPCMI, report provenance, and
   the package/trust/policy route identities. Synthetic results do not replace
   firmware-owner Golden evidence or the release write-range audit.

@@ -29,6 +29,17 @@ def test_complete_disclosure_declarations_match_migration_owners(documents):
     validate(documents)
 
 
+@pytest.mark.parametrize("template", ["nt51951-standard-merge-256k", "nt51951-standard-merge-1024k",
+                                   "nt51950-standard-merge-256k"])
+def test_retired_envelope_summary_rejects_every_template_other_than_kept_one(documents, template):
+    changed = copy.deepcopy(documents)
+    layout = next(layout for layout in changed["ic/nt51951.yaml"]["layouts"]
+                  if layout["id"] == "nt51951-standard-merge-512k")
+    layout["source-envelope"]["template-map"] = template
+    with pytest.raises(AssertionError, match=r"^Disclosure\.ProfileSummaryDeclarations\.Representative$"):
+        validate(changed)
+
+
 @pytest.mark.parametrize("slot_id", ["tp-a-input", "dp-ab-input"])
 def test_contract_input_without_binding_is_rejected(documents, slot_id):
     changed = copy.deepcopy(documents)

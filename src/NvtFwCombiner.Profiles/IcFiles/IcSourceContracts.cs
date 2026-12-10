@@ -16,6 +16,25 @@ internal sealed record IcSourceCheck(
 // Owns source declarations and their admission. Domain retains checked geometry and executable validation.
 internal static class IcSourceContracts
 {
+    internal static long? MetadataSourceTemplateLength(string layoutId, IcSourceEnvelope? envelope, string space, long? capacity)
+    {
+        return layoutId is "nt51950-standard-merge-256k" or "nt51951-standard-merge-512k" &&
+            envelope is { Reference: false } && envelope.Binding.SourceSlotId == space ? capacity : null;
+    }
+
+    internal static bool UsesCapacityFreeStandardMerge(IcRuleSelection selection)
+    {
+        return selection.Plan.Kind == ExperienceIds.StandardMerge &&
+            selection.Ic.IcIds.Any(static id => id is "NT51950" or "NT51951");
+    }
+
+    internal static ByteRange SourceReadRange(IcRuleSelection selection, string space, ByteRange range, long sourceLength)
+    {
+        return UsesCapacityFreeStandardMerge(selection) && space == selection.Plan.Initial.Input
+            ? ByteRange.FromStartEndExclusive(range.Start, Math.Min(range.EndExclusive, sourceLength))
+            : range;
+    }
+
     internal static IcSourceEnvelope? Envelope(YamlNode layout)
     {
         if (Optional(layout, "source-envelope") is not { } node)
@@ -154,8 +173,7 @@ internal static class IcSourceContracts
         }
 
         long capacity = selection.Layout.Size.Length!.Value;
-        // Output growth cannot supply the source coverage required by the
-        // existing DP envelope contract.
+        // Source reads and output writes retain their distinct extents.
         if (declaration is { Reference: false } && source.Length < capacity &&
             IcContractProjector.SourceEnvelopeViewIssues(selection, request.Inputs).Length > 0)
         {
@@ -172,7 +190,8 @@ internal static class IcSourceContracts
         return source.Length == capacity && outputLength == capacity
             ? null
             : (declaration is { Reference: true } && source.Length < capacity) ||
-            (declaration is { Reference: false } && source.Length != capacity && binding.ExpectedOuterLengths.Contains(source.Length))
+            (declaration is { Reference: false } && !UsesCapacityFreeStandardMerge(selection) &&
+                source.Length != capacity && binding.ExpectedOuterLengths.Contains(source.Length))
             ? throw Refusal(selection, IcFileErrorCode.InvalidField, CompositionIssueCodes.InputAddressSpaceLengthMismatch)
             : new SourceEnvelopeExtent(binding.SourceSlotId, binding.RootRegionId,
                 binding.LayoutTemplateMapId, capacity, outputLength,

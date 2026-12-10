@@ -1,9 +1,8 @@
 // Copyright (c) 2026. All rights reserved.
 
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.TestSupport;
@@ -52,7 +51,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.False(actual.Succeeded);
         }
 
-        /// <summary>Canonical inputs and shorter/longer DP envelopes retain full bytes, issues, names and reports.</summary>
+        /// <summary>Canonical and resized inputs retain independent complete output and per-length execution evidence.</summary>
         [Theory]
         [InlineData("NT51950", "51950", 0x40000)]
         [InlineData("NT51950", "51950", 0x80000)]
@@ -66,53 +65,11 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData("NT51951", "51951", 0x3FFFF)]
         [InlineData("NT51951", "51951", 0x60000)]
         [InlineData("NT51951", "51951", 0x100001)]
-        public async Task StandardMerge5195xPublicHostsKeepV2BytesWarningsAndName(string ic, string referenceIc, int length)
+        public async Task StandardMerge5195xPublicHostMatchesIndependentBytesAndEvidence(string ic, string referenceIc, int length)
         {
             ArgumentNullException.ThrowIfNull(ic);
             ArgumentNullException.ThrowIfNull(referenceIc);
-            using TempWorkspace workspace = TempWorkspace.Create("standard-5195x-host-parity");
-            JsonElement golden = V2StandardMergeGoldenTestSupport.ReadGoldenCase(referenceIc);
-            Dictionary<string, byte[]> bytes = V2StandardMergeGoldenTestSupport.ReadInputs(golden.GetProperty("inputs"));
-            byte[] original = bytes["dp-input"];
-            byte[] dp = new byte[length];
-            original.AsSpan(0, Math.Min(original.Length, length)).CopyTo(dp);
-            bytes["dp-input"] = dp;
-            Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
-            CompiledAuthoringSelectedInput[] inputs = [.. paths.Select(pair =>
-                new CompiledAuthoringSelectedInput(pair.Key, pair.Value, bytes[pair.Key]))];
-            CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
-            CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
-
-            CompiledAuthoringSessionPreparation expected = v2.StandardMergeAuthoring.PrepareSession(
-                new AuthoringSessionState(ExperienceIds.StandardMerge), ic, inputs);
-            CompiledAuthoringSessionPreparation actual = current.StandardMergeAuthoring.PrepareSession(
-                new AuthoringSessionState(ExperienceIds.StandardMerge), ic, inputs);
-
-            Assert.True(expected.Succeeded, CompositionExecutionTestSupport.FormatIssues(expected.Issues));
-            AssertStandard5195xPreparationEqual(expected, actual);
-            ActiveSessionSnapshot expectedSession = Assert.IsType<ActiveSessionSnapshot>(expected.Snapshot);
-            ActiveSessionSnapshot actualSession = Assert.IsType<ActiveSessionSnapshot>(actual.Snapshot);
-            ResolvedCapability left = Assert.IsType<ResolvedCapability>(expectedSession.ExactCapability);
-            ResolvedCapability right = Assert.IsType<ResolvedCapability>(actualSession.ExactCapability);
-            NeutralPlanComparison.AssertStandardOverlayPlan(left.CompiledComposition.Plan, right.CompiledComposition.Plan);
-            Assert.Equal(left.CompiledComposition.V2Details.Provenance.PhysicalContext.NvtEndFlagResolution,
-                right.CompiledComposition.V2Details.Provenance.PhysicalContext.NvtEndFlagResolution);
-            await AssertStandard5195xInspectionEqualAsync(ic, v2, current, paths, left, right);
-            CompositionRunResult expectedRun = await v2.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(expectedSession, paths, false),
-                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
-            CompositionRunResult actualRun = await current.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(actualSession, paths, false),
-                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
-            AssertCtrlRamHostOutputsEqual(expectedRun, actualRun);
-            Assert.DoesNotContain('{', actualRun.OutputFileName);
-            Assert.Empty(IcContractStructuralComparer.AllDifferences(expectedRun.Report.Issues, actualRun.Report.Issues, "Issues"));
-            Comparison.AssertReportProjectionEqual(JsonNode.Parse(CompositionRunReportJson.Serialize(expectedRun))!.AsObject(),
-                JsonNode.Parse(CompositionRunReportJson.Serialize(actualRun))!.AsObject(),
-                Assert.IsType<ResolvedCapability>(expectedRun.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualRun.ResolvedCapability), expectedRun.OutputBytes.ToArray());
-            Comparison.CapturedOutput.WriteLine($"{ic}: DP length 0x{length:X} (reference DP 0x{original.Length:X}); output 0x{actualRun.OutputBytes.Length:X}; " +
-                $"V2 SHA256 {expectedRun.OutputSha256}; IC SHA256 {actualRun.OutputSha256}; {actualRun.OutputFileName}; " +
-                "complete V2 output/report comparison; resized inputs are not Golden.");
+            await Comparison.AssertCapacityFreeStandardHostAsync(ic, referenceIc, length);
         }
 
         /// <summary>A source envelope still requires its complete original template pin.</summary>
@@ -124,7 +81,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public void StandardMerge5195xEnvelopeRejectsMissingOrWrongTemplatePin(string ic, bool missing)
         {
             ArgumentNullException.ThrowIfNull(ic);
-            string layout = ic.ToLowerInvariant() + "-standard-merge-256k";
+            string layout = ic == "NT51950" ? "nt51950-standard-merge-256k" : "nt51951-standard-merge-512k";
             (IcRuleCatalog catalog, IcRuleSelection selection) = Comparison.EnvelopeSelection(ic, layout);
             CapabilityRouteIdentity identity = new(ic, ExperienceIds.StandardMerge, "selector-free", layout);
             IcPublishedRoute row = Assert.Single(catalog.PublishedRoutes, row => row.RouteId == identity.RouteId);
@@ -145,31 +102,14 @@ public sealed partial class IcRuleRouteComparisonTests
                 Assert.IsType<IcPublishedPlanRefusal>(admission.Refusal).Kind);
         }
 
-        /// <summary>The first DP byte below the required TP overlay remains refused through public hosts.</summary>
+        /// <summary>The removed DP minimum accepts the former refusal through the public host with independent bytes.</summary>
         [Theory]
         [InlineData("NT51950")]
         [InlineData("NT51951")]
-        public async Task StandardMerge5195xShortEnvelopeKeepsV2Refusal(string ic)
+        public async Task StandardMerge5195xShortEnvelopeMatchesIndependentOutput(string ic)
         {
             ArgumentNullException.ThrowIfNull(ic);
-            using TempWorkspace workspace = TempWorkspace.Create("standard-short-envelope-parity");
-            byte[] dp = new byte[0x36FFF];
-            CompiledAuthoringSelectedInput[] inputs =
-                [new CompiledAuthoringSelectedInput("dp-input", workspace.Write("dp.bin", dp), dp)];
-            CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
-            CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
-
-            CompiledAuthoringSessionPreparation expected = v2.StandardMergeAuthoring.PrepareSession(
-                new AuthoringSessionState(ExperienceIds.StandardMerge), ic, inputs);
-            CompiledAuthoringSessionPreparation actual = current.StandardMergeAuthoring.PrepareSession(
-                new AuthoringSessionState(ExperienceIds.StandardMerge), ic, inputs);
-
-            Assert.False(expected.Succeeded);
-            Assert.False(actual.Succeeded);
-            Assert.NotEmpty(expected.Issues);
-            Assert.Equal(expected.SessionIssue, actual.SessionIssue);
-            Assert.Empty(IcContractStructuralComparer.AllDifferences(expected.Issues, actual.Issues, "Refusal.Issues"));
-            Assert.Null(actual.Snapshot?.ExactCapability);
+            await Comparison.AssertCapacityFreeStandardHostAsync(ic, ic == "NT51950" ? "51950" : "51951", 0x36FFF);
         }
     }
 
@@ -201,7 +141,15 @@ public sealed partial class IcRuleRouteComparisonTests
             AuthoringInputSlotStatus actualStatus = Assert.IsType<AuthoringInputSlotStatus>(candidate.InputSlotStatus);
             Assert.False(expectedStatus.BlocksBuild);
             Assert.False(actualStatus.BlocksBuild);
-            Assert.Empty(IcContractStructuralComparer.AllDifferences(expectedStatus.Inspection, actualStatus.Inspection, "Inspection"));
+            CompiledInputArtifactInspectionResult expectedInspection = Assert.IsType<CompiledInputArtifactInspectionResult>(expectedStatus.Inspection);
+            CompiledInputArtifactInspectionResult actualInspection = Assert.IsType<CompiledInputArtifactInspectionResult>(actualStatus.Inspection);
+            if (pair.Key == "dp-input")
+            {
+                Assert.Equal([expectedInspection.ActualLength], expectedInspection.ExpectedOuterLengths);
+                Assert.Empty(actualInspection.ExpectedOuterLengths);
+                expectedInspection = expectedInspection with { ExpectedOuterLengths = [] };
+            }
+            Assert.Empty(IcContractStructuralComparer.AllDifferences(expectedInspection, actualInspection, "Inspection"));
         });
     }
 
@@ -214,7 +162,8 @@ public sealed partial class IcRuleRouteComparisonTests
         ActiveSessionSnapshot left = Assert.IsType<ActiveSessionSnapshot>(expected.Snapshot);
         ActiveSessionSnapshot right = Assert.IsType<ActiveSessionSnapshot>(actual.Snapshot);
         Assert.Equal(left.ExecutionAdmitted, right.ExecutionAdmitted);
-        Assert.Equal(left.SelectedMapVariant, right.SelectedMapVariant);
+        Assert.Equal(left.SelectedMapVariant?.StartsWith("nt51951-standard-merge-", StringComparison.Ordinal) == true
+            ? "nt51951-standard-merge-512k" : left.SelectedMapVariant, right.SelectedMapVariant);
         Assert.Equal(left.InputSlotStatuses.Select(static status => status.SlotId),
             right.InputSlotStatuses.Select(static status => status.SlotId));
         Assert.All(left.InputSlotStatuses, expectedStatus =>

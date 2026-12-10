@@ -214,7 +214,9 @@ internal static partial class IcFileTreeLoader
         // Do not invent one; enforce every input length that is declared here.
         if (inputs.ContainsKey(space))
         {
-            _ = IcMetadataProjector.CheckInputRange(inputs, range, use);
+            _ = IcMetadataProjector.CheckInputRange(inputs, range, use,
+                IcSourceContracts.MetadataSourceTemplateLength(Text(layout, "id"), IcSourceContracts.Envelope(layout),
+                    space, IcRuleBinder.Extent(Required(layout, "size")).Length));
         }
         if (anchor is { } boundary && !boundary.Contains(range.Range))
         {

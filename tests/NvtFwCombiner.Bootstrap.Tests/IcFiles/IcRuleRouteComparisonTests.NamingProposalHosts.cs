@@ -72,7 +72,7 @@ public sealed partial class IcRuleRouteComparisonTests
         (CompositionOutputBundleProposal actual, CompositionRunResult actualBuild, CompositionOutputBundleDestinationValidation[] actualValidations) =
             await ExecuteNamingProposalHostAsync(current, actualSession, paths, actualReadiness, clock, workspace, "ic");
 
-        AssertNamingProposalFieldsEqual(expected, actual, expectedValidations, actualValidations);
+        AssertNamingProposalFieldsEqual(expectedSession.SelectedRouteId, expected, actual, expectedValidations, actualValidations);
         // Each entire prepared naming summary was matched to its own Build below. The existing report owner
         // then compares all fields across sources, retaining only its already-declared provenance normalization.
         AssertCtrlRamHostOutputsEqual(expectedBuild, actualBuild);
@@ -85,13 +85,16 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.Equal(instant, actualBuild.Report.StartedAtUtc);
     }
 
-    private static void AssertNamingProposalFieldsEqual(CompositionOutputBundleProposal expected,
+    private static void AssertNamingProposalFieldsEqual(string? routeId, CompositionOutputBundleProposal expected,
         CompositionOutputBundleProposal actual, CompositionOutputBundleDestinationValidation[] expectedValidations,
         CompositionOutputBundleDestinationValidation[] actualValidations)
     {
-        Assert.Empty(IcContractStructuralComparer.AllDifferences(
+        // Only the exact owner-decided overlay length differences of the named route may remain.
+        List<PlanDifference> proposal = IcContractStructuralComparer.AllDifferences(
             new { expected.FolderName, expected.ResolvedAtUtc, expected.Sources, expected.Confirmation },
-            new { actual.FolderName, actual.ResolvedAtUtc, actual.Sources, actual.Confirmation }, "Proposal"));
+            new { actual.FolderName, actual.ResolvedAtUtc, actual.Sources, actual.Confirmation }, "Proposal");
+        string key = NamingProposalKey(routeId ?? string.Empty);
+        Assert.True(MatchesExpectedDifferences(key, [.. proposal]), key + " | " + string.Join("; ", proposal));
         Assert.Empty(IcContractStructuralComparer.AllDifferences(expectedValidations, actualValidations, "DestinationValidation"));
         CompositionOutputPreparation left = expected.OutputPreparation;
         CompositionOutputPreparation right = actual.OutputPreparation;

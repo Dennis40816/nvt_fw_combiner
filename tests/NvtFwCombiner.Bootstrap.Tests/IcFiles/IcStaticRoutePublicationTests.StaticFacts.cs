@@ -14,10 +14,8 @@ public sealed partial class IcStaticRoutePublicationTests
 {
     /// <summary>Profile-wide envelope scope classifies every capacity route as dynamic.</summary>
     [Theory]
-    [InlineData("NT51950", "nt51950-standard-merge-512k")]
-    [InlineData("NT51950", "nt51950-standard-merge-1024k")]
+    [InlineData("NT51950", "nt51950-standard-merge-256k")]
     [InlineData("NT51951", "nt51951-standard-merge-512k")]
-    [InlineData("NT51951", "nt51951-standard-merge-1024k")]
     public void ProfileEnvelopeRoutesLeaveStaticPublication(string icId, string mapId)
     {
         CapabilityRouteIdentity identity = new(icId, ExperienceIds.StandardMerge, "selector-free", mapId);

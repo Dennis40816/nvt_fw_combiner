@@ -45,11 +45,7 @@ public sealed partial class IcPublishedPlanBindingTests
     /// <summary>Every adopted route binds its measured canonical template, including routes with closed public gates.</summary>
     [Theory]
     [InlineData("NT51950", "nt51950-standard-merge-256k", 0x40000)]
-    [InlineData("NT51950", "nt51950-standard-merge-512k", 0x80000)]
-    [InlineData("NT51950", "nt51950-standard-merge-1024k", 0x100000)]
-    [InlineData("NT51951", "nt51951-standard-merge-256k", 0x40000)]
     [InlineData("NT51951", "nt51951-standard-merge-512k", 0x80000)]
-    [InlineData("NT51951", "nt51951-standard-merge-1024k", 0x100000)]
     public void OverlayTemplatePinMatchesDeclaredCanonicalPlan(string icId, string mapId, long capacity)
     {
         ArgumentNullException.ThrowIfNull(icId);
@@ -75,11 +71,7 @@ public sealed partial class IcPublishedPlanBindingTests
     /// <summary>Long TP cannot use preservation evidence to bypass a wrong template pin.</summary>
     [Theory]
     [InlineData("NT51950", "nt51950-standard-merge-256k", 0x40000)]
-    [InlineData("NT51950", "nt51950-standard-merge-512k", 0x80000)]
-    [InlineData("NT51950", "nt51950-standard-merge-1024k", 0x100000)]
-    [InlineData("NT51951", "nt51951-standard-merge-256k", 0x40000)]
     [InlineData("NT51951", "nt51951-standard-merge-512k", 0x80000)]
-    [InlineData("NT51951", "nt51951-standard-merge-1024k", 0x100000)]
     public void LongTpOverlayRejectsWrongTemplatePin(string icId, string mapId, long capacity)
     {
         ArgumentNullException.ThrowIfNull(icId);

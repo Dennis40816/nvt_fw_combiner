@@ -82,7 +82,7 @@ public sealed partial class IcRuleRouteComparisonTests
             (CompositionOutputBundleProposal actual, CompositionRunResult actualBuild, CompositionOutputBundleDestinationValidation[] actualValidations) =
                 await PrepareAndExecuteNamingProposalHostAsync(current, actualSession, paths, actualReadiness, clock, workspace, "ic");
 
-            AssertNamingProposalFieldsEqual(expected, actual, expectedValidations, actualValidations);
+            AssertNamingProposalFieldsEqual(routeId, expected, actual, expectedValidations, actualValidations);
             Assert.Empty(IcContractStructuralComparer.AllDifferences(
                 Assert.IsType<ResolvedCapability>(expectedSession.ExactCapability).CompiledComposition.Plan,
                 Assert.IsType<ResolvedCapability>(actualSession.ExactCapability).CompiledComposition.Plan, "Plan"));

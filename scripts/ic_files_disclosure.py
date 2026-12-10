@@ -9,6 +9,9 @@ from pathlib import Path
 
 
 def validate(documents: dict, repository: Path, contracts: dict) -> None:
+    # The 2026-12-09 retirement changes active representatives, not frozen V2 envelopes.
+    retired_templates = json.loads((repository / "scripts" / "ic_files_routes.json")
+                                   .read_text(encoding="utf-8"))["retired-template-replacements"]
     owners = repository / "profiles" / "built-in"
     trust = json.loads((owners / "package-trust-index.json").read_text(encoding="utf-8"))
     original = (owners / "ctrlram-postbuild-v2" / "catalog.json").read_bytes()
@@ -71,7 +74,9 @@ def validate(documents: dict, repository: Path, contracts: dict) -> None:
                 declaration = profiles[summary["profile-id"]]
                 envelope = declaration.get("sourceEnvelopeBinding")
                 if envelope is not None:
-                    require(layout.get("source-envelope", {}).get("template-map") == envelope["layoutTemplateMapId"],
+                    template = envelope["layoutTemplateMapId"]
+                    expected_template = retired_templates.get(template, template)
+                    require(layout.get("source-envelope", {}).get("template-map") == expected_template,
                             "Disclosure.ProfileSummaryDeclarations.Representative")
                 else:
                     candidates = [s for r in routes.values() if r["ic"] == ic and

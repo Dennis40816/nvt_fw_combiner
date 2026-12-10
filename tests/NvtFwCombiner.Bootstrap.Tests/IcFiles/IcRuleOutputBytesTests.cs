@@ -2,7 +2,6 @@
 
 using System.Collections.Immutable;
 using System.Text.Json;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.TestSupport;
 
@@ -50,9 +49,14 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
         string[] policyIds = [.. products.Policy.Routes.Select(static route => route.Identity.RouteId).Order(StringComparer.Ordinal)];
         Assert.Equal(1, baseline.GetProperty("header").GetProperty("schema_version").GetInt32());
         Assert.Equal(2, recipes.GetProperty("schemaVersion").GetInt32());
-        Assert.Equal(94, policyIds.Length);
-        Assert.Equal(policyIds, captures.Keys.Order(StringComparer.Ordinal));
-        Assert.Equal(policyIds, declarations.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(90, policyIds.Length);
+        // The frozen g.0 capture keeps the four retired Standard capacity routes; they are history, not measured routes.
+        string[] retired = IcRuleRouteComparisonFixture.RetiredStandardRouteIds();
+        Assert.Equal(4, retired.Length);
+        Assert.Empty(policyIds.Intersect(retired, StringComparer.Ordinal));
+        string[] frozenIds = [.. policyIds.Concat(retired).Order(StringComparer.Ordinal)];
+        Assert.Equal(frozenIds, captures.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(frozenIds, declarations.Keys.Order(StringComparer.Ordinal));
         Assert.Equal(policyIds, inventory.Select(static route => route.RouteId).Order(StringComparer.Ordinal));
         List<string> failures = [];
         List<NotRunPin> observedPins = [];
@@ -115,33 +119,6 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
             try
             {
                 IcCompiledRulePlan candidate = CompileCandidate(route, seed, product);
-                // These frozen synthetic recipes share the same conflicting DP/TP pattern.
-                // ADR 0089 requires refusal; no frozen input, output byte or hash is rebound.
-                if (route.RouteId is
-                    "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k" or
-                    "route-7-nt51950-14-standard-merge-13-selector-free-28-nt51950-standard-merge-1024k" or
-                    "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k" or
-                    "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k")
-                {
-                    CompositionExecutionResult refused = await ExecuteResultAsync(product, candidate.Plan);
-                    Assert.Equal(CompositionExecutionStatus.Failed, refused.Status);
-                    Assert.Empty(refused.OutputBytes.ToArray());
-                    Assert.Empty(refused.Mutations);
-                    CompositionIssue issue = Assert.Single(refused.Issues);
-                    Assert.Equal(CompositionIssueCodes.ExecutionExclusiveMergeOverlap, issue.Code);
-                    Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
-                    Assert.Equal("overlay-selected-inputs", issue.OperationId);
-                    ExclusiveMergeOverlapDiagnostic conflict = Assert.IsType<ExclusiveMergeOverlapDiagnostic>(issue.ExclusiveMergeOverlap);
-                    Assert.Equal("output-image", conflict.TargetSpaceId);
-                    Assert.Equal(1441, conflict.TotalRangeCount);
-                    Assert.Equal(256, conflict.Ranges.Count);
-                    Assert.True(conflict.IsTruncated);
-                    Assert.Equal(ByteRange.FromStartEndExclusive(0xA000, 0xA036), conflict.Ranges[0].Range);
-                    Assert.All(conflict.Ranges, static range => Assert.Equal(["dp-input", "tp-input"], range.SlotIds));
-                    measured.Add(new ByteResult("EXPECTED-REFUSAL", null, issue.Code));
-                    output.WriteLine($"selection | {route.RouteId} | {seed.Binding} | EXPECTED-REFUSAL | {issue.Code}; target={conflict.TargetSpaceId}; ranges={conflict.Ranges.Count}/{conflict.TotalRangeCount}; output.length=0");
-                    continue;
-                }
                 byte[] actual = await ExecuteAsync(product, candidate.Plan);
                 bool hasBaseline = Text(capture, "status") == "ok";
                 JsonElement expected = hasBaseline ? Assert.Single(capture.GetProperty("outputs").EnumerateArray()) : default;
@@ -194,8 +171,7 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
         return measured.FirstOrDefault(static result => result.Status == "BYTES-DIFF") ??
             measured.FirstOrDefault(static result => result.Status == "NOT-RUN") ??
             (measured.Count == 0 ? new ByteResult("NOT-RUN", NotRunReason.NoRecipeSelection, "No inventory selection admits these recipe inputs.")
-                : new ByteResult(measured.All(static result => result.Status == "EXPECTED-REFUSAL") ? "EXPECTED-REFUSAL"
-                    : measured.All(static result => result.Status == "BYTES-EQUAL") ? "BYTES-EQUAL" : "PRODUCT-EQUAL",
+                : new ByteResult(measured.All(static result => result.Status == "BYTES-EQUAL") ? "BYTES-EQUAL" : "PRODUCT-EQUAL",
                     null, $"selections={measured.Count}; inventory={route.Selections.Length}; input-kind={Text(recipe, "kind")}"));
     }
 

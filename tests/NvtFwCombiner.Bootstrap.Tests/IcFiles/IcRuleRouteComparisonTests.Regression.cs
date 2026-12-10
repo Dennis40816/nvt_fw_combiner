@@ -203,7 +203,7 @@ public sealed partial class IcRuleRouteComparisonTests
                         $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}"))));
             }
         }
-        Assert.Equal(6, rows.Count);
+        Assert.Equal(2, rows.Count);
         return rows;
     }
 }

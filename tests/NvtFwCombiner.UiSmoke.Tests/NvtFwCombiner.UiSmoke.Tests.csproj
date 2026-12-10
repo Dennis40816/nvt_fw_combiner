@@ -32,6 +32,10 @@
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeUserScriptCatalog.cs" Link="UiPorts\FakeUserScriptCatalog.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\UiPortSamples.cs" Link="UiPorts\UiPortSamples.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\NvtFwCombiner.Bootstrap.Tests\CanonicalCapabilityPolicy.v2-baseline.json"
+                      LogicalName="CanonicalCapabilityPolicy.v2-baseline.json" />
+  </ItemGroup>
   <Target Name="CopyCatalogProbeHost" AfterTargets="Build">
     <MSBuild Projects="..\..\src\NvtFwCombiner.Desktop\NvtFwCombiner.Desktop.csproj" Targets="GetTargetPath"
              Properties="Configuration=$(Configuration);TargetFramework=$(TargetFramework)">

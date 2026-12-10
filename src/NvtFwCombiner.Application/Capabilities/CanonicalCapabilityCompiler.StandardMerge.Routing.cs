@@ -7,6 +7,14 @@ namespace NvtFwCombiner.Application.Capabilities;
 
 internal sealed partial class CanonicalCapabilityCompilerAdapter
 {
+    internal ResolvedMetadataPlan? ResolveStandardBankMetadataPlan(
+        string icId, long capacity, ResolutionToken token, ResolvedCapability standard)
+    {
+        return capacity <= standard.CompiledComposition.V2Details.Provenance.PhysicalContext.CapacityBytes
+            ? standard.MetadataPlan
+            : _dynamicCompiler.Value.GetDeclaredMapMetadataPlan(icId, ExperienceIds.StandardMerge, capacity)?.Resolve(token);
+    }
+
     private MetadataPlanResolutionResult? ResolveSourceEnvelopeMetadataPlan(
         string icId,
         long dpInputLength)
@@ -131,6 +139,14 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
         }
         exactRoutes = [.. routes.ExactRoutes.Select(static item =>
             (item.Route, item.Capacity))];
+        // The template compiled at its own capacity has no envelope extent, so the declaration supplies the lengths.
+        if (routes.ExactRoutes.Count == 1 &&
+            _dynamicCompiler.Value.GetSourceEnvelopeExpectedLengths(
+                routes.TemplateRoute.Identity.IcId, ExperienceIds.StandardMerge) is { Count: > 0 } observed)
+        {
+            // Classification retains the declared container observations; these are not execution limits.
+            exactRoutes = [.. observed.Select(length => (routes.TemplateRoute, length))];
+        }
         return true;
     }
 
@@ -148,7 +164,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
                     return route;
                 }
             }
-            return captured ? TemplateRoute : null;
+            return captured || TemplateRoute.Identity.IcId is "NT51950" or "NT51951" ? TemplateRoute : null;
         }
     }
 
@@ -260,8 +276,9 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
     {
         return composition.V2Details.Provenance.Context is
             IPhysicalCompilationContext { ModeId: ExperienceIds.StandardMerge } context &&
-            context.Geometry.CapacityBytes == capacity &&
-            (context.SourceEnvelope?.ActualSourceLength ?? composition.Plan.OutputInitialization.Capacity) == capacity &&
+            (route.Identity.IcId is "NT51950" or "NT51951" ||
+                (context.Geometry.CapacityBytes == capacity &&
+                    (context.SourceEnvelope?.ActualSourceLength ?? composition.Plan.OutputInitialization.Capacity) == capacity)) &&
             StringComparer.Ordinal.Equals(
                 context.MapId, route.Identity.MapVariant);
     }

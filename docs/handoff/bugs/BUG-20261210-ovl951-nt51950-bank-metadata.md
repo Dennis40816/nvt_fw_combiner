@@ -1,0 +1,11 @@
+# BUG-20261210-ovl951-nt51950-bank-metadata: NT51950 AB CtrlRam bank inspection loses the event-buffer version and TP SVN
+
+Status: fixed
+Severity: P1 (a required Bootstrap gate fails on PR-A)
+Found: 2026-12-10, PC-NFC (Claude Opus 5.5), while classifying the PR-A wide gate, at `feature/1.3.0/nt51951-overlay-sm`@`76d6aaf55`
+Where: `src/NvtFwCombiner.Application/InputInspection/FirmwareArtifactClassificationResolver.CtrlRam.cs:166` and `:343`; `src/NvtFwCombiner.Application/Metadata/TpSvnMetadata.cs:184`
+Observed: `IcRuleRouteComparisonTests.Group01.MetadataBatchFormalPublicHostsMatchV2Async(route-7-nt51950-15-ctrlram-replace-4-2-ic-22-nt51950-ab-merge-1024k)` fails. For both banks, `CtrlRamBaseInspection.Banks[n].EventBufferFormatVersion` is 132 in V2 and null now, and `Banks[n].TpSvn` is present in V2 and null now.
+Expected: the bank inspection matches V2, per the immutable V2 comparison fixture and the owner decision of 2026-12-09 that the NT51950 mechanism is otherwise unchanged.
+Evidence: the test passes on trunk `db1a4792e` (heavy-queue run `ovl951i-base1`) and fails in runs `ovl951f-4`, `ovl951i-1` and `ovl951i-5`. The NT51951 AB bank case passes: its bank length 0x80000 equals the NT51951 Standard template capacity. The NT51950 bank length 0x80000 differs from the NT51950 template capacity 0x40000. The bank reader compiles the capacity-free Standard route at the bank length. That plan keeps the metadata image map of the 256k template, so `TpSvnMetadata.cs:184` refuses the longer bank image and `MatchesClassificationContext` at `:343` refuses the 512k context. Before the retirement, the 512k Standard route supplied a 512k metadata map.
+Owner: PC-NFC, `feature/1.3.0/nt51951-overlay-sm`
+Resolution: fixed in `e9a2989f2`, reusing the shared exact companion owner introduced in `02c5c7974`. The bank metadata plan uses the declared companion at the actual bank capacity. Classification retains matching IC source identity, mode, exact companion capacity and the larger-than-template constraint. `ovl951o-five` passes all 154 selected cases, including the original bank event-buffer/SVN regression. `ovl951o-g3` passes 3721 cases and `ovl951o-g4` passes 1773. Separate G2 and Python gate failures remain open; this record closes the reproduced bank metadata defect only.

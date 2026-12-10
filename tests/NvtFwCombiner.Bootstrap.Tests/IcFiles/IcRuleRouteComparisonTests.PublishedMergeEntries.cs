@@ -24,7 +24,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 rows.Add(fixture.RouteId, 1);
             }
         }
-        Assert.Equal(15, rows.Count);
+        Assert.Equal(11, rows.Count);
         return rows;
     }
 

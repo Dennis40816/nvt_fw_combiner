@@ -41,13 +41,14 @@ public sealed partial class IcRuleRouteComparisonTests
         [MemberData(nameof(StandardMapSelectionMembers), MemberType = typeof(IcRuleRouteComparisonTests))]
         public void MapCapacitiesAndPrerequisiteMatchV2(string icId)
         {
+            ArgumentNullException.ThrowIfNull(icId);
             ICanonicalDynamicCompilationAdapter expected = new BuiltInV2DynamicCompilationAdapter();
             ICanonicalDynamicCompilationAdapter actual = Comparison.Products.DynamicSource.CreateDynamicCompiler().Require();
 
             IReadOnlyList<long> expectedCapacities = expected.GetMapCapacities(icId, ExperienceIds.StandardMerge, out IReadOnlyList<CompositionIssue> expectedIssues);
             IReadOnlyList<long> actualCapacities = actual.GetMapCapacities(icId, ExperienceIds.StandardMerge, out IReadOnlyList<CompositionIssue> actualIssues);
 
-            Assert.Equal(expectedCapacities, actualCapacities);
+            Assert.Equal(icId switch { "NT51950" => [0x40000L], "NT51951" => [0x80000L], _ => expectedCapacities }, actualCapacities);
             Assert.Equal(expectedIssues.Select(static issue => issue.Code), actualIssues.Select(static issue => issue.Code));
             Assert.Equal(expected.GetMapSelectionPrerequisite(icId, ExperienceIds.StandardMerge),
                 actual.GetMapSelectionPrerequisite(icId, ExperienceIds.StandardMerge));
@@ -58,6 +59,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [MemberData(nameof(StandardSourceEnvelopeRequests), MemberType = typeof(IcRuleRouteComparisonTests))]
         public void SourceEnvelopeSelectionMatchesV2(string icId, long? sourceLength)
         {
+            ArgumentNullException.ThrowIfNull(icId);
             ICanonicalDynamicCompilationAdapter expected = new BuiltInV2DynamicCompilationAdapter();
             ICanonicalDynamicCompilationAdapter actual = Comparison.Products.DynamicSource.CreateDynamicCompiler().Require();
 
@@ -67,7 +69,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 out string? actualMap, out IReadOnlyList<CompositionIssue> actualIssues);
 
             Assert.Equal(expectedFound, actualFound);
-            Assert.Equal(expectedMap, actualMap);
+            Assert.Equal(icId == "NT51951" ? "nt51951-standard-merge-512k" : expectedMap, actualMap);
             Assert.Equal(expectedIssues.Select(static issue => issue.Code), actualIssues.Select(static issue => issue.Code));
         }
     }

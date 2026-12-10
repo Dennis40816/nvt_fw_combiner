@@ -32,7 +32,15 @@ def first_row(documents):
 
 def test_all_published_routes_are_owned_by_ic_declarations(sources):
     result = declarations.admit(*sources)
-    assert len([r for r in result["routes"] if "routeId" in r]) == 94
+    canonical = [r for r in result["routes"] if "routeId" in r]
+    assert len(canonical) == 90
+    assert len(result["routes"]) == 128
+    assert {r["routeId"] for r in canonical} == {r["routeId"] for r in sources[2]}
+    assert {r["routeId"] for r in canonical
+            if r["ic"] in ("NT51950", "NT51951") and r["workflow"] == "standard-merge"} == {
+        "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-256k",
+        "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k",
+    }
 
 
 @pytest.mark.parametrize("field", ["profile-version", "evidence-refs", "promotion"])
@@ -55,7 +63,7 @@ def test_changed_selection_is_rejected(sources):
 def test_missing_route_is_rejected(sources):
     documents = copy.deepcopy(sources[0])
     next(iter(documents.values()))["routes"].pop()
-    with pytest.raises(ValueError, match="94 exact canonical routes"):
+    with pytest.raises(ValueError, match="90 exact canonical routes"):
         declarations.admit(documents, *sources[1:])
 
 
@@ -64,7 +72,7 @@ def test_extra_route_is_rejected(sources):
     extra = copy.deepcopy(first_row(documents))
     extra["route-id"] = "undeclared-route"
     next(iter(documents.values()))["routes"].append(extra)
-    with pytest.raises(ValueError, match="94 exact canonical routes"):
+    with pytest.raises(ValueError, match="90 exact canonical routes"):
         declarations.admit(documents, *sources[1:])
 
 
@@ -131,8 +139,8 @@ def test_missing_plan_fingerprint_is_rejected(sources):
     ("NT51925", "nt51925-standard-merge-fw2-256k"),
     ("NT51928", "nt51928-standard-merge-256k"),
     ("NT51928", "nt51928-standard-merge-512k"),
-    *[(ic, f"{ic.lower()}-standard-merge-{size}k")
-      for ic in ("NT51950", "NT51951") for size in (256, 512, 1024)],
+    ("NT51950", "nt51950-standard-merge-256k"),
+    ("NT51951", "nt51951-standard-merge-512k"),
 ])
 def test_standard_publication_trace_matches_each_compiled_layout(sources, ic, layout):
     row, _, plan, facts = standard_layout(sources, ic, layout)
@@ -159,8 +167,6 @@ def test_standard_publication_trace_matches_each_compiled_layout(sources, ic, la
         (validations[step["diagnostic"]]["ruleId"], step["diagnostic"],
          validations[step["diagnostic"]]["viewId"])
         for step in steps if step["kind"] == "check-non-uniform"]
-    if ic == 'NT51951':
-        expected_validations.append(('ldc-content-plausibility', 'LDC_UNIFORM_CONTENT_WARNING', 'ldc-source'))
     assert [(item["rule-id"], item["issue-code"], item["view-id"])
             for item in trace["validations"] if layout in item.get("layouts", [layout])] == expected_validations
 

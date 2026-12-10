@@ -84,7 +84,7 @@ def test_shorthand_refuses_misplaced_outer_location_keys(checker, kind, keys):
 @pytest.mark.parametrize("capacity_specific", [False, True])
 def test_selected_version_resolves_region_relative_anchor(checker, capacity_specific):
     tree = checker.Tree(IC_FILES)
-    file, layout_id = "ic/nt51951.yaml", "nt51951-standard-merge-256k"
+    file, layout_id = "ic/nt51951.yaml", "nt51951-standard-merge-512k"
     expected = copy.deepcopy(tree.layout(file, layout_id))
     field = next(
         f

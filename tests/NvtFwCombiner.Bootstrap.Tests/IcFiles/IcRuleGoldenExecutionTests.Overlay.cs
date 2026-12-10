@@ -129,7 +129,7 @@ public sealed partial class IcRuleGoldenExecutionTests
     /// <summary>An unselected optional capture cannot change the public plan, extent or complete output.</summary>
     [Theory]
     [InlineData("nt51951-standard-merge-512k", 0x80000)]
-    [InlineData("nt51951-standard-merge-1024k", 0x100000)]
+    [InlineData("nt51951-standard-merge-512k", 0x100000)]
     public void PublicLongTpOverlayIgnoresUnselectedOptionalCapture(string layout, int dpLength)
     {
         ArgumentNullException.ThrowIfNull(layout);

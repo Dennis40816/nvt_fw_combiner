@@ -9,7 +9,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Retains complete slot arrays and proves the catalog uses the shared exact allowance owner.</summary>
 public sealed partial class IcCatalogCompatibilityTests
 {
-    /// <summary>Only the four approved slot paths receive a visible approved-difference disposition.</summary>
+    /// <summary>Only the two retained slot paths and the exact retired route set receive an approved-difference disposition.</summary>
     [Fact]
     public void LdcSlotAllowancesRetainValuesAndDoNotOpenPublication()
     {
@@ -18,13 +18,15 @@ public sealed partial class IcCatalogCompatibilityTests
         IcCatalogCompatibilityReport report = IcCatalogCompatibilityComparison.Compare(fixture.Baseline,
             projection, IcCatalogPolicyProjection.Join(projection));
 
+        _ = Assert.Single(report.Facts, static fact => fact.Path == "/routes" &&
+            fact.Disposition == IcCatalogComparisonDisposition.ApprovedDifference);
         IcCatalogCompatibilityFact[] approved = [.. report.Facts.Where(static fact =>
-            fact.Disposition == IcCatalogComparisonDisposition.ApprovedDifference)];
-        Assert.Equal(4, approved.Length);
+            fact.Disposition == IcCatalogComparisonDisposition.ApprovedDifference && fact.Path != "/routes")];
+        Assert.Equal(2, approved.Length);
         Assert.All(approved, static fact => Assert.EndsWith("/input-slots", fact.Path, StringComparison.Ordinal));
         IcCatalogCompatibilityFact[] standard = [.. approved.Where(static fact =>
             fact.Path.Contains("-standard-merge-", StringComparison.Ordinal))];
-        Assert.Equal(3, standard.Length);
+        _ = Assert.Single(standard);
         Assert.All(standard, static fact =>
         {
             Assert.Equal(["dp-input", "tp-input"], Assert.IsType<string[]>(fact.ProductValue));
@@ -40,21 +42,13 @@ public sealed partial class IcCatalogCompatibilityTests
 
     /// <summary>Changing an allowed slot array remains Different through the real catalog comparison caller.</summary>
     [Theory]
-    [InlineData("standard-merge", "nt51951-standard-merge-256k", "old")]
-    [InlineData("standard-merge", "nt51951-standard-merge-256k", "new")]
-    [InlineData("standard-merge", "nt51951-standard-merge-256k", "reordered")]
-    [InlineData("standard-merge", "nt51951-standard-merge-256k", "longer")]
     [InlineData("standard-merge", "nt51951-standard-merge-512k", "old")]
-    [InlineData("standard-merge", "nt51951-standard-merge-1024k", "old")]
     [InlineData("ab-merge", "nt51951-ab-merge-1024k", "old")]
     [InlineData("standard-merge", "nt51951-standard-merge-512k", "new")]
-    [InlineData("standard-merge", "nt51951-standard-merge-1024k", "new")]
     [InlineData("ab-merge", "nt51951-ab-merge-1024k", "new")]
     [InlineData("standard-merge", "nt51951-standard-merge-512k", "reordered")]
-    [InlineData("standard-merge", "nt51951-standard-merge-1024k", "reordered")]
     [InlineData("ab-merge", "nt51951-ab-merge-1024k", "reordered")]
     [InlineData("standard-merge", "nt51951-standard-merge-512k", "longer")]
-    [InlineData("standard-merge", "nt51951-standard-merge-1024k", "longer")]
     [InlineData("ab-merge", "nt51951-ab-merge-1024k", "longer")]
     public void LdcSlotAllowanceRejectsCatalogValueMutations(string workflow, string map, string mutation)
     {

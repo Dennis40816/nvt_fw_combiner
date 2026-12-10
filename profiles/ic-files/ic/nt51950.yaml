@@ -654,10 +654,9 @@ layouts:
         id: "dp-input"
         kind: "dp"
         required: true
-        sizes: ["0x40000"]
         min-length: "0x1"
         too-short: "reject"
-        too-long: "reject"
+        too-long: "coverage-warning"
         count:
           min: 1
           max: 1
@@ -697,134 +696,6 @@ layouts:
       coverage: "declared-ranges"
       warning-code: "DP_NONSTANDARD_SIZE_WARNING"
     read-view: "nt51950-standard-merge-256k-full-image-metadata"
-  -
-    id: "nt51950-standard-merge-512k"
-    size: "0x80000"
-    banks: []
-    regions:
-      -
-        id: "dp-container"
-        space: "flash"
-        start: "0x0"
-        end: "0x80000"
-        kind: "image"
-        owner: "dp"
-        access: "explicit"
-        origin: "map"
-      -
-        id: "unmapped-suffix"
-        space: "flash"
-        start: "0x38000"
-        end: "0x80000"
-        kind: "unmapped"
-        owner: "unknown"
-        parent: "dp-container"
-        access: "hidden"
-        origin: "map"
-    fields: []
-    inputs:
-      -
-        id: "dp-input"
-        kind: "dp"
-        required: true
-        sizes: ["0x80000"]
-        min-length: "0x1"
-        too-short: "reject"
-        too-long: "reject"
-        count:
-          min: 1
-          max: 1
-    checks: []
-    check-order: []
-    integrity: []
-    include:
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-regions-and-inputs-and-integrity-source"
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
-        integrity-refs: ["vendor-footer"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-reference-base"
-        input-refs: ["reference-base"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-fields-version-info"
-        field-refs: ["version-info"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-regions-and-fields-tp-svn"
-        region-refs: ["unmapped-prefix", "customer-info", "tp-overlay", "slice-pre-check-non-uniform-dp-input-from-dp-input", "slice-pre-check-non-uniform-tp-input-from-tp-input", "slice-steps-overlay-tp-from-tp-input"]
-        field-refs: ["firmware-config-general-parameters", "firmware-config-dp-replace", "nt51950-dpcmi-standard-merge", "nt51950-dpcmi-dp-replace", "tp-svn"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-integrity-header-crc"
-        integrity-refs: ["header-crc"]
-    read-view: "nt51950-standard-merge-512k-full-image-metadata"
-  -
-    id: "nt51950-standard-merge-1024k"
-    size: "0x100000"
-    banks: []
-    regions:
-      -
-        id: "dp-container"
-        space: "flash"
-        start: "0x0"
-        end: "0x100000"
-        kind: "image"
-        owner: "dp"
-        access: "explicit"
-        origin: "map"
-      -
-        id: "unmapped-suffix"
-        space: "flash"
-        start: "0x38000"
-        end: "0x100000"
-        kind: "unmapped"
-        owner: "unknown"
-        parent: "dp-container"
-        access: "hidden"
-        origin: "map"
-    fields: []
-    inputs:
-      -
-        id: "dp-input"
-        kind: "dp"
-        required: true
-        sizes: ["0x100000"]
-        min-length: "0x1"
-        too-short: "reject"
-        too-long: "reject"
-        count:
-          min: 1
-          max: 1
-    checks: []
-    check-order: []
-    integrity: []
-    include:
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-regions-and-inputs-and-integrity-source"
-        input-refs: ["tp-a-input", "tp-b-input", "ctrlram-source", "tp-input", "source"]
-        integrity-refs: ["vendor-footer"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-inputs-reference-base"
-        input-refs: ["reference-base"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-fields-version-info"
-        field-refs: ["version-info"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-regions-and-fields-tp-svn"
-        region-refs: ["unmapped-prefix", "customer-info", "tp-overlay", "slice-pre-check-non-uniform-dp-input-from-dp-input", "slice-pre-check-non-uniform-tp-input-from-tp-input", "slice-steps-overlay-tp-from-tp-input"]
-        field-refs: ["firmware-config-general-parameters", "firmware-config-dp-replace", "nt51950-dpcmi-standard-merge", "nt51950-dpcmi-dp-replace", "tp-svn"]
-      -
-        file: "parts/nt51950.facts.yaml"
-        fact-set: "shared-integrity-header-crc"
-        integrity-refs: ["header-crc"]
-    read-view: "nt51950-standard-merge-1024k-full-image-metadata"
   -
     id: "nt51950-ab-merge-512k-ab-replace-banks-b-and-both"
     size: "0x80000"
@@ -1907,60 +1778,6 @@ rules:
             processor-stages: []
             write-locations: []
   -
-    id: "nt51950-standard-merge-dp-perspective@nt51950-standard-merge-512k"
-    ic-refs: ["NT51950"]
-    rule: "standard-merge"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "dp-input"
-                kind: "present"
-            use: "nt51950-standard-merge-512k"
-    plan-bindings:
-      -
-        layout: "nt51950-standard-merge-512k"
-        plan: "standard-merge-for-nt51950-standard-merge-256k"
-        naming-ref: "nt51917-standard-merge-gen-flash-alias"
-        integrity:
-          -
-            id: "header-crc"
-            kind: "preserve"
-            reason: "Rule-scoped Standard Merge preservation for DP and TP only: retain immutable input content through the FF-initialized overlay, including extended output. Selected optional sources remain unknown. No header/CRC verification or recalculation is claimed."
-            sources: ["dp-input", "tp-input"]
-            processor-stages: []
-            write-locations: []
-  -
-    id: "nt51950-standard-merge-dp-perspective@nt51950-standard-merge-1024k"
-    ic-refs: ["NT51950"]
-    rule: "standard-merge"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "dp-input"
-                kind: "present"
-            use: "nt51950-standard-merge-1024k"
-    plan-bindings:
-      -
-        layout: "nt51950-standard-merge-1024k"
-        plan: "standard-merge-for-nt51950-standard-merge-256k"
-        naming-ref: "nt51917-standard-merge-gen-flash-alias"
-        integrity:
-          -
-            id: "header-crc"
-            kind: "preserve"
-            reason: "Rule-scoped Standard Merge preservation for DP and TP only: retain immutable input content through the FF-initialized overlay, including extended output. Selected optional sources remain unknown. No header/CRC verification or recalculation is claimed."
-            sources: ["dp-input", "tp-input"]
-            processor-stages: []
-            write-locations: []
-  -
     id: "ab-replace@nt51950-ab-merge-512k@1-ic"
     ic-refs: ["NT51950"]
     rule: "ab-replace.nt51950-and-nt51951"
@@ -2269,49 +2086,6 @@ read-views:
       version: "1.4.3"
       content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
     capacity: "0x80000"
-  -
-    id: "nt51950-standard-merge-1024k-full-image-metadata"
-    map: "nt51950-standard-merge-1024k"
-    members: ["NT51950"]
-    metadata:
-      -
-        binding-id: "firmware-config-dp-replace-inspection"
-        structure-id: "firmware-config-dp-replace"
-        target-references:
-          -
-            target-kind: "field"
-            target-id: "tp-firmware-version"
-          -
-            target-kind: "field"
-            target-id: "tp-firmware-version-complement"
-          -
-            target-kind: "field"
-            target-id: "observed-ic-count"
-        evidence-refs: ["ic-flashmap-20260725-51950-tp-firmware-config"]
-      -
-        binding-id: "nt51950-dpcmi-dp-replace-inspection"
-        structure-id: "nt51950-dpcmi-dp-replace"
-        target-references:
-          -
-            target-kind: "field"
-            target-id: "jira-low"
-          -
-            target-kind: "field"
-            target-id: "dp-major"
-          -
-            target-kind: "field"
-            target-id: "dp-minor"
-          -
-            target-kind: "field"
-            target-id: "jira-high"
-        evidence-refs: ["ic-flashmap-20260725-51950-dp-perspective"]
-    access: "read-only"
-    evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "dp-perspective-51950-51951-owner-map", "standard-merge-51950-256k-golden", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
-    source:
-      family: "nt51950-nt51951-dp-perspective"
-      version: "1.4.3"
-      content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
-    capacity: "0x100000"
 physical-maps:
   -
     id: "nt51950-ab-merge-1024k-ab-merge-banks"

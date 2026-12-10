@@ -142,10 +142,10 @@
       "evidenceId": "nt51917-ctrlram-replace-1-ic-nt51927-ctrlram-fw141-single-full-flash-evidence-v3",
       "kind": "approved-alias",
       "routeId": "route-7-nt51917-15-ctrlram-replace-4-1-ic-39-nt51927-ctrlram-fw141-single-full-flash",
-      "capabilityFingerprint": "51a5e105b2b28c38751cda7c8adab91300351500f0efac35831b0b74e611573a",
+      "capabilityFingerprint": "a4b9e17b101616736b46d5d62f0d672eac34bf48a71483a67800d7763b98a551",
       "caseId": "nt51917-fw141-single-nt51927-alias",
       "sourceRouteId": "route-7-nt51927-15-ctrlram-replace-4-1-ic-39-nt51927-ctrlram-fw141-single-full-flash",
-      "sourceCapabilityFingerprint": "d7fd5d4103335ab7d667ec900980ef38883aa6a2a42bf33e9662740b4b413f93",
+      "sourceCapabilityFingerprint": "fbb48a8b6c0f172a08ee68b913511c24b3a2e7ee6d4b8d28003c7501a4ce5fc2",
       "factScopeIds": [
         "nt51917-fw141-single-nt51927-alias:fact-1",
         "nt51917-fw141-single-nt51927-alias:fact-2",
@@ -157,10 +157,10 @@
       "evidenceId": "nt51917-ctrlram-replace-1-ic-nt51927-ctrlram-fw141-single-tp-work-212k-evidence-v3",
       "kind": "approved-alias",
       "routeId": "route-7-nt51917-15-ctrlram-replace-4-1-ic-41-nt51927-ctrlram-fw141-single-tp-work-212k",
-      "capabilityFingerprint": "6c0fbf8bc75c7cddd3558ef02faf3e1b0d7227b446572c1a77389c91344624d1",
+      "capabilityFingerprint": "c11fe71dafc734ff0d171420e1642793b672caacf8630b9640dfde536ce48dde",
       "caseId": "nt51917-fw141-single-nt51927-alias",
       "sourceRouteId": "route-7-nt51927-15-ctrlram-replace-4-1-ic-41-nt51927-ctrlram-fw141-single-tp-work-212k",
-      "sourceCapabilityFingerprint": "d93ce2d25694d6392fcc39c937c4ee9c298b616a73d412c074a96a5b8ef00691",
+      "sourceCapabilityFingerprint": "d8271be7612fb29ee69c6b7cba665ddc32b1c68a8e30842988c5329cc44a7a1c",
       "factScopeIds": [
         "nt51917-fw141-single-nt51927-alias:fact-1",
         "nt51917-fw141-single-nt51927-alias:fact-2",
@@ -172,45 +172,45 @@
       "evidenceId": "nt51917-ctrlram-replace-2-ic-nt51927-ctrlram-fw132-twochip-full-flash-evidence-v3",
       "kind": "contract-only",
       "routeId": "route-7-nt51917-15-ctrlram-replace-4-2-ic-40-nt51927-ctrlram-fw132-twochip-full-flash",
-      "capabilityFingerprint": "a42bc7f89d1f085bb919ec5752e80e57efad4399fde31377f8cf34aff85aec07",
+      "capabilityFingerprint": "941de504a65e63a1e941a0473a7c1e697fd4b526c45c200360493e2da2d74434",
       "contractReference": "profiles/built-in/nt51917-ctrlram-replace-alias-candidate/profiles/nt51917-ctrlram-replace-fw132-twochip.json"
     },
     {
       "evidenceId": "nt51917-ctrlram-replace-2-ic-nt51927-ctrlram-fw132-twochip-tp-work-212k-evidence-v3",
       "kind": "contract-only",
       "routeId": "route-7-nt51917-15-ctrlram-replace-4-2-ic-42-nt51927-ctrlram-fw132-twochip-tp-work-212k",
-      "capabilityFingerprint": "4f27ffbf7c9e0fd92ec3e386648d5df7e940d0c934e915d0b8cf10e1f7f38921",
+      "capabilityFingerprint": "107ca051db5da70e3f8f368b724ef3aaa9af0084e870944330c2db0783d5a0d5",
       "contractReference": "profiles/built-in/nt51917-ctrlram-replace-alias-candidate/profiles/nt51917-ctrlram-replace-fw132-twochip.json"
     },
     {
       "evidenceId": "nt51917-ctrlram-replace-3-ic-nt51927-ctrlram-fw140-threechip-full-flash-evidence-v3",
       "kind": "contract-only",
       "routeId": "route-7-nt51917-15-ctrlram-replace-4-3-ic-42-nt51927-ctrlram-fw140-threechip-full-flash",
-      "capabilityFingerprint": "cca9b1088e2537d1baadc926b22b37b85ed82b51f5d81827acf832b44419ace6",
+      "capabilityFingerprint": "13283abd822680fa48fe88f5bd1ea351c4d7cca249592cfe4334edfbfd4e6321",
       "contractReference": "profiles/built-in/nt51917-ctrlram-replace-alias-candidate/profiles/nt51917-ctrlram-replace-fw140-threechip.json"
     },
     {
       "evidenceId": "nt51917-ctrlram-replace-3-ic-nt51927-ctrlram-fw140-threechip-tp-work-212k-evidence-v3",
       "kind": "contract-only",
       "routeId": "route-7-nt51917-15-ctrlram-replace-4-3-ic-44-nt51927-ctrlram-fw140-threechip-tp-work-212k",
-      "capabilityFingerprint": "d03f0e5706696363c11171b5fac6569e1f703dc18c561de4d47c0a521f01af04",
+      "capabilityFingerprint": "7b36d7d1062d59d3491ff4de4ccae782e7a4f6050659d7a3e8389e0d16d5e479",
       "contractReference": "profiles/built-in/nt51917-ctrlram-replace-alias-candidate/profiles/nt51917-ctrlram-replace-fw140-threechip.json"
     },
     {
       "evidenceId": "nt51917-general-merge-not-applicable-generic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51917-13-general-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "26c6b1696ef687ff0580372eb0b6d05197cc0d3341301f2bcfcd76090a196094",
+      "capabilityFingerprint": "5a3c570da5898993389392c5345812cef31c91a283986a0d2e18f0875f76990e",
       "contractReference": "profiles/built-in/nt51917-nt51927-general-merge-logical-candidate/profiles/nt51917-general-merge-logical-candidate.json"
     },
     {
       "evidenceId": "nt51917-standard-merge-selector-free-nt51927-standard-merge-256k-evidence-v3",
       "kind": "approved-alias",
       "routeId": "route-7-nt51917-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k",
-      "capabilityFingerprint": "70ce660817979f2746432a2689b2f7667a24311bcde422f13c3d05381ff833cf",
+      "capabilityFingerprint": "0beee34acc71380f30d4d2db38d7146085325a133792c65a36071e85abd254cd",
       "caseId": "nt51917-standard-merge-gen-flash-alias",
       "sourceRouteId": "route-7-nt51927-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k",
-      "sourceCapabilityFingerprint": "2b29656a97069ef29d13f0ee5fa6b3a00af230c8a224484fd446a9b475d19898",
+      "sourceCapabilityFingerprint": "564e2d772810ef6d7fe0accd8e3843a088feba843b5bd25faebb30ae231293ca",
       "factScopeIds": [
         "nt51917-standard-merge-gen-flash-alias:fact-1",
         "nt51917-standard-merge-gen-flash-alias:fact-2",
@@ -222,10 +222,10 @@
       "evidenceId": "nt51919-ab-merge-selector-free-nt51919-ab-merge-512k-evidence-v130-golden",
       "kind": "approved-alias",
       "routeId": "route-7-nt51919-8-ab-merge-13-selector-free-21-nt51919-ab-merge-512k",
-      "capabilityFingerprint": "c984b106c36dc2da38f2822f9f7ed0bf83dcc8b29665d8104218b7ea9788fb88",
+      "capabilityFingerprint": "4c7d0286730e440880d8b049b424b0b3b54807e52713fe2650e120a8f6df9169",
       "caseId": "nt51919-ab-t05-d06-alias",
       "sourceRouteId": "route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k",
-      "sourceCapabilityFingerprint": "818d85654e124cc33d45837587f133067ee10e8e329fc39112e4b2c0ac603e52",
+      "sourceCapabilityFingerprint": "ae553cd72be2c24fe50e8921eef4b8528eecca266c0aa6771c057c7bff25e727",
       "factScopeIds": [
         "nt51919-ab-t05-d06-alias:fact-1",
         "nt51919-ab-t05-d06-alias:fact-2",
@@ -237,10 +237,10 @@
       "evidenceId": "nt51919-ctrlram-replace-1-ic-nt51929-ctrlram-fw200-single-full-flash-evidence-v4",
       "kind": "approved-alias",
       "routeId": "route-7-nt51919-15-ctrlram-replace-4-1-ic-39-nt51929-ctrlram-fw200-single-full-flash",
-      "capabilityFingerprint": "07a890ba8c2dc80f0f559f7e1180b46e89459ce0a6d26ce1850f32c9e5f4723f",
+      "capabilityFingerprint": "f66908c1e928af06328ab9d80714b3fdb850122bb9927b8a1f79402716e0f22a",
       "caseId": "nt51919-fw200-single-nt51929-alias",
       "sourceRouteId": "route-7-nt51929-15-ctrlram-replace-4-1-ic-39-nt51929-ctrlram-fw200-single-full-flash",
-      "sourceCapabilityFingerprint": "c8fd1df1fab6f66f9edf5815bd06ca1d25f5cce3c77f17d77047d2d1639f36dd",
+      "sourceCapabilityFingerprint": "433dbdd76c5f5cb3a85a91a2b714f2606209caaf37ee5969638a4022bf662f2d",
       "factScopeIds": [
         "nt51919-fw200-single-nt51929-alias:fact-1",
         "nt51919-fw200-single-nt51929-alias:fact-2",
@@ -252,24 +252,24 @@
       "evidenceId": "nt51919-ctrlram-replace-2-8-ic-nt51929-ctrlram-fw1x-cascade-full-flash-evidence-v4",
       "kind": "contract-only",
       "routeId": "route-7-nt51919-15-ctrlram-replace-6-2-8-ic-39-nt51929-ctrlram-fw1x-cascade-full-flash",
-      "capabilityFingerprint": "c372d803b36be372addf85959d02aacf3b9b262bfebc48d3435e8446638230b7",
+      "capabilityFingerprint": "7b234132bd82e30e7d7b16431ec90601b098bdfb20be9acc427da9c738ed9281",
       "contractReference": "profiles/built-in/nt51929-ctrlram-replace-candidate/profiles/nt51919-ctrlram-replace-fw1x-cascade.json"
     },
     {
       "evidenceId": "nt51919-general-merge-not-applicable-generic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51919-13-general-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "9de636f6cc21e09131760a3f84e83eec9443a0c9a7feca64aaa642cf9f61fa93",
+      "capabilityFingerprint": "2e26c915c66d7e8dfa1959bd2f1fdd2673fc00dff150cb7c5ccf61c229d87b13",
       "contractReference": "profiles/built-in/nt51919-nt51929-nt51932-general-merge-logical-candidate/profiles/nt51919-general-merge-logical-candidate.json"
     },
     {
       "evidenceId": "nt51919-standard-merge-selector-free-nt51919-standard-merge-256k-evidence-v3",
       "kind": "approved-alias",
       "routeId": "route-7-nt51919-14-standard-merge-13-selector-free-27-nt51919-standard-merge-256k",
-      "capabilityFingerprint": "77940bab1955c89299be6cf79deead1216198a82d485d489f11a71708f234d10",
+      "capabilityFingerprint": "e374f73ab1284e25a6197ae404482041d8cb91af6520694236f83b7bdcbe5d47",
       "caseId": "nt51919-standard-merge-gen-flash-alias",
       "sourceRouteId": "route-7-nt51929-14-standard-merge-13-selector-free-27-nt51929-standard-merge-256k",
-      "sourceCapabilityFingerprint": "b727970a80b7e43e842f7cfc071a34731e954b69169b4946331d882978e34d92",
+      "sourceCapabilityFingerprint": "e0728a6743252431ce0e0814ca8ead17fd0e5181e18f34635d2a2e82bb0db8ec",
       "factScopeIds": [
         "nt51919-standard-merge-gen-flash-alias:fact-1",
         "nt51919-standard-merge-gen-flash-alias:fact-2",
@@ -281,7 +281,7 @@
       "evidenceId": "nt51923-ctrlram-replace-1-ic-nt51923-ctrlram-fw141-single-full-flash-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51923-15-ctrlram-replace-4-1-ic-39-nt51923-ctrlram-fw141-single-full-flash",
-      "capabilityFingerprint": "9959ec2e032c2e60c96b36a225d583d26f9b6c3051893141843c3c3f303cb499",
+      "capabilityFingerprint": "48efa87f0b654dfd35563874eb41b615bc2cd6f4686b012fb3caba1541dba6ce",
       "caseId": "nt51923-fw141-single-auto-prj-662-20260717",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/Nt51923CtrlRamFw141EvidenceTests.cs#ExactOwnerCasesRunThroughV2WithLockedProcessEvidenceAsync"
     },
@@ -289,7 +289,7 @@
       "evidenceId": "nt51923-ctrlram-replace-1-ic-nt51923-ctrlram-fw141-single-tp-work-240k-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51923-15-ctrlram-replace-4-1-ic-41-nt51923-ctrlram-fw141-single-tp-work-240k",
-      "capabilityFingerprint": "be17d494927156d9884048585f513b22eb99429416fd9ba10adf59a4d7677259",
+      "capabilityFingerprint": "966c3edf2c98fb9617739338c02881c00b56ea169e7319c5b2dba9bab7099f93",
       "caseId": "nt51923-fw141-single-auto-prj-662-20260717",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/CtrlRamDirectTpGoldenExecutionTests.cs#OriginalTpBaseProducesCompleteDeclaredOwnerViewWithinExactAuthorityAsync",
       "expectedView": {
@@ -303,7 +303,7 @@
       "evidenceId": "nt51923-ctrlram-replace-2-plus-ic-nt51923-ctrlram-fw141-cascade3-full-flash-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51923-15-ctrlram-replace-9-2-plus-ic-41-nt51923-ctrlram-fw141-cascade3-full-flash",
-      "capabilityFingerprint": "b1ab7ef80d6e4c1391d258d17c578218a75f4b3b3d08c7d625ca3fda95e44171",
+      "capabilityFingerprint": "6ae312920c5be1869e8b115a53f58fc9113fdf820d0bca38a0e47b0526a8c31e",
       "caseId": "nt51923-fw141-cascade3-auto-prj-734-20260717",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/Nt51923CtrlRamFw141EvidenceTests.cs#ExactOwnerCasesRunThroughV2WithLockedProcessEvidenceAsync"
     },
@@ -311,7 +311,7 @@
       "evidenceId": "nt51923-ctrlram-replace-2-plus-ic-nt51923-ctrlram-fw141-cascade3-tp-work-240k-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51923-15-ctrlram-replace-9-2-plus-ic-43-nt51923-ctrlram-fw141-cascade3-tp-work-240k",
-      "capabilityFingerprint": "dfe95c09f87bad1e680a2574030e042991c4039f292c7de76f5e3155edd76dc3",
+      "capabilityFingerprint": "8e48704e47ee22e0353b8f217dcd95a1b1af79831973d0c455630b08cee51208",
       "caseId": "nt51923-fw141-cascade3-auto-prj-734-20260717",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/CtrlRamDirectTpGoldenExecutionTests.cs#OriginalTpBaseProducesCompleteDeclaredOwnerViewWithinExactAuthorityAsync",
       "expectedView": {
@@ -325,14 +325,14 @@
       "evidenceId": "nt51923-general-merge-not-applicable-generic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51923-13-general-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "4258178b0a660b54d8b36050ed1879d0b5c9398eb89a13ef05be1237fa08ea24",
+      "capabilityFingerprint": "9d44d7d688f17978316295fb655c10c3e21626c7542077762b75ccf55b1feda9",
       "contractReference": "profiles/built-in/nt51923-nt51926-general-merge-logical-candidate/profiles/nt51923-general-merge-logical-candidate.json"
     },
     {
       "evidenceId": "nt51923-standard-merge-selector-free-nt51923-standard-merge-256k-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51923-14-standard-merge-13-selector-free-27-nt51923-standard-merge-256k",
-      "capabilityFingerprint": "fb999d29dff1b6641beb12314741a53fc142da59f443dea2afad87028894ffd3",
+      "capabilityFingerprint": "0284098f631264b4120d83c1f98aff0ba87508e0ab949d63324596a42d63ba91",
       "caseId": "nt51923-gen-flash",
       "testReference": "tests/NvtFwCombiner.GoldenRegression.Tests/StandardMergeWorkbenchGoldenTests.cs#WorkbenchBuildStandardMergeMatchesGoldenBytes"
     },
@@ -340,7 +340,7 @@
       "evidenceId": "nt51926-ctrlram-replace-1-ic-nt51926-ctrlram-fw141-full-flash-256k-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51926-15-ctrlram-replace-4-1-ic-37-nt51926-ctrlram-fw141-full-flash-256k",
-      "capabilityFingerprint": "57131539be431725017ec9ddc9df48d7147d4de1210a1cfc9512b0d0423ddf99",
+      "capabilityFingerprint": "33cae18c5320592daf84dbdd39ff2abefde1ab9f2aeb719c73757d484178c314",
       "caseId": "nt51926-fw141-single-auto-prj-747-20260717",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/Nt51926CtrlRamFw141SingleRouteTests.cs#RoutedFw141SingleDiffersFromOwnerGoldenOnlyAtApprovedCrcWordsAsync"
     },
@@ -348,7 +348,7 @@
       "evidenceId": "nt51926-ctrlram-replace-1-ic-nt51926-ctrlram-fw141-tp-work-240k-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51926-15-ctrlram-replace-4-1-ic-34-nt51926-ctrlram-fw141-tp-work-240k",
-      "capabilityFingerprint": "b39258fe663c39511d1d0255f0197791d67957d79b2770884f35c2a56f6f5a89",
+      "capabilityFingerprint": "7ccfe0bf303bd8f8fb4014aaac5832ba7226ddd79766372061ffad589f34a8bf",
       "caseId": "nt51926-fw141-single-auto-prj-747-20260717",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/CtrlRamDirectTpGoldenExecutionTests.cs#OriginalTpBaseProducesCompleteDeclaredOwnerViewWithinExactAuthorityAsync",
       "expectedView": {
@@ -362,7 +362,7 @@
       "evidenceId": "nt51926-ctrlram-replace-1-ic-nt51926-ctrlram-fw200-full-flash-256k-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51926-15-ctrlram-replace-4-1-ic-37-nt51926-ctrlram-fw200-full-flash-256k",
-      "capabilityFingerprint": "73dcb68a0622db6848974a513c03b493c61a41820f5a334468485de42ccfeb54",
+      "capabilityFingerprint": "a3fd0dfee11b239d87cbd353c0d4c898ae2a02463d38e2c87acd412217b52a51",
       "caseId": "nt51926-fw200-single-auto-prj-597-20260718",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/Nt51926CtrlRamFw200GoldenTests.cs#V2MatchesLockedOutputWithOwnerApprovedHeaderCrcDiffAsync"
     },
@@ -370,7 +370,7 @@
       "evidenceId": "nt51926-ctrlram-replace-1-ic-nt51926-ctrlram-fw200-tp-work-240k-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51926-15-ctrlram-replace-4-1-ic-34-nt51926-ctrlram-fw200-tp-work-240k",
-      "capabilityFingerprint": "332427993a315ea52262c21cfcfb222f2315f56212e383ef2d73782d4eaf7d06",
+      "capabilityFingerprint": "831dc210ae55e0b4ce091de83aec7384c81516ad1b84238df4ed6ad2b49ab9d8",
       "caseId": "nt51926-fw200-single-auto-prj-597-20260718",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/CtrlRamDirectTpGoldenExecutionTests.cs#OriginalTpBaseProducesCompleteDeclaredOwnerViewWithinExactAuthorityAsync",
       "expectedView": {
@@ -384,7 +384,7 @@
       "evidenceId": "nt51926-ctrlram-replace-2-plus-ic-nt51926-ctrlram-fw141-full-flash-256k-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-37-nt51926-ctrlram-fw141-full-flash-256k",
-      "capabilityFingerprint": "9d6c56cb26f309e3ade6621edc9f16ed466a4c04f9ac1ee1669accfff6a0b3b9",
+      "capabilityFingerprint": "c95b9e1f3de0d2a766baaccddd9690b54ae4f3e1c8fba4964b535de6025a1eaa",
       "caseId": "nt51926-fw141-cascade2-auto-prj-597-20260717",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/Nt51926CtrlRamReplaceCandidateProfileTests.cs#RoutedV2MatchesCompiledCandidateForOwnerApprovedSelfReplacementAsync"
     },
@@ -392,7 +392,7 @@
       "evidenceId": "nt51926-ctrlram-replace-2-plus-ic-nt51926-ctrlram-fw141-tp-work-240k-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-34-nt51926-ctrlram-fw141-tp-work-240k",
-      "capabilityFingerprint": "a3176e1fb3b5dab6be269ebf0853c239f22bd2cb3b65c711499997f845fe10f7",
+      "capabilityFingerprint": "6f781f3b7790b24d158d20247e411980b87cde592e34708ca844a95aae8d5a30",
       "caseId": "nt51926-fw141-cascade2-auto-prj-597-20260717",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/CtrlRamDirectTpGoldenExecutionTests.cs#OriginalTpBaseProducesCompleteDeclaredOwnerViewWithinExactAuthorityAsync",
       "expectedView": {
@@ -406,7 +406,7 @@
       "evidenceId": "nt51926-ctrlram-replace-2-plus-ic-nt51926-ctrlram-fw200-full-flash-256k-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-37-nt51926-ctrlram-fw200-full-flash-256k",
-      "capabilityFingerprint": "3c78d03bdab741373c3129172754b7c79945149a40c8261cd43ac45817f69f61",
+      "capabilityFingerprint": "c6b09dbe7a0bb852e132d80bafac5211d2b55033b647c961532d8d4ebf572a21",
       "caseId": "nt51926-fw200-cascade3-auto-prj-597-20260718",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/Nt51926CtrlRamFw200GoldenTests.cs#V2MatchesLockedOutputWithOwnerApprovedHeaderCrcDiffAsync"
     },
@@ -414,7 +414,7 @@
       "evidenceId": "nt51926-ctrlram-replace-2-plus-ic-nt51926-ctrlram-fw200-tp-work-240k-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-34-nt51926-ctrlram-fw200-tp-work-240k",
-      "capabilityFingerprint": "a162cebf9e325c32579e6a02d7eddd32a9b4cb058df0279db7b04337ece42b54",
+      "capabilityFingerprint": "b04ad46df48cedbba0ca2c428f5dfba18e88f1f3b51a8b25d9af2a47a6431b31",
       "caseId": "nt51926-fw200-cascade3-auto-prj-597-20260718",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/CtrlRamDirectTpGoldenExecutionTests.cs#OriginalTpBaseProducesCompleteDeclaredOwnerViewWithinExactAuthorityAsync",
       "expectedView": {
@@ -428,21 +428,21 @@
       "evidenceId": "nt51926-general-merge-not-applicable-generic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51926-13-general-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "4e1fd84fa3eca41278e01b9138ec05357561d0008300cc307898709bc0217303",
+      "capabilityFingerprint": "dad244a19819117d67182eb7dd74dbd55d35ab8ed6ad40a9cdfb87a72ccbcfbf",
       "contractReference": "profiles/built-in/nt51923-nt51926-general-merge-logical-candidate/profiles/nt51926-general-merge-logical-candidate.json"
     },
     {
       "evidenceId": "nt51926-general-replace-1-ic-nt51926-general-replace-full-flash-256k-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51926-15-general-replace-4-1-ic-39-nt51926-general-replace-full-flash-256k",
-      "capabilityFingerprint": "a10d3cdfe49836074e3ae135b3ae77e58f2fe802accee144ea9c3865ba2e0620",
+      "capabilityFingerprint": "59ec941c514f98e5ea3aa58131b02ed1c93bdd660b49d07f779216f13f843c4d",
       "contractReference": "profiles/built-in/nt51926-ctrlram-replace-candidate/profiles/nt51926-general-replace-dp-single-candidate.json"
     },
     {
       "evidenceId": "nt51926-standard-merge-selector-free-nt51926-standard-merge-256k-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51926-14-standard-merge-13-selector-free-27-nt51926-standard-merge-256k",
-      "capabilityFingerprint": "401c00bf07aedc6abc6ab824e4692f13d480efce069fa5257b8fe0a9709fec1e",
+      "capabilityFingerprint": "525d884dc611b758f08160bb25fd7d731f98d89b232bfa1783fdb0dbb3aaad79",
       "caseId": "nt51926-gen-flash",
       "testReference": "tests/NvtFwCombiner.GoldenRegression.Tests/StandardMergeWorkbenchGoldenTests.cs#WorkbenchBuildStandardMergeMatchesGoldenBytes"
     },
@@ -450,7 +450,7 @@
       "evidenceId": "nt51927-ctrlram-replace-1-ic-nt51927-ctrlram-fw141-single-full-flash-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51927-15-ctrlram-replace-4-1-ic-39-nt51927-ctrlram-fw141-single-full-flash",
-      "capabilityFingerprint": "d7fd5d4103335ab7d667ec900980ef38883aa6a2a42bf33e9662740b4b413f93",
+      "capabilityFingerprint": "fbb48a8b6c0f172a08ee68b913511c24b3a2e7ee6d4b8d28003c7501a4ce5fc2",
       "caseId": "nt51927-fw141-single-auto-prj-529-20260717",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/Nt51927CtrlRamFw141SingleEvidenceTests.cs#ExactOwnerCaseProducesLockedV2EvidenceAsync"
     },
@@ -458,7 +458,7 @@
       "evidenceId": "nt51927-ctrlram-replace-1-ic-nt51927-ctrlram-fw141-single-tp-work-212k-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51927-15-ctrlram-replace-4-1-ic-41-nt51927-ctrlram-fw141-single-tp-work-212k",
-      "capabilityFingerprint": "d93ce2d25694d6392fcc39c937c4ee9c298b616a73d412c074a96a5b8ef00691",
+      "capabilityFingerprint": "d8271be7612fb29ee69c6b7cba665ddc32b1c68a8e30842988c5329cc44a7a1c",
       "caseId": "nt51927-fw141-single-auto-prj-529-20260717",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/CtrlRamDirectTpGoldenExecutionTests.cs#OriginalTpBaseProducesCompleteDeclaredOwnerViewWithinExactAuthorityAsync",
       "expectedView": {
@@ -472,42 +472,42 @@
       "evidenceId": "nt51927-ctrlram-replace-2-ic-nt51927-ctrlram-fw132-twochip-full-flash-evidence-v3",
       "kind": "contract-only",
       "routeId": "route-7-nt51927-15-ctrlram-replace-4-2-ic-40-nt51927-ctrlram-fw132-twochip-full-flash",
-      "capabilityFingerprint": "c573e4af50b1276432f8194b02f0814da7f20f54744e3f67de060914afdc1f19",
+      "capabilityFingerprint": "b83ce6def534389f3e519d76c5448cdb25d6c4f344a94099133f7cefc52df135",
       "contractReference": "profiles/built-in/nt51927-ctrlram-replace-candidate/profiles/nt51927-ctrlram-replace-fw132-twochip.json"
     },
     {
       "evidenceId": "nt51927-ctrlram-replace-2-ic-nt51927-ctrlram-fw132-twochip-tp-work-212k-evidence-v3",
       "kind": "contract-only",
       "routeId": "route-7-nt51927-15-ctrlram-replace-4-2-ic-42-nt51927-ctrlram-fw132-twochip-tp-work-212k",
-      "capabilityFingerprint": "ba1702a3440620bf3dc758974264cb62aa9cc2591d55d5d1930ae1d47bbb9931",
+      "capabilityFingerprint": "342f5bc69efa46887255224506122daad2756a492fdfc3590d936cac49fced4e",
       "contractReference": "profiles/built-in/nt51927-ctrlram-replace-candidate/profiles/nt51927-ctrlram-replace-fw132-twochip.json"
     },
     {
       "evidenceId": "nt51927-ctrlram-replace-3-ic-nt51927-ctrlram-fw140-threechip-full-flash-evidence-v3",
       "kind": "contract-only",
       "routeId": "route-7-nt51927-15-ctrlram-replace-4-3-ic-42-nt51927-ctrlram-fw140-threechip-full-flash",
-      "capabilityFingerprint": "ddfeb76b6057b2774e0bc3743b412263dc8f4880aca1a26a30fb9d393c76e3e4",
+      "capabilityFingerprint": "732fb354ac1e437d74f9631e8b83676ddbb26c9a8875642712e5a3447ef9fa1e",
       "contractReference": "profiles/built-in/nt51927-ctrlram-replace-candidate/profiles/nt51927-ctrlram-replace-fw140-threechip.json"
     },
     {
       "evidenceId": "nt51927-ctrlram-replace-3-ic-nt51927-ctrlram-fw140-threechip-tp-work-212k-evidence-v3",
       "kind": "contract-only",
       "routeId": "route-7-nt51927-15-ctrlram-replace-4-3-ic-44-nt51927-ctrlram-fw140-threechip-tp-work-212k",
-      "capabilityFingerprint": "71f55311cdae8e2836933fa274145560bfbd33ca7d4df994bc09f831cb13e63d",
+      "capabilityFingerprint": "faa4268bcdb5704a1a1705801cdf94fbf09822dd2fb97556ceb8e443eef6de42",
       "contractReference": "profiles/built-in/nt51927-ctrlram-replace-candidate/profiles/nt51927-ctrlram-replace-fw140-threechip.json"
     },
     {
       "evidenceId": "nt51927-general-merge-not-applicable-generic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51927-13-general-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "6f9b7147249edf4e163f0a183f738da604c5408b7ae20869264f0ef596a2d900",
+      "capabilityFingerprint": "c8fcac8e1decd4bd7849538beb70987f0b29c02cf4a5f495b582c0aac276c62b",
       "contractReference": "profiles/built-in/nt51917-nt51927-general-merge-logical-candidate/profiles/nt51927-general-merge-logical-candidate.json"
     },
     {
       "evidenceId": "nt51927-standard-merge-selector-free-nt51927-standard-merge-256k-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51927-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k",
-      "capabilityFingerprint": "2b29656a97069ef29d13f0ee5fa6b3a00af230c8a224484fd446a9b475d19898",
+      "capabilityFingerprint": "564e2d772810ef6d7fe0accd8e3843a088feba843b5bd25faebb30ae231293ca",
       "caseId": "nt51927-gen-flash",
       "testReference": "tests/NvtFwCombiner.GoldenRegression.Tests/StandardMergeWorkbenchGoldenTests.cs#WorkbenchBuildStandardMergeMatchesGoldenBytes"
     },
@@ -515,63 +515,63 @@
       "evidenceId": "nt51928-ctrlram-replace-1-ic-nt51928-ctrlram-fw141-single-full-flash-evidence-v3",
       "kind": "contract-only",
       "routeId": "route-7-nt51928-15-ctrlram-replace-4-1-ic-39-nt51928-ctrlram-fw141-single-full-flash",
-      "capabilityFingerprint": "65d98dcc5597122745ff868358e9cf79739ed77606db69d3b23601b45ff6c866",
+      "capabilityFingerprint": "78600ec8c442d5675e11a9475c122b890aef83ac320d9f67a7073aea208f0a63",
       "contractReference": "profiles/built-in/nt51928-ctrlram-replace-candidate/profiles/nt51928-ctrlram-replace-fw141-single.json"
     },
     {
       "evidenceId": "nt51928-ctrlram-replace-1-ic-nt51928-ctrlram-fw141-single-tp-work-212k-evidence-v3",
       "kind": "contract-only",
       "routeId": "route-7-nt51928-15-ctrlram-replace-4-1-ic-41-nt51928-ctrlram-fw141-single-tp-work-212k",
-      "capabilityFingerprint": "44042147961650d5b923551e8b1d2398026de1d0e78a536b1fc54088a2325d05",
+      "capabilityFingerprint": "7561134b696e70b91ff5a850187a980cec03458dccb4d99cdd1c1bd065916fda",
       "contractReference": "profiles/built-in/nt51928-ctrlram-replace-candidate/profiles/nt51928-ctrlram-replace-fw141-single.json"
     },
     {
       "evidenceId": "nt51928-ctrlram-replace-2-ic-nt51928-ctrlram-fw132-twochip-full-flash-evidence-v3",
       "kind": "contract-only",
       "routeId": "route-7-nt51928-15-ctrlram-replace-4-2-ic-40-nt51928-ctrlram-fw132-twochip-full-flash",
-      "capabilityFingerprint": "aeb576b10b126a76873253e08de8109cb426612960fb5431bfcdb33e53eba581",
+      "capabilityFingerprint": "46fb378e2718f31598b5b51a1e62b81b7411515cd0c026a4da68c3a526cacbef",
       "contractReference": "profiles/built-in/nt51928-ctrlram-replace-candidate/profiles/nt51928-ctrlram-replace-fw132-twochip.json"
     },
     {
       "evidenceId": "nt51928-ctrlram-replace-2-ic-nt51928-ctrlram-fw132-twochip-tp-work-212k-evidence-v3",
       "kind": "contract-only",
       "routeId": "route-7-nt51928-15-ctrlram-replace-4-2-ic-42-nt51928-ctrlram-fw132-twochip-tp-work-212k",
-      "capabilityFingerprint": "d7e1aef7a416b81ed8efea952c0a46b065b38715497d21db58d11bd7c7663a0e",
+      "capabilityFingerprint": "369a636fff278c4857ab7d9da0e9c05ad61c5126346b02d42bb9e777504b68db",
       "contractReference": "profiles/built-in/nt51928-ctrlram-replace-candidate/profiles/nt51928-ctrlram-replace-fw132-twochip.json"
     },
     {
       "evidenceId": "nt51928-ctrlram-replace-3-ic-nt51928-ctrlram-fw140-threechip-full-flash-evidence-v3",
       "kind": "contract-only",
       "routeId": "route-7-nt51928-15-ctrlram-replace-4-3-ic-42-nt51928-ctrlram-fw140-threechip-full-flash",
-      "capabilityFingerprint": "7fb9861705396e48388db1473482103ec86aaa3b38c2ee5d3dfe455bc22e7365",
+      "capabilityFingerprint": "b2347181d0a053a97ca2d05f0bf29b9892bd5071426dca2749c76e2f9a1491f1",
       "contractReference": "profiles/built-in/nt51928-ctrlram-replace-candidate/profiles/nt51928-ctrlram-replace-fw140-threechip.json"
     },
     {
       "evidenceId": "nt51928-ctrlram-replace-3-ic-nt51928-ctrlram-fw140-threechip-tp-work-212k-evidence-v3",
       "kind": "contract-only",
       "routeId": "route-7-nt51928-15-ctrlram-replace-4-3-ic-44-nt51928-ctrlram-fw140-threechip-tp-work-212k",
-      "capabilityFingerprint": "7bf06b958698e54d3d88e3c25dfd867f6a077ef1de71b0c08da610435e48e4f1",
+      "capabilityFingerprint": "1fc1cbfc6b2f9a19b67fcd9abf6072f7745485d10257cf28bfa472b7a06be8d7",
       "contractReference": "profiles/built-in/nt51928-ctrlram-replace-candidate/profiles/nt51928-ctrlram-replace-fw140-threechip.json"
     },
     {
       "evidenceId": "nt51928-general-merge-not-applicable-generic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51928-13-general-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "595571214af16f642572246b83cc276d34166481dd396f1940071020b5be89b6",
+      "capabilityFingerprint": "93c2e81aa5c08759a3508d8e0d210bf7eae6a9f5e0923cb8c9c9caced9d43677",
       "contractReference": "profiles/built-in/nt51928-general-merge-logical-candidate/profiles/nt51928-general-merge-logical-candidate.json"
     },
     {
       "evidenceId": "nt51928-standard-merge-selector-free-nt51928-dual-capacity-256k-512k-evidence-v3",
       "kind": "contract-only",
       "routeId": "route-7-nt51928-14-standard-merge-13-selector-free-31-nt51928-dual-capacity-256k-512k",
-      "capabilityFingerprint": "4c06d9f162313e934ad4fd9e942e950b7df0cdc7ca9ab11d326345e107e45593",
+      "capabilityFingerprint": "333ebf95c3cab7d9669433f980869647de4763d72240b7d9fa55c79f79c616d2",
       "contractReference": "profiles/built-in/nt51928-standard-merge/profiles/nt51928-standard-merge.json"
     },
     {
       "evidenceId": "nt51929-ab-merge-selector-free-nt51929-ab-merge-512k-evidence-v130-golden",
       "kind": "direct-golden",
       "routeId": "route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k",
-      "capabilityFingerprint": "818d85654e124cc33d45837587f133067ee10e8e329fc39112e4b2c0ac603e52",
+      "capabilityFingerprint": "ae553cd72be2c24fe50e8921eef4b8528eecca266c0aa6771c057c7bff25e727",
       "caseId": "nt51929-ab-t05-d06",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/AbMergeGoldenRegressionTests.cs#Nt51929SupportedProfileMatchesOwnerApprovedAbGolden"
     },
@@ -579,7 +579,7 @@
       "evidenceId": "nt51929-ctrlram-replace-1-ic-nt51929-ctrlram-fw200-single-full-flash-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51929-15-ctrlram-replace-4-1-ic-39-nt51929-ctrlram-fw200-single-full-flash",
-      "capabilityFingerprint": "c8fd1df1fab6f66f9edf5815bd06ca1d25f5cce3c77f17d77047d2d1639f36dd",
+      "capabilityFingerprint": "433dbdd76c5f5cb3a85a91a2b714f2606209caaf37ee5969638a4022bf662f2d",
       "caseId": "nt51929-fw200-single-auto-prj-594-20260717",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/Nt51929CtrlRamFw200SingleEvidenceTests.cs#V2ProducesLockedExactOutputWithCrcOnlyGoldenDeviationAsync"
     },
@@ -587,21 +587,21 @@
       "evidenceId": "nt51929-ctrlram-replace-2-8-ic-nt51929-ctrlram-fw1x-cascade-full-flash-evidence-v3",
       "kind": "contract-only",
       "routeId": "route-7-nt51929-15-ctrlram-replace-6-2-8-ic-39-nt51929-ctrlram-fw1x-cascade-full-flash",
-      "capabilityFingerprint": "55d57bb1b8dbbae7d01bd3cef6bc85a06b535abd75eb29c078d583188ce1f38b",
+      "capabilityFingerprint": "da5b568ac8d5125937750ace3e10e4c39efc68ddc2cab1aa227dd885dfd81c2d",
       "contractReference": "profiles/built-in/nt51929-ctrlram-replace-candidate/profiles/nt51929-ctrlram-replace-fw1x-cascade.json"
     },
     {
       "evidenceId": "nt51929-general-merge-not-applicable-generic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51929-13-general-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "5ddc8872e0c9eeb1e1c783db1b468b67d91491ae6fa56fe851e7af9d7414fd0b",
+      "capabilityFingerprint": "08d954e79be399b68022c5872ef1029440adc96e62c7fd839ebbf795f900989d",
       "contractReference": "profiles/built-in/nt51919-nt51929-nt51932-general-merge-logical-candidate/profiles/nt51929-general-merge-logical-candidate.json"
     },
     {
       "evidenceId": "nt51929-standard-merge-selector-free-nt51929-standard-merge-256k-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51929-14-standard-merge-13-selector-free-27-nt51929-standard-merge-256k",
-      "capabilityFingerprint": "b727970a80b7e43e842f7cfc071a34731e954b69169b4946331d882978e34d92",
+      "capabilityFingerprint": "e0728a6743252431ce0e0814ca8ead17fd0e5181e18f34635d2a2e82bb0db8ec",
       "caseId": "nt51929-gen-flash",
       "testReference": "tests/NvtFwCombiner.GoldenRegression.Tests/StandardMergeWorkbenchGoldenTests.cs#WorkbenchBuildStandardMergeMatchesGoldenBytes"
     },
@@ -609,10 +609,10 @@
       "evidenceId": "nt51932-ab-merge-selector-free-nt51932-ab-merge-512k-evidence-v130-golden",
       "kind": "approved-alias",
       "routeId": "route-7-nt51932-8-ab-merge-13-selector-free-21-nt51932-ab-merge-512k",
-      "capabilityFingerprint": "31d6d7bf26f84e3575dca7da11ad3aa500442a63297627488b4e4186e4e397ff",
+      "capabilityFingerprint": "5883848f9e8e2788cf2deaff7036ca3411040c76866c4d5e5628095ed636e8f2",
       "caseId": "nt51932-ab-t05-d06-alias",
       "sourceRouteId": "route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k",
-      "sourceCapabilityFingerprint": "818d85654e124cc33d45837587f133067ee10e8e329fc39112e4b2c0ac603e52",
+      "sourceCapabilityFingerprint": "ae553cd72be2c24fe50e8921eef4b8528eecca266c0aa6771c057c7bff25e727",
       "factScopeIds": [
         "nt51932-ab-t05-d06-alias:fact-1",
         "nt51932-ab-t05-d06-alias:fact-2",
@@ -624,14 +624,14 @@
       "evidenceId": "nt51932-ctrlram-replace-1-ic-nt51932-ctrlram-fw1x-single-full-flash-evidence-v3",
       "kind": "contract-only",
       "routeId": "route-7-nt51932-15-ctrlram-replace-4-1-ic-38-nt51932-ctrlram-fw1x-single-full-flash",
-      "capabilityFingerprint": "9f312b12bd56e2c3aae8c6d9b797e3a5bfd92ac86371daadf3421365dd96f8f1",
+      "capabilityFingerprint": "407fa5115690d87e52d5f4245ebdc3c44b2ff808c6bd8358ab127e64483ae3a5",
       "contractReference": "profiles/built-in/nt51932-ctrlram-replace-candidate/profiles/nt51932-ctrlram-replace-fw1x-single.json"
     },
     {
       "evidenceId": "nt51932-ctrlram-replace-2-8-ic-nt51932-ctrlram-fw200-cascade-full-flash-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51932-15-ctrlram-replace-6-2-8-ic-40-nt51932-ctrlram-fw200-cascade-full-flash",
-      "capabilityFingerprint": "50158fb2b4243da80f5d62144052f1ba377e9c2bba24fa287e9f95a77ba3db89",
+      "capabilityFingerprint": "87025a97a87a5ddae786e3a9d5259dd80d3d32c951ae1081d2425a11059572e1",
       "caseId": "nt51932-fw200-cascade3-auto-prj-525-20260718",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/Nt51932CtrlRamFw200EvidenceTests.cs#V2ProducesLockedExactOutputWithCrcOnlyOwnerDeviationAsync"
     },
@@ -639,14 +639,14 @@
       "evidenceId": "nt51932-general-merge-not-applicable-generic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51932-13-general-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "fc8937f476a900c35814e42e60593792ca7b14fdc233cdc4daa012066f3a6293",
+      "capabilityFingerprint": "b600841e27bbaa7c76e6ab291383dbeddcfd2d6853467f25d6b9734517f91f90",
       "contractReference": "profiles/built-in/nt51919-nt51929-nt51932-general-merge-logical-candidate/profiles/nt51932-general-merge-logical-candidate.json"
     },
     {
       "evidenceId": "nt51932-standard-merge-selector-free-nt51932-standard-merge-256k-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51932-14-standard-merge-13-selector-free-27-nt51932-standard-merge-256k",
-      "capabilityFingerprint": "7582472ade905615147d4a13aa6399d80236d472892f7688186c675e696d9927",
+      "capabilityFingerprint": "98fe47cf324ce65c7a617fb637d42a9e1978f919101e24b24490e64be578bdf8",
       "caseId": "nt51932-gen-flash",
       "testReference": "tests/NvtFwCombiner.GoldenRegression.Tests/StandardMergeWorkbenchGoldenTests.cs#WorkbenchBuildStandardMergeMatchesGoldenBytes"
     },
@@ -654,21 +654,21 @@
       "evidenceId": "nt51950-ab-merge-1-ic-nt51950-ab-merge-maps-evidence-v116-primary",
       "kind": "contract-only",
       "routeId": "route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps",
-      "capabilityFingerprint": "2a866452e37ef926286b9c01354c5c19da3d2f62336c5b9e93a5a97936ef1b70",
+      "capabilityFingerprint": "13edaf64b01fbbbb27cf117d450605a7fc40dfd0a5da0f00824f0ddb6a3cea42",
       "contractReference": "profiles/built-in/nt51950-ab-merge/profiles/nt51950-ab-merge.json"
     },
     {
       "evidenceId": "nt51950-ab-cascade-evidence-v110-bank",
       "kind": "contract-only",
       "routeId": "route-7-nt51950-8-ab-merge-9-2-plus-ic-23-nt51950-ab-cascade-maps",
-      "capabilityFingerprint": "18ff2f8f4fbbef466383e973adbf84aa80c08f65de38c1f05d8b873627289c9d",
+      "capabilityFingerprint": "551cb094d6c823889e8713b350abbccd8384c34b559f68092aad9086a40c3b7a",
       "contractReference": "profiles/built-in/nt51950-ab-merge/profiles/nt51950-ab-merge-cascade.json"
     },
     {
       "evidenceId": "nt51950-ctrlram-replace-1-ic-nt51950-ctrlram-fw200-single-full-flash-evidence-v4",
       "kind": "direct-golden",
       "routeId": "route-7-nt51950-15-ctrlram-replace-4-1-ic-39-nt51950-ctrlram-fw200-single-full-flash",
-      "capabilityFingerprint": "7134b7b90638dc82f66b2f7720a12ce1ac041679d386d1c6671e9d48bb9c54e5",
+      "capabilityFingerprint": "cff03994419aaf0eafaf91f76c2153396484b0e6aa280554eca4bd944aaa36bb",
       "caseId": "nt51950-fw200-single-auto-prj-676-20260717",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/Nt51950CtrlRamFw200EvidenceTests.cs#V2ProducesLockedOutputWithCrcOnlyOwnerDeviationAsync"
     },
@@ -676,17 +676,17 @@
       "evidenceId": "nt51950-ctrlram-replace-1-ic-nt51950-ctrlram-fw200-single-tp-work-evidence-v5",
       "kind": "contract-only",
       "routeId": "route-7-nt51950-15-ctrlram-replace-4-1-ic-36-nt51950-ctrlram-fw200-single-tp-work",
-      "capabilityFingerprint": "778a2809f00ef80a9a010ebfbaedba78f24af2211aed7b658b8539c9c27cee6b",
+      "capabilityFingerprint": "86da8f85234a18219e5a8482078057146003b308abbb0e35e88efade19c64963",
       "contractReference": "profiles/built-in/nt51950-ctrlram-replace-candidate/profiles/nt51950-ctrlram-replace-fw200-single.json"
     },
     {
       "evidenceId": "nt51950-ctrlram-replace-2-ic-nt51950-ctrlram-fw1x-cascade-full-flash-evidence-v4",
       "kind": "approved-alias",
       "routeId": "route-7-nt51950-15-ctrlram-replace-4-2-ic-39-nt51950-ctrlram-fw1x-cascade-full-flash",
-      "capabilityFingerprint": "bc98386e1aaf8c8ea41c98bd3e8ad9bea4d0d1932f02db406f54bca0ea110746",
+      "capabilityFingerprint": "5816fe1b2ff9cbe45bf5f6b3ea6eaa5722649398fa2f0387896a3940e07ab826",
       "caseId": "nt51950-cascade2-geometry-nt51951-auto-prj-599-alias",
       "sourceRouteId": "route-7-nt51951-15-ctrlram-replace-4-2-ic-39-nt51951-ctrlram-fw1x-cascade-full-flash",
-      "sourceCapabilityFingerprint": "6ecf095c16ae181ce27ade61a98d7a240eab44e019f27cd6a5747d91bb34304d",
+      "sourceCapabilityFingerprint": "11da9c4e581c013771adc71313a7f5a6be2785d6cd5d6f4f14bbc4f0fb60cf97",
       "factScopeIds": [
         "nt51950-cascade2-geometry-nt51951-auto-prj-599-alias:fact-1",
         "nt51950-cascade2-geometry-nt51951-auto-prj-599-alias:fact-2",
@@ -700,10 +700,10 @@
       "evidenceId": "nt51950-ctrlram-replace-2-ic-nt51950-ctrlram-fw1x-cascade-tp-work-evidence-v4",
       "kind": "approved-alias",
       "routeId": "route-7-nt51950-15-ctrlram-replace-4-2-ic-36-nt51950-ctrlram-fw1x-cascade-tp-work",
-      "capabilityFingerprint": "81d8fd8db02a666fea7e7838da87de79055569d5c285048b0fb039dc15b28807",
+      "capabilityFingerprint": "14e600828f7a0ac9d7962aba08267b9b3696cfc3709de348fd1b9b4b67c42938",
       "caseId": "nt51950-cascade2-geometry-nt51951-auto-prj-599-alias",
       "sourceRouteId": "route-7-nt51951-15-ctrlram-replace-4-2-ic-39-nt51951-ctrlram-fw1x-cascade-full-flash",
-      "sourceCapabilityFingerprint": "6ecf095c16ae181ce27ade61a98d7a240eab44e019f27cd6a5747d91bb34304d",
+      "sourceCapabilityFingerprint": "11da9c4e581c013771adc71313a7f5a6be2785d6cd5d6f4f14bbc4f0fb60cf97",
       "factScopeIds": [
         "nt51950-cascade2-geometry-nt51951-auto-prj-599-alias:fact-1",
         "nt51950-cascade2-geometry-nt51951-auto-prj-599-alias:fact-2",
@@ -717,7 +717,7 @@
       "evidenceId": "nt51950-general-merge-not-applicable-generic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51950-13-general-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "7868ef787bf14bf102b586f9f20343cbb10bb419b261cd72084b3b78f67ed7c8",
+      "capabilityFingerprint": "eb4981a27e6d39db32a9913d0c2e3eb0c4a2e37288f2c010e817a8385b98ceb9",
       "contractReference": "profiles/built-in/nt51950-nt51951-general-merge-logical-candidate/profiles/nt51950-general-merge-logical-candidate.json"
     },
     {
@@ -733,7 +733,7 @@
       "evidenceId": "nt51950-standard-merge-selector-free-nt51950-standard-merge-256k-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-256k",
-      "capabilityFingerprint": "ffc725c24df03629f36056c89881a56f43463b5c6e4ea5ad659759f313594984",
+      "capabilityFingerprint": "0d4c72bacb8b7bc1cfd755aa68747cb2c9c09efb3f0191611783cd315bd0624c",
       "caseId": "51950-dp-256k",
       "testReference": "tests/NvtFwCombiner.GoldenRegression.Tests/StandardMergeWorkbenchGoldenTests.cs#WorkbenchBuildStandardMergeMatchesGoldenBytes"
     },
@@ -750,14 +750,14 @@
       "evidenceId": "nt51951-ab-merge-selector-free-nt51951-ab-merge-1024k-evidence-v116-primary",
       "kind": "contract-only",
       "routeId": "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k",
-      "capabilityFingerprint": "ae4c77097d8462b4a10735e03cd25387341c917303b5cc1432939d7ce57b9f80",
+      "capabilityFingerprint": "d1c7eaabe1f795159c79f37902a476012e500dab11c08d184b320e8d68adb052",
       "contractReference": "profiles/built-in/nt51950-ab-merge/profiles/nt51951-ab-merge.json"
     },
     {
       "evidenceId": "nt51951-ctrlram-replace-1-ic-nt51951-ctrlram-fw200-single-full-flash-evidence-v4",
       "kind": "direct-golden",
       "routeId": "route-7-nt51951-15-ctrlram-replace-4-1-ic-39-nt51951-ctrlram-fw200-single-full-flash",
-      "capabilityFingerprint": "99d1ca47cf6c3d94f10a30fb2e01b13a90b91425376c7e245545df698c09f41d",
+      "capabilityFingerprint": "b8ab66b74a650e1298a0b63d459c66901da07778f62a47e22e297ff7f415800d",
       "caseId": "nt51951-fw200-single-auto-prj-695-20260718",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/Nt51951CtrlRamFw200EvidenceTests.cs#V2ProducesLockedOutputWithCrcOnlyCombinerVersionDeviationAsync"
     },
@@ -765,14 +765,14 @@
       "evidenceId": "nt51951-ctrlram-replace-1-ic-nt51951-ctrlram-fw200-single-tp-work-evidence-v5",
       "kind": "contract-only",
       "routeId": "route-7-nt51951-15-ctrlram-replace-4-1-ic-36-nt51951-ctrlram-fw200-single-tp-work",
-      "capabilityFingerprint": "68e05a462f9d16ca795d315b0d564e0c69d2c9e0f49af67d7aa425c8f0252930",
+      "capabilityFingerprint": "e772c3eca05433e948ab7f540d9b0f2a8fbc455d29d155e0ca8ff2700ce5354c",
       "contractReference": "profiles/built-in/nt51951-ctrlram-replace-candidate/profiles/nt51951-ctrlram-replace-fw200-single.json"
     },
     {
       "evidenceId": "nt51951-ctrlram-replace-2-ic-nt51951-ctrlram-fw1x-cascade-full-flash-evidence-v4",
       "kind": "direct-golden",
       "routeId": "route-7-nt51951-15-ctrlram-replace-4-2-ic-39-nt51951-ctrlram-fw1x-cascade-full-flash",
-      "capabilityFingerprint": "6ecf095c16ae181ce27ade61a98d7a240eab44e019f27cd6a5747d91bb34304d",
+      "capabilityFingerprint": "11da9c4e581c013771adc71313a7f5a6be2785d6cd5d6f4f14bbc4f0fb60cf97",
       "caseId": "nt51951-fw200-cascade2-auto-prj-599-20260731",
       "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/Nt51950Nt51951DiffDlmMaskCascade2GoldenTests.cs#RegisteredCombinerDiffersOnlyInApprovedCrcWordsAsync"
     },
@@ -780,14 +780,14 @@
       "evidenceId": "nt51951-ctrlram-replace-2-ic-nt51951-ctrlram-fw1x-cascade-tp-work-evidence-v5",
       "kind": "contract-only",
       "routeId": "route-7-nt51951-15-ctrlram-replace-4-2-ic-36-nt51951-ctrlram-fw1x-cascade-tp-work",
-      "capabilityFingerprint": "257fabaff4ffcd31c946ef9015eefff1a19c2e9d908437109094b7c6403957a0",
+      "capabilityFingerprint": "2c661437ab1767a57e5619ba0f06ef1e8f19e941415af9e131e5cdbaa8152ea3",
       "contractReference": "profiles/built-in/nt51951-ctrlram-replace-candidate/profiles/nt51951-ctrlram-replace-fw1x-cascade.json"
     },
     {
       "evidenceId": "nt51951-general-merge-not-applicable-generic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51951-13-general-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "05514995d47b15180c0278d473e329e4e8c7afd3bf79de88549000fa2969cdf9",
+      "capabilityFingerprint": "7aaf1a5cdc0711562a7497a83d30f1533ed2cc3d2b597132f8b1467863098663",
       "contractReference": "profiles/built-in/nt51950-nt51951-general-merge-logical-candidate/profiles/nt51951-general-merge-logical-candidate.json"
     },
     {
@@ -812,7 +812,7 @@
       "evidenceId": "nt51951-standard-merge-selector-free-nt51951-standard-merge-512k-evidence-v3",
       "kind": "direct-golden",
       "routeId": "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k",
-      "capabilityFingerprint": "3be725718d89dbb1b76cab2dbc030603451bb01373210f39f2034ab5ab27933f",
+      "capabilityFingerprint": "8adc8df059eaaaaa7fc2b122884208517a7b58970ea7e9b135202d0800164997",
       "caseId": "51951-dp-512k",
       "testReference": "tests/NvtFwCombiner.GoldenRegression.Tests/StandardMergeWorkbenchGoldenTests.cs#WorkbenchBuildStandardMergeMatchesGoldenBytes"
     },
@@ -820,133 +820,133 @@
       "evidenceId": "nt51929-ab-ctrlram-replace-fw200-single-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51929-15-ctrlram-replace-4-1-ic-21-nt51929-ab-merge-512k",
-      "capabilityFingerprint": "c1fe2ad0c64803a36a71b19fcdf2e72ed1602ebcaf26630dff72dff9b8de46e0",
+      "capabilityFingerprint": "b21360955d9a7797df00751867ab386683d6b9467c7ea17e4b4d3a2a7048a1cb",
       "contractReference": "docs/governance/change-records/CTRLRAM-AB-REGISTRY-110-01.json"
     },
     {
       "evidenceId": "nt51919-ab-ctrlram-replace-1-ic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51919-15-ctrlram-replace-4-1-ic-21-nt51919-ab-merge-512k",
-      "capabilityFingerprint": "317664596ea29f55ecce9d973ca45989ab7efa5b5e291b7d68aa1d01515abcb3",
+      "capabilityFingerprint": "660179d588f621f06072c59fbe72ac3aff4a92b4bd7c59e2d28a8a80144bd6c7",
       "contractReference": "docs/governance/change-records/CTRLRAM-AB-PERFECT-FAMILY-1110-01.json"
     },
     {
       "evidenceId": "nt51919-ab-ctrlram-replace-2-8-ic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51919-15-ctrlram-replace-6-2-8-ic-21-nt51919-ab-merge-512k",
-      "capabilityFingerprint": "e6b0167a430dfbafbddec176e9bac2ffd7acdf79ad1ce67a90dec1f6732a8091",
+      "capabilityFingerprint": "4896e153777851ecaad2d12bb4e77d038ae2dd485c221bf3be9ac88941e189a7",
       "contractReference": "docs/governance/change-records/CTRLRAM-AB-PERFECT-FAMILY-1110-01.json"
     },
     {
       "evidenceId": "nt51929-ab-ctrlram-replace-2-8-ic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51929-15-ctrlram-replace-6-2-8-ic-21-nt51929-ab-merge-512k",
-      "capabilityFingerprint": "2a3501baa0ce91362f3ccad10171a5dc1b3d0ffe86832e6ce5d40ea74d2ac0f4",
+      "capabilityFingerprint": "b1aa59d015c157f33bdd0f775959fab480e812d29f85a6af693b667366dc704e",
       "contractReference": "docs/governance/change-records/CTRLRAM-AB-PERFECT-FAMILY-1110-01.json"
     },
     {
       "evidenceId": "nt51932-ab-ctrlram-replace-1-ic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51932-15-ctrlram-replace-4-1-ic-21-nt51932-ab-merge-512k",
-      "capabilityFingerprint": "62ade2ec81d2c57d4ddb624c0ff94a623f8d2f9033efdb3756341e7618dd1d07",
+      "capabilityFingerprint": "00cf4c206206faa97ac8a76c70d30974eec5504e835b233f57da98d1082df913",
       "contractReference": "docs/governance/change-records/CTRLRAM-AB-PERFECT-FAMILY-1110-01.json"
     },
     {
       "evidenceId": "nt51932-ab-ctrlram-replace-2-8-ic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51932-15-ctrlram-replace-6-2-8-ic-21-nt51932-ab-merge-512k",
-      "capabilityFingerprint": "0dd9e3797fad1398ecf7f25fb66fdff10f7b63a3ae5cf1af989822afe8b8d4f8",
+      "capabilityFingerprint": "76583edeb722a46c1a8f4c5ef99c51f2a4f771811bedf86b5ae684ff86a43e3e",
       "contractReference": "docs/governance/change-records/CTRLRAM-AB-PERFECT-FAMILY-1110-01.json"
     },
     {
       "evidenceId": "nt51950-ab-ctrlram-replace-1-ic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51950-15-ctrlram-replace-4-1-ic-21-nt51950-ab-merge-512k",
-      "capabilityFingerprint": "36583f43c54ba5972785682a5734497ee0aefa7cce17fc6220296026fe59e549",
+      "capabilityFingerprint": "37a687621e397d25efe4e6bcb5e201af63d72d96c8be37fff7bac32deb861692",
       "contractReference": "docs/governance/change-records/CTRLRAM-AB-PARTIAL-FAMILY-1110-01.json"
     },
     {
       "evidenceId": "nt51950-ab-ctrlram-replace-2-ic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51950-15-ctrlram-replace-4-2-ic-22-nt51950-ab-merge-1024k",
-      "capabilityFingerprint": "b4ef4fd4a7f88aed9a6e595dd39325e3ea303f4a8a3baca8c501e6e0283ccd5a",
+      "capabilityFingerprint": "17102cd0c75955d7ec8e165990f5ecbe55958523322e44280ef4b9c1db648b76",
       "contractReference": "docs/governance/change-records/CTRLRAM-AB-PARTIAL-FAMILY-1110-01.json"
     },
     {
       "evidenceId": "nt51951-ab-ctrlram-replace-1-ic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k",
-      "capabilityFingerprint": "470be38c904a5a0bd1e8edfd693d9e7b52840246c7aba2f414b54db28d6e2326",
+      "capabilityFingerprint": "ed1683f833639a8e60de487daf0cfac581810ac28e1ff59ae420342cb6b94232",
       "contractReference": "docs/governance/change-records/CTRLRAM-AB-PARTIAL-FAMILY-1110-01.json"
     },
     {
       "evidenceId": "nt51951-ab-ctrlram-replace-2-ic-evidence-v1",
       "kind": "contract-only",
       "routeId": "route-7-nt51951-15-ctrlram-replace-4-2-ic-22-nt51951-ab-merge-1024k",
-      "capabilityFingerprint": "fdbb3037c8ee5dc7f86750f8ed6b6fa73a90efaaf808eeaaa29c45c43e4b6d85",
+      "capabilityFingerprint": "6993145bd892e4bbb2add259366d7b3e114133bdea8b1cf0e6cb621f21c95a5a",
       "contractReference": "docs/governance/change-records/CTRLRAM-AB-PARTIAL-FAMILY-1110-01.json"
     },
     {
       "evidenceId": "route-7-nt51925-15-ctrlram-replace-4-1-ic-44-nt51925-ctrlram-fw141-single-full-flash-256k-evidence-nt51925-isolation-v2",
       "kind": "contract-only",
       "routeId": "route-7-nt51925-15-ctrlram-replace-4-1-ic-44-nt51925-ctrlram-fw141-single-full-flash-256k",
-      "capabilityFingerprint": "7ad6af128a192a2a96a2ba9f14c22362fce9f79963bb1d38313cb37d6d52850c",
+      "capabilityFingerprint": "4543e0b21422119982fc5a53a2453529dbf7e6b45a9c8d7849718c1952cfce9a",
       "contractReference": "docs/adr/0084-restore-nt51925-standard-merge-and-ctrlram-replace.md"
     },
     {
       "evidenceId": "route-7-nt51925-15-ctrlram-replace-4-1-ic-41-nt51925-ctrlram-fw141-single-tp-work-192k-evidence-nt51925-isolation-v2",
       "kind": "contract-only",
       "routeId": "route-7-nt51925-15-ctrlram-replace-4-1-ic-41-nt51925-ctrlram-fw141-single-tp-work-192k",
-      "capabilityFingerprint": "ca1cab58c46eb9805ae9cf58d51a6c1ab4d3ad0c5766b99cac27f551d8817457",
+      "capabilityFingerprint": "cfddcda397e59dda090a7143f13b8c066b950eac1ffa8a33546202f9f42529c0",
       "contractReference": "docs/adr/0084-restore-nt51925-standard-merge-and-ctrlram-replace.md"
     },
     {
       "evidenceId": "route-7-nt51925-15-ctrlram-replace-4-1-ic-44-nt51925-ctrlram-fw200-single-full-flash-256k-evidence-nt51925-isolation-v2",
       "kind": "contract-only",
       "routeId": "route-7-nt51925-15-ctrlram-replace-4-1-ic-44-nt51925-ctrlram-fw200-single-full-flash-256k",
-      "capabilityFingerprint": "28075ba2ac161cbc46ecbdd992bd378e446d3072e62453ef131086608a347876",
+      "capabilityFingerprint": "7755d3883b6d561386bf94846f1bd498f41a8d916312f21a6a4a052ddd899538",
       "contractReference": "docs/adr/0084-restore-nt51925-standard-merge-and-ctrlram-replace.md"
     },
     {
       "evidenceId": "route-7-nt51925-15-ctrlram-replace-4-1-ic-41-nt51925-ctrlram-fw200-single-tp-work-192k-evidence-nt51925-isolation-v2",
       "kind": "contract-only",
       "routeId": "route-7-nt51925-15-ctrlram-replace-4-1-ic-41-nt51925-ctrlram-fw200-single-tp-work-192k",
-      "capabilityFingerprint": "19ec0950dfc3096afde62207f07265c4c23e3c73763a06fc91fc618ad9ef68b4",
+      "capabilityFingerprint": "4ba2a222fd25b83747d05c5db4eb6e79c2cea659afbdd333470d0494a3e464dd",
       "contractReference": "docs/adr/0084-restore-nt51925-standard-merge-and-ctrlram-replace.md"
     },
     {
       "evidenceId": "route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-45-nt51925-ctrlram-fw141-cascade-full-flash-256k-evidence-nt51925-isolation-v2",
       "kind": "contract-only",
       "routeId": "route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-45-nt51925-ctrlram-fw141-cascade-full-flash-256k",
-      "capabilityFingerprint": "d2e618526f2db8ef930ad77676d1b18c8d0fd61fa08a836981ef77040adcf69b",
+      "capabilityFingerprint": "686e8b6ed9896c20567692d82c6a0ac4a432b4193e1e51a76298c3d492fb3e4e",
       "contractReference": "docs/adr/0084-restore-nt51925-standard-merge-and-ctrlram-replace.md"
     },
     {
       "evidenceId": "route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-42-nt51925-ctrlram-fw141-cascade-tp-work-192k-evidence-nt51925-isolation-v2",
       "kind": "contract-only",
       "routeId": "route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-42-nt51925-ctrlram-fw141-cascade-tp-work-192k",
-      "capabilityFingerprint": "6431b115fc36f26760d11563b7616159be3c170c43f42ab2faac2699ccdc2e24",
+      "capabilityFingerprint": "fc5b832f45558011e0c94da84c31724892ee3c0a7232dca9f680a37d78385f6f",
       "contractReference": "docs/adr/0084-restore-nt51925-standard-merge-and-ctrlram-replace.md"
     },
     {
       "evidenceId": "route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-45-nt51925-ctrlram-fw200-cascade-full-flash-256k-evidence-nt51925-isolation-v2",
       "kind": "contract-only",
       "routeId": "route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-45-nt51925-ctrlram-fw200-cascade-full-flash-256k",
-      "capabilityFingerprint": "d7332ad7d3114389fe1d40c4d7e0e1e84bfbe857c5cd86d3f85aa86ebd3c8d40",
+      "capabilityFingerprint": "f3c29b1d3b662441bc08df1a41680c390354b8f4d97ca3443a7424d03f24bf11",
       "contractReference": "docs/adr/0084-restore-nt51925-standard-merge-and-ctrlram-replace.md"
     },
     {
       "evidenceId": "route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-42-nt51925-ctrlram-fw200-cascade-tp-work-192k-evidence-nt51925-isolation-v2",
       "kind": "contract-only",
       "routeId": "route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-42-nt51925-ctrlram-fw200-cascade-tp-work-192k",
-      "capabilityFingerprint": "579dd52109082971c055d1aa3abccce776c03b7e02eacf4dd9ff5e9197b17acc",
+      "capabilityFingerprint": "e8f871df6e1e52279bc247c6a51561cf7438da9d2c90da0ea8584b8ff890f173",
       "contractReference": "docs/adr/0084-restore-nt51925-standard-merge-and-ctrlram-replace.md"
     },
     {
       "evidenceId": "route-7-nt51925-14-standard-merge-13-selector-free-27-nt51925-standard-merge-256k-evidence-nt51925-isolation-v2",
       "kind": "contract-only",
       "routeId": "route-7-nt51925-14-standard-merge-13-selector-free-22-nt51925-common-fw-256k",
-      "capabilityFingerprint": "9845004e6977547ddf4451769b3e57a1fdab2f27cf72e806094f8ef82e066b34",
+      "capabilityFingerprint": "6b7df2d40905983205519f984d3d9febecdf37113e36f47772409f3a4817a28f",
       "contractReference": "docs/adr/0084-restore-nt51925-standard-merge-and-ctrlram-replace.md"
     }
   ],

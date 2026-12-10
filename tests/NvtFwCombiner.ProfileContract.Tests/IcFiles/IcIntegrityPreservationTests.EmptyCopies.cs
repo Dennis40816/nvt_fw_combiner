@@ -33,7 +33,8 @@ public sealed partial class IcIntegrityPreservationTests
         ArgumentNullException.ThrowIfNull(change);
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
         IcFacts facts = catalog.Ics["ic/" + ic + ".yaml"];
-        IcRuleBinding binding = facts.Bindings[ic + "-standard-merge-dp-perspective@" + ic + "-standard-merge-256k"];
+        string suffix = ic == "nt51951" ? "512k" : "256k";
+        IcRuleBinding binding = facts.Bindings[ic + "-standard-merge-dp-perspective@" + ic + "-standard-merge-" + suffix];
         IcPlanBinding link = Assert.Single(binding.Plans);
         IcLayout layout = facts.Layouts[link.LayoutId];
         IcRule rule = catalog.Rules[binding.RuleId];

@@ -19,7 +19,7 @@ public interface ICanonicalDynamicCompilationAdapter
     }
 
     /// <summary>Returns the fixed declared metadata layout for a map-selection prerequisite, when available.</summary>
-    MetadataPlanDefinition? GetDeclaredMapMetadataPlan(string icId, string workflowId)
+    MetadataPlanDefinition? GetDeclaredMapMetadataPlan(string icId, string workflowId, long? bankCapacity = null)
     {
         return null;
     }
@@ -35,6 +35,12 @@ public interface ICanonicalDynamicCompilationAdapter
         mapVariant = null;
         issues = [];
         return false;
+    }
+
+    /// <summary>Reads the profile-declared source-envelope container lengths without compiling them.</summary>
+    IReadOnlyList<long> GetSourceEnvelopeExpectedLengths(string icId, string workflowId)
+    {
+        return [];
     }
 
     /// <summary>Projects one exact AB registration without compiling a map; other workflows are unavailable.</summary>

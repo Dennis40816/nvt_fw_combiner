@@ -15,9 +15,7 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         /// <summary>Read-only metadata with no LDC selection keeps the contract's existing default.</summary>
         [Theory]
-        [InlineData("nt51951-standard-merge-256k", 0x40000)]
         [InlineData(LdcStandard512Layout, 0x80000)]
-        [InlineData(LdcStandard1024Layout, 0x100000)]
         public void LdcMetadataDefaultKeepsNoLdcSelection(string layout, long capacity)
         {
             ArgumentNullException.ThrowIfNull(layout);
@@ -71,10 +69,6 @@ public sealed partial class IcRuleRouteComparisonTests
 
         /// <summary>The selected-LDC disclosure leaves every other route's published verification unchanged.</summary>
         [Theory]
-        [InlineData("route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k", CapabilityEvidenceStatus.SyntheticOracle)]
-        [InlineData("route-7-nt51950-14-standard-merge-13-selector-free-28-nt51950-standard-merge-1024k", CapabilityEvidenceStatus.SyntheticOracle)]
-        [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k", CapabilityEvidenceStatus.SyntheticOracle)]
-        [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k", CapabilityEvidenceStatus.SyntheticOracle)]
         [InlineData("route-7-nt51929-15-ctrlram-replace-4-1-ic-39-nt51929-ctrlram-fw200-single-full-flash", CapabilityEvidenceStatus.DirectGolden)]
         public void LdcDisclosureKeepsOtherRoutesVerified(string routeId, CapabilityEvidenceStatus evidence)
         {

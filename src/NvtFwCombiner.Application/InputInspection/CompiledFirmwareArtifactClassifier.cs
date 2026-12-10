@@ -118,7 +118,15 @@ public static class CompiledFirmwareArtifactClassifier
         }
 
         long capacity = details.Provenance.Context is IPhysicalCompilationContext physical
-            ? physical.CapacityBytes : details.Provenance.ResolvedMap.CapacityBytes;
+            ? physical.SourceEnvelope?.ActualSourceLength ?? physical.CapacityBytes
+            : details.Provenance.ResolvedMap.CapacityBytes;
+        return Classify(compiledComposition, candidate, capacity);
+    }
+
+    // AB classification uses its declared bank extent while retaining the Standard source checks.
+    internal static CompiledFirmwareArtifactClassification Classify(
+        CompiledComposition compiledComposition, ReadOnlySpan<byte> candidate, long capacity)
+    {
         CompiledFirmwareArtifactSignal capacitySignal = new(
             CompiledFirmwareArtifactSignalKind.DeclaredContainerCapacity,
             candidate.Length == capacity
@@ -572,16 +580,16 @@ internal sealed partial class FirmwareArtifactClassificationResolver(
         }
         foreach (ResolvedCapabilityRoute route in dynamicRoutes)
         {
-            long? selectedCapacity = null;
+            long?[] selectedCapacities = [null];
             if (exactRoutes.Count != 0)
             {
                 (ResolvedCapabilityRoute Route, long Capacity)[] matches =
                     [.. exactRoutes.Where(item => ReferenceEquals(item.Route, route))];
-                if (matches.Length != 1)
+                if (matches.Length == 0)
                 {
                     return null;
                 }
-                selectedCapacity = matches[0].Capacity;
+                selectedCapacities = [.. matches.Select(static item => (long?)item.Capacity)];
             }
             IReadOnlyList<string> memberSlotIds =
                 route.CompilationContract.OfferedSelectionGroupMemberSlotIds;
@@ -594,22 +602,25 @@ internal sealed partial class FirmwareArtifactClassificationResolver(
             var dynamicCompositions = new List<StandardCandidate>(selections.Length);
             foreach (string? explicitMapId in explicitMapIds)
             {
-                foreach (string[] selection in selections)
+                foreach (long? selectedCapacity in selectedCapacities)
                 {
-                    bool compiled = selectedCapacity is { } capacity
-                        ? _compiler.TryCompilePublishedClassificationCandidate(
-                            route, capacity, selection, out ResolvedCapability? exactCapability)
-                        : _compiler.TryCompilePublishedClassificationCandidate(
-                            route, selection, out exactCapability, explicitMapId);
-                    if (!compiled ||
-                        exactCapability is null ||
-                        !IsCurrentCapability(snapshot, icId, exactCapability))
+                    foreach (string[] selection in selections)
                     {
-                        return null;
-                    }
+                        bool compiled = selectedCapacity is { } capacity
+                            ? _compiler.TryCompilePublishedClassificationCandidate(
+                                route, capacity, selection, out ResolvedCapability? exactCapability)
+                            : _compiler.TryCompilePublishedClassificationCandidate(
+                                route, selection, out exactCapability, explicitMapId);
+                        if (!compiled ||
+                            exactCapability is null ||
+                            !IsCurrentCapability(snapshot, icId, exactCapability))
+                        {
+                            return null;
+                        }
 
-                    AddUnique(dynamicCompositions, new StandardCandidate(
-                        exactCapability.CompiledComposition, exactCapability));
+                        AddUnique(dynamicCompositions, new StandardCandidate(
+                            exactCapability.CompiledComposition, exactCapability));
+                    }
                 }
             }
 

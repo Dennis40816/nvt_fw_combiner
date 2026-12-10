@@ -82,10 +82,11 @@ public sealed partial class IcBuiltInFirmwareMetadataTests(IcBuiltInFirmwareMeta
 
         IReadOnlyList<MetadataPlanDefinition> actual = fixture.Ic.CreateFullImageMetadataPlans().Require();
 
-        Assert.Equal(15, actual.Count);
+        Assert.Equal(11, actual.Count);
         Assert.Equal(2, actual.Count(static plan => plan.Entries.Count == 0));
         Assert.Null(IcContractStructuralComparer.FirstDifference(
-            expected.Select(IcMetadataEnvelopeProductTests.ReceiptPlan).ToArray(), actual, "FullImagePlans"));
+            expected.Where(static plan => !IcRuleRouteComparisonFixture.IsRetiredStandardMap(plan.FullImageContext!.View.ImageMap.MapId))
+                .Select(IcMetadataEnvelopeProductTests.ReceiptPlan).ToArray(), actual, "FullImagePlans"));
     }
 
     /// <summary>The complete declared configuration family retains the independently projected format policy.</summary>

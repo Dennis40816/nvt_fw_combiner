@@ -42,15 +42,13 @@ public sealed partial class IcRestoredRouteV2EvidenceTests(ITestOutputHelper out
             () => ApplyReviewedSelections(ApplyReviewedSelections(route))));
     }
 
-    /// <summary>The three accepted optional-LDC additions cannot silently accept an already updated frozen route.</summary>
-    [Theory]
-    [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k")]
-    [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k")]
-    [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k")]
-    public void ReviewedLdcAdditionsRejectAnAlreadyUpdatedFrozenRoute(string routeId)
+    /// <summary>The accepted optional-LDC addition cannot silently accept an already updated frozen route.</summary>
+    /// <remarks>Owner decision 2026-12-09 retires the NT51951 256k and 1024k Standard routes; only 512k remains.</remarks>
+    [Fact]
+    public void ReviewedLdcAdditionsRejectAnAlreadyUpdatedFrozenRoute()
     {
-        ArgumentNullException.ThrowIfNull(routeId);
-        IcRuleInventoryRoute frozen = Assert.Single(IcRuleRouteComparisonFixture.LoadFrozenRoutes(), route => route.RouteId == routeId);
+        IcRuleInventoryRoute frozen = Assert.Single(IcRuleRouteComparisonFixture.LoadFrozenRoutes(),
+            static route => route.RouteId == RetainedNt51951StandardRouteId);
 
         IcRuleInventoryRoute reviewed = ApplyReviewedSelections(frozen);
 

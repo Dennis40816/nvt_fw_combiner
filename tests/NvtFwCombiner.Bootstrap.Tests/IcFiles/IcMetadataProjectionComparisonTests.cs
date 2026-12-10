@@ -56,7 +56,7 @@ public sealed partial class IcMetadataProjectionComparisonTests(ITestOutputHelpe
             .Where(static id => id != "logical-output").Select(id => (pair.Key, id)))];
         (string File, string Layout)[] paired = [.. IcMetadataComparisonInventory.Rows().Select(static row => (row.File, row.Layout)).Distinct()];
 
-        Assert.Equal(158, declared.Length);
+        Assert.Equal(154, declared.Length);
         Assert.Equal(declared.OrderBy(static row => row.File, StringComparer.Ordinal).ThenBy(static row => row.Layout, StringComparer.Ordinal),
             paired.OrderBy(static row => row.File, StringComparer.Ordinal).ThenBy(static row => row.Layout, StringComparer.Ordinal));
     }
@@ -85,7 +85,7 @@ public sealed partial class IcMetadataProjectionComparisonTests(ITestOutputHelpe
             fixture.Catalog.Ics[row.File].Layouts[row.Layout], fixture.Families[row.Family], row.Map)));
 
         // The 54 fixed end-flag rows retain explicit locator differences from the frozen JSON declarations.
-        Assert.Equal(107, count);
+        Assert.Equal(103, count);
     }
 
     private static bool IsMetadataEqual(string[] differences)
@@ -98,6 +98,26 @@ public sealed partial class IcMetadataProjectionComparisonTests(ITestOutputHelpe
         using FileStream stream = File.OpenRead(RepositoryPaths.FromRepositoryRoot("profiles", "built-in", relativePath));
         FirmwareFamilyDocument document = JsonSerializer.Deserialize(stream, ProfileBundleSemanticJsonContext.Default.FirmwareFamilyDocument)
             ?? throw new InvalidDataException("Missing family document.");
+        if (document.FamilyId == "nt51950-nt51951-dp-perspective")
+        {
+            // Independent accepted inventory: two Standard templates and the AB cascade memory companion.
+            string[] retained = ["nt51950-standard-merge-256k", "nt51950-standard-merge-512k", "nt51951-standard-merge-512k"];
+            FirmwareImageMapDocument[] maps = [.. document.ImageMaps.Where(map => retained.Contains(map.MapId, StringComparer.Ordinal))];
+            document = document with
+            {
+                ImageMaps = maps,
+                RegionSets = [.. document.RegionSets.Where(set => maps.Any(map => map.RegionSetIds.Contains(set.RegionSetId)))],
+                FullImageMetadataViews = [.. (document.FullImageMetadataViews ?? []).Where(view => retained.Contains(view.MapId, StringComparer.Ordinal))],
+                FamilyRelationships = [.. (document.FamilyRelationships ?? []).Select(relationship =>
+                    relationship is FirmwareSharedFactRelationshipDocument shared ? shared with
+                    {
+                        Applicability = shared.Applicability with
+                        {
+                            MapIds = [.. shared.Applicability.MapIds.Where(map => retained.Contains(map, StringComparer.Ordinal))],
+                        },
+                    } : relationship)],
+            };
+        }
         // This test normalizes product values. It does not test trusted source
         // identity, bundle admission, or publish a replacement family.
         return FirmwareFamilyResolutionNormalizer.Normalize(document, new string('e', 64), BuiltInCanonicalMetadataDefinitionResolver.Instance);

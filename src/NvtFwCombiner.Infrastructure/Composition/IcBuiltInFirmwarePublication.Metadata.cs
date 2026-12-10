@@ -97,6 +97,13 @@ internal sealed partial class IcBuiltInFirmwarePublication
         {
             foreach (FirmwareFullImageMetadataView view in owner.Family.FullImageMetadataViews ?? [])
             {
+                // A bank-only companion supplies context, never another full-image discovery route.
+                if (!_catalog.Ics.Values.Any(ic => ic.Layouts.ContainsKey(view.ImageMap.MapId)) &&
+                    _catalog.PublishedRoutes.Any(route => route.DynamicPublication is { CompositeProfileId: not null } bank &&
+                        bank.MemoryLayoutRoutes.Any(counterpart => counterpart.MapId == view.ImageMap.MapId)))
+                {
+                    continue;
+                }
                 foreach (string member in view.MemberIds)
                 {
                     CanonicalFullImageMetadataContext context = new(owner.Family, view, member, MetadataReceiptHash());

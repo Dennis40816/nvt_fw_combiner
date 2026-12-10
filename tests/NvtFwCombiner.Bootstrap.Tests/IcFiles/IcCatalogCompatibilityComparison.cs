@@ -81,7 +81,8 @@ internal static class IcCatalogCompatibilityComparison
         string[] expectedRoutes = [.. product.Routes.Select(static route => route.Identity.RouteId)];
         string[] actualRoutes = [.. comparisonRoutes.Select(static route => route.Identity.RouteId)];
         Add(facts, "/routes", expectedRoutes, actualRoutes);
-        foreach (IcCatalogProductRoute route in product.Routes)
+        foreach (IcCatalogProductRoute route in product.Routes.Where(route =>
+                     comparisonRoutes.Any(candidate => candidate.Identity == route.Identity)))
         {
             IcPolicyBoundCatalogRoute actual = Assert.Single(comparisonRoutes, row => row.Identity == route.Identity);
             string v2Fingerprint = Assert.Single(v2Policy.Routes, row => row.Identity == route.Identity).CapabilityFingerprint;

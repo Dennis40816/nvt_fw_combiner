@@ -31,7 +31,8 @@ internal static partial class IcContractProjector
                 slot = input.ArtifactClass switch
                 {
                     CompiledInputArtifactClass.ReferenceImage => slot.ResolveCompositeReferenceCapacity(envelope.ActualSourceLength),
-                    CompiledInputArtifactClass.DpFirmware => slot.ResolveSourceEnvelopeLength(envelope.ActualSourceLength),
+                    CompiledInputArtifactClass.DpFirmware => input.LengthRequirement is SourceViewCoverageInputLengthDefinition
+                        ? slot : slot.ResolveSourceEnvelopeLength(envelope.ActualSourceLength),
                     CompiledInputArtifactClass.TpFirmware or
                         CompiledInputArtifactClass.Auxiliary or CompiledInputArtifactClass.CtrlRamReplacement =>
                         throw new IcBindingException(new IcFileError(IcFileErrorCode.UnsupportedPlan, selection.Plan.Mark, "InputContract.SourceEnvelope")),
@@ -136,6 +137,10 @@ internal static partial class IcContractProjector
                 continue;
             }
             ByteRange range = IcRuleRanges.Resolve(addressed, view.Range).Range;
+            if (sourceEnvelope is not null)
+            {
+                range = IcSourceContracts.SourceReadRange(selection, view.Space, range, sourceEnvelope.ActualSourceLength);
+            }
             if (!CompiledRegionAccessContract.TryResolveGoverningRegionChain(range, regions, out FirmwareRegion[] chain))
             {
                 throw new IcBindingException(new IcFileError(IcFileErrorCode.RegionOutsideLayout, selection.Plan.Mark, view.Id));

@@ -33,9 +33,9 @@ public sealed class IcRouteDeclarationTests(IcCatalogBaselineFixture fixture) : 
     [Fact]
     public void DeclarationMembershipEqualsCanonicalPolicy()
     {
-        Assert.Equal(94, fixture.Catalog.PublishedRoutes.Length);
-        Assert.Equal(116, fixture.Catalog.PublishedRoutes.Sum(static route => route.Publication.Selections.Length));
-        Assert.Equal(8, fixture.Catalog.PublishedRoutes.Count(static route => route.Publication.Selections.Length == 2));
+        Assert.Equal(90, fixture.Catalog.PublishedRoutes.Length);
+        Assert.Equal(110, fixture.Catalog.PublishedRoutes.Sum(static route => route.Publication.Selections.Length));
+        Assert.Equal(6, fixture.Catalog.PublishedRoutes.Count(static route => route.Publication.Selections.Length == 2));
         Assert.Equal(fixture.Policy.Routes.Select(static row => row.Identity.RouteId).Order(StringComparer.Ordinal),
             fixture.Catalog.PublishedRoutes.Select(static row => row.RouteId).Order(StringComparer.Ordinal));
     }
@@ -62,7 +62,7 @@ public sealed class IcRouteDeclarationTests(IcCatalogBaselineFixture fixture) : 
 
         // All seven static and 87 dynamic products now have declared runtime publications.
         Assert.Empty(refusals);
-        Assert.Equal(94, fixture.Policy.Routes.Count - refusals.Length);
+        Assert.Equal(90, fixture.Policy.Routes.Count - refusals.Length);
         Assert.DoesNotContain(refusals, static refusal => refusal.CatalogIssue?.Code == IcCatalogIssueCode.UnknownIntegrity);
         Assert.Equal(0, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.MissingFact));
         Assert.Equal(0, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.CompilationRejected));
@@ -81,7 +81,7 @@ public sealed class IcRouteDeclarationTests(IcCatalogBaselineFixture fixture) : 
         Assert.All(refusals, static refusal => Assert.Equal(BuiltInFirmwareSourceRefusalKind.MissingFact, refusal.Kind));
         Assert.Equal(0, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.MissingFact));
         Assert.Equal(0, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.CompilationRejected));
-        Assert.Equal(94, fixture.Policy.Routes.Count - refusals.Length);
+        Assert.Equal(90, fixture.Policy.Routes.Count - refusals.Length);
         Assert.DoesNotContain(refusals, static refusal => refusal.CatalogIssue?.Code == IcCatalogIssueCode.UnknownIntegrity);
         Assert.All(refusals, static refusal => Assert.Null(refusal.CatalogIssue));
     }
@@ -90,7 +90,7 @@ public sealed class IcRouteDeclarationTests(IcCatalogBaselineFixture fixture) : 
     [Fact]
     public void DeclaredPreservationStillRefusesAnIncompleteRuntimeProduct()
     {
-        CapabilityRouteIdentity identity = new("NT51950", ExperienceIds.StandardMerge, "selector-free", "nt51950-standard-merge-512k");
+        CapabilityRouteIdentity identity = new("NT51950", ExperienceIds.StandardMerge, "selector-free", "nt51950-standard-merge-256k");
         IcBuiltInFirmwareSource production = new(BuiltInIcTreeSource.Instance);
         IcBuiltInFirmwareSource diagnostic = new(BuiltInIcTreeSource.Instance, diagnosticPolicy: DiagnosticPolicy());
         IcPublishedRoute row = Assert.Single(fixture.Catalog.PublishedRoutes, route => route.RouteId == identity.RouteId);

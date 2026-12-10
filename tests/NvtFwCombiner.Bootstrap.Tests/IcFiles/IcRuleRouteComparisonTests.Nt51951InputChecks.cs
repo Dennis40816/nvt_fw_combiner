@@ -29,6 +29,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData("dp-256k", null)]
         [InlineData("dp-1024k", null)]
         [InlineData("dp-minimum", "DP_NONSTANDARD_SIZE_WARNING")]
+        [InlineData("dp-short", "DP_NONSTANDARD_SIZE_WARNING")]
         [InlineData("dp-nonstandard", "DP_NONSTANDARD_SIZE_WARNING")]
         [InlineData("dp-uniform-zero", "DP_UNIFORM_CONTENT_WARNING")]
         [InlineData("dp-uniform-ff", "DP_UNIFORM_CONTENT_WARNING")]
@@ -79,14 +80,13 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.All(build.Report.Issues, static issue => Assert.Equal("warning", issue.Severity));
             Assert.Equal(preview.OutputBytes.ToArray(), build.OutputBytes.ToArray());
             Assert.Equal(build.OutputBytes.ToArray(), IcRuleGoldenExecutionTests.ReadPath(output));
-            Assert.Equal(bytes["dp-input"].Length, build.OutputBytes.Length);
+            Assert.Equal(Math.Max(bytes["dp-input"].Length, bytes["tp-input"].Length), build.OutputBytes.Length);
             Assert.Equal(preview.OutputFileName, build.OutputFileName);
             Assert.Equal(preview.OutputSha256, build.OutputSha256);
         }
 
         /// <summary>Historical refusal codes remain visible and cannot authorize Preview or Build.</summary>
         [Theory]
-        [InlineData("dp-short", "profile.v2.plan.invalid-view")]
         [InlineData("tp-short", "input.source-view.incomplete")]
         [InlineData("tp-uniform-zero", "firmware-config.chip-count-unreadable")]
         [InlineData("tp-uniform-ff", "firmware-config.chip-count-unreadable")]
@@ -146,7 +146,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
         /// <summary>The exact DP/TP contracts retain the historical decimal read ceiling without a large file.</summary>
         [Theory]
-        [InlineData("dp-input", 0x80000)]
+        [InlineData("dp-input", 100_000_000)]
         [InlineData("tp-input", 100_000_000)]
         public async Task Nt51951HistoricalReadLimitRemainsBoundedByOneHundredMillionBytes(string addressSpaceId, long expectedMaximum)
         {

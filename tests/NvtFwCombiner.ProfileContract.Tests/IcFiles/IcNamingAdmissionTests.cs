@@ -68,7 +68,7 @@ public sealed class IcNamingAdmissionTests
     [Theory]
     [InlineData("ic/nt51917.yaml", "nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias", "dpcmi-inspection", "firmware-config-general-parameters-inspection")]
     [InlineData("ic/nt51950.yaml", "nt51950-standard-merge-256k", "nt51950-dpcmi-standard-merge-inspection", "firmware-config-standard-merge-inspection")]
-    [InlineData("ic/nt51951.yaml", "nt51951-standard-merge-256k", "nt51951-dpcmi-standard-merge-inspection", "firmware-config-standard-merge-inspection")]
+    [InlineData("ic/nt51951.yaml", "nt51951-standard-merge-512k", "nt51951-dpcmi-standard-merge-inspection", "firmware-config-standard-merge-inspection")]
     public void SelectedLayoutOwnsNamingMetadata(string icFile, string layoutId, string dpBinding, string tpBinding)
     {
         IcRuleCatalog catalog = Load();

@@ -50,7 +50,7 @@ internal sealed class BuiltInV2DynamicCompilationAdapter :
                 ? registration.MapSelectionPrerequisite : null;
     }
 
-    public MetadataPlanDefinition? GetDeclaredMapMetadataPlan(string icId, string workflowId)
+    public MetadataPlanDefinition? GetDeclaredMapMetadataPlan(string icId, string workflowId, long? bankCapacity = null)
     {
         BuiltInV2Registration registration = ResolveRegistration(icId, workflowId);
         if (registration.MapSelectionPrerequisite is null) { return null; }

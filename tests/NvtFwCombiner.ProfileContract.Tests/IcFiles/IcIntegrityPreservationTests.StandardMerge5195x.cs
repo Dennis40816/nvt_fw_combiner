@@ -7,14 +7,10 @@ namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 /// <summary>Standard source envelopes retain binding-scoped preservation without inventing header locations.</summary>
 public sealed partial class IcIntegrityPreservationTests
 {
-    /// <summary>All six bindings preserve DP/TP provenance; raw and unbound layouts remain unknown.</summary>
+    /// <summary>Both retained bindings preserve DP/TP provenance; raw and unbound layouts remain unknown.</summary>
     [Theory]
     [InlineData("nt51950", "256k")]
-    [InlineData("nt51950", "512k")]
-    [InlineData("nt51950", "1024k")]
-    [InlineData("nt51951", "256k")]
     [InlineData("nt51951", "512k")]
-    [InlineData("nt51951", "1024k")]
     public void StandardMerge5195xPreservationRequiresItsExactBinding(string ic, string capacity)
     {
         ArgumentNullException.ThrowIfNull(ic);
@@ -42,9 +38,7 @@ public sealed partial class IcIntegrityPreservationTests
 
     /// <summary>Selected LDC is preserved by the exact immutable overlay proof without certifying its CRC.</summary>
     [Theory]
-    [InlineData("256k")]
     [InlineData("512k")]
-    [InlineData("1024k")]
     public void StandardMergeSelectedLdcPreservesImmutableSourceProvenance(string capacity)
     {
         ArgumentNullException.ThrowIfNull(capacity);

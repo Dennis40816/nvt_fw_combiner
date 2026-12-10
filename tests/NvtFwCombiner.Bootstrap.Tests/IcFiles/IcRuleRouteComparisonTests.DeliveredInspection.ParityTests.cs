@@ -13,11 +13,9 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group07
     {
-        /// <summary>Accepted LDC offers remain exact for all Standard maps and the closed AB route.</summary>
+        /// <summary>Accepted LDC offers remain exact for the retained Standard map and the closed AB route.</summary>
         [Theory]
-        [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-256k")]
         [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-512k")]
-        [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-1024k")]
         [InlineData(ExperienceIds.AbMerge, "nt51951-ab-merge-1024k")]
         public void DeliveredInspectionLdcOffersRejectChangedMembership(string workflow, string map)
         {

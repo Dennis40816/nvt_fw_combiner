@@ -77,7 +77,8 @@ public sealed partial class IcRuleRouteComparisonTests
 
     internal static bool MatchesExpectedDifferences(string key, ImmutableArray<PlanDifference> actual)
     {
-        PlanDifference[] expected = [.. ExpectedNamingDifferences(key), .. ExpectedLdcDifferences(key)];
+        PlanDifference[] expected = [.. ExpectedNamingDifferences(key), .. ExpectedLdcDifferences(key),
+            .. ExpectedRetiredStandardDifferences(key)];
         // Exact paths AND expected/actual values: no extra difference can hide
         // behind the date decision or the unchanged General template.
         return expected.OrderBy(static difference => difference.Path, StringComparer.Ordinal).SequenceEqual(

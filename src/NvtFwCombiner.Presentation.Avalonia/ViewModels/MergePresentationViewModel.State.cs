@@ -81,9 +81,15 @@ internal sealed partial class MergePresentationViewModel
 
     public CapabilityWorkflowReadiness? SelectedMergeWorkflowReadiness =>
         HasSelectedIc && !string.IsNullOrWhiteSpace(SelectedMergeMode)
-            ? _compositionServices.Capabilities.GetWorkflowReadiness(SelectedIc, SelectedMergeMode,
-                (GetAuthoringSession(SelectedMergeMode) ?? _standardMergeSession).CurrentSnapshot?.SelectedRouteId)
+            ? SelectedMergeReadiness((GetAuthoringSession(SelectedMergeMode) ?? _standardMergeSession).CurrentSnapshot)
             : null;
+
+    // The badge and notice read the exact compiled capability, as admission and the run summary do.
+    private CapabilityWorkflowReadiness SelectedMergeReadiness(ActiveSessionSnapshot? snapshot)
+    {
+        return _compositionServices.Capabilities.GetWorkflowReadiness(SelectedIc, SelectedMergeMode,
+            snapshot?.SelectedRouteId, snapshot?.ExactCapability);
+    }
 
     public WorkflowEvidenceBadge ModeEvidence => WorkflowEvidenceBadge.From(SelectedMergeWorkflowReadiness, Text);
     public bool IsSelectedMergeUnverified => VerificationText.IsUnverified(SelectedMergeWorkflowReadiness);

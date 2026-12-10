@@ -14,11 +14,9 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group05
     {
-        /// <summary>Optional LDC declarations preserve complete Standard classification parity with V2.</summary>
+        /// <summary>The retained Standard template preserves complete classification parity with V2.</summary>
         [Theory]
-        [InlineData(0x40000)]
         [InlineData(0x80000)]
-        [InlineData(0x100000)]
         public async Task OptionalLdcStandardClassificationMatchesV2(int capacity)
         {
             CompositionHostServices ic = await Comparison.CtrlRamHostAsync(true);
@@ -52,9 +50,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
         /// <summary>Standard offers LDC while AB retains its unoffered declaration.</summary>
         [Theory]
-        [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-256k")]
         [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-512k")]
-        [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-1024k")]
         [InlineData(ExperienceIds.AbMerge, "nt51951-ab-merge-1024k")]
         public void LdcPublicationOffersOnlyAcceptedStandardSelections(string workflow, string map)
         {

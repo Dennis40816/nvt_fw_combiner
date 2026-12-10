@@ -82,9 +82,9 @@ is permitted. The union of participation ranges remains the write authority.
 
 The coordinator interprets TP participation as flash `[0xA000, 0x37000)`;
 the owner did not state this range word for word. DP and selected LDC participate
-as complete files. Existing input checks and nonstandard-length warnings stay,
-including the minimum LDC length and its fixed-window uniform-content warning.
-Whether those two LDC checks should later change remains an owner question.
+as complete files. On 2026-12-09 the owner retained TP participation in this
+range and removed the NT51951 Standard Merge LDC minimum, container-size warning
+and fixed-window uniform-content warning; a selected empty LDC remains invalid.
 
 This amendment supersedes the NT51951-only adoption restriction below and the
 DP-bound output-length rule for these Standard routes. AB Merge is excluded.

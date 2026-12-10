@@ -42,9 +42,26 @@ public static class CapabilityWorkflowReadinessProjector
     // evidence of every route, NT51951 included, stays unchanged.
     internal static CapabilityEvidenceStatus ExecutionEvidence(ResolvedCapability capability)
     {
-        return capability.Identity is { IcId: "NT51951", WorkflowId: ExperienceIds.StandardMerge } &&
-            capability.CompiledComposition.V2Details.InputContract.Slots.Any(static slot => slot.Role == "ldc")
-            ? CapabilityEvidenceStatus.ContractOnly : capability.Evidence.Value;
+        if (capability.Identity is { IcId: "NT51951", WorkflowId: ExperienceIds.StandardMerge } &&
+            capability.CompiledComposition.V2Details.InputContract.Slots.Any(static slot => slot.Role == "ldc"))
+        {
+            return CapabilityEvidenceStatus.ContractOnly;
+        }
+
+        // Owner-certified Golden lengths remain evidence facts, independent of template geometry.
+        long? goldenLength = capability.Identity switch
+        {
+            { IcId: "NT51950", WorkflowId: ExperienceIds.StandardMerge } => 0x40000,
+            { IcId: "NT51951", WorkflowId: ExperienceIds.StandardMerge } => 0x80000,
+            _ => null,
+        };
+        return goldenLength is { } length &&
+            capability.Evidence.Value is CapabilityEvidenceStatus.DirectGolden or CapabilityEvidenceStatus.ApprovedAlias &&
+            capability.CompiledComposition.V2Details.Provenance.Context is
+                IPhysicalCompilationContext context &&
+            ((context.SourceEnvelope?.ActualSourceLength ?? context.Geometry.CapacityBytes) != length ||
+                capability.CompiledComposition.Plan.OutputInitialization.Capacity != length)
+            ? CapabilityEvidenceStatus.SyntheticOracle : capability.Evidence.Value;
     }
 
     /// <summary>Stable report token; verified retains its exact evidence class separately.</summary>
@@ -67,7 +84,10 @@ public static class CapabilityWorkflowReadinessProjector
                 "Select an available exact reference route.");
     }
 
-    /// <summary>Combines canonical onboarding exposure with exact-route evidence.</summary>
+    /// <summary>
+    /// Combines canonical onboarding exposure with exact-route evidence. The row of the selected
+    /// exact capability uses its execution evidence, shared with admission and the run summary.
+    /// </summary>
     public static CapabilityWorkflowReadiness Project(
         CanonicalSupportMatrixSnapshot? matrix,
         string icId,
@@ -75,7 +95,8 @@ public static class CapabilityWorkflowReadinessProjector
         bool authoringExposed,
         string unsupportedReason,
         string openCondition,
-        string? routeId = null)
+        string? routeId = null,
+        ResolvedCapability? exactCapability = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         ArgumentException.ThrowIfNullOrWhiteSpace(unsupportedReason);
@@ -100,7 +121,7 @@ public static class CapabilityWorkflowReadinessProjector
                 exactRows.Length == 0
                     ? CapabilityEvidenceStatus.Missing
                     : SummarizeEvidence(
-                        [.. exactRows.Select(static row => row.Evidence.Value)]),
+                        [.. exactRows.Select(row => RowEvidence(row, exactCapability))]),
                 unsupportedReason,
                 openCondition);
         }
@@ -110,7 +131,7 @@ public static class CapabilityWorkflowReadinessProjector
             .. exactRows
                 .Where(static row => row.Authoring.Value ==
                     CapabilityAuthoringAvailability.Available)
-                .Select(static row => row.Evidence.Value),
+                .Select(row => RowEvidence(row, exactCapability)),
         ];
         if (availableEvidence.Length == 0)
         {
@@ -134,6 +155,16 @@ public static class CapabilityWorkflowReadinessProjector
             reviewed
                 ? "Golden verification does not grant product support; firmware-owner release review remains separate."
                 : "Close the current evidence gaps and firmware-owner review; pending evidence alone does not ban authoring.");
+    }
+
+    // The page, admission and the run summary read one evidence owner for the selected execution scope.
+    private static CapabilityEvidenceStatus RowEvidence(
+        CanonicalSupportMatrixRow row,
+        ResolvedCapability? exactCapability)
+    {
+        return exactCapability is not null && row.Identity == exactCapability.Identity
+            ? ExecutionEvidence(exactCapability)
+            : row.Evidence.Value;
     }
 
     private static CapabilityEvidenceStatus SummarizeEvidence(

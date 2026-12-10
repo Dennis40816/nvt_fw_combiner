@@ -10,19 +10,56 @@ namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 /// <summary>Measures declared overlay routes against independent full-output expectations.</summary>
 public sealed partial class IcRuleOverlayTests
 {
+    /// <summary>Each capacity-free Standard Merge has one declaration; deleted capacity routes cannot return.</summary>
+    [Theory]
+    [InlineData("nt51950", "nt51950-standard-merge-256k")]
+    [InlineData("nt51951", "nt51951-standard-merge-512k")]
+    public void StandardOverlayHasOneTemplateAndBinding(string ic, string template)
+    {
+        ArgumentNullException.ThrowIfNull(ic);
+        ArgumentNullException.ThrowIfNull(template);
+        IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
+        IcFacts facts = catalog.Ics["ic/" + ic + ".yaml"];
+        IcLayout layout = Assert.Single(facts.Layouts.Values, layout =>
+            layout.Id.StartsWith(ic + "-standard-merge-", StringComparison.Ordinal));
+
+        Assert.Equal(template, layout.Id);
+        Assert.Empty(layout.Inputs["dp-input"].Sizes);
+        Assert.Equal(template, Assert.IsType<IcSourceEnvelope>(layout.SourceEnvelope).Binding.LayoutTemplateMapId);
+        _ = Assert.Single(facts.Bindings.Values, binding => binding.RuleId == "standard-merge");
+        _ = Assert.Single(facts.ReadViews.Values, view => view.MapId == template);
+    }
+
     /// <summary>All six canonical capacities and dynamic lengths use the same operation and independent byte oracle.</summary>
     [Theory]
+    [InlineData("NT51950", 1, 0x37000, 0)]
+    [InlineData("NT51950", 0x9000, 0x37000, 0)]
+    [InlineData("NT51950", 0x20000, 0x37000, 0)]
+    [InlineData("NT51950", 0x3FFFF, 0x37000, 0)]
     [InlineData("NT51950", 0x40000, 0x37000, 0)]
+    [InlineData("NT51950", 0x40001, 0x37000, 0)]
+    [InlineData("NT51950", 0x60000, 0x37000, 0)]
+    [InlineData("NT51950", 0x120000, 0x37000, 0)]
     [InlineData("NT51950", 0x80000, 0x37000, 0)]
     [InlineData("NT51950", 0x100000, 0x37000, 0)]
     [InlineData("NT51951", 0x40000, 0x37000, 0)]
+    [InlineData("NT51951", 1, 0x37000, 0)]
+    [InlineData("NT51951", 0x9000, 0x37000, 0)]
+    [InlineData("NT51951", 0x20000, 0x37000, 0)]
+    [InlineData("NT51951", 0x7FFFF, 0x37000, 0)]
     [InlineData("NT51951", 0x80000, 0x37000, 0)]
+    [InlineData("NT51951", 0x80001, 0x37000, 0)]
+    [InlineData("NT51951", 0x90000, 0x37000, 0)]
+    [InlineData("NT51951", 0x120000, 0x37000, 0)]
     [InlineData("NT51951", 0x100000, 0x37000, 0)]
     [InlineData("NT51950", 0x40001, 0x80000, 0)]
     [InlineData("NT51951", 0x40001, 0x80000, 0)]
     [InlineData("NT51951", 0x80000, 0x37000, 0x90000)]
     [InlineData("NT51951", 0x100000, 0x37000, 0x110000)]
     [InlineData("NT51951", 0x80000, 0x100001, 0x5D001)]
+    [InlineData("NT51951", 0x40000, 0x37000, 0x5CFFF)]
+    [InlineData("NT51951", 0x80000, 0x37000, 0x5CFFF)]
+    [InlineData("NT51951", 0x100000, 0x37000, 0x5CFFF)]
     public void StandardOverlayCandidateMatchesCompleteIndependentOracle(string icId, int dpLength, int tpLength, int ldcLength)
     {
         ArgumentNullException.ThrowIfNull(icId);
@@ -45,6 +82,8 @@ public sealed partial class IcRuleOverlayTests
         byte[] expected = ExclusiveMergeByteOracle.Evaluate(Math.Max(dpLength, Math.Max(tpLength, ldcLength)), 0xFF, windows);
 
         IcCompiledRulePlan compiled = IcFileAssertions.Success(IcRuleCompiler.Compile(catalog, selection, request));
+        Assert.Empty(IcContractProjector.SourceEnvelopeViewIssues(selection, request.Inputs));
+        _ = IcFileAssertions.Success(IcContractProjector.Project(selection, compiled, request.Inputs).RegionAccessContract);
         CompositionExecutionResult result = CompositionEngine.Execute(compiled.Plan, new CompositionExecutionInput(inputs));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
@@ -54,15 +93,18 @@ public sealed partial class IcRuleOverlayTests
         Assert.Equal(expected.Length, compiled.SourceEnvelope?.ActualOutputLength ?? expected.Length);
         Assert.DoesNotContain(compiled.Plan.OrderedOperations, static operation =>
             operation.Kind == CompositionOperationKind.RunExternalProcessor);
+        Assert.Equal(dpLength is not (0x40000 or 0x80000 or 0x100000), result.Issues.Any(static issue =>
+            issue.Code == "DP_NONSTANDARD_SIZE_WARNING"));
     }
 
-    /// <summary>The retained LDC minimum rejects a short file even when DP already covers the output.</summary>
+    /// <summary>A selected empty LDC remains invalid even when DP already covers the output.</summary>
     [Theory]
     [InlineData(0x80000)]
     [InlineData(0x100000)]
-    public void StandardOverlayCandidateRetainsLdcMinimum(int dpLength)
+    public void StandardOverlayCandidateRejectsEmptyLdc(int dpLength)
     {
-        (IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request) = RouteExample("NT51951", dpLength, 0x37000, 0x5CFFF);
+        (IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request) = RouteExample("NT51951", dpLength, 0x37000, 1);
+        request = request with { Inputs = [.. request.Inputs.Select(static input => input.SlotId == "ldc-input" ? input with { Length = 0 } : input)] };
 
         IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection, request), IcFileErrorCode.InvalidField);
 
@@ -80,7 +122,7 @@ public sealed partial class IcRuleOverlayTests
         string icId, int dpLength, int tpLength, int ldcLength)
     {
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
-        string capacity = dpLength switch { 0x80000 => "512k", 0x100000 => "1024k", _ => "256k" };
+        string capacity = icId == "NT51950" ? "256k" : "512k";
         string layout = icId.ToLowerInvariant() + "-standard-merge-" + capacity;
         string binding = icId.ToLowerInvariant() + "-standard-merge-dp-perspective@" + layout;
         ImmutableDictionary<string, IcFactValue> facts = ImmutableDictionary<string, IcFactValue>.Empty

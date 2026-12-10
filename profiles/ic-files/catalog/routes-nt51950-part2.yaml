@@ -334,7 +334,7 @@ routes:
       report-metadata-routes: []
       memory-layout-routes:
         -
-          route-id: "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k"
+          route-id: "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-256k"
           map-id: "nt51950-standard-merge-512k"
       composite-profile-id: "nt51950-ab-ctrlram-replace-fw1x-cascade"
       composite-profile-version: "1.0.0"

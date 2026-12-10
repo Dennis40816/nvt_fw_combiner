@@ -26,10 +26,10 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
         Assert.Equal(9, NvtFwCombiner.Infrastructure.Capabilities.BuiltInCanonicalCapabilityPolicy.Load().Routes
             .Count(static route => route.Identity.IcId == "NT51925" && route.Publication.Value == CapabilityPublicationStatus.Candidate));
         Assert.DoesNotContain(fixtures, static fixture => fixture.Policy.Identity.IcId == "NT51925");
-        Assert.Equal(74, fixtures.Count);
-        Assert.Equal(74, fixtures.Select(static fixture => fixture.RouteId)
+        Assert.Equal(70, fixtures.Count);
+        Assert.Equal(70, fixtures.Select(static fixture => fixture.RouteId)
             .Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(14, fixtures.Count(static fixture =>
+        Assert.Equal(10, fixtures.Count(static fixture =>
             fixture.Policy.Identity.WorkflowId == ExperienceIds.StandardMerge));
         Assert.Equal(6, fixtures.Count(static fixture =>
             fixture.Policy.Identity.WorkflowId == ExperienceIds.AbMerge));
@@ -42,7 +42,7 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
             fixture.PolicyEvidenceClass == CanonicalFormalRuntimePolicyEvidenceClass.DirectGolden));
         Assert.Equal(9, fixtures.Count(static fixture =>
             fixture.PolicyEvidenceClass == CanonicalFormalRuntimePolicyEvidenceClass.ApprovedAlias));
-        Assert.Equal(4, fixtures.Count(static fixture =>
+        Assert.Equal(0, fixtures.Count(static fixture =>
             fixture.PolicyEvidenceClass == CanonicalFormalRuntimePolicyEvidenceClass.SyntheticOracle));
         Assert.Equal(34, fixtures.Count(static fixture =>
             fixture.PolicyEvidenceClass == CanonicalFormalRuntimePolicyEvidenceClass.ContractOnly));
@@ -53,7 +53,7 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
     /// both NT51928 Standard capacities and bounded/generic CtrlRAM topology boundaries.
     /// </summary>
     [Theory(Timeout = 180_000)]
-    [InlineData(ExperienceIds.StandardMerge, 14, 15)]
+    [InlineData(ExperienceIds.StandardMerge, 10, 11)]
     [InlineData(ExperienceIds.AbMerge, 6, 7)]
     [InlineData(ExperienceIds.CtrlRamReplace, 54, 72)]
     public async Task FormalRoutesPreparePreviewAndBuildWithExactRuntimeIdentityAsync(

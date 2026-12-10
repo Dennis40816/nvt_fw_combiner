@@ -81,10 +81,12 @@ internal static partial class IcMetadataProjector
             _ = Relative(layout, relative, within, node);
         }
 
-        return CheckInputRange(layout.Inputs, resolved, node);
+        return CheckInputRange(layout.Inputs, resolved, node,
+            IcSourceContracts.MetadataSourceTemplateLength(layout.Id, layout.SourceEnvelope, resolved.Space, layout.Size.Length));
     }
 
-    internal static long CheckInputRange(IReadOnlyDictionary<string, IcInput> inputs, IcAddressedRange resolved, YamlNode node)
+    internal static long CheckInputRange(IReadOnlyDictionary<string, IcInput> inputs, IcAddressedRange resolved, YamlNode node,
+        long? metadataTemplateLength = null)
     {
         if (!inputs.TryGetValue(resolved.Space, out IcInput? input))
         {
@@ -93,7 +95,9 @@ internal static partial class IcMetadataProjector
         AddressSpace space;
         try
         {
-            space = IcRuleInputGeometry.CreateDeclaredRuleInputAddressSpace(input, node.Mark);
+            space = metadataTemplateLength is { } length
+                ? new AddressSpace(resolved.Space, length, AddressSpaceMutability.Immutable)
+                : IcRuleInputGeometry.CreateDeclaredRuleInputAddressSpace(input, node.Mark);
         }
         catch (IcBindingException)
         {

@@ -332,16 +332,6 @@ plans:
           space: "tp-input"
           region: "slice-pre-check-non-uniform-tp-input-from-tp-input"
         diagnostic: "TP_UNIFORM_CONTENT_WARNING"
-      -
-        kind: "check-non-uniform"
-        id: "ldc-content-plausibility"
-        when:
-          fact: "ldc-input"
-          kind: "present"
-        from:
-          space: "ldc-input"
-          region: "ldc-code"
-        diagnostic: "LDC_UNIFORM_CONTENT_WARNING"
     steps:
       -
         kind: "overlay"
@@ -695,7 +685,7 @@ contracts:
         accepted-extensions: [".bin"]
         acceptance:
           length-rule:
-            kind: "exact-resolved-map-capacity"
+            kind: "source-view-coverage"
           normalization:
             kind: "none"
       -
@@ -758,7 +748,7 @@ contracts:
         accepted-extensions: [".bin"]
         acceptance:
           length-rule:
-            kind: "exact-resolved-map-capacity"
+            kind: "source-view-coverage"
           normalization:
             kind: "none"
       -
@@ -824,9 +814,5 @@ contracts:
         id: "tp-overlay-output"
         space: "output-image"
         region: "tp-overlay"
-      -
-        id: "ldc-source"
-        space: "ldc-input"
-        region: "ldc-code"
     extends: "nt51928-standard-merge-gen-flash-nt51928-standard-merge-512k"
 default-contract: "nt51950-standard-merge-dp-perspective"

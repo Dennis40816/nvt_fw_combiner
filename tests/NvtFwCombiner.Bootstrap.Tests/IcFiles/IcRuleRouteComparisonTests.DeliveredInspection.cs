@@ -18,8 +18,9 @@ public sealed partial class IcRuleRouteComparisonTests
         // Catalogs carry compiler authority, not just display values. Compare their products through
         // the existing source-aware owner, and keep every other snapshot property in the comparison.
         Assert.Empty(IcContractStructuralComparer.AllDifferences(
-            expected with { InputSlotCatalog = null, InputSlotStatus = null },
-            actual with { InputSlotCatalog = null, InputSlotStatus = null }, "Inspection"));
+            expected with { InputSlotCatalog = null, InputSlotStatus = null, CtrlRamBaseInspection = null },
+            actual with { InputSlotCatalog = null, InputSlotStatus = null, CtrlRamBaseInspection = null }, "Inspection"));
+        AssertCtrlRamBaseInspectionEqual(expected.CtrlRamBaseInspection, actual.CtrlRamBaseInspection, v2, current);
         if (expected.InputSlotCatalog is null)
         {
             Assert.Null(actual.InputSlotCatalog);
@@ -67,9 +68,48 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.Empty(IcContractStructuralComparer.AllDifferences(
             new { leftStatus.CapturedSource, leftStatus.ConfigurationBlocker },
             new { rightStatus.CapturedSource, rightStatus.ConfigurationBlocker }, "Inspection.InputSlotStatus"));
-        Assert.Empty(IcContractStructuralComparer.AllDifferences(
+        // Only the exact owner-decided overlay length difference of the named route and slot may remain.
+        List<PlanDifference> statusDifferences = IcContractStructuralComparer.AllDifferences(
             leftStatus.RebindEquivalentCapability(right, leftStatus.AuthoringRevision), rightStatus,
-            "Inspection.InputSlotStatus"));
+            "Inspection.InputSlotStatus");
+        string statusKey = InputSlotStatusKey(right.Identity.RouteId, rightStatus.AddressSpaceId);
+        Assert.True(MatchesExpectedDifferences(statusKey, [.. statusDifferences]),
+            statusKey + " | " + string.Join("; ", statusDifferences));
+    }
+
+    // The V2 host publishes the frozen V2 policy, so each resolution token is checked against its own host,
+    // like the catalog tokens above. Every other base-inspection value stays in the exact comparison.
+    private static void AssertCtrlRamBaseInspectionEqual(CtrlRamBaseInspection? expected, CtrlRamBaseInspection? actual,
+        CompositionHostServices v2, CompositionHostServices current)
+    {
+        Assert.Equal(expected is null, actual is null);
+        if (expected is null || actual is null)
+        {
+            return;
+        }
+        Assert.Equal(v2.Catalog.GetCurrentSnapshot().ResolutionToken, expected.ResolutionToken);
+        Assert.Equal(current.Catalog.GetCurrentSnapshot().ResolutionToken, actual.ResolutionToken);
+        Assert.Empty(IcContractStructuralComparer.AllDifferences(
+            new
+            {
+                expected.Kind,
+                expected.EffectiveDraft,
+                expected.Banks,
+                expected.Issues,
+                expected.ReferenceStamp,
+                expected.StandardEventBufferFormatVersion,
+                expected.StandardTpSvn
+            },
+            new
+            {
+                actual.Kind,
+                actual.EffectiveDraft,
+                actual.Banks,
+                actual.Issues,
+                actual.ReferenceStamp,
+                actual.StandardEventBufferFormatVersion,
+                actual.StandardTpSvn
+            }, "Inspection.CtrlRamBaseInspection"));
     }
 
     private ResolvedCapability AssertInspectionCapabilitySource(AuthoringCapabilityCatalogSnapshot catalog,

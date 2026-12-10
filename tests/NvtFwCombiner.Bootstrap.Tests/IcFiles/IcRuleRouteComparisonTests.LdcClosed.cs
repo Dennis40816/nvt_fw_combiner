@@ -18,7 +18,6 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>No-LDC publication retains DP/TP admission and exactly the approved overlay plan differences.</summary>
         [Theory]
         [InlineData(LdcStandard512Layout, 0x80000)]
-        [InlineData(LdcStandard1024Layout, 0x100000)]
         public void ClosedLdcStandardPublicationAcceptsTheOriginalInputs(string layout, int length)
         {
             ArgumentNullException.ThrowIfNull(layout);

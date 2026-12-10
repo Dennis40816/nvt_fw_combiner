@@ -42,7 +42,7 @@ def registration_tree(checker):
 
 def test_standard_merge_requires_an_explicit_integrity_treatment(checker) -> None:
     tree = checker.Tree(IC_FILES)
-    layout = tree.layout("ic/nt51951.yaml", "nt51951-standard-merge-256k")
+    layout = tree.layout("ic/nt51951.yaml", "nt51951-standard-merge-512k")
     layout["integrity"] = [x for x in layout["integrity"] if x["id"] != "header-crc"]
     with pytest.raises(ValueError, match="Standard Merge requires an integrity treatment"):
         tree.validate_links()
@@ -143,7 +143,7 @@ def test_general_merge_rejects_runs_absent_from_linked_profile(checker) -> None:
 
 def test_standard_merge_refuses_none_even_with_an_unknown_record(checker) -> None:
     tree = checker.Tree(IC_FILES)
-    layout = tree.layout("ic/nt51951.yaml", "nt51951-standard-merge-256k")
+    layout = tree.layout("ic/nt51951.yaml", "nt51951-standard-merge-512k")
     layout["integrity"].append({"id": "unsupported-integrity", "kind": "none"})
     with pytest.raises(ValueError, match="Standard Merge none lacks built-in evidence"):
         tree.validate_links()
@@ -660,7 +660,7 @@ def test_repository_ic_files_pass_both_engines_without_writes(
     assert result.returncode == 0, result.stdout + result.stderr
     assert "75 documents / 6 document types" in result.stdout
     assert "170 rule/layout pairs" in result.stdout
-    assert "94 canonical routeId values once; 38 exact expected IDs" in result.stdout
+    assert "90 canonical routeId values once; 38 exact expected IDs" in result.stdout
     assert "PASS built-in processor stages: 82 bindings; 100 rule/layout pairs" in result.stdout
     assert "PASS built-in stage coverage: 51 distinct invocations / 31 stage IDs" in result.stdout
     assert "NOT COMPARED (no same-id built-in profile): 48 bindings" in result.stdout

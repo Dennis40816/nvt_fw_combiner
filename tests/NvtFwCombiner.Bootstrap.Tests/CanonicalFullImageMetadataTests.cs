@@ -37,11 +37,7 @@ public sealed class CanonicalFullImageMetadataTests
     [InlineData("NT51928", 0x40000, -1, null, 0, 0)]
     [InlineData("NT51928", 0x80000, -1, null, 0, 0)]
     [InlineData("NT51950", 0x40000, 0x3B016, "firmware-config-dp-replace", 0x36FFC, 4)]
-    [InlineData("NT51950", 0x80000, 0x3B016, "firmware-config-dp-replace", 0x36FFC, 4)]
-    [InlineData("NT51950", 0x100000, 0x3B016, "firmware-config-dp-replace", 0x36FFC, 4)]
-    [InlineData("NT51951", 0x40000, 0x05016, "firmware-config-dp-replace", 0x36FFC, 4)]
     [InlineData("NT51951", 0x80000, 0x05016, "firmware-config-dp-replace", 0x36FFC, 4)]
-    [InlineData("NT51951", 0x100000, 0x05016, "firmware-config-dp-replace", 0x36FFC, 4)]
     public void FullImageViewsMatchFrozenPreMigrationCases(string ic, int capacity, int dpcmiStart,
         string? configId, int searchStart, int searchLength)
     {
@@ -115,7 +111,7 @@ public sealed class CanonicalFullImageMetadataTests
     public void FullImagePrerequisitesUseSameCapture(string ic, byte count, int expectedStart)
     {
         ResolvedMetadataPlan plan = Resolve(ic);
-        byte[] image = new byte[0x40000];
+        byte[] image = new byte[ic == "NT51951" ? 0x80000 : 0x40000];
         WriteConfig(image, 0x36000, count);
         image[0x3B017] = 0x12;
         image[0x05017] = 0x56;
@@ -141,7 +137,7 @@ public sealed class CanonicalFullImageMetadataTests
     public void FullImagePrerequisiteFailuresAreTerminal(string ic, string mutation,
         FirmwareMetadataStructureResolutionFailure failure)
     {
-        byte[] image = new byte[0x40000];
+        byte[] image = new byte[ic == "NT51951" ? 0x80000 : 0x40000];
         if (mutation != "missing")
         {
             WriteConfig(image, 0x36000, mutation == "unsupported" ? (byte)0 : (byte)1);
@@ -219,11 +215,29 @@ public sealed class CanonicalFullImageMetadataTests
         Assert.Empty(CanonicalFullImageMetadataInventory.Create([noViews]));
     }
 
+    /// <summary>Retired capacity views and the bank-only companion cannot become full-image discovery offers.</summary>
+    [Theory]
+    [InlineData("NT51950", 0x80000)]
+    [InlineData("NT51950", 0x100000)]
+    [InlineData("NT51951", 0x40000)]
+    [InlineData("NT51951", 0x100000)]
+    public void RetiredFullImageTemplatesRemainUnavailable(string ic, int capacity)
+    {
+        CanonicalCapabilityCatalog catalog = new(CreateSource(
+            CompositionHostServices.CreateBuiltInFirmwareSource().CreateFullImageMetadataPlans().Require));
+
+        MetadataPlanResolutionResult result = catalog.ResolveFullImageMetadataPlan(ic, capacity);
+
+        Assert.False(result.Succeeded);
+        Assert.Null(result.MetadataPlan);
+        Assert.Equal(CapabilityCatalogIssueCodes.FullImageMetadataUnavailable, result.Issue!.Code);
+    }
+
     private static ResolvedMetadataPlan Resolve(string ic)
     {
         CanonicalCapabilityCatalog catalog = new(CreateSource(
             CompositionHostServices.CreateBuiltInFirmwareSource().CreateFullImageMetadataPlans().Require));
-        return Assert.IsType<ResolvedMetadataPlan>(catalog.ResolveFullImageMetadataPlan(ic, 0x40000).MetadataPlan);
+        return Assert.IsType<ResolvedMetadataPlan>(catalog.ResolveFullImageMetadataPlan(ic, ic == "NT51951" ? 0x80000 : 0x40000).MetadataPlan);
     }
 
     private static MetadataInspectionResult Dpcmi(MetadataInspectionSnapshot snapshot)

@@ -199,6 +199,22 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             return mapVariant is not null;
         }
 
+        public IReadOnlyList<long> GetSourceEnvelopeExpectedLengths(string icId, string workflowId)
+        {
+            if (!TryGetSourceEnvelopeMapVariant(icId, workflowId, sourceLength: null,
+                    out string? template, out IReadOnlyList<CompositionIssue> issues) || issues.Count != 0)
+            {
+                return [];
+            }
+            IReadOnlyList<long>[] declared = [.. source._source.ReadDynamicLayouts(icId, workflowId)
+                .Where(item => item.MapId == template)
+                .Select(static item => item.Layout.SourceEnvelope?.Binding.ExpectedOuterLengths)
+                .OfType<IReadOnlyList<long>>()];
+            // Each selection of the route repeats the template layout; differing declarations stay unresolved.
+            return declared is [IReadOnlyList<long> first, ..] && declared.All(lengths => lengths.SequenceEqual(first))
+                ? first : [];
+        }
+
         public void Compile(CapabilityRouteIdentity identity, long? requestedMapCapacity,
             IReadOnlyCollection<string>? selectedInputSlotIds, out CompiledComposition? composition,
             out MetadataPlanDefinition? metadataPlan, out IReadOnlyList<CompositionIssue> issues,

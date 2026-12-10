@@ -68,7 +68,7 @@ public sealed partial class IcMetadataOwnerFactTests(IcMetadataComparisonFixture
     {
         IcReadView[] views = [.. fixture.Catalog.Ics.Values.SelectMany(static ic => ic.ReadViews.Values)];
 
-        Assert.Equal(15, views.Length);
+        Assert.Equal(12, views.Length);
         Assert.Equal(4, views.Count(static view => view.MetadataBindings.IsEmpty));
         Assert.All(fixture.Catalog.Ics["ic/nt51928.yaml"].ReadViews.Values, static view => Assert.Empty(view.MetadataBindings));
         Assert.Equal(["nt51925-standard-merge-256k", "nt51925-standard-merge-fw2-256k"],

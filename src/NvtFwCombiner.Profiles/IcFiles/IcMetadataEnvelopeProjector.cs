@@ -20,7 +20,7 @@ internal static partial class IcMetadataEnvelopeProjector
             [.. catalog.Ics.Values.SelectMany(static ic => ic.MetadataFamilies)];
         try
         {
-            EnvelopeResolver resolver = new(declarations, receiptHash);
+            EnvelopeResolver resolver = new(declarations, receiptHash, catalog);
             ValidateReadViews(catalog, declarations, resolver);
             return new IcFileResult<ImmutableArray<IcProjectedMetadataFamily>>.Success(
                 [.. declarations.Select(declaration => new IcProjectedMetadataFamily(
@@ -102,7 +102,7 @@ internal static partial class IcMetadataEnvelopeProjector
         private readonly Dictionary<IcMetadataFamilyEnvelope, FirmwareFamilyResolutionDefinition> _families = [];
         private readonly HashSet<IcMetadataFamilyEnvelope> _active = [];
 
-        internal EnvelopeResolver(ImmutableArray<IcMetadataFamilyEnvelope> declarations, string receiptHash)
+        internal EnvelopeResolver(ImmutableArray<IcMetadataFamilyEnvelope> declarations, string receiptHash, IcRuleCatalog catalog)
         {
             _declarations = declarations;
             _receiptHash = receiptHash;
@@ -114,6 +114,28 @@ internal static partial class IcMetadataEnvelopeProjector
                 {
                     throw new IcBindingException(new IcFileError(IcFileErrorCode.DuplicateId,
                         declaration.Mark, "metadata-families.identity"));
+                }
+                // The frozen V2 envelope retains its provenance; active Standard metadata follows the retained IC templates.
+                if (document.FamilyId == "nt51950-nt51951-dp-perspective")
+                {
+                    HashSet<string> templates = [.. catalog.Ics.Values.SelectMany(static ic => ic.Layouts.Keys),
+                        .. catalog.PublishedRoutes.SelectMany(static route => route.DynamicPublication?.MemoryLayoutRoutes ?? [])
+                            .Select(static counterpart => counterpart.MapId)];
+                    FirmwareImageMapDocument[] maps = [.. document.ImageMaps.Where(map => templates.Contains(map.MapId))];
+                    document = document with
+                    {
+                        ImageMaps = maps,
+                        RegionSets = [.. document.RegionSets.Where(set => maps.Any(map => map.RegionSetIds.Contains(set.RegionSetId)))],
+                        FullImageMetadataViews = [.. (document.FullImageMetadataViews ?? []).Where(view => templates.Contains(view.MapId))],
+                        FamilyRelationships = [.. (document.FamilyRelationships ?? []).Select(relationship =>
+                            relationship is FirmwareSharedFactRelationshipDocument shared ? shared with
+                            {
+                                Applicability = shared.Applicability with
+                                {
+                                    MapIds = [.. shared.Applicability.MapIds.Where(templates.Contains)],
+                                },
+                            } : relationship)],
+                    };
                 }
                 _documents.Add(declaration, document);
             }

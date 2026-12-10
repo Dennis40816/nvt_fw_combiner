@@ -10,7 +10,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Compares every published route as values while keeping missing declarations visibly blocking.</summary>
 public sealed partial class IcCatalogCompatibilityTests(IcCatalogBaselineFixture fixture) : IClassFixture<IcCatalogBaselineFixture>
 {
-    /// <summary>All 94 exact routes and all 11 ICs retain their current values or an explicit blocking pin.</summary>
+    /// <summary>All 90 published routes and all 11 ICs retain their V2 values, an exact retirement pin, or a blocking pin.</summary>
     [Fact]
     public void AllRoutesAndIcsHaveFullValueComparisonsAndBlockingPins()
     {
@@ -19,14 +19,17 @@ public sealed partial class IcCatalogCompatibilityTests(IcCatalogBaselineFixture
 
         IcCatalogCompatibilityReport report = IcCatalogCompatibilityComparison.Compare(fixture.Baseline, projection, joined);
 
+        // The V2 baseline keeps the four retired Standard capacity routes; "/routes" pins their exact removal.
         Assert.Equal(94, fixture.Baseline.Routes.Length);
-        Assert.Equal(94, projection.Routes.Length);
+        Assert.Contains(report.Facts, static fact => fact.Path == "/routes" &&
+            fact.Disposition == IcCatalogComparisonDisposition.ApprovedDifference);
+        Assert.Equal(90, projection.Routes.Length);
         Assert.True(joined.Succeeded);
-        Assert.Equal(94, joined.Routes.Length);
+        Assert.Equal(90, joined.Routes.Length);
         Assert.Empty(joined.Issues);
         IcCatalogCompatibilityComparison.AssertIssues(IcCatalogCompatibilityComparison.BaselineIssues,
             report.Pins.Select(static pin => pin.IcValue).OfType<IcCatalogIssue>());
-        Assert.Equal(116, projection.Routes.Sum(static route => route.Selections.Length));
+        Assert.Equal(110, projection.Routes.Sum(static route => route.Selections.Length));
         Assert.Equal(["NT51917", "NT51919", "NT51923", "NT51925", "NT51926", "NT51927", "NT51928", "NT51929", "NT51932", "NT51950", "NT51951"],
             fixture.Baseline.Ics.Select(static ic => ic.IcId));
         Assert.Equal(fixture.Baseline.Ics.Select(static ic => ic.IcId),

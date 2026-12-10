@@ -18,13 +18,18 @@ public sealed partial class IcRuleRouteComparisonTests
         ReviewedDiscoveryTransition right = Assert.IsType<ReviewedDiscoveryTransition>(actual);
         AssertInspectionDiscoverySource(expected, v2);
         AssertInspectionDiscoverySource(right, current);
-        Assert.Equal(expected.ResolutionToken, right.ResolutionToken);
+        // The V2 host publishes the frozen V2 policy, so each token is checked against its own host,
+        // like the catalog tokens of the delivered inspection.
+        Assert.Equal(v2.Catalog.GetCurrentSnapshot().ResolutionToken, expected.ResolutionToken);
+        Assert.Equal(current.Catalog.GetCurrentSnapshot().ResolutionToken, right.ResolutionToken);
         Assert.Equal(expected.WorkflowId, right.WorkflowId);
         Assert.Equal(expected.IcId, right.IcId);
         Assert.Equal(expected.IcCountVariant, right.IcCountVariant);
         Assert.Equal(expected.PrerequisiteSlotId, right.PrerequisiteSlotId);
         Assert.Equal(expected.DiscoveryMember.RouteId, right.DiscoveryMember.RouteId);
-        Assert.Equal(expected.AllowedExactMembers.Select(static member => member.RouteId),
+        // Owner decision 2026-12-09: only the exactly pinned retired Standard capacity routes leave the member set.
+        Assert.Equal(expected.AllowedExactMembers.Select(static member => member.RouteId)
+                .Where(static routeId => !RetiredStandardRouteIds.Contains(routeId, StringComparer.Ordinal)),
             right.AllowedExactMembers.Select(static member => member.RouteId));
     }
 

@@ -7,9 +7,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Pins the exact declaration differences approved for NT51951 without opening publication.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    private const string LdcPublication256Key = "Publication|route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k";
     private const string LdcPublication512Key = "Publication|route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k";
-    private const string LdcPublication1024Key = "Publication|route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k";
     private const string LdcPublicationAbKey = "Publication|route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k";
     private const string LdcAbWithoutDpKey = "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|nt51951-ab-merge@nt51951-ab-merge-1024k|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|without=dp-ab-input";
 
@@ -18,29 +16,25 @@ public sealed partial class IcRuleRouteComparisonTests
         // Owner decisions 2026-12-02/03: exact routes, paths and before/after values only.
         return key switch
         {
-            LdcPublication256Key or LdcPublication512Key or LdcPublication1024Key or LdcPublicationAbKey =>
+            LdcPublication512Key or LdcPublicationAbKey =>
                 [new PlanDifference("Publication.SemanticBindingIds.ICOnly", "", "ldc-input")],
             LdcAbWithoutDpKey =>
                 [new PlanDifference("InputContract.SelectionGroups.Count", "1", "2")],
-            LdcSelected256Key => ExpectedSelectedLdcDifferences(262144),
-            LdcSelected512Key => ExpectedSelectedLdcDifferences(524288),
-            LdcSelected1024Key => ExpectedSelectedLdcDifferences(1048576),
-            "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k|nt51951-standard-merge-256k|standard-merge-for-nt51951-with-ldc" =>
-                [new PlanDifference("InputContract.SelectionGroups.Count", "0", "1")],
+            LdcSelected512Key => ExpectedSelectedLdcDifferences(),
             "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k|nt51951-standard-merge-512k|standard-merge-for-nt51951-with-ldc" =>
-                [new PlanDifference("InputContract.SelectionGroups.Count", "0", "1")],
-            "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k|nt51951-standard-merge-1024k|standard-merge-for-nt51951-with-ldc" =>
-                [new PlanDifference("InputContract.SelectionGroups.Count", "0", "1")],
+                [new PlanDifference("InputContract.SelectionGroups.Count", "0", "1"),
+                 new PlanDifference("InputContract.Slots[0].LengthRequirement.$type",
+                     "CompiledExactResolvedMapCapacityInputLengthRequirement", "CompiledSourceViewCoverageInputLengthRequirement")],
+            "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-256k|nt51950-standard-merge-dp-perspective@nt51950-standard-merge-256k|nt51950-standard-merge-256k|standard-merge-for-nt51950-standard-merge-256k" =>
+                [new PlanDifference("InputContract.Slots[0].LengthRequirement.$type",
+                    "CompiledExactResolvedMapCapacityInputLengthRequirement", "CompiledSourceViewCoverageInputLengthRequirement")],
             "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|nt51951-ab-merge@nt51951-ab-merge-1024k|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks" =>
                 [new PlanDifference("InputContract.SelectionGroups.Count", "1", "2")],
             "route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k" =>
                 [new PlanDifference("Physical.BankReference.LayoutComposition.InputContract.SelectionGroups.Count", "1", "2")],
             "route-7-nt51951-15-ctrlram-replace-4-2-ic-22-nt51951-ab-merge-1024k" =>
                 [new PlanDifference("Physical.BankReference.LayoutComposition.InputContract.SelectionGroups.Count", "1", "2")],
-            "/routes/route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k/selections/nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k/nt51951-standard-merge-256k/input-slots" or
             "/routes/route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k/selections/nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k/nt51951-standard-merge-512k/input-slots" =>
-                [new PlanDifference(key, "[\"dp-input\",\"tp-input\"]", "[\"dp-input\",\"tp-input\",\"ldc-input\"]")],
-            "/routes/route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k/selections/nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k/nt51951-standard-merge-1024k/input-slots" =>
                 [new PlanDifference(key, "[\"dp-input\",\"tp-input\"]", "[\"dp-input\",\"tp-input\",\"ldc-input\"]")],
             "/routes/route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k/selections/nt51951-ab-merge@nt51951-ab-merge-1024k/nt51951-ab-merge-1024k-ab-merge-ic-count1-banks/input-slots" =>
                 [new PlanDifference(key, "[\"dp-ab-input\",\"tp-a-input\",\"tp-b-input\"]",

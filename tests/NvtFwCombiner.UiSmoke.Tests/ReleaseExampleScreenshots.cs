@@ -26,6 +26,7 @@ public sealed class ReleaseExampleScreenshots
     [InlineData("nt51927-gen-flash")]
     [InlineData("nt51929-gen-flash")]
     [InlineData("51950-dp-256k")]
+    [InlineData("51951-dp-512k")]
     [InlineData("nt51929-ab-t05-d06")]
     [InlineData("nt51950-ab-boe-d82t80")]
     [InlineData("nt51950-ab-hiway-d82t80")]

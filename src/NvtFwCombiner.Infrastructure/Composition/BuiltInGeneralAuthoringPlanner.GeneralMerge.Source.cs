@@ -18,7 +18,9 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
             return false;
         }
         IReadOnlyList<long> capacities = result.Require().GetMapCapacities(icId, ExperienceIds.StandardMerge, out issues);
-        capacity = capacities.Count > 1 && issues.Count == 0 ? capacities[^1] : 0;
+        // General Merge retains its own default independently of Standard Merge metadata templates.
+        capacity = issues.Count == 0 && icId is "NT51950" or "NT51951" ? 0x100000
+            : capacities.Count > 1 && issues.Count == 0 ? capacities[^1] : 0;
         return capacity > 0;
     }
 }

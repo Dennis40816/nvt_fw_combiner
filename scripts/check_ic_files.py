@@ -1439,15 +1439,15 @@ class Tree:
         canonical = [x["routeId"] for x in routes if "routeId" in x]
         require(len(canonical) == len(set(canonical)), "Duplicate route id")
         require(
-            set(canonical) == expected and len(canonical) == 94,
-            "routes.json must cover 94 exact routeId values once",
+            set(canonical) == expected and len(canonical) == 90,
+            "routes.json must cover 90 exact routeId values once",
         )
         expected_ids = set(reference_inventory()["expectedRouteIds"])
         require(
             {x["expected"] for x in routes if "expected" in x} == expected_ids,
             "Expected route IDs changed",
         )
-        require(len(routes) == 132, "Coverage matrix row count drift")
+        require(len(routes) == 128, "Coverage matrix row count drift")
         require(
             len({x["id"] for x in routes}) == len(routes),
             "Duplicate new route identity",
@@ -2213,7 +2213,7 @@ def rejection_cases(tree):
             raise ValueError("Negative case accepted: " + name)
 
     def missing_integrity(t):
-        layout = t.layout("ic/nt51951.yaml", "nt51951-standard-merge-256k")
+        layout = t.layout("ic/nt51951.yaml", "nt51951-standard-merge-512k")
         layout["integrity"] = [x for x in layout["integrity"] if x["id"] != "header-crc"]
 
     reject(

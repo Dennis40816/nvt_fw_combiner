@@ -156,6 +156,10 @@ def location(reference, use, layout, document, definitions, anchor=None, group=F
             if bound is not None
             else None
         )
+        if (layout.get("source-envelope", {}).get("input") == space
+                and not inp.get("sizes") and inp.get("too-long") == "coverage-warning"):
+            # Capacity-free inputs may omit optional metadata; its declared anchor stays in the template.
+            known = int(layout["size"], 16)
         require(
             known is None or start + length <= known, "Version outside input length"
         )
@@ -307,7 +311,7 @@ def add_rejections(reject):
     reject(
         "version selected anchor",
         move_selected,
-        lambda t: t.layout("ic/nt51951.yaml", "nt51951-standard-merge-256k"),
+        lambda t: t.layout("ic/nt51951.yaml", "nt51951-standard-merge-512k"),
         "Version outside selected anchor",
     )
 

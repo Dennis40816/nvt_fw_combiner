@@ -59,11 +59,15 @@ public interface ICompositionCapabilityExperience
         string icId,
         string replaceMode);
 
-    /// <summary>Gets workflow evidence, scoped to the selected exact route when known.</summary>
+    /// <summary>
+    /// Gets workflow evidence, scoped to the selected exact route when known. A compiled exact
+    /// capability supplies its execution evidence, the same value admission and the run summary use.
+    /// </summary>
     CapabilityWorkflowReadiness GetWorkflowReadiness(
         string icId,
         string workflowId,
-        string? routeId = null);
+        string? routeId = null,
+        ResolvedCapability? exactCapability = null);
 
     /// <summary>Returns whether the selected Replace workflow is authorable.</summary>
     bool IsReplaceWorkflowAvailable(string icId, string replaceMode);

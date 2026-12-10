@@ -37,11 +37,19 @@ internal sealed partial class IcBuiltInFirmwarePublication
         MetadataPlanSourceIdentity metadataSource = MetadataPlanSourceIdentity.ForIcSource(
             profile.ProfileId, profile.ProfileVersion, context.IcIdentity ??
                 throw new InvalidOperationException("IC metadata requires the producer's source identity."));
+        return CreateMetadataEntries(identity, profile.MetadataPlan, context, inputs, families.Require(), metadataSource);
+    }
+
+    private static BuiltInFirmwareSourceResult<MetadataPlanDefinition> CreateMetadataEntries(
+        CapabilityRouteIdentity identity, ImmutableArray<IcPublishedMetadataBinding> declarations,
+        IcPhysicalMapCompilationContext context, CompiledInputContract inputs,
+        ImmutableArray<IcProjectedMetadataFamily> families, MetadataPlanSourceIdentity metadataSource)
+    {
         List<MetadataPlanEntry> entries = [];
-        foreach (IcPublishedMetadataBinding declaration in profile.MetadataPlan)
+        foreach (IcPublishedMetadataBinding declaration in declarations)
         {
             BuiltInFirmwareSourceResult<MetadataPlanEntry> entry = CreateStaticMetadataEntry(
-                identity, context, inputs, declaration, families.Require(), metadataSource);
+                identity, context, inputs, declaration, families, metadataSource);
             if (entry is BuiltInFirmwareSourceResult<MetadataPlanEntry>.Refused entryRefusal)
             {
                 return new BuiltInFirmwareSourceResult<MetadataPlanDefinition>.Refused(entryRefusal.Refusal);
@@ -51,6 +59,52 @@ internal sealed partial class IcBuiltInFirmwarePublication
         return entries.Count == 0
             ? Missing<MetadataPlanDefinition>($"Routes[{identity.RouteId}].MetadataPlan.Bindings")
             : new BuiltInFirmwareSourceResult<MetadataPlanDefinition>.Available(new(entries, metadataSource));
+    }
+
+    internal BuiltInFirmwareSourceResult<FirmwareImageMap> ReadFullImageCompanionMap(
+        string icId, Func<FirmwareImageMap, bool> matches)
+    {
+        BuiltInFirmwareSourceResult<ImmutableArray<IcProjectedMetadataFamily>> families = ReadMetadataFamilies();
+        if (families is BuiltInFirmwareSourceResult<ImmutableArray<IcProjectedMetadataFamily>>.Refused refused)
+        {
+            return new BuiltInFirmwareSourceResult<FirmwareImageMap>.Refused(refused.Refusal);
+        }
+        FirmwareImageMap[] companions = [.. families.Require()
+            .SelectMany(static family => family.Family.FullImageMetadataViews ?? [])
+            .Where(view => view.MemberIds.Contains(icId, StringComparer.Ordinal))
+            .Select(static view => view.ImageMap).Where(matches)];
+        return companions is [FirmwareImageMap companion]
+            ? new BuiltInFirmwareSourceResult<FirmwareImageMap>.Available(companion)
+            : Missing<FirmwareImageMap>("Dynamic.Publication.MemoryLayout.ExactBankCompanion");
+    }
+
+    internal BuiltInFirmwareSourceResult<MetadataPlanDefinition> CreateStandardBankMetadata(
+        CapabilityRouteIdentity identity, IcRuleSelection selection, IcPublishedProfile profile,
+        CanonicalCompiledRoute standard, long bankCapacity)
+    {
+        IcPhysicalMapCompilationContext template = (IcPhysicalMapCompilationContext)standard.Composition.V2Details.Provenance.PhysicalContext;
+        if (bankCapacity <= template.CapacityBytes)
+        {
+            return new BuiltInFirmwareSourceResult<MetadataPlanDefinition>.Available(standard.MetadataPlan);
+        }
+        if (!IcSourceContracts.UsesCapacityFreeStandardMerge(selection))
+        {
+            return Missing<MetadataPlanDefinition>("Metadata.Bank.CapacityFreeStandard");
+        }
+        BuiltInFirmwareSourceResult<FirmwareImageMap> result = ReadFullImageCompanionMap(identity.IcId,
+            map => map.CapacityBytes == bankCapacity && map.Applicability.ModeIds.Contains(ExperienceIds.StandardMerge, StringComparer.Ordinal));
+        if (result is BuiltInFirmwareSourceResult<FirmwareImageMap>.Refused refused)
+        {
+            return new BuiltInFirmwareSourceResult<MetadataPlanDefinition>.Refused(refused.Refusal);
+        }
+        FirmwareImageMap companion = result.Require();
+        IcPhysicalMapCompilationContext context = new(template.IcIdentity!, template.ModeId, companion.MapId,
+            companion.Geometry, [], topologyRequirement: companion.Applicability.TopologyRequirement,
+            nvtEndFlagResolution: template.NvtEndFlagResolution, metadataMap: companion);
+        return CreateMetadataEntries(identity,
+            [.. profile.MetadataPlan.Select(declaration => declaration with { MapId = companion.MapId })],
+            context, standard.Composition.V2Details.InputContract, ReadMetadataFamilies().Require(),
+            standard.MetadataPlan.SourceIdentity!);
     }
 
     private static BuiltInFirmwareSourceResult<MetadataPlanEntry> CreateStaticMetadataEntry(
@@ -111,7 +165,9 @@ internal sealed partial class IcBuiltInFirmwarePublication
             return Missing<FirmwareImageMap>($"Routes[{identity.RouteId}].MetadataPlan.ExactMapSource");
         }
         FirmwareImageMap[] maps = [.. RouteDeclaredFamilies(families, source)
-            .SelectMany(static owner => owner.Family.ImageMaps).Where(candidate => candidate.MapId == declaration.MapId &&
+            .SelectMany(static owner => owner.Family.ImageMaps.Concat(
+                (owner.Family.FullImageMetadataViews ?? []).Select(static view => view.ImageMap)))
+            .Distinct().Where(candidate => candidate.MapId == declaration.MapId &&
                 candidate.Applicability.MemberIds.Contains(identity.IcId, StringComparer.Ordinal))];
         return maps is [FirmwareImageMap map]
             ? new BuiltInFirmwareSourceResult<FirmwareImageMap>.Available(map)
