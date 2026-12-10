@@ -23,12 +23,24 @@ public sealed partial class AbMergeFormatRuntimeTests
         FirmwareInspectionBatchResult batch = await InspectPrecompileInputsAsync(workspace, a, b);
         Assert.Equal(code, batch.InspectionsById["a"].AuthoringCompilationIssues[0].Code);
         Assert.Null(batch.InspectionsById["a"].InputSlotStatus!.CompilationFingerprint);
-        CompiledInputArtifactInspectionFinding[] findings = [.. batch.InspectionsById.Values.SelectMany(
-            static snapshot => snapshot.InputSlotStatus!.InspectionFindings)];
-        Assert.Equal(findingCount, findings.Length);
-        Assert.All(findings, finding => Assert.Equal(new ByteRange(offset, 1), finding.ToLocation().SourceRange));
-        Assert.Equal("tp-a-input", findings[0].ToLocation().AddressSpaceId);
-        Assert.Equal(findingCount == 1 ? "tp-a-input" : "tp-b-input", findings[^1].ToLocation().AddressSpaceId);
+        CompiledInputArtifactInspectionFinding[] aFindings = [.. batch.InspectionsById["a"].InputSlotStatus!.InspectionFindings];
+        CompiledInputArtifactInspectionFinding[] bFindings = [.. batch.InspectionsById["b"].InputSlotStatus!.InspectionFindings];
+        Assert.Equal(findingCount, aFindings.Length + bFindings.Length);
+        CompiledInputArtifactInspectionFinding aFinding = Assert.Single(aFindings);
+        Assert.Equal("tp-a-input", aFinding.ToLocation().AddressSpaceId);
+        Assert.Equal("tp-a-input", aFinding.ToLocation().SlotId);
+        Assert.Equal(new ByteRange(offset, 1), aFinding.ToLocation().SourceRange);
+        if (findingCount == 1)
+        {
+            Assert.Empty(bFindings);
+        }
+        else
+        {
+            CompiledInputArtifactInspectionFinding bFinding = Assert.Single(bFindings);
+            Assert.Equal("tp-b-input", bFinding.ToLocation().AddressSpaceId);
+            Assert.Equal("tp-b-input", bFinding.ToLocation().SlotId);
+            Assert.Equal(new ByteRange(offset, 1), bFinding.ToLocation().SourceRange);
+        }
         Assert.Empty(batch.InspectionsById["dp"].InputSlotStatus!.InspectionFindings);
         Assert.Equal(a, batch.InspectionsById["a"].Capture!.Bytes.ToArray());
         Assert.Equal(b, batch.InspectionsById["b"].Capture!.Bytes.ToArray());

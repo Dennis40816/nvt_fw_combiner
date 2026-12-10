@@ -489,6 +489,84 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     with self.assertRaisesRegex(RuntimeError, "only-case"):
                         MODULE.require_release_golden_results(root, cases)
 
+    def test_release_golden_interrupt_propagates_without_reading_results_or_writing_ledger(self) -> None:
+        project = MODULE.CiDotnetProject("tests/Golden.Tests/Golden.Tests.csproj")
+        cases = {"certified-case": ((project.name, "Compare"),)}
+        categories = {"output-compared": list(cases)}
+        for failure_order in ("interrupt-only", "interrupt-first", "interrupt-during-cleanup"):
+            interruption = MODULE.VerificationTerminationRequested(signal.SIGTERM)
+            test_failure = RuntimeError("Golden test failed")
+            cleanup_failure = RuntimeError("cleanup failed")
+            primary = test_failure if failure_order == "interrupt-during-cleanup" else interruption
+            secondary = (
+                interruption if failure_order == "interrupt-during-cleanup"
+                else cleanup_failure if failure_order == "interrupt-first" else None
+            )
+            with self.subTest(failure_order=failure_order), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                self.write_ci_trx(root / "Golden.Tests/results.trx", total=1, skipped=0,
+                                  identities=("Golden.Tests.Cases.Compare",))
+                with (
+                    patch.object(MODULE, "release_golden_plan", return_value=((project,), cases, categories)),
+                    patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
+                    patch.object(MODULE, "reset_coverage_directory", return_value=root),
+                    patch.object(MODULE, "dotnet_batch_environment", return_value={}),
+                    patch.object(MODULE, "run_dotnet_build_plan"),
+                    patch.object(MODULE, "collect_local_dotnet_coverage",
+                                 side_effect=primary),
+                    patch.object(MODULE, "cleanup_dotnet_batch", side_effect=secondary),
+                    patch.object(MODULE, "require_release_golden_results",
+                                 wraps=MODULE.require_release_golden_results) as require_results,
+                    patch.object(MODULE, "parse_trx_test_outcomes",
+                                 wraps=MODULE.parse_trx_test_outcomes) as parse_trx,
+                    patch.object(MODULE, "parse_args",
+                                 return_value=MODULE.parse_args(["--release-golden"])),
+                    patch.object(MODULE, "verification_test_session",
+                                 return_value=contextlib.nullcontext()),
+                    contextlib.redirect_stderr(io.StringIO()),
+                ):
+                    result = MODULE.main()
+                self.assertEqual(128 + signal.SIGTERM, result)
+                require_results.assert_not_called()
+                parse_trx.assert_not_called()
+                self.assertFalse((root / "release-golden-ledger.json").exists())
+
+    def test_failure_combination_preserves_interrupt_and_other_failure_details(self) -> None:
+        for interrupt_type in (KeyboardInterrupt, MODULE.VerificationTerminationRequested):
+            for interrupt_first in (True, False):
+                with self.subTest(interrupt_type=interrupt_type.__name__, interrupt_first=interrupt_first):
+                    interruption = (
+                        interrupt_type(signal.SIGTERM)
+                        if interrupt_type is MODULE.VerificationTerminationRequested
+                        else interrupt_type()
+                    )
+                    other_failure = RuntimeError("other failure details")
+                    primary, secondary = (
+                        (interruption, other_failure) if interrupt_first
+                        else (other_failure, interruption)
+                    )
+                    combined = MODULE.combine_failures(primary, secondary)
+
+                    self.assertIs(interruption, combined)
+                    self.assertTrue(any(
+                        "other failure details" in note
+                        for note in getattr(combined, "__notes__", ())
+                    ))
+
+    def test_release_golden_ledger_fails_when_a_case_repeats_one_reference(self) -> None:
+        method = "Golden.Tests.Cases.Compare"
+        # Two declared references that collapse to one (project, method) key must not pass once for both.
+        cases = {"twice-referenced": (("Golden.Tests", "Compare"), ("Golden.Tests", "Compare"))}
+        categories = {"output-compared": list(cases)}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.write_ci_trx(root / "Golden.Tests/results.trx", total=1, skipped=0, identities=(method,))
+            with self.assertRaisesRegex(RuntimeError, "duplicate evidence reference.*twice-referenced"):
+                MODULE.require_release_golden_results(root, cases, categories)
+            ledger = json.loads((root / "release-golden-ledger.json").read_text(encoding="utf-8"))
+            self.assertFalse(ledger["succeeded"])
+            self.assertEqual(0, ledger["categories"]["output-compared"]["executedPassedCount"])
+
     def test_release_golden_keeps_full_solution_build_but_skips_exact_source_ci_prebuild_checks(self) -> None:
         projects = (
             MODULE.CiDotnetProject(
