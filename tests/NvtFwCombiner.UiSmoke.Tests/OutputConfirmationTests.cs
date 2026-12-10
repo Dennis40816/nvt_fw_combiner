@@ -333,7 +333,9 @@ public sealed partial class OutputConfirmationTests
         {
             window.Show();
             Grid tpFirmwareRow = Assert.IsType<Grid>(modal.FindControl<Grid>("TpFirmwareDeliveryRow"));
-            Assert.Equal(!additional, tpFirmwareRow.IsEffectivelyVisible);
+            // Bundle-only names TPFW in the delivery line; the file name row shows only in loose delivery.
+            Assert.Equal(!additional && !bundle, tpFirmwareRow.IsEffectivelyVisible);
+            Assert.Equal(bundle && !additional, vm.DeliveryDescription.Contains("+ TPFW +", StringComparison.Ordinal));
             Assert.Equal(proposal.TpFirmwareFileName,
                 modal.FindControl<TextBlock>("TpFirmwareFileNameValue")!.Text);
             if (tallerCjkMetrics)

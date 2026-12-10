@@ -17,7 +17,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Mandatory delivery names use the same accepted proposal in the modal and the writer.</summary>
 public sealed partial class OutputConfirmationTests
 {
-    /// <summary>Both deliveries render the exact mandatory filename that is written for every reviewed IC.</summary>
+    /// <summary>Both deliveries write the exact mandatory filename the modal holds; loose delivery shows it, the bundle lists TPFW.</summary>
     [AvaloniaTheory]
     [InlineData("NT51929", false, false)]
     [InlineData("NT51929", true, false)]
@@ -56,7 +56,8 @@ public sealed partial class OutputConfirmationTests
         try
         {
             window.Show();
-            Assert.True(modal.FindControl<Grid>("TpFirmwareDeliveryRow")!.IsEffectivelyVisible);
+            Assert.Equal(!bundle, modal.FindControl<Grid>("TpFirmwareDeliveryRow")!.IsEffectivelyVisible);
+            Assert.Equal(bundle, vm.DeliveryDescription.Contains("+ TPFW +", StringComparison.Ordinal));
             TextBlock shown = Assert.IsType<TextBlock>(modal.FindControl<TextBlock>("TpFirmwareFileNameValue"));
             Assert.Equal(proposal.TpFirmwareFileName, shown.Text);
             Assert.Equal(chineseDark ? "TP 韌體（TPFW）" : "TP firmware (TPFW)", text.OutputConfirmationTpFirmwareLabel);

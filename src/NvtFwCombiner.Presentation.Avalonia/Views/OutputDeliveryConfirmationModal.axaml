@@ -340,7 +340,7 @@
                         IsVisible="{Binding OffersAdditionalDelivery}"
                         IsCheckedChanged="AdditionalToggle_OnIsCheckedChanged" />
               <StackPanel x:Name="DeliveredItemsSummary" Spacing="{DynamicResource NfcSpace8}">
-                <Grid x:Name="TpFirmwareDeliveryRow" ColumnDefinitions="188,*" ColumnSpacing="{DynamicResource NfcSpace12}" Margin="0,0,0,-4" IsVisible="{Binding HasTpFirmware}">
+                <Grid x:Name="TpFirmwareDeliveryRow" ColumnDefinitions="188,*" ColumnSpacing="{DynamicResource NfcSpace12}" Margin="0,0,0,-4" IsVisible="{Binding ShowsTpFirmwareRow}">
                   <TextBlock Classes="mutedText" Text="{Binding Text.OutputConfirmationTpFirmwareLabel}" />
                   <TextBlock x:Name="TpFirmwareFileNameValue" Grid.Column="1" Text="{Binding TpFirmwareFileName}"
                              AutomationProperties.Name="{Binding Text.OutputConfirmationTpFirmwareLabel}"
