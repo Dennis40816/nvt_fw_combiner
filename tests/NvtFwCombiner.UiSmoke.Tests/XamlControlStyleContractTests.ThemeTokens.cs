@@ -189,7 +189,6 @@ public sealed partial class XamlControlStyleContractTests
             "Views/OutputLayoutVisuals.cs",
             "Views/OutputLayoutPanelPresenter.cs",
             "Views/OutputLayoutDetails.cs",
-            "Views/OutputLayoutPartVisuals.cs",
             "Views/CtrlRamZoomBar.cs",
             "Views/OutputLayoutBankSwitch.cs",
             "Views/SharedInputHintRow.cs",

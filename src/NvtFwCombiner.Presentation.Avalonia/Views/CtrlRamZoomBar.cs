@@ -7,7 +7,6 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
-using static NvtFwCombiner.Presentation.Avalonia.Views.OutputLayoutPartVisuals;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
@@ -59,12 +58,12 @@ public sealed class CtrlRamZoomBar : UserControl
         };
         var rail = new Canvas { Name = "CtrlRamZoomRail", Height = 34, ClipToBounds = true };
         var tiny = new WrapPanel { Name = "CtrlRamTinyTargets" };
-        Resource(tiny, WrapPanel.ItemSpacingProperty, "NfcSpace8");
-        Resource(tiny, WrapPanel.LineSpacingProperty, "NfcSpace4");
-        StackPanel root = Stack();
+        OutputLayoutVisuals.Resource(tiny, WrapPanel.ItemSpacingProperty, "NfcSpace8");
+        OutputLayoutVisuals.Resource(tiny, WrapPanel.LineSpacingProperty, "NfcSpace4");
+        StackPanel root = OutputLayoutVisuals.Stack("NfcSpace4");
         var addresses = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
-        TextBlock start = Text(string.Empty, "layoutPartAddress");
-        TextBlock end = Text(string.Empty, "layoutPartAddress");
+        TextBlock start = OutputLayoutVisuals.Text(string.Empty, "layoutPartAddress");
+        TextBlock end = OutputLayoutVisuals.Text(string.Empty, "layoutPartAddress");
         end.HorizontalAlignment = HorizontalAlignment.Right;
         Grid.SetColumn(end, 1);
         addresses.Children.Add(start);
@@ -135,24 +134,28 @@ public sealed class CtrlRamZoomBar : UserControl
                 foreach (CtrlRamZoomFill fill in slice.Fills)
                 {
                     var block = new Border { DataContext = fill };
-                    Resource(block, Border.BackgroundProperty, fill.ResourceKey);
+                    OutputLayoutVisuals.Resource(block, Border.BackgroundProperty, fill.ResourceKey);
                     if (fill.IsKept)
                     {
                         var hatch = new Border();
-                        Resource(hatch, Border.BackgroundProperty, "LayoutPartKeptHatch");
+                        OutputLayoutVisuals.Resource(hatch, Border.BackgroundProperty, "LayoutPartKeptHatch");
                         block.Child = hatch;
                     }
                     fills.Children.Add(block);
                 }
-                TextBlock label = Text(slice.Label, "layoutPartFillLabel");
-                label.VerticalAlignment = VerticalAlignment.Center;
-                label.HorizontalAlignment = HorizontalAlignment.Center;
-                Resource(label, TextBlock.ForegroundProperty, slice.ForegroundResourceKey);
+                var label = new TextBlock
+                {
+                    Text = slice.Label,
+                    Classes = { "layoutPartFillLabel" },
+                    VerticalAlignment = VerticalAlignment.Center,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                };
+                OutputLayoutVisuals.Resource(label, TextBlock.ForegroundProperty, slice.ForegroundResourceKey);
                 var content = new Grid { Children = { fills, label }, ClipToBounds = true };
                 Button button = Target(index, content, "Slice");
                 button.Classes.Add("layoutPartSlice");
                 parts.Rail.Children.Add(button);
-                Button tiny = Target(index, Text(slice.Label, "layoutPartBody"), "Tiny");
+                Button tiny = Target(index, OutputLayoutVisuals.Text(slice.Label, "layoutPartBody"), "Tiny");
                 tiny.Classes.Add("layoutPartTiny");
                 parts.Tiny.Children.Add(tiny);
             }
@@ -174,7 +177,7 @@ public sealed class CtrlRamZoomBar : UserControl
             TabIndex = index + 1,
             Classes = { "layoutPartTarget" },
         };
-        Identify(button, $"CtrlRamZoom.{kind}.{index}", Data!.Slices[index].AccessibleName);
+        OutputLayoutVisuals.Name(button, Data!.Slices[index].AccessibleName, $"CtrlRamZoom.{kind}.{index}");
         button.PointerEntered += (_, _) => _hover.Execute(index);
         button.PointerExited += (_, _) => { if (HoveredIndex == index) { _hover.Execute(-1); } };
         return button;
@@ -220,8 +223,8 @@ public sealed class CtrlRamZoomBar : UserControl
     private void RefreshText()
     {
         if (_parts is not { } parts || Data is not { } data) { return; }
-        parts.Position.Content = Text($"{data.PositionLabel} · {Texts.Zoom} · {data.SizeLabel} · {data.AddressSpace}");
-        Identify(parts.Position, "CtrlRamZoom.Position", $"{data.PositionLabel} · {Texts.Zoom} · {data.AddressSpace} · {data.RangeLabel}");
+        parts.Position.Content = OutputLayoutVisuals.Text($"{data.PositionLabel} · {Texts.Zoom} · {data.SizeLabel} · {data.AddressSpace}", "layoutPartCaption");
+        OutputLayoutVisuals.Name(parts.Position, $"{data.PositionLabel} · {Texts.Zoom} · {data.AddressSpace} · {data.RangeLabel}", "CtrlRamZoom.Position");
         AutomationProperties.SetHelpText(parts.Position, Texts.PositionHint);
         parts.Start.Text = FormattableString.Invariant($"0x{data.Start:X5}");
         parts.End.Text = FormattableString.Invariant($"0x{data.EndExclusive - 1:X5}");
