@@ -1429,7 +1429,9 @@ of an unlisted nested class selects none. Any other test that no term selects,
 such as a new type, runs in the remainder without error. The function also
 fails when a declared term selects no test of the complete discovery, or when
 a part selects no test. The term error names each such part and term. A
-renamed or mistyped type therefore fails instead of running in the remainder.
+term that no longer selects any test therefore fails instead of leaving its
+tests in the remainder. Selection stays a case-insensitive substring match, so
+a shortened term that still selects another type is not caught by this check.
 A test replaces each non-comparison term with a wrong type name, a dropped
 `IcFiles.` segment or a wrong namespace. It also renames each such type in the
 discovery and removes the comparison class's own tests. Each case must fail
