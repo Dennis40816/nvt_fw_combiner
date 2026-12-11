@@ -1,6 +1,6 @@
 # BUG-20261211-nt51951-ldc-card-dp-version: LDC card renders a DP version prerequisite
 
-Status: fixed locally (uncommitted N-100 patch)
+Status: fixed
 Severity: P2
 Found: 2026-12-11, Codex, while capturing the N-100 before images at feature/1.3.0/nt51951-ldc-version@71f69972cf81a927dda2b358e2ae1fc450eb9123
 Where: src/NvtFwCombiner.Presentation.Avalonia/ViewModels/FirmwareInspectionSession.cs, GetFirmwareFacts
