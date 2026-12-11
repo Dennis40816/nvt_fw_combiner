@@ -27,8 +27,7 @@ internal sealed partial class IcPublishedPlanBinding
                                 inputDeclaration, selection.Plan.Mark).Length : input.Length),
             })],
         };
-        IcRuleSelection templateSelection = selection.Plan.Kind == ExperienceIds.StandardMerge &&
-            selection.Facts.ContainsKey("tp-ic-count")
+        IcRuleSelection templateSelection = mapBound && selection.Facts.ContainsKey("tp-ic-count")
             ? IcDocument.Value(IcRuleSelector.Select(catalog, route.Publication.Axes.IcId, declaration.BindingId, declaration.Facts))
             : selection;
         IcFileResult<IcCompiledRulePlan> template = IcRuleCompiler.Compile(catalog, templateSelection, templateRequest);

@@ -149,6 +149,7 @@ internal static class CompiledInputArtifactObservationService
         CompiledInputVersionObservation[] versions = slot.Role switch
         {
             DpRole => ObserveDp(composition, sourceBytes, inspection),
+            "ldc" => [],
             TpARole => [DecodeTp(
                 CompiledInputVersionKind.TpA,
                 acceptedSnapshot,

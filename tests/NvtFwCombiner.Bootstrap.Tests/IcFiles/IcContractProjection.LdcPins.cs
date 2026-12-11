@@ -35,6 +35,8 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             LdcPublication256Key or LdcPublication512Key or LdcPublication1024Key or LdcPublicationAbKey =>
                 [new PlanDifference("Publication.SemanticBindingIds.ICOnly", "", "ldc-input")],
+            LdcAbWithoutDpKey + "|with=ldc-input" => ExpectedSelectedAbLdcDifferences(false),
+            "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|nt51951-ab-merge@nt51951-ab-merge-1024k|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|with=ldc-input" => ExpectedSelectedAbLdcDifferences(true),
             LdcAbWithoutDpKey =>
                 [new PlanDifference("InputContract.SelectionGroups.Count", "1", "2")],
             LdcSelected256Key => ExpectedSelectedLdcDifferences(262144),
@@ -62,6 +64,26 @@ public sealed partial class IcRuleRouteComparisonTests
                     "[\"dp-ab-input\",\"tp-a-input\",\"tp-b-input\",\"ldc-input\"]")],
             _ => [],
         };
+    }
+
+    private static PlanDifference[] ExpectedSelectedAbLdcDifferences(bool includeDp)
+    {
+        int index = includeDp ? 1 : 0;
+        return
+        [
+            new("InputContract.SelectionGroups.Count", "1", "2"),
+            new("InputContract.Slots.Count", includeDp ? "3" : "2", includeDp ? "4" : "3"),
+            new($"InputContract.Slots[{index}].ArtifactClass", "TpFirmware", "Auxiliary"),
+            new($"InputContract.Slots[{index}].Role", "tp-a", "ldc"),
+            new($"InputContract.Slots[{index}].SlotId", "tp-a-input", "ldc-input"),
+            new($"InputContract.Slots[{index + 1}].Role", "tp-b", "tp-a"),
+            new($"InputContract.Slots[{index + 1}].SlotId", "tp-b-input", "tp-a-input"),
+            new("InputContract.SpaceBindings.Count", includeDp ? "3" : "2", includeDp ? "4" : "3"),
+            new($"InputContract.SpaceBindings[{index}].AddressSpaceId", "tp-a-input", "ldc-input"),
+            new($"InputContract.SpaceBindings[{index}].SlotId", "tp-a-input", "ldc-input"),
+            new($"InputContract.SpaceBindings[{index + 1}].AddressSpaceId", "tp-b-input", "tp-a-input"),
+            new($"InputContract.SpaceBindings[{index + 1}].SlotId", "tp-b-input", "tp-a-input"),
+        ];
     }
 
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>

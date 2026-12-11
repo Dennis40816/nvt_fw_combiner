@@ -90,19 +90,35 @@ internal sealed partial class AbMergeAuthoringExperience :
                 "AB format authoring requires the canonical family declarations.", nameof(retainedSession));
         }
         (ResolvedCapabilityRoute route, CanonicalAbAuthoringDefinition definition) = GetAbDeclarations(icId, topology);
-        return definition.Family.AbFormatPolicy is null
-            ? CreateAbMergeAuthoringService(topology, _compiler, dpMode)
-                .ProjectSelection(icId, authoringRevision, selectedSlotIds, acceptedFileStamps, retainedSession)
-            : retained is not null && retained.Identity.IcId == route.Identity.IcId &&
-                retained.Identity.WorkflowId == ExperienceIds.AbMerge &&
-                retainedIsCurrent &&
-                retained.CompiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext { TopologyRequirement: { } requirement } &&
-                requirement.Matches(topology) &&
-                retained.CompiledComposition.V2Details.InputContract.Slots.Any(slot =>
-                    definition.SelectionGroupMemberSlotIds.Contains(slot.SlotId, StringComparer.Ordinal)) == (dpMode == AbMergeDpMode.Normal)
-                ? new CompiledAuthoringWorkflowService(new AbMergeAuthoringResolver(topology, _compiler, dpMode, retained))
-                    .ProjectSelection(icId, authoringRevision, selectedSlotIds, acceptedFileStamps, retainedSession)
-                : DeclarationSelection(route, definition, selectedSlotIds, dpMode);
+        if (definition.Family.AbFormatPolicy is null)
+        {
+            return CreateAbMergeAuthoringService(topology, _compiler, dpMode)
+                .ProjectSelection(icId, authoringRevision, selectedSlotIds, acceptedFileStamps, retainedSession);
+        }
+        CompiledAuthoringSelectionSnapshot declaration = DeclarationSelection(route, definition, selectedSlotIds, dpMode);
+        if (retained is null || retained.Identity.IcId != route.Identity.IcId ||
+            retained.Identity.WorkflowId != ExperienceIds.AbMerge || !retainedIsCurrent ||
+            retained.CompiledComposition.V2Details.Provenance.Context is not IPhysicalCompilationContext { TopologyRequirement: { } requirement } ||
+            !requirement.Matches(topology) || GetAcceptedAbDpMode(retained, definition) != dpMode ||
+            definition.SelectionGroupMemberSlotIds.Any(slotId =>
+                selectedSlotIds.Contains(slotId, StringComparer.Ordinal) != retained.CompiledComposition.V2Details.InputContract.Slots
+                    .Any(slot => slot.SlotId == slotId)))
+        {
+            return declaration;
+        }
+        CompiledAuthoringSelectionSnapshot exact = new CompiledAuthoringWorkflowService(
+            new AbMergeAuthoringResolver(topology, _compiler, dpMode, retained))
+            .ProjectSelection(icId, authoringRevision, selectedSlotIds, acceptedFileStamps, retainedSession);
+        return exact with
+        {
+            InputBindings = [.. declaration.InputBindings.Select(binding =>
+                exact.InputBindings.FirstOrDefault(current => current.SlotId == binding.SlotId) ?? binding)],
+            Slots = [.. declaration.Slots.Select(member =>
+                (exact.Slots.FirstOrDefault(current => current.SlotId == member.SlotId) ?? member) with
+                {
+                    IsRequired = member.IsRequired,
+                })],
+        };
     }
 
     /// <summary>Atomically prepares one exact AB Merge session from immutable inputs.</summary>

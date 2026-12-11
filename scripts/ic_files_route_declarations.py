@@ -120,6 +120,13 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
                     for selection in historical['selections']:
                         if selection['binding'] == expected_selections[0]['binding']:
                             selection['plan'] = expected_selections[0]['plan']
+        if row['ic'] == 'NT51951' and row['workflow'] == 'ab-merge':
+            for original in expected_selections[:]:
+                if '@format=desay' not in original['binding']:
+                    selected_ldc = copy.deepcopy(original)
+                    selected_ldc['facts']['ldc-input'] = 'selected'
+                    selected_ldc['facts']['tp-ic-count'] = 1
+                    expected_selections.append(selected_ldc)
         require(legacy_selections == expected_selections,
                 "Checked route selections differ from IC declaration: " + identity)
         require(row["ic"] == copied[identity]["ic"], "Checked route IC differs: " + identity)

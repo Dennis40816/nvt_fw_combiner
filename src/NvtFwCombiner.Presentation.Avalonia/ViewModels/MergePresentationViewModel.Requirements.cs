@@ -174,11 +174,11 @@ internal sealed partial class MergePresentationViewModel
             _abMergeBindingsByAddressSpace.Add(input.AddressSpaceId, input);
             if (!_abMergeSlotsByAddressSpace.TryGetValue(input.AddressSpaceId, out FirmwareSlotViewModel? slot))
             {
-                slot = new FirmwareSlotViewModel(
-                    input.SlotId,
+                slot = new FirmwareSlotViewModel(input.SlotId,
                     ShellTextResources.GetAbSlotTitle(input.Role),
                     Text.GetAbSlotDescription(input),
-                    input.Role == "dp-ab" ? FirmwareSlotKind.Dp : FirmwareSlotKind.Tp);
+                    input.Role is "dp-ab" or "ldc" ? FirmwareSlotKind.Dp : FirmwareSlotKind.Tp,
+                    isOptional: !projection.Slots.First(member => member.SlotId == input.SlotId).IsRequired);
                 _abMergeSlotsByAddressSpace.Add(input.AddressSpaceId, slot);
             }
 

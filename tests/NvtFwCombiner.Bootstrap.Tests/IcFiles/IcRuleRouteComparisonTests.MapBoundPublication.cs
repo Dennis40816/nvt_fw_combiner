@@ -1,6 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.Capabilities;
@@ -87,13 +88,13 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(expected.ProfileId, actual.ProfileId);
             Assert.Equal(expected.ProfileVersion, actual.ProfileVersion);
             Assert.Equal(Comparison.Products.LoadIcUnitHash(icId), actual.BundleContentHash);
-            Assert.Equal(expected.InputBindings, actual.InputBindings);
+            Assert.Equal(expected.InputBindings, actual.InputBindings.Where(static binding => binding.SlotId != "ldc-input"));
             Assert.Empty(expected.UnofferedAuxiliaryGroupMemberSlotIds);
-            string[] unofferedMembers = icId == "NT51951" ? ["ldc-input"] : [];
+            string[] unofferedMembers = [];
             Assert.Equal(unofferedMembers, actual.UnofferedAuxiliaryGroupMemberSlotIds);
             Assert.Equal(expected.TpAInputBinding, actual.TpAInputBinding);
             Assert.Equal(expected.TpBInputBinding, actual.TpBInputBinding);
-            Assert.Equal(expected.SelectionGroupMemberSlotIds, actual.SelectionGroupMemberSlotIds);
+            Assert.Equal(expected.SelectionGroupMemberSlotIds, actual.SelectionGroupMemberSlotIds.Where(static slot => slot != "ldc-input"));
             Assert.Equal(expected.Family.FamilyId, actual.Family.FamilyId);
             Assert.Equal(expected.Family.FamilyVersion, actual.Family.FamilyVersion);
             Assert.Null(IcContractStructuralComparer.FirstDifference(expected.Family.AbFormatPolicy, actual.Family.AbFormatPolicy, "AbFormatPolicy"));
@@ -115,20 +116,26 @@ public sealed partial class IcRuleRouteComparisonTests
                 _ = Comparison.CompileIndependentPublishedLdc(identity, selection);
                 return;
             }
+            if (identity.IcId == "NT51951" && selection.Plan.Kind == ExperienceIds.AbMerge && selection.Facts.ContainsKey("ldc-input"))
+            {
+                _ = Comparison.CompareIndependentAbLdcTemplate(selection,
+                    Comparison.LdcCase(LdcAbLayout, true, selection.Facts.ContainsKey("dp-ab-input")).Request);
+                return;
+            }
             (CompiledComposition expected, FirmwareArtifactPayload[] captures) = Comparison.MapBoundCompilationCase(identity, selection);
             FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap physical = expected.V2Details.Provenance.ResolvedMap;
             string[] slots = [.. expected.V2Details.InputContract.Slots.Select(static slot => slot.SlotId)];
             ICanonicalDynamicCompilationAdapter compiler = Comparison.Products.DynamicSource.CreateDynamicCompiler().Require();
             BuiltInV2DynamicCompilationAdapter v2 = new();
             v2.Compile(identity, physical.CapacityBytes, captures, slots, out CompiledComposition? v2Composition,
-                out NvtFwCombiner.Application.Metadata.MetadataPlanDefinition? v2Metadata,
+                out MetadataPlanDefinition? v2Metadata,
                 out IReadOnlyList<CompositionIssue> v2Issues, physical.TopologySelection);
             Assert.Empty(v2Issues);
             Assert.NotNull(v2Composition);
             Assert.NotNull(v2Metadata);
 
             compiler.Compile(identity, physical.CapacityBytes, captures, slots,
-                out CompiledComposition? actual, out NvtFwCombiner.Application.Metadata.MetadataPlanDefinition? metadata,
+                out CompiledComposition? actual, out MetadataPlanDefinition? metadata,
                 out IReadOnlyList<CompositionIssue> issues, physical.TopologySelection);
 
             Assert.Empty(issues);
