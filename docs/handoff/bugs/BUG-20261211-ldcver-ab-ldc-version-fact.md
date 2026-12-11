@@ -1,6 +1,6 @@
 # BUG-20261211-ldcver-ab-ldc-version-fact: AB LDC card omits the typed LDC version fact
 
-Status: open
+Status: fixed
 Severity: P2
 Found: 2026-12-11, Codex primary, while inspecting task2's AB optional-LDC screenshots at feature/1.3.0/nt51951-ldc-version-stack@842d5cec409f3d68c0ae8fd7803539654310d2cb plus the local stack.
 Where: src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MergePresentationViewModel.Requirements.cs, AB slot construction; FirmwareInspectionSession.cs, GetFirmwareFacts
@@ -8,6 +8,8 @@ Observed: The actual AB page loads the optional LDC and previews an `L00` filena
 Expected: The selected LDC displays its typed version under the localized LDC version label, per ADR 0090's LDC version display amendment.
 Evidence: the local UI test log and the AB LDC screenshots in the test area. AB constructs FirmwareSlotViewModel without addressSpaceId, leaving AddressSpaceId null; the shared LDC fact projection requires AddressSpaceId == LdcInput. Standard Merge's actual-control LDC fact tests pass.
 Owner: Integrating session / LDC version UI owner.
-Resolution: Open. This run regenerated the seven requested derived surfaces and did not expand that scope into a new production UI correction. Reuse the existing input binding address space and shared fact renderer; add the fact assertion to the existing AB screenshot test rather than a second workflow.
+Resolution: Fixed locally in ldcver5 against 5d4e11f33. AB slot construction now passes the compiled input binding's AddressSpaceId to FirmwareSlotViewModel, reusing FirmwareInspectionSession.GetFirmwareFacts without another LDC-version path. The existing AB screenshot workflow now selects an LDC with version 0x80 and asserts the localized primary fact, visible card label/value, and visible output-preview token L80. The strengthened test failed on the original slot construction in both themes and passes after the fix. The previous L00 token came from the all-zero screenshot input: with the same 0x80 input, the original preview already showed L80, matching the CLI-built name. No naming correction was needed. Removed the single-caller RefreshAbMergeSlots forwarding wrapper, preserving refresh order; the MergePresentationViewModel hotspot decreased from 2094 to 2091 non-empty lines and its baseline was lowered.
+
+Verification: The requested UiSmoke selection passed 24/24, Bootstrap LDC-version and AB CLI tests passed 85/85, and code-size policy tests passed 36/36, with no failures or skips. Both scoped builds completed with zero warnings/errors; changed C# whitespace checks passed. Before/after light-English closed-Details captures are retained as `ldcver5/screenshots/nt51951-ab-ldc-{before,after}-light-en-details-closed.png` under the configured test area. Changes remain uncommitted and local; no integration or publication is claimed.
 
 Reverification: ldcver4 reproduced the missing fact at e49ba88ccbba564c71e54e8a906d619ce41343f1 on the PR 911 fix. The actual light-English closed-Details screenshot still shows an empty LDC fact area and an L00 output-name token. Evidence: the `v4-ui` TRX and `nt51951-ab-ldc-after-light-en-details-closed.png` under the configured test area. The 16 selected UI tests pass because the AB screenshot assertion still checks selection and card visibility only. No production correction was made in this derived-value-only run.

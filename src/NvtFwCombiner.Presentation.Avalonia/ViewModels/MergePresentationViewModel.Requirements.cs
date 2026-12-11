@@ -97,7 +97,8 @@ internal sealed partial class MergePresentationViewModel
 
         if (IsAbCodeMergeModeSelected)
         {
-            RefreshAbMergeSlots();
+            RefreshAbMergeTopologyChoices();
+            RefreshAbMergeInputSlots();
             return;
         }
 
@@ -157,12 +158,6 @@ internal sealed partial class MergePresentationViewModel
         RefreshStandardMergeAuthoringState();
     }
 
-    private void RefreshAbMergeSlots()
-    {
-        RefreshAbMergeTopologyChoices();
-        RefreshAbMergeInputSlots();
-    }
-
     private void RefreshAbMergeInputSlots()
     {
         MergeSlots.Clear();
@@ -178,7 +173,8 @@ internal sealed partial class MergePresentationViewModel
                     ShellTextResources.GetAbSlotTitle(input.Role),
                     Text.GetAbSlotDescription(input),
                     input.Role is "dp-ab" or "ldc" ? FirmwareSlotKind.Dp : FirmwareSlotKind.Tp,
-                    isOptional: !projection.Slots.First(member => member.SlotId == input.SlotId).IsRequired);
+                    isOptional: !projection.Slots.First(member => member.SlotId == input.SlotId).IsRequired,
+                    addressSpaceId: input.AddressSpaceId);
                 _abMergeSlotsByAddressSpace.Add(input.AddressSpaceId, slot);
             }
 
