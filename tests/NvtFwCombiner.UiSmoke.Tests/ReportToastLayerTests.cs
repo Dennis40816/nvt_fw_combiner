@@ -42,11 +42,12 @@ public sealed class ReportToastLayerTests
         Assert.True(host.Window.TryFindResource("NfcAccentBorderStrongBrush", host.Window.ActualThemeVariant, out object? brush));
         Color expected = Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
 
+        // Capture before the check, so a failing run still shows what the user would see.
+        host.Capture($"report-toast-above-window-{(dark ? "dark" : "light")}");
         Color actual = IssueListRenderTests.ReadPixel(host.Window, frame);
 
         Assert.True(Close(expected, actual), $"Toast frame pixel {actual} is not the frame colour {expected}; the report window covers the toast.");
         Assert.False(toastHost.IsHitTestVisible);
-        host.Capture($"report-toast-above-window-{(dark ? "dark" : "light")}");
     }
 
     private static async Task SettleAsync(MergeOutputLayoutTestHost host, ContentControl toastHost)
