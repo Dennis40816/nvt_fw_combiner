@@ -453,7 +453,8 @@ public sealed class BuiltInV2StandardMergeRoutingTests
         Assert.Equivalent(reference.V2Details.InputContract.Slots, artifact.V2Details.InputContract.Slots, strict: true);
         Assert.Equivalent(reference.V2Details.InputContract.SpaceBindings, artifact.V2Details.InputContract.SpaceBindings, strict: true);
         Assert.Equivalent(reference.V2Details.OutputNamingRequirement, artifact.V2Details.OutputNamingRequirement, strict: true);
-        Assert.Equivalent(reference.V2Details.RegionAccessContract, artifact.V2Details.RegionAccessContract, strict: true);
+        AssertRegionAccessContract(icId, dpInputLength, reference.V2Details.RegionAccessContract,
+            artifact.V2Details.RegionAccessContract);
         Assert.Equal(reference.V2Details.Provenance.Context.ContractFacts, artifact.V2Details.Provenance.Context.ContractFacts);
         IcPhysicalMapCompilationContext context = Assert.IsType<IcPhysicalMapCompilationContext>(artifact.V2Details.Provenance.Context);
         Assert.Equivalent(reference.V2Details.Provenance.PhysicalContext.Geometry, context.Geometry, strict: true);
@@ -464,6 +465,29 @@ public sealed class BuiltInV2StandardMergeRoutingTests
         Assert.Equal(capture.FileHashes[identity.SourcePath], identity.SourceH1);
         Assert.Equal(capture.UnitHashes[icId], artifact.V2Details.Provenance.DefinitionContentHash);
         Assert.Equal(context.IcIdentity, identity);
+    }
+
+    // The NT51951 512k and 1024k plans paste the optional LDC windows. Their access reason is the one declared
+    // difference from the V2 bundle (IcRuleRouteComparisonTests.LdcPasteAccessReason); every other field matches.
+    private static void AssertRegionAccessContract(
+        string icId, long? dpInputLength, CompiledRegionAccessContract reference, CompiledRegionAccessContract actual)
+    {
+        if (icId != "NT51951" || dpInputLength is not (0x80000 or 0x100000))
+        {
+            Assert.Equivalent(reference, actual, strict: true);
+            return;
+        }
+
+        IcFiles.PlanDifference declared = IcFiles.IcRuleRouteComparisonTests.LdcPasteAccessReason;
+        Assert.Equivalent(reference.ResolvedViews, actual.ResolvedViews, strict: true);
+        CompiledRegionAccessRequirement expected = Assert.Single(reference.Requirements);
+        CompiledRegionAccessRequirement requirement = Assert.Single(actual.Requirements);
+        Assert.Equal(declared.Expected, expected.Reason);
+        Assert.Equal(declared.Actual, requirement.Reason);
+        Assert.Equal(expected.RegionId, requirement.RegionId);
+        Assert.Equal(expected.Access, requirement.Access);
+        Assert.Equal(expected.AllowedSubregionIds, requirement.AllowedSubregionIds);
+        Assert.Equivalent(expected.GoverningRegionChain, requirement.GoverningRegionChain, strict: true);
     }
 
     private static void StampValidSingleIcFirmwareConfig(byte[] tp)

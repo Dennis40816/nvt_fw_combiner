@@ -18,7 +18,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
     // Commit d1222b7cf: the 512k/1024k plan pastes the primary LDC windows after the DP/TP overlay, with or
     // without a selected LDC, so its access requirement states that plan instead of the V2 overlay-only text.
-    private static readonly PlanDifference LdcPasteAccessReason = new("RegionAccessContract.Requirements[0].Reason",
+    internal static readonly PlanDifference LdcPasteAccessReason = new("RegionAccessContract.Requirements[0].Reason",
         "Owner-approved DP Perspective merge writes the full DP container, then the declared TP overlay only.",
         "Overlay the whole DP and declared TP window, then paste optional primary LDC windows at the same flash addresses. " +
         "TP [0xA000, 0x37000) and LDC windows are disjoint, so this equals DP then LDC then TP; the 0x37000 page stays DP.");
