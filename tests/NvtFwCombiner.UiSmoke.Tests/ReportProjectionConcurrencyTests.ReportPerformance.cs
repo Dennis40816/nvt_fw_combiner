@@ -35,6 +35,7 @@ public sealed partial class ReportProjectionConcurrencyTests
         Assert.Equal(persisted.CompositionKind, live.CompositionKind);
         Assert.Equal(persisted.RunId, live.RunId);
         Assert.Equal(persisted.StartedAtUtc, live.StartedAtUtc);
+        Assert.Equal(persisted.Subtitle, live.Subtitle);
         Assert.Equal(persisted.Status, live.Status);
         Assert.Equal(persisted.Output, live.Output);
         Assert.Equal(persisted.OutputFileName, live.OutputFileName);

@@ -31,7 +31,7 @@ internal sealed partial class ReportReviewViewModel
             inputs,
             ReportInputClassifications.Other,
             T(language, "Other inputs", "其他輸入"),
-            T(language, "Additional source files recorded by the report.", "Report 記錄的其他來源檔案。"),
+            T(language, "Additional source files recorded by the report.", "報告記錄的其他來源檔案。"),
             language);
         return groups;
     }

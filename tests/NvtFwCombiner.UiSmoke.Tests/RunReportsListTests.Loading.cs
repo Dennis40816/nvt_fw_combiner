@@ -100,7 +100,7 @@ public sealed partial class RunReportsListTests
             Render();
             if (scenario is "invalid" or "oversized" or "picker-failed")
             {
-                Assert.Equal("Report", shell.Reports.ShellToastTitle);
+                Assert.Equal(chinese ? "報告" : "Report", shell.Reports.ShellToastTitle);
                 // Previously the primary text embedded the exception instead of the localized retry action.
                 Assert.Equal(chinese ? "無法載入報告。請按「載入報告」嘗試其他檔案。"
                     : "The report could not load. Select Load report to try another file.", shell.Reports.ReportToastText);
