@@ -92,8 +92,9 @@ internal sealed partial class AbMergeAuthoringExperience :
         (ResolvedCapabilityRoute route, CanonicalAbAuthoringDefinition definition) = GetAbDeclarations(icId, topology);
         if (definition.Family.AbFormatPolicy is null)
         {
-            return CreateAbMergeAuthoringService(topology, _compiler, dpMode)
+            CompiledAuthoringSelectionSnapshot legacy = CreateAbMergeAuthoringService(topology, _compiler, dpMode)
                 .ProjectSelection(icId, authoringRevision, selectedSlotIds, acceptedFileStamps, retainedSession);
+            return legacy with { Slots = [.. legacy.Slots.Select(static member => member with { IsRequired = true })] };
         }
         CompiledAuthoringSelectionSnapshot declaration = DeclarationSelection(route, definition, selectedSlotIds, dpMode);
         if (retained is null || retained.Identity.IcId != route.Identity.IcId ||

@@ -103,8 +103,10 @@ internal sealed partial class AbMergeAuthoringExperience
         }
         AbMergeFormatSelection? format = null;
         ResolvedCapabilityRoute route = declarationRoute;
-        IReadOnlyCollection<string> selectedSlots = [.. normalized.Select(static input => input.SlotId)
-            .Where(slot => definition.SelectionGroupMemberSlotIds.Contains(slot, StringComparer.Ordinal))];
+        IReadOnlyCollection<string> selectedSlots = [.. definition.SelectionGroupMemberSlotIds.Where(slotId =>
+            GetDeclaredAbDpMode([slotId], definition) == AbMergeDpMode.Normal
+                ? dpMode == AbMergeDpMode.Normal
+                : normalized.Any(input => input.SlotId == slotId))];
         FirmwareArtifactPayload[] captures = [.. normalized.Where(static input => input.Bytes is not null)
             .Select(input => new FirmwareArtifactPayload(
                 definition.InputBindings.First(binding => binding.SlotId == input.SlotId).AddressSpaceId, input.Bytes!.Value.Span))];

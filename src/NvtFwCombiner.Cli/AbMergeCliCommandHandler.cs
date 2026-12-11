@@ -370,6 +370,10 @@ internal static partial class AbMergeCliCommandHandler
     {
         var paths = new Dictionary<string, string>(StringComparer.Ordinal);
         HashSet<string> requiredAddressSpaces = [.. requiredAddressSpaceIds];
+        if (options.Values.ContainsKey("--ldc"))
+        {
+            _ = requiredAddressSpaces.Add(CompositionAddressSpaceIds.LdcInput);
+        }
         foreach (string addressSpaceId in requiredAddressSpaces.Order(StringComparer.Ordinal))
         {
             if (!InputOptionsByAddressSpace.TryGetValue(addressSpaceId, out string? optionName))
@@ -391,18 +395,12 @@ internal static partial class AbMergeCliCommandHandler
 
         foreach ((string addressSpaceId, string optionName) in InputOptionsByAddressSpace)
         {
-            if (options.Values.ContainsKey(optionName) && !requiredAddressSpaces.Contains(addressSpaceId) &&
-                addressSpaceId != CompositionAddressSpaceIds.LdcInput)
+            if (options.Values.ContainsKey(optionName) && !requiredAddressSpaces.Contains(addressSpaceId))
             {
                 error.WriteLine($"error: {optionName} is not used by this profile");
                 slotPaths = new Dictionary<string, string>();
                 return false;
             }
-        }
-
-        if (options.Values.TryGetValue("--ldc", out string? ldcPath))
-        {
-            paths.Add(CompositionAddressSpaceIds.LdcInput, Path.GetFullPath(ldcPath));
         }
 
         slotPaths = paths;
