@@ -158,10 +158,10 @@ internal static partial class IcMetadataComparisonInventory
             ic/nt51950.yaml|nt51950-ctrlram-fw1x-cascade-full-flash-general-replace|nt51950-ctrlram-replace-candidate/families/nt51950-ctrlram-replace.json|nt51950-ctrlram-fw1x-cascade-full-flash|11
             ic/nt51950.yaml|nt51950-ctrlram-fw200-single-full-flash-general-replace|nt51950-ctrlram-replace-candidate/families/nt51950-ctrlram-replace.json|nt51950-ctrlram-fw200-single-full-flash|11
             ic/nt51951.yaml|nt51951-ab-desay-1024k|nt51950-ab-merge/families/nt51950-ab-merge.json|nt51951-ab-desay-1024k|10
-            ic/nt51951.yaml|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|nt51950-ab-merge/families/nt51950-ab-merge.json|nt51951-ab-merge-1024k|10
+            ic/nt51951.yaml|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|nt51950-ab-merge/families/nt51950-ab-merge.json|nt51951-ab-merge-1024k|23
             ic/nt51951.yaml|nt51951-standard-merge-256k|nt51950-nt51951-standard-merge/families/nt51950-nt51951-dp-perspective.json|nt51951-standard-merge-256k|12
-            ic/nt51951.yaml|nt51951-standard-merge-512k|nt51950-nt51951-standard-merge/families/nt51950-nt51951-dp-perspective.json|nt51951-standard-merge-512k|12
-            ic/nt51951.yaml|nt51951-standard-merge-1024k|nt51950-nt51951-standard-merge/families/nt51950-nt51951-dp-perspective.json|nt51951-standard-merge-1024k|12
+            ic/nt51951.yaml|nt51951-standard-merge-512k|nt51950-nt51951-standard-merge/families/nt51950-nt51951-dp-perspective.json|nt51951-standard-merge-512k|23
+            ic/nt51951.yaml|nt51951-standard-merge-1024k|nt51950-nt51951-standard-merge/families/nt51950-nt51951-dp-perspective.json|nt51951-standard-merge-1024k|23
             ic/nt51951.yaml|nt51951-ctrlram-fw1x-cascade-tp-work|nt51951-ctrlram-replace-candidate/families/nt51951-ctrlram-replace.json|nt51951-ctrlram-fw1x-cascade-tp-work|15
             ic/nt51951.yaml|nt51951-ctrlram-fw1x-cascade-full-flash-ctrlram-replace|nt51951-ctrlram-replace-candidate/families/nt51951-ctrlram-replace.json|nt51951-ctrlram-fw1x-cascade-full-flash|15
             ic/nt51951.yaml|nt51951-ctrlram-fw200-single-tp-work|nt51951-ctrlram-replace-candidate/families/nt51951-ctrlram-replace.json|nt51951-ctrlram-fw200-single-tp-work|15
@@ -178,6 +178,12 @@ internal static partial class IcMetadataComparisonInventory
             string[] parts = line.Trim().Split('|');
             return (parts[0], parts[1], parts[2], parts[3], int.Parse(parts[4], CultureInfo.InvariantCulture));
         })];
+    }
+
+    // Only these inventory rows add the profile-native structure to the frozen legacy declarations.
+    internal static bool HasLdcVersionDifference(string mapId)
+    {
+        return Rows().Any(row => row.Map == mapId && row.Pins == 23);
     }
 
     internal static string[] Expected(int key)
@@ -207,6 +213,7 @@ internal static partial class IcMetadataComparisonInventory
             20 => ExpectedFixedEndFlag("firmware-config-general-parameters", 0x3C000),
             21 => ExpectedFixedEndFlag("nt51926-fwconfig-backup-envelope", 0x3C000),
             22 => ExpectedFixedEndFlag("nt51928-fwconfig-backup-envelope", 0x35000),
+            23 => [.. Expected0(), "Structures[ldc-version]: <absent> != <present>"],
             _ => throw new ArgumentOutOfRangeException(nameof(key)),
         };
     }

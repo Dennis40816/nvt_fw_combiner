@@ -50,7 +50,7 @@ public sealed partial class IcMetadataConsumerInspectionTests(IcMetadataComparis
         Assert.Equal(158, rows.Select(static row => (row.File, row.Layout)).Distinct().Count());
         Assert.Equal(161, rows.Count(row => fixture.Project(row.File, row.Layout).Errors.All(
             static error => error.Subject == "integrity.header-crc")));
-        Assert.Equal(23, rows.Count(static row => row.Pins is 7 or 10 or 13 or 14 or 16));
+        Assert.Equal(22, rows.Count(static row => row.Pins is 7 or 10 or 13 or 14 or 16));
     }
 
     private void ComparePending(FirmwareFamilyResolutionDefinition product, FirmwareImageMap map,
