@@ -101,6 +101,7 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 
 - Fixed: A report toast, such as the one after saving a report, now appears above the open report window instead of behind it. A notice that waits for an answer still stays under open windows.
 - Fixed: Traditional Chinese report-window text consistently uses "報告", and report headers show local time in the same format as the history list.
+- Fixed: The two switches in Settings > Appearance no longer show the English word "On" or "Off" in the Traditional Chinese window. Like the other switches in the app, they show the switch alone.
 - Before → After: Report failures could use technical wording, clearing history had no confirmation, and some dialogs let Tab leave the open dialog. Reports and history now use clearer translated messages, Clear all asks for confirmation, and more dialogs keep keyboard focus inside. Build completion appears at the top centre, with Open folder kept beside the workflow. You can see the result and recover from a save failure more easily.
 - Affected: Report history, Message Center, system activity, Build notifications, diagnostics export and modal dialogs.
 - Support status: Available ICs are unchanged.
