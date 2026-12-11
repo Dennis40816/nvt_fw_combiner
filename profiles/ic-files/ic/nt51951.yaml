@@ -394,18 +394,6 @@ layouts:
         start: "0x8A130"
         end: "0x8A134"
         origin: "operation"
-      -
-        id: "ldc-code"
-        space: "output-image"
-        start: "0x41000"
-        end: "0x5D000"
-        origin: "operation"
-      -
-        id: "ldc-b-code"
-        space: "output-image"
-        start: "0xC1000"
-        end: "0xDD000"
-        origin: "operation"
     fields:
       -
         id: "version-info"
@@ -417,13 +405,12 @@ layouts:
         id: "ldc-input"
         kind: "ldc"
         required: false
-        min-length: "0x5D000"
+        min-length: "0xE1000"
         too-short: "reject"
         too-long: "coverage-warning"
         count:
           min: 0
           max: 1
-        container-sizes: ["0x5D000"]
     checks: []
     check-order: []
     integrity: []
@@ -467,6 +454,18 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "initial-code-version-regions"
         region-refs: ["a-cmi-dp-version"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "ldc-primary-1ic"
+        region-refs: ["ldc-1ic-lsgn", "ldc-1ic-main"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "ldc-primary-2ic"
+        region-refs: ["ldc-2ic-main"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "ldc-backup"
+        region-refs: ["ldc-bk-main", "ldc-bk-lsgn"]
     additional-deliveries: []
     source-envelope:
       kind: "merge"
@@ -570,12 +569,6 @@ layouts:
     banks: []
     regions:
       -
-        id: "ldc-code"
-        space: "output-image"
-        start: "0x41000"
-        end: "0x5D000"
-        origin: "operation"
-      -
         id: "dp-container"
         space: "flash"
         start: "0x0"
@@ -611,13 +604,12 @@ layouts:
         id: "ldc-input"
         kind: "ldc"
         required: false
-        min-length: "0x5D000"
+        min-length: "0x5E000"
         too-short: "reject"
         too-long: "coverage-warning"
         count:
           min: 0
           max: 1
-        container-sizes: ["0x5D000"]
     checks: []
     check-order: []
     integrity: []
@@ -640,18 +632,20 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-fields-version-info"
         field-refs: ["version-info"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "ldc-primary-1ic"
+        region-refs: ["ldc-1ic-lsgn", "ldc-1ic-main"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "ldc-primary-2ic"
+        region-refs: ["ldc-2ic-main"]
     read-view: "nt51951-standard-merge-512k-full-image-metadata"
   -
     id: "nt51951-standard-merge-1024k"
     size: "0x100000"
     banks: []
     regions:
-      -
-        id: "ldc-code"
-        space: "output-image"
-        start: "0x41000"
-        end: "0x5D000"
-        origin: "operation"
       -
         id: "dp-container"
         space: "flash"
@@ -688,13 +682,12 @@ layouts:
         id: "ldc-input"
         kind: "ldc"
         required: false
-        min-length: "0x5D000"
+        min-length: "0x5E000"
         too-short: "reject"
         too-long: "coverage-warning"
         count:
           min: 0
           max: 1
-        container-sizes: ["0x5D000"]
     checks: []
     check-order: []
     integrity: []
@@ -717,6 +710,14 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-fields-version-info"
         field-refs: ["version-info"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "ldc-primary-1ic"
+        region-refs: ["ldc-1ic-lsgn", "ldc-1ic-main"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "ldc-primary-2ic"
+        region-refs: ["ldc-2ic-main"]
     read-view: "nt51951-standard-merge-1024k-full-image-metadata"
   -
     id: "nt51951-ctrlram-fw1x-cascade-tp-work"
@@ -1597,7 +1598,7 @@ rules:
     plan-bindings:
       -
         layout: "nt51951-standard-merge-256k"
-        plan: "standard-merge-for-nt51951-with-ldc"
+        plan: "standard-merge-for-nt51951-256k-with-ldc"
         naming-ref: "nt51917-standard-merge-gen-flash-alias"
         integrity:
           -
@@ -1607,7 +1608,7 @@ rules:
             sources: ["dp-input", "ldc-input", "tp-input"]
             processor-stages: []
             write-locations: []
-    contract: "nt51951-standard-merge-with-ldc"
+    contract: "nt51951-standard-merge-256k-with-ldc"
   -
     id: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k"
     ic-refs: ["NT51951"]
@@ -1631,7 +1632,7 @@ rules:
           -
             id: "header-crc"
             kind: "preserve"
-            reason: "Rule-scoped Standard Merge preservation for every selected immutable DP, TP and optional LDC source through the FF-initialized overlay, including extended output. Differing overlaps refuse atomically. No header/CRC verification or recalculation is claimed."
+            reason: "Rule-scoped Standard Merge provenance through the DP/TP overlay followed by optional same-address primary LDC copies selected by observed TP IC count. TP and LDC windows are disjoint, so this equals DP then LDC then TP. No header/CRC verification or recalculation is claimed."
             sources: ["dp-input", "ldc-input", "tp-input"]
             processor-stages: []
             write-locations: []
@@ -1659,7 +1660,7 @@ rules:
           -
             id: "header-crc"
             kind: "preserve"
-            reason: "Rule-scoped Standard Merge preservation for every selected immutable DP, TP and optional LDC source through the FF-initialized overlay, including extended output. Differing overlaps refuse atomically. No header/CRC verification or recalculation is claimed."
+            reason: "Rule-scoped Standard Merge provenance through the DP/TP overlay followed by optional same-address primary LDC copies selected by observed TP IC count. TP and LDC windows are disjoint, so this equals DP then LDC then TP. No header/CRC verification or recalculation is claimed."
             sources: ["dp-input", "ldc-input", "tp-input"]
             processor-stages: []
             write-locations: []

@@ -27,14 +27,19 @@ internal sealed partial class IcPublishedPlanBinding
                                 inputDeclaration, selection.Plan.Mark).Length : input.Length),
             })],
         };
-        IcFileResult<IcCompiledRulePlan> template = IcRuleCompiler.Compile(catalog, selection, templateRequest);
+        IcRuleSelection templateSelection = selection.Plan.Kind == ExperienceIds.StandardMerge &&
+            selection.Facts.ContainsKey("tp-ic-count")
+            ? IcDocument.Value(IcRuleSelector.Select(catalog, route.Publication.Axes.IcId, declaration.BindingId, declaration.Facts))
+            : selection;
+        IcFileResult<IcCompiledRulePlan> template = IcRuleCompiler.Compile(catalog, templateSelection, templateRequest);
         if (template is IcFileResult<IcCompiledRulePlan>.Failure templateFailure)
         {
             return new IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanAdmission Admission)>.Failure(templateFailure.Error);
         }
         IcCompiledRulePlan templatePlan = ((IcFileResult<IcCompiledRulePlan>.Success)template).Value;
         IcPublishedPlanAdmission admission = Admit(route, declaration, templatePlan.Plan, selection.Facts, catalog);
-        if (admission.Binding is null || request.Inputs.SequenceEqual(templateRequest.Inputs))
+        if (admission.Binding is null || (request.Inputs.SequenceEqual(templateRequest.Inputs) &&
+            selection.Facts.SequenceEqual(templateSelection.Facts)))
         {
             return new IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanAdmission Admission)>.Success((templatePlan, admission));
         }

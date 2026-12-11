@@ -48,7 +48,7 @@ def test_ldc_allowance_refuses_changed_original_header_step(route_checker, ldc_r
 
 def test_ldc_allowance_refuses_copy_after_bank_transport(route_checker, ldc_route):
     tree, file, binding, link, plan = ldc_route
-    step = next(s for s in plan['steps'] if s['id'] == 'copy-ldc')
+    step = next(s for s in plan['steps'] if s['id'] == 'copy-ldc-1ic-lsgn')
     plan['steps'].remove(step)
     transport = next(s for s in plan['steps'] if s['id'] == 'copy-b-bank-to-combiner-work')
     plan['steps'].insert(plan['steps'].index(transport) + 1, step)
@@ -58,14 +58,14 @@ def test_ldc_allowance_refuses_copy_after_bank_transport(route_checker, ldc_rout
 
 def test_ldc_allowance_refuses_removed_condition(route_checker, ldc_route):
     tree, file, binding, link, plan = ldc_route
-    next(s for s in plan['steps'] if s['id'] == 'copy-ldc-b').pop('when')
+    next(s for s in plan['steps'] if s['id'] == 'copy-ldc-bk-main').pop('when')
     with pytest.raises(ValueError, match='AB LDC copy declaration or order differs'):
         route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
 
 
-def test_ldc_allowance_refuses_thirteen_steps(route_checker, ldc_route):
+def test_ldc_allowance_refuses_sixteen_steps(route_checker, ldc_route):
     tree, file, binding, link, plan = ldc_route
-    extra = copy.deepcopy(next(s for s in plan['steps'] if s['id'] == 'copy-ldc-b'))
+    extra = copy.deepcopy(next(s for s in plan['steps'] if s['id'] == 'copy-ldc-bk-lsgn'))
     extra['id'] = 'extra-ldc-copy'
     plan['steps'].append(extra)
     with pytest.raises(ValueError, match='AB operation count differs from built-in plan'):
@@ -109,8 +109,8 @@ def test_ldc_allowance_refuses_resolvable_copies_on_another_ic(route_checker, ld
         tree, 'route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps'))
     expected = route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
     plan = next(p for p in tree.rules[binding['rule']]['plans'] if p['id'] == link['plan'])
-    copies = copy.deepcopy(ldc_plan['steps'][4:6])
-    # Use this layout's existing source/output regions rather than unresolved ldc-code.
+    copies = copy.deepcopy(ldc_plan['steps'][4:9])
+    # Use this layout's existing source/output regions rather than unresolved LDC windows.
     overlay = next(step for step in plan['steps'] if step['id'] == 'overlay-tpa-into-output')
     for step in copies:
         step['from'] = copy.deepcopy(overlay['from'])

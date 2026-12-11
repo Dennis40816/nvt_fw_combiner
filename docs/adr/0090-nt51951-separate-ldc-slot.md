@@ -2,76 +2,113 @@
 
 - Status: Accepted
 - Date: 2026-11-30
-- Owner decision amendment: 2026-12-06
-- Owner adoption: 2026-12-09, for 1.3.0, the selected-LDC preservation proof as
-  provenance only
+- Owner decision amendments: 2026-12-06, 2026-12-09, 2026-12-10
 - Amends: ADR 0031, Build-plan authority, decision 9, for NT51951 only
 - Depends on: ADR 0089
 
 ## Context
 
-ADR 0031 describes NT51951 LDC as packaged inside DP. The owner has selected a
-separate optional LDC input for 1.3.0. A standalone production LDC fixture has
-not been supplied. Existing DP/TP Golden cases do not certify a selected LDC.
+ADR 0031 describes NT51951 LDC as packaged inside DP. The owner selected a
+separate optional LDC input for 1.3.0. No standalone production LDC fixture has
+been supplied. Existing DP/TP Golden cases do not certify a selected LDC.
 Acceptance of this ADR grants no certification.
 
-## Accepted merge rules
+The 2026-12-10 decision replaces the earlier whole-file LDC exclusive overlay
+with same-address primary-window pastes for 512k and 1024k. The owner requested the 950 paste
+mechanism at 18:07 and confirmed at 20:07 that the map's LDC segments are pasted
+onto DP. The 20:14 correction reserves the 8M backup windows for AB Merge.
 
-NT51951 LDC uses the shared exclusive merge operation, not another engine.
-All selected BIN sources participate, including LDC; participation is not
-restricted to DP or the fixed LDC validation window. Standard Merge places
-whole DP and LDC files at their own addresses. TP retains the existing flash
-`[0xA000, 0x37000)` participation from ADR 0089; the range is the coordinator's
-recorded interpretation. The operation uses `0xFF` as empty/outside fill.
-Output length is the longest selected whole-file length, independent of the
-nominal 256K, 512K or 1024K map capacity. LDC may extend the output beyond DP.
+## Accepted Standard Merge rules
 
-- LDC is optional, with zero or one immutable input. Absence is valid and
-  does not substitute DP or another source for LDC.
-- A selected LDC shorter than `0x5D000` is refused. The existing non-uniform
-  warning examines LDC input `[0x41000, 0x5D000)` only; this window does not
-  restrict merge participation. Longer containers retain the size warning.
-- Differing non-FF overlap values refuse the complete operation atomically.
-  Equal values warn. Diagnostics and source labels retain every contributor.
-- Initial-code AB exists once and LDC AB exists once. This closes cardinality,
-  not bank placement or the special AB format boundary. AB execution wiring
-  remains outside this Standard Merge amendment.
+Keep the existing whole-DP plus TP overlay, then copy selected LDC windows using
+`copy` and `replace-existing`. TP remains flash `[0xA000, 0x37000)`; the page
+`[0x37000, 0x38000)` stays DP. Primary LDC windows are disjoint from TP, so
+DP+TP followed by LDC produces exactly the requested DP then LDC then TP bytes.
+DP/TP conflict handling remains governed by ADR 0089. Within an LDC window,
+every source byte replaces DP, including `0xFF` and differing non-FF bytes.
+LDC bytes outside the selected windows do not participate.
+
+| TP IC count | Standard LDC input and output flash windows | Layouts |
+| --- | --- | --- |
+| 1 | `[0x41000, 0x42000)`, `[0x43000, 0x5E000)` | 512k, 1024k |
+| 2 | `[0x41000, 0x5E000)` | 512k, 1024k |
+
+The 1IC page `[0x42000, 0x43000)` stays DP. The unnamed dark-green map cells
+inherit the name above them: 1IC PRAM+DRAM is `[0x44000, 0x57000)`.
+The window lists have one declaration in `parts/nt51951.facts.yaml`, included
+by both layouts. The verbatim flash-map export is
+[`nt51951-ldc-map.csv`](../../testdata/ic-files/nt51951-ldc-map.csv). Its inclusive
+`end` column is converted to half-open ranges by the map regression test.
+
+At 18:58 the owner said: 「Ic 數量從 tp 讀取就好了吧」. The canonical TP
+`firmware-config-general-parameters` locator and decoder read `observed-ic-count`
+(`u8Chip_Num`, TP flash `0x36017`). Application admits 1 or 2 and supplies
+`tp-ic-count` to the existing profile conditions. Reading this declared field
+is not inference from filename, PID, version, hash or Golden identity.
+Standard Merge remains selector-free; `ic-count` is not used for these windows.
+The selected-LDC publication pins a declared 1IC template; the binding owner
+checks that template before compiling the observed count's plan from the same
+profile. This template fact is not a fallback for unreadable runtime metadata.
+
+LDC is optional, zero or one immutable input. With no LDC selected, the plan,
+operation list and output bytes remain unchanged for 256k, 512k and 1024k.
+For 512k and 1024k with LDC selected, a missing/unreadable count or a count other than 1 or 2 is a
+typed refusal. LDC must cover at least `0x5E000` bytes. Longer real containers,
+including full 4M/8M images, are accepted without a container-size warning and
+do not extend the output. Standard Merge has no LDC plausibility pre-check.
+
+The 256k (2M) route keeps the 1.2.1 LDC rule exactly, including 256k with
+LDC: the map has no 2M column and its primary windows cannot fit that layout.
+The plan `standard-merge-for-nt51951-256k-with-ldc` is the trunk 1.2.1 plan
+under a 256k-only id. A selected LDC joins the whole-DP plus TP overlay as a
+complete file of at least `0x5D000` bytes, keeps its uniform-content warning,
+can extend the output and needs no TP IC count. Every NT51951 Standard
+capacity therefore still offers the same DP, TP and LDC input slots.
+For 1024k, bytes at and beyond `0x5E000` remain DP except where TP writes;
+Standard Merge does not paste the 8M backup windows.
 
 ## Integrity and evidence
 
-Acceptance is the merge rule plus independent comparison. Synthetic expected
-output is constructed from inputs and these rules, never from the candidate
-plan. Compare the entire output and its length, equal-value warnings,
-different-value atomic refusal and bytes outside participating regions.
-Selected LDC output is disclosed as **unverified** (未認證). Independent synthetic
-comparison does not certify firmware.
-
 The raw header/CRC fact remains `unknown`. A rule-scoped `preserve` declaration
-can prove immutable provenance through one FF-initialized, conflict-rejecting
-overlay for all declared sources, including a selected optional LDC. It claims
-neither CRC correctness nor a header/version location. Only selected sources
-appear in effective preservation provenance. No undeclared LDC version is shown.
-The existing optional footer remains separately declared and disabled by default.
+proves immutable provenance through the existing FF-initialized overlay and
+bounded optional copies. The existing proof owner admits copies only after
+one overlay, with an optional-input presence condition, optional equality
+conditions on other facts, `replace-existing`, complete minimum source
+coverage and in-layout output bounds. A copy must not overwrite declared
+preserved locations. Preservation sources are the union of overlay and copy
+sources; only selected optional inputs appear in effective provenance.
+C# and Python enforce the same rule. No CRC correctness, header location,
+verification or recalculation is claimed. The optional footer is separate
+and disabled by default.
 
-The owner adopted this preservation proof for 1.3.0 on 2026-12-09, as
-provenance only. A selected LDC therefore produces output instead of an
-`unknown` integrity refusal, and its output stays disclosed as unverified.
-The proof changes output identity, so the change follows the firmware-semantic
-R3 gate: firmware-owner review, exact write-range audit and the owner's
-approval of the changed route pins.
+The observed BKL segment header and CRC are recorded in
+[NT51951 BKL segment CRC](../references/nt51951-bkl-segment-crc.md). It is
+reference evidence only and changes no plan or output byte. On 2026-12-11
+the owner decided that each map region keeps the bytes of its owning input:
+「為什麼要整頁抄 就是看那是誰的區域 保留那個檔案內容就好」. NFC copies no
+`0x42000` page from `0x5D000` and keeps the DP bytes at `0x40100`.
 
-## Remaining owner decisions and evidence
+Synthetic expectations are constructed independently from inputs and this
+map, then compared over the complete output. No-LDC Golden expected bytes and
+hashes remain unchanged. Selected LDC stays **unverified** (未認證); synthetic
+comparison does not certify firmware. This firmware-semantic R3 change needs
+firmware-owner review, exact write-range and byte evidence, and owner approval
+of the changed route pins before integration.
 
-- Define the AB special format, bank placement, relocation and CRC boundaries;
-  keep existing AB behavior and selected-LDC refusal until that work is accepted.
-- Decide how selection-scoped certification should retain historical no-LDC
-  Golden evidence. For now retain the canonical route evidence and downgrade
-  selected-LDC execution disclosure to contract-only through the shared owner.
-  Other routes keep their evidence class and verification status.
-- Supply standalone LDC/AB input identity and provenance, production independent
-  output evidence, firmware-owner review and exact write-range audit before
-  certification. Existing expected firmware bytes are unchanged.
+## AB Merge and remaining evidence
 
-A schedule does not waive these gates. This amendment supersedes the earlier
-DP-capacity limit, fixed-window-only merge, unknown outside fill and automatic
-1.3.1 fallback. NT51928, NT51950 and CtrlRAM replacement remain outside its scope.
+At 20:45 the owner accepted the map's AB 1024k columns. AB Merge pastes the
+same primary windows, chosen by the TP IC count, plus the backup windows
+`[0xC0000, 0xD8000)` and `[0xDF000, 0xE1000)`. These copies run after the TP-A
+and TP-B overlays and replace the former whole-file `copy-ldc`/`copy-ldc-b`
+steps. TP-A and TP-B must declare the same readable count. An AB LDC must cover
+`0xE1000` bytes; AB Merge has no LDC plausibility check. Without an LDC the AB
+plan and output are unchanged. The Desay format still admits no LDC.
+The published AB route still refuses an LDC: the trusted AB product profile has
+no LDC input yet, so the AB plan copies stay unpublished until that profile and
+the AB inputs accept one.
+
+Supply standalone LDC/AB input provenance and independent production output
+evidence before certification. Preserve the existing selection-scoped unverified
+disclosure and canonical no-LDC Golden evidence. NT51928, NT51950 and CtrlRAM
+replacement remain outside this amendment's scope. A schedule waives no gate.

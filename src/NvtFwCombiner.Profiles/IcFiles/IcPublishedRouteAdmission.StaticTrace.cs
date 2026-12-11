@@ -73,10 +73,11 @@ internal static partial class IcPublishedRouteAdmission
         {
             return [.. steps.Select(step =>
             {
-                bool optional = step.When.Conditions is [WhenCondition<IcFactValue>.Present present] &&
-                    selection.Plan.UsesInputs.Contains(present.FactId, StringComparer.Ordinal) &&
-                    selection.Layout.Inputs.TryGetValue(present.FactId, out IcInput? input) &&
-                    !input.Required && input.MinimumCount == 0;
+                bool optional = step.When.Conditions.All(static term => term is WhenCondition<IcFactValue>.Present or WhenCondition<IcFactValue>.EqualTo) &&
+                    step.When.Conditions.OfType<WhenCondition<IcFactValue>.Present>().Any(present =>
+                        selection.Plan.UsesInputs.Contains(present.FactId, StringComparer.Ordinal) &&
+                        selection.Layout.Inputs.TryGetValue(present.FactId, out IcInput? input) &&
+                        !input.Required && input.MinimumCount == 0);
                 if (!IcRuleSelector.Matches(step.When, selection.Facts, step.Mark) &&
                     !(optional && step.Kind == IcStepKind.CheckNonUniform &&
                         trace.Validations.Any(candidate => candidate.IssueCode == step.Diagnostic)))

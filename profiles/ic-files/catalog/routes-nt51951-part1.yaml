@@ -127,6 +127,26 @@ routes:
               sequence: 400
               reason: "Copy the relocated TPB native section into its named B placement."
             -
+              operation-id: "copy-ldc-1ic-lsgn"
+              sequence: 410
+              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+            -
+              operation-id: "copy-ldc-1ic-main"
+              sequence: 420
+              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+            -
+              operation-id: "copy-ldc-2ic-main"
+              sequence: 430
+              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+            -
+              operation-id: "copy-ldc-bk-main"
+              sequence: 440
+              reason: "Paste the optional backup LDC window at the same flash address."
+            -
+              operation-id: "copy-ldc-bk-lsgn"
+              sequence: 450
+              reason: "Paste the optional backup LDC window at the same flash address."
+            -
               operation-id: "copy-a-bank-to-combiner-work"
               sequence: 500
               reason: "Materialize the completed A output bank in the private Combiner transport image."
@@ -550,6 +570,18 @@ routes:
               operation-id: "overlay-selected-inputs"
               sequence: 100
               reason: "Overlay all selected immutable inputs at their own addresses."
+            -
+              operation-id: "copy-ldc-1ic-lsgn"
+              sequence: 200
+              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+            -
+              operation-id: "copy-ldc-1ic-main"
+              sequence: 300
+              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+            -
+              operation-id: "copy-ldc-2ic-main"
+              sequence: 400
+              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -559,10 +591,6 @@ routes:
               rule-id: "tp-content-plausibility"
               issue-code: "TP_UNIFORM_CONTENT_WARNING"
               view-id: "tp-overlay-source"
-            -
-              rule-id: "ldc-content-plausibility"
-              issue-code: "LDC_UNIFORM_CONTENT_WARNING"
-              view-id: "ldc-source"
     selections:
       -
         file: "ic/nt51951.yaml"
@@ -584,11 +612,12 @@ routes:
         plan: "standard-merge-for-nt51951-with-ldc"
         facts:
           ic-count: 1
+          tp-ic-count: 1
           reference-base.length: 1048576
           tp-input: "present"
           dp-input: "present"
           ldc-input: "selected"
-        v2-plan-fingerprint: "0a92f0bb4f56c6b76f62dce1778d1f2759e7cb1bd95aa449fc3ea6959f663b04"
+        v2-plan-fingerprint: "cc07b82fd8399132f5edb24f1a3530c3dd2d7a11aa34c6ac0e05375b7fc6361f"
   -
     route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k"
     ic: "NT51951"
@@ -740,7 +769,7 @@ routes:
         binding: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k"
         layout: "nt51951-standard-merge-256k"
         rule: "standard-merge"
-        plan: "standard-merge-for-nt51951-with-ldc"
+        plan: "standard-merge-for-nt51951-256k-with-ldc"
         facts:
           ic-count: 1
           reference-base.length: 262144
@@ -752,7 +781,7 @@ routes:
         binding: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k"
         layout: "nt51951-standard-merge-256k"
         rule: "standard-merge"
-        plan: "standard-merge-for-nt51951-with-ldc"
+        plan: "standard-merge-for-nt51951-256k-with-ldc"
         facts:
           ic-count: 1
           reference-base.length: 262144
@@ -892,6 +921,18 @@ routes:
               operation-id: "overlay-selected-inputs"
               sequence: 100
               reason: "Overlay all selected immutable inputs at their own addresses."
+            -
+              operation-id: "copy-ldc-1ic-lsgn"
+              sequence: 200
+              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+            -
+              operation-id: "copy-ldc-1ic-main"
+              sequence: 300
+              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+            -
+              operation-id: "copy-ldc-2ic-main"
+              sequence: 400
+              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -901,10 +942,6 @@ routes:
               rule-id: "tp-content-plausibility"
               issue-code: "TP_UNIFORM_CONTENT_WARNING"
               view-id: "tp-overlay-source"
-            -
-              rule-id: "ldc-content-plausibility"
-              issue-code: "LDC_UNIFORM_CONTENT_WARNING"
-              view-id: "ldc-source"
     selections:
       -
         file: "ic/nt51951.yaml"
@@ -926,11 +963,12 @@ routes:
         plan: "standard-merge-for-nt51951-with-ldc"
         facts:
           ic-count: 1
+          tp-ic-count: 1
           reference-base.length: 524288
           tp-input: "present"
           dp-input: "present"
           ldc-input: "selected"
-        v2-plan-fingerprint: "8093950e066f045bbaa8ed976dc02716d4e72a1f9aebb39543b3a01a57e2af04"
+        v2-plan-fingerprint: "8aeb0d0702dabb2ffa397c7d5ad01880081a453e303e45da2d2eb3636aa7cc3f"
   -
     route-id: "route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k"
     ic: "NT51951"

@@ -11,14 +11,14 @@ public sealed partial class CanonicalCatalogSnapshotDigestTests
     // IC publication pins reconcile ADR 0076, ADR 0089 and ADR 0090 source identities.
     // 2026-12-10: the TPFW naming declarations of the three AB IC rules (ADR 0050).
     // Parent reconstruction preserves every non-identity field and section length.
-    private const string IcPinnedSha256 = "419790bff23f1e3999df59b49755fd1375b97aaa7a9960f168f973c182f36e87";
+    private const string IcPinnedSha256 = "ffe95fb875760519532802b2d5883121adf28cb145a9b251fcb8ab8a35be5550";
     private const int IcPinnedLength = 662_698;
     private static readonly (string Name, int Length, string Sha256)[] IcPinnedSections =
     [
-        ("catalog", 341, "6d04cf5001ac2dc49e5eaf33a0c862c549d12520b6a024036391374bbca4cee1"),
-        ("static-routes", 220_733, "b66a1552547828d97ace471460a3b01d75f01384a05d885eeb6a90e4c04abae6"),
-        ("dynamic-routes", 303_591, "eefe2e92e6dcd615a25e485d6274d66fcf199d468589769a7650afa51af2bd3d"),
-        ("full-image-plans", 106_364, "b98023f396670187923a779537a000fd14b28fa63eee90606517fcbbeedd77a9"),
+        ("catalog", 341, "b56ffcae2c2dcf15a15e2d3e4ba1f595751a83d560640f5930bd0cfd18018a27"),
+        ("static-routes", 220_733, "512adbe16162a55a9c22a580bc5c64d667104f55995cbda223fb5021fca539a1"),
+        ("dynamic-routes", 303_591, "161852c6328a7f63c2bbfd94d3fdb5e3835003be4f732e099ed37395ca28f0d7"),
+        ("full-image-plans", 106_364, "786d6e0ccb64db1af2c346edc7fee98b6b46b12c8560ea6bd0d0c7538891efda"),
         ("disclosure", 20_003, "d950b9463bd0fe11e96a8b2ca4a650448ff9aad0bdaa16beb1a5502c978d35be"),
         ("selector", 11_642, "5bdbc27ac9ba3b60337a34e6f204ac02ae7fbda9c82e5642ba8b6353168b0e14"),
         ("certification", 24, "eb0edc192f3394a161de752c7d53cef86dd32bf94e352929b9f715db1efd5353"),

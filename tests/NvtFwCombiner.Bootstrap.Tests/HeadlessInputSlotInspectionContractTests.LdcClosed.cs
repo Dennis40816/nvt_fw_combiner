@@ -3,6 +3,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -34,6 +35,45 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         Assert.Equal(map, selectedRoute.Identity.MapVariant);
         Assert.Equal(["dp-input", "ldc-input", "tp-input"], selectedRoute.SlotDefinitions
             .Select(static slot => slot.DefinitionId).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// The Standard session that a build executes reads the IC count from the selected TP bytes and
+    /// pastes that count's primary windows; an unreadable count refuses instead of using a default.
+    /// </summary>
+    [Theory]
+    [InlineData(0x80000, 1, "overlay-selected-inputs,copy-ldc-1ic-lsgn,copy-ldc-1ic-main")]
+    [InlineData(0x80000, 2, "overlay-selected-inputs,copy-ldc-2ic-main")]
+    [InlineData(0x100000, 1, "overlay-selected-inputs,copy-ldc-1ic-lsgn,copy-ldc-1ic-main")]
+    [InlineData(0x100000, 2, "overlay-selected-inputs,copy-ldc-2ic-main")]
+    [InlineData(0x80000, 3, null)]
+    public void StandardLdcSessionUsesTheSelectedTpIcCount(int length, byte count, string? operations)
+    {
+        ReloadCatalog();
+        byte[] dp = new byte[length];
+        Array.Fill(dp, (byte)0x11);
+        dp.AsSpan(0xA000, 0x2D000).Fill(0xFF);
+        byte[] tp = new byte[0x37000];
+        Array.Fill(tp, (byte)0x22);
+        NvtEndFlagTestData.WriteBackup(tp, 0x36FFC);
+        tp[0x36017] = count;
+        byte[] ldc = new byte[0x5E000];
+        Array.Fill(ldc, (byte)0x33);
+
+        CompiledAuthoringSessionPreparation prepared = _host.Services.StandardMergeAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.StandardMerge), "NT51951",
+            [new("dp-input", "dp.bin", dp), new("tp-input", "tp.bin", tp), new("ldc-input", "ldc.bin", ldc)]);
+
+        if (operations is null)
+        {
+            Assert.Null(prepared.Snapshot?.ExactCapability);
+            Assert.Contains(prepared.Selection.Issues, static issue => issue.Code == "STANDARD_LDC_TP_IC_COUNT_UNREADABLE");
+            return;
+        }
+        CompiledComposition composition = Assert.IsType<ResolvedCapability>(prepared.Snapshot?.ExactCapability).CompiledComposition;
+        Assert.Equal(length == 0x80000 ? "nt51951-standard-merge-512k" : "nt51951-standard-merge-1024k",
+            ((IPhysicalCompilationContext)composition.V2Details.Provenance.Context).MapId);
+        Assert.Equal(operations, string.Join(',', composition.Plan.OrderedOperations.Select(static operation => operation.OperationId)));
     }
 
     /// <summary>The closed NT51951 1024k AB Merge route neither offers nor requires an LDC input.</summary>

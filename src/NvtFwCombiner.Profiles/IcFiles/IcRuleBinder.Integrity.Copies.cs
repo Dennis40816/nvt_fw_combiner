@@ -6,7 +6,7 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal static partial class IcRuleBinder
 {
-    // Empty locations retain immutable input provenance through the one overlay.
+    // Empty locations retain immutable input provenance through the overlay and bounded optional copies.
     // This does not claim CRC correctness or assign header locations.
     private static void ProveEmptyPreservation(IcLayout layout, IcRulePlan? plan, IcIntegrity preservation,
         IReadOnlyDictionary<string, IcInvocation>? invocations)
@@ -23,7 +23,7 @@ internal static partial class IcRuleBinder
             } ||
             !layout.Inputs.TryGetValue(seed, out IcInput? seedInput) || !seedInput.Required ||
             plan.Pre.Any(static step => step.Kind != IcStepKind.CheckNonUniform) ||
-            plan.Steps is not [IcStep { Kind: IcStepKind.Overlay } overlay] ||
+            plan.Steps is not [IcStep { Kind: IcStepKind.Overlay } overlay, ..] ||
             !overlay.When.Conditions.IsEmpty || !overlay.FromFields.IsEmpty ||
             overlay.Overlap != OverlapPolicy.Reject ||
             overlay.To is not IcEndpoint.Region { Space: CompositionAddressSpaceIds.OutputImage, Offset: 0, Length: null } target ||
@@ -32,7 +32,9 @@ internal static partial class IcRuleBinder
             overlay.OverlaySources.Count(endpoint => endpoint is IcEndpoint.WholeInput &&
                 endpoint.Space == seed) != 1 ||
             !preservation.Sources.Order(StringComparer.Ordinal).SequenceEqual(
-                overlay.OverlaySources.Select(static source => source.Space).Order(StringComparer.Ordinal)))
+                overlay.OverlaySources.Select(static source => source.Space)
+                    .Concat(plan.Steps.Skip(1).Select(static step => step.From?.Space ?? string.Empty))
+                    .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)))
         {
             throw ErrorAt(layout, preservation.Id);
         }
@@ -49,6 +51,33 @@ internal static partial class IcRuleBinder
                 : IcRuleRanges.Resolve(layout, source).Range;
             if (!declared.Contains(range) ||
                 (source is not IcEndpoint.WholeInput && !new ByteRange(0, length).Contains(range)))
+            {
+                throw ErrorAt(layout, preservation.Id);
+            }
+        }
+
+        foreach (IcStep copy in plan.Steps.Skip(1))
+        {
+            if (copy.Kind != IcStepKind.Copy || copy.Overlap != OverlapPolicy.ReplaceExisting ||
+                copy.From is not { } source || copy.To is not { Space: CompositionAddressSpaceIds.OutputImage } destination ||
+                !layout.Inputs.TryGetValue(source.Space, out IcInput? input) || input.Required || input.MinimumCount != 0 ||
+                input.Padding is not null || !plan.UsesInputs.Contains(source.Space, StringComparer.Ordinal) ||
+                !copy.When.Conditions.Any(condition => condition is WhenCondition<IcFactValue>.Present present && present.FactId == source.Space) ||
+                copy.When.Conditions.Any(condition => condition switch
+                {
+                    WhenCondition<IcFactValue>.Present present => present.FactId != source.Space,
+                    WhenCondition<IcFactValue>.EqualTo equal => equal.FactId == source.Space,
+                    _ => true,
+                }))
+            {
+                throw ErrorAt(layout, preservation.Id);
+            }
+            ByteRange from = IcRuleRanges.Resolve(layout, source).Range;
+            ByteRange to = IcRuleRanges.Resolve(layout, destination).Range;
+            AddressSpace declared = IcRuleInputGeometry.CreateDeclaredRuleInputAddressSpace(input, source.Mark);
+            if (!declared.Contains(from) || from.Length != to.Length || !new ByteRange(0, length).Contains(to) ||
+                preservation.ReadLocations.Concat(preservation.WriteLocations).Any(location =>
+                    location.Space == CompositionAddressSpaceIds.OutputImage && location.Range.Overlaps(to)))
             {
                 throw ErrorAt(layout, preservation.Id);
             }

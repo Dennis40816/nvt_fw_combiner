@@ -141,7 +141,7 @@ public sealed class StandardMergeWorkbenchGoldenTests
         // Overlay rule-closure identity and end-flag tree/receipt custody both contribute.
         // 2026-12-10: the TPFW naming declarations of the three AB IC rules (ADR 0050).
         Assert.Equal(
-            "a5019475c59d2ed1331bc16075fa162d18a25eea4892789e6e3af8804841d2c1",
+            "fe83eafad56628c355a406c61a198696aa85635ccf37459db9562a9ff02b7542",
             root.GetProperty("CompilationFingerprint").GetString());
         Assert.Equal(
             ["dp-input", "tp-input"],

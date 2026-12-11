@@ -127,7 +127,7 @@ def test_every_existing_summary_binding_retains_its_frozen_selection(documents):
                if selection["binding"] == summary["selection-id"]]
         assert len(old) == 1
         if route['ic'] == 'NT51951' and selected['layout'] == 'nt51951-standard-merge-256k':
-            old[0] = dict(old[0], plan='standard-merge-for-nt51951-with-ldc')
+            old[0] = dict(old[0], plan='standard-merge-for-nt51951-256k-with-ldc')
         assert {key: value for key, value in selected.items() if key != "v2-plan-fingerprint"} == old[0]
 
 

@@ -245,8 +245,8 @@ def overlay_proof(layout, plan, declaration, fail):
             and plan['initial']['kind'] == 'blank' and int(plan['initial']['fill'], 16) == 0xFF
             and plan['initial']['length'] == {'inputs': 'longest'},
             'IC header has an unproved writer' + fail)
-    require(len(plan['steps']) == 1, 'IC header has blank or unproved bytes' + fail)
-    step, = plan['steps']
+    require(bool(plan['steps']), 'IC header has blank or unproved bytes' + fail)
+    step, *copies = plan['steps']
     root = plan['initial']['root']
     seed = plan['initial']['input']
     require(step['kind'] == 'overlay' and not step.get('when')
@@ -272,8 +272,30 @@ def overlay_proof(layout, plan, declaration, fail):
         sources.append(slot)
     require(sum(source == {'space': seed} for source in step['from']) == 1,
             'IC header has blank or unproved bytes' + fail)
-    require(sorted(sources) == sorted(declaration['sources']), 'IC header has an unproved writer' + fail)
-    return sorted(sources), []
+    for step in copies:
+        source, target = step.get('from', {}), step.get('to', {})
+        slot = source.get('space')
+        declared = inputs.get(slot, {})
+        terms = step.get('when', [])
+        terms = terms if isinstance(terms, list) else [terms]
+        require(step['kind'] == 'copy' and step.get('overlap') == 'replace-existing'
+                and declared.get('required') is False and declared.get('count', {}).get('min') == 0
+                and slot in plan['uses-inputs'] and not isinstance(declared.get('too-short'), dict)
+                and any(term == {'fact': slot, 'kind': 'present'} for term in terms)
+                and all((term.get('kind') == 'present' and term.get('fact') == slot)
+                        or (term.get('kind') == 'equals' and term.get('fact') != slot) for term in terms)
+                and target.get('space') == 'output-image', 'IC header has an unproved writer' + fail)
+        minimum = min(int(size, 16) for size in declared['sizes']) if declared.get('sizes') else int(declared['min-length'], 16)
+        _, start, end = addressed(source, regions)
+        destination = addressed(target, regions)
+        require(0 <= start < end <= minimum and 0 <= destination[1] < destination[2] <= length
+                and end - start == destination[2] - destination[1]
+                and not any(intersect(destination, addressed(location, regions))
+                            for location in declaration.get('read-locations', []) + declaration.get('write-locations', [])),
+                'IC header has an unproved writer' + fail)
+        sources.append(slot)
+    require(sorted(set(sources)) == sorted(declaration['sources']), 'IC header has an unproved writer' + fail)
+    return sorted(set(sources)), []
 
 
 def effective_layout(checker, tree, file, binding, link):
