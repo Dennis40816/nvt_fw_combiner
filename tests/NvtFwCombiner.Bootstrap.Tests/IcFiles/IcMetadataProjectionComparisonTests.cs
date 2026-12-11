@@ -44,7 +44,7 @@ public sealed partial class IcMetadataProjectionComparisonTests(ITestOutputHelpe
 
         output.WriteLine($"{file}/{layoutId} | {(IsMetadataEqual(measured) ? "EQUAL" : "INCOMPLETE")} | {familyPath}/{mapId}");
         output.WriteLine(string.Join(Environment.NewLine, measured));
-        Assert.Equal(IcMetadataComparisonInventory.Expected(pins), measured);
+        Assert.Equal(IcMetadataComparisonInventory.Expected(pins, layoutId), measured);
     }
 
     /// <summary>The comparison inventory covers every physical layout and excludes only declared logical output.</summary>
