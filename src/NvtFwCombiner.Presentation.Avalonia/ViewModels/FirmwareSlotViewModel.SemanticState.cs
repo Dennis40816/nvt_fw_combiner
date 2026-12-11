@@ -42,7 +42,7 @@ internal sealed partial class FirmwareSlotViewModel
                     FirmwareInputInspectionSeverity.Blocking => FirmwareSlotSemanticState.Error,
                     FirmwareInputInspectionSeverity.Warning => FirmwareSlotSemanticState.Warning,
                     FirmwareInputInspectionSeverity.Valid => FirmwareSlotSemanticState.Verified,
-                    null when HasFile => FirmwareSlotSemanticState.Checking,
+                    null when HasFile && !IsOptional => FirmwareSlotSemanticState.Checking,
                     null => FirmwareSlotSemanticState.Empty,
                     _ => FirmwareSlotSemanticState.Error,
                 },
@@ -58,7 +58,7 @@ internal sealed partial class FirmwareSlotViewModel
     public bool HasSemanticState => SemanticState != FirmwareSlotSemanticState.Empty;
 
     public bool IsRequirementLabelVisible =>
-        !HasFile && !HasSemanticState;
+        !HasSemanticState;
 
     public bool IsSemanticStateChecking => SemanticState == FirmwareSlotSemanticState.Checking;
 
@@ -166,6 +166,11 @@ internal sealed partial class FirmwareSlotViewModel
         InputAuthoringIssues = [];
         ClearCurrentInspectionProjection();
         IsSemanticStateDetailExpanded = false;
+        NotifySemanticStateChanged();
+    }
+
+    partial void OnIsOptionalChanged(bool value)
+    {
         NotifySemanticStateChanged();
     }
 
