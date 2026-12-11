@@ -562,7 +562,11 @@
                   </StackPanel>
                   <ToggleSwitch
                       Grid.Column="1"
+                      Width="42"
+                      MinHeight="24"
                       VerticalAlignment="Center"
+                      OnContent="{x:Null}"
+                      OffContent="{x:Null}"
                       AutomationProperties.Name="{Binding Text.ReducedMotionLabel}"
                       IsChecked="{Binding IsReducedMotionEnabled, Mode=TwoWay}" />
                 </Grid>
@@ -575,7 +579,11 @@
                   </StackPanel>
                   <ToggleSwitch
                       Grid.Column="1"
+                      Width="42"
+                      MinHeight="24"
                       VerticalAlignment="Center"
+                      OnContent="{x:Null}"
+                      OffContent="{x:Null}"
                       AutomationProperties.Name="{Binding Text.ExpandInputDetailsLabel}"
                       IsChecked="{Binding ExpandInputDetailsByDefault, Mode=TwoWay}" />
                 </Grid>

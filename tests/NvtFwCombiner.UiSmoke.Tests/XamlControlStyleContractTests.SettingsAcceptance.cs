@@ -84,6 +84,9 @@ public sealed partial class XamlControlStyleContractTests
                     toggle.GetValue(Avalonia.Automation.AutomationProperties.NameProperty),
                     viewModel.Text.ExpandInputDetailsLabel));
                 Assert.All(toggles, toggle => AssertControlFits(toggle, content));
+                // A switch shows its state by the knob alone, so no English On or Off stays in the Chinese window.
+                Assert.All(toggles, toggle => Assert.DoesNotContain(toggle.GetVisualDescendants().OfType<TextBlock>(),
+                    text => text.IsEffectivelyVisible && !string.IsNullOrEmpty(text.Text)));
 
                 using Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
                 Assert.NotNull(frame);
