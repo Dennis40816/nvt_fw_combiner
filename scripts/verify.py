@@ -774,11 +774,14 @@ def require_ci_bootstrap_discovery(
 
 
 def ci_partition_approved_skips(
-    project: CiDotnetProject, complete: Counter[str], selected: Counter[str],
+    project: CiDotnetProject,
+    complete: Counter[str],
+    selected: Counter[str],
+    producer_platform: str = CI_DOTNET_PRODUCER_PLATFORM,
 ) -> Counter[str]:
     """Require every approved skip in the complete discovery, then keep this part's."""
 
-    approved = approved_platform_skip_identities(project, CI_DOTNET_PRODUCER_PLATFORM)
+    approved = approved_platform_skip_identities(project, producer_platform)
     missing = approved - complete
     if missing:
         raise RuntimeError(
@@ -5262,8 +5265,10 @@ def bootstrap_shard_lane(
             results_directory,
             discovery_report,
             require_coverage=False,
+            # The shard runs on this host, so the skips approved for this host apply.
             approved_skips=ci_partition_approved_skips(
                 project, complete, parse_vstest_discovery(discovery_report),
+                current_dotnet_producer_platform(),
             ),
         )
 

@@ -7127,7 +7127,10 @@ class VerifyOrchestrationTests(unittest.TestCase):
             patch.object(MODULE, "find_project_release_output", return_value=(output, Path("net10.0"))),
             patch.object(MODULE, "regular_tree_hashes", return_value={"a.dll": "1"}),
             patch.object(MODULE, "require_regular_tree_hashes") as require_hashes,
-            patch.object(MODULE, "approved_platform_skip_identities", return_value=Counter()),
+            patch.object(MODULE, "current_dotnet_producer_platform", return_value="this-host"),
+            patch.object(
+                MODULE, "approved_platform_skip_identities", return_value=Counter(),
+            ) as approved_skips,
             patch.object(MODULE, "run", side_effect=fake_run),
             contextlib.redirect_stdout(io.StringIO()),
         ):
@@ -7137,6 +7140,11 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 require_hashes.assert_called_once_with(
                     output, {"a.dll": "1"}, boundary=MODULE.ROOT,
                     description=f"{MODULE.BOOTSTRAP_TEST_PROJECT} pre-push Release output",
+                )
+                self.assertTrue(approved_skips.call_args_list)
+                self.assertEqual(
+                    {"this-host"},
+                    {call.args[1] for call in approved_skips.call_args_list},
                 )
         return executed, require_hashes
 
