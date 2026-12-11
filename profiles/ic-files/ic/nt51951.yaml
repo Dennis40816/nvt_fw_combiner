@@ -466,6 +466,10 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "ldc-backup"
         region-refs: ["ldc-bk-main", "ldc-bk-lsgn"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "ldc-version-ab"
+        field-refs: ["ldc-version"]
     additional-deliveries: []
     source-envelope:
       kind: "merge"
@@ -640,6 +644,10 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "ldc-primary-2ic"
         region-refs: ["ldc-2ic-main"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "ldc-version-standard"
+        field-refs: ["ldc-version"]
     read-view: "nt51951-standard-merge-512k-full-image-metadata"
   -
     id: "nt51951-standard-merge-1024k"
@@ -718,6 +726,10 @@ layouts:
         file: "parts/nt51951.facts.yaml"
         fact-set: "ldc-primary-2ic"
         region-refs: ["ldc-2ic-main"]
+      -
+        file: "parts/nt51951.facts.yaml"
+        fact-set: "ldc-version-standard"
+        field-refs: ["ldc-version"]
     read-view: "nt51951-standard-merge-1024k-full-image-metadata"
   -
     id: "nt51951-ctrlram-fw1x-cascade-tp-work"

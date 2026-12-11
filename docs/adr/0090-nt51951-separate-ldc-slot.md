@@ -114,3 +114,30 @@ Supply standalone LDC/AB input provenance and independent production output
 evidence before certification. Preserve the existing selection-scoped unverified
 disclosure and canonical no-LDC Golden evidence. NT51928, NT51950 and CtrlRAM
 replacement remain outside this amendment's scope. A schedule waives no gate.
+
+## LDC version display (N-100, 1.3.0)
+
+On 2026-12-11 the owner required the LDC version in 1.3.0, with no additional
+test-version marking. It is the one-byte BKL MCU version inside the selected
+LDC input, displayed as two uppercase hexadecimal digits under the localized
+label `LDC version`. An absent LDC adds no version fact.
+
+For Standard Merge 512k/1024k and AB Merge 1024k, the profile's existing selected
+metadata locator uses the TP Backup `observed-ic-count`: 1IC reads
+`ldc-input [0x4320A, 0x4320B)`; 2IC reads
+`ldc-input [0x4420A, 0x4420B)`. AB uses TP-A's Backup after the existing peer
+count admission. The owner sample establishes the 1IC byte as `0x80`; the 2IC
+address remains presumed and unverified. The 256k legacy LDC route is outside
+this version-location declaration.
+
+The profile-native `ldc-version` structure joins the exact compiled metadata
+map through the existing profile projector. The shared metadata inspector
+resolves and decodes it once for the captured input batch; the Desktop renders
+the typed observation. This adds no byte writer, copy, processor or change to
+output bytes, and does not open the separately controlled AB LDC slot.
+
+The separately reviewable default-name patch adds `L{ldc-version}` after the
+Standard TP token, or after TP-B for AB's shared LDC input. Names without LDC
+remain unchanged. The coordinator may omit that naming patch independently of
+the required version display; naming approval does not certify the 2IC address
+or the AB LDC workflow.

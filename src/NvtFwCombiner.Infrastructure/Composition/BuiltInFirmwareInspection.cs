@@ -169,6 +169,8 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 snapshot = snapshot with
                 {
                     AbMergeFacts = abFacts,
+                    LdcVersion = input.AbMergeAddressSpaceId == CompositionAddressSpaceIds.LdcInput
+                        ? abMergeInputBatch.LdcVersion : null,
                     AbCommonEventBufferFormatVersion = commonEventBuffer,
                     InputSlotStatus = status,
                     InputSlotCatalog = abMergeInputBatch.Catalog,
@@ -181,6 +183,8 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 snapshot = snapshot with
                 {
                     InputSlotStatus = standardMergeStatus,
+                    LdcVersion = input.StandardMergeAddressSpaceId == CompositionAddressSpaceIds.LdcInput
+                        ? standardMergeInputBatch.LdcVersion : null,
                     InputSlotCatalog = standardMergeInputBatch.Catalog,
                     AuthoringCompilationIssues = standardMergeInputBatch.Issues,
                 };
