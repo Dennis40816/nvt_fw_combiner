@@ -12,6 +12,7 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
     private readonly ICompositionArtifactIdentityPolicy _artifactIdentityPolicy;
     private readonly ICompositionOutputBundleDestinationValidator _bundleDestinationValidator;
     private readonly ISystemClock _clock;
+    private readonly Func<ActiveSessionSnapshot, CompositionOutputPreparation, string?> _resolveTpFirmwareName;
     private readonly Func<ActiveSessionSnapshot, CancellationToken,
         ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)>>? _assessFormat;
 
@@ -20,11 +21,13 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
         ISystemClock clock,
         ICompositionArtifactIdentityPolicy artifactIdentityPolicy,
         ICompositionOutputBundleDestinationValidator bundleDestinationValidator,
+        Func<ActiveSessionSnapshot, CompositionOutputPreparation, string?> resolveTpFirmwareName,
         Func<ActiveSessionSnapshot, CancellationToken,
             ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)>>? assessFormat = null)
     {
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _resolveTpFirmwareName = resolveTpFirmwareName ?? throw new ArgumentNullException(nameof(resolveTpFirmwareName));
         _artifactIdentityPolicy = artifactIdentityPolicy ??
             throw new ArgumentNullException(nameof(artifactIdentityPolicy));
         _bundleDestinationValidator = bundleDestinationValidator ??
@@ -45,13 +48,14 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
                 currentCapability)
             : null;
         DateTimeOffset resolvedAtUtc = _clock.UtcNow;
-        return AcceptedSessionOutputNameResolver.Resolve(
+        CompositionOutputPreparation preparation = AcceptedSessionOutputNameResolver.Resolve(
             acceptedSession,
             currentCapability,
             resolvedAtUtc,
             topology,
             ctrlRamVersionEdit,
             _clock.ToLocalTime(resolvedAtUtc));
+        return preparation with { TpFirmwareFileName = _resolveTpFirmwareName(acceptedSession, preparation) };
     }
 
     public CompositionOutputBundleProposal ResolveAcceptedBundleProposal(

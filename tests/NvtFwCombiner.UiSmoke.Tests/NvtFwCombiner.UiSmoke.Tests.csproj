@@ -24,6 +24,8 @@
              Link="BuiltInFirmwareComparisonTestSupport.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\BuiltInFirmwareComparisonTestSupport.Rebinding.cs"
              Link="BuiltInFirmwareComparisonTestSupport.Rebinding.cs" />
+    <Compile Include="..\NvtFwCombiner.TestSupport\BuiltInFirmwareComparisonTestSupport.TpFirmwareNaming.cs"
+             Link="BuiltInFirmwareComparisonTestSupport.TpFirmwareNaming.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\DeliveredReportComparison.cs"
              Link="DeliveredReportComparison.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\VendorOptionsSamples.cs" Link="UiPorts\VendorOptionsSamples.cs" />

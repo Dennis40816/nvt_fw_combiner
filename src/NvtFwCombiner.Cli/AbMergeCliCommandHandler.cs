@@ -13,6 +13,7 @@ internal static partial class AbMergeCliCommandHandler
     private const int UsageError = 64;
     private const int SoftwareError = 70;
     private const string IncludeAFlashCodeOption = "--include-a-flashcode";
+    private const string LooseFilesOption = "--loose-files";
 
     private static readonly Dictionary<string, string> InputOptionsByAddressSpace =
         new(StringComparer.Ordinal)
@@ -23,6 +24,26 @@ internal static partial class AbMergeCliCommandHandler
         };
 
     internal static async Task<int> RunAsync(
+        CliCompositionServices services,
+        ILocalFileStore localFiles,
+        string[] args,
+        TextWriter output,
+        TextWriter error,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await RunCoreAsync(services, localFiles, args, output, error, cancellationToken).ConfigureAwait(false);
+        }
+        catch (CompositionPreRunRefusalException refusal)
+        {
+            // The typed refusal covers naming preparation and execution; program errors propagate.
+            await error.WriteLineAsync($"error: {refusal.Message}").ConfigureAwait(false);
+            return CompositionFailed;
+        }
+    }
+
+    private static async Task<int> RunCoreAsync(
         CliCompositionServices services,
         ILocalFileStore localFiles,
         string[] args,
@@ -48,7 +69,7 @@ internal static partial class AbMergeCliCommandHandler
                 args[1..],
                 valueOptions,
                 [],
-                [IncludeAFlashCodeOption, DummyAcknowledgementOption],
+                [IncludeAFlashCodeOption, DummyAcknowledgementOption, LooseFilesOption],
                 error,
                 out ParsedCliOptions options))
         {
@@ -75,10 +96,12 @@ internal static partial class AbMergeCliCommandHandler
             return UsageError;
         }
 
-        if (includeAFlashCode && !CliBundleOptions.IsEnabled(options.Values))
+        bool looseFiles = options.Flags.Contains(LooseFilesOption);
+        if (looseFiles && (action != "build" || includeAFlashCode || CliBundleOptions.IsEnabled(options.Values) ||
+            options.Values.ContainsKey(CliBundleOptions.NameOption)))
         {
             await error.WriteLineAsync(
-                    $"error: {IncludeAFlashCodeOption} requires {CliBundleOptions.ParentOption}")
+                    $"error: {LooseFilesOption} is available only for build and cannot be combined with bundle options or {IncludeAFlashCodeOption}")
                 .ConfigureAwait(false);
             return UsageError;
         }
@@ -197,8 +220,31 @@ internal static partial class AbMergeCliCommandHandler
             .. slotPaths.Select(pair => new InputArtifactBinding(pair.Key, pair.Key, pair.Value)),
         ];
         bool build = action == "build";
-        bool bundleBuild = CliBundleOptions.IsEnabled(options.Values);
+        if (!prepared.Succeeded)
+        {
+            await CliCompositionRunSupport.PrintIssuesAsync(error, CreateAbMergePreparationIssues(prepared))
+                .ConfigureAwait(false);
+            return CompositionFailed;
+        }
+
+        ActiveSessionSnapshot acceptedSession = prepared.Snapshot!;
+        CompositionOutputBundleProposal? bundleProposal = build
+            ? services.OutputNaming.ResolveAcceptedBundleProposal(acceptedSession) : null;
+        bool bundleBuild = CliBundleOptions.IsEnabled(options.Values) ||
+            (!looseFiles && bundleProposal?.DefaultBundleEnabled == true);
         bool hasExplicitOutput = options.Values.ContainsKey("--output");
+        if (bundleBuild && hasExplicitOutput)
+        {
+            await error.WriteLineAsync($"error: --output requires {LooseFilesOption} for this delivery")
+                .ConfigureAwait(false);
+            return UsageError;
+        }
+        if (includeAFlashCode && !bundleBuild)
+        {
+            await error.WriteLineAsync($"error: {IncludeAFlashCodeOption} requires bundle delivery")
+                .ConfigureAwait(false);
+            return UsageError;
+        }
         CliOutputTarget outputTarget = CliCompositionRunSupport.ResolveOutputTarget(
             options.Values.GetValueOrDefault("--output"),
             profile.DefaultOutputFileName);
@@ -233,16 +279,6 @@ internal static partial class AbMergeCliCommandHandler
             outputTarget,
             build && !bundleBuild);
 
-        if (!prepared.Succeeded)
-        {
-            await CliCompositionRunSupport.PrintIssuesAsync(
-                    error,
-                    CreateAbMergePreparationIssues(prepared))
-                .ConfigureAwait(false);
-            return CompositionFailed;
-        }
-
-        ActiveSessionSnapshot acceptedSession = prepared.Snapshot!;
         CapabilityActionReadinessSnapshot? readiness =
             await services.AbMergeAuthoring.GetActionReadinessAsync(
                     acceptedSession,
@@ -273,40 +309,31 @@ internal static partial class AbMergeCliCommandHandler
                 out CompositionOutputBundleIntent? outputBundle,
                 additionalDeliveryKind: includeAFlashCode
                     ? CompiledAdditionalDelivery.AbAFlashCodeKind
-                    : null))
+                    : null,
+                preparedProposal: bundleBuild ? bundleProposal : null,
+                defaultParentDirectory: outputTarget.OutputDirectory))
         {
             return UsageError;
         }
 
-        CompositionRunResult result;
-        try
-        {
-            result = await services.Execution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(
-                    acceptedSession,
-                    slotPaths,
-                    build,
-                    outputPath: build && hasExplicitOutput && !bundleBuild ? outputTarget.FullPath : null,
-                    previewOutputFileName: !build && hasExplicitOutput
-                        ? outputTarget.FileName
-                        : null,
-                    automaticOutputDirectory: build && !hasExplicitOutput && !bundleBuild
-                        ? outputTarget.OutputDirectory
-                        : null,
-                    reportPath: build ? reportPath : null,
-                    actionReadiness: readiness,
-                    outputBundle: outputBundle),
-                new CompositionRunProgressFeed(),
-                cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (CompositionPreRunRefusalException refusal)
-        {
-            // Only the typed pre-run refusal is an expected outcome; any other exception is a program
-            // error and propagates (decision 68).
-            await error.WriteLineAsync($"error: {refusal.Message}").ConfigureAwait(false);
-            return CompositionFailed;
-        }
+        CompositionRunResult result = await services.Execution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(
+                acceptedSession,
+                slotPaths,
+                build,
+                outputPath: build && hasExplicitOutput && !bundleBuild ? outputTarget.FullPath : null,
+                previewOutputFileName: !build && hasExplicitOutput
+                    ? outputTarget.FileName
+                    : null,
+                automaticOutputDirectory: build && !hasExplicitOutput && !bundleBuild
+                    ? outputTarget.OutputDirectory
+                    : null,
+                reportPath: build ? reportPath : null,
+                actionReadiness: readiness,
+                outputBundle: outputBundle),
+            new CompositionRunProgressFeed(),
+            cancellationToken)
+            .ConfigureAwait(false);
         await CliCompositionRunSupport.WriteReportJsonAsync(
                 result,
                 string.IsNullOrWhiteSpace(reportPath) ? null : reportPath,

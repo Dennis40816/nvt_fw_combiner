@@ -112,11 +112,13 @@ public sealed class CliExecutionRefusalTests
         string reportPath = workspace.PathFor("report.json");
         using var output = new StringWriter();
         using var error = new StringWriter();
+        string[] arguments = CreateAbBuildArguments(workspace, outputPath, reportPath);
+        string[] inputs = WorkspaceEntries(workspace);
 
         int exitCode = await AbMergeCliCommandHandler.RunAsync(
             CreateServices(host, execution),
             host.LocalFiles,
-            CreateAbBuildArguments(workspace, outputPath, reportPath),
+            arguments,
             output,
             error,
             TestContext.Current.CancellationToken);
@@ -127,6 +129,8 @@ public sealed class CliExecutionRefusalTests
         Assert.Empty(output.ToString());
         Assert.False(File.Exists(outputPath));
         Assert.False(File.Exists(reportPath));
+        // A loose-file run would also write the TPFW intermediate. The refusal leaves only the inputs.
+        Assert.Equal(inputs, WorkspaceEntries(workspace));
     }
 
     /// <summary>A plain invariant failure from AB execution propagates instead of becoming exit code 1.</summary>
@@ -140,12 +144,14 @@ public sealed class CliExecutionRefusalTests
         string outputPath = workspace.PathFor("output.bin");
         using var output = new StringWriter();
         using var error = new StringWriter();
+        string[] arguments = CreateAbBuildArguments(workspace, outputPath, workspace.PathFor("report.json"));
+        string[] inputs = WorkspaceEntries(workspace);
 
         InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             AbMergeCliCommandHandler.RunAsync(
                 CreateServices(host, execution),
                 host.LocalFiles,
-                CreateAbBuildArguments(workspace, outputPath, workspace.PathFor("report.json")),
+                arguments,
                 output,
                 error,
                 TestContext.Current.CancellationToken));
@@ -153,6 +159,7 @@ public sealed class CliExecutionRefusalTests
         Assert.Same(injected, failure);
         Assert.Empty(error.ToString());
         Assert.False(File.Exists(outputPath));
+        Assert.Equal(inputs, WorkspaceEntries(workspace));
     }
 
     /// <summary>A catalog reload after General Merge preparation ends in a typed refusal, not an unhandled exception.</summary>
@@ -283,8 +290,13 @@ public sealed class CliExecutionRefusalTests
             "--dp-ab", workspace.Write("dp-ab.bin", new byte[0x80000]),
             "--tp-a", workspace.Write("tp-a.bin", CreateAbTp()),
             "--tp-b", workspace.Write("tp-b.bin", CreateAbTp()),
-            "--output", outputPath, "--report", reportPath,
+            "--loose-files", "--output", outputPath, "--report", reportPath,
         ];
+    }
+
+    private static string[] WorkspaceEntries(TempWorkspace workspace)
+    {
+        return [.. Directory.EnumerateFileSystemEntries(workspace.Root, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)];
     }
 
     private static byte[] CreateAbTp()

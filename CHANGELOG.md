@@ -70,14 +70,14 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 - Verification: Existing tests cover fallback positions, missing or ambiguous markers, bank-specific reads and refused version writes.
 - Limitations: A readable version alone does not mean that an otherwise unsupported image can be built. A version edit is still refused when the marker was found only at a moved position.
 
-#### 6. AB Merge also saves the Dummy DP intermediate
+#### 6. AB Merge saves the TP file in the output folder
 
-- Before → After: A normal AB Merge build did not save its Dummy DP intermediate separately. On ICs that allow Dummy DP, it now saves both the normal image and that intermediate automatically, and records both hashes in the report. You can retain the intermediate without running a separate Dummy build.
-- Affected: AB Merge output and bundle delivery where Dummy DP is allowed.
-- Support status: Dummy DP availability is unchanged.
-- Compatibility: An explicit Dummy build still produces one image. A custom output name applies to the normal image; the intermediate keeps its automatic Dummy name. Conflicting destinations stop the build before either output is delivered.
-- Verification: Existing tests cover the two outputs, their names and hashes, explicit Dummy builds and destination conflicts.
-- Limitations: Dummy DP fills non-TP content with `0xFF`; it is not a substitute for the normal DP image.
+- Before → After: Every normal AB Merge now also saves a TP file named `NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin`. It contains TP A and TP B in their AB positions, with the rest filled with `0xFF`. The FlashCode is unchanged.
+- Affected: Normal AB Merge for every available IC, in Desktop and the command line. Both now default to an output folder named after the FlashCode, containing the FlashCode, TP file and copies of the selected inputs. The optional A-only FlashCode is saved in that same folder.
+- Support status: Available ICs and Dummy DP availability are unchanged.
+- Compatibility: An explicit Dummy build still produces its one existing file with its existing name. Command-line scripts that need separate files must add `--loose-files`; use it with `--output` to keep an explicit output path. An existing output folder receives a numbered sibling instead of being overwritten.
+- Verification: Tests compare complete intermediate outputs with explicit Dummy outputs from the same execution model, and cover both names, local dates, explicit Dummy builds, delivery defaults and destination conflicts. This comparison is not independent TP-firmware reference evidence.
+- Limitations: The TP file does not replace the normal DP image. The run report still needs to be saved separately.
 
 #### 7. Automatic filenames use the computer's local date
 
@@ -206,7 +206,7 @@ The Windows x64 portable package is named `NvtFwCombiner-v1.3.0-win-x64.zip` and
 ### Added
 
 - Start NFC 1.3.0 development with the `1.3.0-g.0` display identity and `1.3.0` managed identity.
-- AB Merge builds now save the existing Dummy DP intermediate automatically on routes that permit Dummy DP. Explicit Dummy builds still produce one image. The normal filename override applies to the normal image; the intermediate retains canonical Dummy naming. Conflicting destinations fail before publication, and the Report records both output hashes.
+- AB Merge builds now save the existing Dummy DP intermediate automatically on routes that permit Dummy DP. Explicit Dummy builds still produce one image. The normal filename override applies to the normal image; the intermediate uses the locked, IC-rule-declared TPFW name described above. Conflicting destinations fail before publication, and the Report records both output hashes.
 
 ### Changed
 

@@ -24,7 +24,7 @@ internal sealed partial class RuleRunApplicationStages
             OutputNameResolution resolution;
             if (authority.Preparation.HostAdmission is { } runtime && authority.Inputs is { } inputs)
             {
-                if (runtime.Request.CompiledComposition.V2Details.OutputNamingRequirement.RendererKind == CompiledOutputNameRendererKind.AbCodeV1 &&
+                if (runtime.Request.CompiledComposition.V2Details.OutputNamingRequirement.IsAbFlashCode &&
                     authority.Preparation.Naming.Tokens.IsEmpty)
                 {
                     return ValueTask.FromResult(Block<NamedRunRule>(context, "rule.naming.bank-source-required", authority.Preparation.Naming.Id));

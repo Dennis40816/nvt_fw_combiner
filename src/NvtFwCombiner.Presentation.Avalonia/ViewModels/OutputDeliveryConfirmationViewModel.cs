@@ -30,6 +30,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     private OutputDeliveryRequest? _preparedSuccessorOf;
     private long _preparedSuccessorGeneration;
     private bool _preserveCancelledDeliveryState;
+    private bool _nonAbBundleEnabled;
     private Action? _invalidatePreparation;
     private bool ProposalIsCurrent { get; set; } = true;
 
@@ -138,6 +139,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         _ = BeginPreparation();
         _preparedSuccessorGeneration = PreparationGeneration;
         ProposalIsCurrent = true;
+        bool preserveBundleChoice = preserveDeliveryState || preparedSuccessor;
         preserveDeliveryState |= _preserveCancelledDeliveryState &&
             _request is { } previous && previous.IsReplaceOutput == request.IsReplaceOutput && previous.IsCurrent();
         _preserveCancelledDeliveryState = false;
@@ -162,6 +164,10 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         }
         if (!preserveAdditionalName) { ResetAdditionalOutputFileName(); }
 
+        if (!preserveBundleChoice)
+        {
+            BundleEnabled = request.Proposal.DefaultBundleEnabled ?? _nonAbBundleEnabled;
+        }
         if (!preserveDeliveryState)
         {
             BundleFolderName = request.Proposal.FolderName;
@@ -179,6 +185,10 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     internal void SetBundleEnabled(bool enabled)
     {
         BundleEnabled = enabled;
+        if (_request?.Proposal.DefaultBundleEnabled is null)
+        {
+            _nonAbBundleEnabled = enabled;
+        }
         if (!enabled)
         {
             IsBundleDestinationEditing = false;

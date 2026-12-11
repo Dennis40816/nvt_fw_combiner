@@ -6,10 +6,8 @@ using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
@@ -18,7 +16,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 /// <summary>Real accepted proposals rendered in all approved delivery states.</summary>
 [Collection(UiAvaloniaRuntimeCollection.Name)]
-public sealed class OutputConfirmationTests
+public sealed partial class OutputConfirmationTests
 {
     /// <summary>A completed preparation cannot be applied to a later output confirmation.</summary>
     [Fact]
@@ -235,52 +233,48 @@ public sealed class OutputConfirmationTests
     [InlineData(false, true, true, 1, 1)]
     [InlineData(true, true, true, 1, 1)]
     [InlineData(false, false, false, 3, 3, false, true)]
+    [InlineData(true, false, false, 3, 3)]
+    [InlineData(false, false, true, 3, 3)]
+    [InlineData(true, false, true, 3, 3)]
+    [InlineData(false, false, false, 1, 1, false, false, 0x97, 0xA6, false, "NT51929")]
+    [InlineData(true, false, false, 1, 1, false, false, 0x97, 0xA6, false, "NT51929")]
+    [InlineData(false, false, true, 1, 1, false, false, 0x97, 0xA6, false, "NT51929")]
+    [InlineData(true, false, true, 1, 1, false, false, 0x97, 0xA6, false, "NT51929")]
     [InlineData(true, false, true, 1, 1, true)]
     [InlineData(true, false, false, 1, 1, false, false, 0xA3, 0xA4, true)]
     [InlineData(true, false, true, 1, 1, false, false, 0xF1, 0xF2, true)]
     public async Task ApprovedOutputConfirmationStates(bool bundle, bool additional, bool chineseDark, byte countA,
         byte countB, bool tallerCjkMetrics = false, bool oversizedTp = false, byte rawA = 0x97, byte rawB = 0xA6,
-        bool customAlias = false)
+        bool customAlias = false, string icId = "NT51950")
     {
+        ArgumentNullException.ThrowIfNull(icId);
         using TempWorkspace workspace = TempWorkspace.Create("output-confirmation-reference");
-        CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(), loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
-        IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
-        Assert.True((await configuration.SaveAsync(customAlias ? [new("desay", "My_vendor", [rawA, rawB])] :
-            configuration.CreateDefaultsDraft(), TestContext.Current.CancellationToken)).Succeeded);
-        string ic = additional ? "NT51932" : "NT51950";
-        byte[] tp = new byte[additional ? 0x40000 : oversizedTp ? 0x37010 : 0x37000];
-        tp[0x22200] = 0x31;
-        tp[0x22201] = 0xCE;
-        tp[0x2220C] = rawA;
-        tp[0x36000] = 0x42;
-        tp[0x36001] = 0xBD;
-        tp[0x36017] = countA;
-        new byte[] { 0, 0x4E, 0x56, 0x54 }.CopyTo(tp, 0x36FFC);
-        byte[] tpB = (byte[])tp.Clone();
-        tpB[0x36017] = countB;
-        tpB[0x2220C] = rawB;
-        var inputs = new List<CompiledAuthoringSelectedInput>
-        {
-            new("tp-a-input", workspace.PathFor("input-tpa.bin"), tp),
-            new("tp-b-input", workspace.PathFor("input-tpb.bin"), tpB),
-        };
-        if (!additional) { inputs.Insert(0, new("dp-ab-input", workspace.PathFor("input-dp-ab.bin"), new byte[countA == 1 ? 0x80000 : 0x100000])); }
-        CompiledAuthoringSessionPreparation prepared = await host.AbMergeAuthoring.PrepareSessionAsync(
-            new AuthoringSessionState(ExperienceIds.AbMerge), ic, additional ? null : countA == 1 ? "single" : "cascade",
-            inputs, additional ? AbMergeDpMode.Dummy : AbMergeDpMode.Normal, TestContext.Current.CancellationToken);
-        Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(issue => issue.Code)));
+        string ic = additional ? "NT51932" : icId;
+        (CompositionHostServices host, CompiledAuthoringSessionPreparation prepared) = await PrepareConfirmationSessionAsync(
+            workspace, ic, additional, countA, countB, oversizedTp, rawA, rawB, customAlias);
         CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
         ShellTextResources text = ShellTextResources.For(chineseDark ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         var vm = new OutputDeliveryConfirmationViewModel(host.CompositionOutputNaming, () => text);
         vm.Open(new OutputDeliveryRequest(proposal, false,
             proposal.OutputPreparation.AdditionalDeliveries.SingleOrDefault(), () => true, null, null, null, _ => Task.CompletedTask));
+        Assert.Equal(proposal.DefaultBundleEnabled, vm.BundleEnabled);
+        Assert.Equal(!additional, vm.BundleEnabled);
+        Assert.Equal(proposal.FolderName, vm.BundleFolderName);
+        vm.SetBundleEnabled(!vm.BundleEnabled);
+        vm.CancelCommand.Execute(null);
+        vm.Open(new OutputDeliveryRequest(proposal, false,
+            proposal.OutputPreparation.AdditionalDeliveries.SingleOrDefault(), () => true, null, null, null, _ => Task.CompletedTask));
+        Assert.Equal(proposal.DefaultBundleEnabled, vm.BundleEnabled);
         string originalSize = vm.FlashOutputSize;
         vm.SetBundleEnabled(bundle);
         vm.SetAdditionalDeliveryEnabled(additional);
         vm.SetSourcesExpanded(bundle && !additional);
         vm.SetParentDirectory(workspace.Root);
+        Assert.Equal(proposal.FolderName, vm.BundleFolderName);
         Assert.Equal(proposal.OutputPreparation.OutputName.FileName, vm.OutputFileName);
         Assert.Equal(originalSize, vm.FlashOutputSize);
+        Assert.Equal(!additional, vm.HasTpFirmware);
+        Assert.Equal(proposal.TpFirmwareFileName, vm.TpFirmwareFileName);
         Assert.Equal(additional || countA == 1 ? "512 KiB (524,288 bytes)" : "1 MiB (1,048,576 bytes)", vm.FlashOutputSize);
         Assert.Equal("AB Code", vm.ModeSummary);
         Assert.Equal(additional ? 2 : 3, vm.InputRows.Count);
@@ -304,7 +298,7 @@ public sealed class OutputConfirmationTests
             Assert.Equal("256 KiB (262,144 bytes)", vm.AdditionalOutputSize);
             Assert.False(vm.HasEventBufferChecks);
         }
-        else
+        else if (ic == "NT51950")
         {
             string expectedA = rawA == 0xA3 ? "0xA3 - Auto STLA v1" : rawA == 0xF1 ? "0xF1 - My_vendor" : "0x97 - Auto Desay";
             string expectedB = rawB == 0xA4 ? "0xA4 - Auto INX v7" : rawB == 0xF2 ? "0xF2 - My_vendor" : "0xA6 - Auto Desay Palminfo";
@@ -314,6 +308,11 @@ public sealed class OutputConfirmationTests
             Assert.Equal((chineseDark ? "預期 DP 大小" : "Expected DP size") + ": " +
                 (countA == 1 ? "524,288 bytes" : "1,048,576 bytes"), Assert.Single(vm.ExpectedInputChecks).Value);
             Assert.Equal("DP AB Code", Assert.Single(vm.ExpectedInputChecks).Label);
+            Assert.Equal(["DP AB Code", "TP A", "TP B"], vm.InputRows.Select(row => row.Role));
+        }
+        else
+        {
+            Assert.False(vm.HasEventBufferChecks);
             Assert.Equal(["DP AB Code", "TP A", "TP B"], vm.InputRows.Select(row => row.Role));
         }
 
@@ -333,6 +332,12 @@ public sealed class OutputConfirmationTests
         try
         {
             window.Show();
+            Grid tpFirmwareRow = Assert.IsType<Grid>(modal.FindControl<Grid>("TpFirmwareDeliveryRow"));
+            // Bundle-only names TPFW in the delivery line; the file name row shows only in loose delivery.
+            Assert.Equal(!additional && !bundle, tpFirmwareRow.IsEffectivelyVisible);
+            Assert.Equal(bundle && !additional, vm.DeliveryDescription.Contains("+ TPFW +", StringComparison.Ordinal));
+            Assert.Equal(proposal.TpFirmwareFileName,
+                modal.FindControl<TextBlock>("TpFirmwareFileNameValue")!.Text);
             if (tallerCjkMetrics)
             {
                 // Replay the CI fallback-font metric delta without depending on an installed CJK font.
@@ -364,7 +369,7 @@ public sealed class OutputConfirmationTests
             Assert.InRange(surface.Bounds.Width, 759, 761);
             Assert.True(surface.Bounds.Height <= 720);
             ScrollViewer viewport = modal.FindControl<ScrollViewer>("BuildSettingsViewport")!;
-            if (bundle && !additional)
+            if (bundle && !additional && ic == "NT51950")
             {
                 Control files = Assert.IsType<ItemsControl>(modal.FindControl<ItemsControl>("SourceFilesList"));
                 Control checks = Assert.IsType<Border>(modal.FindControl<Border>("SourceChecksPanel"));
@@ -395,7 +400,7 @@ public sealed class OutputConfirmationTests
                 _ = Directory.CreateDirectory(outputDirectory);
                 using Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
                 Assert.NotNull(frame);
-                frame.SavePng(Path.Combine(outputDirectory, $"output-confirmation-{(bundle ? "bundle" : "loose")}-{(additional ? "extra" : "single")}-{(chineseDark ? "dark-zh" : "light-en")}{(oversizedTp ? "-cascade" : "")}{(customAlias ? $"-{rawA:X2}-{rawB:X2}" : "")}.png"));
+                frame.SavePng(Path.Combine(outputDirectory, $"output-confirmation-{(bundle ? "bundle" : "loose")}-{(additional ? "extra" : "single")}-{(chineseDark ? "dark-zh" : "light-en")}{(countA > 1 ? "-cascade" : "")}{(ic == "NT51929" ? "-nt51929" : "")}{(customAlias ? $"-{rawA:X2}-{rawB:X2}" : "")}.png"));
             }
         }
         finally { window.Close(); }

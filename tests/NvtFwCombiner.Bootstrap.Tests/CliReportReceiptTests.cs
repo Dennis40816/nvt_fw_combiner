@@ -28,7 +28,7 @@ public sealed class CliReportReceiptTests
         string reportPath = workspace.PathFor("committed-report.json");
 
         CliRunResult result = await CliTestHarness.RunAsync(
-            [.. CreateArguments(command, "build", workspace), "--output", outputPath, "--report", reportPath],
+            [.. CreateArguments(command, "build", workspace), .. CreateExplicitOutput(command, outputPath), "--report", reportPath],
             TestContext.Current.CancellationToken);
 
         Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
@@ -57,7 +57,7 @@ public sealed class CliReportReceiptTests
         string reportPath = Path.Combine(blockingFile, "report.json");
 
         CliRunResult result = await CliTestHarness.RunAsync(
-            [.. CreateArguments(command, "build", workspace), "--output", outputPath, "--report", reportPath],
+            [.. CreateArguments(command, "build", workspace), .. CreateExplicitOutput(command, outputPath), "--report", reportPath],
             TestContext.Current.CancellationToken);
 
         Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
@@ -84,7 +84,7 @@ public sealed class CliReportReceiptTests
         using var error = new StringWriter();
 
         int exitCode = await CliApplication.RunAsync(
-            [.. CreateArguments(command, "build", workspace), "--output", outputPath, "--report", reportPath],
+            [.. CreateArguments(command, "build", workspace), .. CreateExplicitOutput(command, outputPath), "--report", reportPath],
             output,
             error,
             () => workspace.PathFor("local-state"),
@@ -253,6 +253,14 @@ public sealed class CliReportReceiptTests
             CliCompositionRunSupport.CommittedReportFailedIssueCode,
             result.Error,
             StringComparison.Ordinal);
+    }
+
+    /// <summary>Normal AB Merge delivers a bundle by default; an explicit output path requires loose files (ADR 0050).</summary>
+    private static string[] CreateExplicitOutput(string command, string outputPath)
+    {
+        return command == "ab-merge"
+            ? ["--loose-files", "--output", outputPath]
+            : ["--output", outputPath];
     }
 
     private static string[] CreateArguments(string command, string action, TempWorkspace workspace)

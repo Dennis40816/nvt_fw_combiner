@@ -43,12 +43,20 @@ public sealed class IcNamingAdmissionTests
 
     /// <summary>Retains legacy bank authority and exact placeholders without introducing metadata bindings.</summary>
     [Theory]
-    [InlineData("ab-merge.nt51929")]
-    [InlineData("ab-merge.nt51950")]
-    [InlineData("ab-merge.nt51951")]
-    public void BankNamingExplicitlyRetainsLegacySources(string rule)
+    [InlineData("ab-merge.nt51929", "NT51929", "nt51929-ab-merge@nt51929-ab-merge-512k")]
+    [InlineData("ab-merge.nt51950", "NT51950", "nt51950-ab-merge@nt51950-ab-merge-512k")]
+    [InlineData("ab-merge.nt51951", "NT51951", "nt51951-ab-merge@nt51951-ab-merge-1024k")]
+    public void BankNamingExplicitlyRetainsLegacySources(string rule, string ic, string binding)
     {
-        IcNaming naming = Assert.Single(Load().Rules[rule].Naming.Values);
+        // The rule also declares the delivery-only TPFW naming. Production selects the primary FlashCode naming
+        // through the binding's naming reference and the TPFW naming through its own projector.
+        IcRuleCatalog catalog = Load();
+        IcRuleSelection selection = IcRuleBankTestSupport.Select(catalog, ic, binding);
+        Assert.Equal(rule, selection.Binding.RuleId);
+        IcNaming naming = selection.Naming;
+        // The rule holds one naming besides the primary one. The projector accepts exactly one TPFW naming.
+        _ = Assert.Single(catalog.Rules[rule].Naming.Values, value => value != naming);
+        _ = IcFileAssertions.Success(IcContractProjector.ProjectAbTpFirmwareNaming(catalog, selection));
 
         Assert.Null(naming.RuleId);
         Assert.Equal("unspecified", naming.ArtifactType);

@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Capabilities;
@@ -10,7 +11,8 @@ public sealed class CanonicalAbAuthoringDefinition
     public CanonicalAbAuthoringDefinition(string profileId, string profileVersion, string bundleContentHash,
         FirmwareFamilyResolutionDefinition family, IEnumerable<CompiledAuthoringInputBinding> inputBindings,
         CompiledAuthoringInputBinding? tpAInputBinding, CompiledAuthoringInputBinding? tpBInputBinding,
-        IEnumerable<string> selectionGroupMemberSlotIds, IEnumerable<string>? unofferedAuxiliaryGroupMemberSlotIds = null)
+        IEnumerable<string> selectionGroupMemberSlotIds, IEnumerable<string>? unofferedAuxiliaryGroupMemberSlotIds = null,
+        CompiledOutputNamingRequirement? tpFirmwareNaming = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(profileId);
         ArgumentException.ThrowIfNullOrWhiteSpace(profileVersion);
@@ -58,6 +60,7 @@ public sealed class CanonicalAbAuthoringDefinition
         SelectionGroupMemberSlotIds = Array.AsReadOnly(members);
         Array.Sort(unofferedMembers, StringComparer.Ordinal);
         UnofferedAuxiliaryGroupMemberSlotIds = Array.AsReadOnly(unofferedMembers);
+        TpFirmwareNaming = tpFirmwareNaming;
     }
 
     /// <summary>Actual source profile identity.</summary>
@@ -78,6 +81,9 @@ public sealed class CanonicalAbAuthoringDefinition
     public IReadOnlyList<string> SelectionGroupMemberSlotIds { get; }
     /// <summary>Unoffered auxiliary member ids retained only for publication matching and declaration equivalence.</summary>
     public IReadOnlyList<string> UnofferedAuxiliaryGroupMemberSlotIds { get; }
+
+    /// <summary>Profile-declared naming for the Normal run's mandatory TP-only artifact.</summary>
+    public CompiledOutputNamingRequirement? TpFirmwareNaming { get; }
 
     internal bool Matches(ResolvedCapabilityRoute route)
     {

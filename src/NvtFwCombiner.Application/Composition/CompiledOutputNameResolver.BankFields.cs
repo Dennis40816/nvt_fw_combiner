@@ -7,6 +7,14 @@ namespace NvtFwCombiner.Application.Composition;
 
 internal static partial class CompiledOutputNameResolver
 {
+    internal static string ResolveAbTpFirmwareFileName(CompiledOutputNamingRequirement naming, OutputNamingSummary outputNaming)
+    {
+        return ExpandTemplate(naming.FileNameTemplate,
+            outputNaming.Tokens.ToDictionary(static token => token.TokenId,
+                static token => token.Value, StringComparer.Ordinal)) ??
+            throw new InvalidOperationException("The compiled TP-firmware template requires accepted AB tokens.");
+    }
+
     private static OutputNameResolution ResolveBankFields(
         CompositionRunRequest request,
         IReadOnlyDictionary<string, byte[]> inputBytes,
@@ -58,7 +66,7 @@ internal static partial class CompiledOutputNameResolver
         OutputNamingTokenSummary[] tokens = [.. tokenValues.Select(static token => token.Summary)];
         string actualFileName = request.IsOutputFileNameOverride ? request.OutputFileName : automaticFileName;
         OutputNamingSummary summary = new(
-            "ab-code-v1",
+            output.RuleId ?? "ab-code-v1",
             output.FileNameTemplate,
             automaticFileName,
             actualFileName,

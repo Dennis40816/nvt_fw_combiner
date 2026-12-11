@@ -56,7 +56,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
             return new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(metadataRefusal.Refusal);
         }
         CompiledAdditionalDelivery[] deliveries = identity.WorkflowId == ExperienceIds.AbMerge &&
-            naming.Value.RendererKind == CompiledOutputNameRendererKind.AbCodeV1
+            naming.Value.IsAbFlashCode
             ? AbAdditionalDeliveryCompiler.Create(context.Geometry.Regions, context.CapacityBytes) : [];
         if (identity.WorkflowId == ExperienceIds.AbMerge && (profile.Ab is null || deliveries.Length == 0))
         {
