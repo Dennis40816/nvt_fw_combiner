@@ -166,18 +166,18 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 
 #### 16. NT51950 and NT51951 Standard Merge places every input at its own address
 
-- Before → After: The output was as long as the DP BIN, and the TP BIN and a selected LDC BIN replaced the DP content in their areas. Now the output is as long as the longest selected input, and bytes that no input fills are `0xFF`. The DP BIN is placed whole, and the TP BIN fills its TP area. Equal values at one address are accepted with a warning. Different values at one address refuse the whole run, and no output is written.
+- Before → After: The output was as long as the DP BIN, and the TP BIN and a selected LDC BIN replaced the DP content in their areas. Now the output is as long as the longer DP or TP BIN. On NT51951 256k, a longer LDC BIN can also extend it. Bytes that no input fills are `0xFF`. The DP BIN is placed whole, and the TP BIN fills its TP area. Equal values at one address are accepted with a warning. Different values at one address refuse the whole run, and no output is written.
 - Optional LDC BIN on NT51951 512k and 1024k: NFC reads the IC count from the selected TP BIN and pastes only the LDC windows of the flash map. With 1 IC, the windows are `[0x41000, 0x42000)` and `[0x43000, 0x5E000)`, and the page `[0x42000, 0x43000)` keeps the DP bytes. With 2 ICs, the window is `[0x41000, 0x5E000)`. Inside a window, every LDC byte replaces the DP byte, including `0xFF`. LDC bytes outside the windows are not used.
 - Optional LDC BIN on NT51951 256k: the 1.2.1 rule is kept. The LDC BIN is placed whole together with the DP BIN and the TP BIN.
 - Affected: NT51950 and NT51951 Standard Merge in Desktop and the command line.
 - Support status: Available ICs and operations are unchanged. An output built with an LDC BIN is marked unverified.
-- Compatibility: The existing reference outputs keep the same bytes, and an output without an LDC BIN is unchanged. A `0xFF` byte counts as empty, so it never conflicts with another input. A DP BIN that holds other content in the TP area is now refused instead of being overwritten; select matching files. On 512k and 1024k, an LDC BIN must be at least `0x5E000` bytes, and the TP BIN must declare 1 or 2 ICs, or the run is refused.
+- Compatibility: The existing reference outputs keep the same bytes. The LDC-window changes do not alter outputs when no LDC BIN is selected. A `0xFF` byte counts as empty, so it never conflicts with another input. A DP BIN that holds other content in the TP area is now refused instead of being overwritten; select matching files. On 512k and 1024k, an LDC BIN must be at least `0x5E000` bytes, and the TP BIN must declare 1 or 2 ICs, or the run is refused.
 - Verification: Existing tests compare the existing reference outputs and cover longer inputs, the LDC windows for each IC count, equal and different values at one address, and refusal without output.
 - Limitations: Only the existing reference cases have a reference output. Other DP sizes, longer TP BINs and runs with an LDC BIN have none, so check those outputs before use.
 
 #### 17. NT51951 AB Merge accepts an optional LDC BIN
 
-- Before → After: NT51951 AB Merge refused an LDC BIN. The 1024k AB Merge now offers an optional LDC input. NFC pastes the same LDC windows as Standard Merge, chosen by the TP IC count, and pastes them again into the backup windows `[0xC0000, 0xD8000)` and `[0xDF000, 0xE1000)`.
+- Before → After: NT51951 AB Merge refused an LDC BIN. The 1024k AB Merge now offers an optional LDC input. NFC copies the primary LDC windows selected by the TP IC count, as Standard Merge does. It also copies `[0xC0000, 0xD8000)` and `[0xDF000, 0xE1000)` from the same addresses in the LDC BIN.
 - Affected: NT51951 1024k AB Merge, normal and Dummy DP, in Desktop and with `ab-merge build --ldc <path>`.
 - Support status: The route stays unverified. Desay-format AB Merge still does not accept an LDC BIN.
 - Compatibility: Without an LDC BIN, every AB output is unchanged. The LDC BIN must be at least `0xE1000` bytes, and TP A and TP B must declare the same IC count, or the run is refused.
