@@ -20,13 +20,17 @@ internal sealed partial class UserScriptInterpreterResolver
         foreach (UserScriptLanguage language in languages)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            bool configured = language == UserScriptLanguage.Python ? settings.PythonPath is not null : settings.PowerShellPath is not null;
             ResolvedUserScriptInterpreter? resolved = Resolve(language, settings);
             if (resolved is null)
             {
+                if (configured)
+                {
+                    throw new UserScriptUserFolder.StoreException(UserScriptStoreFailure.InterpreterNotFound);
+                }
                 continue;
             }
 
-            bool configured = language == UserScriptLanguage.Python ? settings.PythonPath is not null : settings.PowerShellPath is not null;
             string? version = configured ? await ReadVersionAsync(resolved, readVersion, cancellationToken).ConfigureAwait(false) : null;
             known.Add(new UserScriptInterpreter(
                 new UserScriptInterpreterId(language == UserScriptLanguage.Python ? "python-main" : "powershell-main"),
