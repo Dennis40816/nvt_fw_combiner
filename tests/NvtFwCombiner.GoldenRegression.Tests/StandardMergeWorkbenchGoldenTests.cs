@@ -139,9 +139,9 @@ public sealed class StandardMergeWorkbenchGoldenTests
             $"NT51929_FlashCode_D2004T0100_{resolvedAtUtc.ToLocalTime():yyyyMMdd}.bin",
             result.OutputFileName);
         // Overlay rule-closure identity and end-flag tree/receipt custody both contribute.
-        // 2026-12-11: optional AB LDC publication changes the embedded tree/receipt custody (ADR 0090).
+        // 2026-12-11: optional AB LDC and LDC version metadata change embedded tree/receipt custody (ADR 0090).
         Assert.Equal(
-            "dd8ac7f06bf6b350b6a2864041e538879d673b63a961a7cc12271340d94dc8b0",
+            "27566a6c91c9c6455c7f2c54acc19365c6ba169f6c2d8c2b079b69adf1850910",
             root.GetProperty("CompilationFingerprint").GetString());
         Assert.Equal(
             ["dp-input", "tp-input"],
