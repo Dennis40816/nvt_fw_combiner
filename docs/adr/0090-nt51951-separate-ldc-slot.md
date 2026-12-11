@@ -81,6 +81,13 @@ C# and Python enforce the same rule. No CRC correctness, header location,
 verification or recalculation is claimed. The optional footer is separate
 and disabled by default.
 
+The observed BKL segment header and CRC are recorded in
+[NT51951 BKL segment CRC](../references/nt51951-bkl-segment-crc.md). It is
+reference evidence only and changes no plan or output byte. On 2026-12-11
+the owner decided that each map region keeps the bytes of its owning input:
+「為什麼要整頁抄 就是看那是誰的區域 保留那個檔案內容就好」. NFC copies no
+`0x42000` page from `0x5D000` and keeps the DP bytes at `0x40100`.
+
 Synthetic expectations are constructed independently from inputs and this
 map, then compared over the complete output. No-LDC Golden expected bytes and
 hashes remain unchanged. Selected LDC stays **unverified** (未認證); synthetic

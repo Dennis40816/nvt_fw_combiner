@@ -1416,6 +1416,9 @@ fact-sets:
         access: "explicit"
         origin: "map"
         range-from: "dp.initial-code.a"
+  # LDC windows hold BKL segments (0xAC header, big-endian CRC, flag byte).
+  # NFC never computes or rewrites these CRCs; each window keeps its owning
+  # input's bytes. Observed format: docs/references/nt51951-bkl-segment-crc.md
   -
     id: "ldc-primary-1ic"
     regions:
