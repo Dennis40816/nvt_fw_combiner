@@ -6,12 +6,10 @@ using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
-internal sealed record IcVendor(string Id, string Kind, string DisplayName);
-
 internal sealed record IcFooterMethod(string Code, string Algorithm, long DigestLength, string DigestEncoding);
 
 internal sealed record IcVendorCapability(
-    string Id, string VendorId, string Type, string Run,
+    string Id, string VendorId, string Run,
     ImmutableArray<string> RouteIds, ImmutableArray<IcFooterMethod> Methods);
 
 internal static partial class IcFileTreeLoader
@@ -59,13 +57,9 @@ internal static partial class IcFileTreeLoader
                     }
                 }
             }
-            capabilities.Add(new IcVendorCapability(Text(node, "id"), vendorId, Text(node, "type"), run, routeIds, methods));
+            capabilities.Add(new IcVendorCapability(Text(node, "id"), vendorId, run, routeIds, methods));
         }
-        return catalog with
-        {
-            Vendors = [.. vendorNodes.Select(node => new IcVendor(Text(node, "id"), Text(node, "kind"), Text(node, "display-name")))],
-            VendorCapabilities = capabilities.ToImmutable(),
-        };
+        return catalog with { VendorCapabilities = capabilities.ToImmutable() };
     }
 
     private static ImmutableArray<IcFooterMethod> ReadFooterMethods(

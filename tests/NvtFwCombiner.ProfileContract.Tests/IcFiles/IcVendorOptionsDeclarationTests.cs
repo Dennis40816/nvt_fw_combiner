@@ -15,7 +15,7 @@ public sealed partial class IcVendorOptionsDeclarationTests
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(Snapshot()));
         IcVendorCapability capability = Assert.Single(catalog.VendorCapabilities);
 
-        Assert.Equal(new IcVendor("inx", "panel-maker", "INX"), Assert.Single(catalog.Vendors));
+        Assert.Equal("inx", capability.VendorId);
         Assert.Equal(94, catalog.PublishedRoutes.Length);
         Assert.Equal(15, capability.RouteIds.Length);
         Assert.Equal(catalog.PublishedRoutes.Where(static route => route.Publication.Axes.WorkflowId == "standard-merge")
@@ -30,7 +30,6 @@ public sealed partial class IcVendorOptionsDeclarationTests
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(
             Snapshot().Where(static source => source.Path != "catalog/vendor-options.yaml")));
 
-        Assert.Empty(catalog.Vendors);
         Assert.Empty(catalog.VendorCapabilities);
         Assert.Equal(94, catalog.PublishedRoutes.Length);
     }

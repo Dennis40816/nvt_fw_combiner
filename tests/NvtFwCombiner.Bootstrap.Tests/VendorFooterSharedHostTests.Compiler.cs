@@ -7,13 +7,10 @@ using NvtFwCombiner.Application.Composition.UserRules;
 using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.Tests;
 using NvtFwCombiner.Application.Tests.VersionManagement;
-using NvtFwCombiner.Application.UiPorts;
-using NvtFwCombiner.Application.VendorOptions;
 using NvtFwCombiner.Bootstrap.Tests.IcFiles;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Infrastructure.Files;
-using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Infrastructure.RuleRun;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.SavedRules;
@@ -252,12 +249,6 @@ public sealed partial class VendorFooterSharedHostTests
         {
             host = WithDeclaredFooterNaming(host, Require(IcContractProjector.ProjectNaming(selection, baseline, icId)), route.RouteId);
         }
-        IcVendorOptions options = Require(IcVendorOptionsReader.Read(catalog, route.RouteId));
-        VendorOptionsSession session = new(icId, ExperienceIds.StandardMerge, options.Vendors, options.Capabilities)
-        {
-            SelectedVendor = options.Vendors[0],
-        };
-        session.SetToggle("inx-footer", VendorFooterOptionIds.Enabled, true);
         RuleRunRequest request = new(new RuleReference.BuiltIn(declaration.BindingId, icId,
             selection.Facts.Where(pair => IcRuleSelector.DeclaredFacts(selection.Binding, rule).Contains(pair.Key)).ToImmutableDictionary(
                 static pair => pair.Key, static pair => pair.Value.Kind == YamlScalarKind.Boolean
@@ -265,7 +256,7 @@ public sealed partial class VendorFooterSharedHostTests
             compilation.Inputs.ToImmutableDictionary(static input => input.SlotId, input => paths[input.BindingId]), [],
             new RuleOutputTarget.Directory(workspace.PathFor("output")), ConfirmAll: true)
         {
-            FooterIntent = session.CaptureFooterIntent(),
+            FooterIntent = new VendorFooterIntent("inx", "inx-footer", "checksum32"),
         };
         ManualTimeProvider clock = new(TimeZoneInfo.CreateCustomTimeZone("footer-Taiwan", TimeSpan.FromHours(8), "Taiwan", "Taiwan"));
         clock.Advance(new DateTimeOffset(2026, 12, 6, 15, 59, 59, TimeSpan.Zero) - DateTimeOffset.UnixEpoch);

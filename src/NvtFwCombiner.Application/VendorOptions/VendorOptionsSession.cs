@@ -3,7 +3,6 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Application.RuleRun;
-using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.VendorOptions;
 
@@ -54,17 +53,6 @@ internal sealed class VendorOptionsSession : IVendorOptionsSession
 
     /// <inheritdoc />
     public event EventHandler? Changed;
-
-    /// <summary>Captures the enabled selection without parsing methods or retaining mutable session state.</summary>
-    internal VendorFooterIntent? CaptureFooterIntent()
-    {
-        VendorCapability? footer = Capabilities.FirstOrDefault(static capability => IsFooter(capability) &&
-            capability.Settings.OfType<VendorToggleSetting>().Any(static setting =>
-                setting.Id == VendorFooterOptionIds.Enabled && setting.Value));
-        return _selected is null || footer is null ? null : new VendorFooterIntent(_selected.Id, footer.Id,
-            footer.Settings.OfType<VendorChoiceSetting>().FirstOrDefault(static setting =>
-                setting.Id == VendorFooterOptionIds.Method)?.Value ?? string.Empty);
-    }
 
     /// <inheritdoc />
     public void SetToggle(string capabilityId, string settingId, bool value)
