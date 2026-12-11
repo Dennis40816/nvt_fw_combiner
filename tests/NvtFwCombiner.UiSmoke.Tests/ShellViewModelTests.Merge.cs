@@ -534,10 +534,11 @@ public sealed partial class MergeWorkflowTests
     /// <summary>Verifies representative Standard Merge workflow shapes through the Merge ViewModel command path.</summary>
     [Theory]
     [MemberData(nameof(StandardMergeUiGoldenCases))]
-    public async Task BuildMergeFromViewModelMatchesRepresentativeGolden(string ic)
+    public async Task BuildMergeFromViewModelMatchesRepresentativeGolden(string ic, string caseId)
     {
+        ArgumentNullException.ThrowIfNull(ic);
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc(ic);
+        JsonElement goldenCase = golden.CaseByIc(ic, caseId);
         using var workspace = TempWorkspace.Create($"nvt-fw-combiner-ui-{ic}");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.ShowMergeCommand.Execute(null);
@@ -675,7 +676,7 @@ public sealed partial class MergeWorkflowTests
     public async Task BuildStandardMergeValidatesCurrentInputsWithoutManualPreview()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-merge-gate");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.ShowMergeCommand.Execute(null);
@@ -699,7 +700,7 @@ public sealed partial class MergeWorkflowTests
         Assert.False(viewModel.Merge.CanBuildMerge);
         Assert.Equal(FirmwareSlotSemanticState.Error, viewModel.Merge.MergeTpSlot.SemanticState);
 
-        JsonElement newIcCase = golden.CaseByIc("51927");
+        JsonElement newIcCase = golden.CaseByIc("51927", "nt51927-gen-flash");
         foreach (JsonProperty input in newIcCase.GetProperty("inputs").EnumerateObject())
         {
             await viewModel.WorkflowSession.SetSlotFileAsync(
@@ -731,12 +732,12 @@ public sealed partial class MergeWorkflowTests
     }
 
     /// <summary>Gets one normal DP/TP, LD-input, and DP Perspective Standard Merge golden case.</summary>
-    public static TheoryData<string> StandardMergeUiGoldenCases()
+    public static TheoryData<string, string> StandardMergeUiGoldenCases()
     {
-        TheoryData<string> cases = [];
-        cases.Add("51926");
-        cases.Add("51928");
-        cases.Add("51950");
+        TheoryData<string, string> cases = [];
+        cases.Add("51926", "nt51926-gen-flash");
+        cases.Add("51928", "nt51928-gen-flash");
+        cases.Add("51950", "51950-dp-256k");
         return cases;
     }
 

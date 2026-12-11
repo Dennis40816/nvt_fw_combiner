@@ -288,7 +288,7 @@ class CiDotnetRetryTests(unittest.TestCase):
     def setUp(self):
         # The fake Bootstrap discovery lists neither the private-reference tests nor the
         # NT51925 Golden tests, so both approved skip groups are emptied here.
-        for name in ("PRIVATE_REFERENCE_BOOTSTRAP_SKIPS", "NT51925_GOLDEN_BOOTSTRAP_SKIPS"):
+        for name in ("PRIVATE_REFERENCE_BOOTSTRAP_SKIPS", "MIRROR_GOLDEN_BOOTSTRAP_SKIPS"):
             skips = patch.object(MODULE, name, ())
             skips.start()
             self.addCleanup(skips.stop)

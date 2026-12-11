@@ -12,16 +12,16 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 public sealed partial class IcRuleRouteComparisonTests
 {
     /// <summary>Gets the fixed Standard declarations shared by preparation and consumer regressions.</summary>
-    public static TheoryData<string, string> StaticStandardMergeCases()
+    public static TheoryData<string, string, string> StaticStandardMergeCases()
     {
-        TheoryData<string, string> rows = [];
-        rows.Add("NT51917", "51927");
-        rows.Add("NT51919", "51929");
-        rows.Add("NT51923", "51923");
-        rows.Add("NT51926", "51926");
-        rows.Add("NT51927", "51927");
-        rows.Add("NT51929", "51929");
-        rows.Add("NT51932", "51929");
+        TheoryData<string, string, string> rows = [];
+        rows.Add("NT51917", "51927", "nt51927-gen-flash");
+        rows.Add("NT51919", "51929", "nt51929-gen-flash");
+        rows.Add("NT51923", "51923", "nt51923-gen-flash");
+        rows.Add("NT51926", "51926", "nt51926-gen-flash");
+        rows.Add("NT51927", "51927", "nt51927-gen-flash");
+        rows.Add("NT51929", "51929", "nt51929-gen-flash");
+        rows.Add("NT51932", "51929", "nt51929-gen-flash");
         return rows;
     }
 
@@ -31,21 +31,21 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>A first preparation retains its published capability and finishes with the V2 result.</summary>
         [Theory]
         [MemberData(nameof(StaticStandardMergeCases), MemberType = typeof(IcRuleRouteComparisonTests))]
-        [InlineData("NT51928", "51928")]
-        public async Task StandardMergePublishedCapabilityPreparationMatchesV2(string ic, string referenceIc)
+        [InlineData("NT51928", "51928", "nt51928-gen-flash")]
+        public async Task StandardMergePublishedCapabilityPreparationMatchesV2(string ic, string referenceIc, string caseId)
         {
             ArgumentNullException.ThrowIfNull(ic);
             ArgumentNullException.ThrowIfNull(referenceIc);
             using TempWorkspace workspace = TempWorkspace.Create("standard-published-preparation");
-            _ = await Comparison.PreparePublishedStandardMergeAsync(ic, referenceIc, workspace);
+            _ = await Comparison.PreparePublishedStandardMergeAsync(ic, referenceIc, workspace, caseId);
         }
     }
 
     private async Task<(CompositionHostServices V2, CompositionHostServices Current,
         ActiveSessionSnapshot Expected, ActiveSessionSnapshot Actual, Dictionary<string, string> Paths)>
-        PreparePublishedStandardMergeAsync(string ic, string referenceIc, TempWorkspace workspace)
+        PreparePublishedStandardMergeAsync(string ic, string referenceIc, TempWorkspace workspace, string caseId)
     {
-        JsonElement golden = V2StandardMergeGoldenTestSupport.ReadGoldenCase(referenceIc);
+        JsonElement golden = V2StandardMergeGoldenTestSupport.ReadGoldenCase(referenceIc, caseId);
         Dictionary<string, byte[]> bytes = V2StandardMergeGoldenTestSupport.ReadInputs(golden.GetProperty("inputs"));
         Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CompiledAuthoringSelectedInput[] inputs = [.. paths.Select(pair =>

@@ -699,7 +699,7 @@ public sealed class StandardMergeCliCommandTests
     [Fact]
     public async Task StandardMergeBuildUsesDpLengthForDpPerspectiveGolden()
     {
-        GoldenCasePaths golden = LoadGoldenCase("51950-dp-256k");
+        GoldenCasePaths golden = LoadGoldenCase("51950", "51950-dp-256k");
         using var workspace = TempWorkspace.Create();
         string outputPath = workspace.PathFor("out.bin");
 
@@ -876,15 +876,12 @@ public sealed class StandardMergeCliCommandTests
         await stream.FlushAsync(TestContext.Current.CancellationToken);
     }
 
-    private static GoldenCasePaths LoadGoldenCase(string caseId)
+    private static GoldenCasePaths LoadGoldenCase(string ic, string caseId)
     {
         string goldenRoot = CanonicalGoldenTestData.Root;
-        using JsonDocument manifestDocument = CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge");
-        JsonElement goldenCase = manifestDocument.RootElement.GetProperty("cases")
-            .EnumerateArray()
-            .Single(item =>
-                item.TryGetProperty("caseId", out JsonElement id) &&
-                string.Equals(id.GetString(), caseId, StringComparison.Ordinal));
+        using JsonDocument manifestDocument = CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge", caseIds: [caseId]);
+        JsonElement goldenCase = CanonicalGoldenTestData.SelectCase(
+            manifestDocument.RootElement.GetProperty("cases"), ic, caseId);
 
         JsonElement inputs = goldenCase.GetProperty("inputs");
         return new GoldenCasePaths(

@@ -49,7 +49,7 @@ class BuildReceiptTests(unittest.TestCase):
             if path.is_file():
                 path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
         self.assertEqual(lf, self.generate())
-        self.assertEqual(83, len(lf["Files"]))
+        self.assertEqual(84, len(lf["Files"]))
         self.assertEqual(1, lf["SchemaVersion"])
         self.assertEqual(build_receipt.loader_version(build_receipt.VERSION_CONFIG), lf["LoaderSemanticVersion"])
 

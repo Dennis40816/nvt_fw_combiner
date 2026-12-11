@@ -14,6 +14,7 @@ internal sealed record IcRuleCatalog(
     ImmutableDictionary<string, IcInvocation> Invocations)
 {
     internal ImmutableArray<IcPublishedRoute> PublishedRoutes { get; init; } = [];
+    internal ImmutableArray<IcVendorCapability> VendorCapabilities { get; init; } = [];
 }
 
 internal sealed partial record IcFacts(

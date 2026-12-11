@@ -22,7 +22,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         viewModel.ShowReplaceCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51926";
         viewModel.Replace.SelectedReplaceMode = Domain.Composition.ExperienceIds.GeneralReplace;
-        viewModel.SetSlotFile("replace-base", golden.ExpectedOutputPath(golden.CaseByIc("51926")));
+        viewModel.SetSlotFile("replace-base", golden.ExpectedOutputPath(golden.CaseByIc("51926", "nt51926-gen-flash")));
         GeneralReplaceMappingViewModel mapping = Assert.Single(viewModel.Replace.GeneralReplaceMappings);
         mapping.TargetStartAddress = "0x3E020";
         mapping.Length = "0x2";

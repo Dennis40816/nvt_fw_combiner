@@ -34,7 +34,7 @@ public sealed partial class IcRuleRouteComparisonTests
             using TempWorkspace workspace = TempWorkspace.Create("published-general-entries");
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
-            string[] options = [.. RemainingDeliveryArguments(workspace, ExperienceIds.GeneralMerge, ic), "--fill", "0xA5"];
+            string[] options = [.. RemainingDeliveryArguments(workspace, ExperienceIds.GeneralMerge, ic, ""), "--fill", "0xA5"];
             GeneralMergeDraftState draft = GeneralTestDraftFactory.CreateMergeDraft("0x8",
                 [GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState("general-merge-map-1",
                     workspace.PathFor("first/source.bin"), "0x0", "0x1", "0x2"),

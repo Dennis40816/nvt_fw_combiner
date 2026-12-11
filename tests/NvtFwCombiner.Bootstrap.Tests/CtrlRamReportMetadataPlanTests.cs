@@ -236,7 +236,7 @@ public sealed class CtrlRamReportMetadataPlanTests
         slotPaths[CompositionSlotIds.ReplaceBase] = CanonicalGoldenTestData.ArtifactPath(
             "standard-merge",
             "51928",
-            "expected-output");
+            "expected-output", caseId: "nt51928-gen-flash");
         var inputBytes = slotPaths.ToDictionary(
             static pair => pair.Key,
             static pair => File.ReadAllBytes(pair.Value),

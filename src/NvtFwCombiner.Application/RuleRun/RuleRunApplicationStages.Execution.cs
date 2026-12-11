@@ -31,7 +31,7 @@ internal sealed partial class RuleRunApplicationStages
             if (authority is { Preparation.HostAdmission: { Processor: not null } host, Runner: { } runner, Inputs: { } inputs })
             {
                 execution = await runner.Execute(host.Request, inputs, commands,
-                    new CompositionRunProgressPublisher(host.Request, false, null), token, compiled.Plan).ConfigureAwait(false);
+                    new CompositionRunProgressPublisher(host.Request, false, null), token, compiled.Plan, context.StartedAtLocal).ConfigureAwait(false);
             }
             else
             {
@@ -41,7 +41,7 @@ internal sealed partial class RuleRunApplicationStages
                 }
                 IReadOnlyDictionary<string, byte[]> bytes = authority.Inputs?.InputBytes ??
                     compiled.Admission.Bound.Inputs.ToDictionary(static pair => pair.Key, static pair => pair.Value.Bytes.ToArray(), StringComparer.Ordinal);
-                execution = await CompositionEngine.ExecuteAsync(compiled.Plan, new CompositionExecutionInput(bytes), null, token).ConfigureAwait(false);
+                execution = await CompositionEngine.ExecuteAsync(compiled.Plan, new CompositionExecutionInput(bytes, context.StartedAtLocal), null, token).ConfigureAwait(false);
             }
             return execution.Status == CompositionExecutionStatus.Succeeded
                 ? Ok(context, new ExecutedRunRule(compiled, execution) { Commands = commands.ToImmutableDictionary(StringComparer.Ordinal) })

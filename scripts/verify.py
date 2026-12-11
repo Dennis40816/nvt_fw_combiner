@@ -3438,23 +3438,26 @@ def private_reference_skip_identities(project: CiDotnetProject) -> tuple[str, ..
     return PRIVATE_REFERENCE_BOOTSTRAP_SKIPS
 
 
-# Owner 2026-12-06 20:14: 「核准」 the NT51925 skip group in plain shards. Plain producers lack the
-# mirror. Producers with NFC_TESTDATA_ROOT configured must execute these Golden tests.
-NT51925_GOLDEN_BOOTSTRAP_SKIPS = (
+# Golden tests whose owner case exists only in nvt-testdata. Plain producers lack the mirror and may
+# skip exactly these. Producers with NFC_TESTDATA_ROOT configured must execute them.
+# Owner 2026-12-06 20:14: 「核准」 the NT51925 group. The NT51929 footer row follows the owner decision
+# of 2026-12-08 (that case stays in nvt-testdata only); its skip needs the owner's approval of PR #902.
+MIRROR_GOLDEN_BOOTSTRAP_SKIPS = (
     "NvtFwCombiner.Bootstrap.Tests.Nt51925CanonicalGoldenTests.Fw200StandardMergeMatchesTheCompleteOwnerOutput",
     "NvtFwCombiner.Bootstrap.Tests.Nt51925CanonicalGoldenTests.Fw200CtrlRamReplaceMatchesOutsideTheFourDeclaredCrcWords",
     "NvtFwCombiner.Bootstrap.Tests.Nt51925CanonicalGoldenTests.Fw1xStandardMergeRejectsTheOwnerTpWithZeroChipCount",
+    "NvtFwCombiner.Bootstrap.Tests.IcFiles.IcRuleGoldenExecutionTests.PrivateFooterCaseMatchesCompleteGoldenAsync",
 )
 
 
-def nt51925_golden_skip_identities(project: CiDotnetProject) -> tuple[str, ...]:
-    """Return the NT51925 Golden tests that need the absent test-data mirror."""
+def mirror_golden_skip_identities(project: CiDotnetProject) -> tuple[str, ...]:
+    """Return the Golden tests that need the absent test-data mirror."""
 
     if project.name != "NvtFwCombiner.Bootstrap.Tests":
         return ()
     if os.environ.get("NFC_TESTDATA_ROOT", "").strip():
         return ()
-    return NT51925_GOLDEN_BOOTSTRAP_SKIPS
+    return MIRROR_GOLDEN_BOOTSTRAP_SKIPS
 
 
 def approved_platform_skip_identities(
@@ -3476,7 +3479,7 @@ def approved_platform_skip_identities(
     identities = (
         *identities,
         *private_reference_skip_identities(project),
-        *nt51925_golden_skip_identities(project),
+        *mirror_golden_skip_identities(project),
     )
     return Counter(canonical_vstest_identity(identity) for identity in identities)
 
@@ -4974,7 +4977,7 @@ def release_golden_plan(*, require_private_golden: bool = False) -> tuple[
     if require_private_golden and not os.environ.get("NFC_TESTDATA_ROOT", "").strip():
         raise RuntimeError(
             "release Golden requires NFC_TESTDATA_ROOT; private Golden tests would be skipped: "
-            + ", ".join(NT51925_GOLDEN_BOOTSTRAP_SKIPS)
+            + ", ".join(MIRROR_GOLDEN_BOOTSTRAP_SKIPS)
         )
     errors: list[str] = []
     validate_canonical_golden(ROOT, errors)
@@ -5107,7 +5110,7 @@ def require_release_golden_results(
     ledger = {
         "schemaVersion": 1,
         "succeeded": not failures and passed == set(cases),
-        "approvedSkippedTests": list(nt51925_golden_skip_identities(
+        "approvedSkippedTests": list(mirror_golden_skip_identities(
             CiDotnetProject("tests/NvtFwCombiner.Bootstrap.Tests/NvtFwCombiner.Bootstrap.Tests.csproj")
         )),
         "categories": {

@@ -116,7 +116,7 @@ public sealed class StandardMergeMinimumCommonFwTests
     private static async Task<string> LoadBelowMinimumAsync(MergeOutputLayoutTestHost host, TempWorkspace workspace)
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        System.Text.Json.JsonElement inputs = golden.CaseByIc("51926").GetProperty("inputs");
+        System.Text.Json.JsonElement inputs = golden.CaseByIc("51926", "nt51926-gen-flash").GetProperty("inputs");
         byte[] canonicalTp = File.ReadAllBytes(golden.ManifestPath(inputs.GetProperty("tp-input")));
         // Keep canonical header/content and relocate its final FWConfig block to the NT51925 Bootstrap fixture position.
         byte[] tp = canonicalTp[..0x30000];

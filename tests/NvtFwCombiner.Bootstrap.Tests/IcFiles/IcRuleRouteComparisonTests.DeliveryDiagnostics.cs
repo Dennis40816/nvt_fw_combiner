@@ -23,7 +23,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             ArgumentNullException.ThrowIfNull(field);
             using TempWorkspace workspace = TempWorkspace.Create("delivery-diagnostics");
-            string[] options = RemainingDeliveryArguments(workspace, ExperienceIds.CtrlRamReplace, "NT51929");
+            string[] options = RemainingDeliveryArguments(workspace, ExperienceIds.CtrlRamReplace, "NT51929", "");
             string reportPath = workspace.PathFor("report.json");
             CompositionHostServices host = await Comparison.CtrlRamHostAsync(false);
             CliRunResult result = await CliTestHarness.RunReplaceAsync(host,

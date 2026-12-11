@@ -116,7 +116,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
     public void Nt51950StandardPrefixWithSyntheticTailIsNotAb()
     {
         byte[] standard = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
-            "standard-merge", "NT51950", "expected-output"));
+            "standard-merge", "NT51950", "expected-output", caseId: "51950-dp-256k"));
         Assert.Equal(0x40000, standard.Length);
         Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge("NT51950", 0x40000,
             out CompiledComposition? standardPlan, out _, out _));

@@ -15,6 +15,11 @@ internal static partial class IcRuleCompiler
     {
         try
         {
+            IcFooterMethod? footerMethod = StepLowering.AdmitVendorFooter(catalog, selection, request);
+            if (footerMethod is not null)
+            {
+                selection = selection with { Facts = selection.Facts.SetItem("setting.vendor-footer", IcFactValue.Boolean(true)) };
+            }
             List<CompositionIssue> requestIssues = [];
             if (selection.Plan.Kind is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace)
             {
@@ -25,7 +30,7 @@ internal static partial class IcRuleCompiler
 
             AdmitBankLayout(selection);
 
-            Compilation state = new(catalog, selection, request);
+            Compilation state = new(catalog, selection, request, footerMethod);
             state.Initialize();
             state.Append(selection.Plan.Pre);
             state.AppendMappings();
@@ -77,7 +82,8 @@ internal static partial class IcRuleCompiler
         return new(new IcFileError(code, selection.Plan.Mark, subject));
     }
 
-    private sealed partial class Compilation(IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request)
+    private sealed partial class Compilation(IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request,
+        IcFooterMethod? footerMethod = null)
     {
         // Private scratch, confined to one synchronous compile call; published
         // state is copied into Domain's immutable plan in the outer boundary.
