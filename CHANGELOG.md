@@ -184,6 +184,15 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 - Verification: Tests compare NFC's own output without an LDC BIN plus the window rule. No independent reference output exists for AB Merge with an LDC BIN.
 - Limitations: Check the output before production use.
 
+#### 18. NT51951 shows the LDC version and adds it to the output name
+
+- Before → After: The LDC BIN card showed no version. Now NT51951 Standard Merge 512k and 1024k and AB Merge 1024k show `LDC version` on the LDC BIN card, as two hexadecimal digits. The default output name adds `L` and that version after the TP version, for example `..._T2700L80_...`.
+- Affected: NT51951 Standard Merge 512k and 1024k, and NT51951 1024k AB Merge. Desktop shows the version. The output name changes in Desktop and on the command line.
+- Support status: Available ICs and operations are unchanged.
+- Compatibility: Output bytes do not change. Without an LDC BIN, the card and the output name are unchanged.
+- Verification: Tests read the version for 1 IC and 2 ICs, show it in both languages and themes, and check the output name with and without an LDC BIN.
+- Limitations: NFC reads the version at LDC offset `0x4320A` for 1 IC and `0x4420A` for 2 ICs. The 1 IC location matches a real sample. The 2 IC location is not yet confirmed with a real sample. NT51951 256k does not show the LDC version.
+
 ### Security
 
 Source BINs remain read-only during composition. Imported scripts are not trusted merely because they are in the library: a run requires consent for the exact script contents. Check scripts before granting that consent. The read-only Hex view cannot change an input file.

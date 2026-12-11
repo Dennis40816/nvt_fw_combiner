@@ -111,6 +111,11 @@ internal static class FirmwareInspectionProjection
         ShellTextResources text)
     {
         return !SupportsFacts(slot, inspection) ? []
+            : slot.AddressSpaceId == CompositionAddressSpaceIds.LdcInput
+                ? inspection.LdcVersion is { } ldcVersion
+                    ? [new FirmwareSlotFactViewModel(text.LdcVersionLabel,
+                        FormattableString.Invariant($"{ldcVersion:X2}"), priority: FirmwareSlotFactPriority.Primary)]
+                    : []
             : slot.SlotKind == FirmwareSlotKind.Base
                 ? UiCompositionRunner.GetFirmwareSlotFacts(inspection, includeBaseFacts: true, text: text)
             : inspection.AbMergeFacts is not null

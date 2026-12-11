@@ -1,0 +1,14 @@
+# Copyright (c) 2026 Dennis Liu. All rights reserved.
+schema-version: 1
+definition: "ldc-version"
+kind: "structure"
+fields:
+  -
+    kind: "scalar"
+    id: "ldc-version"
+    at:
+      space: "$self"
+      start: "0x0"
+      end: "0x1"
+    decoder: "u8le"
+    required: false
