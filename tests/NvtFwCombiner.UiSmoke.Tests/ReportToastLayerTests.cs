@@ -40,7 +40,7 @@ public sealed class ReportToastLayerTests
         Point frame = surface.TranslatePoint(new Point(1, surface.Bounds.Height / 2), host.Window)!.Value;
         Assert.True(host.Bounds(modalHost).Contains(frame));
         Assert.True(host.Window.TryFindResource("NfcAccentBorderStrongBrush", host.Window.ActualThemeVariant, out object? brush));
-        Color expected = Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
+        Color expected = Assert.IsType<ISolidColorBrush>(brush, exactMatch: false).Color;
 
         // Capture before the check, so a failing run still shows what the user would see.
         host.Capture($"report-toast-above-window-{(dark ? "dark" : "light")}");
