@@ -48,7 +48,7 @@
   uses: ["ic/nt51950.yaml", "rules/ab-replace.nt51950-and-nt51951.yaml"]
 -
   path: "catalog/routes-nt51951-part1.yaml"
-  sha256: "833fcdbfb91f5597e83d746da65eca70a4309d3339ea442bfb88acb61d913a7e"
+  sha256: "9d709e7682ecc3c93bc8103ac5364cb1985f3df29a382fb93d1d0c40fdd87258"
   uses: ["ic/nt51951.yaml", "rules/ab-merge.nt51951.yaml", "rules/ab-replace.nt51950-and-nt51951.yaml", "rules/ctrlram-replace.nt51951.yaml", "rules/general-merge.yaml", "rules/standard-merge.yaml"]
 -
   path: "definitions/dpcmi.yaml"

@@ -34,7 +34,7 @@ public sealed class IcRouteDeclarationTests(IcCatalogBaselineFixture fixture) : 
     public void DeclarationMembershipEqualsCanonicalPolicy()
     {
         Assert.Equal(94, fixture.Catalog.PublishedRoutes.Length);
-        Assert.Equal(116, fixture.Catalog.PublishedRoutes.Sum(static route => route.Publication.Selections.Length));
+        Assert.Equal(118, fixture.Catalog.PublishedRoutes.Sum(static route => route.Publication.Selections.Length));
         Assert.Equal(8, fixture.Catalog.PublishedRoutes.Count(static route => route.Publication.Selections.Length == 2));
         Assert.Equal(fixture.Policy.Routes.Select(static row => row.Identity.RouteId).Order(StringComparer.Ordinal),
             fixture.Catalog.PublishedRoutes.Select(static row => row.RouteId).Order(StringComparer.Ordinal));

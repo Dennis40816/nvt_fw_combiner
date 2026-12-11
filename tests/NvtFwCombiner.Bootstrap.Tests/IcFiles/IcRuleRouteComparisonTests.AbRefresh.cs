@@ -66,6 +66,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Null(Assert.Single(actualDiscovery.Catalog.Routes).ExactCapability);
             Assert.NotEqual(expectedOld.ResolutionToken, expectedDiscovery.Catalog.ResolutionToken);
             Assert.NotEqual(actualOld.ResolutionToken, actualDiscovery.Catalog.ResolutionToken);
+            expectedDiscovery = WithOptionalAbLdc(expectedDiscovery);
             Assert.Equal(expectedDiscovery.Slots, actualDiscovery.Slots);
             Assert.Equal(expectedDiscovery.Issues, actualDiscovery.Issues);
             Assert.Null(IcContractStructuralComparer.FirstDifference(expectedDiscovery.InputBindings, actualDiscovery.InputBindings, "Inputs"));

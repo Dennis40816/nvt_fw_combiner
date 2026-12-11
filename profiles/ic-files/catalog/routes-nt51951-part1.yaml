@@ -7,7 +7,7 @@ routes:
     ic-count-variant: "selector-free"
     map-variant: "nt51951-ab-merge-1024k"
     request-facts: []
-    discriminator-facts: ["fields.nt51950-partial-family-ab-event-buffer", "dp-ab-input"]
+    discriminator-facts: ["fields.nt51950-partial-family-ab-event-buffer", "dp-ab-input", "ldc-input"]
     profiles:
       -
         profile-id: "nt51951-ab-merge"
@@ -213,6 +213,37 @@ routes:
           tp-b-input: "present"
           fields.nt51950-partial-family-ab-event-buffer: "common"
         v2-plan-fingerprint: "8b09fc412a609608a70b066f77bd832be5b9956baf7e6eedecb6179d96590ab6"
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ab-merge@nt51951-ab-merge-1024k"
+        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        rule: "ab-merge.nt51951"
+        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        facts:
+          ic-count: 1
+          tp-ic-count: 1
+          reference-base.length: 1048576
+          dp-ab-input: "present"
+          tp-a-input: "present"
+          tp-b-input: "present"
+          ldc-input: "selected"
+          fields.nt51950-partial-family-ab-event-buffer: "common"
+        v2-plan-fingerprint: "ffd89dc94deef939f637e0326d6263f49cb5791e318bd8a0ce6db7738144d790"
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ab-merge@nt51951-ab-merge-1024k"
+        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        rule: "ab-merge.nt51951"
+        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        facts:
+          ic-count: 1
+          tp-ic-count: 1
+          reference-base.length: 1048576
+          tp-a-input: "present"
+          tp-b-input: "present"
+          ldc-input: "selected"
+          fields.nt51950-partial-family-ab-event-buffer: "common"
+        v2-plan-fingerprint: "59678c2936d29681e54984fae0f304ee9975835f444c24352276fcecc84cee4b"
   -
     route-id: "route-7-nt51951-15-ctrlram-replace-4-1-ic-39-nt51951-ctrlram-fw200-single-full-flash"
     ic: "NT51951"

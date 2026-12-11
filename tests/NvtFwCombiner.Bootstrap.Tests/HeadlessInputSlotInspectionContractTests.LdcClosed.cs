@@ -76,21 +76,22 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         Assert.Equal(operations, string.Join(',', composition.Plan.OrderedOperations.Select(static operation => operation.OperationId)));
     }
 
-    /// <summary>The closed NT51951 1024k AB Merge route neither offers nor requires an LDC input.</summary>
+    /// <summary>The published NT51951 AB route offers an optional LDC input.</summary>
     [Fact]
-    public void ClosedLdcAbMergeAuthoringHasNoSelectableOrRequiredLdc()
+    public void OptionalLdcAbMergeAuthoringOffersLdcWithoutRequiringIt()
     {
         ReloadCatalog();
 
         CompiledAuthoringSelectionSnapshot selection = _host.Services.AbMergeAuthoring.GetAuthoringSnapshot(
             "NT51951", null, [], new Dictionary<string, FileStamp>(), new AuthoringRevision(1));
 
-        Assert.Equal(["dp-ab-input", "tp-a-input", "tp-b-input"],
+        Assert.Equal(["dp-ab-input", "ldc-input", "tp-a-input", "tp-b-input"],
             selection.InputBindings.Select(static binding => binding.SlotId).Order(StringComparer.Ordinal));
-        Assert.DoesNotContain(selection.Slots, static slot => slot.SlotId == "ldc-input");
+        _ = Assert.Single(selection.Slots, static slot => slot.SlotId == "ldc-input");
         AuthoringCapabilityRoute route = Assert.Single(selection.Catalog.Routes);
         Assert.Equal("nt51951-ab-merge-1024k", route.Identity.MapVariant);
-        Assert.DoesNotContain(route.SlotDefinitions, static slot => slot.DefinitionId == "ldc-input");
+        Assert.Contains(route.SlotDefinitions, static slot => slot.DefinitionId == "ldc-input");
+        Assert.False(Assert.Single(selection.Slots, static slot => slot.SlotId == "ldc-input").IsRequired);
     }
 
     /// <summary>Both bank routes retain the production discovery input list with no LDC slot.</summary>

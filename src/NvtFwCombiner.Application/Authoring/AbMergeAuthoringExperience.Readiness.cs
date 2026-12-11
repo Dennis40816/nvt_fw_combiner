@@ -58,7 +58,8 @@ internal sealed partial class AbMergeAuthoringExperience
 
     private static AbMergeDpMode GetDeclaredAbDpMode(IEnumerable<string> slotIds, CanonicalAbAuthoringDefinition definition)
     {
-        return slotIds.Any(slotId => definition.SelectionGroupMemberSlotIds.Contains(slotId, StringComparer.Ordinal))
+        return slotIds.Any(slotId => definition.InputBindings.Any(binding =>
+            binding.SlotId == slotId && binding.AddressSpaceId == CompositionAddressSpaceIds.DpAbInput))
             ? AbMergeDpMode.Normal : AbMergeDpMode.Dummy;
     }
 

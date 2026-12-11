@@ -1,45 +1,38 @@
-// Copyright (c) 2026. All rights reserved.
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Retains the public V2 refusal for AB LDC selections the published route does not offer.</summary>
+/// <summary>Checks ordinary invalid inputs on the published AB LDC route.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    private bool AssertUnpublishedAbLdcRefusal(string layout, bool includeLdc, bool includeDp = true)
+    /// <summary>Runs comparison cases through the existing shared helper owner.</summary>
+    public sealed partial class Group06
     {
-        if (layout != LdcAbLayout || !includeLdc)
+        /// <summary>Incomplete LDC backup coverage and mismatched TP counts refuse before execution.</summary>
+        [Theory]
+        [InlineData(0xE0FFF, 1, CompositionIssueCodes.InputSourceViewIncomplete)]
+        [InlineData(0x80000, 1, CompositionIssueCodes.InputSourceViewIncomplete)]
+        [InlineData(0xE1000, 2, "AB_LDC_TP_IC_COUNT_MISMATCH")]
+        public void PublishedAbLdcRejectsInvalidInputs(int length, int countB, string code)
         {
-            return false;
+            (IcRuleSelection _, IcRuleCompileRequest request) =
+                Comparison.LdcAbCase(1, length);
+            Dictionary<string, byte[]> inputs = LdcAbSyntheticInputs(request, 1);
+            inputs["tp-b-input"][0x36017] = checked((byte)countB);
+            FirmwareArtifactPayload[] captures = [.. inputs.Select(static pair => new FirmwareArtifactPayload(pair.Key, pair.Value))];
+            CapabilityRouteIdentity identity = new("NT51951", ExperienceIds.AbMerge, "selector-free", "nt51951-ab-merge-1024k");
+            IcBuiltInFirmwareRouteCompilation compiler = new(Comparison.Products.DynamicSource);
+
+            BuiltInFirmwareSourceResult<CanonicalCompiledRoute> result = compiler.CompileMapBoundPublication(
+                identity, 0x100000, captures, [.. inputs.Keys], null, null);
+
+            _ = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused>(result);
+            Assert.Contains(result.GetIssues(), issue => issue.Code == code);
         }
-
-        // The AB plan with LDC compiles (IcRuleRouteComparisonTests.LdcAb); the public route offers no LDC slot yet.
-        AssertPublicAbLdcRefusal(includeDp);
-        return true;
-    }
-
-    private void AssertPublicAbLdcRefusal(bool includeDp = true)
-    {
-        CapabilityRouteIdentity identity = new("NT51951", ExperienceIds.AbMerge, "selector-free", "nt51951-ab-merge-1024k");
-        string[] slots = includeDp ? ["dp-ab-input", "tp-a-input", "tp-b-input", "ldc-input"]
-            : ["tp-a-input", "tp-b-input", "ldc-input"];
-        BuiltInV2DynamicCompilationAdapter v2 = new();
-        v2.Compile(identity, 0x100000, [], slots,
-            out CompiledComposition? expected, out _, out IReadOnlyList<CompositionIssue> expectedIssues);
-
-        Assert.Null(expected);
-        CompositionIssue issue = Assert.Single(expectedIssues);
-        Assert.Equal("profile.v2.plan.input-selection-invalid", issue.Code);
-        Assert.Equal("Input selection names unknown slot 'ldc-input'.", issue.Message);
-        Assert.Equal("ldc-input", issue.OperationId);
-
-        IcBuiltInFirmwareRouteCompilation compiler = new(products.DynamicSource);
-        BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused>(
-            compiler.CompileMapBoundPublication(identity, 0x100000, [], slots, null, null)).Refusal;
-
-        Assert.Equal(BuiltInFirmwareSourceRefusalKind.CompilationRejected, refusal.Kind);
-        Assert.Empty(IcContractStructuralComparer.AllDifferences(expectedIssues, refusal.CompilationIssues, "Ldc.Public.Issues"));
     }
 }

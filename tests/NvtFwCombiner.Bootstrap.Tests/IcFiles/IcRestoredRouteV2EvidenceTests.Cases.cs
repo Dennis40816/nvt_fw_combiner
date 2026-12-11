@@ -94,6 +94,21 @@ public sealed partial class IcRestoredRouteV2EvidenceTests
             Assert.Equal(key, IcRuleRouteComparisonFixture.SelectionKey(route, addition));
         }
 
+        if (route.RouteId == "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k")
+        {
+            Assert.DoesNotContain(route.Selections, static selection => selection.Facts.ContainsKey("ldc-input"));
+            return route with
+            {
+                Selections = [.. route.Selections, .. route.Selections
+                    .Where(static selection => !selection.Binding.Contains("@format=desay", StringComparison.Ordinal))
+                    .Select(static selection => selection with
+                    {
+                        Facts = selection.Facts.Add("ldc-input", IcFactValue.String("selected"))
+                            .Add("tp-ic-count", IcFactValue.Integer(1)),
+                    })],
+            };
+        }
+
         if (route.RouteId is not (
             "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k" or
             "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k" or

@@ -44,20 +44,20 @@ public sealed partial class IcRuleRouteComparisonTests
     }
 
     /// <summary>Gets every AB source envelope whose absent source uses the resolved map.</summary>
-    public static TheoryData<string, string> AbMergeWithoutDpSelections()
+    public static TheoryData<string, string, bool> AbMergeWithoutDpSelections()
     {
         IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
-        TheoryData<string, string> rows = [];
+        TheoryData<string, string, bool> rows = [];
         foreach (IcRuleInventoryRoute route in IcRuleRouteComparisonFixture.LoadRoutes().Where(static route => route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal)))
         {
             foreach (IcRuleInventorySelection selection in route.Selections.Where(selection =>
                 selection.Facts.ContainsKey("dp-ab-input") &&
                 catalog.Ics[selection.File].Layouts[selection.Layout].SourceEnvelope is { Binding.AllowsAbsentSource: true }))
             {
-                rows.Add(route.RouteId, selection.Binding);
+                rows.Add(route.RouteId, selection.Binding, selection.Facts.ContainsKey("ldc-input"));
             }
         }
-        Assert.Equal(6, rows.Count);
+        Assert.Equal(7, rows.Count);
         return rows;
     }
 
@@ -67,11 +67,11 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>With no DP source, both paths retain resolved-map capacity and the same selected TP operations.</summary>
         [Theory]
         [MemberData(nameof(AbMergeWithoutDpSelections), MemberType = typeof(IcRuleRouteComparisonTests))]
-        public void AbMergeWithoutDpMatchesProduct(string routeId, string binding)
+        public void AbMergeWithoutDpMatchesProduct(string routeId, string binding, bool includeLdc)
         {
             (IcRuleInventoryRoute route, IcRuleSelection rule, IcRuleCatalog catalog) = Comparison.SelectCascade(routeId, binding);
             rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(catalog, route.IcId, binding,
-                rule.Facts.Remove("dp-ab-input"))).Value;
+                (includeLdc ? rule.Facts.SetItem("ldc-input", IcFactValue.String("selected")).SetItem("tp-ic-count", IcFactValue.Integer(1)) : rule.Facts).Remove("dp-ab-input"))).Value;
             CompiledComposition product = Comparison.CompileSelectedAb(Comparison.RouteIdentity(routeId), rule);
             IcRuleCompileRequest request = AbEnvelopeRequest(catalog, rule, checked((int)rule.Layout.Size.Length!.Value));
             request = request with { Inputs = [.. request.Inputs.Where(static input => input.SlotId != "dp-ab-input")] };
