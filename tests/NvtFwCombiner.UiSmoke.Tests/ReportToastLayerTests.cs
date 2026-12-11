@@ -29,9 +29,15 @@ public sealed class ReportToastLayerTests
         Assert.True(shell.Reports.IsReportModalOpen);
         host.Render();
 
-        shell.Reports.NotifyReportSaved("saved-report.json");
         ContentControl toastHost = host.Window.FindControl<ContentControl>("ReportToastHost")!;
-        await SettleAsync(host, toastHost);
+        // The entrance fades in on the real clock, so record every value: a frame read before it starts is still empty.
+        List<double> opacities = [];
+        toastHost.PropertyChanged += (_, args) =>
+        {
+            if (args.Property == Visual.OpacityProperty) { opacities.Add(toastHost.Opacity); }
+        };
+        shell.Reports.NotifyReportSaved("saved-report.json");
+        await SettleAsync(host, toastHost, opacities);
 
         Control modalHost = host.Window.FindControl<ContentControl>("ReportModalHost")!;
         Border surface = Assert.Single(toastHost.GetVisualDescendants().OfType<Border>(),
@@ -52,20 +58,21 @@ public sealed class ReportToastLayerTests
         Assert.False(toastHost.IsHitTestVisible);
     }
 
-    private static async Task SettleAsync(MergeOutputLayoutTestHost host, ContentControl toastHost)
+    private static async Task SettleAsync(MergeOutputLayoutTestHost host, ContentControl toastHost, List<double> opacities)
     {
         // Only the drawing order is under test: stop the hold so that a slow runner cannot reach the fade-out.
         var hold = (DispatcherTimer)host.Window.GetType()
             .GetField("_reportToastHoldTimer", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(host.Window)!;
         hold.Stop();
         TranslateTransform slide = Assert.IsType<TranslateTransform>(toastHost.RenderTransform);
-        for (int attempt = 0; attempt < 40 && !(slide.Y == 0 && toastHost.Opacity == 1); attempt++)
+        for (int attempt = 0; attempt < 40 && !(opacities.Any(value => value < 1) && slide.Y == 0 && toastHost.Opacity == 1); attempt++)
         {
             await Task.Delay(TimeSpan.FromMilliseconds(50), TestContext.Current.CancellationToken);
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             Dispatcher.UIThread.RunJobs();
         }
 
+        Assert.Contains(opacities, value => value < 1);
         Assert.Equal(0, slide.Y);
         Assert.Equal(1, toastHost.Opacity);
         host.Render();
@@ -84,6 +91,8 @@ public sealed class ReportToastLayerTests
 
     private static bool Close(Color expected, Color actual)
     {
-        return Math.Abs(expected.R - actual.R) <= 2 && Math.Abs(expected.G - actual.G) <= 2 && Math.Abs(expected.B - actual.B) <= 2;
+        const int tolerance = 2;
+        return Math.Abs(expected.R - actual.R) <= tolerance && Math.Abs(expected.G - actual.G) <= tolerance
+            && Math.Abs(expected.B - actual.B) <= tolerance;
     }
 }
