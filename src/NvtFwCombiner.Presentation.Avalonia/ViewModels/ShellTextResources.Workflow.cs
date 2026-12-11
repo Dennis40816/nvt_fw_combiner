@@ -19,8 +19,6 @@ internal sealed partial class ShellTextResources
 
     public string OutputLayoutKeptStateLabel { get; private init; } = string.Empty;
 
-    public string PlanTitle { get; private init; } = string.Empty;
-
     public string ValidationTitle { get; private init; } = string.Empty;
 
     public string GeneralReplaceMappingTitle { get; private init; } = string.Empty;
@@ -30,8 +28,6 @@ internal sealed partial class ShellTextResources
     public string ExplicitMappingsTitle { get; private init; } = string.Empty;
 
     public string AddRangeLabel { get; private init; } = string.Empty;
-
-    public string AddMappingLabel { get; private init; } = string.Empty;
 
     public string StartLabel { get; private init; } = string.Empty;
 
@@ -85,8 +81,6 @@ internal sealed partial class ShellTextResources
 
     public string FirmwareSlotWarningFactDetail { get; private init; } = string.Empty;
 
-    public string FirmwareSlotShowMoreFactsTemplate { get; private init; } = string.Empty;
-
     public string FirmwareSlotDetailsLabel => SelectLanguage("Details", "詳細資訊");
 
     // TP SVN value note (decisions 34 and 40). The owner's tooltip terms stay verbatim in both languages,
@@ -122,8 +116,6 @@ internal sealed partial class ShellTextResources
         string status = selected ? SelectLanguage("Will replace", "將取代") : SelectLanguage("Preserved", "保留");
         return $"{(bankB ? "B" : "A")} Code · {status}";
     }
-
-    public string FirmwareSlotShowFewerFactsLabel { get; private init; } = string.Empty;
 
     public string MergeDpSlotDescription { get; private init; } = string.Empty;
 

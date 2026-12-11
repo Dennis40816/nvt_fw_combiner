@@ -81,7 +81,10 @@ internal static partial class IcContractProjector
                     topologyRequirement: physicalFacts?.ImageMap.Applicability.TopologyRequirement ?? original.TopologyRequirement,
                     nvtEndFlagResolution: physicalFacts?.NvtEndFlagResolution,
                     resolvedMetadataStructures: physicalFacts?.ResolvedMetadataStructures,
-                    displayName: physicalFacts?.DisplayName, metadataMap: physicalFacts?.ImageMap,
+                    displayName: physicalFacts?.DisplayName, metadataMap: physicalFacts is null ? null : ExtendDeclaredMetadataMap(
+                        selection, physicalFacts.ImageMap, identity.MemberId,
+                        profile.MetadataPlan.Where(binding => binding.MapId == mapId)
+                            .Select(static binding => binding.StructureId!)),
                     metadataArtifactIdentity: capturedArtifacts is { IsDefault: false, Length: 1 } ? capturedArtifacts[0] : null,
                     capturedArtifacts: capturedArtifacts.IsDefault ? [] : capturedArtifacts, resolvedMap: physicalFacts);
                 access = RetainCanonicalRegions(access, geometry);

@@ -134,7 +134,9 @@ internal static partial class CompiledOutputNameResolver
                 ctrlRamVersionEdit);
         tokenValues.Add(tpVersion);
         tokenValues.Add(OutputNameTokenValue.ForDate(runDateLocal ?? startedAtUtc));
-        string automaticFileName = ResolveTemplate(output.FileNameTemplate, tokenValues);
+        string template = AddLdcVersionToken(output.FileNameTemplate, "tp-version", tokenValues,
+            acceptedInspection, inputSummaries);
+        string automaticFileName = ResolveTemplate(template, tokenValues);
         List<OutputNamingTokenSummary> tokens = [.. tokenValues.Select(static token => token.Summary)];
         if (markUnverified)
         {
@@ -178,7 +180,7 @@ internal static partial class CompiledOutputNameResolver
         };
         OutputNamingSummary summary = new(
             rendererId,
-            output.FileNameTemplate,
+            template,
             automaticFileName,
             actualFileName,
             isExplicitOverride,

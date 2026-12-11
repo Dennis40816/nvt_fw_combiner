@@ -108,6 +108,21 @@ routes:
             space-id: "tp-b-input"
             structure-id: "tp-b-svn"
             purposes: ["display"]
+          -
+            binding-id: "ldc-version-display"
+            map-source:
+              family: "nt51950-ab-merge"
+              version: "0.7.4"
+              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              map: "nt51951-ab-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "ldc-version"
+            evidence-refs: []
+            space-id: "ldc-input"
+            structure-id: "ldc-version"
+            purposes: ["display", "version", "output-naming"]
         static-trace:
           operations:
             -
@@ -595,6 +610,21 @@ routes:
             space-id: "tp-input"
             structure-id: "tp-svn"
             purposes: ["display"]
+          -
+            binding-id: "ldc-version-display"
+            map-source:
+              family: "nt51950-nt51951-dp-perspective"
+              version: "1.4.3"
+              content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+              map: "nt51951-standard-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "ldc-version"
+            evidence-refs: []
+            space-id: "ldc-input"
+            structure-id: "ldc-version"
+            purposes: ["display", "version", "output-naming"]
         static-trace:
           operations:
             -
@@ -946,6 +976,21 @@ routes:
             space-id: "tp-input"
             structure-id: "tp-svn"
             purposes: ["display"]
+          -
+            binding-id: "ldc-version-display"
+            map-source:
+              family: "nt51950-nt51951-dp-perspective"
+              version: "1.4.3"
+              content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+              map: "nt51951-standard-merge-512k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "ldc-version"
+            evidence-refs: []
+            space-id: "ldc-input"
+            structure-id: "ldc-version"
+            purposes: ["display", "version", "output-naming"]
         static-trace:
           operations:
             -

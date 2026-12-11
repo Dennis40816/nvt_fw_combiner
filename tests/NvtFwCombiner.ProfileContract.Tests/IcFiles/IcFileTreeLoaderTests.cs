@@ -16,7 +16,7 @@ public sealed class IcFileTreeLoaderTests
 
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(sources));
 
-        Assert.Equal(67, sources.Length);
+        Assert.Equal(68, sources.Length);
         Assert.Equal(9, catalog.Ics.Count);
         Assert.Equal("ic/nt51950.yaml", catalog.Ics["ic/nt51950.yaml"].SourcePath);
         Assert.Contains("NT51950", catalog.Ics["ic/nt51950.yaml"].IcIds);

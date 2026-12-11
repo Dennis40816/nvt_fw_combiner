@@ -19,7 +19,7 @@ BASE = ROOT / "profiles/ic-files"
 @pytest.fixture(scope="module")
 def sources():
     documents = {p.relative_to(BASE).as_posix(): checker.load_yaml(p)
-                 for folder in ("catalog", "rules", "ic")
+                 for folder in ("catalog", "rules", "ic", "definitions")
                  for p in sorted((BASE / folder).glob("*.yaml"))}
     return (documents, checker.read(ROOT / "scripts/ic_files_routes.json"),
             checker.read(ROOT / "docs/contracts/canonical-capability-policy-v1.json")["routes"],
@@ -33,6 +33,19 @@ def first_row(documents):
 def test_all_published_routes_are_owned_by_ic_declarations(sources):
     result = declarations.admit(*sources)
     assert len([r for r in result["routes"] if "routeId" in r]) == 94
+
+
+@pytest.mark.parametrize("map_id", ["nt51951-standard-merge-512k", "nt51951-standard-merge-1024k"])
+def test_nt51951_ldc_version_is_a_profile_native_metadata_binding(sources, map_id):
+    profile = next(profile for profile in sources[3]
+                   if profile.get("profileId") == "nt51951-standard-merge-dp-perspective")
+    binding = next(binding for binding in declarations.metadata_value(profile, map_id)
+                   if binding["binding-id"] == "ldc-version-display")
+    assert binding["space-id"] == "ldc-input"
+    assert binding["structure-id"] == "ldc-version"
+    assert binding["purposes"] == ["display", "version", "output-naming"]
+    assert not any(binding["binding-id"] == "ldc-version-display"
+                   for binding in declarations.metadata_value(profile, "nt51951-standard-merge-256k"))
 
 
 @pytest.mark.parametrize("field", ["profile-version", "evidence-refs", "promotion"])
