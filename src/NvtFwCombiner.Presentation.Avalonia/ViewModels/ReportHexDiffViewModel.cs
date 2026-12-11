@@ -294,14 +294,14 @@ internal sealed partial class ReportHexDiffViewModel : ObservableObject
         }
         else if (_activeReplay is not null)
         {
-            AvailabilityTitle = _text.SelectLanguage("Replayable Report Hex Diff", "可重播的 Report Hex Diff");
+            AvailabilityTitle = _text.SelectLanguage("Replayable Report Hex Diff", "可重播的報告 Hex Diff");
             AvailabilityDetail = _snapshotWasRejected
                 ? _text.SelectLanguage(
                     "The in-session bytes do not match this report; the exact persisted range replay is shown.",
-                    "目前 session bytes 與此 Report 不相符；顯示 Report 保留的完整 range replay。")
+                    "目前 session bytes 與此報告不相符；顯示報告保留的完整 range replay。")
                 : _text.SelectLanguage(
                     "The persisted range contains complete before/output bytes and aligned context.",
-                    "Report range 已保留完整變更前／輸出 bytes 與對齊 context。");
+                    "報告 range 已保留完整變更前／輸出 bytes 與對齊 context。");
         }
         else
         {
@@ -312,7 +312,7 @@ internal sealed partial class ReportHexDiffViewModel : ObservableObject
                     "已報告區段不符合宣告的 output 範圍。")
                 : SelectedRange?.ReplayCoverage ?? _text.SelectLanguage(
                     "Select a reported range to inspect its bytes.",
-                    "選擇一個 Report range 以檢視 bytes。");
+                    "選擇一個報告 range 以檢視 bytes。");
         }
 
         OnPropertyChanged(nameof(IsAvailable));

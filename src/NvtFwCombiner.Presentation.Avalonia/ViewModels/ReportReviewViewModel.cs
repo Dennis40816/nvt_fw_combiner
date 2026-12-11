@@ -91,10 +91,10 @@ internal sealed partial class ReportReviewViewModel
         OutcomeMeta = CreateOutcomeMeta(issues, language);
         OutcomeIcon = HasPrimaryIssue || HasWarnings ? "!" : "✓";
         OutcomeAccessibilityLabel = HasPrimaryIssue
-            ? T(language, "Report has issues", "Report 有問題")
+            ? T(language, "Report has issues", "報告有問題")
             : HasWarnings
-                ? T(language, "Report succeeded with warnings", "Report 成功但有警告")
-                : T(language, "Report succeeded", "Report 成功");
+                ? T(language, "Report succeeded with warnings", "報告成功但有警告")
+                : T(language, "Report succeeded", "報告成功");
         NextStepTitle = HasPrimaryIssue
             ? CreateNextStepTitle(PrimaryIssue, language)
             : HasWarnings
@@ -120,13 +120,13 @@ internal sealed partial class ReportReviewViewModel
         {
             OutcomeTitle = T(language, "Unknown", "未知");
             OutcomeDetail = T(language, "Report data is incomplete or unrecognized. A run outcome cannot be determined.",
-                "Report 資料不完整或格式無法辨識，無法判定執行結果。");
+                "報告資料不完整或格式無法辨識，無法判定執行結果。");
             OutcomeMeta = T(language, "Incomplete data", "資料不完整");
             OutcomeIcon = "?";
-            OutcomeAccessibilityLabel = T(language, "Report outcome unknown", "Report 執行結果未知");
-            NextStepTitle = T(language, "Inspect raw report", "查看原始 Report");
+            OutcomeAccessibilityLabel = T(language, "Report outcome unknown", "報告執行結果未知");
+            NextStepTitle = T(language, "Inspect raw report", "查看原始報告");
             NextStepDetail = T(language, "The original JSON is preserved in Raw. Obtain a complete report before relying on its outcome.",
-                "原始 JSON 保留在原始資料頁。請取得完整 Report 後再確認執行結果。");
+                "原始 JSON 保留在原始資料頁。請取得完整報告後再確認執行結果。");
             ByteDifferenceTitle = OutcomeTitle;
             ByteDifferenceDetail = OutcomeDetail;
             ByteDifferenceMeta = OutcomeMeta;

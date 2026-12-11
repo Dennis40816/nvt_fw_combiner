@@ -13,6 +13,11 @@ public sealed class ReportHistoryConfirmationTests
     public void HistoryConfirmationCopyIsLocalized(bool chinese)
     {
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        Assert.Equal(chinese ? "回到報告" : "Back to report", text.BackToReportLabel);
+        Assert.Equal(chinese ? "儲存報告" : "Save report", text.SaveReportLabel);
+        Assert.Equal(chinese ? "關閉報告" : "Close report", text.CloseReportTooltip);
+        Assert.Equal(chinese ? "原始報告 JSON" : "Raw report JSON", text.RawReportTitle);
+        Assert.Equal(chinese ? "報告檔案" : "Report file", text.ReportFileLabel);
         Assert.Equal(chinese ? "刪除這筆報告？" : "Delete this report?", text.DeleteHistoryTitle);
         Assert.Equal(chinese ? "清除全部報告？" : "Clear all reports?", text.ClearHistoryTitle);
         // Previously the confirmation described file retention without asking the user to check the report facts.
