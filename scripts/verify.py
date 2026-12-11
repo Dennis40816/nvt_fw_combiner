@@ -684,6 +684,19 @@ for part, type_name in (
     ("bootstrap-edgecounts03", "IcFiles.IcRuleGoldenExecutionTests"),
 ):
     CI_BOOTSTRAP_PARTS[part] += (f"NvtFwCombiner.Bootstrap.Tests.{type_name}.",)
+BOOTSTRAP_TEST_PROJECT = "NvtFwCombiner.Bootstrap.Tests"
+# The pre-push gate runs the Bootstrap tests that pin inventories and exact
+# counts. Pull request #913 went red twice in CI on such counts.
+PRE_PUSH_QUICK_TERMS = (
+    "Inventory",
+    "HasExact",
+    "Exactly",
+    "IcMetadataConsumerInspectionTests",
+    "IcMetadataProjectionComparisonTests",
+)
+PRE_PUSH_QUICK_FILTER = "|".join(
+    f"FullyQualifiedName~{term}" for term in PRE_PUSH_QUICK_TERMS
+)
 
 
 def ci_bootstrap_filter(shard: str) -> str | None:
@@ -5198,6 +5211,175 @@ def verify_dotnet(
         raise failure
 
 
+def bootstrap_test_project() -> CiDotnetProject:
+    """Return the one Bootstrap test project of the closed CI inventory."""
+
+    matches = tuple(
+        project for project in flatten_ci_dotnet_projects()
+        if project.name == BOOTSTRAP_TEST_PROJECT
+    )
+    if len(matches) != 1:
+        raise RuntimeError(f"{BOOTSTRAP_TEST_PROJECT} must appear once in the CI project inventory")
+    return matches[0]
+
+
+def bootstrap_shard_lane(
+    shard: str,
+    project: CiDotnetProject,
+    dotnet: str,
+    test_assembly: Path,
+    environment: dict[str, str],
+    unfiltered: VstestDiscoveryListing,
+    results_root: Path,
+) -> VerificationLane:
+    """Admit one CI Bootstrap shard with the CI check, then run it and check its TRX."""
+
+    def action(log_path: Path | None) -> None:
+        results_directory = results_root / shard
+        results_directory.mkdir(parents=True)
+        discovery_report = results_directory / "discovered-tests.txt"
+        test_case_filter = ci_bootstrap_filter(shard)
+        run(
+            dotnet_vstest_discovery_command(
+                dotnet, test_assembly, test_case_filter=test_case_filter,
+            ),
+            environment=environment,
+            log_path=discovery_report,
+        )
+        complete = require_ci_bootstrap_discovery(
+            shard, discovery_report, unfiltered.display, unfiltered.fully_qualified,
+        )
+        run(
+            local_dotnet_vstest_command(
+                dotnet, test_assembly, None, results_directory,
+                test_case_filter=test_case_filter,
+            ),
+            environment=environment,
+            log_path=log_path,
+        )
+        require_local_dotnet_project_evidence(
+            project,
+            results_directory,
+            discovery_report,
+            require_coverage=False,
+            approved_skips=ci_partition_approved_skips(
+                project, complete, parse_vstest_discovery(discovery_report),
+            ),
+        )
+
+    return VerificationLane(shard, action)
+
+
+def run_local_bootstrap_shards(
+    dotnet: str,
+    environment: dict[str, str],
+    results_root: Path,
+    *,
+    jobs: int,
+) -> None:
+    """Run every CI Bootstrap shard from the built Release output, ``jobs`` at a time.
+
+    Each shard uses its CI filter and the CI admission check, so the shards
+    together run the complete discovery once. The output must not change.
+    """
+
+    project = bootstrap_test_project()
+    source_output, _ = find_project_release_output(project)
+    description = f"{project.name} pre-push Release output"
+    source_hashes = regular_tree_hashes(source_output, boundary=ROOT, description=description)
+    test_assembly = source_output / f"{project.name}.dll"
+    results_root.mkdir(parents=True)
+    unfiltered = VstestDiscoveryListing(
+        results_root / "unfiltered-tests.txt", results_root / "unfiltered-fqn.txt",
+    )
+    run(
+        dotnet_vstest_discovery_command(dotnet, test_assembly),
+        environment=environment,
+        log_path=unfiltered.display,
+    )
+    run(
+        dotnet_vstest_fully_qualified_discovery_command(
+            dotnet, test_assembly, unfiltered.fully_qualified,
+        ),
+        environment=environment,
+        log_path=results_root / "discovery.log",
+    )
+    # A stale or overlapping term fails here, before any shard starts.
+    ci_bootstrap_partition(parse_vstest_discovery(unfiltered.display))
+    results = run_lanes(
+        tuple(
+            bootstrap_shard_lane(
+                shard, project, dotnet, test_assembly, environment, unfiltered, results_root,
+            )
+            for shard in ("bootstrap", *CI_BOOTSTRAP_PARTS)
+        ),
+        jobs=jobs,
+        log_directory=results_root / "logs",
+        lane_timeout_seconds=LOCAL_DOTNET_COVERAGE_LANE_TIMEOUT_SECONDS,
+        preserve_cancellation_request=True,
+    )
+    report_lane_results(results)
+    failure: BaseException | None = None
+    try:
+        require_regular_tree_hashes(
+            source_output, source_hashes, boundary=ROOT, description=description,
+        )
+    except BaseException as error:
+        failure = error
+    failed = [result.name for result in results if not result.succeeded]
+    if failed:
+        failure = combine_failures(
+            failure,
+            RuntimeError("Bootstrap CI shards failed: " + ", ".join(failed)),
+            secondary_label="Bootstrap shards",
+        )
+    if failure is not None:
+        raise failure
+
+
+def verify_pre_push(*, shard_jobs: int | None = None) -> None:
+    """Build, run the quick Bootstrap inventory tests, then optionally every CI shard.
+
+    This is a local check before a push, not a full verifier pass.
+    """
+
+    project = bootstrap_test_project()
+    dotnet = resolve_dotnet()
+    coverage_directory = reset_coverage_directory("dotnet")
+    environment = dotnet_batch_environment()
+    failure: BaseException | None = None
+    try:
+        run_dotnet_build_plan(dotnet, environment=environment, log_path=None)
+        collect_local_dotnet_coverage(
+            dotnet,
+            coverage_directory,
+            DOTNET_COVERAGE_WORK_ROOT,
+            environment,
+            None,
+            work_owner_root=(
+                Path(os.environ[TEST_SESSION_ENVIRONMENT_VARIABLE])
+                if os.environ.get(TEST_SESSION_ENVIRONMENT_VARIABLE)
+                else ROOT
+            ),
+            projects=(project,),
+            collect_coverage=False,
+            test_case_filters={project.name: PRE_PUSH_QUICK_FILTER},
+        )
+        if shard_jobs is not None:
+            run_local_bootstrap_shards(
+                dotnet, environment, coverage_directory / "bootstrap-shards", jobs=shard_jobs,
+            )
+    except BaseException as error:
+        failure = error
+    finally:
+        try:
+            cleanup_dotnet_batch(dotnet, environment, None)
+        except BaseException as error:
+            failure = combine_failures(failure, error)
+    if failure is not None:
+        raise failure
+
+
 def ci_dotnet_build_command(
     dotnet: str,
     project: CiDotnetProject,
@@ -7300,6 +7482,17 @@ def parse_args(arguments: Sequence[str] | None = None) -> argparse.Namespace:
         help="Require NFC_TESTDATA_ROOT for private Golden cases with --release-golden.",
     )
     parser.add_argument(
+        "--pre-push", action="store_true",
+        help=(
+            "Build, then run the Bootstrap inventory and exact-count tests; "
+            "not a full verifier pass."
+        ),
+    )
+    parser.add_argument(
+        "--bootstrap-shards", action="store_true",
+        help="With --pre-push, also run every CI Bootstrap shard, --jobs at a time.",
+    )
+    parser.add_argument(
         "--internal-lane",
         choices=(
             "structure",
@@ -7693,6 +7886,8 @@ def validate_internal_lane_arguments(args: argparse.Namespace) -> None:
     if (
         args.all
         or args.release_golden
+        or args.pre_push
+        or args.bootstrap_shards
         or args.structure_only
         or args.skip_structure
         or args.skip_python
@@ -7788,6 +7983,37 @@ def execute_verification(args: argparse.Namespace) -> int:
 
     if args.require_private_golden and not args.release_golden:
         raise SystemExit("--require-private-golden requires --release-golden")
+    if args.bootstrap_shards and not args.pre_push:
+        raise SystemExit("--bootstrap-shards requires --pre-push")
+    if args.pre_push:
+        if (
+            args.all
+            or args.structure_only
+            or args.skip_structure
+            or args.skip_python
+            or args.skip_dotnet
+            or args.release_golden
+            or args.ci_dotnet_build
+            or args.ci_python_shard is not None
+            or args.ci_dotnet_test_shard is not None
+            or args.ci_dotnet_finalize is not None
+            or args.internal_lane is not None
+            or args.lane_timeout_was_supplied
+            or (args.jobs_was_supplied and not args.bootstrap_shards)
+        ):
+            raise SystemExit("--pre-push cannot be combined with other verification flags")
+        try:
+            verify_pre_push(shard_jobs=args.jobs if args.bootstrap_shards else None)
+        except (
+            RuntimeError,
+            ValueError,
+            OSError,
+            subprocess.CalledProcessError,
+        ) as exc:
+            print(f"\nVERIFICATION FAILED: {exc}", file=sys.stderr)
+            return 1
+        print("\nPre-push check passed (not full verification).")
+        return 0
     ci_modes = tuple(
         selected
         for selected in (
