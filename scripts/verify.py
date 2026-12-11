@@ -4187,20 +4187,43 @@ def run_local_dotnet_coverage_project(
     adapter_path: Path | None,
     environment: dict[str, str],
     log_path: Path | None,
+    *,
+    test_case_filter: str | None = None,
 ) -> None:
-    """Run and validate one isolated test-project producer."""
+    """Run and validate one isolated test-project producer.
 
+    A filter (release Golden only) reconciles the filtered discovery with its TRX
+    and keeps the approved skips that the complete discovery also lists.
+    """
+
+    approved_skips = None
+    if test_case_filter is not None:
+        complete_report = stage.discovery_report.with_name("unfiltered-tests.txt")
+        run(
+            dotnet_vstest_discovery_command(dotnet, stage.test_assembly),
+            environment=environment,
+            log_path=complete_report,
+        )
     run(
-        dotnet_vstest_discovery_command(dotnet, stage.test_assembly),
+        dotnet_vstest_discovery_command(
+            dotnet, stage.test_assembly, test_case_filter=test_case_filter,
+        ),
         environment=environment,
         log_path=stage.discovery_report,
     )
+    if test_case_filter is not None:
+        approved_skips = ci_partition_approved_skips(
+            stage.project,
+            parse_vstest_discovery(complete_report),
+            parse_vstest_discovery(stage.discovery_report),
+        )
     run(
         local_dotnet_vstest_command(
             dotnet,
             stage.test_assembly,
             adapter_path,
             stage.results_directory,
+            test_case_filter=test_case_filter,
         ),
         environment=environment,
         log_path=log_path,
@@ -4210,6 +4233,7 @@ def run_local_dotnet_coverage_project(
         stage.results_directory,
         stage.discovery_report,
         require_coverage=adapter_path is not None,
+        approved_skips=approved_skips,
     )
 
 
@@ -4730,12 +4754,16 @@ def collect_local_dotnet_coverage(
     work_owner_root: Path | None = None,
     projects: tuple[CiDotnetProject, ...] | None = None,
     collect_coverage: bool = True,
+    test_case_filters: Mapping[str, str] | None = None,
 ) -> None:
     """Run private project snapshots; apply aggregate policy only for the full inventory."""
 
     full_coverage = projects is None
     if full_coverage and not collect_coverage:
         raise ValueError("full .NET verification requires coverage collection")
+    if full_coverage and test_case_filters:
+        raise ValueError("full .NET verification cannot filter test projects")
+    test_case_filters = {} if test_case_filters is None else dict(test_case_filters)
     projects = flatten_ci_dotnet_projects() if projects is None else projects
     owner_root = repository_root if work_owner_root is None else work_owner_root
     work = validated_disposable_directory(
@@ -4790,6 +4818,11 @@ def collect_local_dotnet_coverage(
                             adapter_path,
                             environment,
                             project_log,
+                            **(
+                                {"test_case_filter": test_case_filters[current.project.name]}
+                                if current.project.name in test_case_filters
+                                else {}
+                            ),
                         )
                     ),
                 )
@@ -4938,7 +4971,7 @@ def release_golden_plan(*, require_private_golden: bool = False) -> tuple[
     tuple[CiDotnetProject, ...], dict[str, tuple[tuple[str, str], ...]],
     dict[str, list[str]],
 ]:
-    """Reuse canonical evidence ownership, then close the whole-project selection."""
+    """Reuse canonical evidence ownership, then close the selected project inventory."""
     if current_dotnet_producer_platform() != DOTNET_PRODUCER_WINDOWS:
         raise RuntimeError("release Golden execution requires Windows")
     if require_private_golden and not os.environ.get("NFC_TESTDATA_ROOT", "").strip():
@@ -4995,6 +5028,30 @@ def release_golden_plan(*, require_private_golden: bool = False) -> tuple[
     if not cases:
         raise RuntimeError("release Golden plan contains no direct output cases")
     return projects, cases, categories
+
+
+def release_golden_test_filters(
+    cases: Mapping[str, tuple[tuple[str, str], ...]],
+) -> dict[str, str]:
+    """Select only the evidence methods each Golden case names, per project.
+
+    The exact-source push CI already executed both complete projects before
+    release admission; the release run re-executes the certified cases only.
+    """
+
+    segment = re.compile(VSTEST_IDENTIFIER_SEGMENT)
+    symbols: dict[str, set[str]] = {}
+    for case_id, refs in cases.items():
+        for project, symbol in refs:
+            if segment.fullmatch(symbol) is None:
+                raise RuntimeError(
+                    f"release Golden evidence symbol is not one method name: {case_id}: {symbol!r}"
+                )
+            symbols.setdefault(project, set()).add(symbol)
+    return {
+        project: "|".join(f"FullyQualifiedName~.{symbol}" for symbol in sorted(names))
+        for project, names in sorted(symbols.items())
+    }
 
 
 def require_release_golden_results(
@@ -5120,7 +5177,8 @@ def verify_dotnet(
                 if os.environ.get(TEST_SESSION_ENVIRONMENT_VARIABLE)
                 else ROOT
             ),
-            **({"projects": golden_plan[0], "collect_coverage": False}
+            **({"projects": golden_plan[0], "collect_coverage": False,
+                "test_case_filters": release_golden_test_filters(golden_plan[1])}
                if golden_plan is not None else {}),
         )
     except BaseException as error:

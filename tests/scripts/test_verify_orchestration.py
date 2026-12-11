@@ -759,6 +759,90 @@ class VerifyOrchestrationTests(unittest.TestCase):
                         "dotnet", results, work, {}, None,
                         repository_root=root, collect_coverage=False,
                     )
+                run_project.reset_mock()
+                MODULE.collect_local_dotnet_coverage(
+                    "dotnet", results, work, {}, None,
+                    repository_root=root, projects=(project,), collect_coverage=False,
+                    test_case_filters={project.name: "FullyQualifiedName~.Compare"},
+                )
+                self.assertEqual(
+                    {"test_case_filter": "FullyQualifiedName~.Compare"},
+                    run_project.call_args.kwargs,
+                )
+                with self.assertRaisesRegex(ValueError, "cannot filter"):
+                    MODULE.collect_local_dotnet_coverage(
+                        "dotnet", results, work, {}, None, repository_root=root,
+                        test_case_filters={project.name: "FullyQualifiedName~.Compare"},
+                    )
+
+    def test_release_golden_filters_name_only_the_canonical_evidence_methods(self) -> None:
+        with patch.object(MODULE, "current_dotnet_producer_platform", return_value="windows"):
+            _projects, cases, _categories = MODULE.release_golden_plan()
+        filters = MODULE.release_golden_test_filters(cases)
+        expected: dict[str, set[str]] = {}
+        for refs in cases.values():
+            for project, symbol in refs:
+                expected.setdefault(project, set()).add(f"FullyQualifiedName~.{symbol}")
+        self.assertEqual(
+            {"NvtFwCombiner.Bootstrap.Tests", "NvtFwCombiner.GoldenRegression.Tests"},
+            set(filters),
+        )
+        self.assertEqual(expected, {project: set(value.split("|")) for project, value in filters.items()})
+        for symbol in ("Compare(caseId)", "Compare|Other", "Golden.Compare", ""):
+            with self.subTest(symbol=symbol), self.assertRaisesRegex(RuntimeError, "one method name"):
+                MODULE.release_golden_test_filters({"case": (("Golden.Tests", symbol),)})
+
+    def test_filtered_project_run_reconciles_selected_tests_and_their_approved_skips(self) -> None:
+        project = MODULE.CiDotnetProject("tests/Probe/Probe.Tests.csproj")
+        complete = ("Probe.Tests.Case0", "Probe.Tests.Case1", "Probe.Tests.Case2", "Probe.Tests.Other")
+        selected = ("Probe.Tests.Case0", "Probe.Tests.Case2")
+        commands: list[list[str]] = []
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            stage = MagicMock(spec=MODULE.LocalDotnetCoverageStage)
+            stage.project = project
+            stage.test_assembly = root / "Probe.Tests.dll"
+            stage.discovery_report = root / "discovered-tests.txt"
+            stage.results_directory = root / "results"
+
+            def fake_run(command: list[str], *, environment: object, log_path: Path) -> None:
+                commands.append(command)
+                filtered = any(part.startswith("--TestCaseFilter:") for part in command)
+                if "--ListTests" in command:
+                    self.write_vstest_discovery(log_path, selected if filtered else complete)
+                else:
+                    self.write_ci_trx(
+                        stage.results_directory / "test-results.trx", total=2, skipped=1,
+                        identities=selected, outcomes=("Passed", "NotExecuted"),
+                    )
+
+            approved = Counter({"Probe.Tests.Case2": 1, "Probe.Tests.Other": 1})
+            with (
+                patch.object(MODULE, "run", side_effect=fake_run),
+                patch.object(MODULE, "approved_platform_skip_identities", return_value=approved),
+            ):
+                MODULE.run_local_dotnet_coverage_project(
+                    stage, "dotnet", None, {}, None,
+                    test_case_filter="FullyQualifiedName~.Case0|FullyQualifiedName~.Case2",
+                )
+            self.assertEqual(3, len(commands))
+            self.assertNotIn("--TestCaseFilter", " ".join(commands[0]))
+            for command in commands[1:]:
+                self.assertIn(
+                    "--TestCaseFilter:FullyQualifiedName~.Case0|FullyQualifiedName~.Case2", command,
+                )
+            missing = Counter({"Probe.Tests.Absent": 1})
+            commands.clear()
+            with (
+                patch.object(MODULE, "run", side_effect=fake_run),
+                patch.object(MODULE, "approved_platform_skip_identities", return_value=missing),
+                self.assertRaisesRegex(RuntimeError, "missing from the complete discovery"),
+            ):
+                MODULE.run_local_dotnet_coverage_project(
+                    stage, "dotnet", None, {}, None,
+                    test_case_filter="FullyQualifiedName~.Case0|FullyQualifiedName~.Case2",
+                )
+            self.assertEqual(2, len(commands))  # Fails before execution.
 
     TEST_SESSION_ENVIRONMENT_VARIABLES = (
         "NFC_TEST_AREA_ROOT",
