@@ -129,4 +129,43 @@ public sealed partial class CtrlRamIssueTests
         }
     }
 
+    /// <summary>An open Base-length row stays open through the late startup refresh and a language switch.</summary>
+    [AvaloniaFact]
+    public async Task OpenFindingSurvivesRefreshWhileStillListed()
+    {
+        using var workspace = TempWorkspace.CreateShort();
+        await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace, 1280, 1000);
+        await host.LoadCtrlRamAsync();
+        JsonElement fixture = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", "nt51950-fw200-single-auto-prj-676-20260717");
+        byte[] reference = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(CanonicalGoldenTestData.Artifact(fixture, "tp-input")));
+        Array.Resize(ref reference, reference.Length + 1);
+        await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.ReplaceBase,
+            workspace.Write("invalid-length-base.bin", reference), TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+        await host.Window.StartupWork.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+        host.Render();
+        Assert.Null(host.Shell.Replace.CaptureRunContext(ExperienceIds.CtrlRamReplace).AcceptedSession);
+        IssueList list = List(host);
+        string key = Assert.Single(list.Model!.Issues,
+            item => item.DetailLines[0] == CompositionIssueCodes.InputAddressSpaceLengthMismatch).Key;
+        list.SelectedKey = key;
+        host.Render();
+        // The same refresh a late startup stage runs.
+        await host.Shell.MessageCenter.RefreshAfterStartupAsync(TestContext.Current.CancellationToken);
+        host.Render();
+        AssertOpen();
+        host.Shell.SelectedLanguage = "Traditional Chinese";
+        host.Render();
+        AssertOpen();
+
+        void AssertOpen()
+        {
+            Assert.Equal(key, list.SelectedKey);
+            Assert.Equal(key, host.Shell.Replace.Issues.Projection.SelectedKey);
+            Button row = Assert.Single(list.GetVisualDescendants().OfType<Button>(), button => (button.CommandParameter as string) == key);
+            Assert.Contains("selected", row.Classes);
+            Assert.Contains(row.GetVisualDescendants().OfType<TextBlock>(), text =>
+                text.IsEffectivelyVisible && text.Text == CompositionIssueCodes.InputAddressSpaceLengthMismatch);
+        }
+    }
 }
