@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -36,16 +37,17 @@ public sealed class ReportToastLayerTests
         Border surface = Assert.Single(toastHost.GetVisualDescendants().OfType<Border>(),
             border => border.Classes.Contains("toastSurface"));
         Assert.True(surface.IsEffectivelyVisible);
-        // A point on the toast frame, inside the area the report window covers.
-        Point frame = surface.TranslatePoint(new Point(1, surface.Bounds.Height / 2), host.Window)!.Value;
+        // The centre of a whole pixel on the 2 DIP left frame, at mid-height, inside the area the report window covers.
+        Point edge = surface.TranslatePoint(new Point(0, surface.Bounds.Height / 2), host.Window)!.Value;
+        double scale = host.Window.RenderScaling;
+        Point frame = new((Math.Ceiling(edge.X * scale) + 0.5) / scale, edge.Y);
         Assert.True(host.Bounds(modalHost).Contains(frame));
         Assert.True(host.Window.TryFindResource("NfcAccentBorderStrongBrush", host.Window.ActualThemeVariant, out object? brush));
         Color expected = Assert.IsType<ISolidColorBrush>(brush, exactMatch: false).Color;
 
-        // Capture before the check, so a failing run still shows what the user would see.
-        host.Capture($"report-toast-above-window-{(dark ? "dark" : "light")}");
+        // Save the frame before the check, so a failing run still shows what the user would see.
+        SaveFrame(host.Window, $"report-toast-above-window-{(dark ? "dark" : "light")}");
         Color actual = IssueListRenderTests.ReadPixel(host.Window, frame);
-
         Assert.True(Close(expected, actual), $"Toast frame pixel {actual} is not the frame colour {expected}; the report window covers the toast.");
         Assert.False(toastHost.IsHitTestVisible);
     }
@@ -67,6 +69,17 @@ public sealed class ReportToastLayerTests
         Assert.Equal(0, slide.Y);
         Assert.Equal(1, toastHost.Opacity);
         host.Render();
+    }
+
+    private static void SaveFrame(Window window, string name)
+    {
+        string? directory = Environment.GetEnvironmentVariable("NFC_VISUAL_OUTPUT_DIR");
+        if (string.IsNullOrWhiteSpace(directory)) { return; }
+        _ = Directory.CreateDirectory(directory);
+        // A fresh frame: the last frame of the render loop can still predate the toast.
+        using WriteableBitmap? frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+        frame.SavePng(Path.Combine(directory, name + ".png"));
     }
 
     private static bool Close(Color expected, Color actual)

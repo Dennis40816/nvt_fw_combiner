@@ -680,7 +680,7 @@
     <!-- Declared after the report window, so a report toast stays visible while that window is open.
          The spacer keeps the slot of the waiting toast, so the two toasts never cover each other. -->
     <StackPanel x:Name="ReportToastLayer" Grid.RowSpan="5" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False">
-      <Panel Margin="0,12,0,0" Height="{Binding #ActionToast.Bounds.Height}" IsVisible="{Binding #ActionToast.IsVisible}" />
+      <Panel Height="{Binding #ActionToast.Bounds.Height}" IsVisible="{Binding #ActionToast.IsVisible}" />
       <ContentControl
           x:Name="ReportToastHost"
           HorizontalAlignment="Center"
