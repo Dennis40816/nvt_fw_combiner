@@ -373,7 +373,10 @@ public sealed class CompositionRunRequest
             compiledComposition.V2Details.OutputNamingRequirement.RendererKind;
         bool requiresAcceptedInspection = renderer is
             CompiledOutputNameRendererKind.NormalFlashCodeV1 or
-            CompiledOutputNameRendererKind.TpFirmwareV1;
+            CompiledOutputNameRendererKind.TpFirmwareV1 ||
+            (renderer == CompiledOutputNameRendererKind.AbCodeV1 &&
+                compiledComposition.V2Details.InputContract.SpaceBindings.Any(static binding =>
+                    binding.AddressSpaceId == CompositionAddressSpaceIds.LdcInput));
         if (inspection is null)
         {
             if (requiresAcceptedInspection || admission is not null)

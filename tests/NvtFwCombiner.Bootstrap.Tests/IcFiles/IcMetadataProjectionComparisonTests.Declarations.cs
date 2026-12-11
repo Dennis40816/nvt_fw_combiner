@@ -22,7 +22,7 @@ public sealed partial class IcMetadataProjectionComparisonTests
 
         string[] differences = Measure(layout, fixture.Families[familyPath].GetStructuresForMap(mapId));
 
-        Assert.Equal(IcMetadataComparisonInventory.Expected(pins), differences);
+        Assert.Equal(IcMetadataComparisonInventory.Expected(pins, layoutId), differences);
     }
 
     /// <summary>Local resolution reads and both reference Headers have identical complete effective contracts.</summary>

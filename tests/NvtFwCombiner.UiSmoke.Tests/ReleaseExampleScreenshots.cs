@@ -149,12 +149,23 @@ public sealed class ReleaseExampleScreenshots
                 FirmwareSlotViewModel ldc = Assert.Single(shell.Merge.AbMergeSlots, static slot => slot.SlotId == "ldc-input");
                 Assert.True(ldc.IsOptional);
                 Assert.True(ldc.CanSelectFile);
+                byte[] ldcBytes = new byte[0xE1000];
+                ldcBytes[0x4320A] = 0x80;
                 await shell.WorkflowSession.SetSlotFileAsync(ldc.SlotId,
-                    inputs.Write("ldc.bin", new byte[0xE1000]), TestContext.Current.CancellationToken);
+                    inputs.Write("ldc.bin", ldcBytes), TestContext.Current.CancellationToken);
                 Assert.True(ldc.HasFile);
                 Assert.False(ldc.BlocksBuild);
-                Assert.Contains(window.GetVisualDescendants().OfType<FirmwareSlotCard>(),
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                FirmwareSlotCard card = Assert.Single(window.GetVisualDescendants().OfType<FirmwareSlotCard>(),
                     card => ReferenceEquals(card.DataContext, ldc) && card.IsEffectivelyVisible);
+                TextBlock preview = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
+                    text => text.Name == "MergeOutputFileName" && text.IsEffectivelyVisible);
+                Assert.Contains("L80_", preview.Text, StringComparison.Ordinal);
+                Assert.Contains(card.GetVisualDescendants().OfType<TextBlock>(),
+                    text => text.IsEffectivelyVisible && text.Text == (chineseDark ? "LDC 版本" : "LDC version"));
+                Assert.Contains(card.GetVisualDescendants().OfType<TextBlock>(),
+                    text => text.IsEffectivelyVisible && text.Text == "80");
             }
             if (exampleId.Contains("3chip", StringComparison.Ordinal))
             {

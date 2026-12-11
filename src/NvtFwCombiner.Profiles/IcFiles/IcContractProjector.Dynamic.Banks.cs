@@ -48,7 +48,7 @@ internal static partial class IcContractProjector
                 bankReference: bankContext, topologyRequirement: physical.TopologyRequirement,
                 nvtEndFlagResolution: physical.NvtEndFlagResolution,
                 resolvedMetadataStructures: physical.ResolvedMetadataStructures, displayName: physical.DisplayName,
-                metadataMap: physical.MetadataMap,
+                metadataMap: physical.ResolvedMap!.ImageMap,
                 capturedArtifacts: physical.CapturedArtifacts, resolvedMap: physical.ResolvedMap);
             V2CompiledCompositionDetails local = banks[0].LocalComposition.V2Details;
             V2CompilationProvenance provenance = new(identity, context, V2CompositionPlanCompiler.CreateBankReferencePromotion(),

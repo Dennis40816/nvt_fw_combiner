@@ -1458,3 +1458,103 @@ fact-sets:
         start: "0xDF000"
         end: "0xE1000"
         origin: "operation"
+  -
+    id: "ldc-version-standard"
+    fields:
+      -
+        id: "ldc-version"
+        definition: "ldc-version"
+        at:
+          kind: "selected"
+          space: "ldc-input"
+          from-fields: "fields.firmware-config-general-parameters.observed-ic-count"
+          length: "0x1"
+          within: "dp-container"
+          cases:
+            -
+              when:
+                fact: "fields.firmware-config-general-parameters.observed-ic-count"
+                kind: "interval"
+                at-least: 1
+                at-most: 1
+              anchor:
+                space: "ldc-input"
+                start: "0x4320A"
+                end: "0x4320B"
+              result:
+                space: "ldc-input"
+                start: "0x4320A"
+                end: "0x4320B"
+            -
+              when:
+                fact: "fields.firmware-config-general-parameters.observed-ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 2
+              anchor:
+                space: "ldc-input"
+                start: "0x4420A"
+                end: "0x4420B"
+              result:
+                space: "ldc-input"
+                start: "0x4420A"
+                end: "0x4420B"
+        required: false
+        bindings:
+          -
+            id: "ldc-version-display"
+            input: "ldc-input"
+            targets:
+              -
+                field: "ldc-version"
+            uses: ["display", "version", "output-naming"]
+  -
+    id: "ldc-version-ab"
+    fields:
+      -
+        id: "ldc-version"
+        definition: "ldc-version"
+        at:
+          kind: "selected"
+          space: "ldc-input"
+          from-fields: "fields.tp-a-fwconfig-backup.observed-ic-count"
+          length: "0x1"
+          within: "ab-image"
+          cases:
+            -
+              when:
+                fact: "fields.tp-a-fwconfig-backup.observed-ic-count"
+                kind: "interval"
+                at-least: 1
+                at-most: 1
+              anchor:
+                space: "ldc-input"
+                start: "0x4320A"
+                end: "0x4320B"
+              result:
+                space: "ldc-input"
+                start: "0x4320A"
+                end: "0x4320B"
+            -
+              when:
+                fact: "fields.tp-a-fwconfig-backup.observed-ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 2
+              anchor:
+                space: "ldc-input"
+                start: "0x4420A"
+                end: "0x4420B"
+              result:
+                space: "ldc-input"
+                start: "0x4420A"
+                end: "0x4420B"
+        required: false
+        bindings:
+          -
+            id: "ldc-version-display"
+            input: "ldc-input"
+            targets:
+              -
+                field: "ldc-version"
+            uses: ["display", "version", "output-naming"]
