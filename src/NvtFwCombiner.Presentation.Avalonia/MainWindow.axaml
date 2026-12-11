@@ -549,7 +549,7 @@
     </StackPanel>
     </Grid>
 
-    <!-- One top-centre stack for both toasts, so a toast that waits for the user and a passive one never cover each other. -->
+    <!-- The toast that waits for the user stays under every blocking surface. The passive report toast has its own layer above the report window, see ReportToastLayer. -->
     <StackPanel Grid.RowSpan="5" HorizontalAlignment="Center" VerticalAlignment="Top">
       <!-- Outside ShellInteractionHost, so it must stay inert while that host is disabled or any blocking surface covers it. -->
       <Panel IsEnabled="{Binding IsFreeOfBlockingSurface}">
@@ -565,17 +565,6 @@
           </views:ToastCard.RenderTransform>
         </views:ToastCard>
       </Panel>
-      <ContentControl
-          x:Name="ReportToastHost"
-          HorizontalAlignment="Center"
-          IsHitTestVisible="False"
-          ContentTemplate="{StaticResource ReportToastPanelTemplate}"
-          IsVisible="{Binding Reports.HasReportToast}"
-          Opacity="{Binding Reports.ReportToastOpacity}">
-        <ContentControl.RenderTransform>
-          <TranslateTransform />
-        </ContentControl.RenderTransform>
-      </ContentControl>
     </StackPanel>
 
     <ContentControl
@@ -687,6 +676,23 @@
         </DataTemplate>
       </ContentControl.ContentTemplate>
     </ContentControl>
+
+    <!-- Declared after the report window, so a report toast stays visible while that window is open.
+         The spacer keeps the slot of the waiting toast, so the two toasts never cover each other. -->
+    <StackPanel x:Name="ReportToastLayer" Grid.RowSpan="5" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False">
+      <Panel Margin="0,12,0,0" Height="{Binding #ActionToast.Bounds.Height}" IsVisible="{Binding #ActionToast.IsVisible}" />
+      <ContentControl
+          x:Name="ReportToastHost"
+          HorizontalAlignment="Center"
+          IsHitTestVisible="False"
+          ContentTemplate="{StaticResource ReportToastPanelTemplate}"
+          IsVisible="{Binding Reports.HasReportToast}"
+          Opacity="{Binding Reports.ReportToastOpacity}">
+        <ContentControl.RenderTransform>
+          <TranslateTransform />
+        </ContentControl.RenderTransform>
+      </ContentControl>
+    </StackPanel>
 
     <ContentControl x:Name="SettingsModalHost" IsHitTestVisible="{Binding IsSettingsModalOpen}" IsVisible="{Binding IsSettingsModalOpen}">
       <ContentControl.ContentTemplate>
