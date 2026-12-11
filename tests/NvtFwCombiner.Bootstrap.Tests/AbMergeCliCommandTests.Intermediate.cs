@@ -22,7 +22,7 @@ public sealed partial class AbMergeCliCommandTests
         string dummyPath = workspace.PathFor("dummy/only.bin");
         CliRunResult normal = await CliTestHarness.RunAsync([
             "ab-merge", "build", "--profile", "NT51929", "--dp-ab", dp, "--tp-a", tpA, "--tp-b", tpB,
-            "--output", primary, "--report", reportPath,
+            "--loose-files", "--output", primary, "--report", reportPath,
         ], TestContext.Current.CancellationToken);
         CliRunResult dummy = await CliTestHarness.RunAsync([
             "ab-merge", "build", "--profile", "NT51929", "--dp-mode", "dummy", "--acknowledge-non-tp-ff",

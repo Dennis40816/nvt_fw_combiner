@@ -126,8 +126,8 @@ internal sealed partial class ShellTextResources
                     SelectLanguage("Input size does not match", "輸入檔大小不符"),
                     SelectLanguage("The BIN size does not match the selected IC/profile. Select a file with the required capacity before retrying Build; do not pad or truncate it by guesswork.",
                         "BIN 大小不符合所選 IC/profile。請選擇正確容量的檔案，再重試 Build；不要自行猜測補齊或截斷。") +
-                    (evidence?.ActualLength is { } length
-                        ? Environment.NewLine + FormatLengthFacts(length, evidence.RequiredEndExclusive, hex: true)
+                    (evidence?.ActualLength is { } length ? Environment.NewLine + FormatLengthFacts(
+                        length, evidence.RequiredEndExclusive, hex: true, evidence.AllowedLengths)
                         : string.Empty)),
                 "input.source-view.incomplete" => (
                     SelectLanguage("Input is too short", "輸入檔太短"),
@@ -137,10 +137,6 @@ internal sealed partial class ShellTextResources
             },
             _ => null,
         };
-        if (help is null)
-        {
-            return help;
-        }
 
         if (severity.Equals("error", StringComparison.OrdinalIgnoreCase) && code == "input.source-view.incomplete" &&
             (evidence?.ActualLength ?? inspection?.ActualLength) is { } actual &&
@@ -157,15 +153,19 @@ internal sealed partial class ShellTextResources
     }
 
     // The one length facts line; hex adds the form in which Base sizes are compared (0x37000, 0x40000).
-    private string FormatLengthFacts(long actual, long? required, bool hex)
+    private string FormatLengthFacts(long actual, long? required, bool hex,
+        IReadOnlyList<long>? allowed = null)
     {
-        string[] sizes = Array.ConvertAll<long, string>([actual, required ?? 0, (required ?? 0) - actual],
+        string[] sizes = Array.ConvertAll<long, string>(
+            [actual, required ?? 0, (required ?? 0) - actual, .. allowed ?? []],
             value => hex ? FormattableString.Invariant($"{value:N0} bytes (0x{value:X})")
                 : FormattableString.Invariant($"{value:N0} bytes"));
-        return required > actual
+        string facts = required > actual
             ? SelectLanguage($"Actual: {sizes[0]} · Required: ≥ {sizes[1]} · Missing: {sizes[2]}",
                 $"實際：{sizes[0]} · 需要：≥ {sizes[1]} · 缺少：{sizes[2]}")
             : SelectLanguage($"Actual: {sizes[0]}", $"實際：{sizes[0]}");
+        return allowed is null ? facts
+            : facts + SelectLanguage(" · Allowed: ", " · 允許：") + string.Join(" / ", sizes[3..]);
     }
 
     private string FormatDiagnosticRange(string addressSpaceId, ByteRange range)

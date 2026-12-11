@@ -139,8 +139,9 @@ public sealed class StandardMergeWorkbenchGoldenTests
             $"NT51929_FlashCode_D2004T0100_{resolvedAtUtc.ToLocalTime():yyyyMMdd}.bin",
             result.OutputFileName);
         // Overlay rule-closure identity and end-flag tree/receipt custody both contribute.
+        // 2026-12-10: the TPFW naming declarations of the three AB IC rules (ADR 0050).
         Assert.Equal(
-            "dfe467755e88b73d4d156122f3b31f2b935ec1e3558d051b8a428b82e87fb2d6",
+            "e8bef8798257ca46ce9f2646b78675ec80b87070805841f36f65c179adccba22",
             root.GetProperty("CompilationFingerprint").GetString());
         Assert.Equal(
             ["dp-input", "tp-input"],

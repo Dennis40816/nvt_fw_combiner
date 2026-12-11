@@ -9,15 +9,16 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 public sealed partial class CanonicalCatalogSnapshotDigestTests
 {
     // IC publication pins reconcile ADR 0076, ADR 0089 and ADR 0090 source identities.
+    // 2026-12-10: the TPFW naming declarations of the three AB IC rules (ADR 0050).
     // Parent reconstruction preserves every non-identity field and section length.
-    private const string IcPinnedSha256 = "1e7993e146463e9c8c038bd38190409084f49326bc83f42272502049126b2175";
+    private const string IcPinnedSha256 = "7303bab3c910bc93eaeac67e679e5f68d43490553e62098b4cfc070be1e87155";
     private const int IcPinnedLength = 662_698;
     private static readonly (string Name, int Length, string Sha256)[] IcPinnedSections =
     [
-        ("catalog", 341, "e8f9c08a5a255559029e291f21ab94bd70e0959672932252c2456c554087556a"),
-        ("static-routes", 220_733, "be08e50c3f09c732476922f4aff9b4762bd930b4aa2a2d295d66eacd250c2480"),
-        ("dynamic-routes", 303_591, "af3de82d42b7e662be9f6c5174e884f086d29b2ae027a536c5217a302294d95a"),
-        ("full-image-plans", 106_364, "714580199cedb6f86d2e896bd270ab4bdf5ba43b8c5587546cbf8f01f4539467"),
+        ("catalog", 341, "f036faa2fef8c40960250659a8f6061d61f99e0799174dfbb15724045f1413b0"),
+        ("static-routes", 220_733, "7029b80f8cd6ce012dfe221f5d78c1b5aa2df1ec11a0546730a5f3842c1d5690"),
+        ("dynamic-routes", 303_591, "15852e83b5fee59937874144a3bd4ff91b64b11166b85474d8140ab640ab3f38"),
+        ("full-image-plans", 106_364, "deb29ccaec376a02474655b058bc7d31c198228dff8fe08ffbc012445704b3bc"),
         ("disclosure", 20_003, "d950b9463bd0fe11e96a8b2ca4a650448ff9aad0bdaa16beb1a5502c978d35be"),
         ("selector", 11_642, "5bdbc27ac9ba3b60337a34e6f204ac02ae7fbda9c82e5642ba8b6353168b0e14"),
         ("certification", 24, "eb0edc192f3394a161de752c7d53cef86dd32bf94e352929b9f715db1efd5353"),

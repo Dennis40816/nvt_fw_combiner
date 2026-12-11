@@ -240,6 +240,7 @@ public sealed partial class AbMergeCliCommandTests
             [
                 "ab-merge",
                 "build",
+                "--loose-files",
                 "--profile",
                 "NT51929",
                 "--dp-ab",

@@ -17,9 +17,10 @@ internal static class CliGoldenByteEvidence
     {
         string reportPath = workspace.PathFor(name + ".json");
         string outputPath = workspace.PathFor(name + ".bin");
+        string[] looseFiles = arguments[0] == "ab-merge" ? ["--loose-files"] : [];
         string[] destination = automaticName
             ? ["--bundle-parent", workspace.Root, "--bundle-name", name]
-            : ["--output", outputPath];
+            : [.. looseFiles, "--output", outputPath];
         CliRunResult result = await CliTestHarness.RunAsync(
             [.. arguments, .. destination, "--report", reportPath], TestContext.Current.CancellationToken);
         Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);

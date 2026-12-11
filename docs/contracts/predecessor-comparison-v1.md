@@ -812,6 +812,22 @@ whether its cause is `supported-by-cited-evidence`, with the evidence, or
 bytes, never a wider range or a pattern. Per-side safety is a separate check,
 and the union of both sides' write ranges is not an attribution.
 
+**V2 comparison host and the TPFW intermediate (chosen 2026-12-10).** The V2
+comparison borrows the IC rule's TPFW naming; all other bytes are compared
+exactly. Comparison hosts created by
+`BuiltInFirmwareComparisonTestSupport.CreateHostAsync` wrap their V2 source in
+`V2ComparisonFirmwareSource`. That wrapper takes one fact from the IC rule of
+the same route: its TPFW naming declaration. V2 hosts built another way do
+not borrow. The V2 declarations predate the TPFW intermediate. The current
+Application refuses a Normal AB build without that naming. The V2 JSON stays
+unchanged. The TPFW file bytes still come from the V2 compilation. The borrow
+adds no normalization. All other fields keep the existing comparison.
+`V2ComparisonTpFirmwareNamingBorrowTests` fails if V2 gains its own TPFW
+naming or if the wrapper changes another V2 authoring fact. TPFW name
+correctness is owned by `TpFirmwareNamesSharePrimaryTokensAndOneLocalInstantAsync`.
+Delete the wrapper with the V2 source, or when V2 declares its own TPFW
+naming.
+
 ## Validation
 
 The `owner-list` projection admits no empty `scenarios` or `routes`, even when

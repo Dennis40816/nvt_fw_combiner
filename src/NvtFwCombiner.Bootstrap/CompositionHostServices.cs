@@ -111,6 +111,7 @@ public sealed partial class CompositionHostServices
             new SystemClock(),
             artifactIdentityPolicy,
             bundleDestinationValidator,
+            abMergeAuthoring.ResolveTpFirmwareFileName,
             abMergeAuthoring.AssessAcceptedFormatAsync);
         CompositionExecution = new CompositionExecutionExperience(
             catalog,

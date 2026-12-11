@@ -224,15 +224,15 @@
   uses: ["definitions/dpcmi.yaml", "definitions/field-common-fw-version-from-nt51951-fwconfig-backup-envelope.yaml", "definitions/field-nt51950-partial-family-ab-event-buffer.yaml", "definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "definitions/nt51927-fwconfig-backup-envelope.yaml", "definitions/tp-svn.yaml", "tools/integrity-methods.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "rules/ab-merge.nt51929.yaml"
-  sha256: "b6ea569791acc5d001b8e1b4613dbcd9622f88b03da17a64b9bfb3a14d87ef2d"
+  sha256: "9c21a292ef6314a2bfa29e2d6c659ee032a0d44c1a1e54848f6d6d0b0f99c924"
   uses: []
 -
   path: "rules/ab-merge.nt51950.yaml"
-  sha256: "df84dffa1e55c844d93c8847daeb620b422e97bb875909fc91a78dc1b36be951"
+  sha256: "049c051d3a49788a1472e1710c64d921abb9f7cd17b2d7a66bfed6c19783306e"
   uses: ["tools/legacy-combiner.yaml"]
 -
   path: "rules/ab-merge.nt51951.yaml"
-  sha256: "4c83fe0c19fb8016082c8feb9f870aab6e955c5ef4f01c547cd3bc70f84e28a1"
+  sha256: "18b26e3958f79fa99ba3d8ec3f5b77a100c6dbfba27bd5d54c6c3d14850383a0"
   uses: ["tools/legacy-combiner.yaml"]
 -
   path: "rules/ab-replace.nt51929.yaml"

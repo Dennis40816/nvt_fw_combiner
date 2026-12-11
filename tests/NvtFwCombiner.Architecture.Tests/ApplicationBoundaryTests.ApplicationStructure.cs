@@ -2,6 +2,38 @@ namespace NvtFwCombiner.Architecture.Tests;
 
 public sealed partial class ApplicationBoundaryTests
 {
+    /// <summary>AB hosts consume the Application proposal and cannot hard-code a second bundle default.</summary>
+    [Fact]
+    public void AbDeliveryDefaultHasOneApplicationOwner()
+    {
+        string owner = ReadText("src/NvtFwCombiner.Application/Composition/CompositionOutputBundleProposal.cs");
+        string intermediate = ReadText("src/NvtFwCombiner.Application/Authoring/AbMergeAuthoringExperience.Intermediate.cs");
+        string cli = ReadText("src/NvtFwCombiner.Cli/AbMergeCliCommandHandler.cs");
+        string ui = ReadText("src/NvtFwCombiner.Presentation.Avalonia/ViewModels/OutputDeliveryConfirmationViewModel.cs");
+
+        Assert.DoesNotContain("UsesSeparateAbTpFirmware(", owner + intermediate, StringComparison.Ordinal);
+        Assert.DoesNotContain("CompositionAddressSpaceIds.DpAbInput", owner, StringComparison.Ordinal);
+        Assert.Contains("? TpFirmwareFileName is not null", owner, StringComparison.Ordinal);
+        Assert.Contains("GetAcceptedAbDpMode(accepted, definition)", intermediate, StringComparison.Ordinal);
+        string intermediateExecution = ReadText("src/NvtFwCombiner.Application/Composition/AbDummyIntermediatePreparation.cs");
+        Assert.DoesNotContain("ExpandTemplate(", intermediateExecution, StringComparison.Ordinal);
+        Assert.Contains("CompiledOutputNameResolver.ResolveAbTpFirmwareFileName(", intermediateExecution, StringComparison.Ordinal);
+        Assert.Contains("CompiledOutputNameResolver.ResolveAbTpFirmwareFileName(", intermediate, StringComparison.Ordinal);
+        Assert.Contains(".DefaultBundleEnabled", cli, StringComparison.Ordinal);
+        Assert.Contains(".DefaultBundleEnabled", ui, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"\b(?:bundleBuild|BundleEnabled)\s*=\s*true\b", cli + ui);
+    }
+
+    /// <summary>The forbidden host-default matcher detects an inline duplicate.</summary>
+    [Theory]
+    [InlineData("BundleEnabled = true;")]
+    [InlineData("bool bundleBuild = true;")]
+    public void AbDeliveryDefaultMatcherRejectsInlineHostDefault(string source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        Assert.Matches(@"\b(?:bundleBuild|BundleEnabled)\s*=\s*true\b", source);
+    }
+
     /// <summary>Domain normalization reuses only its own caller-isolated immutable input backing.</summary>
     [Fact]
     public void CompositionInputNormalizationRetainsTheDomainOwnershipBarrier()

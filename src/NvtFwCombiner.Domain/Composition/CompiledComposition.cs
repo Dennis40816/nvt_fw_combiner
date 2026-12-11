@@ -65,7 +65,7 @@ public sealed partial class CompiledComposition
         V2Details.Provenance.Context.ContractFacts.Kind == V2CompilationContextKind.ResolvedMap &&
         V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: null } &&
         V2Details.CompositionKind == CompositionKind.Merge &&
-        V2Details.OutputNamingRequirement.RendererKind == CompiledOutputNameRendererKind.AbCodeV1 &&
+        V2Details.OutputNamingRequirement.IsAbFlashCode &&
         V2Details.Provenance.Promotion.Blockers.Count != 0 &&
         V2Details.Provenance.Promotion.Blockers.All(static blocker =>
             blocker.Kind is CompiledProfilePromotionBlockerKind.Golden or
@@ -105,7 +105,7 @@ public sealed partial class CompiledComposition
         V2Details.Provenance.Context.ContractFacts.Kind == V2CompilationContextKind.ResolvedMap &&
         V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: null } &&
         V2Details.CompositionKind == CompositionKind.Merge &&
-        V2Details.OutputNamingRequirement.RendererKind == CompiledOutputNameRendererKind.AbCodeV1;
+        V2Details.OutputNamingRequirement.IsAbFlashCode;
 
     /// <summary>Paired trusted profile-bundle provenance and compiled requirements.</summary>
     public V2CompiledCompositionDetails V2Details { get; }

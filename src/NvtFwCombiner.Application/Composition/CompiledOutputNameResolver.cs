@@ -22,7 +22,7 @@ internal static partial class CompiledOutputNameResolver
         {
             null or CompiledOutputNameRendererKind.Static =>
                 OutputNameResolution.Static(request.OutputFileName),
-            CompiledOutputNameRendererKind.AbCodeV1 =>
+            CompiledOutputNameRendererKind.AbCodeV1 when output.IsAbFlashCode =>
                 ResolveBankFields(
                     request,
                     inputBytes,
@@ -43,9 +43,10 @@ internal static partial class CompiledOutputNameResolver
                         ctrlRamVersionEdit,
                         UnverifiedCandidateOutputName.Applies(request.CompiledComposition),
                         runDateLocal),
-            CompiledOutputNameRendererKind.DeferredTokenTemplate =>
+            CompiledOutputNameRendererKind.AbCodeV1 or
+                CompiledOutputNameRendererKind.DeferredTokenTemplate =>
                 throw new InvalidOperationException(
-                    "A deferred output-name template cannot execute."),
+                    "A delivery-only or deferred output-name template cannot execute."),
             _ => throw new ArgumentOutOfRangeException(
                 nameof(request),
                 output.RendererKind,

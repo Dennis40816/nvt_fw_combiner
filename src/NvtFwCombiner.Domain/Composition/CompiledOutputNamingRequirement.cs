@@ -148,9 +148,13 @@ public sealed class CompiledOutputNamingRequirement
     public const string TpFirmwareV1Template =
         "{ic}_TPFW_T{tp-version}_{date}.bin";
 
+    /// <summary>TP-only AB intermediate named with the primary's bank TP tokens.</summary>
+    public const string AbTpFirmwareV1Template = "NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin";
+
     private static readonly string[] s_abCodeV1TokenIds = ["date", "dp-a", "dp-b", "ic", "tp-a", "tp-b"];
     private static readonly string[] s_normalFlashCodeV1TokenIds = ["date", "dp-version", "ic", "tp-version"];
     private static readonly string[] s_tpFirmwareV1TokenIds = ["date", "ic", "tp-version"];
+    private static readonly string[] s_abTpFirmwareV1TokenIds = ["date", "ic", "tp-a", "tp-b"];
     private static readonly System.Buffers.SearchValues<char> s_windowsInvalidFileNameCharacters = System.Buffers.SearchValues.Create("<>\"|?*");
     private static readonly char[] WindowsInvalidFileNameCharacters = ['<', '>', '"', '|', '?', '*'];
 
@@ -267,6 +271,10 @@ public sealed class CompiledOutputNamingRequirement
     /// <summary>Typed rendering behavior admitted by the compiled output contract.</summary>
     public CompiledOutputNameRendererKind RendererKind { get; }
 
+    /// <summary>Identifies primary AB FlashCode naming; the bank-token TPFW declaration is delivery-only.</summary>
+    public bool IsAbFlashCode => RendererKind == CompiledOutputNameRendererKind.AbCodeV1 &&
+        OutputArtifactType != CompiledOutputArtifactType.TpFirmware;
+
     /// <summary>Returns whether this closed renderer can name a runtime-executable composition kind.</summary>
     internal bool AllowsRuntimeExecution(CompositionKind compositionKind)
     {
@@ -276,7 +284,7 @@ public sealed class CompiledOutputNamingRequirement
                  CompiledOutputNameRendererKind.NormalFlashCodeV1 or
                  CompiledOutputNameRendererKind.TpFirmwareV1 ||
              (compositionKind == CompositionKind.Merge &&
-              RendererKind == CompiledOutputNameRendererKind.AbCodeV1));
+              IsAbFlashCode));
     }
 
     /// <summary>Token references and explicit missing-value behavior in canonical token-id order.</summary>
@@ -341,6 +349,11 @@ public sealed class CompiledOutputNamingRequirement
                          TpFirmwareV1Template,
                          s_tpFirmwareV1TokenIds) =>
                     CompiledOutputNameRendererKind.TpFirmwareV1,
+            CompiledOutputInvalidCharacterPolicy.Reject
+                when StringComparer.Ordinal.Equals(ruleId, TpFirmwareV1RuleId) &&
+                     outputArtifactType == CompiledOutputArtifactType.TpFirmware &&
+                     IsContract(fileNameTemplate, requiredTokenIds, AbTpFirmwareV1Template, s_abTpFirmwareV1TokenIds) =>
+                    CompiledOutputNameRendererKind.AbCodeV1,
             CompiledOutputInvalidCharacterPolicy.Reject
                 when ruleId is not null =>
                     throw new ArgumentException(
@@ -463,6 +476,10 @@ public sealed class CompiledOutputNamingRequirement
                     CompiledOutputTokenSourceKind.FirmwareConfigTpVersion,
                     CompiledOutputTokenMissingPolicy.UsePlaceholder,
                     "xxxx"),
+                (CompiledOutputNameRendererKind.AbCodeV1, "tp-a" or "tp-b") => (
+                    CompiledOutputTokenSourceKind.Unspecified,
+                    CompiledOutputTokenMissingPolicy.UsePlaceholder,
+                    "Txxxx"),
                 _ => throw new ArgumentException(
                     "Typed output token is not part of the selected canonical renderer.",
                     nameof(requirement)),

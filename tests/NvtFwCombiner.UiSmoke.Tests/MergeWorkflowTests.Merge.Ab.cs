@@ -145,6 +145,7 @@ public sealed partial class MergeWorkflowTests
             inputs.Write("tp-b.bin", CreateUiAbTpImage(0x82, 0x03, 2, 0, 0, 0x6A5C)),
             TestContext.Current.CancellationToken);
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        viewModel.OutputDelivery.SetBundleEnabled(false);
         viewModel.OutputDelivery.SetAdditionalDeliveryEnabled(true);
         UiRunResultViewModel before = viewModel.RunSession.LastRunResult;
         int primaryPickCount = 0;

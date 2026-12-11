@@ -111,7 +111,7 @@ internal static class CompiledInputArtifactObservationService
     {
         CompiledComposition layout = composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: { } bank }
             ? bank.LayoutComposition : composition;
-        return layout.V2Details.OutputNamingRequirement.RendererKind != CompiledOutputNameRendererKind.AbCodeV1 ||
+        return !layout.V2Details.OutputNamingRequirement.IsAbFlashCode ||
             layout.V2Details.Provenance.Context is not IPhysicalCompilationContext
             ? []
             : Array.AsReadOnly(s_dpVersionCarriers.Select(carrier =>
@@ -141,7 +141,7 @@ internal static class CompiledInputArtifactObservationService
         }
 
         CompiledOutputNamingRequirement naming = composition.V2Details.OutputNamingRequirement;
-        if (naming.RendererKind != CompiledOutputNameRendererKind.AbCodeV1)
+        if (!naming.IsAbFlashCode)
         {
             return CompiledInputArtifactObservationResult.Empty;
         }

@@ -42,6 +42,32 @@ naming:
     rule-id: null
     artifact-type: "unspecified"
     invalid-characters: "reject"
+  -
+    template: "NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin"
+    locked: true
+    tokens:
+      -
+        id: "date"
+        fact: "run-date-local"
+        missing: "reject"
+      -
+        id: "ic"
+        fact: "compiled-ic"
+        missing: "reject"
+      -
+        id: "tp-a"
+        fact: "unspecified"
+        missing:
+          text: "Txxxx"
+      -
+        id: "tp-b"
+        fact: "unspecified"
+        missing:
+          text: "Txxxx"
+    id: "ab-tp-firmware"
+    rule-id: "tp-firmware-v1"
+    artifact-type: "tp-firmware"
+    invalid-characters: "reject"
 plans:
   -
     id: "ab-merge-for-nt51951-ab-desay-1024k"
