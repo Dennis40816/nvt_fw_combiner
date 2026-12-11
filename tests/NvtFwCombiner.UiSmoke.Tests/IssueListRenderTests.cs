@@ -206,7 +206,7 @@ public sealed class IssueListRenderTests
         return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
     }
 
-    private static Color ReadPixel(Window window, Point point)
+    internal static Color ReadPixel(Window window, Point point)
     {
         using WriteableBitmap? frame = window.CaptureRenderedFrame();
         Assert.NotNull(frame);

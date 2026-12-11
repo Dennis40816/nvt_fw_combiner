@@ -251,7 +251,9 @@ public sealed class FirmwareMismatchNoticeTests
         await SettleAsync(host.Window, waiting);
         ToastCard passive = Assert.Single(host.Window.GetVisualDescendants().OfType<ToastCard>(), card => card != waiting);
         Assert.True(passive.IsEffectivelyVisible);
-        Assert.True(WindowBounds(Surface(passive), host.Window).Top >= WindowBounds(Surface(waiting), host.Window).Bottom);
+        // The two toasts keep the 12 DIP toast margin between them, no more.
+        double gap = WindowBounds(Surface(passive), host.Window).Top - WindowBounds(Surface(waiting), host.Window).Bottom;
+        Assert.InRange(gap, 0, 12.5);
         Assert.False(host.Window.FindControl<ContentControl>("ReportToastHost")!.IsHitTestVisible);
         Assert.Empty(passive.GetVisualDescendants().OfType<Button>());
         host.Capture("firmware-notice-ic-stacked-light-en");
