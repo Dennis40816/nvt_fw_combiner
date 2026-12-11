@@ -181,9 +181,10 @@ separately.
   ([`manifest.json`](../../testdata/golden/canonical/manifest.json)) owns
   which tests execute certified cases: each case's
   `testDisposition.evidenceRefs` names `file#symbol` in Bootstrap.Tests or
-  GoldenRegression.Tests. `verify.py --release-golden` runs those two projects
-  completely and requires exactly one passed execution per case. Moving or
-  renaming such a test changes an R3 contract.
+  GoldenRegression.Tests. `verify.py --release-golden` runs the methods those
+  references name in the two projects and requires exactly one passed
+  execution per case (amendment 2026-12-11). Moving or renaming such a test
+  changes an R3 contract.
 - **Coverage.** The policy
   ([`coverage-baseline-v1.json`](../contracts/coverage-baseline-v1.json))
   requires no regression of overall line and branch coverage, the presence of
@@ -1436,3 +1437,54 @@ A test replaces each non-comparison term with a wrong type name, a dropped
 `IcFiles.` segment or a wrong namespace. It also renames each such type in the
 discovery and removes the comparison class's own tests. Each case must fail
 with the term error.
+
+## Amendment 2026-12-11: release Golden runs only the evidence methods
+
+- Status: Proposed. This narrows a release gate and needs the release owner's
+  approval before it takes effect.
+
+### Context
+
+The `Verify release source` step of `release.yml` runs
+`python ./scripts/verify.py --release-golden`. That command ran
+Bootstrap.Tests and GoldenRegression.Tests completely, one lane each, under
+the 600-second `LOCAL_DOTNET_COVERAGE_TIMEOUT_SECONDS` limit. CI modes cannot
+raise that limit. On 2026-12-11 a local run at trunk `14607f9d7` stopped at
+600 s in Bootstrap.Tests, after all 15 GoldenRegression tests had passed.
+Push CI run 48544327335 splits Bootstrap.Tests into 13 jobs, and its
+`bootstrap` job alone took about 15.6 minutes. A full Bootstrap run therefore
+cannot finish in 600 s, and the release would stop at this step.
+
+### Decision
+
+- `release_golden_test_filters` builds one VSTest filter per project from the
+  `evidenceRefs` method names of the required cases. Each name becomes
+  `FullyQualifiedName~.<Method>`. A name that is not one identifier fails the
+  plan.
+- Each selected project runs one complete discovery, one filtered discovery
+  and one filtered execution. The filtered discovery and the TRX must match.
+  Every approved skip must be in the complete discovery, and the selected
+  approved skips must be the only skipped tests.
+- The ledger check does not change. Each required case still needs exactly
+  one fresh passed execution. The 600-second limit, the job time limit and
+  the `--all` inventory do not change.
+
+### What the release no longer re-runs, and what covers it
+
+- The release no longer re-runs the Bootstrap.Tests and GoldenRegression.Tests
+  methods that no Golden case names.
+- `release_promotion_policy.py` already requires the latest push CI run of the
+  exact release SHA to be complete and successful. It also requires
+  `dotnet / build-test`, which needs every Bootstrap job. Those jobs run the
+  complete Bootstrap.Tests and GoldenRegression.Tests inventory on that SHA.
+  A push run never narrows its scope: `ci_scope.classify_paths` lets only
+  pull requests skip work.
+- The release run is therefore a fresh re-execution of the certified cases,
+  not a second full run of the two projects.
+
+### Verification
+
+`tests/scripts/test_verify_orchestration.py` checks that the filters name
+exactly the evidence methods of the plan, that a filtered run passes the
+filter to the second discovery and the execution only, and that an approved
+skip missing from the complete discovery fails before execution.
