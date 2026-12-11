@@ -67,7 +67,9 @@ public sealed partial class IcNamingConsumerTests
             ["route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-256k|nt51950-standard-merge-dp-perspective@nt51950-standard-merge-256k|nt51950-standard-merge-256k|standard-merge-for-nt51950-standard-merge-256k"] = "NT51950_FlashCode_DxxxxTxxxx_20260729.bin",
             ["route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k|nt51950-standard-merge-dp-perspective@nt51950-standard-merge-512k|nt51950-standard-merge-512k|standard-merge-for-nt51950-standard-merge-256k"] = "NT51950_FlashCode_DxxxxTxxxx_20260729.bin",
             ["route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|nt51951-ab-merge@nt51951-ab-merge-1024k|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"] = "NT51951_FlashCode_A_DxxxxTxxxx_B_DxxxxTxxxx_20260729.bin",
+            ["route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|nt51951-ab-merge@nt51951-ab-merge-1024k|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|with=ldc-input"] = "NT51951_FlashCode_A_DxxxxTxxxx_B_DxxxxTxxxx_20260729.bin",
             ["route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|nt51951-ab-merge@nt51951-ab-merge-1024k|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|without=dp-ab-input"] = "NT51951_FlashCode_A_DxxxxTxxxx_B_DxxxxTxxxx_20260729.bin",
+            ["route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|nt51951-ab-merge@nt51951-ab-merge-1024k|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|without=dp-ab-input|with=ldc-input"] = "NT51951_FlashCode_A_DxxxxTxxxx_B_DxxxxTxxxx_20260729.bin",
             ["route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|nt51951-ab-merge@nt51951-ab-merge-1024k@format=desay|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"] = "NT51951_FlashCode_A_DxxxxTxxxx_B_DxxxxTxxxx_20260729.bin",
             ["route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k|nt51951-standard-merge-1024k|standard-merge-for-nt51951-with-ldc"] = "NT51951_FlashCode_DxxxxTxxxx_20260729.bin",
             ["route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k|nt51951-standard-merge-1024k|standard-merge-for-nt51951-with-ldc|with=ldc-input"] = "NT51951_FlashCode_DxxxxTxxxx_20260729.bin",
@@ -76,7 +78,7 @@ public sealed partial class IcNamingConsumerTests
             ["route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k|nt51951-standard-merge-512k|standard-merge-for-nt51951-with-ldc"] = "NT51951_FlashCode_DxxxxTxxxx_20260729.bin",
             ["route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k|nt51951-standard-merge-512k|standard-merge-for-nt51951-with-ldc|with=ldc-input"] = "NT51951_FlashCode_DxxxxTxxxx_20260729.bin",
         };
-        Assert.Equal(36, pins.Count);
+        Assert.Equal(38, pins.Count);
         return pins[key];
     }
 }

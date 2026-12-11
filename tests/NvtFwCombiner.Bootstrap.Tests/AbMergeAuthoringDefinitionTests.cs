@@ -61,7 +61,7 @@ public sealed class AbMergeAuthoringDefinitionTests
         Assert.Equal(hasPolicy, declaration.TpAInputBinding is not null);
         Assert.Equal(hasPolicy, declaration.TpBInputBinding is not null);
 
-        Assert.True(compiler.TryCompilePublishedDynamicCapability(route.Identity, null, null,
+        Assert.True(compiler.TryCompilePublishedDynamicCapability(route.Identity, null, declaration.SelectionGroupMemberSlotIds,
             out CompiledComposition? normal, out _, out issues, route.AbMergeTopologyChoice?.Selection));
         Assert.Empty(issues);
         Assert.NotNull(normal);

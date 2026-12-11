@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-30
-- Owner decision amendments: 2026-12-06, 2026-12-09, 2026-12-10
+- Owner decision amendments: 2026-12-06, 2026-12-09, 2026-12-10, 2026-12-11
 - Amends: ADR 0031, Build-plan authority, decision 9, for NT51951 only
 - Depends on: ADR 0089
 
@@ -104,9 +104,11 @@ and TP-B overlays and replace the former whole-file `copy-ldc`/`copy-ldc-b`
 steps. TP-A and TP-B must declare the same readable count. An AB LDC must cover
 `0xE1000` bytes; AB Merge has no LDC plausibility check. Without an LDC the AB
 plan and output are unchanged. The Desay format still admits no LDC.
-The published AB route still refuses an LDC: the trusted AB product profile has
-no LDC input yet, so the AB plan copies stay unpublished until that profile and
-the AB inputs accept one.
+On 2026-12-11 the owner approved publishing the optional LDC selection on the
+common-format AB 1024k route: "AB is Standard plus the LDC applied once more."
+The existing AB staging, processor and TP-only imports remain unchanged. CLI
+`ab-merge build --ldc <path>` and the contract-driven Desktop slot use the same
+published selection. Desay remains without LDC.
 
 Supply standalone LDC/AB input provenance and independent production output
 evidence before certification. Preserve the existing selection-scoped unverified

@@ -16,14 +16,8 @@ public sealed partial class IcRuleRouteComparisonTests
         [Theory]
         [InlineData(LdcStandard512Layout, true)]
         [InlineData(LdcStandard1024Layout, true)]
-        [InlineData(LdcAbLayout, true)]
-        [InlineData(LdcAbLayout, false)]
         public void LdcRangesHaveOnlyDeclaredPasteWriters(string layout, bool includeDp)
         {
-            if (Comparison.AssertUnpublishedAbLdcRefusal(layout, true, includeDp))
-            {
-                return;
-            }
 
             (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, true, includeDp);
             IcCompiledRulePlan compiled = Comparison.CompileLdcCase(rule, request);
@@ -80,13 +74,6 @@ public sealed partial class IcRuleRouteComparisonTests
             _ = Assert.ThrowsAny<XunitException>(() => AssertLdcWriteAuthority([changed], [new ByteRange(0x41000, 0x1C000)]));
         }
 
-        /// <summary>The unpublished AB LDC selection retains its separate declaration and public route refusals.</summary>
-        [Fact]
-        public void UnpublishedAbLdcSelectionRetainsV2Refusal()
-        {
-            Assert.True(Comparison.AssertUnpublishedAbLdcRefusal(LdcAbLayout, true));
-        }
-
         /// <summary>Optional LDC keeps the same zero-or-one group shape as NT51928 with no invented metadata field.</summary>
         [Theory]
         [InlineData(LdcStandard256Layout, false)]
@@ -99,10 +86,6 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData(LdcAbLayout, true)]
         public void LdcContractProjectsOnlyTheSelectedOptionalInput(string layout, bool includeLdc)
         {
-            if (Comparison.AssertUnpublishedAbLdcRefusal(layout, includeLdc))
-            {
-                return;
-            }
 
             (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, includeLdc);
             IcCompiledRulePlan compiled = Comparison.CompileLdcCase(rule, request);
@@ -161,10 +144,6 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData(LdcAbLayout, true)]
         public void LdcPublicationRetainsTheExistingFingerprintBoundary(string layout, bool includeLdc)
         {
-            if (Comparison.AssertUnpublishedAbLdcRefusal(layout, includeLdc))
-            {
-                return;
-            }
 
             (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, includeLdc);
             (IcRuleInventoryRoute inventory, IcRuleInventorySelection _) = InventorySelection("NT51951", layout);

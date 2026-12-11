@@ -50,30 +50,56 @@ public sealed class ReleaseExampleScreenshots
         return CaptureExample("nt51950-ab-osd-d03t02-20260924", chineseDark, captureWarningIssue: true);
     }
 
-    private static async Task CaptureExample(string exampleId, bool chineseDark, bool captureWarningIssue)
+    /// <summary>Captures the published NT51951 AB LDC field in both themes through the product window.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Nt51951AbMergeOffersOptionalLdc(bool dark)
+    {
+        return CaptureExample("nt51951-ab-ldc", dark, captureWarningIssue: false, selectLdc: true);
+    }
+
+    private static async Task CaptureExample(string exampleId, bool chineseDark, bool captureWarningIssue, bool selectLdc = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(exampleId);
         string? outputDirectory = Environment.GetEnvironmentVariable("NFC_VISUAL_OUTPUT_DIR");
-        string[] args = Arguments(exampleId);
+        using TempWorkspace inputs = TempWorkspace.Create("ab-ldc-visual-inputs");
+        string[] args;
+        if (selectLdc)
+        {
+            byte[] tp = new byte[0x37000];
+            tp[0x22200] = 0x31;
+            tp[0x22201] = 0xCE;
+            tp[0x2220C] = 0x84;
+            tp[0x36017] = 1;
+            NvtEndFlagTestData.WriteBackup(tp, 0x36FFC);
+            args = ["--workflow", "ab-merge", "--ic", "NT51951", "--ic-num", "single",
+                "--dp", inputs.Write("dp.bin", new byte[0x100000]),
+                "--tp-a", inputs.Write("tp-a.bin", tp), "--tp-b", inputs.Write("tp-b.bin", tp)];
+        }
+        else
+        {
+            args = Arguments(exampleId);
+        }
         UiLaunchOptions options = UiLaunchOptions.Parse(args);
         Assert.Empty(options.Issues);
         Assert.True(options.HasStartupInputs, $"No startup request for {exampleId}");
-        using var workspace = TempWorkspace.Create("release-example-visual");
+        using TempWorkspace workspace = TempWorkspace.Create("release-example-visual");
         PresentationHostServices services = await CreateServicesAsync(workspace);
-        using var window = new MainWindow(options, StartupTraceSession.Disabled,
+        using MainWindow window = new MainWindow(options, StartupTraceSession.Disabled,
             services, ShellPreferenceSnapshot.Default)
         {
             Width = 1440,
             Height = exampleId.Contains("3chip", StringComparison.Ordinal) ? 2600 :
             options.CtrlRam is not null || options.AbMerge is not null ? 1600 : 1100,
         };
-        if (captureWarningIssue) { window.RequestedThemeVariant = chineseDark ? ThemeVariant.Dark : ThemeVariant.Light; }
+        window.RequestedThemeVariant = chineseDark ? ThemeVariant.Dark : ThemeVariant.Light;
         window.Show();
         try
         {
             ShellPreloadSession preload = Assert.IsType<ShellPreloadSession>(
                 window.FindControl<Border>("OptionalPreloadStatusHost")!.DataContext);
-            using (var wait = new CancellationTokenSource(TimeSpan.FromSeconds(45)))
+            using (CancellationTokenSource wait = new CancellationTokenSource(TimeSpan.FromSeconds(45)))
             {
                 while (preload.Stage(ShellPreloadSession.HistoryStageId).State is not
                     (ShellPreloadStageState.Succeeded or ShellPreloadStageState.Failed or ShellPreloadStageState.Cancelled) ||
@@ -83,12 +109,13 @@ public sealed class ReleaseExampleScreenshots
                     await Task.Delay(50, wait.Token);
                 }
             }
+            await window.StartupWork.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
             Assert.Equal(ShellPreloadStageState.Succeeded, preload.Stage(ShellPreloadSession.HistoryStageId).State);
             Assert.False(preload.HasOptionalStatus);
             MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
             if (chineseDark) { shell.SelectedLanguage = "Traditional Chinese"; }
             Grid interaction = window.FindControl<Grid>("ShellInteractionHost")!;
-            using (var wait = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
+            using (CancellationTokenSource wait = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
             {
                 while (!interaction.IsEnabled)
                 {
@@ -117,6 +144,18 @@ public sealed class ReleaseExampleScreenshots
                 }
             }
             Assert.False(shell.Reports.HasLoadedReport);
+            if (selectLdc)
+            {
+                FirmwareSlotViewModel ldc = Assert.Single(shell.Merge.AbMergeSlots, static slot => slot.SlotId == "ldc-input");
+                Assert.True(ldc.IsOptional);
+                Assert.True(ldc.CanSelectFile);
+                await shell.WorkflowSession.SetSlotFileAsync(ldc.SlotId,
+                    inputs.Write("ldc.bin", new byte[0xE1000]), TestContext.Current.CancellationToken);
+                Assert.True(ldc.HasFile);
+                Assert.False(ldc.BlocksBuild);
+                Assert.Contains(window.GetVisualDescendants().OfType<FirmwareSlotCard>(),
+                    card => ReferenceEquals(card.DataContext, ldc) && card.IsEffectivelyVisible);
+            }
             if (exampleId.Contains("3chip", StringComparison.Ordinal))
             {
                 foreach (FirmwareSlotGroupViewModel group in shell.Replace.ReplaceSlotGroups)
@@ -191,7 +230,7 @@ public sealed class ReleaseExampleScreenshots
             using Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
             Assert.NotNull(frame);
             string stage = Environment.GetEnvironmentVariable("NFC_VISUAL_STAGE") ?? "after";
-            string name = captureWarningIssue
+            string name = captureWarningIssue || selectLdc
                 ? $"{exampleId}-{stage}-{(chineseDark ? "dark-zh" : "light-en")}-{state}.png"
                 : $"{exampleId}-{state}.png";
             frame.SavePng(Path.Combine(outputDirectory, name));

@@ -14,10 +14,10 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>A relocation that names the bank instead of its declared instance does not compile.</summary>
         [Theory]
         [MemberData(nameof(PartialAbMergeRows), MemberType = typeof(IcRuleRouteComparisonTests))]
-        public void PartialAbMergeRejectsAnUndeclaredRegionInstance(string routeId, string binding)
+        public void PartialAbMergeRejectsAnUndeclaredRegionInstance(string routeId, string binding, bool includeLdc)
         {
             IcRuleCatalog catalog = Comparison.Products.Catalog;
-            IcRuleSelection rule = PartialAbMergeRule(catalog, routeId, binding);
+            IcRuleSelection rule = PartialAbMergeRule(catalog, routeId, binding, includeLdc);
             IcStep transform = Assert.Single(rule.Plan.Steps, static step => step.Kind == IcStepKind.Transform);
             rule = rule with
             {
@@ -39,10 +39,10 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>A bank that loses its declared instance cannot satisfy the relocation.</summary>
         [Theory]
         [MemberData(nameof(PartialAbMergeRows), MemberType = typeof(IcRuleRouteComparisonTests))]
-        public void PartialAbMergeRejectsAMissingRegionInstance(string routeId, string binding)
+        public void PartialAbMergeRejectsAMissingRegionInstance(string routeId, string binding, bool includeLdc)
         {
             IcRuleCatalog catalog = Comparison.Products.Catalog;
-            IcRuleSelection rule = PartialAbMergeRule(catalog, routeId, binding);
+            IcRuleSelection rule = PartialAbMergeRule(catalog, routeId, binding, includeLdc);
             rule = rule with { Layout = rule.Layout with { Banks = [.. rule.Layout.Banks.Select(static bank => bank with { RegionInstance = null })] } };
 
             IcRuleRouteComparisonResult comparison = Comparison.CompareAbMerge(catalog, Comparison.RouteIdentity(routeId), rule);
@@ -52,9 +52,9 @@ public sealed partial class IcRuleRouteComparisonTests
         }
     }
 
-    private static IcRuleSelection PartialAbMergeRule(IcRuleCatalog catalog, string routeId, string binding)
+    private static IcRuleSelection PartialAbMergeRule(IcRuleCatalog catalog, string routeId, string binding, bool includeLdc)
     {
-        (IcRuleInventoryRoute route, IcRuleInventorySelection inventory) = ManifestRow(routeId, binding);
+        (IcRuleInventoryRoute route, IcRuleInventorySelection inventory) = ManifestRow(routeId, binding, includeLdc);
         return Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
             IcRuleSelector.Select(catalog, route.IcId, binding, inventory.Facts)).Value;
     }

@@ -83,7 +83,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
                     string row = $"{route.RouteId} | {selection.File} | {selection.Binding} | {selection.Layout} | {selection.Plan} | {result.Status} | {result.Detail}";
                     Comparison.CapturedOutput.WriteLine(row);
                     if (declaredDifferences.TryGetValue(route.RouteId, out (string Status, string Reason) declared) &&
-                        !(route.IcId == "NT51951" && route.Workflow == ExperienceIds.StandardMerge && selection.Facts.ContainsKey("ldc-input")))
+                        !(route.IcId == "NT51951" && (route.Workflow is ExperienceIds.StandardMerge or ExperienceIds.AbMerge) && selection.Facts.ContainsKey("ldc-input")))
                     {
                         Assert.Equal(declared.Status, result.Status);
                         Assert.Equal(declared.Reason, result.Detail);
@@ -147,6 +147,19 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
         if (identity.IcId == "NT51951" && identity.WorkflowId == ExperienceIds.StandardMerge && rule.Facts.ContainsKey("ldc-input"))
         {
             return CompareIndependentLdcTemplate(rule);
+        }
+
+        if (identity.IcId == "NT51951" && identity.WorkflowId == ExperienceIds.AbMerge && rule.Facts.ContainsKey("ldc-input"))
+        {
+            IcRuleCompileRequest abRequest = LdcCase(LdcAbLayout, true, rule.Facts.ContainsKey("dp-ab-input")).Request;
+            IcCompiledRulePlan abCompiled = CompareIndependentAbLdcTemplate(rule, abRequest);
+            return new IcRuleRouteComparisonResult("PASS", true, "Complete synthetic AB output matches the independent LDC window oracle.")
+            {
+                V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(abCompiled.Plan),
+                Projection = CompareContractProjection(
+                    CompileSelectedAb(identity, rule with { Facts = rule.Facts.Remove("ldc-input").Remove("tp-ic-count") }),
+                    rule, abCompiled, abRequest.Inputs),
+            };
         }
 
         if (route.Workflow.StartsWith("ctrlram-replace", StringComparison.Ordinal))

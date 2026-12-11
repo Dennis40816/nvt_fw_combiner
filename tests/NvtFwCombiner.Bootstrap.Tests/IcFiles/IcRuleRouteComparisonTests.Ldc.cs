@@ -7,7 +7,7 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Exercises optional NT51951 pastes and unchanged AB refusals through the shared compiler.</summary>
+/// <summary>Exercises optional NT51951 pastes and published AB selections through the shared compiler.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
     private const string LdcStandard256Layout = "nt51951-standard-merge-256k";
@@ -18,18 +18,12 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group06
     {
-        /// <summary>Different Standard LDC values replace DP inside primary windows; unpublished AB LDC remains refused.</summary>
+        /// <summary>Different Standard LDC values replace DP inside primary windows.</summary>
         [Theory]
         [InlineData(LdcStandard512Layout, true)]
         [InlineData(LdcStandard1024Layout, true)]
-        [InlineData(LdcAbLayout, true)]
-        [InlineData(LdcAbLayout, false)]
         public void LdcPasteReplacesDifferentDpValues(string layout, bool includeDp)
         {
-            if (Comparison.AssertUnpublishedAbLdcRefusal(layout, true, includeDp))
-            {
-                return;
-            }
 
             (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, true, includeDp);
             IcCompiledRulePlan compiled = Comparison.CompileLdcCase(rule, request);
@@ -88,10 +82,6 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData(LdcAbLayout, 0x5DFFF)]
         public void LdcShortSelectionIsRefused(string layout, int length)
         {
-            if (Comparison.AssertUnpublishedAbLdcRefusal(layout, true))
-            {
-                return;
-            }
 
             (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, true, ldcLength: length);
 
@@ -106,13 +96,8 @@ public sealed partial class IcRuleRouteComparisonTests
         [Theory]
         [InlineData(LdcStandard512Layout)]
         [InlineData(LdcStandard1024Layout)]
-        [InlineData(LdcAbLayout)]
         public void LdcLongInputKeepsDpExtentAndIgnoresItsTail(string layout)
         {
-            if (Comparison.AssertUnpublishedAbLdcRefusal(layout, true))
-            {
-                return;
-            }
             (IcRuleSelection rule, IcRuleCompileRequest exactRequest) = Comparison.LdcCase(layout, true);
             (IcRuleSelection _, IcRuleCompileRequest longRequest) = Comparison.LdcCase(layout, true, ldcLength: 0x110001);
             IcCompiledRulePlan exact = Comparison.CompileLdcCase(rule, exactRequest);
@@ -134,13 +119,8 @@ public sealed partial class IcRuleRouteComparisonTests
         [Theory]
         [InlineData(LdcStandard512Layout)]
         [InlineData(LdcStandard1024Layout)]
-        [InlineData(LdcAbLayout)]
         public void LdcUniformBytesHaveNoStandardPlausibilityCheck(string layout)
         {
-            if (Comparison.AssertUnpublishedAbLdcRefusal(layout, true))
-            {
-                return;
-            }
             (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, true);
             IcCompiledRulePlan compiled = Comparison.CompileLdcCase(rule, request);
             Assert.DoesNotContain(compiled.Validations, static validation => validation.IssueCode == "LDC_UNIFORM_CONTENT_WARNING");
@@ -185,7 +165,7 @@ public sealed partial class IcRuleRouteComparisonTests
             ? seed.Facts.SetItem("ldc-input", IcFactValue.String("selected")) : seed.Facts.Remove("ldc-input");
         facts = includeDp ? facts : facts.Remove("dp-ab-input");
         // 256k keeps the 1.2.1 whole-file overlay: no TP IC count fact and the 0x5D000 LDC container.
-        facts = includeLdc && layout is not LdcAbLayout and not LdcStandard256Layout
+        facts = includeLdc && layout != LdcStandard256Layout
             ? facts.SetItem("tp-ic-count", IcFactValue.Integer(1)) : facts;
         IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
             IcRuleSelector.Select(catalog, "NT51951", seed.Binding.Id, facts)).Value;
@@ -194,7 +174,7 @@ public sealed partial class IcRuleRouteComparisonTests
             : new IcRuleCompileRequest([new IcResolvedInput("dp-input", "dp-input", layout == LdcStandard256Layout ? 0x40000 : layout == LdcStandard512Layout ? 0x80000 : 0x100000),
                 new IcResolvedInput("tp-input", "tp-input", 0x37000)], [], []);
         ImmutableArray<IcResolvedInput> inputs = [.. request.Inputs.Where(static input => input.SlotId != "ldc-input")];
-        int length = ldcLength ?? (layout == LdcStandard256Layout ? 0x5D000 : 0x5E000);
+        int length = ldcLength ?? (layout == LdcStandard256Layout ? 0x5D000 : layout == LdcAbLayout ? 0xE1000 : 0x5E000);
         return (rule, request with { Inputs = includeLdc ? [.. inputs, new IcResolvedInput("ldc-input", "ldc-input", length)] : inputs });
     }
 

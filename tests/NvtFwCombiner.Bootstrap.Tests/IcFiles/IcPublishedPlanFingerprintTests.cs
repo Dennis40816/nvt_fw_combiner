@@ -17,7 +17,7 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
         ImmutableArray<PublishedPlanFingerprintRow> rows = CapturePublishedPlanFingerprints();
 
         Assert.Equal(94, rows.Select(static row => row.RouteId).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(116, rows.Length);
+        Assert.Equal(118, rows.Length);
         Assert.All(rows, row =>
         {
             output.WriteLine(JsonSerializer.Serialize(row));
@@ -31,7 +31,7 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
     {
         ImmutableArray<PublishedPlanFingerprintRow> rows = CapturePublishedPlanFingerprints();
 
-        Assert.Equal(116, rows.Length);
+        Assert.Equal(118, rows.Length);
         Assert.All(rows, row =>
         {
             IcPublishedRoute route = Assert.Single(products.Catalog.PublishedRoutes, route => route.RouteId == row.RouteId);
