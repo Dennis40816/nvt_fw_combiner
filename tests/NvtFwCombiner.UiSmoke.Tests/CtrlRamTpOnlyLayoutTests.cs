@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using System.Text.Json;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
@@ -37,6 +39,8 @@ public sealed class CtrlRamTpOnlyLayoutTests
         await SelectAsync(CompositionSlotIds.ReplaceBase, "tp-input");
         AssertNotice("2 / 3 targets selected", null);
         Assert.NotEmpty(host.Shell.Replace.CtrlRamFocusLanes);
+        TextBlock notice = host.Window.BuildPart<TextBlock>("Replace", "OutputVerificationNotice");
+        Assert.True(notice.Parent is Border { Background: ISolidColorBrush { Color.A: byte.MaxValue, Opacity: 1 } });
 
         await ClearAsync("replace-ctrlram-normal");
         await ClearAsync("replace-ctrlram-vn");

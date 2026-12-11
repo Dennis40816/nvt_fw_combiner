@@ -30,11 +30,15 @@
       </Grid>
     </Button>
     <Grid RowDefinitions="Auto,Auto">
-      <TextBlock x:Name="OutputVerificationNotice" Classes="captionText" MaxWidth="310" Margin="0,0,0,8"
-          Text="{Binding Notice, ElementName=Root}" TextWrapping="Wrap"
-          IsVisible="{Binding IsNoticeVisible, ElementName=Root}"
-          AutomationProperties.LiveSetting="Polite"
-          AutomationProperties.Name="{Binding Notice, ElementName=Root}" />
+      <Border Classes="surface" Padding="8" Margin="0,0,0,8"
+          HorizontalAlignment="Right"
+          IsVisible="{Binding IsNoticeVisible, ElementName=Root}">
+        <TextBlock x:Name="OutputVerificationNotice" Classes="captionText" MaxWidth="310"
+            Text="{Binding Notice, ElementName=Root}" TextWrapping="Wrap"
+            IsVisible="{Binding IsNoticeVisible, ElementName=Root}"
+            AutomationProperties.LiveSetting="Polite"
+            AutomationProperties.Name="{Binding Notice, ElementName=Root}" />
+      </Border>
       <Button
           x:Name="BuildButton"
           Grid.Row="1"
