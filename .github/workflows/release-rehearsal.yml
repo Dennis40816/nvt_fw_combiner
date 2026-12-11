@@ -61,6 +61,17 @@ jobs:
         env:
           NFC_TAG: ${{ steps.identity.outputs.tag }}
         run: ./scripts/smoke-release.ps1 -PackagePath "./artifacts/release/NvtFwCombiner-$env:NFC_TAG-win-x64.zip" -SkipUiLaunch
+      - name: Smoke distribution Launcher on the same package
+        shell: pwsh
+        env:
+          NFC_VERSION: ${{ steps.identity.outputs.version }}
+          NFC_TAG: ${{ steps.identity.outputs.tag }}
+        run: >-
+          ./scripts/smoke-distribution-launcher.ps1
+          -LauncherPath "./artifacts/release/NvtFwCombiner-Launcher-$env:NFC_TAG-win-x64.exe"
+          -PackagePath "./artifacts/release/NvtFwCombiner-$env:NFC_TAG-win-x64.zip"
+          -Version $env:NFC_VERSION
+          -EvidencePath ./artifacts/distribution-launcher-smoke-evidence.json
       - name: Render complete release notes from CHANGELOG
         shell: pwsh
         env:

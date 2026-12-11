@@ -90,7 +90,8 @@ IDENTITY_USES = {
     ),
     'tests/scripts/test_canonical_golden_validation.py': (
         ('"testdata/golden/legacy/provenance/synthetic.dat",', 1, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
-        ('self.write_json(self.root / "testdata/golden/release-canonical-v1.json", self.release_allowlist)', 2, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
+        ('"project-marker", "provenance", path, "testdata/golden/legacy/provenance/marker.txt"', 1, 'Synthetic empty provenance identity; no repository payload write.'),
+        ('self.write_json(self.root / "testdata/golden/release-canonical-v1.json", self.release_allowlist)', 3, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
         ('self.canonical = self.root / "testdata/golden/canonical"', 1, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
         ('"testdata/golden/standard-merge-gen-flash/inputs/51927/dp.bin",', 1, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
         ('"testdata/golden/standard-merge-gen-flash/expected/51927/flash.bin",', 1, 'Synthetic repository/manifest identity for the R3 validator; PR B.'),
@@ -170,6 +171,9 @@ IDENTITY_USES = {
         ('git.commits[INPUT_COMMIT].update({"testdata/golden/canonical/alias-case.json": encoded(case),', 1, 'Pinned Git blob identity or in-memory Git fixture key.'),
         ('"testdata/golden/canonical/ldc-input.bin": PAYLOAD})', 1, 'Pinned Git blob identity or in-memory Git fixture key.'),
         ('git.commits[INPUT_COMMIT]["testdata/golden/canonical/dp-input.bin"] = CHANGED', 1, 'Pinned Git blob identity or in-memory Git fixture key.'),
+    ),
+    'tests/scripts/test_confidential_reference_package.py': (
+        ('marker = tmp_path / "testdata/golden/canonical" / artifact["path"]', 1, 'Synthetic empty-marker layout under the test temporary directory.'),
     ),
     'tests/scripts/test_release_package_policy.py': (
         ('"repositoryPath": "testdata/golden/canonical/README.md",', 1, 'Release projection keys and diagnostic manifest identities.'),

@@ -124,7 +124,7 @@ $WorkerBuild = Join-Path $WorkRoot 'worker-build'
 $WorkerDist = Join-Path $WorkRoot 'worker-dist'
 $IdleBuildWorkerStopper = Join-Path $PSScriptRoot 'stop-idle-build-workers.ps1'
 $CanonicalGoldenReleaseAllowlistPath = Join-Path $RepoRoot 'testdata/golden/release-canonical-v1.json'
-$ApprovedCanonicalGoldenReleaseAllowlistSha256 = '8cf5e2c610f7012ea53db83da7f8a41aa3191b81774ae3689165ad1ceb28e718'
+$ApprovedCanonicalGoldenReleaseAllowlistSha256 = 'a033065c62a750556f4951cb3878013e9b7f1b214296df1eef0bc47a0a3d863f'
 
 try {
 if (-not $PolicyDryRunSentinel) {
@@ -1183,7 +1183,7 @@ function Invoke-ExternalToolPolicyDryRun {
         Write-Host 'Prebuilt catalog package policy dry-run passed: missing, damaged, oversized, stale, and extra pack rejected.'
         Write-Host 'Runtime catalog package policy dry-run passed: approved files included and unexpected file rejected.'
         Write-Host 'Retired support publication policy package dry-run passed: no parallel publicationPolicy payload entered staging or manifest.'
-        Write-Host 'Canonical golden package policy dry-run passed: 25 direct Goldens, three owner-certified input-only evidence cases, twelve self-contained aliases, 177 declarations, 173 public artifact paths, and one private reference selected.'
+        Write-Host 'Canonical golden package policy dry-run passed: 25 direct Goldens, three owner-certified input-only evidence cases, twelve self-contained aliases, 177 declarations, 167 public artifact paths, and seven excluded provenance references selected.'
         Write-Host 'Canonical golden package policy identity, direct/input/alias drift, retired-IC, and strict-type rejection passed.'
         Write-Host 'Release hash-list policy dry-run passed: Unicode paths round-trip through UTF-8.'
     }
@@ -1257,27 +1257,32 @@ function Assert-PrivateCanonicalReference {
         [string]$Artifact.sha256 -cnotmatch '^[0-9a-f]{64}$' -or [long]$Artifact.size -lt 0) {
         throw 'Private canonical storage requires hash-pinned provenance.'
     }
-    if ([string]::IsNullOrWhiteSpace($env:NVT_PRIVATE_ASSETS)) { return }
-
-    $Root = [IO.Path]::GetFullPath((Join-Path $env:NVT_PRIVATE_ASSETS 'nfc/references'))
-    $InventoryPath = Join-Path $Root 'SHA256SUMS'
-    foreach ($Path in @($Root, $InventoryPath)) {
-        if ((Get-Item -LiteralPath $Path).Attributes -band [IO.FileAttributes]::ReparsePoint) {
-            throw 'Private reference inventory contains a reparse point.'
-        }
+    if ([long]$Artifact.size -eq 0) {
+        $Path = Join-Path $RepoRoot "testdata/golden/canonical/$($Artifact.path)"
     }
-    $Prefix = [string]$Artifact.sha256 + '  '
-    $Match = @(Get-Content -LiteralPath $InventoryPath | Where-Object {
-        $_.StartsWith($Prefix, [StringComparison]::Ordinal)
-    } | Select-Object -First 1)
-    if ($Match.Count -ne 1) { throw 'SHA-256 was not found in the private reference inventory.' }
-    $RelativePath = $Match[0].Substring($Prefix.Length)
-    Assert-SafeCanonicalGoldenPath -RelativePath $RelativePath
-    $Path = $Root
-    foreach ($Segment in $RelativePath.Split('/')) {
-        $Path = Join-Path $Path $Segment
-        if ((Get-Item -LiteralPath $Path).Attributes -band [IO.FileAttributes]::ReparsePoint) {
-            throw 'Private reference path contains a reparse point.'
+    else {
+        if ([string]::IsNullOrWhiteSpace($env:NVT_PRIVATE_ASSETS)) { return }
+
+        $Root = [IO.Path]::GetFullPath((Join-Path $env:NVT_PRIVATE_ASSETS 'nfc/references'))
+        $InventoryPath = Join-Path $Root 'SHA256SUMS'
+        foreach ($Path in @($Root, $InventoryPath)) {
+            if ((Get-Item -LiteralPath $Path).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                throw 'Private reference inventory contains a reparse point.'
+            }
+        }
+        $Prefix = [string]$Artifact.sha256 + '  '
+        $Match = @(Get-Content -LiteralPath $InventoryPath | Where-Object {
+            $_.StartsWith($Prefix, [StringComparison]::Ordinal)
+        } | Select-Object -First 1)
+        if ($Match.Count -ne 1) { throw 'SHA-256 was not found in the private reference inventory.' }
+        $RelativePath = $Match[0].Substring($Prefix.Length)
+        Assert-SafeCanonicalGoldenPath -RelativePath $RelativePath
+        $Path = $Root
+        foreach ($Segment in $RelativePath.Split('/')) {
+            $Path = Join-Path $Path $Segment
+            if ((Get-Item -LiteralPath $Path).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                throw 'Private reference path contains a reparse point.'
+            }
         }
     }
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf) -or
@@ -1490,8 +1495,8 @@ function Get-DeclaredCanonicalGoldenPaths {
             throw "Canonical alias '$($ApprovedCase.caseId)' does not select its exact same-workflow direct evidence source '$SourceCaseId'."
         }
     }
-    if ($SelectedCases.Count -ne 40 -or $DirectInputEvidenceCount -ne 3 -or $ArtifactDeclarationCount -ne 177 -or $PrivateReferenceCount -ne 1 -or $Paths.Count -ne 214) {
-        throw 'Canonical golden package projection differs from 40 cases, three input-evidence cases, 177 declarations, 173 public artifacts, or one private reference.'
+    if ($SelectedCases.Count -ne 40 -or $DirectInputEvidenceCount -ne 3 -or $ArtifactDeclarationCount -ne 177 -or $PrivateReferenceCount -ne 7 -or $Paths.Count -ne 208) {
+        throw 'Canonical golden package projection differs from 40 cases, three input-evidence cases, 177 declarations, 167 public artifacts, or seven excluded provenance references.'
     }
 
     $CaseIds = [string[]]@($SelectedCaseIds)
@@ -1539,7 +1544,7 @@ function Get-DeclaredCanonicalGoldenPaths {
         if (-not $Destinations.Add($File.packagePath)) { throw "Canonical Golden package path collision: $($File.packagePath)" }
         $PackageFiles.Add($File)
     }
-    if ($PackageFiles.Count -ne 215) { throw 'Canonical Golden package projection file count differs from the approved scope.' }
+    if ($PackageFiles.Count -ne 209) { throw 'Canonical Golden package projection file count differs from the approved scope.' }
     $script:CanonicalGoldenPackageFiles = @($PackageFiles | Sort-Object packagePath)
     Assert-PackageRelativePathLength -RelativePaths @($script:CanonicalGoldenPackageFiles | ForEach-Object { $_.packagePath })
     Assert-PackageRelativePathLength -RelativePaths @('reference/golden/manifest.json')
@@ -1822,6 +1827,12 @@ if ($IncludeManagedLauncher) {
         role = 'launcher'
     }
     $FileEntries = @($FileEntries) + @($LauncherEntry)
+}
+
+foreach ($FileEntry in $FileEntries) {
+    if ($FileEntry.size -le 0) {
+        throw "Release manifest file '$($FileEntry.path)' has size <= 0; the launcher requires size > 0."
+    }
 }
 
 $Manifest = [ordered]@{
