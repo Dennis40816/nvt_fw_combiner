@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -69,6 +70,16 @@ public sealed partial class FirmwareSlotCard
     {
         SetCurrentValue(DisplayProperty, new(DataContext as FirmwareSlotViewModel,
             DataContext as GeneralMergeMappingViewModel, Labels?.Language ?? ShellLanguage.English));
+        if (this.FindControl<StackPanel>("SlotIdentity") is { } identity &&
+            this.FindControl<Button>("SlotFileName") is { } fileName)
+        {
+            // A selected file sits under optional guidance. Typed states and CtrlRAM facts keep it under the header.
+            int index = Display.HasFile && Display.IsOptionalGuidanceVisible && !Display.HasInputGuidanceFacts ? 3 : 1;
+            if (identity.Children.IndexOf(fileName) != index)
+            {
+                identity.Children.Move(identity.Children.IndexOf(fileName), index);
+            }
+        }
     }
 
     private void ClearButton_OnClick(object? sender, RoutedEventArgs e)
@@ -108,7 +119,9 @@ internal sealed class FirmwareCardDisplay(FirmwareSlotViewModel? slot, GeneralMe
     public bool HasFirmwareFacts => slot?.HasFirmwareFacts == true;
     public bool HasAdditionalFirmwareFacts => slot?.HasAdditionalFirmwareFacts == true;
     public bool IsAdditionalFirmwareFactsExpanded => slot?.IsAdditionalFirmwareFactsExpanded == true;
-    public bool IsStandardGuidanceVisible => slot?.IsGuidanceVisible == true;
+    /// <summary>An optional slot without a typed state keeps its guidance, with or without a selected file.</summary>
+    public bool IsOptionalGuidanceVisible => IsOptional && IsRequirementLabelVisible;
+    public bool IsStandardGuidanceVisible => slot?.IsGuidanceVisible == true || IsOptionalGuidanceVisible;
     public bool IsGuidanceVisible => slot?.IsGuidanceVisible ?? !HasFile;
     public bool HasInputGuidanceFacts => slot?.HasInputGuidanceFacts == true;
     public bool HasSemanticState => slot?.HasSemanticState ?? HasFile;

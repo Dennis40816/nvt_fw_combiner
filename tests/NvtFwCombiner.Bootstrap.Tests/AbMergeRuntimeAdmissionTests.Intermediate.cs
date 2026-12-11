@@ -33,7 +33,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         Assert.Equal(dummy.OutputBytes.ToArray(), written.ToArray());
         Assert.Equal(dummy.OutputSize, intermediate.Size);
         Assert.Equal(dummy.OutputSha256, intermediate.Sha256);
-        Assert.Equal(dummy.OutputFileName, intermediate.DeliveredFileName);
+        Assert.Equal(ExpectedTpFirmwareName(icId, dummy), intermediate.DeliveredFileName);
         Assert.Equal("normal.bin", normal.OutputFileName);
         Assert.Equal(2, Directory.EnumerateFiles(manifest.ResolvedDirectory).Count());
         using JsonDocument report = JsonDocument.Parse(CompositionRunReportJson.Serialize(normal));
@@ -72,7 +72,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         Dictionary<string, string> paths = WriteInputs(workspace);
         CompositionRunResult dummy = await PreviewDummyIntermediateAsync("NT51929", paths);
         string primary = workspace.Write("output/normal.bin", [1, 2, 3]);
-        string intermediate = workspace.Write("output/" + dummy.OutputFileName, [4, 5, 6]);
+        string intermediate = workspace.Write("output/" + ExpectedTpFirmwareName("NT51929", dummy), [4, 5, 6]);
 
         CompositionRunResult result = await AbMergeTestSupport.RunAsync(BootstrapTestHost.Services, "NT51929", paths, true,
             TestContext.Current.CancellationToken, outputPath: primary);
@@ -90,7 +90,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-name-alias");
         Dictionary<string, string> paths = WriteInputs(workspace);
         CompositionRunResult dummy = await PreviewDummyIntermediateAsync("NT51929", paths);
-        string primary = workspace.PathFor("output/" + dummy.OutputFileName);
+        string primary = workspace.PathFor("output/" + ExpectedTpFirmwareName("NT51929", dummy));
 
         CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
             AbMergeTestSupport.RunAsync(BootstrapTestHost.Services, "NT51929", paths, true,
@@ -109,7 +109,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         Dictionary<string, string> paths = WriteInputs(workspace);
         CompositionRunResult dummy = await PreviewDummyIntermediateAsync("NT51929", paths);
         string primary = workspace.PathFor("output/normal.bin");
-        string report = workspace.PathFor("output/" + dummy.OutputFileName);
+        string report = workspace.PathFor("output/" + ExpectedTpFirmwareName("NT51929", dummy));
 
         CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
             AbMergeTestSupport.RunAsync(BootstrapTestHost.Services, "NT51929", paths, true,
@@ -156,7 +156,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         Dictionary<string, string> paths = WriteInputs(workspace);
         CompositionRunResult dummy = await PreviewDummyIntermediateAsync("NT51929", paths);
         byte[] tp = CreateTpImage(0x81, 0);
-        paths[CompositionAddressSpaceIds.TpAInput] = workspace.Write("output/" + dummy.OutputFileName, tp);
+        paths[CompositionAddressSpaceIds.TpAInput] = workspace.Write("output/" + ExpectedTpFirmwareName("NT51929", dummy), tp);
         string primary = workspace.PathFor("output/normal.bin");
 
         CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
@@ -204,7 +204,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             "NT51929", paths, TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded);
         CompositionOutputBundleProposal proposal = BootstrapTestHost.Services.CompositionOutputNaming.ResolveAcceptedBundleProposal(prepared.Snapshot!);
-        string report = workspace.PathFor("bundle/" + dummy.OutputFileName);
+        string report = workspace.PathFor("bundle/" + ExpectedTpFirmwareName("NT51929", dummy));
 
         CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
             BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
@@ -215,6 +215,12 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         Assert.Equal("ab-merge.intermediate.destination-refused", Assert.Single(refusal.Issues).Code);
         Assert.False(Directory.Exists(workspace.PathFor("bundle")));
         Assert.False(File.Exists(report));
+    }
+
+    private static string ExpectedTpFirmwareName(string icId, CompositionRunResult dummy)
+    {
+        string date = Assert.Single(dummy.Report.OutputNaming!.Tokens, static token => token.TokenId == "date").Value;
+        return $"{icId}_TPFW_A_T8100_B_T8203_{date}.bin";
     }
 
     private static async Task<CompositionRunResult> PreviewDummyIntermediateAsync(string icId, Dictionary<string, string> paths,

@@ -42,8 +42,8 @@ internal sealed partial class ReportHexDiffRangeViewModel : ObservableObject
         AccessibleLabel = string.Join("; ", Status, Title, AccessibleRange, ChangedSummary);
         Replay = replay;
         ReplayCoverage = replay is not null
-            ? text.SelectLanguage("The report retains the complete changed range and up to two aligned context rows on each side.", "Report 已保留完整變更區段與前後最多各兩列對齊 context，可重現此 viewport。")
-            : text.SelectLanguage("This report does not retain complete replay bytes; the byte viewport is unavailable.", "此 Report 未保留完整 replay bytes；byte viewport 不可用。");
+            ? text.SelectLanguage("The report retains the complete changed range and up to two aligned context rows on each side.", "報告已保留完整變更區段與前後最多各兩列對齊 context，可重現此 viewport。")
+            : text.SelectLanguage("This report does not retain complete replay bytes; the byte viewport is unavailable.", "此報告未保留完整 replay bytes；byte viewport 不可用。");
     }
 
     internal ReportHexDiffRangeDescriptor Descriptor { get; }

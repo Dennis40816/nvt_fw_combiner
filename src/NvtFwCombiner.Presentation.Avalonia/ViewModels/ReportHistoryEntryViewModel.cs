@@ -78,10 +78,20 @@ internal sealed class ReportHistoryEntryViewModel
 
     public string? ResultDetail { get; }
 
-    public DateTimeOffset? StartedAt => DateTimeOffset.TryParse(snapshot.Metadata.StartedAtUtc, CultureInfo.InvariantCulture,
-        DateTimeStyles.None, out DateTimeOffset date) ? date : null;
+    public DateTimeOffset? StartedAt => ParseStartedAt(snapshot.Metadata.StartedAtUtc);
 
-    public string RunDate => StartedAt?.ToLocalTime().ToString("yyyy/MM/dd HH:mm", CultureInfo.InvariantCulture) ?? "—";
+    public string RunDate => FormatRunDate(snapshot.Metadata.StartedAtUtc);
+
+    internal static string FormatRunDate(string startedAtUtc)
+    {
+        return ParseStartedAt(startedAtUtc)?.ToLocalTime().ToString("yyyy/MM/dd HH:mm", CultureInfo.InvariantCulture) ?? "—";
+    }
+
+    private static DateTimeOffset? ParseStartedAt(string startedAtUtc)
+    {
+        return DateTimeOffset.TryParse(startedAtUtc, CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out DateTimeOffset date) ? date : null;
+    }
 
     public string Ic => string.IsNullOrWhiteSpace(snapshot.Metadata.IcId) ? "—" : snapshot.Metadata.IcId;
 

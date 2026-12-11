@@ -88,13 +88,21 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.False(viewModel.Replace.CanBuildReplace);
     }
 
-    /// <summary>A readable CtrlRAM base outside every declared map blocks the workflow without throwing.</summary>
-    [Fact]
-    public async Task Nt51950BaseWithTrailingByteDoesNotEscapeTheInspectionTask()
+    /// <summary>
+    /// A readable CtrlRAM base outside every declared map blocks the workflow without throwing.
+    /// Item 26: the Issues row lists the allowed lengths only on a route that accepts no longer
+    /// Base, so NT51929 shows them and NT51950 does not.
+    /// </summary>
+    [Theory]
+    [InlineData("NT51950", "nt51950-fw200-single-auto-prj-676-20260717", "0x37000 / 0x40000",
+        "Actual: 225,281 bytes (0x37001)", "實際：225,281 bytes (0x37001)")]
+    [InlineData("NT51929", "nt51929-fw200-single-auto-prj-594-20260717", "0x40000",
+        "Actual: 262,145 bytes (0x40001) · Allowed: 262,144 bytes (0x40000)",
+        "實際：262,145 bytes (0x40001) · 允許：262,144 bytes (0x40000)")]
+    public async Task BaseWithTrailingByteDoesNotEscapeTheInspectionTask(
+        string ic, string caseId, string accepted, string englishFacts, string chineseFacts)
     {
-        JsonElement fixtureCase = CanonicalGoldenTestData.LoadDirectCase(
-            "ctrlram-replace",
-            "nt51950-fw200-single-auto-prj-676-20260717");
+        JsonElement fixtureCase = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", caseId);
         JsonElement baseArtifact = fixtureCase.GetProperty("artifacts").EnumerateArray().Single(
             artifact => artifact.GetProperty("artifactId").GetString() == "tp-input");
         JsonElement nfArtifact = fixtureCase.GetProperty("artifacts").EnumerateArray().Single(
@@ -103,7 +111,7 @@ public sealed partial class CtrlRamWorkflowTests
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ctrlram-invalid-capacity");
         string invalidBasePath = workspace.Write("tp-with-trailing-byte.bin", [.. validBase, 0x00]);
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
-        viewModel.WorkflowSession.SelectedIc = "NT51950";
+        viewModel.WorkflowSession.SelectedIc = ic;
         viewModel.WorkflowSession.SelectedNumber = "single";
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
 
@@ -124,7 +132,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.False(viewModel.Replace.CanBuildReplace);
         Assert.Equal(WorkflowInspectionAttemptState.Failed, viewModel.Replace.Inspection.State);
         FirmwareSlotViewModel baseSlot = viewModel.Replace.ReplaceBaseSlot;
-        const string diagnostic = "input.address-space.length-mismatch [replace-base]: Base firmware BIN length 0x37001 is unsupported for NT51950 / single CtrlRAM Replace; accepted exact reference lengths are 0x37000 / 0x40000.";
+        string diagnostic = $"input.address-space.length-mismatch [replace-base]: Base firmware BIN length 0x{validBase.Length + 1:X} is unsupported for {ic} / single CtrlRAM Replace; accepted exact reference lengths are {accepted}.";
         Assert.Equal(FirmwareInputInspectionSeverity.Blocking, baseSlot.InputInspectionSeverity);
         Assert.Equal(diagnostic, baseSlot.InputInspectionStatus);
         Assert.True(baseSlot.BlocksBuild);
@@ -134,7 +142,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Contains(diagnostic, baseSlot.SemanticStateAutomationText, StringComparison.Ordinal);
         Assert.Equal(baseSlot.IssueCard!.AutomationText, baseSlot.SemanticStateAutomationText);
         // Item 26: the Issues row names the actual length in both languages.
-        foreach ((string language, string facts) in new[] { ("English", "Actual: 225,281 bytes (0x37001)"), ("Traditional Chinese", "實際：225,281 bytes (0x37001)") })
+        foreach ((string language, string facts) in new[] { ("English", englishFacts), ("Traditional Chinese", chineseFacts) })
         {
             viewModel.SelectedLanguage = language;
             IssueListItem row = Assert.Single(viewModel.Replace.Issues.Projection.Model!.Issues,

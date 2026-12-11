@@ -21,7 +21,9 @@ public sealed partial class SavedRuleCliCommandTests
         // YAML route profiles and logical-family-id supply the names and profile
         // version. The locked source union H3 pins all three content hashes,
         // including both ADR 0076 end-flag and ADR 0089 overlay declarations.
-        const string treeDigest = "27cc92431a12fd71bc36a20c8a185fa07daa10dc553930125691e0b6dc5bdd84";
+        // 2026-12-10: the TPFW naming declarations of the three AB IC rules (ADR 0050).
+        // 2026-12-11: the locked INX vendor footer declaration (vendor-options.yaml).
+        const string treeDigest = "857884c7c2fa5e2bf3a1f8d31ea348d3f14eb19872ca48247837845595134a7f";
         SavedRuleParentIdentity expected = new(bundleId, "1.0.0", treeDigest, profileId, "0.1.0", treeDigest,
             "nt51950-nt51951-dp-perspective", "1.0.0", treeDigest, "logical-output");
 

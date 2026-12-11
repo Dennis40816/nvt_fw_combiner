@@ -60,7 +60,7 @@ internal static class ReportReviewTypedProjector
             startedAt,
             $"{report.ProfileId} ({report.IcId})",
             $"{compositionKind} / {report.ExperienceId} / " +
-                $"{ReportReviewViewModel.Shorten(report.RunId, 18)} / {startedAt}",
+                $"{ReportReviewViewModel.Shorten(report.RunId, 18)} / {ReportHistoryEntryViewModel.FormatRunDate(startedAt)}",
             status,
             ReportReviewViewModel.ProjectOutput(output),
             output?.FileName ?? string.Empty,

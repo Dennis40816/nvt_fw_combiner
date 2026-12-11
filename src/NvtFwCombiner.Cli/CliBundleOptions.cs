@@ -56,22 +56,24 @@ internal static class CliBundleOptions
         TextWriter error,
         out CompositionOutputBundleIntent? intent,
         CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null,
-        string? additionalDeliveryKind = null)
+        string? additionalDeliveryKind = null,
+        CompositionOutputBundleProposal? preparedProposal = null,
+        string? defaultParentDirectory = null)
     {
         ArgumentNullException.ThrowIfNull(outputNaming);
         ArgumentNullException.ThrowIfNull(acceptedSession);
         ArgumentNullException.ThrowIfNull(values);
         ArgumentNullException.ThrowIfNull(error);
         intent = null;
-        if (!IsEnabled(values))
+        if (!IsEnabled(values) && preparedProposal?.DefaultBundleEnabled != true)
         {
             return true;
         }
 
-        CompositionOutputBundleProposal proposal = outputNaming.ResolveAcceptedBundleProposal(
+        CompositionOutputBundleProposal proposal = preparedProposal ?? outputNaming.ResolveAcceptedBundleProposal(
             acceptedSession,
             ctrlRamVersionEdit);
-        string parentDirectory = values[ParentOption];
+        string? parentDirectory = values.GetValueOrDefault(ParentOption) ?? defaultParentDirectory;
         if (string.IsNullOrWhiteSpace(parentDirectory))
         {
             error.WriteLine(

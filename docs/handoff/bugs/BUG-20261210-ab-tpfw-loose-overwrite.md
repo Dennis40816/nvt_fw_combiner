@@ -1,0 +1,11 @@
+# BUG-20261210-ab-tpfw-loose-overwrite: loose TPFW rebuilds silently replace the same daily name
+
+Status: open
+Severity: P3
+Found: 2026-12-10, Claude Opus, during PR-B2 review of feature/1.3.0/ab-tpfw-intermediate@65885931837f684bde3d65991334d2bded4ed5f0; repository paths confirmed by Codex (GPT-6).
+Where: src/NvtFwCombiner.Infrastructure/Files/ProtectedCompositionDestinationProvider.cs:47; src/NvtFwCombiner.Application/Composition/AbDummyIntermediatePreparation.cs:23; src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MergePresentationViewModel.State.cs:169.
+Observed: Loose delivery uses overwrite: true. Two Normal builds with the same IC, TP versions and local date target the same locked TPFW filename, even if their primary names differ, without an overwrite warning. This policy already applied in g.0 and now affects every Normal loose build. Confirmation resolves a naming instant separately from loose execution, so a build across local midnight can write a different date than confirmation showed. Performance note: every accepted AbMergeOutputFileName getter read calls ResolveAcceptedOutput, which compiles the Dummy intermediate again through ResolveTpFirmwareFileName.
+Expected: PC-NFC must decide whether to retain the ADR 0036 overwrite policy or add a warning, and whether confirmation must retain its date through loose execution. The getter should avoid repeated compilation when the accepted inputs and publication have not changed; its optimization policy requires a separate bounded change.
+Evidence: ProtectedCompositionDestinationProvider.Prepare selects AtomicFileCompositionOutputWriter with overwrite: true; ExistingIntermediateUsesThePrimaryOverwritePolicyAsync in AbMergeRuntimeAdmissionTests.Intermediate.cs verifies replacement. CompositionOutputNamingExperience.ResolveAcceptedOutput captures _clock.UtcNow; AbDummyIntermediatePreparation.PrepareAsync uses preparedNamingInstant ?? clock.UtcNow. MergePresentationViewModel.State.cs ResolveAcceptedOutputFileName calls OutputNaming.ResolveAcceptedOutput for a current inspection; AbMergeAuthoringExperience.Intermediate.cs resolves the name by compiling the intermediate.
+Owner: PC-NFC, feature/1.3.0/ab-tpfw-intermediate.
+Resolution: Open. PR-B2 explicitly records these issues without changing the writer, clock policy or Presentation.

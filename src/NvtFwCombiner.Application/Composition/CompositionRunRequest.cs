@@ -242,8 +242,7 @@ public sealed partial class CompositionRunRequest
                 nameof(compiledComposition));
         }
 
-        bool isSnapshotRenderedAutomatic = (output.RendererKind is
-                CompiledOutputNameRendererKind.AbCodeV1 or
+        bool isSnapshotRenderedAutomatic = (output.IsAbFlashCode || output.RendererKind is
                 CompiledOutputNameRendererKind.NormalFlashCodeV1 or
                 CompiledOutputNameRendererKind.TpFirmwareV1) &&
             !outputFileNameIsOverride;

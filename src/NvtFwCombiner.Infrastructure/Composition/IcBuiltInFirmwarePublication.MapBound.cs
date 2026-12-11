@@ -178,8 +178,14 @@ internal sealed partial class IcBuiltInFirmwarePublication
         {
             return new BuiltInFirmwareSourceResult<CanonicalAbAuthoringDefinition>.Refused(selectionRefused.Refusal);
         }
-        IcViewContract contract = FindCoveringMapBoundSelection(selected.Require())?.Contract ??
+        IcRuleSelection covering = FindCoveringMapBoundSelection(selected.Require()) ??
             throw new InvalidOperationException("Published map-bound inputs are required.");
+        IcViewContract contract = covering.Contract!;
+        IcFileResult<CompiledOutputNamingRequirement> naming = IcContractProjector.ProjectAbTpFirmwareNaming(_catalog, covering);
+        if (naming is not IcFileResult<CompiledOutputNamingRequirement>.Success tpFirmwareNaming)
+        {
+            return Missing<CanonicalAbAuthoringDefinition>("Dynamic.AbAuthoring.TpFirmwareNaming");
+        }
         if (contract.Bindings.Length != contract.Inputs.Length || contract.Bindings.Any(static binding =>
             binding.Definition.InstancePolicy != CompiledInputInstancePolicy.Singleton))
         {
@@ -209,7 +215,8 @@ internal sealed partial class IcBuiltInFirmwarePublication
         {
             return new BuiltInFirmwareSourceResult<CanonicalAbAuthoringDefinition>.Available(new(compiled.ProfileId,
                 compiled.ProfileVersion, compiled.TrustedDefinitionSha256, owner, bindings, tpA, tpB,
-                compiled.SemanticBindingIds.Except(unofferedMembers, StringComparer.Ordinal), unofferedMembers));
+                compiled.SemanticBindingIds.Except(unofferedMembers, StringComparer.Ordinal), unofferedMembers,
+                tpFirmwareNaming.Value));
         }
         catch (ArgumentException)
         {

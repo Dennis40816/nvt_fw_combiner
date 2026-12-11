@@ -13,6 +13,7 @@ internal static class AbDummyIntermediatePreparation
     internal static async ValueTask<(CompositionOutputBundleCommitArtifact? Artifact, DateTimeOffset? NamingInstant)> PrepareAsync(
         AcceptedSessionExecutionInputs admitted,
         ResolvedCapability capability,
+        CompiledOutputNamingRequirement naming,
         TopologySelection? topology,
         DateTimeOffset? preparedNamingInstant,
         ISystemClock clock,
@@ -40,6 +41,8 @@ internal static class AbDummyIntermediatePreparation
                 .. result.Report.Issues.Where(static issue => issue.Severity == CompositionIssueSeverity.Error),
             ])
             : (new CompositionOutputBundleCommitArtifact(
-                "intermediate", "ab-dummy-dp", result.OutputFileName, result.OutputBytes), namingInstant);
+                "intermediate", "ab-dummy-dp",
+                CompiledOutputNameResolver.ResolveAbTpFirmwareFileName(naming, result.Report.OutputNaming!),
+                result.OutputBytes), namingInstant);
     }
 }

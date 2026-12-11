@@ -589,6 +589,7 @@ public sealed class CompositionOutputConfirmationIssueTests
                 [route.IcId], [route.IcCountVariant], [], null, null, [],
                 capability.CompiledComposition.CompilationFingerprint, capability);
             Naming = new CompositionOutputNamingExperience(Catalog, new FakeClock(clockInstants ?? []), this, this,
+                static (_, _) => null,
                 (_, _) => ValueTask.FromResult<(AbMergeFormatSelection?, IReadOnlyList<CompositionIssue>)>((null, FormatIssues)));
         }
 

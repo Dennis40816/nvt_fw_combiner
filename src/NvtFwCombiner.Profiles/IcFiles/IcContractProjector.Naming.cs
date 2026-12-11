@@ -6,6 +6,17 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal static partial class IcContractProjector
 {
+    internal static IcFileResult<CompiledOutputNamingRequirement> ProjectAbTpFirmwareNaming(
+        IcRuleCatalog catalog, IcRuleSelection selection)
+    {
+        IcNaming[] declarations = [.. catalog.Rules[selection.Binding.RuleId].Naming.Values
+            .Where(static naming => naming.ArtifactType == "tp-firmware")];
+        return declarations is [IcNaming naming] && naming.Template == CompiledOutputNamingRequirement.AbTpFirmwareV1Template
+            ? ProjectNaming(selection with { Naming = naming })
+            : NamingFailure(selection.Naming.Mark, IcFileErrorCode.MissingFact,
+                "Ab.TpFirmwareNaming", "AB requires exactly one TP-firmware naming declaration");
+    }
+
     internal static IcFileResult<CompiledOutputNamingRequirement> ProjectNaming(
         IcRuleSelection selection, IcCompiledRulePlan compiled, string? compiledMemberId = null)
     {

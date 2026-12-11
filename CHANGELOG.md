@@ -30,6 +30,7 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 
 #### 2. Output layouts are easier to inspect
 
+- Fixed: The floating CtrlRAM Replace Golden notice uses an opaque theme surface so its text stays readable over page content.
 - Fixed: Standard Merge, AB Merge and CtrlRAM Replace output layouts with an Issues list show one localized blocking-input count instead of repeating the input errors that Issues lists and their blocked-input inspection notice. Standard Merge, AB Merge and CtrlRAM Replace readiness use the same count; a cascade IC Count mismatch lists DP_AB BIN, TPA BIN and TPB BIN as one issue.
 - Fixed: Standard Merge, AB Merge and CtrlRAM Replace input cards show only a localized red Error marker for an input error that Issues lists. Blocking reasons, including Standard Merge minimum Common FW refusals, appear once in Issues, without an error tooltip; language changes preserve Error states and counts. A specific blocking input issue replaces the generic workflow refusal in the list and shared count. An input error that Issues does not list keeps its reason on its card and in the output layout.
 - Fixed: An open Issues row now stays open when the list refreshes and still shows the same issue. This includes the late startup refresh, a Message Center refresh and a language change, for CtrlRAM Replace input errors and Merge input refusals. The row closes when its issue leaves the list.
@@ -69,14 +70,14 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 - Verification: Existing tests cover fallback positions, missing or ambiguous markers, bank-specific reads and refused version writes.
 - Limitations: A readable version alone does not mean that an otherwise unsupported image can be built. A version edit is still refused when the marker was found only at a moved position.
 
-#### 6. AB Merge also saves the Dummy DP intermediate
+#### 6. AB Merge saves the TP file in the output folder
 
-- Before → After: A normal AB Merge build did not save its Dummy DP intermediate separately. On ICs that allow Dummy DP, it now saves both the normal image and that intermediate automatically, and records both hashes in the report. You can retain the intermediate without running a separate Dummy build.
-- Affected: AB Merge output and bundle delivery where Dummy DP is allowed.
-- Support status: Dummy DP availability is unchanged.
-- Compatibility: An explicit Dummy build still produces one image. A custom output name applies to the normal image; the intermediate keeps its automatic Dummy name. Conflicting destinations stop the build before either output is delivered.
-- Verification: Existing tests cover the two outputs, their names and hashes, explicit Dummy builds and destination conflicts.
-- Limitations: Dummy DP fills non-TP content with `0xFF`; it is not a substitute for the normal DP image.
+- Before → After: Every normal AB Merge now also saves a TP file named `NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin`. It contains TP A and TP B in their AB positions, with the rest filled with `0xFF`. The FlashCode is unchanged.
+- Affected: Normal AB Merge for every available IC, in Desktop and the command line. Both now default to an output folder named after the FlashCode, containing the FlashCode, TP file and copies of the selected inputs. The optional A-only FlashCode is saved in that same folder.
+- Support status: Available ICs and Dummy DP availability are unchanged.
+- Compatibility: An explicit Dummy build still produces its one existing file with its existing name. Command-line scripts that need separate files must add `--loose-files`; use it with `--output` to keep an explicit output path. An existing output folder receives a numbered sibling instead of being overwritten.
+- Verification: Tests compare complete intermediate outputs with explicit Dummy outputs from the same execution model, and cover both names, local dates, explicit Dummy builds, delivery defaults and destination conflicts. This comparison is not independent TP-firmware reference evidence.
+- Limitations: The TP file does not replace the normal DP image. The run report still needs to be saved separately.
 
 #### 7. Automatic filenames use the computer's local date
 
@@ -98,6 +99,7 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 
 #### 9. Reports, notifications and dialogs are clearer
 
+- Fixed: Traditional Chinese report-window text consistently uses "報告", and report headers show local time in the same format as the history list.
 - Before → After: Report failures could use technical wording, clearing history had no confirmation, and some dialogs let Tab leave the open dialog. Reports and history now use clearer translated messages, Clear all asks for confirmation, and more dialogs keep keyboard focus inside. Build completion appears at the top centre, with Open folder kept beside the workflow. You can see the result and recover from a save failure more easily.
 - Affected: Report history, Message Center, system activity, Build notifications, diagnostics export and modal dialogs.
 - Support status: Available ICs are unchanged.
@@ -116,6 +118,7 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 
 #### 11. Scripts can be managed in Settings
 
+- Fixed: Saving a missing interpreter path now shows the existing interpreter error and recovery actions in Settings.
 - Before → After: There was no Scripts settings page. Settings now lets you manage imported scripts and configure their interpreters, including recovery when an interpreter is missing. This gives you one place to prepare the script library and fix its configuration.
 - Affected: Settings, Scripts.
 - Support status: Adding a script does not certify its output or add IC support.
@@ -203,7 +206,7 @@ The Windows x64 portable package is named `NvtFwCombiner-v1.3.0-win-x64.zip` and
 ### Added
 
 - Start NFC 1.3.0 development with the `1.3.0-g.0` display identity and `1.3.0` managed identity.
-- AB Merge builds now save the existing Dummy DP intermediate automatically on routes that permit Dummy DP. Explicit Dummy builds still produce one image. The normal filename override applies to the normal image; the intermediate retains canonical Dummy naming. Conflicting destinations fail before publication, and the Report records both output hashes.
+- AB Merge builds now save the existing Dummy DP intermediate automatically on routes that permit Dummy DP. Explicit Dummy builds still produce one image. The normal filename override applies to the normal image; the intermediate uses the locked, IC-rule-declared TPFW name described above. Conflicting destinations fail before publication, and the Report records both output hashes.
 
 ### Changed
 
@@ -223,6 +226,7 @@ The Windows x64 portable package is named `NvtFwCombiner-v1.3.0-win-x64.zip` and
 
 - AB Merge lists pre-compilation blocking reasons once in Merge Issues, with affected input chips and no Hex navigation. Affected input cards retain their firmware facts and show only the Error marker.
 - The "Input size does not match" issue now shows the actual size in bytes and in hex, for example `Actual: 225,281 bytes (0x37001)` for a CtrlRAM Replace Base BIN that is one byte too long. When the input is too short, the same line also shows the required size and the missing bytes. Firmware bytes and Build blocking are unchanged.
+- On a CtrlRAM Replace route that accepts only fixed Base lengths, the "Input size does not match" line also lists those lengths, for example `Actual: 262,145 bytes (0x40001) · Allowed: 262,144 bytes (0x40000)` for NT51929 single. NT51950 and NT51951 also accept longer Base files, so their line shows only the actual size.
 - CtrlRAM Replace no longer marks CtrlRAM inputs selected before the Base BIN as "Inspection unavailable" or shows "Memory layout unavailable" for them. The output layout now shows "Waiting for Base BIN", and the inputs are checked when the Base BIN is selected. Firmware bytes are unchanged.
 - Run hosted UiSmoke as the existing verified three-part partition and rebalance Bootstrap within the same 17 test jobs, preserving exact discovery, coverage and retry evidence under the existing time limits.
 - Keep the embedded IC receipt digest in the existing provenance asset, while preserving the required profile and schema bundle digests. Packaging and standalone smoke still compare the persisted digest with the built executable. The added Nvt.Core license file is rejected by installed 1.2.x verifiers, so in-app update to 1.3.0 is unsupported; legacy-verifier package validation no longer gates 1.3.0. Install from the complete new package instead.

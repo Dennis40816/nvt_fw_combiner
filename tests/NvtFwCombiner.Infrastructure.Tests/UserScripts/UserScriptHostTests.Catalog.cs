@@ -197,7 +197,7 @@ public sealed partial class UserScriptHostTests
         Assert.Null(Assert.Single(snapshot.Interpreters, item => item.Language != language).Version);
     }
 
-    /// <summary>An unresolved saved Python path is omitted without trying platform Python discovery.</summary>
+    /// <summary>An unresolved saved Python path refuses the catalog as not found without trying platform Python discovery.</summary>
     [Fact]
     public async Task MissingSavedPathNeverFallsBackToDiscovery()
     {
@@ -209,11 +209,10 @@ public sealed partial class UserScriptHostTests
             NoCatalogRulesAsync, new UserScriptInterpreterResolver(false,
                 name => Path.IsPathFullyQualified(name) ? null : workspace.PathFor(name)));
 
-        UserScriptCatalogSnapshot snapshot = Assert.IsType<UserScriptCatalogResult.Ready>(
-            await catalog.ReadCatalogAsync([], TestContext.Current.CancellationToken)).Snapshot;
+        UserScriptCatalogResult result = await catalog.ReadCatalogAsync([], TestContext.Current.CancellationToken);
 
-        Assert.Equal(new UserScriptInterpreter(new UserScriptInterpreterId("powershell-main"),
-            UserScriptLanguage.PowerShell, "PowerShell", null), Assert.Single(snapshot.Interpreters));
+        // Discovery would find "python" by name in the workspace; the refusal shows the saved path was not replaced.
+        Assert.Equal(UserScriptStoreFailure.InterpreterNotFound, Assert.IsType<UserScriptCatalogResult.Refused>(result).Failure);
         Assert.Empty(runner.Commands);
     }
 
