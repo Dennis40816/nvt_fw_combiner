@@ -12,6 +12,8 @@ internal sealed class MergeIssueProjection : ObservableObject
 {
     private readonly Dictionary<CompositionIssueGroupKey, string> _keys = [];
     private readonly Dictionary<string, CompositionIssueOccurrence[]> _rows = new(StringComparer.Ordinal);
+    // A finding row keeps its key while the same finding is listed, so an open row survives a refresh.
+    private Dictionary<object, string> _findingKeys = [];
     private CompositionIssueOccurrenceId? _selectedOccurrence;
     private string? _selectedKey;
     private int _nextKey;
@@ -107,7 +109,10 @@ internal sealed class MergeIssueProjection : ObservableObject
         IEnumerable<CompositionIssue>? compilationIssues = null,
         Func<CompositionIssue, IEnumerable<string>>? affectedInputs = null)
     {
+        string? selected = _selectedKey;
         Publish(null, text);
+        Dictionary<object, string> previous = _findingKeys;
+        _findingKeys = [];
         List<IssueListItem> items = [];
         (string FileName, FirmwareInspectionSnapshot? Inspection)[] inspected = [.. inputs];
         // A compilation refusal may precede per-input findings. Keep it unless a finding already owns it.
@@ -118,15 +123,15 @@ internal sealed class MergeIssueProjection : ObservableObject
             (issue.Code, issue.OperationId, issue.Severity, issue.Message)))
         {
             if (issue.Severity is not (CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning)) { continue; }
-            items.Add(MergeIssueText.Format((++_nextKey).ToString(CultureInfo.InvariantCulture), issue, text, locationName,
-                affectedInputs?.Invoke(issue), inputRefusal: unlisted.Contains(issue)));
+            items.Add(MergeIssueText.Format(FindingKey((issue.Code, issue.OperationId, issue.Severity, issue.Message)),
+                issue, text, locationName, affectedInputs?.Invoke(issue), inputRefusal: unlisted.Contains(issue)));
         }
         foreach ((string fileName, FirmwareInspectionSnapshot? inspection) in inspected)
         {
             foreach (CompiledInputArtifactInspectionFinding finding in inspection?.AuthoringCompilationFindings ?? [])
             {
                 if (finding.Severity is not (CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning)) { continue; }
-                IssueListItem item = MergeIssueText.Format((++_nextKey).ToString(CultureInfo.InvariantCulture), finding, text, locationName);
+                IssueListItem item = MergeIssueText.Format(FindingKey(finding.Identity), finding, text, locationName);
                 CompositionIssueLocation location = finding.ToLocation();
                 if (location.SourceRange is { } range && inspection?.Capture is { } capture &&
                     capture.FileStamp == inspection.FileStamp)
@@ -137,7 +142,19 @@ internal sealed class MergeIssueProjection : ObservableObject
             }
         }
         Model = items.Count == 0 ? null : new(items);
+        // A refresh that still lists the open finding keeps it open, as Publish keeps a surviving occurrence.
+        _ = SetProperty(ref _selectedKey, items.Any(item => item.Key == selected) ? selected : null, nameof(SelectedKey));
         OnPropertyChanged(nameof(Model));
+
+        string FindingKey(object identity)
+        {
+            if (!_findingKeys.TryGetValue(identity, out string? key))
+            {
+                key = previous.TryGetValue(identity, out string? kept) ? kept : (++_nextKey).ToString(CultureInfo.InvariantCulture);
+                _findingKeys.Add(identity, key);
+            }
+            return key;
+        }
     }
 
     private IssueListHexLocation HexLocation(IssueHexRangeViewModel range, ShellTextResources text)
