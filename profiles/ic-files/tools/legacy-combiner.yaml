@@ -5535,50 +5535,6 @@ invocations:
           space: "output-image"
           region: "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"
   -
-    id: "nt51950-ab-combiner-for-nt51951-ab-desay-1024k"
-    kind: "legacy-combiner-v1"
-    tool: "legacy-combiner"
-    invocation: "nfc-nt51950-ab-merge-combiner-v1"
-    stage:
-      space: "ab-combiner-work"
-      region: "slice-invocation-nt51950-ab-combiner-stage-ab-combiner-work"
-    may-read:
-      -
-        space: "ab-combiner-work"
-        region: "slice-invocation-nt51950-ab-combiner-may-read-ab-image-offset0bytes-length524288bytes-ab-combiner-work"
-    may-write:
-      -
-        space: "ab-combiner-work"
-        region: "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work"
-      -
-        space: "ab-combiner-work"
-        region: "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work"
-      -
-        space: "ab-combiner-work"
-        region: "slice-invocation-nt51950-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work"
-    pre: []
-    commands:
-      -
-        id: "nfc-nt51950-ab-merge-combiner-v1"
-        blocks: []
-        parameter-refs:
-          family: "family-input-output-file"
-          mode: "mode-nt51950based-merge-ab-mode"
-          crc: "crc-nt51950based-merge-ab-mode-crc8"
-          artifact-order: "artifact-order-a-bank-and-b-bank"
-          b-offset: "b-offset-0x40000"
-    artifacts:
-      -
-        id: "a-bank"
-        from:
-          space: "output-image"
-          region: "slice-invocation-nt51950-ab-combiner-artifacts-a-bank-from-output-image"
-      -
-        id: "b-bank"
-        from:
-          space: "output-image"
-          region: "slice-invocation-nt51950-ab-combiner-artifacts-b-bank-from-output-image"
-  -
     id: "nt51950-ab-combiner-for-nt51950-ab-merge-512k-ab-merge-banks"
     kind: "legacy-combiner-v1"
     tool: "legacy-combiner"

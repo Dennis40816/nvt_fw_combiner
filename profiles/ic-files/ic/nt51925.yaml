@@ -600,33 +600,6 @@ layouts:
         file: "parts/nt51925.facts.yaml"
         fact-set: "shared-checks-header-crc-18"
         check-refs: ["header-crc-18", "header-crc-1c", "header-crc-3c", "header-crc-4c", "header-crc-5c", "header-crc-fc"]
-  -
-    id: "logical-output"
-    size:
-      setting: "requested-output-length"
-    banks: []
-    regions: []
-    fields: []
-    inputs:
-      -
-        id: "source"
-        kind: "source"
-        required: true
-        min-length: "0x1"
-        max-length: "0x7FFFFFFF"
-        too-short: "reject"
-        too-long: "coverage-warning"
-        count:
-          min: 1
-    checks: []
-    check-order: []
-    integrity:
-      -
-        id: "header-crc"
-        kind: "unknown"
-        reason: "Header/CRC coverage and algorithm are not declared by the built-in profiles or Legacy Combiner catalog. Declared processor stages retain their separate integrity and write-range contracts."
-        write-locations: []
-    include: []
 rules:
   -
     id: "nt51925-ctrlram-replace-fw141-runtime-cascade@nt51925-ctrlram-fw141-cascade-tp-work-192k"
@@ -1139,24 +1112,6 @@ rules:
         layout: "nt51925-ctrlram-fw200-single-full-flash-256k-general-replace"
         plan: "general-replace-for-nt51926-general-replace-full-flash-256k"
         naming-ref: "nt51925-ctrlram-replace-fw141-runtime-cascade"
-  -
-    id: "general-merge"
-    ic-refs: ["NT51925"]
-    rule: "general-merge"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              fact: "ic-count"
-              kind: "present"
-            use: "logical-output"
-    plan-bindings:
-      -
-        layout: "logical-output"
-        plan: "general-merge-for-logical-output"
-        naming-ref: "logical-output"
 aliases:
   -
     previous-id: "gap-s0-header-00-to-1c"
