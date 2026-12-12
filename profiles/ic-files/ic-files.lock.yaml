@@ -1,4 +1,8 @@
 -
+  path: "catalog/customizations.yaml"
+  sha256: "d964e618fe3c1fc66c323fb5210b24da4377970adfaf30a3205aba00f06f5497"
+  uses: []
+-
   path: "catalog/routes-nt51917-part1.yaml"
   sha256: "af6dec79c91a9d47abc90a9540657a366ba356ef3ad8d0d05d2ea75ea513ba65"
   uses: ["ic/nt51917.yaml", "rules/ctrlram-replace.nt51917.yaml", "rules/general-merge.yaml", "rules/standard-merge.yaml"]

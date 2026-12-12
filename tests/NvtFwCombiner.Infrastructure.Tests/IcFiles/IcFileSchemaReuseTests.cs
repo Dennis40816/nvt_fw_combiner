@@ -121,7 +121,7 @@ public sealed partial class IcFileSchemaReuseTests
         {
             "rules/general-merge.yaml" when fault is "unknown" or "unknown-before-schema" =>
                 source with { Text = "unknown-field: true\n" + source.Text },
-            "catalog/routes-nt51917-part1.yaml" when fault == "yaml-before-schema" =>
+            "catalog/customizations.yaml" when fault == "yaml-before-schema" =>
                 source with { Text = "duplicate: true\nduplicate: true\n" + source.Text },
             "schema/routes.schema.json" when fault == "yaml-before-schema" => source with { Text = "{" },
             "schema/tool.schema.json" when fault is "schema" or "unknown-before-schema" => source with { Text = "{" },

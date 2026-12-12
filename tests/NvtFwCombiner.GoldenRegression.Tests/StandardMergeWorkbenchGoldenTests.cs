@@ -141,8 +141,9 @@ public sealed class StandardMergeWorkbenchGoldenTests
         // Overlay rule-closure identity and end-flag tree/receipt custody both contribute.
         // 2026-12-11: optional AB LDC and LDC version metadata change embedded tree/receipt custody (ADR 0090).
         // 2026-12-12: retiring the Desay AB bindings changes the profile tree fingerprints in that custody.
+        // 2026-12-12: the Customization Features table adds one embedded file (v3 item 54A, ADR 0096).
         Assert.Equal(
-            "29c554773a083cac1f7c2141b0a029b6ef2487b01d9616a49f9b7b4f38efaddb",
+            "33d6f420e5a49b3f8d4ddea18d9916c7b28e62093f4f407380502d928c7858f9",
             root.GetProperty("CompilationFingerprint").GetString());
         Assert.Equal(
             ["dp-input", "tp-input"],

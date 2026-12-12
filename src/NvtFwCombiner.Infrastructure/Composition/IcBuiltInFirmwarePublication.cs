@@ -16,6 +16,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
     private readonly IcRuleCatalog _catalog;
     private readonly BuiltInIcTreeCapture _capture;
     private readonly Lazy<CanonicalCapabilityPolicySnapshot> _policy;
+    private readonly Lazy<FeatureCatalog> _features;
     // Both results depend only on this publication's immutable catalog and policy.
     private readonly Lazy<BuiltInFirmwareSourceRefusal?> _declaredAssociation;
     private readonly Lazy<BuiltInFirmwareSourceResult<IReadOnlyList<LegacyCombinerPostbuildProfile>>> _postbuildProfiles;
@@ -31,6 +32,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
         _capture = capture;
         _policy = policy;
         RuntimePublications = runtimePublications;
+        _features = new(() => new FeatureCatalog(_catalog.Ics.Values.SelectMany(static facts => facts.FeaturesByIc)));
         _declaredAssociation = new(ValidateDeclaredAssociationCore, LazyThreadSafetyMode.ExecutionAndPublication);
         _postbuildProfiles = new(ProjectPostbuildProfiles, LazyThreadSafetyMode.ExecutionAndPublication);
         _metadataFamilies = new(ProjectMetadataFamilies, LazyThreadSafetyMode.ExecutionAndPublication);
@@ -92,6 +94,9 @@ internal sealed partial class IcBuiltInFirmwarePublication
 
     /// <summary>Explicit diagnostic publications, or default for the captured catalog publications.</summary>
     internal ImmutableArray<IcCatalogRoutePublication> RuntimePublications { get; }
+
+    /// <summary>Shares one resolved feature catalog across queries on this publication.</summary>
+    internal FeatureCatalog Features => _features.Value;
 
     /// <summary>Checks the exact captured catalog and canonical policy association.</summary>
     internal BuiltInFirmwareSourceRefusal? ValidateDeclaredAssociation()

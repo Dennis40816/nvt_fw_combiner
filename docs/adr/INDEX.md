@@ -93,6 +93,7 @@ Archived records are retained for historical tracing.
 | 0092 | [Generic vendor options port](0092-generic-vendor-options-port.md) | Accepted | — | UI |
 | 0093 | [Aggregate source size, one shared evaluation, same-batch retirement](0093-source-size-shared-evaluation-and-retirement.md) | Accepted | — | governance |
 | 0094 | [Launcher startup waits](0094-launcher-startup-waits.md) | Accepted | — | launcher |
+| 0096 | [Declare Customization Features in the IC catalog](0096-customization-features.md) | Proposed | — | catalog |
 
 ## Archived
 
