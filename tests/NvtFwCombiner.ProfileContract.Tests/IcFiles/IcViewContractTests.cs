@@ -8,6 +8,38 @@ namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 /// <summary>Admits explicit input, access, bank geometry and read-only inspection declarations.</summary>
 public sealed class IcViewContractTests
 {
+    /// <summary>The physical map names the root region that exceeds its declared flash capacity.</summary>
+    [Fact]
+    public void OversizedPhysicalMapReportsTheRegionAndCapacity()
+    {
+        const string root = """
+            id: "ab-image"
+                    space: "flash"
+                    start: "0x0"
+                    end: "0x80000"
+            """;
+        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("ic/nt51929.yaml", root,
+            root.Replace("0x80000", "0x100000", StringComparison.Ordinal));
+
+        IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.InvalidField);
+
+        Assert.Equal("physical-map", error.Subject);
+        Assert.Equal("Firmware region 'ab-image' exceeds the map capacity. (Parameter 'regions')", error.RelatedSubject);
+    }
+
+    /// <summary>The selection maximum cannot exceed the number of optional inputs in its group.</summary>
+    [Fact]
+    public void SelectionMaximumReportsTheGroupBounds()
+    {
+        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("rules/ab-merge.nt51929.yaml", "max: 1", "max: 2");
+
+        IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.InvalidField);
+
+        Assert.Equal("contracts", error.Subject);
+        Assert.Equal("Selection bounds must satisfy 0 <= minimum <= maximum <= member count. (Parameter 'maximumSelected')",
+            error.RelatedSubject);
+    }
+
     /// <summary>Input roles and extensions remain explicit profile-owned values.</summary>
     [Fact]
     public void InputsRetainTheirDeclaredRolesAndExtensions()
