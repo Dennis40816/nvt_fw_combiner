@@ -42,14 +42,7 @@ internal static partial class IcContractProjector
 
     private static IcFileResult<CompositionContextFacts> ProjectContext(IcRuleSelection selection)
     {
-        V2CompilationContextKind? kind = selection.Plan.Kind switch
-        {
-            ExperienceIds.GeneralMerge => V2CompilationContextKind.LogicalOutput,
-            ExperienceIds.GeneralReplace or ExperienceIds.CtrlRamReplace => V2CompilationContextKind.RuntimeReferenceReplace,
-            ExperienceIds.StandardMerge or ExperienceIds.AbMerge => V2CompilationContextKind.ResolvedMap,
-            _ => null,
-        };
-        return kind is { } admitted
+        return selection.Plan.Traits.Context is { } admitted
             ? new IcFileResult<CompositionContextFacts>.Success(new CompositionContextFacts(admitted, selection.Plan.Kind))
             : new IcFileResult<CompositionContextFacts>.Failure(new IcFileError(
                 IcFileErrorCode.UnsupportedPlan, selection.Plan.Mark, "Context.Kind", selection.Plan.Kind));
@@ -69,7 +62,7 @@ internal static partial class IcContractProjector
         {
             return Missing<CompiledInputContract>(selection, "InputContract.Slots", "input declarations are required");
         }
-        if (selection.Plan.Kind != ExperienceIds.GeneralMerge)
+        if (!selection.Plan.Traits.IsLogical)
         {
             string slot = selection.Plan.UsesInputs.Order(StringComparer.Ordinal).First();
             return Missing<CompiledInputContract>(selection,
@@ -101,7 +94,7 @@ internal static partial class IcContractProjector
     {
         return selection.Contract is { } contract
             ? ProjectDeclaredAccess(selection, contract, sourceEnvelope)
-            : selection.Plan.Kind == ExperienceIds.GeneralMerge
+            : selection.Plan.Traits.IsLogical
             ? new IcFileResult<CompiledRegionAccessContract>.Success(new CompiledRegionAccessContract([], []))
             : Missing<CompiledRegionAccessContract>(selection, "RegionAccessContract.Requirements",
                 "IC access declarations lack profile reasons, allowed subregions and logical view identities");

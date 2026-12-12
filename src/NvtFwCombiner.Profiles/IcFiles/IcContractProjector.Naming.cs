@@ -39,7 +39,7 @@ internal static partial class IcContractProjector
         IcNaming naming = selection.Naming;
         IcNamingAdmission.Validate(naming);
         IcNamingAdmission.CheckMetadata(naming, selection.Layout);
-        if (selection.Plan.Kind == ExperienceIds.GeneralMerge && compiledMemberId is not null)
+        if (selection.Plan.Traits.IsLogical && compiledMemberId is not null)
         {
             return ProjectGeneralNaming(selection, compiledMemberId);
         }
