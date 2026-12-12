@@ -9,6 +9,8 @@ internal sealed class ReportHistorySnapshot(
 {
     public string SourceName { get; } = sourceName ?? throw new ArgumentNullException(nameof(sourceName));
 
+    internal string ReviewSourceName => string.IsNullOrWhiteSpace(SourceName) ? "persisted report" : SourceName;
+
     public string ReportJson { get; } = reportJson ?? throw new ArgumentNullException(nameof(reportJson));
 
     public string OutputArtifactPath { get; } = outputArtifactPath ??
@@ -39,18 +41,5 @@ internal sealed record ReportHistoryMetadataSnapshot(
     bool? HasWarnings = null)
 {
     public static ReportHistoryMetadataSnapshot Empty { get; } = new(
-        string.Empty,
-        string.Empty,
-        string.Empty,
-        string.Empty,
-        string.Empty,
-        string.Empty,
-        string.Empty,
-        string.Empty,
-        string.Empty,
-        string.Empty,
-        string.Empty,
-        string.Empty,
-        string.Empty,
-        string.Empty);
+        "", "", "", "", "", "", "", "", "", "", "", "", "", "");
 }

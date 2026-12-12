@@ -422,16 +422,14 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("if (IsCurrentReportProjection(generation))", report, StringComparison.Ordinal);
         Assert.Contains("Interlocked.Increment(ref _reportProjectionGeneration)", report, StringComparison.Ordinal);
         Assert.Contains("private async Task OpenReportHistoryEntryAsync(", reportHistory, StringComparison.Ordinal);
-        Assert.Contains("PreparedReportHistory prepared = await Task.Run(", reportHistory, StringComparison.Ordinal);
-        Assert.Contains("if (!IsCurrentReportProjection(generation))", reportHistory, StringComparison.Ordinal);
-        Assert.Contains("await ProjectReportAsync(", reportHistory, StringComparison.Ordinal);
+        Assert.Contains("PreparedReportHistory prepared = await ProjectReportAsync(", reportHistory, StringComparison.Ordinal);
+        Assert.Contains("await Task.Run(() => project(language), cancellationToken)", report, StringComparison.Ordinal);
         Assert.Contains("if (!IsCurrentReportProjection(generation))", reportHistory, StringComparison.Ordinal);
         Assert.Contains("BeginReportProjection(preserveHistoryReopen: true)", reportHistory, StringComparison.Ordinal);
-        Assert.Contains("public IRelayCommand<ReportHistoryEntryViewModel> OpenReportHistoryEntryCommand", reportHistory, StringComparison.Ordinal);
         Assert.Contains("public IAsyncRelayCommand<ReportHistoryEntryViewModel> OpenReportHistoryEntryAsyncCommand", reportHistory, StringComparison.Ordinal);
         Assert.Contains("CancelReportHistoryReopen();", reportHistory, StringComparison.Ordinal);
         Assert.Contains("catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)", reportHistory, StringComparison.Ordinal);
-        Assert.Contains("OpenReportHistoryEntryCommand.NotifyCanExecuteChanged();", reportHistory, StringComparison.Ordinal);
+        Assert.Contains("OpenReportHistoryEntryAsyncCommand.NotifyCanExecuteChanged", reportHistory, StringComparison.Ordinal);
         Assert.Contains("OpenReportHistoryEntryAsyncCommand", reportHistoryTemplate, StringComparison.Ordinal);
         Assert.Contains("RequestReportRelocalization();", localization, StringComparison.Ordinal);
         Assert.Contains("if (!_relocalizeLoadedReportCommand.IsRunning)", localization, StringComparison.Ordinal);
@@ -626,10 +624,9 @@ public sealed partial class PresentationBoundaryTests
 
         Assert.Contains("private readonly ReportHistorySnapshot snapshot;", entry, StringComparison.Ordinal);
         Assert.Contains("public long StoredByteCount", entry, StringComparison.Ordinal);
-        const string compactIssueReader = "ReportReviewViewModel.ReadHistoryIssueFacts(";
-        Assert.Equal(1, CountOccurrences(entry, compactIssueReader));
-        Assert.DoesNotContain("ReportReviewViewModel", entry.Replace(compactIssueReader, string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
-        Assert.Contains("bool materializeAsCurrent = entries.Count == 0;", history, StringComparison.Ordinal);
+        Assert.Contains("ReportReviewViewModel.ReadHistoryIssueFacts(", history, StringComparison.Ordinal);
+        Assert.DoesNotContain("ReportReviewViewModel", entry, StringComparison.Ordinal);
+        Assert.Contains("hasMetadata && sequence > 1", history, StringComparison.Ordinal);
         Assert.Contains("LoadedReport = prepared.LoadedReport;", history, StringComparison.Ordinal);
         Assert.DoesNotContain("LoadReportHistoryEntry(", history, StringComparison.Ordinal);
         Assert.Contains("private async Task OpenReportHistoryEntryAsync(", history, StringComparison.Ordinal);
