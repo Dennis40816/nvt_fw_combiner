@@ -251,6 +251,17 @@ def expected_calls(checkout):
         ["show", f"{implementation}:{plan}"],
         ["diff", "--name-only", "--no-renames", implementation, binding],
     ]
+    # The structure job requires the PR head to contain its exact base.
+    revisions = ("HEAD",)
+    if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
+        from scripts.ci_scope import event_revisions
+
+        _, base, head = event_revisions(os.environ)
+        result.append(["--literal-pathspecs", "-c", "core.quotepath=off", "merge-base", base, head])
+        revisions = (base, head)
+    for revision in revisions:
+        result.append(["ls-tree", "-r", "-z", "--name-only", revision, "--", "src"])
+        result.append(["cat-file", "--batch"])
     for commit in (implementation, binding):
         result.extend(["rev-parse", f"{commit}:{path}"] for path in source["authorityTrees"])
         result.append(["show", f"{commit}:docs/contracts/canonical-capability-policy-v1.json"])
