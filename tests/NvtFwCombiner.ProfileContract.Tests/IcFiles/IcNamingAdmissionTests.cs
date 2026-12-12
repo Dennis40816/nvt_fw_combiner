@@ -195,6 +195,21 @@ public sealed class IcNamingAdmissionTests
         Assert.Equal("OutputNamingRequirement", error.Subject);
     }
 
+    /// <summary>A FlashCode template paired with a TP firmware artifact retains the renderer's exact diagnosis.</summary>
+    [Fact]
+    public void StandardNamingReportsTheIncompatibleArtifact()
+    {
+        IcRuleSelection selection = LocalStandard();
+        IcNaming naming = selection.Naming with { ArtifactType = "tp-firmware" };
+
+        IcFileError error = IcFileAssertions.Failure(
+            IcContractProjector.ProjectNaming(selection with { Naming = naming }), IcFileErrorCode.InvalidCompilation);
+
+        Assert.Equal("OutputNamingRequirement", error.Subject);
+        Assert.Equal("Typed output naming must match one canonical rule, artifact, template, and token contract. (Parameter 'ruleId')",
+            error.RelatedSubject);
+    }
+
     private static IcRuleSelection LocalStandard()
     {
         IcRuleCatalog catalog = Load();

@@ -9,6 +9,42 @@ namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 /// <summary>Checks strict metadata admission without introducing another decoder.</summary>
 public sealed class IcMetadataProjectorTests
 {
+    /// <summary>A missing hex digit and a mask of the wrong width have distinct metadata diagnostics.</summary>
+    [Theory]
+    [InlineData("4E5", "FFF0", "metadata-hex")]
+    [InlineData("4E50", "F0", "metadata-invariant")]
+    public void MetadataAssertionDistinguishesHexFromMaskWidth(string expectedBytes, string mask, string subject)
+    {
+        IcLocatedField field = IcMetadataTestFactory.Field(IcMetadataTestFactory.Declaration + "\n" + $"""
+            asserts:
+              -
+                at:
+                  space: "meta"
+                  start: "0x0"
+                  end: "0x2"
+                equals: "{expectedBytes}"
+                mask: "{mask}"
+            """);
+
+        IcFileError error = IcFileAssertions.Failure(
+            IcMetadataProjector.ProjectField(IcMetadataTestFactory.Layout(field), field), IcFileErrorCode.InvalidField);
+
+        Assert.Equal(subject, error.Subject);
+    }
+
+    /// <summary>A field starting at the exclusive end has no remaining bytes in the named region.</summary>
+    [Fact]
+    public void RelativeFieldAtRegionEndNamesTheParent()
+    {
+        IcLayout layout = IcMetadataTestFactory.Layout();
+        IcEndpoint.Region endpoint = new("input", "image", 0x100, null, layout.Mark);
+
+        IcBindingException failure = Assert.Throws<IcBindingException>(() => IcRuleRanges.Resolve(layout, endpoint));
+
+        Assert.Equal(IcFileErrorCode.RegionOutsideParent, failure.Error.Code);
+        Assert.Equal("image", failure.Error.Subject);
+    }
+
     /// <summary>Projects a typed header as complete Domain values, including its physical address space.</summary>
     [Fact]
     public void HeaderProjectionEqualsDomainConstructionAsFullValues()

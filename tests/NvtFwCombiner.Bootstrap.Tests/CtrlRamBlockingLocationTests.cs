@@ -11,6 +11,22 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>CtrlRAM refusal locations come from the original source contracts without tightening admission.</summary>
 public sealed partial class CtrlRamBlockingLocationTests
 {
+    /// <summary>The selected Common FW profile identifies the unsupported Number in the blocking issue.</summary>
+    [Fact]
+    public void CtrlRamUnsupportedNumberNamesTheSelectedPostbuildProfile()
+    {
+        byte[] reference = Nt51925CtrlRamCountTests.CreateReference(1, 1, 0x30000);
+
+        BuiltInCtrlRamAuthoringAdapter.CtrlRamReplaceRunContext context = Context(
+            "NT51925", "0", reference, "replace-ctrlram-vn", new byte[0x120]);
+
+        CompositionIssue issue = Assert.Single(context.ValidationIssues, static item =>
+            item.Code == "replace.ctrlram.ic-number-unsupported");
+        Assert.Equal("number", issue.OperationId);
+        Assert.Equal("IC number selection '0' is not supported by postbuild profile 'nfc.nt51925.ctrlram-postbuild-fw1.4.1'.",
+            issue.Message);
+    }
+
     /// <summary>A nonzero source-offset failure points at the exact block, rather than its firmware destination.</summary>
     [Fact]
     public void NonzeroOffsetPublishesExactSourceBlock()

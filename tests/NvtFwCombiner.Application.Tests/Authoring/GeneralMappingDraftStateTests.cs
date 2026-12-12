@@ -6,6 +6,39 @@ namespace NvtFwCombiner.Application.Tests.Authoring;
 /// <summary>Verifies the canonical typed General mapping draft and range codec.</summary>
 public sealed class GeneralMappingDraftStateTests
 {
+    /// <summary>Valid range text at an unaligned destination retains the target-specific explanation.</summary>
+    [Fact]
+    public void UnalignedMappingIdentifiesTheTargetRange()
+    {
+        AuthoringMappingState state = GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState(
+            "header", "source.bin", "0", "0x12", "4", alignment: 4);
+
+        Assert.Null(state.Mapping);
+        AuthoringMappingIssue issue = Assert.IsType<AuthoringMappingIssue>(state.Issue);
+        Assert.Equal("authoring.general.mapping.invalid", issue.Code);
+        Assert.Equal("Target start must satisfy the mapping alignment. (Parameter 'targetRange')", issue.Message);
+    }
+
+    /// <summary>Two distinct writes with the same patch id are rejected when the draft is assembled.</summary>
+    [Fact]
+    public void DuplicatePatchIdReportsTheDraftIdentityConflict()
+    {
+        GeneralMappingDraftRow first = FileRow("patch", ExplicitMappingOperationKind.ReplaceRange,
+            new ByteRange(0, 4), new ByteRange(0, 4));
+        GeneralMappingDraftRow second = FileRow("patch", ExplicitMappingOperationKind.ReplaceRange,
+            new ByteRange(4, 4), new ByteRange(8, 4));
+
+        bool accepted = GeneralAuthoringMappingUseCase.TryCreateGeneralReplaceDraft(
+            [first, second], out GeneralMappingDraftState? draft, out IReadOnlyList<CompositionIssue> issues);
+
+        Assert.False(accepted);
+        Assert.Null(draft);
+        CompositionIssue issue = Assert.Single(issues);
+        Assert.Equal("ui.general-replace.patch-id-duplicate", issue.Code);
+        Assert.Equal("General mapping draft ids must be unique. (Parameter 'rows')", issue.Message);
+        Assert.Equal("mapping", issue.OperationId);
+    }
+
     /// <summary>File selection identity changes the draft without changing compilation inputs.</summary>
     [Theory]
     [InlineData(true, false)]
