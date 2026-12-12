@@ -8,19 +8,10 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>Locks CtrlRAM V2 routing to profile and typed-plan authority.</summary>
 public sealed class CtrlRamV2RouteRegistryTests
 {
-    // BUG-20261212-nt51923-cascade-ctrlram-binding: the shipped DiffDLM annotation spans both 0xC00 allocations.
-    // Remove a map here when its data is fixed. The test fails until then if the map starts to bind.
-    private static readonly HashSet<string> KnownUnboundMaps = new(StringComparer.Ordinal)
-    {
-        "nt51923-ctrlram-fw141-cascade3-full-flash",
-        "nt51923-ctrlram-fw141-cascade3-tp-work-240k",
-    };
-
     /// <summary>Every displayed allocation binds to a distinct canonical CtrlRAM region, including active DiffDLM prefixes.</summary>
     [Fact]
     public void EveryCtrlRamTopologyBindsDisplayRegionsOneToOne()
     {
-        var seenKnown = new HashSet<string>(StringComparer.Ordinal);
         Assert.NotEmpty(CtrlRamV2RouteRegistry.All);
         Assert.All(CtrlRamV2RouteRegistry.All, route =>
         {
@@ -55,20 +46,10 @@ public sealed class CtrlRamV2RouteRegistryTests
                         ];
                         allBound &= matches.Length == 1 && bound.Add(matches[0].RegionId);
                     }
-                    string mapId = definition.Map.MapId;
-                    if (KnownUnboundMaps.Contains(mapId))
-                    {
-                        _ = seenKnown.Add(mapId);
-                        Assert.False(allBound, $"{mapId} now binds one-to-one: close the bug and remove it from {nameof(KnownUnboundMaps)}.");
-                    }
-                    else
-                    {
-                        Assert.True(allBound, $"{mapId}: a CtrlRAM annotation does not bind to exactly one distinct allocation.");
-                    }
+                    Assert.True(allBound, $"{definition.Map.MapId}: a CtrlRAM annotation does not bind to exactly one distinct allocation.");
                 }
             });
         });
-        Assert.True(KnownUnboundMaps.SetEquals(seenKnown), $"Known unbound maps not found: {string.Join(", ", KnownUnboundMaps.Except(seenKnown))}");
     }
 
     /// <summary>Every declared CtrlRAM route must normalize through its trusted bundle.</summary>
