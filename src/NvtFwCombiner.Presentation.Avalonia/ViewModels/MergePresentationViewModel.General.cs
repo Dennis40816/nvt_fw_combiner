@@ -59,7 +59,7 @@ internal sealed partial class MergePresentationViewModel
     {
         _generalMergeMappingCounter++;
         var mapping = new GeneralMergeMappingViewModel(
-            $"general-merge-map-{_generalMergeMappingCounter}",
+            GeneralMergeIds.MappingId(_generalMergeMappingCounter),
             GeneralMergeMappings.Count + 1,
             Text);
         mapping.PropertyChanged += GeneralMergeMappingPropertyChanged;
