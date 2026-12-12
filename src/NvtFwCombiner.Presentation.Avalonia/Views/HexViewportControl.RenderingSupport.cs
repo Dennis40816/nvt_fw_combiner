@@ -49,32 +49,20 @@ public sealed partial class HexViewportControl
         var result = new FormattedText[128];
         for (int value = 0; value < result.Length; value++)
         {
-            char character = value is >= 0x20 and <= 0x7E ? (char)value : '.';
+            char character = ResolveAsciiCharacter((byte)value, isReference: false);
             result[value] = CreateText(character.ToString(), brush, typeface);
         }
 
         return result;
     }
 
-    private static FormattedText CreateText(string value, IBrush brush, Typeface typeface)
+    private static FormattedText CreateText(string value, IBrush brush, Typeface typeface, double size = 13)
     {
-        return new FormattedText(
-            value,
-            CultureInfo.InvariantCulture,
-            FlowDirection.LeftToRight,
-            typeface,
-            13,
-            brush);
+        return new(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, size, brush);
     }
 
     private FormattedText CreateBoundaryText(string value)
     {
-        return new FormattedText(
-            value,
-            CultureInfo.InvariantCulture,
-            FlowDirection.LeftToRight,
-            StrongTypeface,
-            9,
-            StructuralTextBrush);
+        return CreateText(value, StructuralTextBrush, StrongTypeface, 9);
     }
 }

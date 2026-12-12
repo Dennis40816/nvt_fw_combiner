@@ -39,8 +39,8 @@ public sealed class HexViewportVisibleCellTests
     [InlineData(long.MaxValue, false)]
     public void SparseRowsUseTheirOwnAddressesAndLengths(long address, bool expectedFound)
     {
-        HexViewportRow later = CreateRow(0x30, 16);
-        HexViewportRow earlier = CreateRow(0x10, 3);
+        HexViewportRow later = HexViewportRow.Create(0x30, CreateHexPattern(16));
+        HexViewportRow earlier = HexViewportRow.Create(0x10, CreateHexPattern(3));
         var snapshot = new HexViewportSnapshot(
             HexViewportCapabilityProfile.BinInspector, "input", 0x80, 0x10,
             [later, earlier], null, false);
@@ -56,7 +56,7 @@ public sealed class HexViewportVisibleCellTests
     [Fact]
     public void HighAddressRowKeepsUnsignedGuardAndExclusiveEnd()
     {
-        HexViewportRow row = CreateRow(long.MaxValue - 2, 2);
+        HexViewportRow row = HexViewportRow.Create(long.MaxValue - 2, CreateHexPattern(2));
         var snapshot = new HexViewportSnapshot(
             HexViewportCapabilityProfile.BinInspector, "input", long.MaxValue, row.Address,
             [row], null, false);
@@ -102,11 +102,13 @@ public sealed class HexViewportVisibleCellTests
     [Fact]
     public void SameAddressReturnsEachSnapshotsOwnCell()
     {
+        byte[] bytes = [0x11];
         var inputCell = new HexViewportCell(0x10, 0x11, null, HexViewportCellDecoration.None);
         var outputCell = new HexViewportCell(0x10, 0x22, 0x33, HexViewportCellDecoration.DataChange);
         var input = new HexViewportSnapshot(
             HexViewportCapabilityProfile.BinInspector, "input", 0x20, 0x10,
-            [new HexViewportRow(0x10, [inputCell])], null, false);
+            [HexViewportRow.Create(0x10, bytes)], null, false);
+        bytes[0] = 0xFF;
         var output = new HexViewportSnapshot(
             HexViewportCapabilityProfile.ReportDiff, "output", 0x20, 0x10,
             [new HexViewportRow(0x10, [outputCell])], null, true);
@@ -153,11 +155,5 @@ public sealed class HexViewportVisibleCellTests
         Assert.Equal(editor.ViewportSnapshot.Rows[^1].Cells[^1], last);
         Assert.False(editor.TryGetViewportCell(0x200, out HexViewportCell end));
         Assert.Equal(default, end);
-    }
-
-    private static HexViewportRow CreateRow(long address, int count)
-    {
-        return new HexViewportRow(address, Enumerable.Range(0, count).Select(index =>
-            new HexViewportCell(address + index, (byte)(index + 1), null, HexViewportCellDecoration.None)));
     }
 }

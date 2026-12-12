@@ -87,7 +87,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
 
         if (selectedAddress is null)
         {
-            return _unselectedSnapshot ??= CurrentViewportSnapshot.WithSelectedAddress(null);
+            return _unselectedSnapshot ??= CurrentViewportSnapshot with { SelectedAddress = null };
         }
 
         _selectionSnapshots ??= [];
@@ -98,7 +98,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
 
         if (!_selectionSnapshots.TryGetValue(selectedAddress.Value, out HexViewportSnapshot? snapshot))
         {
-            snapshot = CurrentViewportSnapshot.WithSelectedAddress(selectedAddress);
+            snapshot = CurrentViewportSnapshot with { SelectedAddress = selectedAddress };
             _selectionSnapshots.Add(selectedAddress.Value, snapshot);
         }
 
