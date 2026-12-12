@@ -138,18 +138,15 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         CancellationToken cancellationToken)
     {
         const string Code = "external-tool.staged-artifact.modified";
-        if (!File.Exists(path))
-        {
-            return new CompositionIssue(Code, block is null
+        return !File.Exists(path)
+            ? new CompositionIssue(Code, block is null
                 ? $"External processor removed staging artifact '{artifact.ArtifactId}'."
-                : $"External processor removed staged artifact file '{block.SourceFileName}'.", block?.BlockId);
-        }
-
-        return await StagedArtifactFileVerifier.MatchesAsync(path, artifact.Bytes, cancellationToken).ConfigureAwait(false)
-            ? null
-            : new CompositionIssue(Code, block is null
-                ? $"External processor modified staging artifact '{artifact.ArtifactId}'."
-                : $"External processor modified immutable staged artifact '{artifact.ArtifactId}'.", block?.BlockId);
+                : $"External processor removed staged artifact file '{block.SourceFileName}'.", block?.BlockId)
+            : await StagedArtifactFileVerifier.MatchesAsync(path, artifact.Bytes, cancellationToken).ConfigureAwait(false)
+                ? null
+                : new CompositionIssue(Code, block is null
+                    ? $"External processor modified staging artifact '{artifact.ArtifactId}'."
+                    : $"External processor modified immutable staged artifact '{artifact.ArtifactId}'.", block?.BlockId);
     }
 }
 
