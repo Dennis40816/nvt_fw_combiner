@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using NvtFwCombiner.Application.Tests.UiPorts;
 using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Infrastructure.UserScripts;
 using NvtFwCombiner.TestSupport;
 
@@ -43,7 +44,7 @@ internal sealed partial class RealScriptCatalogContractFixture : IUserScriptCata
         foreach (int index in Enumerable.Range(0, count))
         {
             byte[] bytes = Source(index);
-            UserScriptIdentity script = new("script-" + UiPortSamples.Id(index) + ".py", UserScriptProcessorAdapter.Hash(bytes));
+            UserScriptIdentity script = new("script-" + UiPortSamples.Id(index) + ".py", CanonicalSha256.Compute(bytes));
             _ = fixture.Workspace.Write(Path.Combine("user", "scripts", script.Name, script.Sha256), bytes);
             scripts.Add(script);
         }

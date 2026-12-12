@@ -7,7 +7,7 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Infrastructure.ExternalTools;
 
-/// <summary>Owns staged external execution and the sole before/after mutation audit for every processor kind.</summary>
+/// <summary>Runs registered external processors on staged copies and enforces their declared write ranges.</summary>
 public sealed partial class StagedExternalProcessorHost : IExternalProcessor
 {
     private readonly ExternalCombinerToolResolver _toolResolver;
@@ -228,7 +228,7 @@ public sealed partial class StagedExternalProcessorHost : IExternalProcessor
                 session.ExecutedCommands);
         }
 
-        IReadOnlyList<ByteRange> changedRanges = ByteDiff.FindChangedRanges(session.Request.InputBytes.Span, outputBytes);
+        IReadOnlyList<ByteRange> changedRanges = StagedOutputDiff.FindChangedRanges(session.Request.InputBytes.Span, outputBytes);
         ChangedRangeVerdict verdict = new ChangedRangePolicy(declaredWriteRanges).Evaluate(changedRanges);
         return verdict.IsAllowed
             ? ExternalProcessorResult.Success(outputBytes, changedRanges, [.. session.ExecutedCommands])

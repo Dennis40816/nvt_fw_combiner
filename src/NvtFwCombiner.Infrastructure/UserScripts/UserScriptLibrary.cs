@@ -1,6 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
 using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Domain;
 
 namespace NvtFwCombiner.Infrastructure.UserScripts;
 
@@ -29,7 +30,7 @@ public sealed partial class UserScriptLibrary : IUserScriptLibrary
         {
             byte[] bytes = await UserScriptUserFolder.ReadAsync(sourcePath, UserScriptStorageLimits.MaximumSourceBytes,
                 cancellationToken).ConfigureAwait(false);
-            UserScriptIdentity identity = new(name, UserScriptProcessorAdapter.Hash(bytes));
+            UserScriptIdentity identity = new(name, CanonicalSha256.Compute(bytes));
             using FileStream custody = await _folder.LockAsync(cancellationToken).ConfigureAwait(false);
             string directory = ResolveNameDirectory(name);
             UserScriptUserFolder.EnsureDirectory(directory);
@@ -64,7 +65,7 @@ public sealed partial class UserScriptLibrary : IUserScriptLibrary
             string path = Path.Combine(ResolveNameDirectory(identity.Name), identity.Sha256);
             byte[] bytes = await UserScriptUserFolder.ReadAsync(path, UserScriptStorageLimits.MaximumSourceBytes,
                 cancellationToken).ConfigureAwait(false);
-            return string.Equals(UserScriptProcessorAdapter.Hash(bytes), identity.Sha256, StringComparison.Ordinal)
+            return string.Equals(CanonicalSha256.Compute(bytes), identity.Sha256, StringComparison.Ordinal)
                 ? UserScriptLibraryResult.Success(identity, bytes)
                 : UserScriptLibraryResult.Refused(UserScriptStoreFailure.HashMismatch);
         }
