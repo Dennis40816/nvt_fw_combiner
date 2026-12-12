@@ -237,6 +237,13 @@ internal sealed partial class AbMergeAuthoringExperience
         TopologySelection? topology = _compiler.ResolveAbMergeTopologySelection(icId, topologyToken);
         FormatResolution resolved = await ResolveAbFormatAsync(icId, topology, captured, dpMode, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
+        return PrepareResolvedSession(session, icId, topology, captured, dpMode, resolved);
+    }
+
+    private CompiledAuthoringSessionPreparation PrepareResolvedSession(
+        AuthoringSessionState session, string icId, TopologySelection? topology,
+        CompiledAuthoringSelectedInput[] captured, AbMergeDpMode dpMode, FormatResolution resolved)
+    {
         if (resolved.Capability is null)
         {
             CompiledAuthoringSelectionSnapshot selection = DeclarationSelection(resolved.DiscoveryRoute, resolved.Definition,

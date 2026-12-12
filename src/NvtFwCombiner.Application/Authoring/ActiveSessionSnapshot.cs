@@ -134,18 +134,18 @@ public sealed class ActiveSessionSnapshot
     public MetadataInspectionSnapshot? MetadataInspection { get; }
 
     /// <summary>True when every current slot has terminal accepted health under this exact compilation.</summary>
-    public bool HasCurrentInputInspection
+    public bool HasCurrentInputInspection => CurrentInputCapability is not null;
+
+    internal ResolvedCapability? CurrentInputCapability
     {
         get
         {
-            if (CompilationFingerprint is not { } fingerprint ||
-                !DerivedPublications.Any(publication =>
-                    publication.Kind == AuthoringDerivedResultKind.Inspection &&
-                    StringComparer.Ordinal.Equals(publication.CompilationFingerprint, fingerprint)))
+            if (GetAcceptedCapability(AuthoringDerivedResultKind.Inspection) is not { } capability)
             {
-                return false;
+                return null;
             }
 
+            string fingerprint = capability.CompiledComposition.CompilationFingerprint;
             AuthoringSlotState[] inspectionSlots =
             [
                 .. Slots.Where(IsRequiredOrSelectedInput),
@@ -156,7 +156,9 @@ public sealed class ActiveSessionSnapshot
                 InputSlotStatuses.Count == inspectionSlots.Length && InputSlotStatuses.All(status =>
                     status.IsTerminal &&
                     status.AcceptedByteArray is not null &&
-                    StringComparer.Ordinal.Equals(status.CompilationFingerprint, fingerprint));
+                    StringComparer.Ordinal.Equals(status.CompilationFingerprint, fingerprint))
+                ? capability
+                : null;
         }
     }
 

@@ -125,69 +125,7 @@ public sealed partial class AuthoringSessionState
                 countChoices.Contains(previous.SelectedIcCount, StringComparer.Ordinal)
                     ? previous.SelectedIcCount
                     : countChoices[0];
-            AuthoringSessionTransitionResult resolution =
-                ResolveUniqueRoute(catalog, icId, icCount);
-            if (!resolution.Succeeded)
-            {
-                return resolution;
-            }
-
-            AuthoringCapabilityRoute route = FindSelectedRoute(
-                catalog,
-                resolution.Snapshot!.SelectedRouteId);
-            bool sameSelection = previous is not null &&
-                StringComparer.Ordinal.Equals(
-                    previous.SelectedRouteId,
-                    route.Identity.RouteId);
-            bool sameCompilation = previous is not null &&
-                StringComparer.Ordinal.Equals(
-                    previous.CompilationFingerprint,
-                    route.CompilationFingerprint);
-            bool sameSlots = previous is not null &&
-                previous.Slots.Select(static slot => slot.DefinitionId)
-                    .SequenceEqual(route.SlotDefinitions.Select(static slot => slot.DefinitionId));
-            bool sameExactCapability = previous is not null &&
-                ReferenceEquals(previous.ExactCapability, route.ExactCapability);
-            if (sameSelection &&
-                sameCompilation &&
-                sameSlots &&
-                previous!.ResolutionToken == catalog.ResolutionToken &&
-                sameExactCapability)
-            {
-                return new AuthoringSessionTransitionResult(previous, null);
-            }
-            if (sameSelection && sameCompilation && sameSlots &&
-                previous!.ResolutionToken == catalog.ResolutionToken)
-            {
-                return Failure(
-                    AuthoringSessionIssueCodes.InvalidPublication,
-                    "Matching fingerprints cannot replace the retained exact compilation instance.",
-                    route.Identity.RouteId);
-            }
-
-            AuthoringDraftState? draftState = ProjectDraft(route, previous);
-            bool compatibleCapability = previous is not null &&
-                StringComparer.Ordinal.Equals(
-                    previous.CapabilityFingerprint,
-                    route.CapabilityFingerprint);
-            AuthoringRevision revision = previous is null
-                ? _emptySessionRevision
-                : sameSelection && compatibleCapability && sameCompilation && sameSlots
-                    ? previous.AuthoringRevision
-                    : previous.AuthoringRevision.Next();
-            ActiveSessionSnapshot snapshot = CreateSnapshot(
-                catalog,
-                route,
-                revision,
-                ProjectSlots(route, previous),
-                draftState,
-                draftState is null
-                    ? null
-                    : route.CapabilityFingerprint,
-                []);
-            _catalog = catalog;
-            Volatile.Write(ref _current, snapshot);
-            return new AuthoringSessionTransitionResult(snapshot, null);
+            return SelectRoute(catalog, icId, icCount);
         }
     }
 
@@ -236,46 +174,12 @@ public sealed partial class AuthoringSessionState
         ArgumentException.ThrowIfNullOrWhiteSpace(icCountVariant);
         lock (_transitionLock)
         {
-            if (_catalog is null || _current is null)
-            {
-                return Failure(
+            return _catalog is null || _current is null
+                ? Failure(
                     AuthoringSessionIssueCodes.CatalogUnavailable,
                     "The authoring session is not active.",
-                    WorkflowId);
-            }
-
-            AuthoringSessionTransitionResult resolution = ResolveUniqueRoute(
-                _catalog,
-                icId,
-                icCountVariant);
-            if (!resolution.Succeeded)
-            {
-                return resolution;
-            }
-
-            AuthoringCapabilityRoute route = FindSelectedRoute(
-                _catalog,
-                resolution.Snapshot!.SelectedRouteId);
-            if (StringComparer.Ordinal.Equals(
-                    _current.SelectedRouteId,
-                    route.Identity.RouteId))
-            {
-                return new AuthoringSessionTransitionResult(_current, null);
-            }
-
-            AuthoringDraftState? draftState = ProjectDraft(route, _current);
-            ActiveSessionSnapshot snapshot = CreateSnapshot(
-                _catalog,
-                route,
-                _current.AuthoringRevision.Next(),
-                ProjectSlots(route, _current),
-                draftState,
-                draftState is null
-                    ? null
-                    : route.CapabilityFingerprint,
-                []);
-            Volatile.Write(ref _current, snapshot);
-            return new AuthoringSessionTransitionResult(snapshot, null);
+                    WorkflowId)
+                : SelectRoute(_catalog, icId, icCountVariant);
         }
     }
 
@@ -492,7 +396,7 @@ public sealed partial class AuthoringSessionState
         }
     }
 
-    private AuthoringSessionTransitionResult ResolveUniqueRoute(
+    private AuthoringSessionTransitionResult SelectRoute(
         AuthoringCapabilityCatalogSnapshot catalog,
         string icId,
         string icCountVariant)
@@ -516,26 +420,35 @@ public sealed partial class AuthoringSessionState
                 $"{icId}/{icCountVariant}");
         }
 
-        AuthoringDraftState? draftState = ProjectDraft(routes[0], _current);
-        ActiveSessionSnapshot routeIdentity = CreateSnapshot(
-            catalog,
-            routes[0],
-            CurrentAuthoringRevision,
-            ProjectSlots(routes[0], _current),
-            draftState,
-            draftState is null
-                ? null
-                : routes[0].CapabilityFingerprint,
-            []);
-        return new AuthoringSessionTransitionResult(routeIdentity, null);
-    }
+        AuthoringCapabilityRoute route = routes[0];
+        ActiveSessionSnapshot? previous = _current;
+        bool sameSelection = previous is not null &&
+            previous.SelectedRouteId == route.Identity.RouteId &&
+            previous.CompilationFingerprint == route.CompilationFingerprint &&
+            previous.Slots.Select(static slot => slot.DefinitionId)
+                .SequenceEqual(route.SlotDefinitions.Select(static slot => slot.DefinitionId));
+        if (sameSelection && previous!.ResolutionToken == catalog.ResolutionToken)
+        {
+            return ReferenceEquals(previous.ExactCapability, route.ExactCapability)
+                ? new AuthoringSessionTransitionResult(previous, null)
+                : Failure(
+                    AuthoringSessionIssueCodes.InvalidPublication,
+                    "Matching fingerprints cannot replace the retained exact compilation instance.",
+                    route.Identity.RouteId);
+        }
 
-    private static AuthoringCapabilityRoute FindSelectedRoute(
-        AuthoringCapabilityCatalogSnapshot catalog,
-        string routeId)
-    {
-        return catalog.Routes.Single(route =>
-            StringComparer.Ordinal.Equals(route.Identity.RouteId, routeId));
+        AuthoringDraftState? draftState = ProjectDraft(route, previous);
+        AuthoringRevision revision = previous is null
+            ? _emptySessionRevision
+            : sameSelection && previous.CapabilityFingerprint == route.CapabilityFingerprint
+                ? previous.AuthoringRevision
+                : previous.AuthoringRevision.Next();
+        ActiveSessionSnapshot snapshot = CreateSnapshot(
+            catalog, route, revision, ProjectSlots(route, previous), draftState,
+            draftState is null ? null : route.CapabilityFingerprint, []);
+        _catalog = catalog;
+        Volatile.Write(ref _current, snapshot);
+        return new AuthoringSessionTransitionResult(snapshot, null);
     }
 
     private static AuthoringSlotState[] ProjectSlots(
