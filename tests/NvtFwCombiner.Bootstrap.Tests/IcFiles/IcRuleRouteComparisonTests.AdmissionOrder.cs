@@ -91,7 +91,7 @@ public sealed partial class IcRuleRouteComparisonTests
                         original.OverlapPolicy, original.Alignment, original.Reason)],
                 })],
             };
-            CompositionIssue issue = SourceRangeIssue("bank-compare");
+            CompositionIssue issue = SourceRangeIssue(original.MappingId);
 
             Comparison.AssertBankBindingRefusal(identity, request, [issue]);
             Comparison.AssertMissingBankBReference(identity, prepared, request, issue.Message);
