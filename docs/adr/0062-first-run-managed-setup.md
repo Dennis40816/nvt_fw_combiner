@@ -1,6 +1,7 @@
 # ADR 0062: Single-entry Launcher and first-run managed Setup
 
-Status: Accepted for `SETUP-104-01`
+Status: Partially superseded by ADR 0094 for the two startup waits. All other
+`SETUP-104-01` decisions remain accepted.
 
 Amends: ADR 0051 and ADR 0056 only for first-install distribution and entry
 routing, plus ADR 0060 only for the managed Launcher/Bootstrap executable
@@ -8,6 +9,8 @@ safety ceiling. Their version-package, activation, rollback, and immutable
 Bootstrap decisions otherwise remain authoritative.
 
 Amended by: ADR 0064 explicit Windows child-handle containment.
+Amended by: [ADR 0094](0094-launcher-startup-waits.md) replaces the local
+health cutoff and startup writer timeout. The 250 ms threshold only shows progress.
 
 ## Context
 
@@ -60,8 +63,8 @@ development build without both exact embedded resource logical names returns a
 typed payload-unavailable terminal result; it never invents adjacent payload
 inputs. The existing embedded-payload source is the sole descriptor parser and
 projects both the descriptor-owned Launcher version and immutable Bootstrap
-identity. The Application entry coordinator admits that projection inside its
-one local-health budget and requires the declared version to equal the running
+identity. The Application entry coordinator admits that projection during
+local observation and requires the declared version to equal the running
 Launcher's informational version. The public host only wires resource stream
 openers; it does not read, parse, hash, cache, or separately time payloads. The
 initial public-host slice intentionally has no Setup UI, shortcut, or release
@@ -82,7 +85,7 @@ It returns one of these terminal intents:
 | Exact bound root/state, no conflicting journal, admitted Active/LKG, exact Bootstrap | `LaunchInstalled` |
 | State and root both genuinely absent | `ShowSetup` |
 | Any first-install marker or residue from an earlier process | `RecoveryRequired` |
-| Another writer owns the state path | `Busy` |
+| Another writer blocks a Setup mutation | `Busy` |
 | Malformed, unreadable, moved, partial, foreign, mismatched, or unverifiable facts | `RecoveryRequired` or `HealthUnavailable` |
 
 `Missing state + existing unexplained root` and `existing state + missing root`
@@ -120,8 +123,8 @@ Normal startup performs only the local checks required to launch exact code:
 6. calculate each executable SHA-256 once, hold its handle through
    `Process.Start`, and reuse the existing READY protocol.
 
-The descriptor projection, state load, and exact-root observation consume one
-absolute 250 ms local-health budget. Healthy entry and the decision to show
+Descriptor projection, state load, and exact-root observation run until a
+result or user cancellation. Healthy entry and the decision to show
 Setup read zero bytes of embedded Bootstrap content and do not hash it. Only an
 explicit Setup payload inspection or exact capture reopens that resource,
 streams an exact-length SHA-256 check, probes for truncation/extra bytes, and
@@ -140,27 +143,25 @@ Catalog, package downloads, release notes, SBOM/provenance, firmware self-test,
 or full installed-version inventory. It also never trusts a prior healthy
 cache instead of verifying the executable that will run.
 
-Installation health is a bounded admission gate, not an excuse to finish
-background maintenance before launch. Any deferrable work must yield to the
-healthy Bootstrap handoff and begin only after the first rendered frame.
+Installation health checks only the facts needed for launch. Defer other
+work until after the healthy Bootstrap handoff and first rendered frame.
 
 The release acceptance targets are:
 
-- local state/exact-root health classification P95 at or below 100 ms, with a
-  250 ms hard cutoff;
-- show a non-blocking `Checking installation...` indicator only after 250 ms;
-- healthy handoff to root Bootstrap P95 at or below 300 ms;
-- verified `Process.Start` of the version Launcher P95 at or below 750 ms;
-- writer-lease startup wait no longer than 250 ms; and
-- a 5.5-second end-to-end hard deadline for local installation admission,
-  split into at most five seconds of operation, including exact Bootstrap hashing
-  on cold or antivirus-scanned storage, and at least 0.5 seconds reserved for
-  process-tree cleanup.
+- Local state/exact-root health classification P95 at or below 100 ms.
+- Healthy handoff to root Bootstrap P95 at or below 300 ms.
+- Verified `Process.Start` of the version Launcher P95 at or below 750 ms.
 
-P95 targets affect telemetry and release evidence only. The 250 ms local-health
-cutoff and the larger admission/completion limits are hard. A hard timeout,
-busy writer, I/O failure, hash/PE mismatch, or unknown fact fails closed as a
-typed result; it never falls through to Setup. Cleanup consumes the same
+Show a non-blocking `Checking installation...` indicator at 250 ms if still
+checking. Wait for the startup writer until acquisition or lifetime cancellation.
+The 5.5-second deadline for Bootstrap admission starts after local observation.
+It allows at most five seconds of operation, including exact Bootstrap hashing
+on cold or antivirus-scanned storage, and reserves at least 0.5 seconds for
+process-tree cleanup.
+
+P95 targets affect telemetry and release evidence only. A Bootstrap admission
+or completion timeout, I/O failure, hash/PE mismatch, or unknown fact fails
+closed as a typed result and never falls through to Setup. Cleanup consumes the same
 absolute monotonic budget rather than starting a new timeout. If complete
 process-tree termination cannot be proved inside the reserved cleanup window,
 the result is typed `TerminationUnconfirmed`; the Launcher never reports an
@@ -198,8 +199,8 @@ never adds a fixed delay to a healthy launch. Only accepted terminal READY or
 rollback success releases the outer Job; every failure path terminates and
 confirms the complete tree or returns `TerminationUnconfirmed`.
 
-Potentially blocking OS metadata observation runs as a read-only task behind
-the hard deadline. Timing out abandons only the wait; the isolated observation
+Potentially blocking OS metadata observation runs as a read-only task.
+Cancellation abandons only the wait. The isolated observation
 cannot mutate state, access update sources, or start a child later.
 
 After Desktop READY, durable launch commit, and one rendered frame, the

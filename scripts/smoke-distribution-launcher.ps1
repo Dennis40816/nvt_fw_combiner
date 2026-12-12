@@ -128,26 +128,37 @@ function Start-DistributionLauncher(
             $processCondition = [System.Windows.Automation.PropertyCondition]::new(
                 [System.Windows.Automation.AutomationElement]::ProcessIdProperty,
                 $process.Id)
-            $window = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst(
-                [System.Windows.Automation.TreeScope]::Children,
-                $processCondition)
             $diagnostics = @{}
-            if ($null -ne $window) {
-                foreach ($automationId in @(
-                    'OutcomeText',
-                    'OperationProgressText',
-                    'SourceStatusText',
-                    'PrimaryButton')) {
-                    $condition = [System.Windows.Automation.PropertyCondition]::new(
-                        [System.Windows.Automation.AutomationElement]::AutomationIdProperty,
-                        $automationId)
-                    $element = $window.FindFirst(
-                        [System.Windows.Automation.TreeScope]::Descendants,
-                        $condition)
-                    if ($null -ne $element -and -not [string]::IsNullOrWhiteSpace($element.Current.Name)) {
-                        $diagnostics[$automationId] = $element.Current.Name
+            try {
+                $window = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst(
+                    [System.Windows.Automation.TreeScope]::Children,
+                    $processCondition)
+                if ($null -ne $window) {
+                    foreach ($automationId in @(
+                        'OutcomeText',
+                        'OperationProgressText',
+                        'SourceStatusText',
+                        'PrimaryButton')) {
+                        $condition = [System.Windows.Automation.PropertyCondition]::new(
+                            [System.Windows.Automation.AutomationElement]::AutomationIdProperty,
+                            $automationId)
+                        $element = $window.FindFirst(
+                            [System.Windows.Automation.TreeScope]::Descendants,
+                            $condition)
+                        if ($null -eq $element) { continue }
+                        $name = $element.Current.Name
+                        if (-not [string]::IsNullOrWhiteSpace($name)) {
+                            $diagnostics[$automationId] = $name
+                        }
                     }
                 }
+            }
+            catch {
+                # A closing window can raise E_UNEXPECTED or UIA_E_ELEMENTNOTAVAILABLE before process exit.
+                if ($_.Exception.GetBaseException().HResult -notin 0x8000FFFF, 0x80040201) {
+                    throw
+                }
+                $diagnostics.Clear()
             }
             if ($ClickInstall -and -not [string]::IsNullOrWhiteSpace($diagnostics['OutcomeText'])) {
                 $detail = $diagnostics.GetEnumerator() |

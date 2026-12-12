@@ -4,7 +4,7 @@ namespace NvtFwCombiner.Application.VersionManagement;
 internal sealed partial class LauncherBootstrapCoordinator
 {
     public static readonly TimeSpan DefaultReadyDeadline = TimeSpan.FromSeconds(20);
-    public static readonly TimeSpan StartupWriterLeaseTimeout = TimeSpan.FromMilliseconds(250);
+    public static readonly TimeSpan StartupWriterLeaseTimeout = Timeout.InfiniteTimeSpan;
     private readonly IVersionManagerStateStore _appStateStore;
     private readonly ILauncherBootstrapStateStore _launcherStateStore;
     private readonly string _managedRoot;

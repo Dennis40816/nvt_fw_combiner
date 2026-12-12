@@ -1,7 +1,8 @@
 # Distribution Launcher and managed Setup contract v1
 
 This contract defines the single-entry and first-install protocol accepted by
-ADR 0062. The distribution Launcher is an adapter over existing
+ADR 0062 as amended by [ADR 0094](../adr/0094-launcher-startup-waits.md).
+The distribution Launcher is an adapter over existing
 VersionManagement use cases; it does not own package, state, launcher, update,
 or firmware semantics.
 
@@ -45,9 +46,9 @@ access.
 | Exact healthy bound root and state | `LaunchInstalled` |
 | State and root both genuinely absent | `ShowSetup` |
 | Any first-install marker or residue from an earlier process | `RecoveryRequired` |
-| Bootstrap handoff or Setup mutation contends for the state-path writer | `Busy` |
+| Bootstrap reports a conflicting transaction or Setup cannot acquire the writer | `Busy` |
 | Damaged, moved, partial, foreign, mismatched, or ambiguous facts | `RecoveryRequired` |
-| Incomplete I/O or timeout | `HealthUnavailable` |
+| Unavailable local I/O or confirmed Bootstrap admission timeout | `HealthUnavailable` |
 
 Only `ShowSetup` may continue to source admission. `Busy`,
 timeout, or unavailable facts never fall through to Setup.
@@ -60,10 +61,13 @@ other directories to distinguish this case. The state-path writer lease must
 repeat the exact absence check before materialization, and any newly observed
 fact changes the result to a non-Setup outcome.
 
-The bounded entry classification is read-only and does not acquire the writer
+Entry classification is read-only and does not acquire the writer
 lease. Its result is only a routing observation. Bootstrap and Setup acquire the
 existing writer authority before process or filesystem mutation and recheck
-the exact facts they consume; contention at either mutation gate is `Busy`.
+the exact facts they consume. Bootstrap waits for the state writer until
+acquisition or lifetime cancellation, including seed, nested READY and
+commit. A busy lease alone cannot produce `Busy` or `StateUnavailable`.
+Setup retains its own contention policy.
 
 ## Healthy-start critical path
 
@@ -89,10 +93,14 @@ trusted value. Desktop consumes it only after managed lifetime capture returns
 `Captured`; missing, malformed, legacy/direct, or manually injected context
 leaves the session usable but provides no restart authority.
 
-Acceptance budgets are 100 ms P95 local state/exact-root classification, a
-250 ms hard local-health cutoff and progress threshold, 300 ms P95 Root
-Bootstrap handoff, 750 ms P95 verified version-Launcher start, 250 ms maximum
-writer-lease wait, and a 5.5-second end-to-end hard local-admission deadline.
+P95 targets are 100 ms for local state/exact-root classification, 300 ms for
+Root Bootstrap handoff and 750 ms for verified version-Launcher start.
+If descriptor, state or exact-root observation is still pending at 250 ms,
+show `Checking installation...`. Wait for the observed result or user
+cancellation. Elapsed time alone cannot produce `HealthUnavailable`.
+
+The 5.5-second end-to-end hard local-admission deadline starts after a
+healthy observation, when the Launcher begins Bootstrap admission.
 The admission budget is at most five seconds of operation, including exact
 Bootstrap hashing on cold or antivirus-scanned storage, plus a reserved 0.5
 seconds for process-tree cleanup. P95 targets never weaken the hard cutoffs.
@@ -121,10 +129,11 @@ Exit-before-admission, timeout, cancellation, or non-success completion must
 terminate and prove the outer Job empty. Only accepted READY or rollback
 success may release the accepted child tree.
 
-Filesystem observation is read-only and isolated behind the hard deadline. If
-an OS metadata call does not return, the Launcher stops waiting at the
-deadline; the abandoned observation has no process-start or mutation
-authority and cannot delay the caller indefinitely.
+Closing the hint cancels the wait even if an OS metadata call never returns.
+The distribution Launcher reports user cancellation as Windows `ERROR_CANCELLED` (1223).
+The isolated read cannot mutate state or start a process. A live writer that
+never releases its handle can hold up acquisition for the rest of the
+process lifetime. Neither wait has a separate hang timer.
 
 Deep inventory and network update checks begin only after Desktop READY,
 durable launch commit, and a rendered frame. Offline network results do not

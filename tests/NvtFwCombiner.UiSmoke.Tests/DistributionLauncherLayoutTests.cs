@@ -7,6 +7,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Layout;
 using Avalonia.Threading;
 using NvtFwCombiner.Application.VersionManagement;
+using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.DistributionLauncher;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -15,6 +16,26 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 [Collection(UiProcessWideObservationCollection.Name)]
 public sealed class DistributionLauncherLayoutTests
 {
+    /// <summary>Closing the checking hint cancels the pending entry through the launcher lifetime.</summary>
+    [AvaloniaFact]
+    public async Task ClosingCheckingInstallationCancelsEntry()
+    {
+        using CancellationTokenSource lifetime = new();
+        TaskCompletionSource<ManagedDistributionLauncherHostResult> startup =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Window? hint = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) => hint = window);
+
+        Task<ManagedDistributionLauncherHostResult> waiting = App.WaitForEntryAsync(
+            startup.Task.WaitAsync(lifetime.Token), lifetime);
+        Assert.NotNull(hint);
+        Assert.Equal("Checking installation...", Assert.IsType<TextBlock>(hint.Content).Text);
+        hint.Close();
+
+        Assert.True(lifetime.IsCancellationRequested);
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
+    }
+
     /// <summary>Packaged smoke can read exact terminal Setup diagnostics through UI Automation.</summary>
     [AvaloniaFact]
     public async Task SetupDiagnosticsExposeStableAutomationIds()

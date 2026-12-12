@@ -347,31 +347,22 @@ public sealed partial class ManagedLauncherEntryCoordinatorTests
     }
 
     /// <summary>An internal admission deadline after process creation is termination-uncertain.</summary>
-    [Theory]
-    [InlineData(0)]
-    [InlineData(100)]
-    public async Task BootstrapAdmissionAfterLocalDeadlineFailsClosedBeforeReadyWait(
-        int payloadDelayMilliseconds)
+    [Fact]
+    public async Task BootstrapAdmissionAfterLocalDeadlineFailsClosedBeforeReadyWait()
     {
         string root = Root("late-admission");
-        var time = new ManualTimeProvider();
-        var payload = new PendingPayloadSource();
-        var handoff = new DeferredAdmissionBootstrapHandoff();
+        ManualTimeProvider time = new();
+        DeferredAdmissionBootstrapHandoff handoff = new();
         ManagedLauncherEntryCoordinator coordinator = Create(
             root,
             new EntryStateStore(BoundState(root)),
             new RecordingRootProbe(ManagedInstallationRootStatus.Present),
             handoff,
             TimeSpan.FromMilliseconds(25),
-            timeProvider: time,
-            payloadSource: payload);
+            timeProvider: time);
 
         Task<ManagedLauncherEntryResult> running = coordinator.RunAsync(
             TestContext.Current.CancellationToken).AsTask();
-        await payload.Entered.WaitAsync(TestContext.Current.CancellationToken);
-        // Model a slow runner before process creation without consuming the manual deadline.
-        await Task.Delay(payloadDelayMilliseconds, TestContext.Current.CancellationToken);
-        payload.Complete();
         _ = await Task.WhenAny(running, handoff.AdmissionWaitStarted)
             .WaitAsync(TestContext.Current.CancellationToken);
         time.Advance(TimeSpan.FromMilliseconds(25));
@@ -392,17 +383,22 @@ public sealed partial class ManagedLauncherEntryCoordinatorTests
     public async Task ReadyCompletionDeadlineIsIndependentAndFailsClosed()
     {
         string root = Root("completion-timeout");
-        var handoff = new DeferredBootstrapHandoff();
+        ManualTimeProvider time = new();
+        DeferredBootstrapHandoff handoff = new();
         ManagedLauncherEntryCoordinator coordinator = Create(
             root,
             new EntryStateStore(BoundState(root)),
             new RecordingRootProbe(ManagedInstallationRootStatus.Present),
             handoff,
             admissionDeadline: TimeSpan.FromSeconds(1),
-            completionDeadline: TimeSpan.FromMilliseconds(25));
+            completionDeadline: TimeSpan.FromMilliseconds(25),
+            timeProvider: time);
 
-        ManagedLauncherEntryResult result = await coordinator.RunAsync(
-            TestContext.Current.CancellationToken);
+        Task<ManagedLauncherEntryResult> running = coordinator.RunAsync(
+            TestContext.Current.CancellationToken).AsTask();
+        await handoff.CompletionWaitStarted.WaitAsync(TestContext.Current.CancellationToken);
+        time.Advance(TimeSpan.FromMilliseconds(25));
+        ManagedLauncherEntryResult result = await running;
 
         Assert.Equal(ManagedLauncherEntryOutcome.TerminationUnconfirmed, result.Outcome);
         Assert.True(result.AdmissionElapsed < result.TotalElapsed);
@@ -434,27 +430,6 @@ public sealed partial class ManagedLauncherEntryCoordinatorTests
         Assert.Equal(2, handoff.CompletedAttemptCount);
         Assert.Equal(TimeSpan.FromMilliseconds(60), result.TotalElapsed);
         Assert.True(result.AdmissionElapsed < result.TotalElapsed);
-    }
-
-    /// <summary>The local hard deadline fails closed and starts no Setup flow.</summary>
-    [Fact]
-    public async Task LocalAdmissionDeadlineReturnsUnavailableAndNeverShowsSetup()
-    {
-        string root = Root("timeout");
-        var handoff = new RecordingBootstrapHandoff(ImmutableBootstrapCompletionOutcome.Ready);
-        ManagedLauncherEntryCoordinator coordinator = Create(
-            root,
-            new EntryStateStore(state: null),
-            new BlockingRootProbe(),
-            handoff,
-            TimeSpan.FromMilliseconds(25));
-
-        ManagedLauncherEntryResult result = await coordinator.RunAsync(
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal(ManagedLauncherEntryOutcome.HealthUnavailable, result.Outcome);
-        Assert.NotEqual(ManagedLauncherEntryOutcome.SetupRequired, result.Outcome);
-        Assert.Equal(0, handoff.StartCount);
     }
 
     /// <summary>Caller cancellation remains cancellation rather than health failure.</summary>
@@ -671,9 +646,6 @@ public sealed partial class ManagedLauncherEntryCoordinatorTests
     {
         Assert.Equal(TimeSpan.FromMilliseconds(100), ManagedLauncherEntryCoordinator.HealthyRoutingP95Target);
         Assert.Equal(TimeSpan.FromMilliseconds(250), ManagedLauncherEntryCoordinator.ProgressDelay);
-        Assert.Equal(
-            ManagedLauncherEntryCoordinator.ProgressDelay,
-            ManagedLauncherEntryCoordinator.DefaultHealthObservationDeadline);
         Assert.Equal(
             TimeSpan.FromMilliseconds(5500),
             ManagedLauncherEntryCoordinator.DefaultAdmissionDeadline);

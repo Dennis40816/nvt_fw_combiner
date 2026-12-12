@@ -13,7 +13,6 @@ public sealed partial class ManagedLauncherEntryCoordinatorTests
         IImmutableBootstrapHandoff handoff,
         TimeSpan? admissionDeadline = null,
         TimeSpan? completionDeadline = null,
-        TimeSpan? healthObservationDeadline = null,
         TimeProvider? timeProvider = null,
         IManagedDistributionPayloadSource? payloadSource = null,
         ManagedAppVersion? runningLauncherVersion = null)
@@ -27,13 +26,11 @@ public sealed partial class ManagedLauncherEntryCoordinatorTests
             handoff,
             admissionDeadline,
             completionDeadline,
-            timeProvider,
-            healthObservationDeadline);
+            timeProvider);
     }
 
     private sealed class EntryPayloadSource : IManagedDistributionPayloadSource
     {
-        internal Action? AdmissionAction { get; set; }
         internal int AdmissionCount { get; private set; }
         internal ManagedDistributionPayloadIssue AdmissionIssue { get; set; }
         internal ManagedAppVersion LauncherVersion { get; set; } = ManagedAppVersion.Parse("1.0.4");
@@ -43,8 +40,6 @@ public sealed partial class ManagedLauncherEntryCoordinatorTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             AdmissionCount++;
-            AdmissionAction?.Invoke();
-            cancellationToken.ThrowIfCancellationRequested();
             return ValueTask.FromResult(AdmissionIssue == ManagedDistributionPayloadIssue.None
                 ? new ManagedDistributionPayloadEntryAdmissionResult(
                     LauncherVersion,
@@ -146,17 +141,6 @@ public sealed partial class ManagedLauncherEntryCoordinatorTests
             cancellationToken.ThrowIfCancellationRequested();
             ObserveCount++;
             return ValueTask.FromResult(new ManagedInstallationRootObservation(status));
-        }
-    }
-
-    private sealed class BlockingRootProbe : IManagedInstallationRootProbe
-    {
-        public async ValueTask<ManagedInstallationRootObservation> ObserveAsync(
-            string managedRoot,
-            CancellationToken cancellationToken)
-        {
-            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
-            throw new InvalidOperationException("Unreachable.");
         }
     }
 
@@ -469,8 +453,9 @@ public sealed partial class ManagedLauncherEntryCoordinatorTests
                 _ = owner._admissionWaitStarted.TrySetResult();
                 try
                 {
-                    await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
-                    throw new InvalidOperationException("Unreachable.");
+                    TaskCompletionSource<ImmutableBootstrapAdmissionResult> pending =
+                        new(TaskCreationOptions.RunContinuationsAsynchronously);
+                    return await pending.Task.WaitAsync(cancellationToken);
                 }
                 catch (OperationCanceledException)
                 {

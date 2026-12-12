@@ -155,7 +155,7 @@ public sealed partial class HostInfrastructureBoundaryTests
         AssertContainsAll(
             program,
             "ManagedDistributionLauncherHostServices.Create()",
-            ".RunAsync(CancellationToken.None)",
+            ".RunAsync(lifetime.Token, checking.SetResult)",
             "App.ConfigureAndRun(result",
             "DistributionLauncherExitCode");
         AssertDoesNotContainAny(
