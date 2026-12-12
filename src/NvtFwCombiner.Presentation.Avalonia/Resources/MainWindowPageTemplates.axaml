@@ -2,6 +2,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
+    xmlns:focus="using:Nvt.Core.Avalonia.Focus"
     xmlns:converters="using:NvtFwCombiner.Presentation.Avalonia"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views">
@@ -265,7 +266,7 @@
       Classes.notDeclared="{Binding IsNotDeclared}"
       Classes.review="{Binding IsReviewRequired}"
       Classes.reviewed="{Binding IsReviewedEvidence}"
-      behaviors:FocusToolTipBehavior.IsEnabled="True"
+      focus:FocusToolTipBehavior.IsEnabled="True"
       Focusable="True"
       FocusAdorner="{x:Null}"
       Height="46"

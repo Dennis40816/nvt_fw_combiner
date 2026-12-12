@@ -1,6 +1,6 @@
 <UserControl x:Class="NvtFwCombiner.Presentation.Avalonia.Views.FirmwareSlotCard"
              xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
+             xmlns:focus="using:Nvt.Core.Avalonia.Focus"
              xmlns:converters="clr-namespace:Avalonia.Data.Converters;assembly=Avalonia.Base"
              xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
              xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
@@ -48,7 +48,7 @@
                        IsVisible="{Binding Display.IsRequirementLabelVisible, ElementName=Root}" />
                 <ToggleButton AutomationProperties.LiveSetting="Polite"
                               AutomationProperties.Name="{Binding Display.SemanticStateAutomationText, ElementName=Root}"
-                              behaviors:FocusToolTipBehavior.IsEnabled="True" Classes="slotStateAction"
+                              focus:FocusToolTipBehavior.IsEnabled="True" Classes="slotStateAction"
                               Classes.checking="{Binding Display.IsSemanticStateChecking, ElementName=Root}" Classes.error="{Binding Display.IsSemanticStateError, ElementName=Root}"
                               Classes.notApplicable="{Binding Display.IsSemanticStateNotApplicable, ElementName=Root}"
                               Classes.inspected="{Binding Display.IsSemanticStateInspected, ElementName=Root}"

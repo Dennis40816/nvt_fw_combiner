@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Nvt.Core.Avalonia.Shell;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -734,33 +735,25 @@ public sealed partial class MainWindow : Window, IDisposable
 
     private void ApplyDeferredShellContent(MainWindowViewModel viewModel)
     {
-        LoadContent(DeviceContextHost, viewModel.IsDeviceContextVisible, viewModel);
-        LoadContent(HomePageHost, viewModel.IsHomeVisible, viewModel);
-        LoadContent(SettingsModalHost, viewModel.IsSettingsModalOpen, viewModel);
-        LoadContent(HexEditorPageHost, viewModel.IsHexEditorVisible, viewModel);
-        LoadContent(ReplacePageHost, viewModel.IsReplaceVisible, viewModel.Replace);
-        LoadContent(MergePageHost, viewModel.IsMergeVisible, viewModel.Merge);
-        LoadContent(ReportToastHost, viewModel.Reports.HasReportToast, viewModel.Reports);
-        LoadContent(OutputDeliveryConfirmationModalHost,
+        PageHost.EnsureContent(DeviceContextHost, viewModel.IsDeviceContextVisible, viewModel);
+        PageHost.EnsureContent(HomePageHost, viewModel.IsHomeVisible, viewModel);
+        PageHost.EnsureContent(SettingsModalHost, viewModel.IsSettingsModalOpen, viewModel);
+        PageHost.EnsureContent(HexEditorPageHost, viewModel.IsHexEditorVisible, viewModel);
+        PageHost.EnsureContent(ReplacePageHost, viewModel.IsReplaceVisible, viewModel.Replace);
+        PageHost.EnsureContent(MergePageHost, viewModel.IsMergeVisible, viewModel.Merge);
+        PageHost.EnsureContent(ReportToastHost, viewModel.Reports.HasReportToast, viewModel.Reports);
+        PageHost.EnsureContent(OutputDeliveryConfirmationModalHost,
             viewModel.OutputDelivery.IsOpen,
             viewModel.OutputDelivery);
-        LoadContent(ReplaceSelectionModalHost, viewModel.Replace.IsReplaceSelectionModalOpen, viewModel.Replace);
-        LoadContent(WorkflowContextSetupModalHost, viewModel.WorkflowSession.IsWorkflowContextModalOpen, viewModel.WorkflowSession);
+        PageHost.EnsureContent(ReplaceSelectionModalHost, viewModel.Replace.IsReplaceSelectionModalOpen, viewModel.Replace);
+        PageHost.EnsureContent(WorkflowContextSetupModalHost, viewModel.WorkflowSession.IsWorkflowContextModalOpen, viewModel.WorkflowSession);
         // Firmware mismatch notices use inline bindings rather than deferred modal loading.
         // Hiding a notice does not change the workflow session's Build authority.
-        LoadContent(NavigationClearConfirmationModalHost, viewModel.Navigation.IsNavigationClearConfirmationOpen, viewModel.Navigation);
-        LoadContent(AbSameTpConflictModalHost, viewModel.Merge.IsAbSameTpConflictPromptOpen, viewModel.Merge);
-        LoadContent(AbDummyDpConfirmationModalHost, viewModel.Merge.IsAbDummyDpPromptOpen, viewModel.Merge);
-        LoadContent(MessageCenterModalHost, viewModel.MessageCenter.IsOpen, viewModel.MessageCenter);
-        LoadContent(ReportModalHost, viewModel.Reports.IsReportModalOpen, viewModel.Reports);
-    }
-
-    private static void LoadContent(ContentControl host, bool shouldLoad, object content)
-    {
-        if (shouldLoad)
-        {
-            host.Content ??= content;
-        }
+        PageHost.EnsureContent(NavigationClearConfirmationModalHost, viewModel.Navigation.IsNavigationClearConfirmationOpen, viewModel.Navigation);
+        PageHost.EnsureContent(AbSameTpConflictModalHost, viewModel.Merge.IsAbSameTpConflictPromptOpen, viewModel.Merge);
+        PageHost.EnsureContent(AbDummyDpConfirmationModalHost, viewModel.Merge.IsAbDummyDpPromptOpen, viewModel.Merge);
+        PageHost.EnsureContent(MessageCenterModalHost, viewModel.MessageCenter.IsOpen, viewModel.MessageCenter);
+        PageHost.EnsureContent(ReportModalHost, viewModel.Reports.IsReportModalOpen, viewModel.Reports);
     }
 
     private void ApplyThemePreference(string selectedTheme)

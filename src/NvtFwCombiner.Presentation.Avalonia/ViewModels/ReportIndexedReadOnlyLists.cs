@@ -77,31 +77,6 @@ internal sealed class MemoizedIndexedReadOnlyList<T> : IReadOnlyList<T>
     }
 }
 
-/// <summary>Indexed projection that creates non-retained rows for fixed-size UI windows.</summary>
-internal sealed class FactoryReadOnlyList<T>(int count, Func<int, T> factory) : IReadOnlyList<T>
-{
-    private readonly Func<int, T> _factory = factory ?? throw new ArgumentNullException(nameof(factory));
-
-    public int Count { get; } = count >= 0 ? count : throw new ArgumentOutOfRangeException(nameof(count));
-
-    public T this[int index] => (uint)index < (uint)Count
-        ? _factory(index)
-        : throw new ArgumentOutOfRangeException(nameof(index));
-
-    public IEnumerator<T> GetEnumerator()
-    {
-        for (int index = 0; index < Count; index++)
-        {
-            yield return this[index];
-        }
-    }
-
-    IEnumerator IEnumerable.GetEnumerator()
-    {
-        return GetEnumerator();
-    }
-}
-
 /// <summary>Non-copying object view over a typed read-only list.</summary>
 internal sealed class ObjectReadOnlyList<T>(IReadOnlyList<T> items) : IReadOnlyList<object>
 {
