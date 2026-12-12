@@ -9,7 +9,6 @@ internal sealed partial class TrustedProfileBundleCatalog
 {
     private const string SelectionUnresolved = "profile.v2.compile.selection-unresolved";
     private const string ProfileExperienceMismatch = "profile.v2.compile.profile-experience-mismatch";
-    private const string MapSelectionInvalid = "profile.v2.compile.map-selection-invalid";
     private const string MapCapacityRequired = "profile.v2.compile.map-capacity-required";
     private const string MapCapacityUnavailable = "profile.v2.compile.map-capacity-unavailable";
     private const string TopologyNotDeclared = "profile.v2.compile.topology-not-declared";
@@ -143,7 +142,7 @@ internal sealed partial class TrustedProfileBundleCatalog
         {
             return Failed(
                 [],
-                MapSelectionInvalid,
+                CompositionIssueCodes.MapSelectionInvalid,
                 "The selected trusted V2 profile must identify a canonical image map for the requested runtime reference-replace capacity and topology.");
         }
 
@@ -176,7 +175,7 @@ internal sealed partial class TrustedProfileBundleCatalog
 
     internal static CompositionIssue CreateRuntimeReferenceEnvelopeMapSelectionIssue()
     {
-        return new CompositionIssue(MapSelectionInvalid,
+        return new CompositionIssue(CompositionIssueCodes.MapSelectionInvalid,
             "A runtime reference envelope must use the largest canonical map as the layout template of a longer reference.");
     }
 
@@ -210,7 +209,7 @@ internal sealed partial class TrustedProfileBundleCatalog
             if (selectedProfile.Family.Family.CommonFirmwareVersionArtifactBindingId is null ||
                 !mapCandidates.Any(map => StringComparer.Ordinal.Equals(map.MapId, explicitMapId)))
             {
-                return Failed([], MapSelectionInvalid,
+                return Failed([], CompositionIssueCodes.MapSelectionInvalid,
                     "Explicit classification maps require a declared version-selection prerequisite and map.");
             }
             mapCandidates = [.. mapCandidates.Where(map => StringComparer.Ordinal.Equals(map.MapId, explicitMapId))];
@@ -285,7 +284,7 @@ internal sealed partial class TrustedProfileBundleCatalog
         {
             return Failed(
                 [],
-                requestedMapCapacity is null ? MapCapacityRequired : MapSelectionInvalid,
+                requestedMapCapacity is null ? MapCapacityRequired : CompositionIssueCodes.MapSelectionInvalid,
                 requestedMapCapacity is null
                     ? "The selected trusted V2 profile requires one exact map capacity."
                     : "The selected trusted V2 profile must identify exactly one canonical image map for the requested capacity.");
@@ -423,7 +422,7 @@ internal sealed partial class TrustedProfileBundleCatalog
             issues =
             [
                 new CompositionIssue(
-                    MapSelectionInvalid,
+                    CompositionIssueCodes.MapSelectionInvalid,
                     "The selected trusted V2 profile does not identify a canonical image map for the requested member and mode."),
             ];
             return false;

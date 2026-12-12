@@ -59,7 +59,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         if (new FileInfo(firmwarePath).Length != expectedLength)
         {
             return new CompositionIssue(
-                "external-tool.output-length.changed",
+                ExternalToolIssueCodes.OutputLengthChanged,
                 "External processor changed the firmware image length.");
         }
 

@@ -84,7 +84,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         if (!string.Equals(invocation.ToolBindingId, request.ToolBindingId, StringComparison.Ordinal))
         {
             issue = new CompositionIssue(
-                "external-tool.invocation.binding-mismatch",
+                ExternalToolIssueCodes.InvocationBindingMismatch,
                 "External processor invocation does not permit the profile-selected tool binding.");
             return false;
         }
@@ -92,7 +92,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         if (invocation.InputMode is not ("in-place" or "input-output-file"))
         {
             issue = new CompositionIssue(
-                "external-tool.invocation.input-mode.invalid",
+                ExternalToolIssueCodes.InvocationInputModeInvalid,
                 "External processor invocation declares an unsupported staging input mode.");
             return false;
         }

@@ -489,7 +489,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
             (_dynamicCompiler.Value.GetMapSelectionPrerequisite(route.Identity.IcId, route.Identity.WorkflowId) is null ||
              !route.CompilationContract.AllowedMapVariantIds.Contains(explicitMapId, StringComparer.Ordinal)))
         {
-            issues = [new CompositionIssue("profile.v2.compile.map-selection-invalid",
+            issues = [new CompositionIssue(CompositionIssueCodes.MapSelectionInvalid,
                 "Explicit classification maps require a published map-selection prerequisite and allowed map id.")];
             return;
         }
@@ -518,7 +518,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
         if (explicitMapId is not null && !StringComparer.Ordinal.Equals(
                 (compiled.V2Details.Provenance.Context as IPhysicalCompilationContext)?.MapId, explicitMapId))
         {
-            issues = [new CompositionIssue("profile.v2.compile.map-selection-invalid",
+            issues = [new CompositionIssue(CompositionIssueCodes.MapSelectionInvalid,
                 "The compiled classification map does not match the requested map id.")];
             return;
         }

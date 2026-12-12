@@ -25,14 +25,14 @@ public sealed partial class StagedExternalProcessorHost
         if (result.TimedOut)
         {
             return new CompositionIssue(
-                "external-tool.process.timeout",
+                ExternalToolIssueCodes.ProcessTimeout,
                 subject + " timed out." + ExternalProcessCleanupText.Suffix(result));
         }
 
         if (result.ExitCode != 0)
         {
             return new CompositionIssue(
-                "external-tool.process.failed",
+                ExternalToolIssueCodes.ProcessFailed,
                 session.Adapter.DescribeProcessFailure(commandId, result) + ExternalProcessCleanupText.Suffix(result));
         }
 

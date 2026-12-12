@@ -56,7 +56,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
             {
                 expandedArguments = null;
                 issue = new CompositionIssue(
-                    "external-tool.staged-artifact.unknown",
+                    ExternalToolIssueCodes.StagedArtifactUnknown,
                     "External processor manifest references an artifact that the plan did not stage.");
                 return false;
             }
@@ -70,7 +70,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         {
             expandedArguments = null;
             issue = new CompositionIssue(
-                "external-tool.staged-artifact.unused",
+                ExternalToolIssueCodes.StagedArtifactUnused,
                 $"External processor staged artifact '{unusedArtifact.ArtifactId}' is not referenced by the manifest.");
             return false;
         }
@@ -111,7 +111,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
             if (!allowed.Contains(name) || Directory.Exists(entry))
             {
                 return new CompositionIssue(
-                    "external-tool.unexpected-output-file",
+                    ExternalToolIssueCodes.UnexpectedOutputFile,
                     $"External processor produced unexpected staging entry '{name}'.");
             }
         }
@@ -130,7 +130,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
             if (!File.Exists(path))
             {
                 return new CompositionIssue(
-                    "external-tool.staged-artifact.modified",
+                    ExternalToolIssueCodes.StagedArtifactModified,
                     $"External processor removed staging artifact '{artifact.ArtifactId}'.");
             }
 
@@ -139,7 +139,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
                     .ConfigureAwait(false))
             {
                 return new CompositionIssue(
-                    "external-tool.staged-artifact.modified",
+                    ExternalToolIssueCodes.StagedArtifactModified,
                     $"External processor modified staging artifact '{artifact.ArtifactId}'.");
             }
         }

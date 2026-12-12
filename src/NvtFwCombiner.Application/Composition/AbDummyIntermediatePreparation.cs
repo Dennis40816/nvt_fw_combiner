@@ -36,7 +36,7 @@ internal static class AbDummyIntermediatePreparation
         CompositionRunResult result = await service.PreviewAsync(request, cancellationToken).ConfigureAwait(false);
         return !result.Succeeded
             ? throw new CompositionPreRunRefusalException([
-                new CompositionIssue("ab-merge.intermediate.execution-failed",
+                new CompositionIssue(CompositionRunIssueCodes.AbIntermediateExecutionFailed,
                     "The mandatory Dummy intermediate failed validation or execution; no output was published."),
                 .. result.Report.Issues.Where(static issue => issue.Severity == CompositionIssueSeverity.Error),
             ])

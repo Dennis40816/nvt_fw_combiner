@@ -43,7 +43,7 @@ internal static class VerifiedBankReferenceInputs
             reference.LongLength != context.Reference.LengthBytes || Hash(reference) != context.Reference.Sha256 ||
             context.Banks.Any(bank => inputs.ContainsKey(bank.Reference.ArtifactId)))
         {
-            issues.Add(new CompositionIssue("input.bank-reference.identity-mismatch",
+            issues.Add(new CompositionIssue(CompositionRunIssueCodes.BankReferenceIdentityMismatch,
                 "AB Replace requires the exact captured Reference and forbids supplied private bank inputs.", context.Reference.ArtifactId));
             return;
         }
@@ -53,7 +53,7 @@ internal static class VerifiedBankReferenceInputs
             byte[] slice = reference.AsSpan(checked((int)bank.OutputRange.Start), checked((int)bank.OutputRange.Length)).ToArray();
             if (slice.LongLength != bank.Reference.LengthBytes || Hash(slice) != bank.Reference.Sha256)
             {
-                issues.Add(new CompositionIssue("input.bank-reference.slice-mismatch",
+                issues.Add(new CompositionIssue(CompositionRunIssueCodes.BankReferenceSliceMismatch,
                     $"Captured Reference slice no longer matches {bank.BankId}'s local compilation.", context.Reference.ArtifactId));
                 return;
             }

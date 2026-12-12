@@ -5,6 +5,7 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.IcFiles;
+using NvtFwCombiner.Profiles;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
@@ -70,7 +71,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
             {
                 IcFileResult<IcRuleSelection>.Success success =>
                     new BuiltInFirmwareSourceResult<IcRuleSelection>.Available(success.Value),
-                IcFileResult<IcRuleSelection>.Failure { Error.Subject: "profile.v2.selection.stale" } => StaleDynamicSelection(),
+                IcFileResult<IcRuleSelection>.Failure { Error.Subject: ProfileCompilationIssueCodes.SelectionStale } => StaleDynamicSelection(),
                 IcFileResult<IcRuleSelection>.Failure
                 {
                     Error.Subject:
@@ -86,7 +87,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
     {
         return new(Missing<IcRuleSelection>("Dynamic.ExactPublishedSelection").Refusal with
         {
-            CompilationIssues = [new CompositionIssue("profile.v2.selection.stale", "The declaration does not belong to the current IC selection.")],
+            CompilationIssues = [new CompositionIssue(ProfileCompilationIssueCodes.SelectionStale, "The declaration does not belong to the current IC selection.")],
         });
     }
 

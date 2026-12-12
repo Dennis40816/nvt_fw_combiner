@@ -36,11 +36,11 @@ public sealed partial class AtomicFileCompositionOutputWriter
             foreach ((string name, ReadOnlyMemory<byte> bytes) in files)
             {
                 bool isIntermediate = !StringComparer.OrdinalIgnoreCase.Equals(name, fileName);
-                intermediateFailureCode = isIntermediate ? "ab-merge.intermediate.commit-failed" : null;
+                intermediateFailureCode = isIntermediate ? CompositionRunIssueCodes.AbIntermediateCommitFailed : null;
                 await StagePairFileAsync(name, bytes, isIntermediate, staged, cancellationToken).ConfigureAwait(false);
             }
             cancellationToken.ThrowIfCancellationRequested();
-            intermediateFailureCode = "ab-merge.intermediate.commit-failed";
+            intermediateFailureCode = CompositionRunIssueCodes.AbIntermediateCommitFailed;
             foreach ((string stagedPath, string destination, byte[]? previous) in staged.Take(staged.Count - 1))
             {
                 File.Move(stagedPath, destination, _overwrite);
@@ -59,7 +59,7 @@ public sealed partial class AtomicFileCompositionOutputWriter
             if (cleanupIssues.Count != 0)
             {
                 throw new CompositionPreRunRefusalException([
-                    new CompositionIssue("ab-merge.intermediate.commit-failed",
+                    new CompositionIssue(CompositionRunIssueCodes.AbIntermediateCommitFailed,
                         $"The loose delivery failed ({exception.GetType().Name}): {exception.Message}"),
                     .. cleanupIssues,
                 ]);
@@ -119,7 +119,7 @@ public sealed partial class AtomicFileCompositionOutputWriter
             if (RefersToSameFile(primaryPath, intermediatePath))
             {
                 throw new CompositionPreRunRefusalException([
-                    new CompositionIssue("ab-merge.intermediate.path-collision",
+                    new CompositionIssue(CompositionRunIssueCodes.AbIntermediatePathCollision,
                         $"The primary destination aliases the published intermediate '{intermediatePath}'."),
                 ]);
             }
@@ -149,7 +149,7 @@ public sealed partial class AtomicFileCompositionOutputWriter
             catch (Exception cleanupException) when (cleanupException is IOException or UnauthorizedAccessException)
             {
                 exception.Data[$"OutputPairCleanupFailure:{path}"] = cleanupException;
-                cleanupIssues.Add(new CompositionIssue("ab-merge.intermediate.cleanup-failed",
+                cleanupIssues.Add(new CompositionIssue(CompositionRunIssueCodes.AbIntermediateCleanupFailed,
                     $"Output cleanup failed; leftover path '{path}' ({cleanupException.GetType().Name})."));
             }
         }

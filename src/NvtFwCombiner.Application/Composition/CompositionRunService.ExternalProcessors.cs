@@ -64,7 +64,7 @@ public sealed partial class CompositionRunService
         {
             return CompositionExternalProcessorResult.Failed([
                 new CompositionIssue(
-                    "external-processor.request.invalid",
+                    CompositionRunIssueCodes.ExternalProcessorRequestInvalid,
                     exception.Message,
                     operation.OperationId),
             ]);

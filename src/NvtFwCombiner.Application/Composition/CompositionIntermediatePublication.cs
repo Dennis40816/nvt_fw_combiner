@@ -14,7 +14,7 @@ internal static class CompositionIntermediatePublication
             StringComparer.OrdinalIgnoreCase.Equals(outputFileName, intermediate.SuggestedFileName))
         {
             throw new CompositionPreRunRefusalException([
-                new CompositionIssue("ab-merge.intermediate.path-collision",
+                new CompositionIssue(CompositionRunIssueCodes.AbIntermediatePathCollision,
                     "The primary override and mandatory Dummy intermediate must have distinct filenames."),
             ]);
         }
@@ -31,7 +31,7 @@ internal static class CompositionIntermediatePublication
     {
         ICompositionOutputBundleWriter writer = outputWriter as ICompositionOutputBundleWriter ??
             throw new CompositionPreRunRefusalException([
-                new CompositionIssue("output.artifact-writer-unavailable",
+                new CompositionIssue(CompositionRunIssueCodes.OutputArtifactWriterUnavailable,
                     "The required output artifacts need a writer that stages their complete delivery."),
             ]);
         return await writer.CommitBundleAsync(

@@ -63,7 +63,7 @@ internal static partial class V2CompositionPlanCompiler
                 targetView.GoverningRegionChain.Count == 0)
             {
                 issues.Add(new CompositionIssue(
-                    "profile.v2.source-envelope.non-tp-output-write",
+                    ProfileCompilationIssueCodes.SourceEnvelopeNonTpOutputWrite,
                     "Only the complete DP seed may write final output outside a canonical TP region.",
                     operation.OperationId));
                 continue;
