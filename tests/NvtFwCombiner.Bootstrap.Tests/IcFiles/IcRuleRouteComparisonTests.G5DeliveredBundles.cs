@@ -90,7 +90,7 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.Equal(Path.GetFileName(expected["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>()),
             Path.GetFileName(actual["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>()));
         AssertReportProjectionEqual(expected, actual, expectedPublication, actualPublication);
-        AssertDeliveredBundlesEqual(expected, actual);
+        DeliveredReportComparison.AssertDeliveredBundlesEqual(expected, actual);
         return actual;
     }
 }
