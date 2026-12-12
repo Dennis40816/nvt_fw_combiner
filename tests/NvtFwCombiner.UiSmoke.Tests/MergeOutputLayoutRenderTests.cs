@@ -113,7 +113,7 @@ public sealed class MergeOutputLayoutRenderTests
         {
             MemoryCoverageSegmentViewModel member = host.Model.Rows.First(static row => row.Group == OutputLayoutGroupKind.Write).Members[0];
             host.Open(member);
-            Assert.True(OutputLayoutPanelTestHost.Body(host.RowFor(member)).IsEffectivelyVisible);
+            Assert.True(host.Inline.IsEffectivelyVisible);
         }
     }
 }

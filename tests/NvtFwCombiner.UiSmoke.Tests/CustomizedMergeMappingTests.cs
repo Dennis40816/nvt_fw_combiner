@@ -1,5 +1,4 @@
 using System.Globalization;
-using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -16,13 +15,13 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Customized Merge cards share mapping identities, layout colors and silent address formatting.</summary>
 public sealed class CustomizedMergeMappingTests
 {
-    /// <summary>Card numbers follow their mappings on the bar and list, including visible four-byte writes.</summary>
+    /// <summary>Card numbers follow their mappings on the bar and list, including proportional four-byte writes.</summary>
     [AvaloniaTheory]
     [InlineData(960, false, false)]
     [InlineData(1280, true, true)]
-    public async Task LayoutUsesMappingNumbersColorsAndVisibleTinyWrites(int width, bool dark, bool chinese)
+    public async Task LayoutUsesMappingNumbersColorsAndProportionalTinyWrites(int width, bool dark, bool chinese)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("customized-merge-layout");
+        using var workspace = TempWorkspace.Create("customized-merge-layout");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(
             workspace, width: width, height: 1100, dark: dark, chinese: chinese);
         host.Window.WindowState = WindowState.Normal;
@@ -46,55 +45,19 @@ public sealed class CustomizedMergeMappingTests
         {
             GeneralMergeMappingViewModel mapping = Assert.Single(mappings,
                 item => item.MappingId == Assert.Single(row.Members).SourceSlotId);
-            Assert.Equal(mapping.Index.ToString(CultureInfo.InvariantCulture), row.PinLabel);
-            Button disclosure = host.RowFor(row.Members[0]);
+            Border mappingRow = OutputLayoutPanelTestHost.MappingFor(host.Panel, row.Members[0]);
             string title = new SourceCardTextResources(host.Shell.Text.Language).Source(mapping.Index) + " · " + mapping.DisplayName;
-            Assert.Contains(disclosure.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == title);
-            Assert.Contains(disclosure.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == row.PinLabel);
-            Assert.StartsWith(row.PinLabel + ". ", AutomationProperties.GetName(disclosure), StringComparison.Ordinal);
+            Assert.Contains(mappingRow.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == title);
+            Assert.Contains(title, AutomationProperties.GetName(mappingRow), StringComparison.Ordinal);
+            Assert.True(host.LineFor(row.Members[0]).Focusable);
         }
-        // Rows of collapsed groups have no visuals until their group is opened.
-        foreach (Button group in host.Panel.GetVisualDescendants().OfType<Button>().Where(static button =>
-            AutomationProperties.GetAutomationId(button)?.StartsWith("OutputLayout.Group.", StringComparison.Ordinal) == true).ToArray())
+        Assert.Equal(3, OutputLayoutPanelTestHost.LinesOf(host.Panel).Length);
+        Assert.All(host.Model.Rows, row =>
         {
-            if (!OutputLayoutPanelTestHost.Body(group).IsVisible)
-            {
-                group.Command!.Execute(null);
-            }
-        }
-        await host.SettleAsync();
-        foreach (OutputLayoutPanelRow row in host.Model.Rows.Where(static row => row.Group != OutputLayoutGroupKind.Write))
-        {
-            Assert.Empty(row.PinLabel);
-            Button disclosure = Assert.Single(host.Panel.GetVisualDescendants().OfType<Button>(),
-                button => ReferenceEquals(button.DataContext, row));
-            Border marker = Assert.Single(disclosure.GetVisualDescendants().OfType<Border>(),
-                static border => border.Classes.Contains("outputLayoutPin"));
-            Assert.Equal(0, marker.Opacity);
-        }
-        Canvas pins = host.Panel.FindControl<Canvas>("LayoutPins")!;
-        Assert.NotEmpty(pins.Children);
-        Assert.All(pins.Children, pin =>
-        {
-            OutputLayoutPanelRow[] rows = Assert.IsType<OutputLayoutPanelRow[]>(pin.DataContext);
-            Assert.All(rows, static row => Assert.Equal(OutputLayoutGroupKind.Write, row.Group));
-            int[] numbers = [.. rows.SelectMany(static row => row.Members)
-                .Select(member => Assert.Single(mappings, mapping => mapping.MappingId == member.SourceSlotId).Index)
-                .Distinct().Order()];
-            string expectedLabel = numbers switch
-            {
-                [1] => "1",
-                [2] => "2",
-                [3] => "3",
-                [1, 2] => "1–2",
-                [1, 3] => "1, 3",
-                [2, 3] => "2–3",
-                [1, 2, 3] => "1–3",
-                _ => throw new InvalidOperationException("Unexpected mapping marker members."),
-            };
-            Assert.Equal(expectedLabel, Assert.Single(pin.GetVisualDescendants().OfType<TextBlock>()).Text);
+            Border mapping = OutputLayoutPanelTestHost.MappingFor(host.Panel, row.Members[0]);
+            Assert.False(mapping.Focusable);
+            Assert.Empty(mapping.GetVisualDescendants().OfType<Button>());
         });
-
         AssertTinyWrites(host, 3);
         string[] brushKeys = ["NfcMemoryDpFillBrush", "NfcMemoryTpFillBrush", "NfcMemoryLdcFillBrush"];
         foreach (GeneralMergeMappingViewModel mapping in mappings)
@@ -111,7 +74,7 @@ public sealed class CustomizedMergeMappingTests
         Assert.Equal(chinese ? "填充位元組" : "Fill byte", host.Shell.Text.OutputFillByteLabel);
         host.Capture($"customized-merge-cards-{width}-{(dark ? "dark" : "light")}-{(chinese ? "zh" : "en")}");
 
-        // A write at the right edge must remain visible and inside the bar after widening.
+        // The last four bytes stay at their true position.
         mappings[1].TargetStartAddress = "0x3FFFC";
         await host.SettleAsync();
         AssertTinyWrites(host, 3);
@@ -124,7 +87,7 @@ public sealed class CustomizedMergeMappingTests
     [InlineData("0x100000", 6)]
     public async Task CardAddressesUseOutputWidthAndPadAfterFocusLeaves(string outputLength, int digits)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("customized-merge-address-width");
+        using var workspace = TempWorkspace.Create("customized-merge-address-width");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
         await host.LoadGeneralAsync(workspace);
         host.Shell.Merge.GeneralMergeOutputLength = outputLength;
@@ -178,7 +141,7 @@ public sealed class CustomizedMergeMappingTests
     [AvaloniaFact]
     public async Task ZeroPaddingKeepsTheExistingCheckAndRealEditsRestartIt()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("customized-merge-silent-padding");
+        using var workspace = TempWorkspace.Create("customized-merge-silent-padding");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
         await host.LoadGeneralAsync(workspace);
         GeneralMergeMappingViewModel mapping = Assert.Single(host.Shell.Merge.GeneralMergeMappings);
@@ -225,12 +188,13 @@ public sealed class CustomizedMergeMappingTests
         Assert.Equal(count, blocks.Length);
         foreach (Control block in blocks)
         {
-            Assert.True(block.Bounds.Width >= 4, $"A written block is {block.Bounds.Width} wide.");
-            Assert.True(block.Bounds.Left >= 0);
-            Assert.True(block.Bounds.Right <= bar.Bounds.Width + 0.5);
-            Point centre = block.Bounds.Center;
-            Assert.Same(block, bar.Children.Where(other => other.IsVisible && other.Bounds.Contains(centre))
-                .OrderBy(static other => other.ZIndex).Last());
+            MemoryCoverageSegmentViewModel segment = Assert.IsType<MemoryCoverageSegmentViewModel>(block.DataContext);
+            Assert.Equal(bar.Bounds.Width * 4 / 0x40000, block.Width, precision: 6);
+            Assert.Equal(bar.Bounds.Width * segment.RangeStart!.Value / 0x40000, Canvas.GetLeft(block), precision: 6);
+            Assert.InRange(Canvas.GetLeft(block) + block.Width, 0, bar.Bounds.Width);
+            host.Open(segment);
+            Assert.Contains(host.Panel.GetVisualDescendants().OfType<CtrlRamZoomBar>(),
+                zoom => zoom.IsEffectivelyVisible && zoom.Lane!.Ranges.Contains(segment));
         }
     }
 

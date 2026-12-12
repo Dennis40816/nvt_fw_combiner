@@ -32,22 +32,10 @@ internal static class ReplaceOutputLayoutProjection
         {
             visibleRows = [.. visibleRows.Where(segment => segment.IsWithin(viewport))];
         }
-        if (useFocusLayout)
-        {
-            // Overview facts remain reachable even when differently attributed coverage overlaps them.
-            // A named section is covered only by a row that will be listed; unmapped space is no section.
-            visibleRows = [.. visibleRows, .. rail.Where(region => region.IsPrimaryContent &&
-                !visibleRows.Any(row => (region.ContentRole == MemoryContentRole.Unmapped || OutputLayoutPanelModel.IsListed(row)) &&
-                    row.AddressSpaceId == region.AddressSpaceId &&
-                    row.ContentRole == region.ContentRole && row.RangeStart <= region.RangeStart &&
-                    region.RangeEndExclusive <= row.RangeEndExclusive))];
-        }
-
         return OutputLayoutPanelModel.CreatePublication(context, text, rangeLabel, rows, segments, coverageRows,
             [.. slots], admission, availability, issues, summary, MemoryWorkflowDisposition.WillReplace,
             context.Layout?.AuthoringRevision, bank: bank, sharedInputHint: SharedInputHint(lanes, text),
-            laneLinks: lanes.SelectMany(static lane => lane.Ranges.Select(range =>
-                new OutputLayoutLaneLink(OutputLayoutRowIdentity.For(range), lane))),
+            focusLanes: lanes,
             rowSegments: visibleRows, overview: useFocusLayout ? rail : null);
     }
 

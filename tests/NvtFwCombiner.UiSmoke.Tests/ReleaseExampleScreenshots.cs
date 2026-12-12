@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text.Json;
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -215,10 +214,10 @@ public sealed class ReleaseExampleScreenshots
                     : ["dp-ab-input", "tp-a-input", "tp-b-input"];
                 Assert.Equal(expected, model.DisplayAreas.Select(static area => area.Input.SourceSlotId));
                 MemoryCoverageSegmentViewModel dp = model.DisplayAreas[0].Ranges[0].Members[0];
-                Control body = OutputLayoutPanelTestHost.Body(MergeOutputLayoutTestHost.RowFor(panel, dp));
+                Control body = panel.FindControl<Border>("LayoutInline")!;
                 Assert.False(body.IsVisible);
                 Save("layout-closed");
-                MergeOutputLayoutTestHost.Open(window, panel, dp);
+                OutputLayoutPanelTestHost.Open(window, panel, dp);
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
                 Assert.True(body.IsEffectivelyVisible);
@@ -228,22 +227,15 @@ public sealed class ReleaseExampleScreenshots
             {
                 OutputLayoutPanel panel = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(),
                     static control => control.IsEffectivelyVisible);
-                OutputLayoutPanelModel model = Assert.IsType<OutputLayoutPanelModel>(shell.Replace.OutputLayout.Current.Panel);
-                MemoryCoverageSegmentViewModel dp = model.RowSegments.First(static segment =>
-                    segment.ContentRole == Application.MemoryLayout.MemoryContentRole.Dp);
-                MergeOutputLayoutTestHost.Open(window, panel, dp);
-                Button row = MergeOutputLayoutTestHost.RowFor(panel, dp);
-                Control body = OutputLayoutPanelTestHost.Body(row);
-                Button technical = Assert.Single(body.GetVisualDescendants().OfType<Button>(), button =>
-                    AutomationProperties.GetAutomationId(button) == "OutputLayout.Technical");
-                technical.Command!.Execute(null);
+                Expander body = panel.FindControl<Expander>("LayoutContext")!;
+                body.IsExpanded = true;
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
                 Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(), control =>
                     control.IsEffectivelyVisible && control.Text == "a-cmi-dp-version");
                 Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(), control =>
                     control.IsEffectivelyVisible && control.Text == "flash [0x401A,0x401D)");
-                Save("dp-inline");
+                Save("dp-context");
             }
         }
         finally { await CloseAndFlushAsync(window); }

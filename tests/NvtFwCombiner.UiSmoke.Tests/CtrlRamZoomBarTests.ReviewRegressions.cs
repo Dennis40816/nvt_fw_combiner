@@ -27,26 +27,24 @@ public sealed partial class CtrlRamZoomBarTests
     {
         var text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         MemoryFocusLaneViewModel lane = DetailedLane(group, text);
-        Assert.Equal("•", lane.PositionLabel);
         using OutputLayoutPartsTestHost host = new(lane);
         host.Zoom.Labels = text;
         host.Layout();
-        Button position = host.Find<Button>("CtrlRamZoom.Position");
-        Assert.Equal($"{lane.Title} · {text.MemoryCtrlRamDetailLabel} · 1 KiB · flash",
-            Assert.IsType<TextBlock>(position.Content).Text);
-        Assert.Equal($"{lane.Title} · {text.MemoryCtrlRamDetailLabel} · flash · {lane.RangeLabel}",
-            ControlAutomationPeer.CreatePeerForElement(position).GetName());
+        TextBlock position = host.Find<TextBlock>("CtrlRamZoom.Position");
+        string heading = $"{lane.Title} · {text.MemoryCtrlRamDetailLabel} · 1 KiB · flash · {lane.RangeLabel}";
+        Assert.Equal(heading, position.Text);
+        Assert.Equal(heading, ControlAutomationPeer.CreatePeerForElement(position).GetName());
     }
 
-    /// <summary>Publishing while disabled must not strand the position command after its ancestor is enabled.</summary>
+    /// <summary>Publishing while disabled must not strand the first child command after its ancestor is enabled.</summary>
     [AvaloniaFact]
-    public void PositionReenablesAfterDataWasPublishedWhileTheHostWasDisabled()
+    public void FirstChildReenablesAfterDataWasPublishedWhileTheHostWasDisabled()
     {
         using OutputLayoutPartsTestHost host = new(null);
         host.Window.IsEnabled = false;
         host.Zoom.Lane = OutputLayoutPartsTestHost.Lane();
         host.Layout();
-        Button position = host.Find<Button>("CtrlRamZoom.Position");
+        Button position = host.Find<Button>("CtrlRamZoom.Slice.0");
         Assert.False(position.IsEffectivelyEnabled);
         host.Window.IsEnabled = true;
         host.Layout();
@@ -108,9 +106,9 @@ public sealed partial class CtrlRamZoomBarTests
         Assert.Equal(2, host.Zoom.SelectedIndex);
     }
 
-    /// <summary>Escape clears a selected block once, then bubbles to the host when no block remains selected.</summary>
+    /// <summary>The shared host handles Escape even with a selection.</summary>
     [AvaloniaFact]
-    public void EscapeBubblesOnlyWhenThereIsNoSelectedBlock()
+    public void EscapeAlwaysReachesTheHost()
     {
         using OutputLayoutPartsTestHost host = new(OutputLayoutPartsTestHost.Lane());
         int escapes = 0;
@@ -121,10 +119,7 @@ public sealed partial class CtrlRamZoomBarTests
         host.Zoom.SelectedIndex = 1;
         Assert.True(host.Find<Button>("CtrlRamZoom.Slice.1").Focus());
         host.Press(Key.Escape, PhysicalKey.Escape);
-        Assert.Equal(-1, host.Zoom.SelectedIndex);
-        Assert.Equal(0, escapes);
-        Assert.True(host.Find<Button>("CtrlRamZoom.Position").IsFocused);
-        host.Press(Key.Escape, PhysicalKey.Escape);
+        Assert.Equal(1, host.Zoom.SelectedIndex);
         Assert.Equal(1, escapes);
     }
 
@@ -164,8 +159,8 @@ public sealed partial class CtrlRamZoomBarTests
         using OutputLayoutPartsTestHost host = new(OutputLayoutPartsTestHost.Lane());
         host.Zoom.Labels = text;
         host.Layout();
-        Button position = host.Find<Button>("CtrlRamZoom.Position");
-        Assert.Contains(text.MemoryCtrlRamDetailLabel, Assert.IsType<TextBlock>(position.Content).Text, StringComparison.Ordinal);
+        TextBlock position = host.Find<TextBlock>("CtrlRamZoom.Position");
+        Assert.Contains(text.MemoryCtrlRamDetailLabel, position.Text, StringComparison.Ordinal);
         Assert.Contains(text.MemoryCtrlRamDetailLabel, AutomationProperties.GetName(position), StringComparison.Ordinal);
     }
 

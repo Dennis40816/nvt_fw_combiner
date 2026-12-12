@@ -5,7 +5,6 @@ using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
-using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -14,16 +13,12 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 public sealed class OutputLayoutDisclosureAutomationTests
 {
     /// <summary>Providers, pointer activation, keyboard activation and commands share one observable state.</summary>
-    [AvaloniaTheory]
-    [InlineData("group")]
-    [InlineData("row")]
-    [InlineData("technical")]
-    [InlineData("pin-cluster")]
-    public void EveryDisclosureReportsStateAndNotifiesOnEachTransition(string kind)
+    [AvaloniaFact]
+    public void TechnicalDisclosureReportsEveryTransition()
     {
-        ArgumentNullException.ThrowIfNull(kind);
-        using OutputLayoutPanelTestHost host = CreateHost(kind);
-        Button header = FindHeader(host, kind);
+        using OutputLayoutPanelTestHost host = new();
+        host.Click(host.Lines[0]);
+        Button header = host.Technical;
         AutomationPeer peer = ControlAutomationPeer.CreatePeerForElement(header);
         IExpandCollapseProvider provider = Assert.IsType<IExpandCollapseProvider>(peer.GetProvider<IExpandCollapseProvider>(), exactMatch: false);
         Assert.NotNull(peer.GetProvider<IInvokeProvider>());
@@ -39,11 +34,7 @@ public sealed class OutputLayoutDisclosureAutomationTests
             if (args.Property == ExpandCollapsePatternIdentifiers.ExpandCollapseStateProperty) { changes.Add(args); }
         };
 
-        bool initiallyExpanded = kind is "group" or "pin-cluster";
-        AssertState(header, provider, initiallyExpanded);
-        provider.Collapse();
-        if (initiallyExpanded) { AssertTransition(header, provider, changes, expanded: false); }
-        else { Assert.Empty(changes); }
+        AssertState(header, provider, false);
         provider.Collapse();
         Assert.Empty(changes);
         provider.Expand();
@@ -98,34 +89,32 @@ public sealed class OutputLayoutDisclosureAutomationTests
         AssertTransition(disclosure.Header, provider, changes, expanded: true);
     }
 
-    private static OutputLayoutPanelTestHost CreateHost(string kind)
+    /// <summary>Only the entry owning the inline reports Expanded, including switches without a collapse frame.</summary>
+    [AvaloniaFact]
+    public void OnlyActiveLineExposesExpandedStateAndNotifiesOnSwitch()
     {
-        return kind == "pin-cluster"
-            ? new OutputLayoutPanelTestHost(new(Enumerable.Range(0, 20).Select(index =>
-                OutputLayoutPanelTestHost.Slice(index * 50, (index + 1) * 50, $"Block {index}", slot: $"slot{index}"))), width: 420)
-            : new OutputLayoutPanelTestHost();
-    }
-
-    private static Button FindHeader(OutputLayoutPanelTestHost host, string kind)
-    {
-        switch (kind)
+        using OutputLayoutPanelTestHost host = new();
+        AutomationPeer first = ControlAutomationPeer.CreatePeerForElement(host.Lines[0]);
+        IExpandCollapseProvider a = first.GetProvider<IExpandCollapseProvider>()!;
+        IExpandCollapseProvider b = ControlAutomationPeer.CreatePeerForElement(host.Lines[1]).GetProvider<IExpandCollapseProvider>()!;
+        Assert.NotNull(first.GetProvider<IInvokeProvider>());
+        var changes = new List<AutomationPropertyChangedEventArgs>();
+        first.PropertyChanged += (_, args) =>
         {
-            case "group":
-                return host.Group(OutputLayoutGroupKind.Write);
-            case "row":
-                return host.Row("1");
-            case "technical":
-                host.Click(host.Row("1"));
-                return host.Technical("1");
-            case "pin-cluster":
-                Border pin = Assert.IsType<Border>(host.Pins.Children.First(control =>
-                    ((OutputLayoutPanelRow[])control.DataContext!).Length > 1));
-                OutputLayoutPanelRow[] rows = (OutputLayoutPanelRow[])pin.DataContext!;
-                host.Click(pin);
-                return host.Find<Button>($"OutputLayout.PinCluster.{rows[0].FirstPin}–{rows[^1].LastPin}");
-            default:
-                throw new ArgumentOutOfRangeException(nameof(kind));
-        }
+            if (args.Property == ExpandCollapsePatternIdentifiers.ExpandCollapseStateProperty) { changes.Add(args); }
+        };
+        a.Expand();
+        a.Expand();
+        Assert.Equal(ExpandCollapseState.Expanded, a.ExpandCollapseState);
+        Assert.Equal(ExpandCollapseState.Collapsed, b.ExpandCollapseState);
+        b.Expand();
+        Assert.Equal(ExpandCollapseState.Collapsed, a.ExpandCollapseState);
+        Assert.Equal(ExpandCollapseState.Expanded, b.ExpandCollapseState);
+        a.Collapse();
+        Assert.True(host.Inline.IsVisible);
+        Assert.Equal([ExpandCollapseState.Expanded, ExpandCollapseState.Collapsed], changes.Select(static change => (ExpandCollapseState)change.NewValue!));
+        b.Collapse();
+        Assert.False(host.Inline.IsVisible);
     }
 
     private static void AssertState(Button header, IExpandCollapseProvider provider, bool expanded)

@@ -62,7 +62,7 @@ public sealed class OutputLayoutBankSwitch : UserControl
             Command = _select,
             CommandParameter = bankB,
             Classes = { "layoutPartBank" },
-            Tag = new OutputLayoutPanelPresenter.FocusAnchor(null, null, "bank"),
+            Tag = new OutputLayoutPanelPresenter.FocusAnchor(null, "bank"),
         };
     }
 

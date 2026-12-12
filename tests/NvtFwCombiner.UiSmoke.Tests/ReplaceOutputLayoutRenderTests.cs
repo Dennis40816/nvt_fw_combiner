@@ -1,9 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
-using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
-using Avalonia.Input;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -73,12 +70,12 @@ public sealed partial class ReplaceOutputLayoutRenderTests
     /// <summary>Authors each frame through existing production commands and accepted fixture inputs.</summary>
     private static async Task PrepareAsync(ReplaceOutputLayoutTestHost host, TempWorkspace workspace, string state)
     {
-        if (state == "ctrlram-merged-pins")
+        if (state == "ctrlram-inline")
         {
-            // The canonical TP overview and MP row pins overlap at both matrix widths.
             await host.LoadCtrlRamAsync("NT51927", "nt51927-fw141-single-auto-prj-529-20260717");
             Assert.Null(host.Model.Notice);
-            OpenMergedPins(host);
+            host.Open(host.Model.FocusLanes[0].Ranges[0]);
+            _ = Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>());
             return;
         }
         if (state is "ab-a" or "ab-b")
@@ -115,26 +112,8 @@ public sealed partial class ReplaceOutputLayoutRenderTests
         }
         else if (state == "expanded")
         {
-            OutputLayoutLaneLink link = host.Model.LaneLinks[0];
-            MemoryCoverageSegmentViewModel member = link.Lane.Ranges.First(range => OutputLayoutRowIdentity.For(range) == link.Row);
-            host.Open(member);
-            Assert.Contains(host.Panel.GetVisualDescendants().OfType<CtrlRamZoomBar>(), static zoom => zoom.IsEffectivelyVisible);
+            host.Open(host.Model.FocusLanes[0].Ranges[0]);
+            _ = Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>());
         }
-    }
-
-    /// <summary>Activates the real geometry-grouped pin through keyboard input before capture.</summary>
-    private static void OpenMergedPins(ReplaceOutputLayoutTestHost host)
-    {
-        Canvas pins = host.Panel.FindControl<Canvas>("LayoutPins")!;
-        Control merged = pins.Children.First(pin =>
-            AutomationProperties.GetAutomationId(pin)?.StartsWith("OutputLayout.Pin.", StringComparison.Ordinal) == true &&
-            pin.DataContext is OutputLayoutPanelRow[] rows && (rows.Length > 1 || rows[0].Members.Count > 1));
-        Assert.True(merged.Focus());
-        host.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
-        host.Window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
-        host.Render();
-        Assert.Contains(host.Panel.GetVisualDescendants().OfType<Button>(), static button =>
-            button.IsEffectivelyVisible && (AutomationProperties.GetAutomationId(button)?.StartsWith("OutputLayout.PinMember.", StringComparison.Ordinal) == true ||
-                button.DataContext is OutputLayoutPanelRow { Members.Count: > 1 }));
     }
 }

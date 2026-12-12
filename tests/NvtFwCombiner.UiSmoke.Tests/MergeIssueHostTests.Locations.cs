@@ -204,7 +204,7 @@ public sealed partial class MergeIssueHostTests
     {
         Canvas highlights = host.Panel.FindControl<Canvas>("LayoutIssueHighlights")!;
         Assert.Equal(expected, highlights.Children.Select(control => Assert.IsType<OutputLayoutDisplayRange>(control.DataContext)));
-        OutputLayoutDisplayRange[] scale = [.. host.Model.Segments.Select(host.Model.RangeFor).OfType<OutputLayoutDisplayRange>()];
+        OutputLayoutDisplayRange[] scale = [.. host.Model.Segments.Select(OutputLayoutPanelModel.RangeFor).OfType<OutputLayoutDisplayRange>()];
         long start = scale.Min(static range => range.Start);
         long length = scale.Max(static range => range.EndExclusive) - start;
         foreach (Control marker in highlights.Children)

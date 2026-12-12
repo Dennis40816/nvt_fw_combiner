@@ -303,9 +303,9 @@ public sealed partial class XamlControlStyleContractTests
             ]);
         OutputLayoutPanelModel model = new([segment]);
         using OutputLayoutPanelTestHost host = new(model);
-        host.Click(host.Row("1"));
-        host.Click(host.Technical("1"));
-        Control details = OutputLayoutPanelTestHost.Body(host.Technical("1"));
+        host.Click(host.Lines[0]);
+        host.Click(host.Technical);
+        Control details = OutputLayoutPanelTestHost.Body(host.Technical);
         DiffDlmPreservationDetailViewModel preservation = Assert.Single(segment.PreservationDetails);
         StackPanel preservationDetails = Assert.Single(details.GetVisualDescendants().OfType<StackPanel>(),
             panel => panel.Children.OfType<TextBlock>().Any(text => text.Text == preservation.ArtifactRangeLabel));

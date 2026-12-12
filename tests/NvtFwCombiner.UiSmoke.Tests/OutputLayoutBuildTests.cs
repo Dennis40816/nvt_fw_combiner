@@ -89,12 +89,12 @@ public sealed class OutputLayoutBuildTests
         }
 
         host.Open(Tp());
-        Avalonia.Size size = OutputLayoutPanelTestHost.Body(host.RowFor(Tp())).Bounds.Size;
+        Avalonia.Size size = host.Inline.Bounds.Size;
 
         await host.Shell.WorkflowSession.SetSlotFileAsync(dp.SlotId, dp.FilePath!, TestContext.Current.CancellationToken);
         await host.SettleAsync();
 
-        Control restored = OutputLayoutPanelTestHost.Body(host.RowFor(Tp()));
+        Control restored = host.Inline;
         Assert.True(restored.IsEffectivelyVisible);
         Assert.Equal(size, restored.Bounds.Size);
     }

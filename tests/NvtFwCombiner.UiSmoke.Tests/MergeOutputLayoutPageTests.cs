@@ -147,8 +147,10 @@ public sealed class MergeOutputLayoutPageTests
         Assert.Equal(MemoryDiagnosticSeverity.Error, conflict.DiagnosticSeverity);
         Assert.Equal(1, host.Model.ErrorCount);
         Assert.False(host.Shell.Merge.CanBuildMerge);
-        host.Open(conflict);
-        Assert.Contains(OutputLayoutPanelTestHost.Body(host.RowFor(conflict)).GetVisualDescendants().OfType<TextBlock>(),
+        Expander context = host.Panel.FindControl<Expander>("LayoutContext")!;
+        context.IsExpanded = true;
+        host.Render();
+        Assert.Contains(context.GetVisualDescendants().OfType<TextBlock>(),
             text => text.IsEffectivelyVisible && text.Text == conflict.PreservationSummary);
         Assert.Contains(host.Panel.FindControl<Canvas>("LayoutBar")!.Children,
             block => ReferenceEquals(block.DataContext, conflict));
