@@ -202,6 +202,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         ExternalProcessorResult result = await processor.TransformAsync(request, CancellationToken.None);
 
         Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(issue => issue.Message)));
+        Assert.Equal(request.InputBytes.Span, result.OutputBytes.Span);
         Assert.Equal(1, runner.RunCount);
     }
 
@@ -274,7 +275,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         ExternalProcessorResult result = await processor.TransformAsync(request, CancellationToken.None);
 
         Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(issue => issue.Message)));
-        Assert.Equal((byte)0xEE, result.OutputBytes.Span[6]);
+        Assert.Equal<byte>([.. firmware.AsSpan(0, 6), 0xEE, firmware[^1]], result.OutputBytes.Span);
         Assert.Equal(new ByteRange(6, 1), Assert.Single(result.ChangedRanges));
     }
 

@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
@@ -198,6 +199,53 @@ public sealed partial class FirmwareNvtEndFlagFallbackTests
         Assert.False(result.Report.Output.Committed);
         Assert.Contains(result.Report.Issues, static issue => issue.Code == FirmwareNvtEndFlag.FallbackWriteRefusalCode);
         Assert.Equal(new ByteRange(0, NvtEndFlagTestData.Capacity), Assert.Single(composition.Plan.OrderedOperations).TargetRange);
+    }
+
+    /// <summary>A declared postbuild Backup cannot grant write authority to a moved or ambiguous Reference.</summary>
+    [Theory]
+    [InlineData(0x6FFC, FirmwareNvtEndFlag.FallbackWriteRefusalCode)]
+    [InlineData(0x1FFC, CompositionPlanningIssueCodes.ReplaceCtrlRamFirmwareConfigBackupPlacementInvalid)]
+    public async Task DeclaredOutputStillRequiresAnAuthorizedReferenceBackup(int otherMarker, string expectedCode)
+    {
+        byte[] reference = NvtEndFlagTestData.Image();
+        NvtEndFlagTestData.WriteBackup(reference, otherMarker);
+        ByteRange touch = new(0x1000, 0x3000);
+        CompositionPlan plan = new(ImageInitialization.Reference("output-image", "reference-base", reference.Length),
+            [new AddressSpace("reference-base", reference.Length, AddressSpaceMutability.Immutable),
+                new AddressSpace("output-image", reference.Length, AddressSpaceMutability.Mutable)],
+            [CompositionOperation.RunExternalProcessor("postbuild", 1, "output-image", new ByteRange(0, reference.Length),
+                new ExternalProcessorInvocation("postbuild", "tool", [touch], [touch]), OverlapPolicy.ReplaceExisting,
+                "Restore the declared Backup while retaining the immutable Reference.")]);
+        CompiledComposition composition = CompiledCompositionTestFactory.Create(plan,
+            new TestCompiledCompositionIdentity("fallback", "1.0.0", "NT-SYNTHETIC", ExperienceIds.CtrlRamReplace,
+                ExperienceIds.CtrlRamReplace, CompositionKind.Replace), "output.bin", IcNumberInputMode.SingleSelector,
+            [CompiledValidationRequirements.FirmwareConfigBackupPlacementAuthority("placement",
+                CompositionPlanningIssueCodes.ReplaceCtrlRamFirmwareConfigBackupPlacementInvalid,
+                CompositionPlanningIssueCodes.ReplaceCtrlRamDynamicDiffDlmInactiveMutation, "reference-base", touch, 0x1000)],
+            resolvedMapOverride: DeclaredMap(NvtEndFlagTestData.Family()));
+        CompositionRunRequest request = new("reference-placement", composition,
+            [new InputArtifactBinding("reference-base", "reference-base", "base", "base.bin", CompiledInputArtifactClass.ReferenceImage)],
+            "output.bin", new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]));
+        RecordingOutputWriter writer = new();
+        CompositionRunService service = new(new FakeArtifactReader(new Dictionary<string, byte[]> { ["base"] = reference }),
+            new FakeClock([DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddSeconds(1)]), writer,
+            new CompositionRunServiceTests.FakeExternalProcessor(input =>
+            {
+                byte[] output = input.InputBytes.ToArray();
+                NvtEndFlagTestData.WriteBackup(output, NvtEndFlagTestData.DeclaredMarker);
+                return ExternalProcessorResult.Success(output, ByteDiff.FindChangedRanges(input.InputBytes.Span, output), []);
+            }));
+
+        CompositionRunResult result = await service.BuildAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
+        Assert.Equal(OperationRunStatus.Succeeded, Assert.Single(result.Report.Operations).Status);
+        Assert.Equal(FirmwareNvtEndFlag.MarkerBytes,
+            result.InspectionSnapshot!.OutputBytes.Span.Slice(NvtEndFlagTestData.DeclaredMarker, 4));
+        ValidationRunSummary validation = Assert.Single(result.Report.Validations);
+        Assert.Equal(ValidationRunStatus.Failed, validation.Status);
+        Assert.Equal(expectedCode, validation.IssueCode);
+        Assert.False(writer.WasCalled);
     }
 
     private static FirmwareNvtEndFlagResolution Resolution()

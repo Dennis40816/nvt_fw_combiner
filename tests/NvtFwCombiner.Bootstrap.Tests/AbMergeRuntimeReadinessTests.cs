@@ -189,6 +189,51 @@ public sealed partial class AbMergeGoldenRegressionTests
         Assert.False(File.Exists(nextOutputPath));
     }
 
+    /// <summary>A successful intermediate cannot publish either file if the final processor output is missing or short.</summary>
+    [Theory]
+    [InlineData(false, "external-tool.output.missing")]
+    [InlineData(true, "external-tool.output-length.changed")]
+    public async Task InvalidFinalProcessorOutputPreventsDelivery(bool leaveOneBank, string expectedCode)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-final-output");
+        AcceptedAbRun run = await PrepareProcessorBackedAbRunAsync(workspace);
+        string tools = RepositoryPaths.FromRepositoryRoot("external-tools");
+        StagedExternalProcessorHost host = new(
+            new ExternalCombinerToolRegistry([LoadManifest(Path.Combine(tools, "legacy-combiner", "1.14.0", "manifest.json"))]),
+            tools, workspace.PathFor("staging"), new IncompleteOutputRunner(leaveOneBank), ExternalCombinerInvocationCatalog.All);
+        CompositionExecutionExperience execution = CreateAbExecution(run, new ProtectedCompositionDestinationProvider(),
+            () => new CompositionExternalProcessorLease(30, host), static generation => generation == 30);
+        string delivery = Directory.CreateDirectory(workspace.PathFor("delivery")).FullName;
+
+        CompositionRunResult result = await execution.ExecuteAsync(run.CreateBuildRequest(Path.Combine(delivery, "normal.bin")),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
+        Assert.Equal(expectedCode, Assert.Single(result.Report.Issues, static issue => issue.Severity == CompositionIssueSeverity.Error).Code);
+        Assert.False(result.Report.Output.Committed);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(delivery));
+    }
+
+    private sealed class IncompleteOutputRunner(bool leaveOneBank) : IExternalProcessRunner
+    {
+        // One sequential Build runs the Dummy intermediate before the final merge.
+        private bool _intermediate = true;
+
+        public async ValueTask<ExternalProcessResult> RunAsync(ExternalProcessStartInfo startInfo, CancellationToken cancellationToken)
+        {
+            if (_intermediate || leaveOneBank)
+            {
+                string source = _intermediate ? Path.Combine(startInfo.WorkingDirectory, "work.bin") : startInfo.Arguments[2];
+                await using FileStream input = File.OpenRead(source);
+                await using FileStream output = File.Create(startInfo.Arguments[4]);
+                await input.CopyToAsync(output, cancellationToken);
+            }
+
+            _intermediate = false;
+            return new ExternalProcessResult(0, false, string.Empty, string.Empty);
+        }
+    }
+
     private static async Task<AcceptedAbRun> PrepareProcessorBackedAbRunAsync(TempWorkspace workspace)
     {
         CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
