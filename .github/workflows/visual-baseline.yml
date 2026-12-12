@@ -1,0 +1,138 @@
+name: visual-baseline
+
+# Captures the release-example and shell screens twice and fails when the two
+# runs differ. Not a required check. See .github/workflows/README.md.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: ['1.3.0']
+    paths:
+      - '.github/workflows/visual-baseline.yml'
+      - 'tests/NvtFwCombiner.UiSmoke.Tests/ReleaseExampleScreenshots.cs'
+      - 'tests/NvtFwCombiner.UiSmoke.Tests/ShellScreenInventoryTests.cs'
+      - 'tests/NvtFwCombiner.UiSmoke.Tests/VisualBaseline/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    name: visual / baseline
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      NFC_VISUAL_PROJECT: tests/NvtFwCombiner.UiSmoke.Tests/NvtFwCombiner.UiSmoke.Tests.csproj
+      NFC_VISUAL_FILTER: FullyQualifiedName~ReleaseExampleScreenshots.LoadedInputsHaveClosedAndOpenDetailsEvidence|FullyQualifiedName~ShellScreenInventoryTests.HomeAndSettingsSectionsRemainReachableWithoutWorkflowMutation
+      NFC_VISUAL_MANIFEST: tests/NvtFwCombiner.UiSmoke.Tests/VisualBaseline/manifest.json
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned repository .NET SDK
+        shell: pwsh
+        run: ./scripts/install-dotnet.ps1 -Scope Repository
+      - name: Add resolved .NET to PATH
+        shell: pwsh
+        run: |
+          $repoDotnet = "${{ github.workspace }}\.dotnet\dotnet.exe"
+          if (Test-Path -LiteralPath $repoDotnet -PathType Leaf) {
+            $dotnetRoot = Split-Path -Parent $repoDotnet
+          } else {
+            $dotnetRoot = Split-Path -Parent (Get-Command dotnet -ErrorAction Stop).Source
+          }
+          $dotnetRoot | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "DOTNET_ROOT=$dotnetRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          & (Join-Path $dotnetRoot 'dotnet.exe') --version
+      - name: Build the UiSmoke tests
+        shell: pwsh
+        run: dotnet build $env:NFC_VISUAL_PROJECT --configuration Release
+      - name: Capture run 1
+        shell: pwsh
+        env:
+          NFC_VISUAL_OUTPUT_DIR: ${{ github.workspace }}\artifacts\visual\run1
+        run: |
+          New-Item -ItemType Directory -Force -Path $env:NFC_VISUAL_OUTPUT_DIR | Out-Null
+          dotnet test $env:NFC_VISUAL_PROJECT --configuration Release --no-build --filter $env:NFC_VISUAL_FILTER
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Capture run 2
+        shell: pwsh
+        env:
+          NFC_VISUAL_OUTPUT_DIR: ${{ github.workspace }}\artifacts\visual\run2
+        run: |
+          New-Item -ItemType Directory -Force -Path $env:NFC_VISUAL_OUTPUT_DIR | Out-Null
+          dotnet test $env:NFC_VISUAL_PROJECT --configuration Release --no-build --filter $env:NFC_VISUAL_FILTER
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compare the two runs and the committed baseline
+        shell: pwsh
+        env:
+          NFC_VISUAL_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          NFC_VISUAL_RUN_ID: ${{ github.run_id }}
+          NFC_VISUAL_RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          $root = Join-Path $env:GITHUB_WORKSPACE 'artifacts/visual'
+          function Get-VisualHashList([string] $directory) {
+            @(Get-ChildItem -LiteralPath $directory -Filter '*.png' -File | Sort-Object Name | ForEach-Object {
+              [pscustomobject]@{
+                name = $_.Name
+                size = $_.Length
+                sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+              }
+            })
+          }
+          function Compare-VisualHashList([object[]] $expected, [object[]] $actual, [string] $label) {
+            $expectedByName = @{}
+            foreach ($row in $expected) { $expectedByName[$row.name] = $row }
+            $actualByName = @{}
+            foreach ($row in $actual) { $actualByName[$row.name] = $row }
+            $problems = @()
+            foreach ($name in $expectedByName.Keys) {
+              if (-not $actualByName.ContainsKey($name)) { $problems += "$label missing: $name"; continue }
+              $a = $actualByName[$name]
+              $e = $expectedByName[$name]
+              if ($a.size -ne $e.size -or $a.sha256 -ne $e.sha256) { $problems += "$label differs: $name" }
+            }
+            foreach ($name in $actualByName.Keys) {
+              if (-not $expectedByName.ContainsKey($name)) { $problems += "$label extra: $name" }
+            }
+            return ,$problems
+          }
+          $run1 = Get-VisualHashList (Join-Path $root 'run1')
+          $run2 = Get-VisualHashList (Join-Path $root 'run2')
+          if ($run1.Count -eq 0) { Write-Error 'Run 1 wrote no PNG files.'; exit 1 }
+          [ordered]@{
+            sourceSha = $env:NFC_VISUAL_SOURCE_SHA
+            runId = $env:NFC_VISUAL_RUN_ID
+            runAttempt = $env:NFC_VISUAL_RUN_ATTEMPT
+            files = $run1
+          } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'hashes.json') -Encoding utf8
+          $problems = Compare-VisualHashList $run1 $run2 'run 2 against run 1:'
+          $verdict = 'The two runs are byte-identical.'
+          if (Test-Path -LiteralPath $env:NFC_VISUAL_MANIFEST -PathType Leaf) {
+            $baseline = @((Get-Content -LiteralPath $env:NFC_VISUAL_MANIFEST -Raw | ConvertFrom-Json).files)
+            $problems += Compare-VisualHashList $baseline $run1 'run 1 against the baseline:'
+            $verdict = 'The two runs are byte-identical and match the committed baseline.'
+          } else {
+            Write-Output "No committed baseline at $env:NFC_VISUAL_MANIFEST; only the two runs are compared."
+          }
+          Write-Output "PNG files per run: $($run1.Count)"
+          if ($problems.Count -gt 0) {
+            $problems | Sort-Object | ForEach-Object { Write-Output $_ }
+            Write-Error "$($problems.Count) visual difference(s)."
+            exit 1
+          }
+          Write-Output $verdict
+      - name: Upload the screens and the hash list
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: visual-baseline-attempt-${{ github.run_attempt }}
+          path: artifacts/visual/
+          if-no-files-found: warn
+          retention-days: 14

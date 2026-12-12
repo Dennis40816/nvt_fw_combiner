@@ -35,6 +35,19 @@ G1-A, `main` in G2); until then the three checks above stay the required set.
 Procedures: `docs/governance/development-execution-workflow.md`, "Authority
 check".
 
+`visual-baseline.yml` produces the optional check `visual / baseline`. It runs
+on pull requests to `1.3.0` that change the workflow, the two screenshot test
+files (`ReleaseExampleScreenshots.cs`, `ShellScreenInventoryTests.cs`) or the
+screen baseline under `tests/NvtFwCombiner.UiSmoke.Tests/VisualBaseline/`, and
+on manual dispatch. One Windows job with read-only `contents` and no secret
+builds the UiSmoke tests once and runs the two screenshot theories twice, each
+time with its own `NFC_VISUAL_OUTPUT_DIR`. It fails when the two runs differ in
+PNG names, sizes or SHA-256, or when a committed `manifest.json` exists and the
+first run differs from it. It uploads the PNGs and `hashes.json` for 14 days.
+It is not a required check and it is outside `scripts/verify.py`, whose UiSmoke
+lanes still refuse `NFC_VISUAL_OUTPUT_DIR`. The manifest is the `hashes.json`
+of a run whose two captures matched.
+
 `release.yml` is dispatched only from the exact current protected `main` SHA,
 which is also the product source. Its candidate validates the merged release
 pull request, exact-source CI, fresh Golden execution, the stable version floor,
