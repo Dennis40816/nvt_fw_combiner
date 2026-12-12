@@ -58,39 +58,6 @@ through projections, **reject-duplicate** validation or base hashing.
 Only existing scalar targets allowed by the override schema are editable. Unsupported
 source-shadow field restoration must refuse; whole-file shadow removal already exists.
 
-## C3: one rule row and one file lifecycle
-
-Port: existing `ISavedRuleFileService`, extended in its Steps partial with ReadSteps
-and EditSteps. Both interface members are abstract. The lifecycle returns Unavailable
-when its format does not implement `ISavedRuleStepCodec`. The existing lifecycle,
-storage and codec remain the sole file owners.
-New projections: `RuleRunStepKind`, `RuleRunStepComparison`, `RuleRunStepCondition`,
-`RuleRunStep`; `SavedRuleStepProjection` and `SavedRuleStepEditResult` are receipts.
-General Merge and General Replace use this same row type. `RuleRunHandle` retains
-the original canonical declaration and kind-specific data; a row is neither a second
-Saved Rule declaration nor an executable operation. Input/output ranges reuse checked
-`FirmwareAddressedRange` / `ByteRange`: named spaces, half-open bounds. Length and
-output address are derived. Conditions are conjunctive; canonical intervals project
-as AtLeast plus Below. The canonical evaluator alone decides conditions.
-The Steps extension of `SavedRuleDocumentLifecycleUseCase` uses
-`SavedRuleStepCodec` to project `SavedRuleStep` / `IcStep`, edits through
-`SavedRuleReader` / `SavedRuleWriter`, then uses the existing Edit/Save lifecycle.
-Disposition: **reuse** lifecycle, revision, diagnostics and RuleRun; **extend-owner**
-for row projection; **reject-duplicate** step grammar, writer or Merge/Replace model.
-Legacy files return RebuildRequired; unknown fields return InvalidDocument with
-UnknownField diagnostics; changed raw bytes return ChangedOnDisk with observed revision.
-All other existing `SavedRuleFileStatus` refusals remain intact; no exception text parsing.
-Current v1 cannot persist enabled/notes, conditions or all canonical step kinds;
-unsupported edits return InvalidDocument plus `saved-rule.step.unsupported-edit`.
-A script row with an explicit phase cannot move to another list that disagrees with
-that phase. Reordering such a row inside `steps` does not change its run phase. A
-document with comments refuses step reads and step edits. A new row needs a retained
-built-in row as its template, and a row keeps its region. Other refusals include
-`saved-rule.step.stale-handle`, `saved-rule.step.region-reference-required`,
-`saved-rule.step.invalid-list`, `saved-rule.step.invalid-row`,
-`saved-rule.steps.invalid-session`, an invalid range or scalar, and a duplicate id.
-Opaque handles must be scoped to their opened declaration. Preserve all non-edited data.
-
 ## C4: script library and run data
 
 Port: `IUserScriptCatalog` extends the existing library port.
@@ -345,16 +312,15 @@ observer dispatch and direct Presentation access to footer calculators/builders.
 ## Evidence and remaining work
 
 Use a fake when a test needs a controlled dependency. Reuse existing fixtures and
-contract tests. The existing C1-C4 contract suites live in
+contract tests. The existing C1-C2 and C4 contract suites live in
 `tests/NvtFwCombiner.Application.Tests/UiPorts`, and C5's suite lives in
 `tests/NvtFwCombiner.Bootstrap.Tests/UiPorts`; fixture drivers arrange real sources
-and failures when an adapter runs the same suite. The existing C1-C4 fakes
+and failures when an adapter runs the same suite. The existing C1-C2 and C4 fakes
 include empty, normal, each refusal and 500-row data; C5 uses synthetic
 vendor/capability publications, including empty and missing-default cases.
 The existing fakes are not production implementations.
 The existing Presentation architecture guard is extended with forbidden owner symbols
 and negative controls; staging registration guards remain in force.
 Undecided/outside this contract: production adapter wiring beyond the C4 registration above,
-source-shadow scalar rewrite,
-typed new-step creation, persisted enabled/notes and wider Saved Rule step vocabulary.
-Those operations must remain unavailable/refused until their owners support them.
+source-shadow scalar rewrite.
+That operation must remain unavailable/refused until its owner supports it.

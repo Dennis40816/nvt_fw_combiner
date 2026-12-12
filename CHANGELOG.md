@@ -224,6 +224,10 @@ The Windows x64 portable package is named `NvtFwCombiner-v1.3.0-win-x64.zip` and
 
 - Move NFC 1.3.0 development to the `1.3.0-g.4` display identity. The managed identity stays `1.3.0`. The `1.3.0-g.2` and `1.3.0-g.3` identities were never tagged.
 
+### Removed
+
+- The unused saved-rule save lifecycle, storage, file service and step editor are removed. `saved-rule validate` and `saved-rule mappings` are unchanged.
+
 ## [1.3.0-g.1] - Unreleased
 
 ### Changed

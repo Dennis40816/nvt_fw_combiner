@@ -6,11 +6,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\SavedRuleContractTests.cs" Link="Files\Contracts\SavedRuleContractTests.cs" />
-    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeSavedRuleFileService.cs" Link="Files\Contracts\FakeSavedRuleFileService.cs" />
-    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\SavedRuleUiSeams.cs" Link="Files\Contracts\SavedRuleUiSeams.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\UiPortSamples.cs" Link="Files\Contracts\UiPortSamples.cs" />
-    <Compile Include="..\NvtFwCombiner.ProfileContract.Tests\SavedRules\SavedRuleV1Fixture.cs" Link="Files\Contracts\SavedRuleV1Fixture.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\UserScriptCatalogContractTests*.cs"
              Link="UserScripts\Shared\%(Filename)%(Extension)" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\IUserScriptCatalogContractFixture.cs"

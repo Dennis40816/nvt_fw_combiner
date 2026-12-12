@@ -36,11 +36,11 @@ public sealed class UserRuleCheckStagingBoundaryTests
         Assert.True(ReferencesStagedPolicy(source));
     }
 
-    /// <summary>Existing composition, message and Saved Rule lifecycle owners remain permitted.</summary>
+    /// <summary>Existing composition and message owners remain permitted.</summary>
     [Fact]
     public void GuardAllowsExistingBuiltInOwners()
     {
-        Assert.False(ReferencesStagedPolicy("CompositionIssueReference issue; CompositionRunService service; SavedRuleDocumentLifecycleUseCase lifecycle;"));
+        Assert.False(ReferencesStagedPolicy("CompositionIssueReference issue; CompositionRunService service;"));
     }
 
     private static bool ReferencesStagedPolicy(string source)
