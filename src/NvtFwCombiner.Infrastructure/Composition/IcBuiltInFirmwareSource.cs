@@ -85,7 +85,7 @@ internal sealed partial class IcBuiltInFirmwareSource : IBuiltInFirmwareSource
         }
 
         IcRuleSelection selection = ((IcFileResult<IcRuleSelection>.Success)selected).Value;
-        if (selection.Plan.Kind != ExperienceIds.GeneralMerge || selection.Plan.UserMappings.Length != 1)
+        if (!selection.Plan.Traits.IsLogical || selection.Plan.UserMappings.Length != 1)
         {
             return Missing<BuiltInGeneralMergeContractComponents>("GeneralMerge.PlanAndSourceMapping");
         }

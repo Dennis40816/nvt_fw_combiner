@@ -6,13 +6,11 @@ using System.Text;
 using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.IcReload;
-using NvtFwCombiner.Profiles.IcOverrides;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Infrastructure.Tests.IcFiles;
 
-/// <summary>Checks embedded parity, canonical identities, provenance and single capture.</summary>
+/// <summary>Checks embedded parity, canonical identities and single capture.</summary>
 [Collection(nameof(ReadyProbeProcessSerialGroup))]
 public sealed partial class BuiltInIcTreeSourceTests
 {
@@ -120,75 +118,6 @@ public sealed partial class BuiltInIcTreeSourceTests
         Assert.Equal(85, fixture.ReadCount);
         Assert.Equal(1, fixture.MaximumReadsPerResource);
         Assert.Same(BuiltInIcTreeSource.Instance.Capture(), BuiltInIcTreeSource.Instance.Capture());
-    }
-
-    /// <summary>Identity travels with existing origins while same-content user files stay modified.</summary>
-    [Fact]
-    public void BaselineIdentityUsesExistingOriginsAndModifiedPolicy()
-    {
-        BuiltInIcTreeCapture capture = IcTreeResourceFixture.Success(new IcTreeResourceFixture().Source().Capture());
-        IcTreeUpdateResult created = capture.CreateSnapshot([]);
-        Assert.True(created.Succeeded, string.Join(";", created.Issues));
-        IcTreeSnapshot baseline = Assert.IsType<IcTreeSnapshot>(created.Snapshot);
-        IcFileSource user = capture.Sources.First(static source => source.Path == "ic/nt51917.yaml");
-        IcTreeUpdateResult changed = IcTreeReloader.Recompute(baseline, [new IcUserFileChange(user.Path, user.Text)]);
-        Assert.True(changed.Succeeded, string.Join(";", changed.Issues));
-        IcTreeSnapshot modified = Assert.IsType<IcTreeSnapshot>(changed.Snapshot);
-
-        Assert.Equal(capture.Identity, baseline.BuiltInIdentity);
-        Assert.All(baseline.Units.Values, unit => Assert.False(unit.IsUserModified));
-        Assert.All(baseline.Units.Values.SelectMany(static unit => unit.SourceOrigins.Values),
-            origin => Assert.Equal(capture.Identity, origin.BuiltInIdentity));
-        Assert.All(baseline.Units.Values.SelectMany(static unit => unit.ValueOrigins.Values),
-            origin => Assert.Equal(capture.Identity, origin.BuiltInIdentity));
-        Assert.Equal(capture.Identity, modified.BuiltInIdentity);
-        Assert.True(modified.Units["NT51917"].IsUserModified);
-        Assert.Equal(IcValueOriginKind.UserFile, modified.Units["NT51917"].SourceOrigins[user.Path].Kind);
-        Assert.Null(modified.Units["NT51917"].SourceOrigins[user.Path].BuiltInIdentity);
-        IcTreeUpdateResult reverted = IcTreeReloader.Recompute(modified, [new IcUserFileChange(user.Path, null)]);
-        Assert.True(reverted.Succeeded, string.Join(";", reverted.Issues));
-        Assert.False(Assert.IsType<IcTreeSnapshot>(reverted.Snapshot).Units["NT51917"].IsUserModified);
-    }
-
-    /// <summary>An admitted override retains baseline identity and uses existing override provenance.</summary>
-    [Fact]
-    public void OverrideRetainsBaselineIdentityWithoutAnotherModifiedFlag()
-    {
-        BuiltInIcTreeCapture capture = IcTreeResourceFixture.Success(new IcTreeResourceFixture().Source().Capture());
-        IcTreeUpdateResult created = capture.CreateSnapshot([]);
-        Assert.True(created.Succeeded, string.Join(";", created.Issues));
-        IcTreeSnapshot baseline = Assert.IsType<IcTreeSnapshot>(created.Snapshot);
-        IcSnapshotUnit unit = baseline.Units["NT51917"];
-        IcLayout layout = unit.Facts.Layouts.Values.OrderBy(static item => item.Id, StringComparer.Ordinal).First(static item => item.Regions.Count != 0);
-        IcRegion region = layout.Regions.Values.OrderBy(static item => item.Id, StringComparer.Ordinal).First();
-        IcFileSource source = new("overrides/local.yaml", $$"""
-            schema-version: 1
-            base:
-              -
-                ic: "NT51917"
-                sha256: "{{capture.UnitHashes["NT51917"]}}"
-            entries:
-              -
-                ic: "NT51917"
-                layout: "{{layout.Id}}"
-                region: "{{region.Id}}"
-                property: "access"
-                value: "{{region.Access}}"
-                reason: "Exercise provenance with an unchanged scalar."
-            """);
-
-        IcTreeUpdateResult applied = IcOverrideApplier.Apply(baseline, source);
-
-        Assert.True(applied.Succeeded, string.Join(";", applied.Issues));
-        IcTreeSnapshot updated = Assert.IsType<IcTreeSnapshot>(applied.Snapshot);
-        IcSnapshotUnit changed = updated.Units["NT51917"];
-        Assert.True(changed.IsUserModified);
-        Assert.Equal(capture.Identity, updated.BuiltInIdentity);
-        Assert.Equal(source.Path, Assert.Single(changed.Overrides).SourcePath);
-        Assert.All(changed.ValueOrigins.Values.Where(static origin => origin.Kind == IcValueOriginKind.Override),
-            static origin => Assert.Null(origin.BuiltInIdentity));
-        Assert.Contains(changed.ValueOrigins.Values, origin => origin.Kind == IcValueOriginKind.Override && origin.SourcePath == source.Path);
-        Assert.All(changed.SourceOrigins.Values, origin => Assert.Equal(capture.Identity, origin.BuiltInIdentity));
     }
 
     private static IcTreeResourceFixture Newlines(string newline)

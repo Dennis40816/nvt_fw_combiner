@@ -108,11 +108,9 @@ public static class CompositionAdditionalDeliveryPlanner
 
         // Only the required tokens are supplied, so any other token in the template fails as before.
         string? fileName = CompiledOutputNameResolver.ExpandTemplate(delivery.FileNameTemplate, required);
-        return fileName is null ||
-            Path.GetFileName(fileName) != fileName ||
-            fileName.IndexOfAny(['/', '\\', ':']) >= 0
-                ? throw new InvalidOperationException(
-                    $"Compiled delivery '{delivery.Kind}' did not render one plain filename.")
-                : fileName;
+        return fileName is null || FileNameRules.ContainsPathCharacter(fileName)
+            ? throw new InvalidOperationException(
+                $"Compiled delivery '{delivery.Kind}' did not render one plain filename.")
+            : fileName;
     }
 }

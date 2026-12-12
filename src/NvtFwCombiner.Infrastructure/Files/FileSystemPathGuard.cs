@@ -1,3 +1,5 @@
+using NvtFwCombiner.Domain.Composition;
+
 namespace NvtFwCombiner.Infrastructure.Files;
 
 internal static class FileSystemPathGuard
@@ -115,9 +117,7 @@ internal static class FileSystemPathGuard
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         ArgumentException.ThrowIfNullOrWhiteSpace(rootDirectory);
-        if (fileName.IndexOfAny(['/', '\\', ':']) >= 0 ||
-            fileName is "." or ".." ||
-            Path.GetFileName(fileName) != fileName)
+        if (FileNameRules.HasPathSyntax(fileName))
         {
             throw new ArgumentException("File name must be a plain filename without path syntax.", nameof(fileName));
         }

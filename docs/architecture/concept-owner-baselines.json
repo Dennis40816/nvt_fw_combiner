@@ -6,13 +6,8 @@
       "pattern": "\\bLength\\s*(?:[!=]=\\s*(?:64\\b|length\\b|SHA256\\.HashSizeInBytes\\s*\\*\\s*2\\b)|is\\s+(?:not\\s+)?64\\b|:\\s*64\\b)[^;]*?\\.(?:All|Any|IndexOfAnyExcept)\\s*\\(|\\.(?:All|Any)\\([^;]*?'f'[^;]*?\\bLength\\s*(?:[!=]=|is(?:\\s+not)?)\\s*64\\b|\\bIsValidSha256\\([^;\\r\\n]+\\)\\s*&&\\s*string\\.Equals\\([^;]*?\\.ToLowerInvariant\\(\\)|\\bIsValidSha256\\([^;]*?\\bIsAsciiLetterUpper\\b|\\[[^\\]\\r\\n]*(?:a-f|0-9)[^\\]\\r\\n]*\\]\\{64\\}",
       "owner": "CanonicalSha256 in NvtFwCombiner.Domain (extend-owner). Keep caller-specific null handling and failures; case variants are not interchangeable. Counts may only shrink.",
       "files": {
-        "src/NvtFwCombiner.Application/Authoring/FileStamp.cs": 1,
-        "src/NvtFwCombiner.Application/Configuration/ToolchainRuntimeConfigurationSession.cs": 1,
-        "src/NvtFwCombiner.Application/UserScripts/UserScriptProtocol.cs": 1,
         "src/NvtFwCombiner.Domain/ImmutableStringSnapshot.cs": 1,
         "src/NvtFwCombiner.Infrastructure/Bundles/PrebuiltProfileCatalogCodec.cs": 1,
-        "src/NvtFwCombiner.Infrastructure/ExternalTools/RuntimeTrustProbeProcess.cs": 1,
-        "src/NvtFwCombiner.Infrastructure/ExternalTools/WindowsRuntimeTrustProbe.cs": 1,
         "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/LauncherBootstrapContracts.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedFirstInstallationContracts.cs": 1,
@@ -70,7 +65,6 @@
         "src/NvtFwCombiner.Infrastructure/PinnedJsonCatalogLoader.cs": 2,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/BoundedArchiveReader.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemInstalledLauncherRepository.cs": 2,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemLauncherInstallationSelfTest.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedSetupRecoveryExecution.cs": 12,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.cs": 2,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs": 1,
@@ -131,7 +125,6 @@
         "src/NvtFwCombiner.Infrastructure/PinnedJsonCatalogLoader.cs": 2,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/BoundedArchiveReader.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemInstalledLauncherRepository.cs": 2,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemLauncherInstallationSelfTest.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedSetupRecoveryExecution.cs": 12,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.cs": 2,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs": 1,
@@ -239,10 +232,9 @@
     "region-kind": {
       "description": "Parsing a region-kind string to FirmwareRegionKind",
       "pattern": "\"[^\"\\n]+\"\\s*=>\\s*FirmwareRegionKind\\.",
-      "owner": "none yet. Two private switches exist. They move to one Domain parser in a separate R2 change.",
+      "owner": "FirmwareRegion.ParseKind (Domain)",
       "files": {
-        "src/NvtFwCombiner.Profiles/FirmwareFamilies/FirmwareFamilyResolutionNormalizer.Scalars.cs": 12,
-        "src/NvtFwCombiner.Profiles/IcFiles/IcContractProjector.Memory.cs": 12
+        "src/NvtFwCombiner.Domain/Firmware/FirmwareRegion.cs": 12
       }
     }
   }

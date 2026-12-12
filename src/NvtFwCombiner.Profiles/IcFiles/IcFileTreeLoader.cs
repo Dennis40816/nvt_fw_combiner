@@ -8,37 +8,14 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal static partial class IcFileTreeLoader
 {
-    // The future host supplies a single read-only snapshot. No path in a source
+    // The host supplies a single read-only snapshot. No path in a source
     // document is ever opened; includes resolve only against this snapshot.
     internal static IcFileResult<IcRuleCatalog> Load(IEnumerable<IcFileSource> sources, Action<string>? schemaBuilt = null)
     {
         try
         {
-            Dictionary<string, string> text = SnapshotSources(sources);
-
-            ImmutableDictionary<string, YamlMapping> documents = ReadDocuments(text, schemaBuilt);
-            if (!documents.Keys.Any(static path => path.StartsWith("ic/", StringComparison.Ordinal)))
-            {
-                throw new IcBindingException(new IcFileError(IcFileErrorCode.EmptyDocument, new SourceMark(1, 1), "ic"));
-            }
-            CheckLocalDeclarations(documents);
-            ImmutableDictionary<string, IcRule> rules = documents.Where(static pair => pair.Key.StartsWith("rules/", StringComparison.Ordinal))
-                .Select(static pair => IcRuleBinder.Rule(pair.Value)).ToImmutableDictionary(static rule => rule.Id, StringComparer.Ordinal);
-            ImmutableDictionary<string, IcInvocation> invocations = BindInvocations(documents);
-            foreach (IcRule rule in rules.Values)
-            {
-                CheckRuleContracts(rule);
-            }
-            ImmutableDictionary<string, IcFacts>.Builder ics = ImmutableDictionary.CreateBuilder<string, IcFacts>(StringComparer.Ordinal);
-            foreach ((string path, YamlMapping document) in documents.Where(static pair => pair.Key.StartsWith("ic/", StringComparison.Ordinal)))
-            {
-                IcFacts facts = BindIc(path, document, documents);
-                CheckLinks(facts, document, documents, rules, invocations);
-                CheckViewContracts(facts, rules);
-                ics.Add(path, facts);
-            }
-
-            return new IcFileResult<IcRuleCatalog>.Success(IcPublishedRouteAdmission.Bind(new IcRuleCatalog(ics.ToImmutable(), rules, invocations), documents));
+            ImmutableDictionary<string, YamlMapping> documents = ReadDocuments(SnapshotSources(sources), schemaBuilt);
+            return new IcFileResult<IcRuleCatalog>.Success(BindDocuments(documents));
         }
         catch (IcBindingException error)
         {
@@ -48,6 +25,22 @@ internal static partial class IcFileTreeLoader
         {
             return new IcFileResult<IcRuleCatalog>.Failure(new IcFileError(IcFileErrorCode.InvalidDocument, new SourceMark(1, 1), "schema"));
         }
+    }
+
+    internal static Dictionary<string, string> SnapshotSources(IEnumerable<IcFileSource> sources)
+    {
+        Dictionary<string, string> text = new(StringComparer.Ordinal);
+        foreach (IcFileSource source in sources)
+        {
+            string path = source.Path.Replace('\\', '/');
+            if (path.StartsWith('/') || path.Contains(':') ||
+                path.Split('/').Any(static part => part is ".." or "." or "") || !text.TryAdd(path, source.Text))
+            {
+                throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidDocument, new SourceMark(1, 1), path));
+            }
+        }
+
+        return text;
     }
 
     private static ImmutableDictionary<string, YamlMapping> ReadDocuments(Dictionary<string, string> text, Action<string>? schemaBuilt = null)
@@ -108,6 +101,32 @@ internal static partial class IcFileTreeLoader
         return documents.ToImmutable();
     }
 
+    internal static IcRuleCatalog BindDocuments(ImmutableDictionary<string, YamlMapping> documents)
+    {
+        if (!documents.Keys.Any(static path => path.StartsWith("ic/", StringComparison.Ordinal)))
+        {
+            throw new IcBindingException(new IcFileError(IcFileErrorCode.EmptyDocument, new SourceMark(1, 1), "ic"));
+        }
+        CheckLocalDeclarations(documents);
+        ImmutableDictionary<string, IcRule> rules = documents.Where(static pair => pair.Key.StartsWith("rules/", StringComparison.Ordinal))
+            .Select(static pair => IcRuleBinder.Rule(pair.Value)).ToImmutableDictionary(static rule => rule.Id, StringComparer.Ordinal);
+        ImmutableDictionary<string, IcInvocation> invocations = BindInvocations(documents);
+        foreach (IcRule rule in rules.Values)
+        {
+            CheckRuleContracts(rule);
+        }
+        ImmutableDictionary<string, IcFacts>.Builder ics = ImmutableDictionary.CreateBuilder<string, IcFacts>(StringComparer.Ordinal);
+        foreach ((string path, YamlMapping document) in documents.Where(static pair => pair.Key.StartsWith("ic/", StringComparison.Ordinal)))
+        {
+            IcFacts facts = BindIc(path, document, documents);
+            CheckLinks(facts, document, documents, rules, invocations);
+            CheckViewContracts(facts, rules);
+            ics.Add(path, facts);
+        }
+
+        return IcPublishedRouteAdmission.Bind(new IcRuleCatalog(ics.ToImmutable(), rules, invocations), documents);
+    }
+
     private static void CheckLocalDeclarations(ImmutableDictionary<string, YamlMapping> documents)
     {
         List<IdDeclaration> declarations = [];
@@ -151,6 +170,26 @@ internal static partial class IcFileTreeLoader
         }
 
         _ = Value(IcFileIdIndex.Create(declarations));
+    }
+
+    private static ImmutableArray<IdDeclaration> RootDeclarations(string path, YamlMapping document)
+    {
+        if (path.StartsWith("catalog/", StringComparison.Ordinal))
+        {
+            return [];
+        }
+        string kind = path.Split('/')[0] switch
+        {
+            "rules" => "rule",
+            "parts" => "part",
+            "definitions" => "definition",
+            "tools" => "tool",
+            "ic" => "ic",
+            _ => throw Error(document, IcFileErrorCode.InvalidDocument),
+        };
+        return kind == "ic"
+            ? [.. Strings(document, "ic").Select(id => new IdDeclaration(kind, id, document.Mark))]
+            : [new IdDeclaration(kind, Text(document, kind), document.Mark)];
     }
 
     private static IcFacts BindIc(string path, YamlMapping document, ImmutableDictionary<string, YamlMapping> documents)
