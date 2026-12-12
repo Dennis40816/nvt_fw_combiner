@@ -41,7 +41,7 @@ internal static class BinInspectorViewportAdapter
                 rows.Add(HexViewportRow.Missing(address, (int)Math.Min(16, range.EndExclusive - address)));
             }
         }
-        return HexViewportSnapshot.CreateOwned(HexViewportCapabilityProfile.BinInspector, addressSpaceId,
-            range.EndExclusive, rows.Count > 0 ? rows[0].Address : range.Start, [.. rows], selectedAddress, false, 0);
+        return new HexViewportSnapshot(HexViewportCapabilityProfile.BinInspector, addressSpaceId,
+            range.EndExclusive, rows.Count > 0 ? rows[0].Address : range.Start, [.. rows], selectedAddress, false);
     }
 }

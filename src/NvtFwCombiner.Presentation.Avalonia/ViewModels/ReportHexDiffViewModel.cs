@@ -375,7 +375,7 @@ internal sealed partial class ReportHexDiffViewModel : ObservableObject
             }
         }
 
-        ViewportSnapshot = ViewportSnapshot.WithSelectedAddress(selected);
+        ViewportSnapshot = ViewportSnapshot with { SelectedAddress = selected };
         OnPropertyChanged(nameof(ViewportSnapshot));
         OnPropertyChanged(nameof(SelectedByteAccessibleLabel));
     }

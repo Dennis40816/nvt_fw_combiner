@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Infrastructure.Bundles;
 
 namespace NvtFwCombiner.Infrastructure.ExternalTools;
@@ -67,7 +68,7 @@ internal sealed class RuntimeTrustProbeProcess(
         exitCode = 0;
         if (arguments.Length == 0 || arguments[0] != Command) { return false; }
         if (arguments.Length != 4 || !Path.IsPathFullyQualified(arguments[1]) ||
-            arguments[2].Length != 64 || !arguments[2].All(Uri.IsHexDigit) ||
+            !CanonicalSha256.IsValidIgnoringCase(arguments[2]) ||
             !Guid.TryParseExact(arguments[3], "D", out _))
         {
             exitCode = 2;

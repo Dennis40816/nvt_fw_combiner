@@ -2,7 +2,7 @@
 
 namespace NvtFwCombiner.Domain.Tests;
 
-/// <summary>Protects the exact lowercase ASCII digest predicate.</summary>
+/// <summary>Protects canonical hashes and the two ASCII digest admission policies.</summary>
 public sealed class CanonicalSha256Tests
 {
     /// <summary>Standard SHA-256 vectors retain their exact lowercase digests.</summary>
@@ -33,5 +33,20 @@ public sealed class CanonicalSha256Tests
         Assert.False(CanonicalSha256.IsValid(new string('a', 63) + "\uff11"));
         Assert.False(CanonicalSha256.IsValid(" " + new string('a', 63)));
         Assert.False(CanonicalSha256.IsValid(new string('a', 63) + " "));
+    }
+
+    /// <summary>Script and runtime pins allow mixed case without relaxing length or hexadecimal syntax.</summary>
+    [Fact]
+    public void MixedCasePinsStillRequireOneCompleteAsciiDigest()
+    {
+        string digest = string.Concat(Enumerable.Repeat("0123456789AbCdEf", 4));
+
+        Assert.False(CanonicalSha256.IsValid(digest));
+        Assert.True(CanonicalSha256.IsValidIgnoringCase(digest));
+        Assert.False(CanonicalSha256.IsValidIgnoringCase(null));
+        Assert.False(CanonicalSha256.IsValidIgnoringCase(digest[..63]));
+        Assert.False(CanonicalSha256.IsValidIgnoringCase(digest + "0"));
+        Assert.False(CanonicalSha256.IsValidIgnoringCase(digest[..63] + "G"));
+        Assert.False(CanonicalSha256.IsValidIgnoringCase(digest[..63] + " "));
     }
 }
