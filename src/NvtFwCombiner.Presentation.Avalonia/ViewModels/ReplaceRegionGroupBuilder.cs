@@ -37,13 +37,6 @@ internal static class ReplaceRegionGroupBuilder
         }
     }
 
-    public static IEnumerable<MemoryCoverageGroupViewModel> CreateCoverageGroups(
-        IEnumerable<MemoryCoverageSegmentViewModel> segments,
-        ShellTextResources text)
-    {
-        return GroupLogicalItems(CreateLogicalItems(segments, text), text);
-    }
-
     internal static IEnumerable<MemoryCoverageGroupViewModel> GroupLogicalItems(
         IEnumerable<MemoryCoverageLogicalItemViewModel> items, ShellTextResources text)
     {

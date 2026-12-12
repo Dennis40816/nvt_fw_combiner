@@ -231,13 +231,7 @@ internal sealed class MemoryCoverageSegmentViewModel
 
     public bool IsChanged => ObservedChange == MemoryObservedChange.Changed;
 
-    public bool IsSelectedForWrite => IsWrite(Disposition);
-
-    internal static bool IsWrite(MemoryWorkflowDisposition disposition)
-    {
-        return disposition is MemoryWorkflowDisposition.WillWrite or MemoryWorkflowDisposition.WillReplace or
-            MemoryWorkflowDisposition.DpAbBase or MemoryWorkflowDisposition.TpaOverlay or MemoryWorkflowDisposition.TpbOverlay;
-    }
+    public bool IsSelectedForWrite => MemoryLayoutSegment.IsWriteDisposition(Disposition);
 
     public bool HasAttentionDiagnostic => DiagnosticSeverity is
         MemoryDiagnosticSeverity.Warning or MemoryDiagnosticSeverity.Error;

@@ -319,7 +319,7 @@ internal sealed partial class ShellTextResources
         MemoryWorkflowDisposition disposition)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceLabel);
-        return MemoryCoverageSegmentViewModel.IsWrite(disposition)
+        return MemoryLayoutSegment.IsWriteDisposition(disposition)
             ? SelectLanguage(
                 $"Output range will be written from {sourceLabel}.",
                 $"輸出範圍將由 {sourceLabel} 寫入。")
