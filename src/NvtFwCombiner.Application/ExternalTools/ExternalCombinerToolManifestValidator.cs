@@ -1,5 +1,6 @@
 using NvtFwCombiner.Contracts.ExternalTools;
 using NvtFwCombiner.Domain;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.ExternalTools;
 
@@ -91,10 +92,7 @@ public sealed class ExternalCombinerToolManifestValidator
 
     private static bool IsPlainFileName(string value)
     {
-        return !string.IsNullOrWhiteSpace(value)
-            && value.IndexOfAny(['/', '\\', ':']) < 0
-            && value != "."
-            && value != "..";
+        return !string.IsNullOrWhiteSpace(value) && !FileNameRules.HasPathSyntax(value);
     }
 
     private static void RequireNotBlank(string value, string name, List<string> errors)

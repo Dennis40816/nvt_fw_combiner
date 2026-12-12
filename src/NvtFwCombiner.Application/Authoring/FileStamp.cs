@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using NvtFwCombiner.Domain;
 
 namespace NvtFwCombiner.Application.Authoring;
 
@@ -13,10 +14,7 @@ public readonly record struct FileStamp
     {
         ArgumentOutOfRangeException.ThrowIfNegative(acceptedLength);
         ArgumentException.ThrowIfNullOrWhiteSpace(sha256);
-        if (sha256.Length != SHA256.HashSizeInBytes * 2 ||
-            sha256.Any(static character =>
-                character is not (>= '0' and <= '9') and
-                    not (>= 'a' and <= 'f')))
+        if (!CanonicalSha256.IsValid(sha256))
         {
             throw new ArgumentException(
                 "File-stamp SHA-256 must contain 64 lowercase hexadecimal characters.",

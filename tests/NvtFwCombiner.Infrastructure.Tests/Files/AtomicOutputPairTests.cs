@@ -10,6 +10,25 @@ namespace NvtFwCombiner.Infrastructure.Tests.Files;
 /// <summary>Failure and create-only protection for paired output publication.</summary>
 public sealed partial class AtomicOutputPairTests
 {
+    /// <summary>A path in the intermediate name is a destination refusal before staging either file.</summary>
+    [Fact]
+    public async Task IntermediatePathIsRefusedBeforeStagingAsync()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        AtomicFileCompositionOutputWriter writer = new(workspace.Root);
+
+        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
+            writer.CommitBundleAsync("normal.bin", new ReadOnlyMemory<byte>([1]),
+                [new CompositionOutputBundleCommitArtifact("intermediate", "ab-dummy-dp", "sub/dummy.bin",
+                    new ReadOnlyMemory<byte>([2]))], TestContext.Current.CancellationToken).AsTask());
+
+        Assert.Equal("ab-merge.intermediate.destination-refused", Assert.Single(refusal.Issues).Code);
+        string detail = new ArgumentException("File name must be a plain filename without path syntax.", "fileName").Message;
+        Assert.Equal($"The mandatory intermediate could not be published (ArgumentException): {detail}",
+            refusal.Issues[0].Message);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.Root));
+    }
+
     /// <summary>A primary promotion failure rolls back the intermediate and clears every staging file.</summary>
     [Fact]
     public async Task PrimaryPromotionFailureLeavesNoNewFilesAsync()

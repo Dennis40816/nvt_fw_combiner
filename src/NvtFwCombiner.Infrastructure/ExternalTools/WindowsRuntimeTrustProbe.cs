@@ -2,6 +2,7 @@ using System.Formats.Asn1;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Infrastructure.Files;
 
 namespace NvtFwCombiner.Infrastructure.ExternalTools;
@@ -18,7 +19,7 @@ internal static partial class WindowsRuntimeTrustProbe
             return "runtime.trust.platform-unsupported";
         }
 
-        if (expectedSha256 is not { Length: 64 } || !expectedSha256.All(char.IsAsciiHexDigit))
+        if (!CanonicalSha256.IsValidIgnoringCase(expectedSha256))
         {
             return "runtime.trust.hash-invalid";
         }

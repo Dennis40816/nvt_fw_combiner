@@ -396,9 +396,7 @@ public sealed class LegacyCombinerDiffDlmPolicy
     private static void ValidatePlainFileName(string value, string parameterName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value, parameterName);
-        if (value.IndexOfAny(['/', '\\', ':']) >= 0 ||
-            value is "." or ".." ||
-            Path.GetFileName(value) != value)
+        if (FileNameRules.HasPathSyntax(value))
         {
             throw new ArgumentException("Value must be a plain file name.", parameterName);
         }

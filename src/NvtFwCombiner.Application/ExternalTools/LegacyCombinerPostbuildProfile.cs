@@ -46,9 +46,7 @@ public sealed class LegacyCombinerPostbuildProfile
             throw new ArgumentOutOfRangeException(nameof(topologySource));
         }
 
-        if (firmwareFileName.IndexOfAny(['/', '\\', ':']) >= 0 ||
-            firmwareFileName is "." or ".." ||
-            Path.GetFileName(firmwareFileName) != firmwareFileName)
+        if (FileNameRules.HasPathSyntax(firmwareFileName))
         {
             throw new ArgumentException("Firmware file name must be a plain file name.", nameof(firmwareFileName));
         }
