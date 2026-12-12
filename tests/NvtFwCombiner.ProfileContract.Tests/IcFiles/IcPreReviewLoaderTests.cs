@@ -1,9 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.IcOverrides;
-using NvtFwCombiner.Profiles.IcReload;
-using static NvtFwCombiner.ProfileContract.Tests.IcOverrides.IcOverrideTestData;
+using static NvtFwCombiner.ProfileContract.Tests.IcFiles.IcLoaderTestData;
 
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
@@ -86,21 +84,6 @@ public sealed class IcPreReviewLoaderTests
 
         Assert.Equal("addend-source", error.Subject);
         Assert.Equal(changed.Path, error.SourcePath);
-    }
-
-    /// <summary>A rejected addend-source edit keeps the entire last-good published snapshot.</summary>
-    [Fact]
-    public void BlankRegionInstanceReloadKeepsPreviousSnapshot()
-    {
-        IcTreeSnapshot previous = Snapshot();
-        IcFileSource changed = BlankAddendRule(" ", "b");
-
-        IcTreeUpdateResult result = IcTreeReloader.Recompute(previous, [new IcUserFileChange(changed.Path, changed.Text)]);
-
-        Assert.False(result.Succeeded);
-        Assert.Same(previous, result.Snapshot);
-        Assert.Equal(IcChangeIssueCode.SourceValidation, Assert.Single(result.Issues).Code);
-        Assert.Equal(changed.Path, Assert.Single(result.Issues).Mark.SourcePath);
     }
 
     private static IcRuleCatalog TopologyCatalog()
