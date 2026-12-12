@@ -30,19 +30,18 @@ internal sealed partial class UiLaunchOptions
                 if (!first) { issues.Add($"Duplicate option '{name}'."); }
                 return true;
             }
-            int separator = value?.IndexOf('=', StringComparison.Ordinal) ?? -1;
-            if (separator <= 0 || string.IsNullOrWhiteSpace(value![..separator]) ||
-                string.IsNullOrWhiteSpace(value[(separator + 1)..]))
+            string[] parts = value?.Split('=', 2) ?? [];
+            if (parts.Length != 2 || parts.Any(string.IsNullOrWhiteSpace))
             {
                 issues.Add("--ctrlram requires <slot-id>=<path>.");
                 return true;
             }
-            string slotId = value![..separator];
+            string slotId = parts[0];
             if (inputs.Any(input => StringComparer.Ordinal.Equals(input.SlotId, slotId)))
             {
                 issues.Add($"Duplicate CtrlRAM slot '{slotId}'.");
             }
-            inputs.Add(new(slotId, value[(separator + 1)..]));
+            inputs.Add(new(slotId, parts[1]));
             return true;
         }
         return false;

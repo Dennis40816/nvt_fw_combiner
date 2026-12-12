@@ -9,8 +9,8 @@ public sealed partial class PresentationBoundaryTests
     {
         (string Path, string Symbol, int Count)[] allowed = UiWorkflowLogicAllowances;
 
-        Assert.InRange(allowed.Length, 0, 84);
-        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 107);
+        Assert.InRange(allowed.Length, 0, 79);
+        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 101);
         Assert.Empty(UiLogicMismatchMessages(allowed, ReadUiLogicReferences(UiWorkflowLogicRule())));
     }
 
@@ -56,8 +56,6 @@ public sealed partial class PresentationBoundaryTests
             "ApplyStandardMergeLaunchAsync", 1),
         (UiLogicSourceDirectory + "/MainWindow.StandardMergeLaunch.cs",
             "ApplyStartupContext", 1),
-        (UiLogicSourceDirectory + "/MainWindow.StandardMergeLaunch.cs",
-            "workflow.SetSlotFileAsync", 1),
         (UiLogicSourceDirectory + "/ShellPreloadSession.cs",
             "RunCatalogAsync", 1),
         (UiLogicSourceDirectory + "/ShellPreloadSession.cs",
@@ -85,19 +83,13 @@ public sealed partial class PresentationBoundaryTests
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.AbDummyDp.cs",
             "ApplyAbDummyDpMode", 1),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.AbSameTp.cs",
-            "_stateBindings.SetAbSameTpFileAsync", 2),
+            "_stateBindings.SetAbSameTpFileAsync", 1),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.Execution.cs",
             "GeneralMergeAuthoringUseCase.GetDefaultOutputFileName", 1),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
             "GeneralAuthoring.PrepareMergeSessionAsync", 1),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
             "GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState", 1),
-        (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
-            "GeneralAuthoringMappingUseCase.TryCreateGeneralMergeAuthoringDraft", 1),
-        (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
-            "GeneralMergeAuthoringUseCase.CreateDraft", 1),
-        (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
-            "GeneralMergeAuthoringUseCase.TryResolveOutputInitializer", 1),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
             "PrepareGeneralMergeSessionAsync", 2),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.Requirements.cs",
@@ -114,8 +106,6 @@ public sealed partial class PresentationBoundaryTests
             "StageModeForWorkflowNavigation", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReplacePresentationViewModel.CtrlRamBanks.cs",
             "RefreshContextState", 1),
-        (UiLogicSourceDirectory + "/ViewModels/ReplacePresentationViewModel.CtrlRamFirmwareVersion.cs",
-            "CtrlRamFirmwareVersionDraftState", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReplacePresentationViewModel.General.cs",
             "GeneralAuthoring.PrepareReplaceSessionAsync", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReplacePresentationViewModel.General.cs",

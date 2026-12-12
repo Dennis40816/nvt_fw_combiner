@@ -6,10 +6,10 @@ using NvtFwCombiner.Application.InputInspection;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
-/// <summary>Independent version editor for one inspected bank; contains no page or firmware logic.</summary>
+/// <summary>Edits the inspected TP version for a Standard reference or one AB bank.</summary>
 internal sealed class CtrlRamFirmwareVersionEditorViewModel : ObservableObject
 {
-    internal CtrlRamFirmwareVersionEditorViewModel(string bankId, string title,
+    internal CtrlRamFirmwareVersionEditorViewModel(string? bankId, string title,
         CompiledInputVersionObservation? observation, CtrlRamFirmwareVersionDraftState? edit,
         ShellTextResources text)
     {
@@ -26,7 +26,7 @@ internal sealed class CtrlRamFirmwareVersionEditorViewModel : ObservableObject
         EditCommand = new RelayCommand(() => SelectEdit(true), () => CanEdit);
     }
 
-    internal string BankId { get; }
+    internal string? BankId { get; }
     public string Title { get; }
     public string CurrentValue { get; }
     public bool CanEdit { get; }
@@ -80,7 +80,7 @@ internal sealed class CtrlRamFirmwareVersionEditorViewModel : ObservableObject
         return true;
     }
 
-    internal static bool TryParseHexByte(string? text, out byte value)
+    private static bool TryParseHexByte(string? text, out byte value)
     {
         value = 0;
         return text is { Length: 2 } &&
@@ -98,7 +98,7 @@ internal sealed class CtrlRamFirmwareVersionEditorViewModel : ObservableObject
         }
     }
 
-    private void SelectEdit(bool edit)
+    internal void SelectEdit(bool edit)
     {
         IsEditSelected = edit;
         ClearValidation();
@@ -106,7 +106,7 @@ internal sealed class CtrlRamFirmwareVersionEditorViewModel : ObservableObject
         OnPropertyChanged(nameof(IsPreserveSelected));
     }
 
-    private void ClearValidation()
+    internal void ClearValidation()
     {
         Validation = string.Empty;
         OnPropertyChanged(nameof(Validation));

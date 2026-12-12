@@ -41,21 +41,11 @@ internal sealed partial class MergePresentationViewModel
         FirmwareSlotKind.Dp,
         isOptional: true,
         addressSpaceId: CompositionAddressSpaceIds.LdcInput);
-    internal IEnumerable<FirmwareSlotViewModel> StandardMergeSlots
-    {
-        get
-        {
-            yield return MergeDpSlot;
-            yield return MergeTpSlot;
-            yield return MergeLdcSlot;
-        }
-    }
+    internal IReadOnlyList<FirmwareSlotViewModel> StandardMergeSlots => field ??= [MergeDpSlot, MergeTpSlot, MergeLdcSlot];
 
     internal bool IsStandardMergeSlot(FirmwareSlotViewModel slot)
     {
-        return ReferenceEquals(slot, MergeDpSlot) ||
-            ReferenceEquals(slot, MergeTpSlot) ||
-            ReferenceEquals(slot, MergeLdcSlot);
+        return StandardMergeSlots.Contains(slot);
     }
 
     private readonly Dictionary<string, WorkflowRunState> _runStates = new(StringComparer.Ordinal)
@@ -128,9 +118,10 @@ internal sealed partial class MergePresentationViewModel
 
     public PlanningCardText MergePreview => Text.MergePreview;
 
-    public ObservableCollection<FirmwareSlotViewModel> MergeSlots { get; } = [];
+    private readonly ResettableObservableCollection<FirmwareSlotViewModel> _mergeSlots = [];
+    public ObservableCollection<FirmwareSlotViewModel> MergeSlots => _mergeSlots;
 
-    public ObservableCollection<CapabilityTopologyChoice> AbMergeTopologyChoices { get; } = [];
+    public ResettableObservableCollection<CapabilityTopologyChoice> AbMergeTopologyChoices { get; } = [];
 
     public OutputLayoutPresentationViewModel OutputLayout { get; } = new();
 

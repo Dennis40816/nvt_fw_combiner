@@ -9,8 +9,8 @@ public sealed partial class PresentationBoundaryTests
     {
         (string Path, string Symbol, int Count)[] allowed = UiAdmissionLogicAllowances;
 
-        Assert.InRange(allowed.Length, 0, 67);
-        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 179);
+        Assert.InRange(allowed.Length, 0, 66);
+        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 178);
         Assert.Empty(UiLogicMismatchMessages(allowed, ReadUiLogicReferences(UiAdmissionLogicRule())));
     }
 
@@ -94,8 +94,6 @@ public sealed partial class PresentationBoundaryTests
             "ValidateProgress", 3),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
             "GeneralAuthoring.GetMergeAdmission", 1),
-        (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
-            "GeneralMergeAuthoringUseCase.TryResolveOutputInitializer", 1),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
             "ValidateGeneralMergeContextRefresh", 1),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.Requirements.cs",

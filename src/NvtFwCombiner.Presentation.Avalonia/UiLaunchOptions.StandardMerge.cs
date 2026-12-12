@@ -9,12 +9,7 @@ internal sealed partial class UiLaunchOptions
     private static StandardMergeLaunchRequest? ParseStandardMergeRequest(LaunchParseState parsed)
     {
         Dictionary<string, string> options = parsed.InputOptions;
-        RequireInputOptions(parsed, "Standard Merge", "--ic", "--ic-num", "--dp", "--tp");
-        if (options.Keys.Any(name => name is "--base" or "--ctrlram" or "--tp-a" or "--tp-b"))
-        {
-            parsed.Issues.Add(
-                "Standard Merge startup cannot be combined with AB or CtrlRAM inputs.");
-        }
+        RequireMergeInputs(parsed, "Standard Merge", ["--tp"], "AB or CtrlRAM");
         return CreateInputRequest(parsed, "Standard Merge", ShellPage.Merge,
             () => new StandardMergeLaunchRequest(options["--ic"], options["--ic-num"],
                 Path.GetFullPath(options["--dp"]), Path.GetFullPath(options["--tp"])));

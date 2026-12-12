@@ -7,10 +7,8 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class MergePresentationViewModel
 {
-    private string? _preparedStandardMergeIc;
-    private IReadOnlyList<string>? _preparedStandardMergeRequired;
-    private IReadOnlyList<string>? _preparedStandardMergeAvailable;
-    private CompiledAuthoringSelectionSnapshot? _preparedStandardMergeSnapshot;
+    private (string Ic, IReadOnlyList<string> Required, IReadOnlyList<string> Available,
+        CompiledAuthoringSelectionSnapshot Snapshot)? _preparedStandardMerge;
     private ReadOnlyCollection<string> _appliedStandardMergeRequired =
         Array.AsReadOnly(Array.Empty<string>());
 
@@ -23,61 +21,22 @@ internal sealed partial class MergePresentationViewModel
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         ArgumentException.ThrowIfNullOrWhiteSpace(mode);
         ArgumentNullException.ThrowIfNull(publication);
-        _preparedGeneralMergeDefaultsIc = null;
+        _preparedGeneralMergeDefaults = null;
         switch (mode)
         {
             case NormalMergeMode:
-                _preparedStandardMergeIc = null;
-                _preparedStandardMergeRequired = null;
-                _preparedStandardMergeAvailable = null;
-                _preparedStandardMergeSnapshot = null;
-                IReadOnlyList<string> required =
-                    _compositionServices.StandardMergeAuthoring.GetRequiredAddressSpaces(icId);
-                IReadOnlyList<string> available =
-                    _compositionServices.StandardMergeAuthoring.GetInputAddressSpaces(icId);
-                CompiledAuthoringSelectionSnapshot snapshot =
-                    ResolveStandardMergeAuthoringSnapshotCore(icId);
-                _preparedStandardMergeIc = icId;
-                _preparedStandardMergeRequired = required;
-                _preparedStandardMergeAvailable = available;
-                _preparedStandardMergeSnapshot = snapshot;
+                _preparedStandardMerge = null;
+                (IReadOnlyList<string> required, IReadOnlyList<string> available) = GetStandardMergeRequirements(icId);
+                _preparedStandardMerge = (icId, required, available, ResolveStandardMergeAuthoringSnapshotCore(icId));
                 break;
             case AbCodeMergeMode:
-                _preparedAbMergeIc = null;
-                _preparedAbMergeTopology = null;
-                _hasPreparedAbMergeSnapshot = false;
-                _preparedAbMergeSnapshot = null;
-                IReadOnlyList<CapabilityTopologyChoice> choices =
-                    publication.GetAbMergeTopologyChoices(icId);
-                string? topologyToken = choices.Any(choice =>
-                    StringComparer.Ordinal.Equals(choice.Token, number))
-                        ? number
-                        : null;
-                CompiledAuthoringSelectionSnapshot abSnapshot =
-                    ResolveAbMergeAuthoringSnapshotCore(icId, topologyToken);
-                _preparedAbMergeIc = icId;
-                _preparedAbMergeTopology = topologyToken;
-                _hasPreparedAbMergeSnapshot = true;
-                _preparedAbMergeSnapshot = abSnapshot;
+                _preparedAbMerge = null;
+                string? topology = publication.GetAbMergeTopologyChoices(icId).Any(choice => choice.Token == number)
+                    ? number : null;
+                _preparedAbMerge = (icId, topology, ResolveAbMergeAuthoringSnapshotCore(icId, topology));
                 break;
             case GeneralMergeMode:
-                bool defaultsAreCurrent = string.Equals(
-                    _generalMergeDefaultsIc,
-                    icId,
-                    StringComparison.Ordinal);
-                (string length, string fillByte) = defaultsAreCurrent
-                    ? (_generalMergeDefaultLength, _generalMergeDefaultFillByte)
-                    : ResolveGeneralMergeDefaults(icId);
-                ValidateGeneralMergeContextRefresh(
-                    icId,
-                    length,
-                    fillByte);
-                if (!defaultsAreCurrent)
-                {
-                    _preparedGeneralMergeDefaultsIc = icId;
-                    _preparedGeneralMergeDefaultLength = length;
-                    _preparedGeneralMergeDefaultFillByte = fillByte;
-                }
+                ValidateGeneralMergeContextRefresh(icId);
                 break;
             default:
                 throw new InvalidOperationException("Unknown Merge workflow mode.");
@@ -113,57 +72,33 @@ internal sealed partial class MergePresentationViewModel
             return;
         }
 
-        IReadOnlyList<string> required;
-        IReadOnlyList<string> available;
-        if (string.Equals(_preparedStandardMergeIc, SelectedIc, StringComparison.Ordinal) &&
-            _preparedStandardMergeRequired is not null &&
-            _preparedStandardMergeAvailable is not null)
-        {
-            required = _preparedStandardMergeRequired;
-            available = _preparedStandardMergeAvailable;
-            _preparedStandardMergeRequired = null;
-            _preparedStandardMergeAvailable = null;
-        }
-        else
-        {
-            required = _compositionServices.StandardMergeAuthoring
-                .GetRequiredAddressSpaces(SelectedIc);
-            available = _compositionServices.StandardMergeAuthoring
-                .GetInputAddressSpaces(SelectedIc);
-        }
+        (IReadOnlyList<string> required, IReadOnlyList<string> available) =
+            _preparedStandardMerge is { } prepared && prepared.Ic == SelectedIc
+                ? (prepared.Required, prepared.Available)
+                : GetStandardMergeRequirements(SelectedIc);
         _appliedStandardMergeRequired = Array.AsReadOnly([.. required]);
-        foreach (FirmwareSlotViewModel slot in new[] { MergeDpSlot, MergeTpSlot, MergeLdcSlot })
+        foreach (FirmwareSlotViewModel slot in StandardMergeSlots)
         {
             slot.ApplyExperienceText(Text);
+            slot.IsOptional = !required.Contains(slot.AddressSpaceId, StringComparer.Ordinal);
         }
-        MergeDpSlot.IsOptional = !required.Contains(CompositionAddressSpaceIds.DpInput, StringComparer.Ordinal);
-        MergeTpSlot.IsOptional = !required.Contains(CompositionAddressSpaceIds.TpInput, StringComparer.Ordinal);
-        MergeLdcSlot.IsOptional = !required.Contains(CompositionAddressSpaceIds.LdcInput, StringComparer.Ordinal);
-        MergeSlots.Clear();
-        if (available.Contains(CompositionAddressSpaceIds.DpInput, StringComparer.Ordinal))
-        {
-            MergeSlots.Add(MergeDpSlot);
-        }
-
-        if (available.Contains(CompositionAddressSpaceIds.TpInput, StringComparer.Ordinal))
-        {
-            MergeSlots.Add(MergeTpSlot);
-        }
-
-        if (available.Contains(CompositionAddressSpaceIds.LdcInput, StringComparer.Ordinal))
-        {
-            MergeSlots.Add(MergeLdcSlot);
-        }
-
+        _mergeSlots.ReplaceAll(StandardMergeSlots.Where(slot =>
+            available.Contains(slot.AddressSpaceId, StringComparer.Ordinal)));
         RefreshStandardMergeAuthoringState();
+    }
+
+    private (IReadOnlyList<string> Required, IReadOnlyList<string> Available) GetStandardMergeRequirements(string icId)
+    {
+        return (_compositionServices.StandardMergeAuthoring.GetRequiredAddressSpaces(icId),
+            _compositionServices.StandardMergeAuthoring.GetInputAddressSpaces(icId));
     }
 
     private void RefreshAbMergeInputSlots()
     {
-        MergeSlots.Clear();
+        List<FirmwareSlotViewModel> slots = [];
         _abMergeAddressSpaceBySlotId.Clear();
         _abMergeBindingsByAddressSpace.Clear();
-        CompiledAuthoringSelectionSnapshot projection = ResolveAbMergeAuthoringSnapshot(SelectedIc, GetSelectedAbMergeTopologyToken());
+        CompiledAuthoringSelectionSnapshot projection = ResolveAbMergeAuthoringSnapshot();
         foreach (CompiledAuthoringInputBinding input in projection.InputBindings)
         {
             _abMergeBindingsByAddressSpace.Add(input.AddressSpaceId, input);
@@ -180,25 +115,20 @@ internal sealed partial class MergePresentationViewModel
 
             ApplyAbSlotText(slot, input);
             _abMergeAddressSpaceBySlotId[input.SlotId] = input.AddressSpaceId;
-            MergeSlots.Add(slot);
+            slots.Add(slot);
         }
 
+        _mergeSlots.ReplaceAll(slots);
         ApplyAbSameTpPresentation();
-
-        RefreshAbMergeAuthoringState(projection);
+        _ = ActivateMergeInputs(_abMergeSession, projection);
     }
 
     private void RefreshAbMergeTopologyChoices()
     {
         IReadOnlyList<CapabilityTopologyChoice> choices =
             _stateBindings.GetAbMergeTopologyChoices(SelectedIc);
-        AbMergeTopologyChoices.Clear();
         _abMergeTopologyChoicesIcId = SelectedIc;
-        foreach (CapabilityTopologyChoice choice in choices)
-        {
-            AbMergeTopologyChoices.Add(choice);
-        }
-
+        AbMergeTopologyChoices.ReplaceAll(choices);
         OnPropertyChanged(nameof(HasAbMergeTopologyChoices));
     }
 
