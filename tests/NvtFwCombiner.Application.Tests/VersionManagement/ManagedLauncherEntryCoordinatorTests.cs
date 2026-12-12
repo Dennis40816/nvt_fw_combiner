@@ -672,7 +672,7 @@ public sealed partial class ManagedLauncherEntryCoordinatorTests
         Assert.Equal(TimeSpan.FromMilliseconds(100), ManagedLauncherEntryCoordinator.HealthyRoutingP95Target);
         Assert.Equal(TimeSpan.FromMilliseconds(250), ManagedLauncherEntryCoordinator.ProgressDelay);
         Assert.Equal(
-            ManagedLauncherEntryCoordinator.ProgressDelay,
+            TimeSpan.FromSeconds(5),
             ManagedLauncherEntryCoordinator.DefaultHealthObservationDeadline);
         Assert.Equal(
             TimeSpan.FromMilliseconds(5500),

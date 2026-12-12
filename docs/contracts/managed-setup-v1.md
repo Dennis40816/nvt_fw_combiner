@@ -90,9 +90,9 @@ trusted value. Desktop consumes it only after managed lifetime capture returns
 leaves the session usable but provides no restart authority.
 
 Acceptance budgets are 100 ms P95 local state/exact-root classification, a
-250 ms hard local-health cutoff and progress threshold, 300 ms P95 Root
-Bootstrap handoff, 750 ms P95 verified version-Launcher start, 250 ms maximum
-writer-lease wait, and a 5.5-second end-to-end hard local-admission deadline.
+5-second hard local-health cutoff, a separate 250 ms progress threshold, 300 ms
+P95 Root Bootstrap handoff, 750 ms P95 verified version-Launcher start, a
+5-second maximum writer-lease wait shared by seed initialization, and a 5.5-second end-to-end hard local-admission deadline.
 The admission budget is at most five seconds of operation, including exact
 Bootstrap hashing on cold or antivirus-scanned storage, plus a reserved 0.5
 seconds for process-tree cleanup. P95 targets never weaken the hard cutoffs.

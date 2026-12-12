@@ -9,7 +9,7 @@ public sealed partial class LauncherBootstrapCoordinatorTests
     private static readonly ManagedAppVersion App101 = ManagedAppVersion.Parse("1.0.1");
     private static readonly ManagedLauncherIdentity Launcher100 = Identity(App100, "1.0.0", 'a');
     private static readonly ManagedLauncherIdentity Launcher101 = Identity(App101, "1.1.0", 'b');
-    private static readonly TimeSpan ExpectedStartupWriterLeaseTimeout = TimeSpan.FromMilliseconds(250);
+    private static readonly TimeSpan ExpectedStartupWriterLeaseTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>First launch becomes trusted only after nested readiness and durable reload.</summary>
     [Fact]

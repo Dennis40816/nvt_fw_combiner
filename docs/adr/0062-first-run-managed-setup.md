@@ -121,7 +121,7 @@ Normal startup performs only the local checks required to launch exact code:
    `Process.Start`, and reuse the existing READY protocol.
 
 The descriptor projection, state load, and exact-root observation consume one
-absolute 250 ms local-health budget. Healthy entry and the decision to show
+absolute 5-second local-health budget. Healthy entry and the decision to show
 Setup read zero bytes of embedded Bootstrap content and do not hash it. Only an
 explicit Setup payload inspection or exact capture reopens that resource,
 streams an exact-length SHA-256 check, probes for truncation/extra bytes, and
@@ -147,17 +147,19 @@ healthy Bootstrap handoff and begin only after the first rendered frame.
 The release acceptance targets are:
 
 - local state/exact-root health classification P95 at or below 100 ms, with a
-  250 ms hard cutoff;
+  5-second hard cutoff;
 - show a non-blocking `Checking installation...` indicator only after 250 ms;
+  this progress threshold is not a failure deadline;
 - healthy handoff to root Bootstrap P95 at or below 300 ms;
 - verified `Process.Start` of the version Launcher P95 at or below 750 ms;
-- writer-lease startup wait no longer than 250 ms; and
+- writer-lease startup wait no longer than five seconds, shared by seed
+  initialization; and
 - a 5.5-second end-to-end hard deadline for local installation admission,
   split into at most five seconds of operation, including exact Bootstrap hashing
   on cold or antivirus-scanned storage, and at least 0.5 seconds reserved for
   process-tree cleanup.
 
-P95 targets affect telemetry and release evidence only. The 250 ms local-health
+P95 targets affect telemetry and release evidence only. The 5-second local-health
 cutoff and the larger admission/completion limits are hard. A hard timeout,
 busy writer, I/O failure, hash/PE mismatch, or unknown fact fails closed as a
 typed result; it never falls through to Setup. Cleanup consumes the same

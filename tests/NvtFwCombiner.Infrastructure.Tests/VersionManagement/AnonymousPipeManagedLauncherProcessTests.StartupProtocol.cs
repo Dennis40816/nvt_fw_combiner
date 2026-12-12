@@ -305,7 +305,7 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
                 TimeSpan.Zero,
                 TestContext.Current.CancellationToken);
             Assert.True(competing.IsAcquired);
-            using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+            using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
             var stopwatch = Stopwatch.StartNew();
 
             using LauncherReadyInheritance context =
@@ -323,8 +323,8 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
 
             Assert.False(reported);
             Assert.True(
-                stopwatch.Elapsed < TimeSpan.FromSeconds(1),
-                $"Nested READY writer contention took {stopwatch.Elapsed}.");
+                stopwatch.Elapsed < LauncherBootstrapCoordinator.StartupWriterLeaseTimeout,
+                $"Cancellation did not end the nested READY writer wait: {stopwatch.Elapsed}.");
             Assert.Null(message);
             Assert.Null(Environment.GetEnvironmentVariable(
                 AnonymousPipeManagedLauncherProcess.ReadyPipeHandleEnvironment));
