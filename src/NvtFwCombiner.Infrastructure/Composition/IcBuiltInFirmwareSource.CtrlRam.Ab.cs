@@ -144,11 +144,9 @@ internal sealed partial class IcBuiltInFirmwareSource
     {
         IcRuleSelection local = IcRuleCompiler.SelectBankLocal(_catalog.Value.Require(), selection, "a-bank",
             IcNumberSelectionTokens.NumberSelectorTopology(nativeCount));
-        return local.Layout.Size.Length is not { } capacity
-            ? Missing<BuiltInAbCtrlRamRoute>("Dynamic.ReferenceBanks.LocalPrefixLength")
-            : new BuiltInFirmwareSourceResult<BuiltInAbCtrlRamRoute>.Available(new(layout,
-                new ByteRange(0, capacity), nativeCount,
-                requests => _compilation.CompileCtrlRamBanks(identity, row, reference, nativeCount, requests, layout)));
+        return new BuiltInFirmwareSourceResult<BuiltInAbCtrlRamRoute>.Available(new(layout,
+            new ByteRange(0, local.Layout.Size.Length!.Value), nativeCount,
+            requests => _compilation.CompileCtrlRamBanks(identity, row, reference, nativeCount, requests, layout)));
     }
 
     public AbReferenceValidation ValidateAbReference(CompiledComposition layout, ReadOnlyMemory<byte> reference)
